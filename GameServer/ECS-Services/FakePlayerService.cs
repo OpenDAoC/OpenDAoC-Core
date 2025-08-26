@@ -28,7 +28,7 @@ namespace DOL.GS
                  
                 Parallel.ForEach(FakePlayers, fakePlayer =>
                 {
-                    using (var measure = BTUtils.MeasurePerformance($"FakePlayerTick", 10))
+                    using (var measure = BTUtils.MeasurePerformance($"FakePlayerTick_{fakePlayer.Name}", 10))
                     {
                         if (!fakePlayer.IsAlive)
                         {

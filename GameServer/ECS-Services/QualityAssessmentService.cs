@@ -18,7 +18,7 @@ namespace DOL.GS
         /// </summary>
         public static ItemMetadata GetItemMetadata(DbInventoryItem item)
         {
-            var itemData = GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb);
+            var itemData = item.ItemData;
             if (itemData == null)
                 return new ItemMetadata();
 
@@ -38,7 +38,7 @@ namespace DOL.GS
         /// </summary>
         public static void UpdateItemMetadata(DbInventoryItem item, ItemMetadata metadata)
         {
-            var itemData = GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb);
+            var itemData = item.ItemData;
             if (itemData == null)
             {
                 // Create new item data if it doesn't exist
@@ -48,6 +48,7 @@ namespace DOL.GS
                     IsCrafted = item.IsCrafted,
                     CraftedBy = item.Creator
                 };
+                item.ItemData = itemData;
                 GameServer.Database.AddObject(itemData);
             }
 
@@ -69,7 +70,7 @@ namespace DOL.GS
                 return metadata.OriginalLevel;
 
             // Fallback to existing ItemLevelPreEnhancement field
-            var itemData = GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb);
+            var itemData = item.ItemData;
             if (itemData != null && itemData.ItemLevelPreEnhancement > 0)
                 return itemData.ItemLevelPreEnhancement;
 
@@ -211,8 +212,7 @@ namespace DOL.GS
         /// </summary>
         private static bool IsEnhanced(DbInventoryItem item)
         {
-            var itemData = GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb);
-            return itemData != null && (itemData.EnhancementType > 0 || itemData.SecondaryEnhancementType > 0);
+            return item.ItemData != null && (item.ItemData.EnhancementType > 0 || item.ItemData.SecondaryEnhancementType > 0);
         }
          
 
@@ -220,11 +220,11 @@ namespace DOL.GS
         /// Updates quality assessment XP for an item
         /// </summary>
         private static void UpdateQualityAssessmentXP(GamePlayer player, DbInventoryItem item, double xpValue)
-        {
-            var itemData = GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb);
-            if (itemData == null || (itemData.EnhancementType == 0 && itemData.SecondaryEnhancementType == 0))
+        { 
+            if (item.ItemData == null || (item.ItemData.EnhancementType == 0 && item.ItemData.SecondaryEnhancementType == 0))
                 return;
 
+            var itemData = item.ItemData;
             // Check if item has both primary and secondary enhancements - if so, halve XP
             bool hasBothEnhancements = itemData.EnhancementType > 0 && itemData.SecondaryEnhancementType > 0;
             double adjustedXpValue = hasBothEnhancements ? xpValue * 0.5 : xpValue;
@@ -916,7 +916,7 @@ namespace DOL.GS
         /// </summary>
         private static void AwardSkillPoints(GamePlayer currentPlayer, DbInventoryItem item, int skillPoints, eCraftingSkill enhancementType, bool isPrimary)
         {
-            var itemData = GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb);
+            var itemData =  item.ItemData;
             if (itemData == null)
                 return;
 
@@ -1112,7 +1112,7 @@ namespace DOL.GS
         /// </summary>
         public static void GetQualityAssessmentProgress(GamePlayer player, GameInventoryItem item)
         {
-            var itemData = GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb);
+            var itemData = item.ItemData;
             if (itemData == null || (itemData.EnhancementType == 0 && itemData.SecondaryEnhancementType == 0))
             {
                 player.Out.SendMessage("This item has no quality assessment progress.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -1193,11 +1193,11 @@ namespace DOL.GS
         /// </summary>
         /// <param name="item">The item to mark as deleted</param>
         public static void MarkItemAsDeleted(DbInventoryItem item)
-        {
+        {   
             if (item == null)
                 return;
 
-            var itemData = GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb);
+            var itemData = item.ItemData;
             if (itemData != null)
             {
                 itemData.Deleted = true;

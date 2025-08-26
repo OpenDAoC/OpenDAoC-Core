@@ -17,7 +17,6 @@ namespace DOL.GS
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         protected GamePlayer m_owner = null;
-        protected DbItemData m_itemData = null;
 
  
         public GameInventoryItem()
@@ -181,7 +180,7 @@ namespace DOL.GS
             if (!string.IsNullOrEmpty(classType))
             {
                 GameInventoryItem gameItem = ScriptMgr.CreateObjectFromClassType<GameInventoryItem, DbInventoryItem>(classType, item);
-
+                gameItem.ItemData = GameServer.Database.FindObjectByKey<DbItemData>(gameItem.Id_nb);
                 if (gameItem != null)
                     return gameItem;
 
@@ -189,7 +188,9 @@ namespace DOL.GS
                     log.WarnFormat("Failed to construct game inventory item of ClassType {0}!", classType);
             }
 
-            return new GameInventoryItem(item);
+            var newItem = new GameInventoryItem(item);
+            newItem.ItemData = GameServer.Database.FindObjectByKey<DbItemData>(newItem.Id_nb);
+            return newItem;
         }
 
         #endregion
@@ -205,7 +206,7 @@ namespace DOL.GS
             // Load item data from database if it exists
             if (!string.IsNullOrEmpty(Id_nb))
             {
-                m_itemData = GameServer.Database.FindObjectByKey<DbItemData>(Id_nb);
+                ItemData = GameServer.Database.FindObjectByKey<DbItemData>(Id_nb);
             }
         }
 
@@ -246,8 +247,7 @@ namespace DOL.GS
         /// </summary>
         public virtual void OnRemoveFromWorld()
         {
-        }
-
+        } 
         /// <summary>
         /// Player equips this item
         /// </summary>
@@ -255,6 +255,34 @@ namespace DOL.GS
         public virtual void OnEquipped(GamePlayer player)
         {
             CheckValid(player);
+            /*
+            player.Out.SendMessage($"Equipped item {this.Name}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+
+
+
+            SpellLine line = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
+
+            DbSpell spell = new DbSpell();
+            spell.AllowAdd = false;
+            spell.CastTime = 0;
+            spell.Duration = 3600 * 10 * 10;
+            spell.RecastDelay = 0;
+            spell.ClientEffect = 18;
+            spell.Icon = 18;
+            spell.Damage = 10;
+            spell.Name = "Thunder Add";
+            spell.Range = 1500;
+            spell.SpellID = 990004;
+            spell.Target = "Self";
+            spell.Type = "DamageAdd";
+            spell.DamageType = (int)eDamageType.Matter;
+            Spell procSpell =  new Spell(spell, Level);
+            if (procSpell != null)
+            {
+                ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, procSpell, line);
+                spellHandler.StartSpell(player);
+                player.Out.SendMessage($"Equipped item  started spell", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+            } */
         }
 
         /// <summary>
@@ -379,12 +407,7 @@ namespace DOL.GS
         {
             return false;
         }
-
-        public DbItemData ItemData
-        {
-            get;
-            set;
-        }
+         
         /// <summary>
         /// Delve this item
         /// </summary>
@@ -441,7 +464,7 @@ namespace DOL.GS
                     }
                     delve.Add(msg);
                 }
-                else if (!string.IsNullOrEmpty(ItemData.EnhancedBy))
+                if (!string.IsNullOrEmpty(ItemData.EnhancedBy))
                 {
                     double percent = ((double)ItemData.QualityAssessmentXP / 100) / QualityAssessmentService.GetPointsNeededForCompletion(ItemData.ItemLevelPreEnhancement);
                     delve.Add($"Enhancement Completion: {Math.Floor(percent * 100)}%");

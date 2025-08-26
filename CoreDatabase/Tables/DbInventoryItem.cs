@@ -339,7 +339,7 @@ namespace DOL.Database
 			m_charges1 = template.Charges1 > 0 ? template.Charges1 : template.MaxCharges1;
 			m_poisonCharges = template.PoisonCharges;
 			m_poisonMaxCharges = template.PoisonMaxCharges;
-			m_poisonSpellID = template.PoisonSpellID;
+			m_poisonSpellID = template.PoisonSpellID; 
 		}
 
 		/// <summary>
@@ -895,6 +895,11 @@ namespace DOL.Database
 		}
 
 
+		public DbItemData ItemData
+		{
+			get;
+			set;
+		}
 
 	}
 }

@@ -565,7 +565,7 @@ namespace DOL.GS
 				// Insert DBItemData record when item is crafted
 				if (!string.IsNullOrEmpty(newItem.Id_nb))
 				{
-					DbItemData itemData = GameServer.Database.FindObjectByKey<DbItemData>(newItem.Id_nb);
+					DbItemData itemData = newItem.ItemData;
 					if (itemData == null)
 					{
 						itemData = new DbItemData
@@ -583,6 +583,7 @@ namespace DOL.GS
 						{
 							itemData.CraftedInTown = townController.Name;
 						}
+						newItem.ItemData = itemData;
 						
 						GameServer.Database.AddObject(itemData);
 					}
@@ -953,7 +954,7 @@ namespace DOL.GS
             //SalvageReturn salvage = calc.GetSalvage(player, weapon, true);
 
             string crafterName = EnhancementManager.GetCrafterName(this.eSkill);
-			var error = CanEnhanceItem(player, weapon, eSkill, null, silent);
+			var error = CanEnhanceItem(player, weapon, eSkill, silent);
             if (error != null)
             {
 				return new EnhancementPreviewResponse()
@@ -1132,7 +1133,7 @@ namespace DOL.GS
                 };
             }
         }
-        public virtual EnhancementError CanEnhanceItem(GamePlayer player, DbInventoryItem item, eCraftingSkill craftSkill, DbItemData itemData = null, bool silent = false)
+        public virtual EnhancementError CanEnhanceItem(GamePlayer player, DbInventoryItem item, eCraftingSkill craftSkill, bool silent = false)
         {
             eCraftingSkill itemCraftSkill = CraftingMgr.GetCraftingSkill(item);
 			
@@ -1143,16 +1144,11 @@ namespace DOL.GS
 
             string crafterName = EnhancementManager.GetCrafterName(eSkill);
 
-			if (itemData == null)
-			{
-				itemData = GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb);
-			}
-
-			if (itemData != null && PrimaryEnhancementSkills.Contains(eSkill) && itemData.EnhancementType > 0)
+			if (item.ItemData != null && PrimaryEnhancementSkills.Contains(eSkill) && item.ItemData.EnhancementType > 0)
             {
 				return new EnhancementError(eEnhancementError.AlreadyEnhanced);
             }
-            if (itemData != null && SecondaryEnhancementSkills.Contains(eSkill) && itemData.SecondaryEnhancementType > 0)
+            if (item.ItemData != null && SecondaryEnhancementSkills.Contains(eSkill) && item.ItemData.SecondaryEnhancementType > 0)
             {
 				return new EnhancementError(eEnhancementError.AlreadyEnhanced);
             }
@@ -1285,7 +1281,7 @@ namespace DOL.GS
         public virtual EnhancementResult HandleEnhancement(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, GameInventoryItem weapon, List<eCraftingSkill> secondarySkills)
         {
             // Check if player can enhance the item
-            EnhancementError enhancementError = CanEnhanceItem(enhancerPlayer, weapon, eSkill, null, false);
+            EnhancementError enhancementError = CanEnhanceItem(enhancerPlayer, weapon, eSkill, false);
             if (enhancementError != null)
             {
                 enhancerPlayer.Out.SendMessage($"Cannot enhance item: {enhancementError.Error}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -1671,11 +1667,10 @@ namespace DOL.GS
             string crafterName = EnhancementManager.GetCrafterName(eSkill);
             // Create and update item data (marking for enhancement)
             if (!string.IsNullOrEmpty(newItem.Id_nb))
-            {
-                DbItemData itemData = GameServer.Database.FindObjectByKey<DbItemData>(newItem.Id_nb);
-                if (itemData == null)
+            { 
+                if (newItem.ItemData == null)
                 {
-                    itemData = new DbItemData
+                    newItem.ItemData = new DbItemData
                     {
                         Id_nb = newItem.Id_nb,
                         CraftedBy = player.Name,
@@ -1690,21 +1685,21 @@ namespace DOL.GS
                         player.CurrentRegionID, player.X, player.Y, player.Z);
                     if (townController != null)
                     {
-                        itemData.CraftedInTown = townController.Name;
+                        newItem.ItemData.CraftedInTown = townController.Name;
                     }
                     
-                    GameServer.Database.AddObject(itemData);
+                    GameServer.Database.AddObject(newItem.ItemData);
                 }
                 else
                 {
-                    itemData.CraftedBy = player.Name;
-                    itemData.EnhancedBy = player.Name;
-                    itemData.EnhancementType = (int)eSkill;
-                    itemData.IsCrafted = true;
+                    newItem.ItemData.CraftedBy = player.Name;
+                    newItem.ItemData.EnhancedBy = player.Name;
+                    newItem.ItemData.EnhancementType = (int)eSkill;
+                    newItem.ItemData.IsCrafted = true;
                     // Only set ItemLevelPreEnhancement if not already set (preserve original value)
-                    if (itemData.ItemLevelPreEnhancement == 0)
+                    if (newItem.ItemData.ItemLevelPreEnhancement == 0)
                     {
-                        itemData.ItemLevelPreEnhancement = newItem.Level;
+                        newItem.ItemData.ItemLevelPreEnhancement = newItem.Level;
                     }
                     
                     // Check if player is in a town and record it
@@ -1712,10 +1707,10 @@ namespace DOL.GS
                         player.CurrentRegionID, player.X, player.Y, player.Z);
                     if (townController != null)
                     {
-                        itemData.CraftedInTown = townController.Name;
+                        newItem.ItemData.CraftedInTown = townController.Name;
                     }
                     
-                    GameServer.Database.SaveObject(itemData);
+                    GameServer.Database.SaveObject(newItem.ItemData);
                 }
 
                 // Update metadata with enhancement date
