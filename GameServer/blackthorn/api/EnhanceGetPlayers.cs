@@ -128,7 +128,7 @@ namespace DOL.GS
             AbstractCraftingSkill primaryCraftSkill = CraftingMgr.getSkillbyEnum(primaryCraftSkillVal);
               
             // Get item data for detailed enhancement information
-            var itemData = GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb);
+            var itemData = item.ItemData;
             
             // Set up primary enhancement information
             if (itemData != null && itemData.EnhancementType > 0)
