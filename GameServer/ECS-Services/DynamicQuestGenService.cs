@@ -393,6 +393,12 @@ namespace DOL.GS
                     List<GameNPC> regionPotentialGiversNPCs = worldNPCs.Where(a => a.CurrentRegionID == zone.RegionID && a.Realm > 0 && a.DQRewardQList.Count == 0 && a.LocalTownController != null && QuestGenBase.IsQuestGiverOk(a)).ToList();
           
 
+                    // check if there are any potential quest givers
+                    if (regionPotentialGiversNPCs.Count == 0)
+                    {
+                        Debug($"Can't find any potential quest givers for region {zone.RegionID}");
+                        continue;
+                    }
 
                     GameNPC questGiver = regionPotentialGiversNPCs[Util.Random(0, regionPotentialGiversNPCs.Count - 1)];
                     if (questGiver == null)
