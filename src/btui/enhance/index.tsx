@@ -16,7 +16,7 @@ import EnhanceItemTooltip from '../components/EnhanceItemTooltip';
 import ExperienceBar from '../components/ExperienceBar';
 import { InventoryItem } from '../auctionhouse';
 import { PlayerInfo } from '../api/player';
-import { useLocalStorage } from '@uidotdev/usehooks';
+//import { useLocalStorage } from '@uidotdev/usehooks';
 
 export enum EnhancementError {
   None = 0,

@@ -430,37 +430,58 @@ impl Tray {
             }
             TRAY_OPEN_DEVTOOLS_LAUNCHER => {
                 let window = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
-                window.open_devtools();
+                #[cfg(debug_assertions)]
+                {
+                    window.open_devtools();
+                }
                 window.show().unwrap();
             }
             TRAY_OPEN_DEVTOOLS_JOURNAL => {
                 let window = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
-                window.open_devtools();
+                #[cfg(debug_assertions)]
+                {
+                    window.open_devtools();
+                }
                 window.show().unwrap();
             }
             TRAY_OPEN_DEVTOOLS_MAP => {
                 let window = app.get_webview_window(MAP_WINDOW_NAME).unwrap();
-                window.open_devtools();
+                #[cfg(debug_assertions)]
+                {
+                    window.open_devtools();
+                }
                 window.show().unwrap();
             }
             TRAY_OPEN_DEVTOOLS_CRAFTING => {
                 let window = app.get_webview_window(CRAFTING_WINDOW_NAME).unwrap();
-                window.open_devtools();
+                #[cfg(debug_assertions)]
+                {
+                    window.open_devtools();
+                }
                 window.show().unwrap();
             }
             TRAY_OPEN_DEVTOOLS_MARKET => {
                 let window = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
-                window.open_devtools();
+                #[cfg(debug_assertions)]
+                {
+                    window.open_devtools();
+                }
                 window.show().unwrap();
             }
             TRAY_OPEN_DEVTOOLS_BUG_REPORT => {
                 let window = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
-                window.open_devtools();
+                #[cfg(debug_assertions)]
+                {
+                    window.open_devtools();
+                }
                 window.show().unwrap();
             }
             TRAY_OPEN_DEVTOOLS_ENHANCE => {
                 let window = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
-                window.open_devtools();
+                #[cfg(debug_assertions)]
+                {
+                    window.open_devtools();
+                }
                 window.show().unwrap();
             }
             TRAY_QUIT => {

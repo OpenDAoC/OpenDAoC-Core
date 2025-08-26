@@ -34,7 +34,11 @@ let openWindows: BTWindow[] = [];
 // };
 
 export const openWindow = async (dto: Dto, extraData?: any) => {
-    console.debug("[WindowHandler] openWindows trying to open " + dto.WindowName, openWindows);
+    console.debug(
+        "[WindowHandler] openWindows trying to open " + dto.WindowName,
+        openWindows,
+        extraData,
+    );
 
     let windows = await getAllWebviewWindows();
     console.debug(`[WindowHandler] we have ${windows.length} windows available`);
