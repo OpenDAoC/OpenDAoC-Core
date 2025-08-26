@@ -56,6 +56,7 @@ export class WebSocketService {
                 this.pendingKeybind = false;
             }, 15000);
         });
+
         listen<string>("typing-chatbox", async (event) => {
             console.debug(`[WS Svc] got ${event.event} from rust`);
             if (!this.gotTyping) {
@@ -88,6 +89,7 @@ export class WebSocketService {
                 // Emit the message for other components to listen to
                 emit(`websocketmessage`, message);
 
+                this.handleMessage(message);
                 // Send to dotnet -- not needed anymore
                 // invoke("dotnet_request", {
                 //     request: JSON.stringify({
@@ -108,7 +110,7 @@ export class WebSocketService {
 
     private handleMessage(message: any): void {
         if (message.Type) {
-            //console.log("[WS Svc] Processing message type:", message.Type);
+            console.log("[WS Svc] Processing message type:", message.Type);
 
             switch (message.Type) {
                 case MessageType.OpenWindow:
@@ -131,6 +133,7 @@ export class WebSocketService {
                             await openWindow({ WindowName: "Journal" });
                             await openWindow({ WindowName: "MarketExplorer" });
                             await openWindow({ WindowName: "Bug" });
+                            
                             await openWindow({ WindowName: "None" });
                         }, 2500);
                     }

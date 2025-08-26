@@ -50,108 +50,123 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
                 await win.setIgnoreCursorEvents(false);
                 console.debug(`[WindowHandler] ${win.label} should now be shown returning`);
                 return;
+            } else if (dto.WindowName === "None") {
+                let win = windows[i];
+                await win.hide();
+                await win.setAlwaysOnTop(false);
+                await win.setIgnoreCursorEvents(true);
+                console.debug(`[WindowHandler] ${dto.WindowName} == None hiding ${win.label}`);
             } else {
                 console.debug(
-                    "[WindowHandler] WINDOW above is not the one needed lets close(Hide) it",
+                    `[WindowHandler] ${win.label} WINDOW above is not the one needed lets close(Hide) it`,
                 );
                 await win.hide();
                 await win.setAlwaysOnTop(false);
                 await win.setIgnoreCursorEvents(true);
-                console.debug(`[WindowHandler] Window should be hidden`);
+                console.debug(`[WindowHandler] ${win.label} Window should be hidden`);
             }
         }
     } catch (e) {
-        console.log(`[WindowHandler] got error checking if window is open: ${e}`);
+        console.error(`[WindowHandler] got error checking if window is open: ${e}`);
     }
-
-    // Ensure main window close handler is set up
-    //await setupMainWindowCloseHandler();
-    let url = "/btui/auctionhouse";
-    let width = 470;
-    let height = 785;
-    let type: WindowType = WindowType.Intro;
-    if (dto) {
-        switch (dto.WindowName) {
-            case "Craft":
-            case "Enhance":
-                url = "/btui/craft";
-                width = 650;
-                type = WindowType.Craft;
-                if (dto.WindowName === "Enhance") {
-                    localStorage.setItem(
-                        "Tab",
-                        JSON.stringify({
-                            tab: "Enhance",
-                        }),
-                    );
-                }
-                break;
-            case "Bug":
-                url = "/btui/bugs";
-                width = 650;
-                type = WindowType.Craft;
-                break;
-            case "Journal":
-                url = "/btui/journal";
-                type = WindowType.Journal;
-                width = 1000;
-                height = 657;
-                break;
-            case "Map":
-                url = "/btui/map";
-                type = WindowType.Map;
-                width = 1000;
-                height = 657;
-                break;
-            case "Basic":
-                url = "/btui/basic";
-                break;
-            case "Macros":
-                url = "/btui/macros";
-                type = WindowType.Macros;
-                break;
-            case "MarketExplorer":
-                url = "/btui/auctionhouse";
-                type = WindowType.AuctionHouse;
-                width = 1000;
-                break;
-            case "Menu":
-                url = "/btui/menu";
-                type = WindowType.Menu;
-                width = 600;
-                height = 80;
-                break;
-            case "RealmHonor":
-                url = "/btui/realmhonormenu";
-                type = WindowType.RealmHonor;
-                width = 1000;
-                height = 657;
-                break;
-        }
-    }
-
-    let typeAlreadyOpen: BTWindow | undefined = undefined;
-
-    for (let window of openWindows) {
-        console.log(
-            `window.. ${window.windowName} v ${dto.WindowName}`,
-            window.windowName === dto.WindowName,
-        );
-        if (window.windowName === dto.WindowName) {
-            typeAlreadyOpen = window;
-            break;
-        }
-    }
-    if (typeAlreadyOpen) {
-        console.log("Already open", typeAlreadyOpen.windowName);
-        typeAlreadyOpen.webViewWindow.emit("force_show", { url: url, windowName: dto.WindowName });
-        return;
-    }
-    //typeAlreadyOpen stuff isnt working right now: 17:30 firday
-    console.log("typeAlreadyOpen", typeAlreadyOpen);
-    console.log("dto", dto);
-
     try {
+        // Ensure main window close handler is set up
+        //await setupMainWindowCloseHandler();
+        let url = "/btui/auctionhouse";
+        let width = 470;
+        let height = 785;
+        let type: WindowType = WindowType.Intro;
+        if (dto) {
+            switch (dto.WindowName) {
+                case "Craft":
+                case "Enhance":
+                    url = "/btui/craft";
+                    width = 650;
+                    type = WindowType.Craft;
+                    if (dto.WindowName === "Enhance") {
+                        localStorage.setItem(
+                            "Tab",
+                            JSON.stringify({
+                                tab: "Enhance",
+                            }),
+                        );
+                    } else if (dto.WindowName === "Craft") {
+                        localStorage.setItem(
+                            "Tab",
+                            JSON.stringify({
+                                tab: "Craft",
+                            }),
+                        );
+                    }
+
+                    break;
+                case "Bug":
+                    url = "/btui/bugs";
+                    width = 650;
+                    type = WindowType.Craft;
+                    break;
+                case "Journal":
+                    url = "/btui/journal";
+                    type = WindowType.Journal;
+                    width = 1000;
+                    height = 657;
+                    break;
+                case "Map":
+                    url = "/btui/map";
+                    type = WindowType.Map;
+                    width = 1000;
+                    height = 657;
+                    break;
+                case "Basic":
+                    url = "/btui/basic";
+                    break;
+                case "Macros":
+                    url = "/btui/macros";
+                    type = WindowType.Macros;
+                    break;
+                case "MarketExplorer":
+                    url = "/btui/auctionhouse";
+                    type = WindowType.AuctionHouse;
+                    width = 1000;
+                    break;
+                case "Menu":
+                    url = "/btui/menu";
+                    type = WindowType.Menu;
+                    width = 600;
+                    height = 80;
+                    break;
+                case "RealmHonor":
+                    url = "/btui/realmhonormenu";
+                    type = WindowType.RealmHonor;
+                    width = 1000;
+                    height = 657;
+                    break;
+                case "None":
+                    return;
+            }
+        }
+
+        //let typeAlreadyOpen: BTWindow | undefined = undefined;
+
+        // for (let window of openWindows) {
+        //     console.debug(
+        //         `window.. ${window.windowName} v ${dto.WindowName}`,
+        //         window.windowName === dto.WindowName,
+        //     );
+        //     if (window.windowName === dto.WindowName) {
+        //         typeAlreadyOpen = window;
+        //         break;
+        //     }
+        // }
+        // if (typeAlreadyOpen) {
+        //     console.debug("Already open", typeAlreadyOpen.windowName);
+        //     typeAlreadyOpen.webViewWindow.emit("force_show", { url: url, windowName: dto.WindowName });
+        //     return;
+        // }
+        // //typeAlreadyOpen stuff isnt working right now: 17:30 firday
+        // console.debug("typeAlreadyOpen", typeAlreadyOpen);
+        // console.debug("dto", dto);
+
         let pos = {
             x: 100,
             y: 100,
@@ -184,7 +199,7 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
             pos.y = 100;
         }
 
-        const d = new WebviewWindow(url, {
+        const d = new WebviewWindow(dto.WindowName.toLowerCase(), {
             url: `${url}?windowScale=${windowScale}`,
             title: `BTUI - ${dto.WindowName}`,
             alwaysOnTop: true,
@@ -208,14 +223,14 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
             await d.setIgnoreCursorEvents(true);
         });
 
-        openWindows.push({
-            webViewWindow: d,
-            windowName: dto.WindowName,
-        });
+        // openWindows.push({
+        //     webViewWindow: d,
+        //     windowName: dto.WindowName,
+        // });
         d.onCloseRequested(() => {
             console.log("close requested", dto.WindowName);
             //  openWindows.splice(openWindows.indexOf(d), 1);
-            openWindows = openWindows.filter((a) => a.windowName !== dto.WindowName);
+            //openWindows = openWindows.filter((a) => a.windowName !== dto.WindowName);
         });
         localStorage.setItem("Dooodi", "josh");
         d.emit("statetest", {
@@ -225,8 +240,11 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
         console.log(" window.devicePixelRatio ", window.devicePixelRatio);
         //  dd.setZoom(0.2);
         // dd.setSize(new LogicalSize(500, 500));
-    } catch (e) {}
+    } catch (e) {
+        console.error(`[WindowHandler] got error opening ${dto.WindowName}: ${e}`);
+    }
 };
+
 class Dto {
     WindowName!: string;
 }

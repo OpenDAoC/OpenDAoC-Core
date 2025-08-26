@@ -161,6 +161,10 @@ pub fn open_window(app: AppHandle, win_to_open: String) {
             log::debug!("Showing enhance window");
             hide_show(ENHANCE_WINDOW_NAME, &app);
         }
+        "None" => {
+            log::debug!("hiding all windows");
+            hide_show(HIDE_ALL_NAME, &app);
+        }
         _ => {
             log::debug!("Showing default window");
             hide_show(LAUNCHER_WINDOW_NAME, &app);
@@ -176,16 +180,16 @@ pub fn reload_windows(app: AppHandle, win_to_open: String) {
     let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
     let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
     let enhance = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
-    craft.reload();
-    map.reload();
-    market.reload();
-    journal.reload();
-    enhance.reload();
+    craft.reload().unwrap();
+    map.reload().unwrap();
+    market.reload().unwrap();
+    journal.reload().unwrap();
+    enhance.reload().unwrap();
 }
 
 #[tauri::command]
 pub async fn run_command(window: WebviewWindow, command: String, args: Vec<String>) -> String {
-    //let app = window.app_handle();
+    let app = window.app_handle();
     let _ = window.hide();
     //hide_show(HIDE_ALL_NAME, app);
     let cwd = env::current_dir().unwrap();
@@ -223,6 +227,7 @@ pub async fn run_command(window: WebviewWindow, command: String, args: Vec<Strin
     println!("run_command: {:#?}", output);
 
     log::debug!("Done");
+    hide_show(LAUNCHER_WINDOW_NAME, app);
     "Done".to_string()
 }
 

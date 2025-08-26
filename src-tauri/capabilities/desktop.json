@@ -10,6 +10,7 @@
         "opener:default",
         "websocket:default",
         "fs:default",
-        "log:default"
+        "log:default",
+        "core:window:default"
     ]
-  }
+}

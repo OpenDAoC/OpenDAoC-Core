@@ -7,31 +7,39 @@ license = ""
 repository = ""
 edition = "2021"
 
+[lib]
+# The `_lib` suffix may seem redundant but it is necessary
+# to make the lib name unique and wouldn't conflict with the bin name.
+# This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
+name = "bt_launcher_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [build-dependencies]
-tauri-build = { version = "2.0.3", features = [] }
+tauri-build = { version = "2.4.0", features = [] }
 
 [dependencies]
-tauri = { version = "2.8.2", features = ["tray-icon"] }
+tauri = { version = "2.8.4", features = ["tray-icon"] }
 tauri-dotnet-bridge-host = "0.8"
 serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
+serde_json = "1.0.143"
 active-win-pos-rs = "0.9.1"
-tauri-plugin-websocket = "2.0.0-beta.3"
+tauri-plugin-websocket = "2.4.0"
 user32-sys = "0.2.0"
 raw-window-handle = "0.6.2"
 windows = { version="0.61.3", features= ["Win32_Foundation", "Win32_UI", "Win32_UI_WindowsAndMessaging", "Win32_UI_Controls"] }
-tokio = {version= "1.47.1", features = ["full"]} 
+tokio = {version= "1.47.1", features = ["full"] } 
 tokio-tungstenite = "0.27.0"
 futures-util = "0.3"
-url = "2.2.2"
+url = "2.5.7"
 pathdiff = "0.2"
-tauri-plugin-http = "2.0.3"
-tauri-plugin-shell = "2.0.0-rc.0"
-tauri-plugin-fs = "2.0.3"
-tauri-plugin-dialog = "2.0.0-rc.0"
-tempfile = "3"
+tauri-plugin-http = "2.5.2"
+tauri-plugin-shell = "2.3.1"
+tauri-plugin-fs = "2.4.2"
+tauri-plugin-dialog = "2.3.3"
+tempfile = "3.21.0"
 error-chain = "0.12.4"
 reqwest = { version = "0.12.23", features = ["json"] }
 fs = "0.0.5"
@@ -44,10 +52,13 @@ tauri-build = "2.4.0"
 
 
 
+
 [features]
 # this feature is used for production builds or when `devPath` points to the filesystem
 # DO NOT REMOVE!!
 custom-protocol = ["tauri/custom-protocol"]
 
 [target."cfg(not(any(target_os = \"android\", target_os = \"ios\")))".dependencies]
-tauri-plugin-updater = "2.0.0-beta.12"
+tauri-plugin-single-instance = "2.3.3"
+tauri-plugin-updater = "2.9.0"
+tauri-plugin-window-state = "2.4.0"

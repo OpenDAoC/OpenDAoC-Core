@@ -229,56 +229,56 @@ pub fn run() {
             let app_clone5 = app.handle().clone();
             let app_clone6 = app.handle().clone();
 
-            JKey.bind(move || {
-                if JKey.is_pressed() {
-                    return;
-                }
-                match get_active_window() {
-                    Ok(active_window) => {
-                        if active_window.title.as_str().contains("Dark Age of Camelot") {
-                            // log::debug!("J Key Relased while in DAOC game");
-                            // let state = app_clone1.state::<KeyPressed>();
-                            // if !get_key_pressed(state.clone()) {
-                            //     set_key_pressed(state.clone(), true, &app_clone1);
-                            let _ = app_clone1.emit(
-                                "open-window",
-                                "{\"Type\":4,\"Data\":{\"WindowName\":\"Map\"}}",
-                            );
-                        }
-                        thread::sleep(Duration::from_millis(100));
-                    }
-                    Err(()) => {
-                        log::error!("error occurred while getting the active window");
-                        thread::sleep(Duration::from_millis(100));
-                    }
-                }
-            });
-            CKey.bind(move || {
-                if CKey.is_pressed() {
-                    return;
-                }
-                match get_active_window() {
-                    Ok(active_window) => {
-                        if active_window.title.as_str().contains("Dark Age of Camelot") {
-                            let state = app_clone2.state::<KeyPressed>();
-                            // if !get_key_pressed(state.clone()) {
-                            //     log::debug!("C Key Relased while in DAOC game and key not pressed");
-                            //     set_key_pressed(state.clone(), true, &app_clone2);
-                            let _ = app_clone2.emit(
-                                "open-window",
-                                "{\"Type\":4,\"Data\":{\"WindowName\":\"Craft\"}}",
-                            );
-                            //}
-                        }
-                        thread::sleep(Duration::from_millis(100));
-                    }
-                    Err(()) => {
-                        log::error!("error occurred while getting the active window");
-                        thread::sleep(Duration::from_millis(100));
-                    }
-                }
-                thread::sleep(Duration::from_millis(100));
-            });
+            // JKey.bind(move || {
+            //     if JKey.is_pressed() {
+            //         return;
+            //     }
+            //     match get_active_window() {
+            //         Ok(active_window) => {
+            //             if active_window.title.as_str().contains("Dark Age of Camelot") {
+            //                 // log::debug!("J Key Relased while in DAOC game");
+            //                 // let state = app_clone1.state::<KeyPressed>();
+            //                 // if !get_key_pressed(state.clone()) {
+            //                 //     set_key_pressed(state.clone(), true, &app_clone1);
+            //                 let _ = app_clone1.emit(
+            //                     "open-window",
+            //                     "{\"Type\":4,\"Data\":{\"WindowName\":\"Map\"}}",
+            //                 );
+            //             }
+            //             thread::sleep(Duration::from_millis(100));
+            //         }
+            //         Err(()) => {
+            //             log::error!("error occurred while getting the active window");
+            //             thread::sleep(Duration::from_millis(100));
+            //         }
+            //     }
+            // });
+            // CKey.bind(move || {
+            //     if CKey.is_pressed() {
+            //         return;
+            //     }
+            //     match get_active_window() {
+            //         Ok(active_window) => {
+            //             if active_window.title.as_str().contains("Dark Age of Camelot") {
+            //                 let state = app_clone2.state::<KeyPressed>();
+            //                 // if !get_key_pressed(state.clone()) {
+            //                 //     log::debug!("C Key Relased while in DAOC game and key not pressed");
+            //                 //     set_key_pressed(state.clone(), true, &app_clone2);
+            //                 let _ = app_clone2.emit(
+            //                     "open-window",
+            //                     "{\"Type\":4,\"Data\":{\"WindowName\":\"Craft\"}}",
+            //                 );
+            //                 //}
+            //             }
+            //             thread::sleep(Duration::from_millis(100));
+            //         }
+            //         Err(()) => {
+            //             log::error!("error occurred while getting the active window");
+            //             thread::sleep(Duration::from_millis(100));
+            //         }
+            //     }
+            //     thread::sleep(Duration::from_millis(100));
+            // });
 
             // TabKey.bind(move || {
             //     if LAltKey.is_pressed() {
