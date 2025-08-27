@@ -124,7 +124,7 @@ namespace DOL.GS.Scripts
                     
                     message = "Greetings, " + player.Name +
                               " I am able to channel energy to transport you to distant lands. I can send you to the following locations:\n\n" +
-                              "[Svasud Faste] in Mularn or \n[Vindsaul Faste] in West Svealand,\n" +
+                              "[Svasud Faste] in Vale of Mularn or \n[Vindsaul Faste] in West Svealand,\n" +
                               "Beaches of [Gotar] near Nailiten,\n" +
                               "Our glorious city of [Jordheim],\n" +
                               "[Entrance] to the areas of [Housing]\n" +
