@@ -112,28 +112,41 @@ namespace DOL.GS
 
                 if (item.Object_Type != (int)eObjectType.Instrument) // Only check for non instruments
                 {
-                    switch (itemToCombine.Type_Damage)
+					// this is a charge, which can go on armor or weapons, so we don't care about Type_Damage.
+                    if (itemToCombine.SpellID != 0)
                     {
-                        case 0: //Type damage 0 = armors
-                            if (!GlobalConstants.IsArmor(item.Object_Type))
-                            {
-                                if (item.Object_Type == (int)eObjectType.Shield) // think shield can do armor and weapon ? not verified.
-                                    return true;
-
-                                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AdvancedCraftingSkill.IsAllowedToCombine.NoGoodCombine"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                return false;
-                            }
-                            break;
-                        case 1: //Type damage 1 = weapons
-                            if (!GlobalConstants.IsWeapon(item.Object_Type))
-                            {
-                                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AdvancedCraftingSkill.IsAllowedToCombine.NoGoodCombine"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                return false;
-                            }
-                            break;
-                        default:
-                            player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AdvancedCraftingSkill.IsAllowedToCombine.ProblemCombine"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        if (!GlobalConstants.IsWeapon(item.Object_Type) && !GlobalConstants.IsArmor(item.Object_Type))
+                        {
+                            player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AdvancedCraftingSkill.IsAllowedToCombine.NoGoodCombine"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                             return false;
+                        }
+                    }
+					// this is either a reactive, or a volatile, and will have a ProcSpellId
+                    else
+                    {
+                        switch (itemToCombine.Type_Damage)
+                        {
+                            case 0: //Type damage 0 = armors (reactive).
+                                if (!GlobalConstants.IsArmor(item.Object_Type))
+                                {
+                                    if (item.Object_Type == (int)eObjectType.Shield) // think shield can do armor and weapon ? not verified.
+                                        return true;
+
+                                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AdvancedCraftingSkill.IsAllowedToCombine.NoGoodCombine"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    return false;
+                                }
+                                break;
+                            case 1: //Type damage 1 = weapons (volatile).
+                                if (!GlobalConstants.IsWeapon(item.Object_Type))
+                                {
+                                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AdvancedCraftingSkill.IsAllowedToCombine.NoGoodCombine"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    return false;
+                                }
+                                break;
+                            default:
+                                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AdvancedCraftingSkill.IsAllowedToCombine.ProblemCombine"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                return false;
+                        }
                     }
                 }
                 else // Instrument
