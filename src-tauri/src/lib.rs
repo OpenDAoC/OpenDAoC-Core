@@ -38,9 +38,11 @@ use active_win_pos_rs::get_active_window;
 //use tauri::{self, AppHandle, Emitter};
 //use tempfile::Builder;
 
+#[cfg(windows)] 
 use windows::Win32::UI::Controls::{
     WTA_NONCLIENT, WTNCA_NODRAWICON, WTNCA_NOMIRRORHELP, WTNCA_NOSYSMENU,
 };
+#[cfg(windows)]
 use windows::{
     Win32::Foundation::{LPARAM, LRESULT, WPARAM},
     Win32::UI::WindowsAndMessaging::{
@@ -49,6 +51,7 @@ use windows::{
         SWP_NOZORDER, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TRANSPARENT,
     },
 };
+
 // use zip::ZipArchive;
 // use zip_extensions::*;
 // extern crate user32;
