@@ -1239,7 +1239,7 @@ namespace DOL.GS.Quests
             if (player.Level < m_minLevel || player.Level > m_maxLevel)
             {
                 return false;
-            } 
+            }
             if (m_questType == (int)EQuestType.DynamicTimed && m_endTime.Year > 1 && DateTime.UtcNow.AddMinutes(2) > m_endTime)
             {
                 return false;
@@ -1740,7 +1740,7 @@ namespace DOL.GS.Quests
                             }
                         } else
                         {
-                            Console.WriteLine($"Player does not qualify {this.Name}"); 
+                            Console.WriteLine($"Player does not qualify {this.Name} - Notify"); 
 
                         }
                     } else
@@ -1883,43 +1883,45 @@ namespace DOL.GS.Quests
 
                     GamePlayer player = qargs.Player;
                     GameLiving giver = qargs.Source;
+                    int questIndex = qargs.QuestID;
 
-                    foreach (DQRewardQ quest in GameObject.DataQuestCache)
+                    if (giver.DQRewardQList.Count < questIndex)
                     {
-                        if ((quest.ID + DQREWARDQ_CLIENTOFFSET) == qargs.QuestID)
-                        {
-                            DbCharacterXRewardQuest charQuest = GetCharacterQuest(player, quest.ID, true);
-                            List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
-                            Console.WriteLine($"Accepted quest, has {steps.Count} steps for quest ID {quest.ID}");
-                            var dq = QuestManager.GetDQRewardQ(player as BTPlayer, quest, quest.GetType().FullName, charQuest);
-                            dq.Step = 1;
-                            player.AddQuest(dq);
+                        log.Error($"questIndex is {questIndex} but giver only has {giver.DQRewardQList.Count} quests, player can not accept quest");
+                        return;
+                    }
+                    DQRewardQ quest = giver.DQRewardQList[questIndex]; 
+                    if (quest.CheckQuestQualification(giver, player))
+                    {
+                        DbCharacterXRewardQuest charQuest = GetCharacterQuest(player, quest.ID, true);
+                        List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
+                        var dq = QuestManager.GetDQRewardQ(player as BTPlayer, quest, quest.GetType().FullName, charQuest);
+                        dq.Step = 1;
+                        player.AddQuest(dq);
                            
-                            if (giver is GameNPC)
+                        if (giver is GameNPC)
+                        {
+                            var npc = giver as GameNPC;
+                            player.Out.SendNPCsQuestEffect(npc, npc.GetQuestIndicator(player));
+                        }
+                        player.Out.SendSoundEffect(7, 0, 0, 0, 0, 0);
+                        if (dq.Name != "Treasure Chest")
+                        {
+                            string msg = !string.IsNullOrEmpty(dq.MessageOnReceive) ? dq.MessageOnReceive : "You have acquired the quest: " + dq.Name;
+                            player.Out.SendMessage(msg, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                            if (!string.IsNullOrWhiteSpace(dq.AcceptText))
                             {
-                                var npc = giver as GameNPC;
-                                player.Out.SendNPCsQuestEffect(npc, npc.GetQuestIndicator(player));
-                            }
-                            player.Out.SendSoundEffect(7, 0, 0, 0, 0, 0);
-                            if (dq.Name != "Treasure Chest")
-                            {
-                                string msg = !string.IsNullOrEmpty(dq.MessageOnReceive) ? dq.MessageOnReceive : "You have acquired the quest: " + dq.Name;
-                                player.Out.SendMessage(msg, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
-                                if (!string.IsNullOrWhiteSpace(dq.AcceptText))
-                                {
-                                    var formatMsg = dq.AcceptText.Replace(@"\n", "\n");
-                                    var finalMsg = Util.SplitCSV(formatMsg, true);
+                                var formatMsg = dq.AcceptText.Replace(@"\n", "\n");
+                                var finalMsg = Util.SplitCSV(formatMsg, true);
 
-                                    player.Out.SendCustomTextWindow(giver.Name + " says", finalMsg);
-                                }
+                                player.Out.SendCustomTextWindow(giver.Name + " says", finalMsg);
                             }
-                            player.Out.SendQuestListUpdate();
+                        }
+                        player.Out.SendQuestListUpdate();
 
-                            if (player is BTPlayer btp)
-                            {
-                                btp.OnQuestsChanged();
-                            }
-                            break;
+                        if (player is BTPlayer btp)
+                        {
+                            btp.OnQuestsChanged();
                         }
                     }
 
