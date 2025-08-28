@@ -778,6 +778,7 @@ namespace DOL.GS.Commands
 
                             long amount = long.Parse(args[2]);
                             player.GainExperience(xpSource, amount, false);
+                            QualityAssessmentService.TestXPDirectly(player as BTPlayer, amount);
                             client.Out.SendMessage("You gave " + player.Name + " " + amount + " experience succesfully!",
                                                    eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                             player.Out.SendMessage(

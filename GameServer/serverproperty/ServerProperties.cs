@@ -2832,6 +2832,19 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "discord_webhook_verification_token", "Discord webhook verification token", "")]
         public static string DISCORD_WEBHOOK_VERIFICATION_TOKEN;
 
+        #region ENHANCEMENT
+        [ServerProperty("enhancement", "util_plus_item_level", "When adding a stat from enhancement, how much util should be considered the max by adding this to the item's level.", 10)]
+        public static int UTIL_PLUS_ITEM_LEVEL;
+
+        [ServerProperty("enhancement", "max_util_after_enhancement", "The cap util an item that was SCed and then Enhanced can reach.", 55)]
+        public static int MAX_UTIL_AFTER_ENHANCEMENT;
+
+        [ServerProperty("enhancement", "min_multiplier_of_remaining_util", "If there is X util open on an item, what is the minimum multiplier of that for the lower range. This is converted into a percent.", 50)]
+        public static int MIN_MULTIPLIER_OF_REMAINING_UTIL;
+
+        [ServerProperty("enhancement", "percent_chance_for_regular_stat", "The percentage chance that enhancing will add a regular stat, instead of skills and resists.", 60)]
+        public static int PERCENT_CHANCE_FOR_REGULAR_STAT;
+        #endregion
 
         #region RANDOM OBJECT GENERATION
 

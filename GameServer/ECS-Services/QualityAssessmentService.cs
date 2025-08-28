@@ -1,8 +1,8 @@
+using DOL.Database;
+using DOL.GS.PacketHandler;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using DOL.Database;
-using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
@@ -153,6 +153,21 @@ namespace DOL.GS
 
             // Calculate XP value based on mob color and experience value
             double xpValue = CalculateQualityAssessmentXP(player, killedNpc);
+
+            // Update XP for all equipped enhanced items
+            foreach (var item in enhancedItems)
+            {
+                UpdateQualityAssessmentXP(player, item, xpValue);
+            }
+        }
+
+        // Note: This is used by /player xp, and gives a full amount, so you need very little compared to regular xp that comes in at a fraction.
+        public static void TestXPDirectly(BTPlayer player, double xpValue)
+        {
+            // Check if player has enhanced items equipped that are eligible for quality assessment
+            var enhancedItems = GetEquippedEnhancedItems(player);
+            if (enhancedItems.Count == 0)
+                return;
 
             // Update XP for all equipped enhanced items
             foreach (var item in enhancedItems)
@@ -741,35 +756,34 @@ namespace DOL.GS
             if (!itemData.IsCrafted)
                 return;
 
-            // Calculate utility value (+/- 25% of item level)
-            double baseUtility = item.Level;
-            double variance = baseUtility * 0.25; // 25% variance
-            double utilityValue = baseUtility + (Util.RandomDouble() * variance * 2) - variance; // +/- 25%
-            utilityValue = Math.Max(1, utilityValue); // Minimum 1 utility
+            if (!HasEmptyBonusSlotForEnhancement(item))
+            {
+                player.Out.SendMessage("Your item already has four stats, so another won't be added.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return;
+            }
 
             // Find a stat the player is lacking
             var lackingStatData = SpellCrafting.GetLackingStatForPlayer(player, item);
             if (lackingStatData.property != eProperty.Undefined)
             {
-                
                 // Add the stat to the item
                 AddStatToItem(item, lackingStatData.property, lackingStatData.value);
-                
-                player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
-                player.Out.SendMessage($"Your {item.Name} has gained +{lackingStatData.value} {lackingStatData.skillName}!", 
-                    eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                player.Out.SendInventoryItemsUpdate([item]);
+                player.Out.SendMessage($"Your {item.Name} has gained +{lackingStatData.value} {lackingStatData.propertyName}!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            }
+            else
+            {
+                player.Out.SendMessage("You aren't missing any stats, so this item doesn't get any!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
         }
-
-
 
         /// <summary>
         /// Adds a stat to an item
         /// </summary>
         private static void AddStatToItem(DbInventoryItem item, eProperty property, int value)
         {
-            // Find first empty bonus slot
-            for (int i = 1; i <= 10; i++)
+            // Find first empty bonus slot, if it's crafted the valid slots are 1-4
+            for (int i = 1; i <= 4; i++)
             {
                 if (GetBonusType(item, i) == 0)
                 {
@@ -778,13 +792,20 @@ namespace DOL.GS
                     return;
                 }
             }
-            
-            // If no empty slot, try extra bonus
-            if (item.ExtraBonusType == 0)
+        }
+
+        private static bool HasEmptyBonusSlotForEnhancement(DbInventoryItem item)
+        {
+            // Crafted items will use the first 4 bonus slots
+            for (int i = 1; i <= 4; i++)
             {
-                item.ExtraBonusType = (int)property;
-                item.ExtraBonus = value;
+                if (GetBonusType(item, i) == 0)
+                {
+                    return true;
+                }
             }
+
+            return false;
         }
 
         /// <summary>
@@ -806,6 +827,23 @@ namespace DOL.GS
                 10 => item.Bonus10Type,
                 _ => 0
             };
+        }
+
+        public static HashSet<eProperty> GetItemProperties(DbInventoryItem item, bool isCrafted)
+        {
+            HashSet<eProperty> existingProperties = new HashSet<eProperty>();
+            int numPropertiesToCheck = item.IsCrafted && isCrafted ? 4 : 10;
+
+            for (int i = 1; i <= numPropertiesToCheck; i++)
+            {
+                eProperty property = (eProperty)GetBonusType(item, i);
+                if (property != eProperty.Undefined)
+                {
+                    existingProperties.Add(property);
+                }
+            }
+
+            return existingProperties;
         }
 
         private static void SetBonusType(DbInventoryItem item, int slot, int type)

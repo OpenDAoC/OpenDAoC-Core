@@ -1,13 +1,11 @@
 using DOL.Database;
-using DOL.GS.API;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
 using DOL.Language;
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Numerics;
-using static Google.Cloud.Logging.V2.TailLogEntriesResponse.Types.SuppressionInfo.Types;
 
 namespace DOL.GS
 {
@@ -138,11 +136,19 @@ namespace DOL.GS
 		/// <param name="item"></param>
 		public override bool IsAllowedToCombine(GamePlayer player, DbInventoryItem item)
 		{
+			// if none of the items are spellcraft gems, it's enhancement, return true
+			if (IsEnhancement(player, item))
+                return true;
 
+			// If the item has gained levels from enhancement, no spellcrafting allowed.
+            if (item.ItemData?.ItemLevelPreEnhancement < item.Level)
+            {
+                player.Out.SendMessage("You cannot spellcraft an item that has gained levels from Enhancement.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
 
-			if (IsEnhancement(player, item)) return true;
-
-			if (!base.IsAllowedToCombine(player, item)) return false;
+			if (!base.IsAllowedToCombine(player, item)) 
+                return false;
 
 			if (((DbInventoryItem)player.TradeWindow.TradeItems[0]).Model == 525) // first ingredient to combine is Dust => echantement
 			{
@@ -893,19 +899,59 @@ namespace DOL.GS
 		}
 
 
-        public static (eProperty property, string skillName, int value) GetLackingStatForPlayer(BTPlayer player, DbInventoryItem weapon)
+        public static (eProperty property, string propertyName, int value) GetLackingStatForPlayer(BTPlayer player, DbInventoryItem item)
 		{
-			return GetLackingStatForPlayer(player, new GameInventoryItem(weapon));
+			return GetLackingStatForPlayer(player, new GameInventoryItem(item));
 		}
 
-        public static (eProperty property, string skillName, int value) GetLackingStatForPlayer(BTPlayer player, GameInventoryItem weapon)
+        public static (eProperty property, string propertyName, int value) GetLackingStatForPlayer(BTPlayer player, GameInventoryItem item)
         {
-			int tierDiff = 2;
-			int tier = 1;
+			// We're preventing an item from getting the same property it already has.
+            var previousItemProperties = QualityAssessmentService.GetItemProperties(item, true);
 
-            List<eProperty> previewProperties = new List<eProperty>();
-            List<eProperty> validStatsToPick = new List<eProperty>() {
+            eProperty propertyToAdd = eProperty.Undefined;
 
+			// maybe there is util from spellcrafting before the item was enhanced
+            double itemCurrentUtility = item.GetTotalUtility();
+
+			// take whatever is smaller, the cap util for enhanced items, or the items level + the util property
+			// then minus the the current util from that to determine what our max util is.
+			double utilOfNewStat = Math.Min(item.Level + Properties.UTIL_PLUS_ITEM_LEVEL, Properties.MAX_UTIL_AFTER_ENHANCEMENT) - itemCurrentUtility;
+
+			// Don't always give max util, instead give a range, like 50-100% of the max.
+            utilOfNewStat *= (double)Util.Random(Properties.MIN_MULTIPLIER_OF_REMAINING_UTIL, 100) / 100.0; 
+
+            int addedStatValue = 0;
+
+            if (Util.Chance(Properties.PERCENT_CHANCE_FOR_REGULAR_STAT))
+            {
+                List<eProperty> playerMainProperties =
+                [
+                    player.CharacterClass.PrimaryStat.StatToProperty(),
+                    player.CharacterClass.SecondaryStat.StatToProperty(),
+                    player.CharacterClass.TertiaryStat.StatToProperty(),
+                    player.CharacterClass.ManaStat.StatToProperty()
+                ];
+
+                if (!playerMainProperties.Contains(eProperty.Constitution))
+                {
+                    playerMainProperties.Add(eProperty.Constitution);
+                }
+
+                // shuffle the main stats, then find one that the item doesn't already have and that the player is not capped on.
+                playerMainProperties.Shuffle();
+                int maxStatForLevel = (int)((double)item.Level * 1.5d); // 50 x 1.5 = 75
+
+                propertyToAdd = playerMainProperties.FirstOrDefault(a => player.ItemBonus[a] < maxStatForLevel && !previousItemProperties.Contains(a));
+                if (propertyToAdd != eProperty.Undefined)
+                    addedStatValue = (int)(utilOfNewStat / 0.6667d); // the util of stats is this value, so if there was 6.66 util available, you'd get +10 stat
+            }
+
+			// Either the random above didn't pick a stat, or they were capped on all their stats already
+            if (propertyToAdd == eProperty.Undefined)
+            {
+                List<eProperty> validStatsToPick = new List<eProperty>
+                {
                     eProperty.MaxHealth,
                     eProperty.Resist_Body,
                     eProperty.Resist_Cold,
@@ -917,141 +963,69 @@ namespace DOL.GS
                     eProperty.Resist_Spirit,
                     eProperty.Resist_Thrust,
                 };
-            for (int skill = (int)eProperty.Skill_First; skill <= (int)eProperty.Skill_Last; skill++)
-            {
-                if (skill >= (int)eProperty.Skill_Dementia) continue;
-                eProperty prop = (eProperty)skill;
-                if (prop.SkillIsValidForMagical((eCharacterClass)player.CharacterClass.ID))
+
+				// add any valid skills given their class
+                for (int skill = (int)eProperty.Skill_First; skill <= (int)eProperty.Skill_Last; skill++)
                 {
-                    validStatsToPick.Add((eProperty)skill);
+                    if (skill >= (int)eProperty.Skill_Dementia)
+                        continue;
+
+                    eProperty prop = (eProperty)skill;
+                    if (prop.SkillIsValidForMagical((eCharacterClass)player.CharacterClass.ID))
+                        validStatsToPick.Add((eProperty)skill);
                 }
-            }
 
-            eProperty propertyToAdd = eProperty.Undefined;
-			/*
-            if (player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(tier, weapon)) != default(eProperty))
-            {
-                propertyToAdd = player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(tier, weapon));
-                previewProperties.Add(propertyToAdd);
-            }*/
+				// shuffle the valid stats
+                validStatsToPick = validStatsToPick.OrderBy(a => System.Guid.NewGuid().ToString()).ToList();
 
-            //double div = (double)(4 + preview.EffectiveTierDifference);
-            //double div = (double)(preview.EffectiveTierDifference * 2);
-            //double div = (double)(((double)preview.EffectiveTierDifference * (double)preview.EffectiveTierDifference * (double)preview.EffectiveTierDifference) / 1);
-            double div = (double)(((double)tierDiff));
-            if (div > 16)
-                div = 16;
-
-            if (div < 1)
-                div = 1;
-
-
-
-            double wepUtil = weapon.GetTotalUtility();
-            if (weapon.IsCrafted || wepUtil == 0)
-            {
-                wepUtil = weapon.Level * 1;
-            }
-
-            double addedStatUtilityValue = wepUtil / div;
-
-            if (addedStatUtilityValue < 2)
-                addedStatUtilityValue = 2;
-
-            GameInventoryItem ginv = new GameInventoryItem(weapon);
-            double itemUtility = ginv.GetTotalUtility();
-
-            //cap total util after enhancement to 55
-            if (itemUtility + addedStatUtilityValue > 55)
-            {
-                //addedStatUtilityValue = 5;
-                addedStatUtilityValue = 55 - itemUtility;
-            }
-
-            player.Debug($"addedStatUtilityValue {addedStatUtilityValue} for effectiveTierDifference {tierDiff} div {div}, wepUtil {wepUtil} level {weapon.Level}   afterutil: {itemUtility + addedStatUtilityValue}");
-
-            int addedStatValue = 0;
-            //idk why loop . i im tired
-            for (int i = 1; i < 100; i++)
-            {
-                if (propertyToAdd != eProperty.Undefined) break;
-                if (Util.Chance(60))
+				int maxResistForLevel = (int)((double)player.Level / 2 + 1); // 50 / 2 + 1 = 26
+                int maxHealthForLevel = (int)((double)player.Level * 4); // 50 x 4 = 200
+				int maxSkillForLevel = (int)((double)player.Level / 5 + 1); // 50 / 5 + 1 = 11
+                int resistStatValue = (int)(utilOfNewStat / 2); // 3 resist is 6 util
+                int healthStatValue= (int)(utilOfNewStat / 0.25); // 20 hp is 5 util
+                int skillStatValue = (int)(utilOfNewStat / 5); // each rank of a skill is 5 util
+                
+                foreach (var valid in validStatsToPick)
                 {
-                    List<eProperty> playerMainProperties = new List<eProperty>()
-                        {
-                            player.CharacterClass.PrimaryStat.StatToProperty(),
-                            player.CharacterClass.SecondaryStat.StatToProperty(),
-                            player.CharacterClass.TertiaryStat.StatToProperty(),
-                            player.CharacterClass.ManaStat.StatToProperty(),
-                        };
-					if (!playerMainProperties.Contains(eProperty.Constitution))
-					{
-						playerMainProperties.Add(eProperty.Constitution);
-					}
-					playerMainProperties.Shuffle();
-                    int maxStatForLevel = (int)((double)weapon.Level * 1.5d);
+                    if (previousItemProperties.Contains(valid))
+                        continue;
 
-                    propertyToAdd = playerMainProperties.Where(a => !previewProperties.Contains(a) && player.ItemBonus[a] < maxStatForLevel).FirstOrDefault();
-                    if (propertyToAdd != eProperty.Undefined)
+                    int maxForLevel = 0;
+                    if (valid is >= eProperty.Resist_First and <= eProperty.Resist_Last)
                     {
-                        player.Debug($"Set stat to one of the main stats as it's below {maxStatForLevel}");
-                        addedStatValue = (int)(addedStatUtilityValue / 0.6667d);
+                        maxForLevel = maxResistForLevel;
+                        addedStatValue = resistStatValue;
+                    }
+                    else if (valid == eProperty.MaxHealth)
+                    {
+                        maxForLevel = maxHealthForLevel;
+                        addedStatValue = healthStatValue;
+                    }
+                    else if (valid is >= eProperty.Skill_First and <= eProperty.Skill_Last)
+                    {
+                        maxForLevel = maxSkillForLevel;
+                        addedStatValue = skillStatValue;
+                    }
+
+                    if (player.ItemBonus[valid] < maxForLevel)
+                    {
+                        propertyToAdd = valid;
+                        player.Debug($"Set stat to random property ({propertyToAdd} as its below {maxForLevel}, addedStatValue: {addedStatValue}");
                         break;
                     }
                 }
-                else
-                {
-                    validStatsToPick = validStatsToPick.OrderBy(a => System.Guid.NewGuid().ToString()).ToList();
-                    foreach (var valid in validStatsToPick)
-                    {
-                        if (previewProperties.Contains(valid)) continue;
-
-                        int maxForLevel = 0;
-                        if (valid >= eProperty.Resist_First && valid <= eProperty.Resist_Last)
-                        {
-                            maxForLevel = (int)((double)player.Level);
-                            addedStatValue = (int)(addedStatUtilityValue / 2);
-                        }
-                        else if (valid == eProperty.MaxHealth)
-                        {
-                            maxForLevel = (int)((double)player.Level * 1.5);
-                            addedStatValue = (int)(addedStatUtilityValue / 0.25);
-                        }
-                        else if (valid >= eProperty.Skill_First && valid <= eProperty.Skill_Last)
-                        {
-                            maxForLevel = (int)((double)player.Level * 1.1);
-							addedStatValue =  (int)(addedStatUtilityValue / 1); 
-							if (addedStatValue >= weapon.Level / 5)
-							{
-								addedStatValue = weapon.Level / 5;
-
-                            }
-                        }
-                        else
-                        {
-                            player.Debug($"Invalid stat found {valid.ToString()}");
-                        }
-
-                        if (player.ItemBonus[valid] < maxForLevel)
-                        {
-                            propertyToAdd = valid;
-
-                            player.Debug($"Set stat to random property ({propertyToAdd} as its below {maxForLevel}, addedStatValue: {addedStatValue}");
-
-                            break;
-                        }
-                    }
-
-                }
             }
-            previewProperties.Add(propertyToAdd);
-            if (addedStatValue <= 0) addedStatValue = 1;
 
-            player.TempProperties.SetProperty(SC_ENHANCE_PROPERTY(tier, weapon), propertyToAdd);
-			return (propertyToAdd, SkillBase.GetPropertyName(propertyToAdd), (int)addedStatValue);
-            //response.Preview.statToAdd = SkillBase.GetPropertyName(propertyToAdd);
-           // response.Preview.statToAddValue = (int)addedStatUtilityValue;
+            if (addedStatValue <= 0) 
+                addedStatValue = 1;
+
+			// I think there is no point in setting this if we won't do anything with it in the next function
+            if (propertyToAdd != eProperty.Undefined)
+                player.TempProperties.SetProperty(SC_ENHANCE_PROPERTY(1, item), propertyToAdd);
+
+			return (propertyToAdd, SkillBase.GetPropertyName(propertyToAdd), addedStatValue);
         }
+
         public override EnhancementResult EnhanceItem(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, EnhancementPreview preview, DbItemUnique unique, GameInventoryItem originalItem)
         {
             if (string.IsNullOrEmpty(preview.statToAdd) || preview.statToAddValue == 0)

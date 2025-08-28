@@ -107,13 +107,9 @@ namespace DOL.GS.Commands
                     }
                     var item = new GameInventoryItem(baseItem);
                     var result = SpellCrafting.GetLackingStatForPlayer(player, item);
-                    player.Out.SendMessage($"You would gain +{result.value} to {result.skillName} to your {slot.ToString()}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    player.Out.SendMessage($"You would gain +{result.value} to {result.propertyName} to your {slot.ToString()}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     break;
             }
-             
-
-
-
         }
     } 
 }
