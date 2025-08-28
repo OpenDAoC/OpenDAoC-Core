@@ -294,6 +294,8 @@ pub fn run() {
                             "{\"Type\":4,\"Data\":{\"WindowName\":\"None\"}}",
                         );
                     }
+                    thread::sleep(Duration::from_secs(5));
+                    set_key_pressed(state, false, &app_clone3);
                     return;
                 }
             });
