@@ -38,7 +38,7 @@ use active_win_pos_rs::get_active_window;
 //use tauri::{self, AppHandle, Emitter};
 //use tempfile::Builder;
 
-#[cfg(windows)] 
+#[cfg(windows)]
 use windows::Win32::UI::Controls::{
     WTA_NONCLIENT, WTNCA_NODRAWICON, WTNCA_NOMIRRORHELP, WTNCA_NOSYSMENU,
 };
@@ -283,20 +283,20 @@ pub fn run() {
             //     thread::sleep(Duration::from_millis(100));
             // });
 
-            // TabKey.bind(move || {
-            //     if LAltKey.is_pressed() {
-            //         let state = app_clone3.state::<KeyPressed>();
-            //         if !get_key_pressed(state.clone()) {
-            //             set_key_pressed(state.clone(), true, &app_clone3);
-            //             log::debug!("Tab was pressed while alt held and key not pressed");
-            //             let _ = app_clone3.emit(
-            //                 "open-window",
-            //                 "{\"Type\":4,\"Data\":{\"WindowName\":\"None\"}}",
-            //             );
-            //         }
-            //         return;
-            //     }
-            // });
+            TabKey.bind(move || {
+                if LAltKey.is_pressed() {
+                    let state = app_clone3.state::<KeyPressed>();
+                    if !get_key_pressed(state.clone()) {
+                        set_key_pressed(state.clone(), true, &app_clone3);
+                        log::debug!("Tab was pressed while alt held and key not pressed");
+                        let _ = app_clone3.emit(
+                            "open-window",
+                            "{\"Type\":4,\"Data\":{\"WindowName\":\"None\"}}",
+                        );
+                    }
+                    return;
+                }
+            });
 
             // EnterKey.bind(move || {
             //     //log::debug!("Typing or finish typing in chatbox");
