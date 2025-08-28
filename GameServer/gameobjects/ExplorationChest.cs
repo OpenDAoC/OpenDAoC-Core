@@ -488,16 +488,16 @@ namespace DOL.GS
             }
         }
 
-        public override bool TryAutoPickUp(IGameStaticItemOwner itemOwner)
+        public override TryPickUpResult TryAutoPickUp(IGameStaticItemOwner itemOwner)
         {
             // Exploration chests cannot be auto-picked up
-            return false;
+            return TryPickUpResult.DoesNotWant;
         }
 
         public override TryPickUpResult TryPickUp(GamePlayer source, IGameStaticItemOwner itemOwner)
         {
             // Handled by Interact method
-            return TryPickUpResult.DOES_NOT_HANDLE;
+            return TryPickUpResult.DoesNotWant;
         }
 
         public override IList GetExamineMessages(GamePlayer player)

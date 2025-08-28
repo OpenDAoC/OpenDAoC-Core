@@ -3111,7 +3111,7 @@ namespace DOL.GS.ServerRules
             foreach (ItemOwnerTotalDamagePair itemOwner in itemOwners)
             {
                 worldItem.AddOwner(itemOwner.Owner);
-                if (worldItem.TryAutoPickUp(itemOwner.Owner))
+                if (worldItem.TryAutoPickUp(itemOwner.Owner) is not TryPickUpResult.DoesNotWant)
                     break;
             }
 
