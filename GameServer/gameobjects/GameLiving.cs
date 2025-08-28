@@ -2575,7 +2575,7 @@ namespace DOL.GS
 		/// <summary>
 		/// The default frequency of regenerating endurance in milliseconds
 		/// </summary>
-		protected const ushort m_enduranceRegenerationPeriod = 1500;
+		protected const ushort m_enduranceRegenerationPeriod = 1000;
 
 		/// <summary>
 		/// Interval for endurance regeneration tics
