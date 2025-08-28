@@ -5938,10 +5938,7 @@ namespace DOL.GS
                             break;
                     }
 
-                    int itemAFCap = Level << 1;
-                    if (LevelToUse < Level) {
-                        itemAFCap = LevelToUse << 1;
-                    }
+                    int itemAFCap = LevelToUse << 1;
                     if (RealmLevel > 39)
                         itemAFCap += 2;
                     switch ((eObjectType)item.Object_Type)
@@ -5975,6 +5972,15 @@ namespace DOL.GS
                         int af = item.DPS_AF;
                         if (af > itemAFCap)
                             af = itemAFCap;
+
+                        if (Bolstered)
+                        {
+                            af = LevelToUse * 2;
+                            if (item.Object_Type == (int)eObjectType.Cloth)
+                            {
+                                af = LevelToUse;
+                            }
+                        }
                         double piece_eaf = af * item.Quality / 100.0 * item.ConditionPercent / 100.0 * (1 + abs / 100.0);
                         eaf += (int)(piece_eaf * factor);
                     }
