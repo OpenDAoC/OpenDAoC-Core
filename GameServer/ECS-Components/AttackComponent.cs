@@ -1430,7 +1430,7 @@ namespace DOL.GS
                     if (varianceRange.lowerLimit < 1.0)
                         varianceRange.lowerLimit = 1.0;
 
-                    varianceRange.upperLimit = 1.5;
+                    varianceRange.upperLimit = 1.25;
                 }
 
                 // [BT] Extra info.
