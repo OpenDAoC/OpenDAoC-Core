@@ -1848,7 +1848,7 @@ namespace DOL.GS.ServerRules
                         if (itemOwner.Owner is GamePlayer player && player is BTPlayer btPlayer)
                             btPlayer.OnDoAction(EPlayerAction.LootItem, new LootItemEventArgs(inventoryItem));
 
-                        return item
+                        return item;
                     }
                     else if (result is TryPickUpResult.DoesNotWant)
                         continue;
