@@ -133,7 +133,8 @@ export class WebSocketService {
                             await openWindow({ WindowName: "Journal" });
                             await openWindow({ WindowName: "MarketExplorer" });
                             await openWindow({ WindowName: "Bug" });
-                            
+                            await openWindow({ WindowName: "Enhance" });
+
                             await openWindow({ WindowName: "None" });
                         }, 2500);
                     }
