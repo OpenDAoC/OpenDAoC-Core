@@ -145,11 +145,12 @@ namespace DOL.GS
                     case 246://dodens gruva
                     case 250://caledonia
                     case 251://murdaigean
-                    case 252://thidranki
+                    case 252://thidranki (not BT's Thidranki)
                     case 253://abermenai
                     case 249://darkness falls
                     case 276://marfach caverns
                     case 277://hall of the corrupt
+                    // Do not add Thidranki here, or it will count as an RvR zone for bonuses and other things.
                         return true;
                     default:
                         return false;

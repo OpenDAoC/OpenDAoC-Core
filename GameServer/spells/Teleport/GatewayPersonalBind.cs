@@ -26,11 +26,42 @@ namespace DOL.GS.Spells
             if (Caster is not GamePlayer player)
                 return false;
 
-            if ((((player.CurrentZone != null && player.CurrentZone.IsRvR) || (player.CurrentRegion != null && player.CurrentRegion.IsInstance)) && GameServer.Instance.Configuration.ServerType != EGameServerType.GST_PvE) ||
-                (player.CurrentRegion.ID == 497 && player.Client.Account.PrivLevel == 1)) // Jail.
+            // Prevent use in RvR zones, or Thidranki (except on PvE servers)
+            if (player.CurrentZone != null && (player.CurrentZone.IsRvR || player.CurrentZone.ID == 299)) 
             {
-                // Actual live message is: You can't use that item!
-                player.Out.SendMessage("You can't use that here!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                if (GameServer.Instance.Configuration.ServerType != EGameServerType.GST_PvE)
+                {
+                    player.Out.SendMessage(
+                        "You can't use that in an RvR area or Thidranki!",
+                        eChatType.CT_System,
+                        eChatLoc.CL_SystemWindow
+                    );
+                    return false;
+                }
+            }
+
+            // Prevent use in instances (except on PvE servers)
+            if (player.CurrentRegion != null && player.CurrentRegion.IsInstance)
+            {
+                if (GameServer.Instance.Configuration.ServerType != EGameServerType.GST_PvE)
+                {
+                    player.Out.SendMessage(
+                        "You can't use that in an instance!",
+                        eChatType.CT_System,
+                        eChatLoc.CL_SystemWindow
+                    );
+                    return false;
+                }
+            }
+
+            // Prevent use in Jail region
+            if (player.CurrentRegion != null && player.CurrentRegion.ID == 497 && player.Client.Account.PrivLevel == 1)
+            {
+                player.Out.SendMessage(
+                    "You can't use that in Jail!",
+                    eChatType.CT_System,
+                    eChatLoc.CL_SystemWindow
+                );
                 return false;
             }
 
