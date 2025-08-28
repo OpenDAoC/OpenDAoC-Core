@@ -1,11 +1,10 @@
+using DOL.Database;
+using DOL.GS.PacketHandler;
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
-using DOL.Database;
-using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
@@ -256,14 +255,21 @@ namespace DOL.GS
                     }
                 }
                 // --------------------------------------------------------------
-				if(skill != null && skill is AdvancedCraftingSkill advancedSkill && itemToCombine != null)
+				if (skill is AdvancedCraftingSkill advancedSkill && itemToCombine != null)
 				{
 					if (advancedSkill.IsAllowedToCombine(m_owner, itemToCombine) && !advancedSkill.IsEnhancement(m_owner, itemToCombine))
                     {
-						if(skill is SpellCrafting)
-							((SpellCrafting)skill).ShowSpellCraftingInfo(m_owner, itemToCombine);
+						if (skill is SpellCrafting scSkill)
+                            scSkill.ShowSpellCraftingInfo(m_owner, itemToCombine);
 					}
 				}
+                else if (TradeItems.Count == 1 && TradeItems[0] is BlackthornPattern patternItem)
+                {
+                    if (!patternItem.CanApplyToItem(itemToCombine, out string failureReason))
+                    {
+                        m_owner.Out.SendMessage(failureReason, eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                    }
+                }
 
 				m_owner.Out.SendTradeWindow();
 			}
@@ -306,11 +312,21 @@ namespace DOL.GS
                                 skill = CraftingMgr.getSkillbyEnum(eCraftingSkill.SpellCrafting);
                                 break;
                             }
-                        } else if (i is BlackthornPattern blackthornPattern)
+                        } 
+                        else if (i is BlackthornPattern blackthornPattern)
                         {
                             DbInventoryItem itemToCombine = PartnerTradeItems[0];
-                            var success = blackthornPattern.ApplyPattern(m_owner, itemToCombine);
-                            if (!success) break;
+                            if (blackthornPattern.CanApplyToItem(itemToCombine, out string failureReason))
+                            {
+                                var success = blackthornPattern.ApplyPattern(m_owner, itemToCombine);
+                                if (!success)
+                                    break;
+                            }
+                            else
+                            {
+                                m_owner.Out.SendMessage(failureReason, eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                                break;
+                            }
                         }
                     }
                 }

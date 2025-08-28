@@ -777,7 +777,21 @@ namespace DOL.GS
                 failureReason = "Speed patterns can only be applied to weapons.";
                 return false;
             }
-            
+
+            // Celtic Spear != Large Weapon
+            if (targetItem.Object_Type != Object_Type)
+            {
+                failureReason = "This speed pattern is for a different kind of weapon.";
+                return false;
+            }
+
+            // Right Hand Blade != Left Hand Blade
+            if (targetItem.Item_Type != Item_Type)
+            {
+                failureReason = "This speed pattern is for a weapon used in another slot.";
+                return false;
+            }
+
             return true;
         }
         
