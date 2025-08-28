@@ -66,12 +66,12 @@ pub struct KeyPressed(AtomicBool);
 pub struct ChatBoxUsed(AtomicBool);
 
 pub struct MouseEnabled(AtomicBool);
-use crate::commands::*;
 use crate::constants::{
     BUG_WINDOW_NAME, CRAFTING_WINDOW_NAME, ENHANCE_WINDOW_NAME, JOURNAL_WINDOW_NAME,
     LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
 };
 use crate::tray::hide_show;
+use crate::{commands::*, constants::HIDE_ALL_NAME};
 
 error_chain! {
      foreign_links {
@@ -284,18 +284,24 @@ pub fn run() {
             // });
 
             TabKey.bind(move || {
+                let state = app_clone3.state::<KeyPressed>();
+                let pressed = get_key_pressed(state.clone());
+                if pressed {
+                    return;
+                }
                 if LAltKey.is_pressed() {
-                    let state = app_clone3.state::<KeyPressed>();
-                    if !get_key_pressed(state.clone()) {
+                    if !pressed {
                         set_key_pressed(state.clone(), true, &app_clone3);
                         log::debug!("Tab was pressed while alt held and key not pressed");
-                        let _ = app_clone3.emit(
-                            "open-window",
-                            "{\"Type\":4,\"Data\":{\"WindowName\":\"None\"}}",
-                        );
+                        hide_show(HIDE_ALL_NAME, &app_clone3)
+                        // let _ = app_clone3.emit(
+                        //     "open-window",
+                        //     "{\"Type\":4,\"Data\":{\"WindowName\":\"None\"}}",
+                        // );
                     }
                     thread::sleep(Duration::from_secs(5));
                     set_key_pressed(state, false, &app_clone3);
+                    log::debug!("Done with alt tab");
                     return;
                 }
             });
