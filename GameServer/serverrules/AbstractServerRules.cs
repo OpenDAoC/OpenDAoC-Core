@@ -1788,9 +1788,14 @@ namespace DOL.GS.ServerRules
                 foreach (ItemOwnerTotalDamagePair itemOwner in itemOwners)
                 {
                     money.AddOwner(itemOwner.Owner);
+                    TryPickUpResult result = money.TryAutoPickUp(itemOwner.Owner);
 
-                    if (money.TryAutoPickUp(itemOwner.Owner))
+                    if (result is TryPickUpResult.Success)
                         return;
+                    else if (result is TryPickUpResult.DoesNotWant)
+                        continue;
+                    else if (result is TryPickUpResult.Blocked)
+                        break;
                 }
 
                 money.AddToWorld();
@@ -1835,16 +1840,20 @@ namespace DOL.GS.ServerRules
                 foreach (ItemOwnerTotalDamagePair itemOwner in itemOwners)
                 {
                     item.AddOwner(itemOwner.Owner);
+                    TryPickUpResult result = item.TryAutoPickUp(itemOwner.Owner);
 
-                    if (item.TryAutoPickUp(itemOwner.Owner))
+                    if (result is TryPickUpResult.Success)
                     {
-                        // Trigger LootItem action for auto-picked up items from mobs
+                        // [BT] Trigger LootItem action for auto-picked up items from mobs
                         if (itemOwner.Owner is GamePlayer player && player is BTPlayer btPlayer)
-                        {
                             btPlayer.OnDoAction(EPlayerAction.LootItem, new LootItemEventArgs(inventoryItem));
-                        }
-                        return item;
+
+                        return item
                     }
+                    else if (result is TryPickUpResult.DoesNotWant)
+                        continue;
+                    else if (result is TryPickUpResult.Blocked)
+                        break;
                 }
 
                 item.AddToWorld();
