@@ -1358,6 +1358,14 @@ namespace DOL.GS
 		{
 			log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
+			// [BT]
+			TaskScheduler.UnobservedTaskException += (sender, args) => {
+				if (log.IsErrorEnabled)
+					log.Error("Unobserved task exception occurred", args.Exception);
+
+				args.SetObserved();
+			};
+
 			m_gmLog = LoggerManager.Create(Configuration.GMActionsLoggerName);
 			m_cheatLog = LoggerManager.Create(Configuration.CheatLoggerName);
 			m_dualIPLog = LoggerManager.Create(Configuration.DualIPLoggerName);
