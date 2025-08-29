@@ -34,6 +34,7 @@
         "core:tray:default",
         "core:window:default",
         "core:window:allow-create",
+        "core:event:default",
         "core:window:allow-get-all-windows",
         "core:window:allow-set-title",
         "core:window:allow-set-size",

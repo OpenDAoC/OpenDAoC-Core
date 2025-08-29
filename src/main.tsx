@@ -41,7 +41,7 @@ function forwardConsole(
     const original = console[fnName];
     console[fnName] = (message, ...args) => {
         original(message, ...args);
-        logger(message, ...args);
+        logger(`${message}: ${args.join("\n")}`);
     };
 }
 //forwardConsole("log", trace);

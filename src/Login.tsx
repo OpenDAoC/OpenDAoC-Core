@@ -257,9 +257,9 @@ function Login() {
         }
     };
     useListen("update-progress", handleDownloadProgressUpdate);
-    useListen("keyboardinput", (wspayload: any) => {
-        console.log("keyboardinput", wspayload);
-    });
+    // useListen("keyboardinput", (wspayload: any) => {
+    //     console.log("keyboardinput", wspayload);
+    // });
 
     useListen("tauri://update-status", (wspayload: any) => {
         console.log("update-status", wspayload);
