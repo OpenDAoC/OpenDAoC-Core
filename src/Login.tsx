@@ -17,6 +17,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { check } from "@tauri-apps/plugin-updater";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { websocketService } from "./services/websocketService";
+import { Config, KeyBindings } from "./models/config";
 const isdev = true;
 
 type LoginState =
@@ -28,6 +29,7 @@ type LoginState =
     | "settings"
     | "patchingold"
     | "keybindings";
+
 function Login() {
     const [details, setDetails] = useState<{
         username: string;
@@ -37,23 +39,12 @@ function Login() {
         password: "",
     });
 
-    const [config, setConfig] = useState<{
-        gamePath: string;
-        lastPatchVersion?: string;
-        keyBindings?: {
-            craft: string;
-            map: string;
-            journal: string;
-        };
-    }>({
+    const [config, setConfig] = useState<Config>({
         gamePath: "",
+        devMode: false,
     });
 
-    const [keyBindings, setKeyBindings] = useState<{
-        craft: string;
-        map: string;
-        journal: string;
-    }>({
+    const [keyBindings, setKeyBindings] = useState<KeyBindings>({
         craft: "C",
         map: "M",
         journal: "J",
@@ -100,6 +91,7 @@ function Login() {
                         map: "M",
                         journal: "J",
                     },
+                    devMode: last_username.includes("_dev"),
                 });
             }
             setExecutablePath(executableDirPath);
@@ -107,13 +99,15 @@ function Login() {
                 baseDir: fs.BaseDirectory.Resource,
             });
             console.log("reading config", contents);
-            const conf = JSON.parse(contents);
+            const conf: Config = JSON.parse(contents);
             setConfig(conf);
 
             // Load key bindings from config or use defaults
             if (conf.keyBindings) {
                 setKeyBindings(conf.keyBindings);
             }
+
+            config.devMode = last_username.includes("_dev");
 
             if (false && (!conf.lastPatchVersion || conf.lastPatchVersion !== appVersion)) {
                 //alert(`${conf.lastPatchVersion} !== ${appVersion}`);
@@ -135,6 +129,8 @@ function Login() {
             ...details,
             username,
         });
+        config.devMode = username.includes("_dev");
+        saveConfig(config);
     };
 
     const setPassword = (password: string) => {
@@ -413,20 +409,25 @@ function Login() {
         let lastMsg = "";
         try {
             lastMsg = "Logging into server";
-            const response = await fetch(`http://${CONFIG.SERVER_IP}:5000/login`, {
-                method: "POST",
-                body: JSON.stringify({
-                    username: details.username.replace("_dev", ""),
-                    password: details.password,
-                    version,
-                    //   creatingCharacter: true
-                }),
-            });
+            const response = await fetch(
+                `http://${
+                    details.username.includes("_dev") ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
+                }:5000/login`,
+                {
+                    method: "POST",
+                    body: JSON.stringify({
+                        username: details.username.replace("_dev", ""),
+                        password: details.password,
+                        version,
+                        //   creatingCharacter: true
+                    }),
+                },
+            );
 
             console.log("response", response);
             let data = await response.json();
             /*
-            let response = await fetch(`http://${CONFIG.SERVER_IP}:5000/login`, {
+            let response = await fetch(`http://${config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/login`, {
               method: "POST",
               body: JSON.stringify(details),
               headers: { "Content-type": "application/json; charset=UTF-8" },
@@ -596,7 +597,7 @@ function Login() {
             //setState("patching")
         }
     };
-    const saveConfig = (conf: any) => {
+    const saveConfig = (conf: Config) => {
         let txt = JSON.stringify(conf);
         console.log("Config saved", conf);
         fs.writeTextFile("config.json", txt, {

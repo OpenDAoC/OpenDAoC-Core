@@ -59,6 +59,16 @@ function Craft({
     const [openedCategories, setOpenedCategories] = useState<string[]>([]);
 
     const [searchItemsToShow, setSearchItemsToShow] = useState<any[]>([]);
+    const [config] = useState<{
+    gamePath: string;
+    lastPatchVersion?: string;
+    devMode: boolean;
+    keyBindings?: {
+        craft: string;
+        map: string;
+        journal: string;
+    };
+}>();
 
     const fetchCraftRecipes = async (): Promise<CraftRecipesResponse> => {
         const cacheKey = `craftRecipes_${chosenCraftSkill}_realm${playerInfo?.realm}`;
@@ -81,10 +91,15 @@ function Craft({
                 ingredients: [],
             };
         }
-        const response: any = await httpPost(`http://${CONFIG.SERVER_IP}:5000/craft/recipes`, {
-            type: chosenCraftSkill,
-            realm: playerInfo?.realm,
-        });
+        const response: any = await httpPost(
+            `http://${
+                config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
+            }:5000/craft/recipes`,
+            {
+                type: chosenCraftSkill,
+                realm: playerInfo?.realm,
+            },
+        );
 
         //console.log(`[Craft] cache no response ${cacheKey}, resp: ${JSON.stringify(response)}`);
         if (!response.success) {
@@ -118,7 +133,7 @@ function Craft({
 
     const appConfig = useClientStore((state) => state.config);
     console.log(`[Craft] appConfig: ${JSON.stringify(appConfig)}`);
-  
+
     const { data: manualCraftCategories, refetch: refetchManualCraftCategories } = useQuery({
         queryKey: [`manualCraftCategories`],
         queryFn: async () => {
@@ -126,12 +141,8 @@ function Craft({
             return c;
         },
         enabled: !!playerInfo,
-        staleTime: 120000
+        staleTime: 120000,
     });
-
-
-
-
 
     /*
   const [, setNumber] = useState<string>("defaultnumb?? how.");
@@ -560,7 +571,7 @@ function Craft({
                                             <div className="px-1 py-1 text-white ">
                                                 {craftSkills.map((skill: any) => (
                                                     <Menu.Item key={skill.name}>
-                                                        {({ }) => (
+                                                        {({}) => (
                                                             <button
                                                                 className="w-full mb-2 text-xs text-left hover:text-yellow-500"
                                                                 onClick={() =>
@@ -686,7 +697,7 @@ function Craft({
                                             <div className="px-1 py-1 text-white ">
                                                 {craftSkills.map((skill: CraftSkill) => (
                                                     <Menu.Item key={skill.name}>
-                                                        {({ }) => (
+                                                        {({}) => (
                                                             <button
                                                                 className="w-full mb-2 text-xs text-left hover:text-yellow-500"
                                                                 onClick={() => {

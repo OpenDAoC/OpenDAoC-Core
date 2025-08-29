@@ -18,11 +18,14 @@ export class WebSocketService {
         this.token = token;
 
         try {
-            this.ws = await WebSocket.connect(`ws://${CONFIG.SERVER_IP}:5001`, {
-                headers: {
-                    "blackthorn-token": token,
+            this.ws = await WebSocket.connect(
+                `ws://${config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5001`,
+                {
+                    headers: {
+                        "blackthorn-token": token,
+                    },
                 },
-            });
+            );
 
             this.setupMessageListener();
 

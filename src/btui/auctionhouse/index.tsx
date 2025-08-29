@@ -147,6 +147,17 @@ function AuctionHouse() {
     const [showAdvancedFilters, setShowAdvancedFilters] = useState<boolean>(true);
     const [searchFilter, setSearchFilter] = useState<SearchFilter>(DefaultSearchFilter);
 
+    const [config] = useState<{
+        gamePath: string;
+        lastPatchVersion?: string;
+        devMode: boolean;
+        keyBindings?: {
+            craft: string;
+            map: string;
+            journal: string;
+        };
+    }>();
+
     let { playerInfo } = usePlayerInfo();
     useEffect(() => {
         let itemTypesA: any = itemtypes;
@@ -303,12 +314,15 @@ function AuctionHouse() {
         searchFilter.stat2Type = stat2TypeRef.current || 0;
         searchFilter.stat3Value = stat3Ref.current || 0;
         searchFilter.stat3Type = stat3TypeRef.current || 0;
-        let response = await httpPost(`http://${CONFIG.SERVER_IP}:5000/searchmarket`, {
-            searchTerm: searchFilter.searchTerm,
-            // searchType: toggledMenu,
-            ...selectedMenu?.searchData,
-            ...searchFilter,
-        });
+        let response = await httpPost(
+            `http://${config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/searchmarket`,
+            {
+                searchTerm: searchFilter.searchTerm,
+                // searchType: toggledMenu,
+                ...selectedMenu?.searchData,
+                ...searchFilter,
+            },
+        );
         setIsSearching(false);
         console.log("[Auction] results", response);
         if (!response.items) {
@@ -329,23 +343,29 @@ function AuctionHouse() {
         console.log("[Auction] type", item);
         e.preventDefault();
 
-        let response = await httpPost(`http://${CONFIG.SERVER_IP}:5000/delveItem`, {
-            objectId: item.objectId,
-        });
+        let response = await httpPost(
+            `http://${config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/delveItem`,
+            {
+                objectId: item.objectId,
+            },
+        );
         console.log("[Auction] resp", response);
     };
     const buyItem = async () => {
         if (!selectedItem) return;
-        const response = await httpPost(`http://${CONFIG.SERVER_IP}:5000/market/buy`, {
-            objectId: selectedItem.objectId,
-            price: selectedItem.price,
-        });
+        const response = await httpPost(
+            `http://${config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/market/buy`,
+            {
+                objectId: selectedItem.objectId,
+                price: selectedItem.price,
+            },
+        );
         if (response.error) {
             error(response.error);
         } else {
             success(`You bought ${selectedItem.name} for ${GetShortString(selectedItem.price)}`);
         }
-        await search(); 
+        await search();
         setSelectedItem(null);
     };
     const error = (msg: string) => {
