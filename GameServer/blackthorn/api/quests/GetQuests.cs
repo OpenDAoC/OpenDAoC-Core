@@ -219,7 +219,6 @@ namespace DOL.GS
                             GameNPC npc = WorldMgr.GetNPCByInternalID(internalId);
                             if (npc != null)
                             {
-                                Console.WriteLine($"Found giver");
                                 quest.Givers.Add(npc);
                                 if (!npc.DQRewardQList.Contains(quest))
                                 {
@@ -242,6 +241,7 @@ namespace DOL.GS
                         { 
                         }
                     }
+                    
                     availableQuest.Steps.Insert(0, new BTUIQuestStep()
                     {
                         Current = 0,
@@ -249,6 +249,18 @@ namespace DOL.GS
                          isComplete = false,
                          ID = 9999
                     });
+                    /*
+                    if (quest.DBDataQuest?.Creator == "Generator")
+                    {
+
+                        availableQuest.Steps.Insert(0, new BTUIQuestStep()
+                        {
+                            Current = 0,
+                            Description = $"Talk to {quest.Givers[0].Name} to finish this quest, or use /btmap",
+                            isComplete = false,
+                            ID = 99999
+                        });
+                    } */
                     availableQuest.CurrentStepId = 9999;
                 } else
                 {

@@ -17,20 +17,21 @@
  * 
  */
 
-using System;
-using System.Collections;
-using System.Linq;
-using System.Collections.Generic;
+using Blackthorn.GS;
+using BlackthornLauncher;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.API;
 using DOL.GS.Effects;
+using DOL.GS.Friends;
 using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
-using DOL.GS.Friends;
-using BlackthornLauncher;
-using DOL.GS.API;
 using Newtonsoft.Json;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 using WebSocketSharp.Server;
 
 namespace DOL.GS.Commands
@@ -49,7 +50,8 @@ namespace DOL.GS.Commands
         {
             BTPlayer player = client.Player as BTPlayer;
             player.Out.SendMessage($"generating", eChatType.CT_Say, eChatLoc.CL_ChatWindow);
-            var newQuests = DynamicQuestGenService.TryGenerate(1, player, player.TargetObject as GameNPC).Result;
+            
+            var newQuests = GameLoopAsyncHelper.GetResult(QuestGenTimer.TryGenerate(1, player, player.TargetObject as GameNPC));
             player.Out.SendMessage($"Generated {newQuests.Count} quests", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
             foreach (DQRewardQ quest in newQuests)
             {
@@ -59,10 +61,11 @@ namespace DOL.GS.Commands
                     player.Out.SendMessage($"step: {step.Description} id: {step.ID}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
 
                 }
+                player.Out.SendMessage($"REwards: {quest.OptionalRewards.Count} {string.Join(',', quest.OptionalRewards.Select(a => a.Name))}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
 
             }
             player.Out.SendMessage($" ", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-
+            
 
         }
     }

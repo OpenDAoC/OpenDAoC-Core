@@ -92,7 +92,7 @@ namespace Blackthorn.GS
         /// <returns>The town influence controller, or null if not found</returns>
         private static NPCArea_TownInfluence FindTownForNPC(GameNPC npc)
         {
-            GameNPC townController = DOL.GS.DynamicQuestGenService.FindTownInfluenceController(
+            GameNPC townController = QuestGenTimer.FindTownInfluenceController(
                 npc.CurrentRegionID, npc.X, npc.Y, npc.Z);
 
             return townController as NPCArea_TownInfluence;

@@ -19,6 +19,7 @@ using System.Net.Sockets;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Primitives;
 using System.IO;
+using Blackthorn.GS;
 
 namespace DOL.GS.GameEvents
 {
@@ -303,7 +304,7 @@ namespace DOL.GS.GameEvents
             {
                 foreach (var kvpkvp in kvp.Value.OrderBy(a => a.Value))
                 {
-                    var zoneGen = DynamicQuestGenService.QuestGenZones.FirstOrDefault(a => a.ZoneID == kvpkvp.Key); 
+                    var zoneGen = QuestGenTimer.QuestGenZones.FirstOrDefault(a => a.ZoneID == kvpkvp.Key); 
                     mapsOutput += $"state.RealmXZones[{kvp.Key}].Add({kvpkvp.Key}, new Zone(\"{kvpkvp.Value}\", {(zoneGen != null ? zoneGen.MinLevel : 1)}));\n";
                 }
             }

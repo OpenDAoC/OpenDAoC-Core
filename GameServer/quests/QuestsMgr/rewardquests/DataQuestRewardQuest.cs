@@ -1506,14 +1506,7 @@ namespace DOL.GS.Quests
         /// <returns>true if all goals are completed</returns>
         public bool GoalsCompleted()
         {
-            foreach (DQRQuestGoal goal in Goals)
-            {
-                if (!goal.IsAchieved)
-                {
-                    return false;
-                }
-            } 
-            return true;
+            return CheckGoalsCompleted();
         }
 
 
@@ -1774,17 +1767,22 @@ namespace DOL.GS.Quests
                     if (rewardArgs == null)
                         return;
 
-                    // Check if this particular quest has been finished.
+                    if (WorldMgr.GetObjectByIDFromRegion(player.CurrentRegionID, (ushort)rewardArgs.QuestGiverID) is not GameLiving giver)
+                        return;
 
-                    if (ClientQuestID != rewardArgs.QuestID)
+                    int questIndex = rewardArgs.QuestID;
+                    
+                    if (giver.DQRewardQList.Count < questIndex)
                     {
-                        Console.WriteLine($"ClientQuestID is different {ClientQuestID} v {rewardArgs.QuestID}");
+                        log.Error($"questIndex is {questIndex} but giver only has {giver.DQRewardQList.Count} quests, player can not accept quest");
                         return;
                     }
+                    DQRewardQ quest = giver.DQRewardQList[questIndex];
+                    if (quest.ID != this.ID) return;
 
                     if (QuestPlayer.HasFinishedQuest(this))
                     {
-                        Console.WriteLine($"Player already finished quest");
+                        log.Info($"Player already finished quest");
                         return;
                     }
 

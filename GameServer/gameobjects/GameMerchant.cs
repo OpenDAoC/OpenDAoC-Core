@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
+﻿using Blackthorn.GS;
 using Discord;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -10,6 +7,10 @@ using DOL.GS.API;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
 using DOL.Language;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 using static System.Net.WebRequestMethods;
 
 namespace DOL.GS
@@ -122,7 +123,7 @@ namespace DOL.GS
 		private static void TrackStaticTownPurchase(GamePlayer player, DbInventoryItem item)
 		{
 			// Check if the player is in a town (since we don't have merchant reference)
-			var townController = DynamicQuestGenService.FindTownInfluenceController(
+			var townController = QuestGenTimer.FindTownInfluenceController(
 				player.CurrentRegionID, player.X, player.Y, player.Z);
 			
 			if (townController != null && !string.IsNullOrEmpty(item.Id_nb))
@@ -157,7 +158,7 @@ namespace DOL.GS
 		private void TrackTownPurchase(GamePlayer player, DbInventoryItem item)
 		{
 			// Check if the merchant is in a town
-			var townController = DynamicQuestGenService.FindTownInfluenceController(
+			var townController = QuestGenTimer.FindTownInfluenceController(
 				this.CurrentRegionID, this.X, this.Y, this.Z);
 			
 			if (townController != null && !string.IsNullOrEmpty(item.Id_nb))
@@ -434,7 +435,7 @@ namespace DOL.GS
 				if (item.PackageID == "trashloot" && player is BTPlayer btPlayer)
 				{
 					// Find the town influence controller for this merchant's location
-					var townController = DOL.GS.DynamicQuestGenService.FindTownInfluenceController(
+					var townController = QuestGenTimer.FindTownInfluenceController(
 						(ushort)this.CurrentRegionID, this.X, this.Y, this.Z);
 						
 					if (townController != null)

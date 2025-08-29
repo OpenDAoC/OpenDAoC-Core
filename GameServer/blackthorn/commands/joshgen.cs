@@ -16,6 +16,7 @@ using DOL.Network;
 using System.Threading.Tasks;
 using System.Xml.Linq;
 using Microsoft.Extensions.Caching.Memory;
+using Blackthorn.GS;
 
 namespace DOL.GS.Commands
 {
@@ -64,7 +65,7 @@ namespace DOL.GS.Commands
             {
                 client.Player.Say($"Joshi foundd");
             }
-            DynamicQuestGenService.TryGenerate();
+            QuestGenTimer.TryGenerate();
 
 
         }

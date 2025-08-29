@@ -4720,7 +4720,7 @@ namespace DOL.GS
 			{
 				if (m_NPCArea_TownInfluence == null && !searchedForLocalTown)
 				{
-					m_NPCArea_TownInfluence = DynamicQuestGenService.FindTownInfluenceController(this.CurrentRegionID, this.X, this.Y, this.Z);
+					m_NPCArea_TownInfluence = QuestGenTimer.FindTownInfluenceController(this.CurrentRegionID, this.X, this.Y, this.Z);
                 }
 				return m_NPCArea_TownInfluence;
 

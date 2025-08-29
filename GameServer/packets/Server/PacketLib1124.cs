@@ -508,7 +508,7 @@ namespace DOL.GS.PacketHandler
             using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.Dialog)))
             {
                 pak.WriteShort((offer) ? (byte)0x22 : (byte)0x21); // Dialog
-				ushort clientQuestId = (ushort)questGiver.DQRewardQList.IndexOf(quest);
+				ushort clientQuestId = (ushort)(questGiver.DQRewardQList.FindIndex(a => a.ID == quest.ID));
                 pak.WriteShort(clientQuestId);
                 pak.WriteShort((ushort)questGiver.ObjectID);
                 pak.WriteByte(0x00); // unknown
@@ -568,7 +568,7 @@ namespace DOL.GS.PacketHandler
                     }
                 }
 
-                pak.WriteShort(QuestID);
+                pak.WriteShort(clientQuestId);
                 pak.WriteByte((byte)quest.Goals.Count); // #goals count
                 foreach (DQRQuestGoal goal in quest.Goals)
                 {

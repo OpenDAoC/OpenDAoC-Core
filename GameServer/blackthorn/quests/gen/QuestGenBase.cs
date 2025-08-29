@@ -337,9 +337,9 @@ namespace Blackthorn.GS
         {
             dbQuest.Creator = $"Generator";
             string uuid = System.Guid.NewGuid().ToString().Replace("-", "");
-            string sql = "insert into rewardquest (Name, StartObject, Summary, StoryText, AcceptText, MaxCount, MinLevel, MaxLevel, RewardMoney, RewardXP, FinishType, Type, StartTime, Metadata, UUID, NumberOfOptionalRewards, Creator) values (";
+            string sql = "insert into rewardquest (Name, StartObject, Summary, StoryText, AcceptText, MaxCount, MinLevel, MaxLevel, RewardMoney, RewardXP, FinishType, Type, StartTime, Metadata, UUID, NumberOfOptionalRewards, Creator, FinishInternalIDs) values (";
             sql += $"'{GameServer.Database.Escape(dbQuest.Name)}', '{GameServer.Database.Escape(dbQuest.StartObject.ToString())}', '{GameServer.Database.Escape(dbQuest.Summary)}', '{GameServer.Database.Escape(dbQuest.StoryText)}',  '{GameServer.Database.Escape(dbQuest.AcceptText)}',";
-            sql += $" {dbQuest.MaxCount}, {dbQuest.MinLevel}, {dbQuest.MaxLevel}, {dbQuest.RewardMoney}, {dbQuest.RewardXP}, {dbQuest.FinishType}, {(int)EQuestType.DynamicTimed}, now(), '{GameServer.Database.Escape(Newtonsoft.Json.JsonConvert.SerializeObject(dbQuest.Metadata))}', '{uuid}', {dbQuest.NumberOfOptionalRewards}, '{GameServer.Database.Escape(dbQuest.Creator)}'";
+            sql += $" {dbQuest.MaxCount}, {dbQuest.MinLevel}, {dbQuest.MaxLevel}, {dbQuest.RewardMoney}, {dbQuest.RewardXP}, {dbQuest.FinishType}, {(int)EQuestType.DynamicTimed}, now(), '{GameServer.Database.Escape(Newtonsoft.Json.JsonConvert.SerializeObject(dbQuest.Metadata))}', '{uuid}', {dbQuest.NumberOfOptionalRewards}, '{GameServer.Database.Escape(dbQuest.Creator)}', '{dbQuest.FinishInternalIDs}'";
             sql += ");";
             Debug(sql);
             GameServer.Database.ExecuteNonQuery(sql);
@@ -351,7 +351,7 @@ namespace Blackthorn.GS
             {
                 dbstep.QuestID = insertedQuestId;
                 string stepSql = "insert into rewardqueststep (QuestID, Description, StepType, RepeatNo, XOffset, YOffset, ZoneID) values (";
-                stepSql += $"{dbstep.QuestID}, '{GameServer.Database.Escape(dbstep.Description)}', 3, {dbstep.RepeatNo}, {dbstep.XOffset}, {dbstep.YOffset}, {dbstep.ZoneID}";
+                stepSql += $"{dbstep.QuestID}, '{GameServer.Database.Escape(dbstep.Description)}', {dbstep.StepType}, {dbstep.RepeatNo}, {dbstep.XOffset}, {dbstep.YOffset}, {dbstep.ZoneID}";
                 stepSql += ");";
                 Debug(stepSql);
                 GameServer.Database.ExecuteNonQuery(stepSql);
@@ -720,7 +720,7 @@ namespace Blackthorn.GS
             // Add town influence
             foreach (var step in steps)
             {
-                var townInfluence = DynamicQuestGenService.FindTownInfluenceController(QuestGiver.CurrentRegionID, QuestGiver.X, QuestGiver.Y, QuestGiver.Z);
+                var townInfluence = QuestGenTimer.FindTownInfluenceController(QuestGiver.CurrentRegionID, QuestGiver.X, QuestGiver.Y, QuestGiver.Z);
                 if (townInfluence == null)
                 {
                     log.Info($"cant find towninfluence for {QuestGiver.Name}");

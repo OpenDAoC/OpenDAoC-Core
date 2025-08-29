@@ -1,8 +1,4 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
+using Blackthorn.GS;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.API;
@@ -11,6 +7,11 @@ using DOL.GS.PacketHandler;
 using DOL.GS.SalvageCalc;
 using DOL.GS.ServerProperties;
 using DOL.Language;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 
 namespace DOL.GS
 {
@@ -577,7 +578,7 @@ namespace DOL.GS
 						};
 						
 						// Check if player is in a town and record it
-						var townController = DynamicQuestGenService.FindTownInfluenceController(
+						var townController = QuestGenTimer.FindTownInfluenceController(
 							player.CurrentRegionID, player.X, player.Y, player.Z);
 						if (townController != null)
 						{
@@ -593,7 +594,7 @@ namespace DOL.GS
 						itemData.IsCrafted = true;
 						
 						// Check if player is in a town and record it
-						var townController = DynamicQuestGenService.FindTownInfluenceController(
+						var townController = QuestGenTimer.FindTownInfluenceController(
 							player.CurrentRegionID, player.X, player.Y, player.Z);
 						if (townController != null)
 						{
@@ -1681,7 +1682,7 @@ namespace DOL.GS
                     };
                     
                     // Check if player is in a town and record it
-                    var townController = DynamicQuestGenService.FindTownInfluenceController(
+                    var townController = QuestGenTimer.FindTownInfluenceController(
                         player.CurrentRegionID, player.X, player.Y, player.Z);
                     if (townController != null)
                     {
@@ -1703,7 +1704,7 @@ namespace DOL.GS
                     }
                     
                     // Check if player is in a town and record it
-                    var townController = DynamicQuestGenService.FindTownInfluenceController(
+                    var townController = QuestGenTimer.FindTownInfluenceController(
                         player.CurrentRegionID, player.X, player.Y, player.Z);
                     if (townController != null)
                     {

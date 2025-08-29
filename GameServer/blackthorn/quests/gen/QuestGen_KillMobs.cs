@@ -70,7 +70,14 @@ namespace Blackthorn.GS
                 Error($"Something went wrong, we wanted {stepCount} but only got {steps.Count}");
                 return null;
             }
-            
+
+            var questGenWrapper2 = new QuestGen(LevelRange, AllDbSteps) { Region = this.Region };
+            QuestStepGen_FinishQuestAtGiver finishStep = new QuestStepGen_FinishQuestAtGiver(questGenWrapper2);
+            DBRewardQuestStep finishDbStep = finishStep.Generate(steps, potentialStepEnemies, questGiver);
+            steps.Add(finishStep);
+
+
+
             foreach (var step in steps)
             {
                 this.AllDbSteps.Add(step.DBStep);

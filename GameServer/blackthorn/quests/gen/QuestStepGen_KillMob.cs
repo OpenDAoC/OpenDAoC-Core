@@ -1,5 +1,6 @@
 ﻿    using DOL.Database;
 using DOL.GS;
+using DOL.GS.Quests;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -67,7 +68,7 @@ namespace Blackthorn.GS
 
             // Find the nearest town to provide better location context
             string locationDescription = killTargetGameZone.Description;
-            var nearestTown = DynamicQuestGenService.FindNearestTownInfluenceController((ushort)killTarget.CurrentRegionID, killTarget.X, killTarget.Y, killTarget.Z);
+            var nearestTown = QuestGenTimer.FindNearestTownInfluenceController((ushort)killTarget.CurrentRegionID, killTarget.X, killTarget.Y, killTarget.Z);
             
             if (nearestTown != null)
             {
@@ -141,7 +142,8 @@ namespace Blackthorn.GS
                 YOffset = yOffset,
                 ZoneID = zoneID,
                 Dirty = true,
-                RepeatNo = (ushort)count
+                RepeatNo = (ushort)count,
+                StepType = (byte)DQRQuestGoal.GoalType.Kill
             };
              
             this.DBTriggerXResults.Add(new GS.DBTriggerXResults()

@@ -71,7 +71,7 @@ namespace Blackthorn.GS
 
             // Find the nearest town to provide better location context
             string locationDescription = targetGameZone.Description;
-            var nearestTown = DynamicQuestGenService.FindNearestTownInfluenceController((ushort)TargetNPC.Region, TargetNPC.X, TargetNPC.Y, TargetNPC.Z);
+            var nearestTown = QuestGenTimer.FindNearestTownInfluenceController((ushort)TargetNPC.Region, TargetNPC.X, TargetNPC.Y, TargetNPC.Z);
             
             if (nearestTown != null)
             {

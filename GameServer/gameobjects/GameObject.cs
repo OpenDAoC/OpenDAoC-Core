@@ -889,7 +889,10 @@ namespace DOL.GS
                 _dataQuestCache.RemoveAt(index);
             }
 			 m_dqRewardQStepsCache.RemoveAll(a => a.QuestID == id);
-			 
+
+			GameObject.QuestRewardCache.RemoveAll(a => a.QuestID == id);
+
+			m_questRewardCache.AddRange(GameServer.Database.SelectObjects<DBRewardQuestReward>(DB.Column("QuestID").IsEqualTo(id)));
 
             var steps = GameServer.Database.SelectObjects<DBRewardQuestStep>(DB.Column("QuestID").IsEqualTo(id)).ToList();
 			var quest = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("ID").IsEqualTo(id));

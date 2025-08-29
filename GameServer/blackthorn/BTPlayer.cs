@@ -1191,7 +1191,7 @@ namespace DOL.GS
                 double speed = base.CraftingSpeed;
                 
                 // Check if the player is in a town using DynamicQuestGenService.FindTownInfluenceController
-                NPCArea_TownInfluence townController = DynamicQuestGenService.FindTownInfluenceController(
+                NPCArea_TownInfluence townController = QuestGenTimer.FindTownInfluenceController(
                     this.CurrentRegionID, this.X, this.Y, this.Z);
                 
                 if (townController != null)

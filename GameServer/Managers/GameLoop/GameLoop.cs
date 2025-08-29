@@ -167,7 +167,6 @@ namespace DOL.GS
             AddStep(AutoGroupService.Instance, AutoGroupService.Instance.Tick);
             AddStep(PredatorService.Instance, PredatorService.Instance.Tick);
             AddStep(TaskmasterService.Instance, TaskmasterService.Instance.Tick);
-            AddStep(DynamicQuestGenService.Instance, DynamicQuestGenService.Instance.Tick);
             AddStep(FakePlayerService.Instance, FakePlayerService.Instance.Tick);
             AddStep(BountyService.Instance, BountyService.Instance.Tick);
             AddStep(BattleGuardianService.Instance, BattleGuardianService.Instance.Tick);

@@ -1,12 +1,13 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
+using Blackthorn.GS;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.Language;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 
 namespace DOL.GS
 {
@@ -170,7 +171,7 @@ namespace DOL.GS
             int maxLevel = 50;
             
             // Look up zone level range from QuestGenZone data
-            var questGenZone = DynamicQuestGenService.QuestGenZones.FirstOrDefault(z => z.ZoneID == zone.ID);
+            var questGenZone = QuestGenTimer.QuestGenZones.FirstOrDefault(z => z.ZoneID == zone.ID);
             if (questGenZone != null)
             {
                 minLevel = questGenZone.MinLevel;

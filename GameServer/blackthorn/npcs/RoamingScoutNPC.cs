@@ -215,7 +215,7 @@ namespace Blackthorn.GS
 
                             if (npc.LocalTownController == null)
                             {
-                                npc.LocalTownController = DynamicQuestGenService.FindNearestTownInfluenceController(
+                                npc.LocalTownController = QuestGenTimer.FindNearestTownInfluenceController(
                                 npc.CurrentRegionID, npc.X, npc.Y, npc.Z);
                             }
 
