@@ -18,13 +18,20 @@ import { message } from "@tauri-apps/plugin-dialog";
 
 let ws = 1;
 
-type ActiveWindow = {
-    event: "actwin";
-    data: {
-        btui: boolean;
-        daoc: boolean;
-    };
-};
+type MajorEvents =
+    | {
+          event: "actwin";
+          data: {
+              btui: boolean;
+              daoc: boolean;
+          };
+      }
+    | {
+          event: "keybind";
+          data: {
+              keybind: string;
+          };
+      };
 
 interface Props {
     containerClassName: string;
@@ -156,7 +163,7 @@ export default function BTUIWindow({
         //setIsWindowActive(isActive);
     };
 
-    const onEvent = new Channel<ActiveWindow>();
+    const onEvent = new Channel<MajorEvents>();
 
     onEvent.onmessage = (message) => {
         console.log(`got download event ${JSON.stringify(message.event)}`);

@@ -416,7 +416,7 @@ function Login() {
             const response = await fetch(`http://${CONFIG.SERVER_IP}:5000/login`, {
                 method: "POST",
                 body: JSON.stringify({
-                    username: details.username,
+                    username: details.username.replace("_dev", ""),
                     password: details.password,
                     version,
                     //   creatingCharacter: true
@@ -458,7 +458,9 @@ function Login() {
                     setState("logged in");
                     lastMsg = "opening daoc";
                     let path = config.gamePath + "\\game1127.dll";
-                    let serverIp = CONFIG.SERVER_IP;
+                    let serverIp = details.username.includes("_dev")
+                        ? CONFIG.DEV_SERVER_IP
+                        : CONFIG.SERVER_IP;
                     console.log("running");
                     //if (details.username === "gesh") return;
                     try {
