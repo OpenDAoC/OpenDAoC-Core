@@ -18,20 +18,7 @@ import { message } from "@tauri-apps/plugin-dialog";
 
 let ws = 1;
 
-type MajorEvents =
-    | {
-          event: "actwin";
-          data: {
-              btui: boolean;
-              daoc: boolean;
-          };
-      }
-    | {
-          event: "keybind";
-          data: {
-              keybind: string;
-          };
-      };
+
 
 interface Props {
     containerClassName: string;
@@ -151,25 +138,7 @@ export default function BTUIWindow({
     };
     useListen("clientstateupdate", handleClientStateUpdate);
 
-    const handleIsGameActive = (payload: any) => {
-        console.log("[BTUIWindow] isGameActive", payload.payload);
-        let isActive = payload.payload == "true";
-
-        if (!isActive) {
-            getCurrentWebviewWindow().hide();
-            getCurrentWebviewWindow().setIgnoreCursorEvents(true);
-            getCurrentWebviewWindow().setAlwaysOnTop(false);
-        }
-        //setIsWindowActive(isActive);
-    };
-
-    const onEvent = new Channel<MajorEvents>();
-
-    onEvent.onmessage = (message) => {
-        console.log(`got download event ${JSON.stringify(message.event)}`);
-    };
-
-    invoke("start_active_window_check", { onEvent });
+   
     //useListen("isGameActive", handleIsGameActive);
 
     // useListen("force_show", (payload: any) => {

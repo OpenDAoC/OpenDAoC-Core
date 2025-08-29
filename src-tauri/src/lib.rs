@@ -54,7 +54,7 @@ use url::Url;
 // use zip_extensions::*;
 // extern crate user32;
 
-use inputbot::{BlockInput::*, KeybdKey::*};
+use inputbot;
 
 //use crate::windows_api::WindowsApi;
 
@@ -223,148 +223,7 @@ pub fn run() {
 
             _ = Tray::update_tray(app.app_handle());
 
-            let app_clone1 = app.handle().clone();
-            let app_clone2 = app.handle().clone();
-            let app_clone3 = app.handle().clone();
-            let app_clone4 = app.handle().clone();
-            let app_clone5 = app.handle().clone();
-            let app_clone6 = app.handle().clone();
-
-            // JKey.bind(move || {
-            //     if JKey.is_pressed() {
-            //         return;
-            //     }
-            //     match get_active_window() {
-            //         Ok(active_window) => {
-            //             if active_window.title.as_str().contains("Dark Age of Camelot") {
-            //                 // log::debug!("J Key Relased while in DAOC game");
-            //                 // let state = app_clone1.state::<KeyPressed>();
-            //                 // if !get_key_pressed(state.clone()) {
-            //                 //     set_key_pressed(state.clone(), true, &app_clone1);
-            //                 let _ = app_clone1.emit(
-            //                     "open-window",
-            //                     "{\"Type\":4,\"Data\":{\"WindowName\":\"Map\"}}",
-            //                 );
-            //             }
-            //             thread::sleep(Duration::from_millis(100));
-            //         }
-            //         Err(()) => {
-            //             log::error!("error occurred while getting the active window");
-            //             thread::sleep(Duration::from_millis(100));
-            //         }
-            //     }
-            // });
-            // CKey.bind(move || {
-            //     if CKey.is_pressed() {
-            //         return;
-            //     }
-            //     match get_active_window() {
-            //         Ok(active_window) => {
-            //             if active_window.title.as_str().contains("Dark Age of Camelot") {
-            //                 let state = app_clone2.state::<KeyPressed>();
-            //                 // if !get_key_pressed(state.clone()) {
-            //                 //     log::debug!("C Key Relased while in DAOC game and key not pressed");
-            //                 //     set_key_pressed(state.clone(), true, &app_clone2);
-            //                 let _ = app_clone2.emit(
-            //                     "open-window",
-            //                     "{\"Type\":4,\"Data\":{\"WindowName\":\"Craft\"}}",
-            //                 );
-            //                 //}
-            //             }
-            //             thread::sleep(Duration::from_millis(100));
-            //         }
-            //         Err(()) => {
-            //             log::error!("error occurred while getting the active window");
-            //             thread::sleep(Duration::from_millis(100));
-            //         }
-            //     }
-            //     thread::sleep(Duration::from_millis(100));
-            // });
-
-            // TabKey.bind(move || {
-            //     let state = app_clone3.state::<KeyPressed>();
-            //     let pressed = get_key_pressed(state.clone());
-            //     if pressed {
-            //         return;
-            //     }
-            //     if LAltKey.is_pressed() {
-            //         if !pressed {
-            //             set_key_pressed(state.clone(), true, &app_clone3);
-            //             log::debug!("Tab was pressed while alt held and key not pressed");
-            //             hide_show(HIDE_ALL_NAME, &app_clone3)
-            //             // let _ = app_clone3.emit(
-            //             //     "open-window",
-            //             //     "{\"Type\":4,\"Data\":{\"WindowName\":\"None\"}}",
-            //             // );
-            //         }
-            //         thread::sleep(Duration::from_secs(5));
-            //         set_key_pressed(state, false, &app_clone3);
-            //         log::debug!("Done with alt tab");
-            //         return;
-            //     }
-            // });
-
-            // EnterKey.bind(move || {
-            //     //log::debug!("Typing or finish typing in chatbox");
-            //     match get_active_window() {
-            //         Ok(active_window) => {
-            //             if active_window.title.as_str().contains("Dark Age of Camelot") {
-            //                 let state = app_clone4.state::<ChatBoxUsed>();
-            //                 if !get_chatbox_used(state.clone()) {
-            //                     log::debug!("Chat box use detected");
-            //                     set_chatbox_used(state.clone(), true, &app_clone4);
-            //                     let _ = app_clone4.emit("typing-chatbox", {});
-            //                 }
-            //             }
-            //         }
-            //         Err(()) => {
-            //             log::error!("error occurred while getting the active window");
-            //         }
-            //     }
-            // });
-
-            // SlashKey.bind(move || {
-            //     //log::debug!("Typing in chatbox");
-            //     match get_active_window() {
-            //         Ok(active_window) => {
-            //             if active_window.title.as_str().contains("Dark Age of Camelot") {
-            //                 let state = app_clone5.state::<ChatBoxUsed>();
-            //                 if !get_chatbox_used(state.clone()) {
-            //                     log::debug!("Chat box use detected");
-            //                     set_chatbox_used(state.clone(), true, &app_clone5);
-            //                     let _ = app_clone5.emit("typing-chatbox", {});
-            //                 }
-            //             }
-            //         }
-
-            //         Err(()) => {
-            //             log::error!("error occurred while getting the active window");
-            //         }
-            //     }
-            // });
-
-            // RBracketKey.bind(move || {
-            //     //log::debug!("Typing in chatbox");
-            //     match get_active_window() {
-            //         Ok(active_window) => {
-            //             if active_window.title.as_str().contains("Dark Age of Camelot") {
-            //                 let state = app_clone6.state::<ChatBoxUsed>();
-            //                 if !get_chatbox_used(state.clone()) {
-            //                     log::debug!("Chat box use detected");
-            //                     set_chatbox_used(state.clone(), true, &app_clone6);
-            //                     let _ = app_clone6.emit("typing-chatbox", {});
-            //                 }
-            //             }
-            //         }
-            //         Err(()) => {
-            //             log::error!("error occurred while getting the active window");
-            //         }
-            //     }
-            // });
-
-            // app.listen("keybind-pressed",move |event| {
-            //     hide_show(payload
-            // })
+           
 
             log::info!("app setup complete!");
             Ok(())

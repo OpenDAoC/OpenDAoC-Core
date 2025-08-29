@@ -5,6 +5,29 @@ import { MessageType } from "../websockets/MessageType";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 import { CONFIG } from "../config";
 import { getDevMode } from "../util";
+import { Channel, invoke } from "@tauri-apps/api/core";
+import { Config } from "../models/config";
+import { readTextFile, BaseDirectory } from "@tauri-apps/plugin-fs";
+
+type MajorEvents =
+    | {
+          event: "actwin";
+          data: {
+              btui: boolean;
+              daoc: boolean;
+          };
+      }
+    | {
+          event: "keybind";
+          data: {
+              keybind: string;
+          };
+      };
+
+let config: Config = {
+    devMode: false,
+    gamePath: "",
+};
 
 export class WebSocketService {
     private ws: WebSocket | null = null;
@@ -16,6 +39,10 @@ export class WebSocketService {
     constructor() {}
 
     async connect(token: string): Promise<void> {
+        const contents = await readTextFile("config.json", {
+            baseDir: BaseDirectory.Resource,
+        });
+        config = JSON.parse(contents);
         this.token = token;
 
         try {
@@ -140,6 +167,34 @@ export class WebSocketService {
                             await openWindow({ WindowName: "Enhance" });
 
                             await openWindow({ WindowName: "None" });
+
+                            const onEvent = new Channel<MajorEvents>();
+
+                            onEvent.onmessage = (message) => {
+                                console.debug("Got MajorEvent message");
+                                switch (message.event) {
+                                    case "actwin":
+                                        console.debug("Got actwin message");
+                                        emit("activeWindow", message.data);
+                                        break;
+                                    case "keybind":
+                                        console.debug("Got keybind message");
+                                        switch (message.data.keybind) {
+                                            case config.keyBindings?.craft:
+                                                openWindow({ WindowName: "Craft" });
+                                                break;
+                                            case config.keyBindings?.journal:
+                                                openWindow({ WindowName: "Journal" });
+                                                break;
+                                            case config.keyBindings?.map:
+                                                openWindow({ WindowName: "Map" });
+                                                break;
+                                        }
+                                        break;
+                                }
+                            };
+
+                            invoke("start_active_window_check", { onEvent });
                         }, 2500);
                     }
                     emit(`clientstateupdate`, { payload: message.Data.state });
@@ -152,6 +207,7 @@ export class WebSocketService {
             console.log("[WS Svc] Message without type received");
         }
     }
+
     // private handleMessage(message: any): void {
     //   if (message.Type) {
     //     //console.log("Processing message type:", message.Type);

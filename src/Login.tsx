@@ -18,6 +18,7 @@ import { check } from "@tauri-apps/plugin-updater";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { websocketService } from "./services/websocketService";
 import { Config, KeyBindings } from "./models/config";
+import { getDevMode } from "./util";
 const isdev = true;
 
 type LoginState =
@@ -410,9 +411,7 @@ function Login() {
         try {
             lastMsg = "Logging into server";
             const response = await fetch(
-                `http://${
-                    details.username.includes("_dev") ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
-                }:5000/login`,
+                `http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/login`,
                 {
                     method: "POST",
                     body: JSON.stringify({
