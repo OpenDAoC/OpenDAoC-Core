@@ -1005,8 +1005,8 @@ function Login() {
                         >
                             Download OpenDAoC
                         </div>
-                        <button
-                            className="text-left bg-neutral-800 border border-neutral-600 p-2 rounded-md w-[400px]"
+                        <div
+                            className="text-left bg-neutral-800 border border-neutral-600 p-2 rounded-md w-[400px] cursor-pointer"
                             onClick={openSetGamePath}
                         >
                             <div className="flex justify-between items-center">
@@ -1022,7 +1022,7 @@ function Login() {
                                     </button>
                                 </div>
                             </div>
-                        </button>
+                        </div>
 
                         <DAoCButton
                             className="py-2 my-8 w-64 text-xl"

@@ -11,10 +11,20 @@ import { BaseDirectory } from "@tauri-apps/api/path";
 import { WindowType } from "../../util";
 import DAoCButton from "./DAoCButton";
 import { LogicalSize } from "@tauri-apps/api/dpi";
+import { Channel, invoke } from "@tauri-apps/api/core";
+import { message } from "@tauri-apps/plugin-dialog";
 //import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
 //import { invoke } from "@tauri-apps/api/core";
 
 let ws = 1;
+
+type ActiveWindow = {
+    event: "actwin";
+    data: {
+        btui: boolean;
+        daoc: boolean;
+    };
+};
 
 interface Props {
     containerClassName: string;
@@ -36,7 +46,8 @@ export default function BTUIWindow({
     onWebsocketMessage,
 }: Props) {
     // const isWindowActive = useClientStore((state) => state.isWindowActive);
-    const [isWindowActive, setIsWindowActive] = useState<boolean>(true);
+    const [isBTUIWindowActive, setIsBTUIWindowActive] = useState<boolean>(false);
+    const [isGameWindowActive, setIsGameWindowActive] = useState<boolean>(true);
     //const [isClosed, setIsClosed] = useState<boolean>(false);
     const [isIngame, setIsIngame] = useState<boolean>(true);
     const messages = useClientStore((state) => state.messages);
@@ -135,9 +146,25 @@ export default function BTUIWindow({
 
     const handleIsGameActive = (payload: any) => {
         console.log("[BTUIWindow] isGameActive", payload.payload);
-        setIsWindowActive(payload.payload == "true");
+        let isActive = payload.payload == "true";
+
+        if (!isActive) {
+            getCurrentWebviewWindow().hide();
+            getCurrentWebviewWindow().setIgnoreCursorEvents(true);
+            getCurrentWebviewWindow().setAlwaysOnTop(false);
+        }
+        //setIsWindowActive(isActive);
     };
-    useListen("isGameActive", handleIsGameActive);
+
+    const onEvent = new Channel<ActiveWindow>();
+
+    onEvent.onmessage = (message) => {
+        console.log(`got download event ${JSON.stringify(message.event)}`);
+    };
+
+    invoke("start_active_window_check", { onEvent });
+    //useListen("isGameActive", handleIsGameActive);
+
     // useListen("force_show", (payload: any) => {
     //     console.log("[BTUIWindow] FORCE SHOW", payload);
     //     console.log("[BTUIWindow] document.title", document.title);
@@ -386,7 +413,7 @@ export default function BTUIWindow({
         <>
             {debugWindowState && (
                 <div className="absolute top-0 left-0 bg-red-500 text-white p-4">
-                    {isWindowActive ? "active" : "inactive"}
+                    {isGameWindowActive ? "active" : "inactive"}
                     <br />
                     {isIngame ? "ingame" : "not ingame"}
                     <br />
@@ -403,7 +430,7 @@ export default function BTUIWindow({
                 onMouseDown={onMainMouseDown}
                 id="mainBTUI"
                 className={`${containerClassName} relative ${
-                    alwaysShow || (isWindowActive && isIngame)
+                    alwaysShow || (isGameWindowActive && isIngame)
                         ? "block"
                         : "pointer-events-none  hidden"
                 } ${initialised || alwaysShow ? "o" : "opacity-0"}`}

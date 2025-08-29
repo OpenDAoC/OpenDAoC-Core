@@ -14,7 +14,12 @@ use std::{
     thread,
     time::Duration,
 };
-use tauri::{menu::Menu, webview, window, AppHandle, Emitter, Manager, State, WebviewWindow, Wry};
+use tauri::{
+    ipc::Channel, menu::Menu, webview, window, AppHandle, Emitter, Manager, State, WebviewWindow,
+    Wry,
+};
+
+use active_win_pos_rs::get_active_window;
 
 //use zip_extensions::zip_extract;
 
@@ -562,4 +567,51 @@ fn _set_chatbox_used(state: State<ChatBoxUsed>, enabled: bool, app: &AppHandle) 
                 .join();
         });
     }
+}
+
+#[derive(Clone, serde::Serialize)]
+#[serde(
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    tag = "event",
+    content = "data"
+)]
+pub enum ActiveWindow {
+    Actwin { Btui: bool, Daoc: bool },
+}
+
+#[tauri::command]
+pub async fn start_active_window_check(app: AppHandle, on_event: Channel<ActiveWindow>) {
+    thread::spawn(move || loop {
+        match get_active_window() {
+            Ok(active_window) => {
+                if active_window.title.as_str().contains("Dark Age of Camelot") {
+                    on_event
+                        .send(ActiveWindow::Actwin {
+                            Btui: false,
+                            Daoc: true,
+                        })
+                        .unwrap();
+                } else if active_window.title.as_str().contains("BTUI") {
+                    on_event
+                        .send(ActiveWindow::Actwin {
+                            Btui: true,
+                            Daoc: false,
+                        })
+                        .unwrap();
+                } else {
+                    on_event
+                        .send(ActiveWindow::Actwin {
+                            Btui: false,
+                            Daoc: false,
+                        })
+                        .unwrap();
+                }
+            }
+            Err(()) => {
+                log::error!("error occurred while getting the active window");
+            }
+        }
+        thread::sleep(Duration::from_secs(2));
+    });
 }
