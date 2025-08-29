@@ -5,7 +5,7 @@ import AuctionHouse from "./btui/auctionhouse";
 import LauncherProvider from "./components/LauncherProvider";
 import ErrorBoundary from "./components/ErrorBoundary";
 import RouterErrorBoundary from "./components/RouterErrorBoundary";
-import { error /*trace, debug, info, warn*/ } from "@tauri-apps/plugin-log";
+import { error, trace, debug, info, warn } from "@tauri-apps/plugin-log";
 import "./services/errorReportingService"; // Initialize error reporting service
 import Login from "./Login";
 import { invoke } from "@tauri-apps/api/core";
@@ -44,10 +44,11 @@ function forwardConsole(
         logger(`${message}: ${args.join("\n")}`);
     };
 }
-//forwardConsole("log", trace);
-//forwardConsole("debug", debug);
-//forwardConsole("info", info);
-//forwardConsole("warn", warn);
+
+forwardConsole("log", trace);
+forwardConsole("debug", debug);
+forwardConsole("info", info);
+forwardConsole("warn", warn);
 forwardConsole("error", error);
 
 // Moved to LauncherProvider to avoid breaking fast refresh

@@ -797,3 +797,8 @@ export const setWindowHasFocus = async (hasFocus: boolean) => {
 craftSkills.sort((a, b) => {
     return a.name.localeCompare(b.name);
 });
+
+export function getDevMode() {
+    const last_username = localStorage.getItem("last_username") || "";
+    return last_username.includes("_dev");
+}
