@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using DOL.AI.Brain;
+using DOL.Database;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
 using DOL.GS.Scripts;
@@ -36,6 +37,7 @@ namespace DOL.GS
                                                 GetAggroLevelString(player, false)));
             return list;
         }
+        
         public void ClearChat(GamePlayer player)
         {
             GameObject obj = player.TargetObject;
@@ -43,6 +45,7 @@ namespace DOL.GS
             player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_PopupWindow);
             player.Out.SendChangeTarget(obj);
         }
+        
         public void SendReply(GamePlayer player, string msg)
         {
             player.Out.SendMessage(msg, eChatType.CT_System, eChatLoc.CL_PopupWindow);
@@ -50,6 +53,7 @@ namespace DOL.GS
 
         bool hasCraftMasters = false;
         bool hasTrainers = false;
+        
         public override bool Interact(GamePlayer player)
         {
             if (base.Interact(player))
@@ -60,22 +64,36 @@ namespace DOL.GS
                     hasCraftMasters = m_NearCache.Where(A => A is CraftNPC).ToList().Count > 0;
                     hasTrainers = m_NearCache.Where(A => A is GameTrainer).ToList().Count > 0;
                 }
+                
                 string msg = $"Hello {player.Name}";
                 bool hasTask = KillTask.CheckAvailability(player, this) && KillTask.GetRandomMob(player) != null;
+                
+                // Check for PvE skulls in player's inventory
+                var pveSkulls = GetPvESkulls(player);
+                bool hasPvESkulls = pveSkulls.Count > 0;
+                
                 if (hasTask)
                 {
-                    msg += ". I have a [task] for you.\n\n";
-                    SendReply(player, msg);
+                    msg += ". I have a [task] for you.";
                 }
 
-                if ((hasCraftMasters || hasTrainers) && !hasTask)
+                if (hasPvESkulls)
                 {
-                    msg += ", what are you interested in finding?\n";
+                    msg += hasPvESkulls && hasTask ? " Also, I " : ". I ";
+                    msg += $"see you carry PvE skulls with you ({pveSkulls.Count} skull{(pveSkulls.Count > 1 ? "s" : "")}). I can [exchange skulls] for rewards.";
                 }
-                if ((hasCraftMasters || hasTrainers) && hasTask)
+
+                msg += "\n\n";
+
+                if ((hasCraftMasters || hasTrainers) && (!hasTask || !hasPvESkulls))
+                {
+                    msg += "What are you interested in finding?\n";
+                }
+                else if ((hasCraftMasters || hasTrainers) && (hasTask || hasPvESkulls))
                 {
                     msg += "Or perhaps you're interested in finding someone?\n";
                 }
+                
                 if (hasCraftMasters)
                 {
                     msg += "-Craft Masters-\n";
@@ -139,14 +157,34 @@ namespace DOL.GS
         }
 
         List<GameNPC> m_NearCache = null;
+        
         public override bool WhisperReceive(GameLiving source, string str)
         {
             if (!base.WhisperReceive(source, str)) return false;
-            if (!(source is GamePlayer)) return false;
-            BTPlayer player = (BTPlayer)source;
+            if (!(source is GamePlayer player)) return false;           
             TurnTo(player.X, player.Y, 10000);
-            //ClearChat(player);
+            
             if (m_NearCache == null) return true;
+
+            // Handle PvE skull exchange
+            if (str.ToLower() == "exchange skulls")
+            {
+                HandlePvESkullExchange(player);
+                return true;
+            }
+
+            // Handle individual skull exchange responses
+            if (str.ToLower() == "exchange all")
+            {
+                ExchangeAllSkulls(player);
+                return true;
+            }
+
+            if (str.ToLower() == "exchange one")
+            {
+                ExchangeOnSkull(player);
+                return true;
+            }
 
             if (str == "Class Trainers")
             {
@@ -181,9 +219,9 @@ namespace DOL.GS
                         this.SayTo(player, eChatLoc.CL_SystemWindow, npc.Name + " is in the " + directionstring);
                         this.TurnTo(npc, 10000);
                         this.Emote(eEmote.Point);
-
-                        player.FindNPC = npc.Name;
-                        player.FindNPCTime = DateTime.UtcNow; ;
+                        var btplayer = player as BTPlayer;
+                        btplayer.FindNPC = npc.Name;
+                        btplayer.FindNPCTime = DateTime.UtcNow; ;
                         foreach (GameNPC ff in GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
                         {
                             player.Out.SendNPCsQuestEffect(ff, ff.GetQuestIndicator(player));
@@ -193,9 +231,177 @@ namespace DOL.GS
                 }
             }
 
+            return true;
+        }
+
+        public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
+        {
+            if (!(source is GamePlayer player))
+                return false;
+
+            // Check if the item is a PvE skull
+            if (IsPvESkull(item))
+            {
+                return HandlePvESkullTurnIn(player, item);
+            }
+
+            return base.ReceiveItem(source, item);
+        }
+
+        #region PvE Skull Exchange Methods
+
+        private List<DbInventoryItem> GetPvESkulls(GamePlayer player)
+        {
+            var skulls = new List<DbInventoryItem>();
+            if (player.Inventory == null)
+                return skulls;
+
+            foreach (DbInventoryItem item in player.Inventory.AllItems)
+            {
+                if (IsPvESkull(item))
+                    skulls.Add(item);
+            }
+            return skulls;
+        }
+
+        private bool IsPvESkull(DbInventoryItem item)
+        {
+            if (item == null)
+                return false;
+
+            return item.Id_nb != null && 
+                   (item.Id_nb.StartsWith("pve_skull_") || 
+                    item.Id_nb.StartsWith("pve_warrior_skull") ||
+                    item.Template?.Id_nb?.StartsWith("pve_skull_") == true ||
+                    item.Template?.Id_nb?.StartsWith("pve_warrior_skull") == true);
+        }
+
+        private void HandlePvESkullExchange(GamePlayer player)
+        {
+            var pveSkulls = GetPvESkulls(player);
+            if (pveSkulls.Count == 0)
+            {
+                SendReply(player, "You don't have any PvE skulls to exchange.");
+                return;
+            }
+
+            string msg = $"I can exchange your skulls for rewards. You have {pveSkulls.Count} skull{(pveSkulls.Count > 1 ? "s" : "")}.\n\n";
+            msg += "Exchange options:\n";
+            msg += "[Exchange all] - Trade all skulls for gold and experience\n";
+            msg += "[Exchange one] - Trade one skull for a smaller reward\n";
+            SendReply(player, msg);
+        }
+
+        private void ExchangeAllSkulls(GamePlayer player)
+        {
+            var pveSkulls = GetPvESkulls(player);
+            if (pveSkulls.Count == 0)
+            {
+                SendReply(player, "You don't have any skulls to exchange.");
+                return;
+            }
+
+            int totalGoldReward = 0;
+            long totalExpReward = 0;
+
+            // Remove all skulls and calculate total rewards
+            foreach (var skull in pveSkulls)
+            {
+                player.Inventory.RemoveItem(skull);
+                totalGoldReward += CalculateGoldReward(skull);
+                totalExpReward += CalculatePvEExperienceReward(skull, player);
+            }
+
+            // Bonus for exchanging multiple skulls at once
+            if (pveSkulls.Count > 1)
+            {
+                int bonus = pveSkulls.Count * 10; // 10% bonus per skull
+                totalGoldReward = (int)(totalGoldReward * (1 + bonus / 100.0));
+                totalExpReward = (long)(totalExpReward * (1 + bonus / 100.0));
+            }
+
+            // Give rewards
+            player.AddMoney(EMoneySource.SkullReward, totalGoldReward);
+            player.GainExperience(eXPSource.Other, totalExpReward);
+
+            // Send messages
+            player.Out.SendMessage($"You exchange {pveSkulls.Count} skull{(pveSkulls.Count > 1 ? "s" : "")} for {totalGoldReward} gold and {totalExpReward} experience!",
+                eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            if (pveSkulls.Count > 1)
+            {
+                player.Out.SendMessage($"You receive a bonus for exchanging multiple skulls!",
+                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+
+            SayTo(player, eChatLoc.CL_SystemWindow, $"Thank you for these trophies, {player.Name}. Your service against the undead is appreciated.");
+        }
+
+        private void ExchangeOnSkull(GamePlayer player)
+        {
+            var pveSkulls = GetPvESkulls(player);
+            if (pveSkulls.Count == 0)
+            {
+                SendReply(player, "You don't have any skulls to exchange.");
+                return;
+            }
+
+            // Take the first skull
+            var skull = pveSkulls[0];
+            HandlePvESkullTurnIn(player, skull);
+        }
+
+        private bool HandlePvESkullTurnIn(GamePlayer player, DbInventoryItem skull)
+        {
+            if (!IsPvESkull(skull))
+                return false;
+
+            // Remove the skull from player's inventory
+            player.Inventory.RemoveItem(skull);
+
+            // Calculate rewards based on skull - reduced compared to RvR
+            int goldReward = CalculateGoldReward(skull);
+            long expReward = CalculatePvEExperienceReward(skull, player);
+
+            // Give rewards
+            player.AddMoney(EMoneySource.SkullReward, goldReward);
+            player.GainExperience(eXPSource.Other, expReward);
+
+            // Send messages
+            player.Out.SendMessage($"You exchange the {skull.Name} for {goldReward} gold and experiences!",
+                eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            SayTo(player, eChatLoc.CL_SystemWindow, $"Thank you for this trophy, {player.Name}. Your service against the undead is appreciated.");
+
+            // Small chance for additional reward (lower than RvR)
+            if (Util.Chance(25)) // 25% chance (vs 50% in RvR)
+            {
+                int bonusGold = Math.Max(5, Math.Min(15, player.Level / 10 + 2)); // 2-15 Gold depending on level
+                long bonusMoney = Money.GetMoney(0, 0, bonusGold, 0, 0);
+                player.AddMoney(EMoneySource.SkullReward, bonusMoney);
+                player.Out.SendMessage($"You additionally receive {Money.GetShortString(bonusMoney)} as a bonus!",
+                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
 
             return true;
         }
+
+        private int CalculateGoldReward(DbInventoryItem skull)
+        {
+            // Base reward calculation - lower than RvR rewards
+            return Util.Random(10, 20); // 10 - 20 gold per skull
+        }
+
+        private long CalculatePvEExperienceReward(DbInventoryItem skull, GamePlayer player)
+        {
+            // Calculate 0.033 bubbles per skull
+            long expForNextLevel = player.ExperienceForNextLevel;
+            long expReward = (long)(expForNextLevel * 0.033); // 33% = 0.33 bubbles
+
+            return expReward;
+        }
+
+        #endregion
 
         public string GetDirectionFromHeading(ushort heading)
         {

@@ -153,10 +153,6 @@ namespace DOL.GS.Commands
 					}
 
                     // nothing selected - trying to autoselect a mob within AUTOSELECT_RADIUS radius
-                    
-				}
-                if (client.Player.TargetObject == null)
-                {
                     select(AUTOSELECT_RADIUS, client);
                    // return;
                 }
@@ -355,12 +351,21 @@ namespace DOL.GS.Commands
 			mob.Name = "New Mob";
 			mob.Model = 408;
 
-			//Fill the living variables
-			mob.MaxSpeedBase = 200;
+            //Fill the living variables
+            mob.MaxSpeedBase = 200;
 			mob.GuildName = string.Empty;
 			mob.Size = 50;
 			mob.Flags |= GameNPC.eFlags.PEACE;
-			mob.AddToWorld();
+
+            bool success = mob.Create(client.Player.CurrentRegionID, client.Player.X, client.Player.Y, client.Player.Z, client.Player.Heading);
+
+            if (!success)
+            {
+                client.Out.SendMessage("Failed to create mob in the world!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            mob.AddToWorld();
 			mob.LoadedFromScript = false; // allow saving
 			mob.SaveIntoDatabase();
 			client.Out.SendMessage("Mob created: OID=" + mob.ObjectID, eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -2624,7 +2629,7 @@ namespace DOL.GS.Commands
 			{
 				foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
 				{
-					mob = assembly.CreateInstance(args[2], true) as GameNPC;
+					mob = (GameNPC)assembly.CreateInstance(args[2], true) as GameNPC;
 
 					if (mob != null)
 						break;
