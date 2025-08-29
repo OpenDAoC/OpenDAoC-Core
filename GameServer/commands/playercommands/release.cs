@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using DOL.GS.Effects;
 
 namespace DOL.GS.Commands
 {
@@ -38,7 +40,7 @@ namespace DOL.GS.Commands
 
             if (toArgument.Equals("house", StringComparison.OrdinalIgnoreCase))
             {
-                player.Release(eReleaseType.House, false);
+                client.Player.Release(eReleaseType.House, false);
                 return;
             }
 
