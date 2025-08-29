@@ -194,8 +194,13 @@ namespace Blackthorn.GS
 
             QuestGenZones.Shuffle();
             List<GameNPC> worldNPCs = NpcMgr.GetNPCs();
+            if (worldNPCs == null || worldNPCs.Count == 0)
+            {
+                log.Info($"Questgen - no world npcs loaded");
+                return new List<DQRewardQ>();
+            }
             List<DQRewardQ> newRewardQuests = new List<DQRewardQ>();
-            foreach (QuestGenZone questGenZone in QuestGenZones)
+            foreach (QuestGenZone questGenZone in QuestGenZones.ToList())
             {
                 //if (questGenZone.ZoneID != 4) continue;
                 if (player != null && player.CurrentZone.ID != questGenZone.ZoneID) continue;
