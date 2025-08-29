@@ -835,7 +835,8 @@ namespace DOL.GS
             Console.WriteLine($"Filling dataquest cache done .. {watch.ElapsedMilliseconds}ms");
         }
 
-		public static bool RefreshQuest(int id)
+        private readonly static Lock _rewardLock = new();
+        public static bool RefreshQuest(int id)
 		{
 			int index = _dataQuestCache.FindIndex(a => a.ID == id);
 			if (index >= 0)
@@ -890,10 +891,15 @@ namespace DOL.GS
             }
 			 m_dqRewardQStepsCache.RemoveAll(a => a.QuestID == id);
 
-			GameObject.QuestRewardCache.RemoveAll(a => a.QuestID == id);
+			lock (_rewardLock)
+			{
+				if (m_questRewardCache != null)
+				{
+					m_questRewardCache.RemoveAll(a => a.QuestID == id);
+				}
 
-			m_questRewardCache.AddRange(GameServer.Database.SelectObjects<DBRewardQuestReward>(DB.Column("QuestID").IsEqualTo(id)));
-
+				m_questRewardCache.AddRange(GameServer.Database.SelectObjects<DBRewardQuestReward>(DB.Column("QuestID").IsEqualTo(id)));
+			}
             var steps = GameServer.Database.SelectObjects<DBRewardQuestStep>(DB.Column("QuestID").IsEqualTo(id)).ToList();
 			var quest = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("ID").IsEqualTo(id));
 			if (quest == null)
