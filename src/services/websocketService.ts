@@ -4,6 +4,7 @@ import { emit, listen } from "@tauri-apps/api/event";
 import { MessageType } from "../websockets/MessageType";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 import { CONFIG } from "../config";
+import { getDevMode } from "../util";
 
 export class WebSocketService {
     private ws: WebSocket | null = null;
@@ -19,7 +20,7 @@ export class WebSocketService {
 
         try {
             this.ws = await WebSocket.connect(
-                `ws://${config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5001`,
+                `ws://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5001`,
                 {
                     headers: {
                         "blackthorn-token": token,
