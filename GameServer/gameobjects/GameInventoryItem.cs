@@ -464,72 +464,13 @@ namespace DOL.GS
                     }
                     delve.Add(msg);
                 }
+
+                // Enhance delve top:
                 if (!string.IsNullOrEmpty(ItemData.EnhancedBy))
                 {
                     double percent = ((double)ItemData.QualityAssessmentXP / 100) / QualityAssessmentService.GetPointsNeededForCompletion(ItemData.ItemLevelPreEnhancement);
                     delve.Add($"Enhancement Completion: {Math.Floor(percent * 100)}%");
-                    var thresholds = QualityAssessmentService.GetItemThresholds(ItemData.ItemLevelPreEnhancement);
-                    delve.Add($"Kill monsters or players to fully enhance this item!");
-                    double rewardPercent = 100 / thresholds.totalTicks;
-                    delve.Add($"Your item will receive extra quality and an extra level every {rewardPercent}%!");
-                    eCraftingSkill skill = (eCraftingSkill)ItemData.EnhancementType;
-
-                    // Build list of unique players who will receive rewards
-                    var rewardPlayers = new List<string>();
-                    var experiencePlayers = new List<string>();
-                    
-                    // Check if current player is involved
-                    bool isPlayerCrafter = !string.IsNullOrEmpty(ItemData.CraftedBy) && ItemData.CraftedBy == player.Name;
-                    bool isPlayerEnhancer = !string.IsNullOrEmpty(ItemData.EnhancedBy) && ItemData.EnhancedBy == player.Name;
-                    
-                    if (isPlayerCrafter || isPlayerEnhancer)
-                    {
-                        rewardPlayers.Add("You");
-                    }
-                    experiencePlayers.Add("you");
-
-                    // Add EnhancedBy if different from player
-                    if (!string.IsNullOrEmpty(ItemData.EnhancedBy) && ItemData.EnhancedBy != player.Name)
-                    {
-                        rewardPlayers.Add(ItemData.EnhancedBy);
-                        experiencePlayers.Add(ItemData.EnhancedBy);
-                    }
-                    
-                    // Add CraftedBy if different from player and different from EnhancedBy
-                    if (!string.IsNullOrEmpty(ItemData.CraftedBy) && 
-                        ItemData.CraftedBy != player.Name && 
-                        ItemData.CraftedBy != ItemData.EnhancedBy)
-                    {
-                        rewardPlayers.Add(ItemData.CraftedBy);
-                        experiencePlayers.Add(ItemData.CraftedBy);
-                    }
-                    
-                    // Show skill point rewards
-                    if (rewardPlayers.Count > 0)
-                    {
-                        string playersText = string.Join(", ", rewardPlayers);
-                        if (rewardPlayers.Count > 1)
-                        {
-                            int lastComma = playersText.LastIndexOf(", ");
-                            playersText = playersText.Substring(0, lastComma) + " and " + playersText.Substring(lastComma + 2);
-                        }
-                        delve.Add($"{playersText} will also gain a {CraftingMgr.GetSkillFriendlyName(skill)} pt every {rewardPercent}%");
-                    }
-                    
-                    // Show experience rewards
-                    if (experiencePlayers.Count > 0)
-                    {
-                        string expPlayersText = string.Join(", ", experiencePlayers);
-                        if (experiencePlayers.Count > 1)
-                        {
-                            int lastComma = expPlayersText.LastIndexOf(", ");
-                            expPlayersText = expPlayersText.Substring(0, lastComma) + " and " + expPlayersText.Substring(lastComma + 2);
-                        }
-                        delve.Add($"At 100% enhancement, {expPlayersText} will gain Experience");
-                    }
                 }
-            } else
-            {
             }
 
             if ((Object_Type >= (int)eObjectType.GenericWeapon) && (Object_Type <= (int)eObjectType._LastWeapon) ||
@@ -552,6 +493,71 @@ namespace DOL.GS
                 WriteUsableClasses(delve, player.Client);
                 WriteMagicalBonuses(delve, player.Client, false);
                 DelveShieldStats(delve, player.Client);
+            }
+
+            // Enhance delve bottom
+            if (ItemData != null && !string.IsNullOrEmpty(ItemData.EnhancedBy))
+            {
+                delve.Add(" ");
+                var thresholds = QualityAssessmentService.GetItemThresholds(ItemData.ItemLevelPreEnhancement);
+                delve.Add($"Kill monsters or players to fully enhance this item!");
+                double rewardPercent = 100 / thresholds.totalTicks;
+                delve.Add($"Your item will receive extra quality and an extra level every {rewardPercent}%!");
+                eCraftingSkill skill = (eCraftingSkill)ItemData.EnhancementType;
+
+                // Build list of unique players who will receive rewards
+                var rewardPlayers = new List<string>();
+                var experiencePlayers = new List<string>();
+
+                // Check if current player is involved
+                bool isPlayerCrafter = !string.IsNullOrEmpty(ItemData.CraftedBy) && ItemData.CraftedBy == player.Name;
+                bool isPlayerEnhancer = !string.IsNullOrEmpty(ItemData.EnhancedBy) && ItemData.EnhancedBy == player.Name;
+
+                if (isPlayerCrafter || isPlayerEnhancer)
+                {
+                    rewardPlayers.Add("You");
+                }
+                experiencePlayers.Add("you");
+
+                // Add EnhancedBy if different from player
+                if (!string.IsNullOrEmpty(ItemData.EnhancedBy) && ItemData.EnhancedBy != player.Name)
+                {
+                    rewardPlayers.Add(ItemData.EnhancedBy);
+                    experiencePlayers.Add(ItemData.EnhancedBy);
+                }
+
+                // Add CraftedBy if different from player and different from EnhancedBy
+                if (!string.IsNullOrEmpty(ItemData.CraftedBy) &&
+                    ItemData.CraftedBy != player.Name &&
+                    ItemData.CraftedBy != ItemData.EnhancedBy)
+                {
+                    rewardPlayers.Add(ItemData.CraftedBy);
+                    experiencePlayers.Add(ItemData.CraftedBy);
+                }
+
+                // Show skill point rewards
+                if (rewardPlayers.Count > 0)
+                {
+                    string playersText = string.Join(", ", rewardPlayers);
+                    if (rewardPlayers.Count > 1)
+                    {
+                        int lastComma = playersText.LastIndexOf(", ");
+                        playersText = playersText.Substring(0, lastComma) + " and " + playersText.Substring(lastComma + 2);
+                    }
+                    delve.Add($"{playersText} will also gain a {CraftingMgr.GetSkillFriendlyName(skill)} pt every {rewardPercent}%");
+                }
+
+                // Show experience rewards
+                if (experiencePlayers.Count > 0)
+                {
+                    string expPlayersText = string.Join(", ", experiencePlayers);
+                    if (experiencePlayers.Count > 1)
+                    {
+                        int lastComma = expPlayersText.LastIndexOf(", ");
+                        expPlayersText = expPlayersText.Substring(0, lastComma) + " and " + expPlayersText.Substring(lastComma + 2);
+                    }
+                    delve.Add($"At 100% enhancement, {expPlayersText} will gain Experience");
+                }
             }
 
             if (Object_Type == (int)eObjectType.Magical || Object_Type == (int)eObjectType.AlchemyTincture || Object_Type == (int)eObjectType.SpellcraftGem)
