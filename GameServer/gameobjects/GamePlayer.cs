@@ -1837,7 +1837,7 @@ namespace DOL.GS
                             oldGrave?.Delete();
                             if (oldGrave != null)
                             {
-                                PvEPlayerCorpse.SpawnCorpse(oldGrave, this);
+                                PvEPlayerCorpse.SpawnCorpse(oldGrave, this as BTPlayer);
                             }
                         }
 
