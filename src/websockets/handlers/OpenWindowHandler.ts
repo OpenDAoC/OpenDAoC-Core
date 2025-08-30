@@ -60,6 +60,30 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
                 await win.setAlwaysOnTop(false);
                 await win.setIgnoreCursorEvents(true);
                 console.debug(`[WindowHandler] ${dto.WindowName} == None hiding ${win.label}`);
+            } else if (dto.WindowName.toLowerCase() == "Journal") {
+                if (win.label == "Map") {
+                    await win.show();
+                    await win.setAlwaysOnTop(true);
+                    await win.setFocus();
+                    await win.setIgnoreCursorEvents(false);
+                    console.debug(`[WindowHandler] ${win.label} should now be shown returning`);
+                    return;
+                }
+            } else if (dto.WindowName.toLowerCase() == "Enhance") {
+                localStorage.setItem(
+                    "Tab",
+                    JSON.stringify({
+                        tab: "Enhance",
+                    }),
+                );
+                if (win.label == "Craft") {
+                    await win.show();
+                    await win.setAlwaysOnTop(true);
+                    await win.setFocus();
+                    await win.setIgnoreCursorEvents(false);
+                    console.debug(`[WindowHandler] ${win.label} should now be shown returning`);
+                    return;
+                }
             } else {
                 console.debug(
                     `[WindowHandler] ${win.label} WINDOW above is not the one needed lets close(Hide) it`,
@@ -102,24 +126,27 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
                             }),
                         );
                     }
-
+                    dto.WindowName = "Craft";
                     break;
                 case "Bug":
                     url = "/btui/bugs";
                     width = 650;
                     type = WindowType.Craft;
                     break;
+                // case "Journal":
+                //     url = "/btui/journal";
+                //     type = WindowType.Journal;
+                //     width = 1000;
+                //     height = 657;
+                //     dto.WindowName = "Map";
+                //     break;
                 case "Journal":
-                    url = "/btui/journal";
-                    type = WindowType.Journal;
-                    width = 1000;
-                    height = 657;
-                    break;
                 case "Map":
                     url = "/btui/map";
                     type = WindowType.Map;
                     width = 1000;
                     height = 657;
+                    dto.WindowName = "Map";
                     break;
                 case "Basic":
                     url = "/btui/basic";

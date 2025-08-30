@@ -1,7 +1,7 @@
 use pathdiff::diff_paths;
 use serde_json::json;
 use std::{
-    env::{self, home_dir},
+    env::{self},
     fs::{create_dir_all, File},
     io::Write,
     ops::Deref,
@@ -9,19 +9,16 @@ use std::{
     process::Command,
     sync::{
         atomic::{AtomicBool, AtomicI32, Ordering::Relaxed},
-        Arc, Mutex,
+        Mutex,
     },
     thread,
     time::Duration,
 };
-use tauri::{
-    ipc::Channel, menu::Menu, webview, window, AppHandle, Emitter, Manager, State, WebviewWindow,
-    Wry,
-};
+use tauri::{ipc::Channel, menu::Menu, AppHandle, Emitter, Manager, State, WebviewWindow, Wry};
 
 use active_win_pos_rs::get_active_window;
 
-use inputbot::{BlockInput::*, KeybdKey::*};
+use inputbot::KeybdKey::*;
 
 //use zip_extensions::zip_extract;
 
@@ -31,7 +28,7 @@ use crate::{
         JOURNAL_WINDOW_NAME, LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
     },
     tray::hide_show,
-    AppState, ChatBoxUsed, CurrentWindow, DownloadProgress, KeyPressed, MouseEnabled, TrayMenu,
+    AppState, ChatBoxUsed, CurrentWindow, DownloadProgress, KeybindThread, MouseEnabled, TrayMenu,
 };
 
 #[tauri::command]
@@ -111,14 +108,14 @@ pub fn open_bt_ui(app: AppHandle) {
     .build()
     .unwrap();
     log::debug!("map ui opened");
-    let journal = tauri::WebviewWindowBuilder::new(
-        &app,
-        JOURNAL_WINDOW_NAME,
-        tauri::WebviewUrl::App("/btui/journal".into()),
-    )
-    .build()
-    .unwrap();
-    log::debug!("journal ui opened");
+    // let journal = tauri::WebviewWindowBuilder::new(
+    //     &app,
+    //     JOURNAL_WINDOW_NAME,
+    //     tauri::WebviewUrl::App("/btui/journal".into()),
+    // )
+    // .build()
+    // .unwrap();
+    //log::debug!("journal ui opened");
     let market = tauri::WebviewWindowBuilder::new(
         &app,
         MARKET_WINDOW_NAME,
@@ -152,10 +149,10 @@ pub fn open_window(app: AppHandle, win_to_open: String) {
             log::debug!("Showing crafting window");
             hide_show(MARKET_WINDOW_NAME, &app);
         }
-        "Journal" => {
-            log::debug!("Showing crafting window");
-            hide_show(JOURNAL_WINDOW_NAME, &app);
-        }
+        // "Journal" => {
+        //     log::debug!("Showing crafting window");
+        //     hide_show(JOURNAL_WINDOW_NAME, &app);
+        // }
         "Launcher" => {
             log::debug!("Showing crafting window");
             hide_show(LAUNCHER_WINDOW_NAME, &app);
@@ -164,10 +161,10 @@ pub fn open_window(app: AppHandle, win_to_open: String) {
             log::debug!("Showing crafting window");
             hide_show(BUG_WINDOW_NAME, &app);
         }
-        "Enhance" => {
-            log::debug!("Showing enhance window");
-            hide_show(ENHANCE_WINDOW_NAME, &app);
-        }
+        // "Enhance" => {
+        //     log::debug!("Showing enhance window");
+        //     hide_show(ENHANCE_WINDOW_NAME, &app);
+        // }
         "None" => {
             log::debug!("hiding all windows");
             hide_show(HIDE_ALL_NAME, &app);
@@ -185,13 +182,13 @@ pub fn reload_windows(app: AppHandle, win_to_open: String) {
     let map = app.get_webview_window(MAP_WINDOW_NAME).unwrap();
     //let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
     let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
-    let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
-    let enhance = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
+    // let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
+    // let enhance = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
     craft.reload().unwrap();
     map.reload().unwrap();
     market.reload().unwrap();
-    journal.reload().unwrap();
-    enhance.reload().unwrap();
+    // journal.reload().unwrap();
+    // enhance.reload().unwrap();
 }
 
 #[tauri::command]
@@ -441,7 +438,7 @@ impl Deref for ChatBoxUsed {
     }
 }
 
-impl Deref for KeyPressed {
+impl Deref for KeybindThread {
     type Target = AtomicBool;
 
     fn deref(&self) -> &Self::Target {
@@ -500,16 +497,14 @@ pub fn get_current_window_name(window: WebviewWindow) -> String {
 
         1 => return CRAFTING_WINDOW_NAME.into(),
 
-        2 => return JOURNAL_WINDOW_NAME.into(),
+        //2 => return JOURNAL_WINDOW_NAME.into(),
+        2 => return MAP_WINDOW_NAME.into(),
 
-        3 => return MAP_WINDOW_NAME.into(),
+        3 => return BUG_WINDOW_NAME.into(),
 
-        4 => return BUG_WINDOW_NAME.into(),
+        4 => return MARKET_WINDOW_NAME.into(),
 
-        5 => return MARKET_WINDOW_NAME.into(),
-
-        6 => return ENHANCE_WINDOW_NAME.into(),
-
+        //6 => return ENHANCE_WINDOW_NAME.into(),
         _ => return LAUNCHER_WINDOW_NAME.into(),
     }
 }
@@ -520,29 +515,17 @@ pub fn get_mouse_enabled(storage: State<MouseEnabled>) -> bool {
 }
 
 #[tauri::command]
-pub fn get_key_pressed(storage: State<KeyPressed>) -> bool {
+pub fn get_keybind_thread(storage: State<KeybindThread>) -> bool {
     storage.0.load(Relaxed)
 }
 
 #[tauri::command]
-pub fn set_key_pressed(storage: State<KeyPressed>, pressed: bool, app: &AppHandle) {
-    _set_key_pressed(storage, pressed, app);
+pub fn set_keybind_thread(storage: State<KeybindThread>, thread_running: bool) {
+    _set_keybind_thread(storage, thread_running);
 }
 
-fn _set_key_pressed(state: State<KeyPressed>, enabled: bool, app: &AppHandle) {
-    state.store(enabled, Relaxed);
-    let cloned = state.clone();
-
-    if enabled {
-        let res = thread::scope(|s| {
-            let _ = s
-                .spawn(move || {
-                    thread::sleep(Duration::from_secs(15));
-                    cloned.store(false, Relaxed);
-                })
-                .join();
-        });
-    }
+fn _set_keybind_thread(state: State<KeybindThread>, thread_running: bool) {
+    state.store(thread_running, Relaxed);
 }
 
 #[tauri::command]
@@ -585,7 +568,7 @@ pub enum MajorEvents {
 
 #[tauri::command]
 pub async fn start_active_window_check(app: AppHandle, on_event: Channel<MajorEvents>) {
-    thread::spawn(move || loop {
+    thread::spawn(async move || loop {
         match get_active_window() {
             Ok(active_window) => {
                 if active_window.title.as_str().contains("Dark Age of Camelot") {
@@ -595,7 +578,7 @@ pub async fn start_active_window_check(app: AppHandle, on_event: Channel<MajorEv
                             Daoc: true,
                         })
                         .unwrap();
-                    start_keybinds(app.clone(), on_event.clone());
+                    start_keybinds(app.clone(), on_event.clone()).await;
                 } else if active_window.title.as_str().contains("BTUI") {
                     on_event
                         .send(MajorEvents::Actwin {
@@ -603,7 +586,7 @@ pub async fn start_active_window_check(app: AppHandle, on_event: Channel<MajorEv
                             Daoc: false,
                         })
                         .unwrap();
-                    start_keybinds(app.clone(), on_event.clone());
+                    start_keybinds(app.clone(), on_event.clone()).await;
                 } else {
                     on_event
                         .send(MajorEvents::Actwin {
@@ -611,7 +594,7 @@ pub async fn start_active_window_check(app: AppHandle, on_event: Channel<MajorEv
                             Daoc: false,
                         })
                         .unwrap();
-                    stop_keybinds();
+                    stop_keybinds(app.clone()).await;
                 }
             }
             Err(()) => {
@@ -624,6 +607,8 @@ pub async fn start_active_window_check(app: AppHandle, on_event: Channel<MajorEv
 
 async fn start_keybinds(app: AppHandle, on_event: Channel<MajorEvents>) {
     log::debug!("Starting keybinds");
+    let state = app.state::<KeybindThread>();
+    let thread_running = get_keybind_thread(state.clone());
     let app_clone1 = app.clone();
     let app_clone2 = app.clone();
     let app_clone3 = app.clone();
@@ -633,6 +618,7 @@ async fn start_keybinds(app: AppHandle, on_event: Channel<MajorEvents>) {
 
     if !JKey.is_bound() {
         log::debug!("J is unbound binding now");
+
         JKey.bind(move || {
             if JKey.is_pressed() {
                 return;
@@ -775,14 +761,25 @@ async fn start_keybinds(app: AppHandle, on_event: Channel<MajorEvents>) {
     // app.listen("keybind-pressed",move |event| {
     //     hide_show(payload
     // })
+
+    if !thread_running {
+        set_keybind_thread(state.clone(), true);
+        thread::spawn(move || {
+            inputbot::handle_input_events(true);
+        });
+    }
 }
 
-async fn stop_keybinds() {
+async fn stop_keybinds(app: AppHandle) {
+    let state = app.state::<KeybindThread>();
+
     CKey.unbind();
     JKey.unbind();
     TabKey.unbind();
     RBracketKey.unbind();
     SlashKey.unbind();
     EnterKey.unbind();
+
+    set_keybind_thread(state, false);
     log::debug!("Keys have been unbound");
 }

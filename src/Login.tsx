@@ -6,8 +6,7 @@ import DAoCButton from "./btui/components/DAoCButton";
 import { useClientStore } from "./store/clientStore";
 import { CONFIG } from "./config";
 import { getVersion } from "@tauri-apps/api/app";
-import * as fs from "@tauri-apps/plugin-fs";
-import { readTextFile, exists, mkdir, BaseDirectory } from "@tauri-apps/plugin-fs";
+import { readTextFile, exists, mkdir, BaseDirectory, writeTextFile } from "@tauri-apps/plugin-fs";
 import { message, open } from "@tauri-apps/plugin-dialog";
 import { open as openShell } from "@tauri-apps/plugin-shell";
 import { fetch } from "@tauri-apps/plugin-http";
@@ -97,7 +96,7 @@ function Login() {
             }
             setExecutablePath(executableDirPath);
             const contents = await readTextFile("config.json", {
-                baseDir: fs.BaseDirectory.Resource,
+                baseDir: BaseDirectory.Resource,
             });
             console.log("reading config", contents);
             const conf: Config = JSON.parse(contents);
@@ -458,9 +457,7 @@ function Login() {
                     setState("logged in");
                     lastMsg = "opening daoc";
                     let path = config.gamePath + "\\game1127.dll";
-                    let serverIp = details.username.includes("_dev")
-                        ? CONFIG.DEV_SERVER_IP
-                        : CONFIG.SERVER_IP;
+                    let serverIp = config.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP;
                     console.log("running");
                     //if (details.username === "gesh") return;
                     try {
@@ -484,7 +481,7 @@ function Login() {
                             let args = [
                                 path,
                                 serverIp,
-                                details.username,
+                                details.username.replace("_dev", ""),
                                 data.otp ? data.otp.toString() : details.password,
                             ];
                             if (data.createdCharacter) {
@@ -599,7 +596,7 @@ function Login() {
     const saveConfig = (conf: Config) => {
         let txt = JSON.stringify(conf);
         console.log("Config saved", conf);
-        fs.writeTextFile("config.json", txt, {
+        writeTextFile("config.json", txt, {
             baseDir: BaseDirectory.Resource,
         });
     };

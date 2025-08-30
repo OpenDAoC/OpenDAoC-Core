@@ -60,7 +60,7 @@ use inputbot;
 
 pub struct TrayMenu(Mutex<Menu<Wry>>);
 pub struct CurrentWindow(AtomicI32);
-pub struct KeyPressed(AtomicBool);
+pub struct KeybindThread(AtomicBool);
 pub struct ChatBoxUsed(AtomicBool);
 
 pub struct MouseEnabled(AtomicBool);
@@ -181,7 +181,7 @@ pub fn run() {
         .plugin(window_state_plugin.build())
         .manage(CurrentWindow(AtomicI32::new(0)))
         .manage(MouseEnabled(AtomicBool::new(true)))
-        .manage(KeyPressed(AtomicBool::new(false)))
+        .manage(KeybindThread(AtomicBool::new(false)))
         .manage(ChatBoxUsed(AtomicBool::new(false)))
         .plugin(tauri_plugin_websocket::init());
     #[cfg(desktop)]
@@ -202,18 +202,18 @@ pub fn run() {
 
             let craft = app.get_webview_window(CRAFTING_WINDOW_NAME).unwrap();
             let map = app.get_webview_window(MAP_WINDOW_NAME).unwrap();
-            let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
+            //let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
             let bug = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
             let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
             let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
-            let enhance = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
+            //let enhance = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
 
             _ = craft.destroy();
             _ = map.destroy();
-            _ = journal.destroy();
+            // _ = journal.destroy();
             _ = market.destroy();
             _ = bug.destroy();
-            _ = enhance.destroy();
+            // _ = enhance.destroy();
             // setting this seems to fix windows somehow
             // NOTE: this might be a bug?
             //_ = launcher.set_decorations(false);
@@ -222,8 +222,6 @@ pub fn run() {
             //hide_show(LAUNCHER_WINDOW_NAME, &app_clone);
 
             _ = Tray::update_tray(app.app_handle());
-
-           
 
             log::info!("app setup complete!");
             Ok(())
@@ -257,11 +255,11 @@ pub fn run() {
             } = event
             {
                 log::debug!("Got close of {}", label);
-                if label == JOURNAL_WINDOW_NAME {
-                    let win = app.get_webview_window(label.as_str()).unwrap();
-                    let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
-                    win.hide().unwrap();
-                }
+                // if label == JOURNAL_WINDOW_NAME {
+                //     let win = app.get_webview_window(label.as_str()).unwrap();
+                //     let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
+                //     win.hide().unwrap();
+                // }
                 if label == CRAFTING_WINDOW_NAME {
                     let win = app.get_webview_window(label.as_str()).unwrap();
                     let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
@@ -291,9 +289,6 @@ pub fn run() {
                 }
             }
 
-            thread::spawn(move || {
-                inputbot::handle_input_events(false);
-            });
             //let app_clone = app.clone();
         });
     // .unwrap_or_else(|err| {

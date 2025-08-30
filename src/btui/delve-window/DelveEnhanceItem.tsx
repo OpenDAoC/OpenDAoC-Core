@@ -9,6 +9,7 @@ import { httpPost } from "../../http/http";
 import { CONFIG } from "../../config";
 import { EnhancementData } from ".";
 import ExperienceBar from "../components/ExperienceBar";
+import { useState } from "react";
 
 interface Props {
     onClickBack: () => void;

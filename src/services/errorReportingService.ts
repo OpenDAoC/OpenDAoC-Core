@@ -1,6 +1,7 @@
 import { CONFIG } from "../config";
 import { httpPost } from "../http/http";
 import { getVersion } from "@tauri-apps/api/app";
+import { getDevMode } from "../util";
 
 interface ErrorReport {
     message: string;
@@ -44,7 +45,7 @@ class ErrorReportingService {
 
             await httpPost(
                 `http://${
-                    config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
+                    getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
                 }:5000/launchererrors/report`,
                 errorReport,
             );

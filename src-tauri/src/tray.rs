@@ -21,26 +21,26 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
         HIDE_ALL_NAME => {
             let craft = app.get_webview_window(CRAFTING_WINDOW_NAME).unwrap();
             let map = app.get_webview_window(MAP_WINDOW_NAME).unwrap();
-            let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
+            //let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
             let bug = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
             let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
             let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
-            let enhance = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
+            // let enhance = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
             log::debug!("[Tray] Hiding all windows");
             let _ = map.hide();
             _ = bug.hide();
             _ = launcher.hide();
             _ = market.hide();
             _ = craft.hide();
-            _ = journal.hide();
-            _ = enhance.hide();
+            // _ = journal.hide();
+            // _ = enhance.hide();
             _ = map.set_ignore_cursor_events(true);
             _ = bug.set_ignore_cursor_events(true);
             _ = launcher.set_ignore_cursor_events(true);
             _ = market.set_ignore_cursor_events(true);
             _ = craft.set_ignore_cursor_events(true);
-            _ = journal.set_ignore_cursor_events(true);
-            _ = enhance.set_ignore_cursor_events(true);
+            // _ = journal.set_ignore_cursor_events(true);
+            // _ = enhance.set_ignore_cursor_events(true);
             // let _ = app.emit(
             //     "open-window",
             //     "{\"Type\":4,\"Data\":{\"WindowName\":\"None\"}}",
@@ -53,8 +53,8 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             let bug = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
             let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
             let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
-            let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
-            let enhance = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
+            // let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
+            // let enhance = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
             log::debug!("[Tray] Showing crafting");
             // let _ = app.emit(
             //     "open-window",
@@ -73,64 +73,64 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             _ = bug.hide();
             _ = launcher.hide();
             _ = market.hide();
-            _ = journal.hide();
-            _ = enhance.hide();
+            // _ = journal.hide();
+            // _ = enhance.hide();
             _ = craft.set_always_on_top(true);
             _ = map.set_ignore_cursor_events(true);
             _ = bug.set_ignore_cursor_events(true);
             _ = launcher.set_ignore_cursor_events(true);
             _ = market.set_ignore_cursor_events(true);
             _ = craft.set_ignore_cursor_events(false);
-            _ = journal.set_ignore_cursor_events(true);
-            _ = enhance.set_ignore_cursor_events(true);
+            // _ = journal.set_ignore_cursor_events(true);
+            // _ = enhance.set_ignore_cursor_events(true);
             set_current_window(craft, app.state::<CurrentWindow>(), 1);
         }
-        JOURNAL_WINDOW_NAME => {
-            let craft = app.get_webview_window(CRAFTING_WINDOW_NAME).unwrap();
-            let map = app.get_webview_window(MAP_WINDOW_NAME).unwrap();
-            let bug = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
-            let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
-            let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
-            let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
-            let enhance = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
-            let already_open = journal.is_visible().unwrap();
-            //journal.reload();
-            if already_open {
-                journal.set_focus().unwrap();
-                return;
-            }
-            journal.show().unwrap();
-            log::debug!("[Tray] Showing journal");
-            // let _ = app.emit(
-            //     "open-window",
-            //     "{\"Type\":4,\"Data\":{\"WindowName\":\"Journal\"}}",
-            // );
-            journal.set_focus().unwrap();
+        // JOURNAL_WINDOW_NAME => {
+        //     let craft = app.get_webview_window(CRAFTING_WINDOW_NAME).unwrap();
+        //     let map = app.get_webview_window(MAP_WINDOW_NAME).unwrap();
+        //     let bug = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
+        //     let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
+        //     let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
+        //     let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
+        //     let enhance = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
+        //     let already_open = journal.is_visible().unwrap();
+        //     //journal.reload();
+        //     if already_open {
+        //         journal.set_focus().unwrap();
+        //         return;
+        //     }
+        //     journal.show().unwrap();
+        //     log::debug!("[Tray] Showing journal");
+        //     // let _ = app.emit(
+        //     //     "open-window",
+        //     //     "{\"Type\":4,\"Data\":{\"WindowName\":\"Journal\"}}",
+        //     // );
+        //     journal.set_focus().unwrap();
 
-            let _ = craft.hide();
-            _ = launcher.hide();
-            _ = bug.hide();
-            _ = market.hide();
-            _ = map.hide();
-            _ = enhance.hide();
-            _ = journal.set_always_on_top(true);
-            _ = map.set_ignore_cursor_events(true);
-            _ = bug.set_ignore_cursor_events(true);
-            _ = launcher.set_ignore_cursor_events(true);
-            _ = market.set_ignore_cursor_events(true);
-            _ = craft.set_ignore_cursor_events(true);
-            _ = journal.set_ignore_cursor_events(false);
-            _ = enhance.set_ignore_cursor_events(true);
-            set_current_window(map, app.state::<CurrentWindow>(), 2);
-        }
+        //     let _ = craft.hide();
+        //     _ = launcher.hide();
+        //     _ = bug.hide();
+        //     _ = market.hide();
+        //     _ = map.hide();
+        //     _ = enhance.hide();
+        //     _ = journal.set_always_on_top(true);
+        //     _ = map.set_ignore_cursor_events(true);
+        //     _ = bug.set_ignore_cursor_events(true);
+        //     _ = launcher.set_ignore_cursor_events(true);
+        //     _ = market.set_ignore_cursor_events(true);
+        //     _ = craft.set_ignore_cursor_events(true);
+        //     _ = journal.set_ignore_cursor_events(false);
+        //     _ = enhance.set_ignore_cursor_events(true);
+        //     set_current_window(map, app.state::<CurrentWindow>(), 2);
+        // }
         MAP_WINDOW_NAME => {
             let craft = app.get_webview_window(CRAFTING_WINDOW_NAME).unwrap();
             let map = app.get_webview_window(MAP_WINDOW_NAME).unwrap();
             let bug = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
             let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
             let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
-            let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
-            let enhance = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
+            // let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
+            // let enhance = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
             let already_open = map.is_visible().unwrap();
             //map.reload();
             if already_open {
@@ -150,16 +150,16 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             _ = launcher.hide();
             _ = bug.hide();
             _ = market.hide();
-            _ = journal.hide();
-            _ = enhance.hide();
+            // _ = journal.hide();
+            // _ = enhance.hide();
             _ = map.set_always_on_top(true);
             _ = map.set_ignore_cursor_events(false);
             _ = bug.set_ignore_cursor_events(true);
             _ = launcher.set_ignore_cursor_events(true);
             _ = market.set_ignore_cursor_events(true);
             _ = craft.set_ignore_cursor_events(true);
-            _ = journal.set_ignore_cursor_events(true);
-            _ = enhance.set_ignore_cursor_events(true);
+            // _ = journal.set_ignore_cursor_events(true);
+            // _ = enhance.set_ignore_cursor_events(true);
             set_current_window(map, app.state::<CurrentWindow>(), 3);
         }
         BUG_WINDOW_NAME => {
@@ -168,8 +168,8 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             let bug = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
             let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
             let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
-            let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
-            let enhance = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
+            // let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
+            // let enhance = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
             let already_open = bug.is_visible().unwrap();
             //bug.reload();
             if already_open {
@@ -188,16 +188,16 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             _ = map.hide();
             _ = launcher.hide();
             _ = market.hide();
-            _ = journal.hide();
-            _ = enhance.hide();
+            // _ = journal.hide();
+            // _ = enhance.hide();
             _ = bug.set_always_on_top(true);
             _ = map.set_ignore_cursor_events(true);
             _ = bug.set_ignore_cursor_events(false);
             _ = launcher.set_ignore_cursor_events(true);
             _ = market.set_ignore_cursor_events(true);
             _ = craft.set_ignore_cursor_events(true);
-            _ = journal.set_ignore_cursor_events(true);
-            _ = enhance.set_ignore_cursor_events(true);
+            // _ = journal.set_ignore_cursor_events(true);
+            // _ = enhance.set_ignore_cursor_events(true);
             set_current_window(bug, app.state::<CurrentWindow>(), 4);
         }
         MARKET_WINDOW_NAME => {
@@ -206,8 +206,8 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             let bug = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
             let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
             let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
-            let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
-            let enhance = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
+            // let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
+            // let enhance = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
             let already_open = market.is_visible().unwrap();
             //market.reload();
             if already_open {
@@ -226,16 +226,16 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             _ = map.hide();
             _ = launcher.hide();
             _ = craft.hide();
-            _ = journal.hide();
-            _ = enhance.hide();
+            // _ = journal.hide();
+            // _ = enhance.hide();
             _ = market.set_always_on_top(true);
             _ = map.set_ignore_cursor_events(true);
             _ = bug.set_ignore_cursor_events(true);
             _ = launcher.set_ignore_cursor_events(true);
             _ = market.set_ignore_cursor_events(false);
             _ = craft.set_ignore_cursor_events(true);
-            _ = journal.set_ignore_cursor_events(true);
-            _ = enhance.set_ignore_cursor_events(true);
+            // _ = journal.set_ignore_cursor_events(true);
+            // _ = enhance.set_ignore_cursor_events(true);
             set_current_window(market, app.state::<CurrentWindow>(), 5);
         }
         LAUNCHER_WINDOW_NAME => {
@@ -244,8 +244,8 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             let bug = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
             let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
             let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
-            let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
-            let enhance = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
+            // let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
+            // let enhance = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
             let already_open = launcher.is_visible().unwrap();
             if already_open {
                 launcher.set_focus().unwrap();
@@ -262,60 +262,60 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             _ = map.hide();
             _ = bug.hide();
             _ = market.hide();
-            _ = journal.hide();
-            _ = enhance.hide();
+            // _ = journal.hide();
+            // _ = enhance.hide();
             _ = launcher.set_always_on_top(true);
             _ = map.set_ignore_cursor_events(true);
             _ = bug.set_ignore_cursor_events(true);
             _ = launcher.set_ignore_cursor_events(false);
             _ = market.set_ignore_cursor_events(true);
             _ = craft.set_ignore_cursor_events(true);
-            _ = journal.set_ignore_cursor_events(true);
-            _ = enhance.set_ignore_cursor_events(true);
-            _ = enhance.set_ignore_cursor_events(true);
+            // _ = journal.set_ignore_cursor_events(true);
+            // _ = enhance.set_ignore_cursor_events(true);
+            // _ = enhance.set_ignore_cursor_events(true);
             set_current_window(launcher, app.state::<CurrentWindow>(), 0);
         }
-        ENHANCE_WINDOW_NAME => {
-            let craft = app.get_webview_window(CRAFTING_WINDOW_NAME).unwrap();
-            let map = app.get_webview_window(MAP_WINDOW_NAME).unwrap();
-            let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
-            let bug = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
-            let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
-            let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
-            let enhance = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
+        // ENHANCE_WINDOW_NAME => {
+        //     let craft = app.get_webview_window(CRAFTING_WINDOW_NAME).unwrap();
+        //     let map = app.get_webview_window(MAP_WINDOW_NAME).unwrap();
+        //     let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
+        //     let bug = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
+        //     let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
+        //     let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
+        //     let enhance = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
 
-            log::debug!("[Tray] Showing enhance windows");
-            let already_open = enhance.is_visible().unwrap();
-            if already_open {
-                enhance.set_focus().unwrap();
-                return;
-            }
-            let _ = map.hide();
-            _ = bug.hide();
-            _ = launcher.hide();
-            _ = market.hide();
-            _ = craft.hide();
-            _ = journal.hide();
-            _ = enhance.show();
-            _ = enhance.set_always_on_top(true);
-            _ = enhance.set_focus();
-            _ = map.set_ignore_cursor_events(true);
-            _ = bug.set_ignore_cursor_events(true);
-            _ = launcher.set_ignore_cursor_events(true);
-            _ = market.set_ignore_cursor_events(true);
-            _ = craft.set_ignore_cursor_events(true);
-            _ = journal.set_ignore_cursor_events(true);
-            _ = enhance.set_ignore_cursor_events(false);
-            set_current_window(launcher, app.state::<CurrentWindow>(), 6);
-        }
+        //     log::debug!("[Tray] Showing enhance windows");
+        //     let already_open = enhance.is_visible().unwrap();
+        //     if already_open {
+        //         enhance.set_focus().unwrap();
+        //         return;
+        //     }
+        //     let _ = map.hide();
+        //     _ = bug.hide();
+        //     _ = launcher.hide();
+        //     _ = market.hide();
+        //     _ = craft.hide();
+        //     _ = journal.hide();
+        //     _ = enhance.show();
+        //     _ = enhance.set_always_on_top(true);
+        //     _ = enhance.set_focus();
+        //     _ = map.set_ignore_cursor_events(true);
+        //     _ = bug.set_ignore_cursor_events(true);
+        //     _ = launcher.set_ignore_cursor_events(true);
+        //     _ = market.set_ignore_cursor_events(true);
+        //     _ = craft.set_ignore_cursor_events(true);
+        //     _ = journal.set_ignore_cursor_events(true);
+        //     _ = enhance.set_ignore_cursor_events(false);
+        //     set_current_window(launcher, app.state::<CurrentWindow>(), 6);
+        // }
         _ => {
             let craft = app.get_webview_window(CRAFTING_WINDOW_NAME).unwrap();
             let map = app.get_webview_window(MAP_WINDOW_NAME).unwrap();
             let bug = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
             let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
             let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
-            let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
-            let enhance = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
+            //let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
+            //let enhance = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
             let already_open = launcher.is_visible().unwrap();
             if already_open {
                 launcher.set_focus().unwrap();
@@ -332,16 +332,16 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             _ = map.hide();
             _ = bug.hide();
             _ = market.hide();
-            _ = journal.hide();
-            _ = enhance.hide();
+            //_ = journal.hide();
+            // _ = enhance.hide();
             _ = launcher.set_always_on_top(true);
             _ = map.set_ignore_cursor_events(true);
             _ = bug.set_ignore_cursor_events(true);
             _ = launcher.set_ignore_cursor_events(false);
             _ = market.set_ignore_cursor_events(true);
             _ = craft.set_ignore_cursor_events(true);
-            _ = journal.set_ignore_cursor_events(true);
-            _ = enhance.set_ignore_cursor_events(true);
+            //_ = journal.set_ignore_cursor_events(true);
+            //_ = enhance.set_ignore_cursor_events(true);
             set_current_window(launcher, app.state::<CurrentWindow>(), 0);
         }
     }
@@ -354,18 +354,18 @@ impl Tray {
         #[cfg(debug_assertions)]
         {
             builder = builder
-                .text(TRAY_JOURNAL, "Show BT UI Journal")
+                //.text(TRAY_JOURNAL, "Show BT UI Journal")
                 .text(TRAY_MAP, "Show BT UI MAP")
-                .text(TRAY_ENHANCE, "Show BT UI Enhance")
+                //.text(TRAY_ENHANCE, "Show BT UI Enhance")
                 .text(TRAY_CRAFTING, "Show BT UI Crafting")
                 .text(TRAY_MARKET, "Show BT UI Market")
                 .text(TRAY_RELOAD, "Reload BT Launcher")
                 .text(TRAY_HIDE_ALL, "Hide all windows")
-                .text(TRAY_OPEN_DEVTOOLS_JOURNAL, "Open Devtools (Journal window)")
+                //.text(TRAY_OPEN_DEVTOOLS_JOURNAL, "Open Devtools (Journal window)")
                 .text(TRAY_OPEN_DEVTOOLS_CRAFTING, "Open Devtools (Craft window)")
                 .text(TRAY_OPEN_DEVTOOLS_MAP, "Open Devtools (Map window)")
                 .text(TRAY_OPEN_DEVTOOLS_MARKET, "Open Devtools (Market window)")
-                .text(TRAY_OPEN_DEVTOOLS_ENHANCE, "Open Devtools (Enhance window)")
+                //.text(TRAY_OPEN_DEVTOOLS_ENHANCE, "Open Devtools (Enhance window)")
                 .text(TRAY_OPEN_DEVTOOLS_BUG_REPORT, "Open Devtools (Bugs window)")
                 .text(
                     TRAY_OPEN_DEVTOOLS_LAUNCHER,
@@ -404,10 +404,10 @@ impl Tray {
                 // find the settings window and show it
                 hide_show(MARKET_WINDOW_NAME, app);
             }
-            TRAY_JOURNAL => {
-                // find the settings window and show it
-                hide_show(JOURNAL_WINDOW_NAME, app);
-            }
+            // TRAY_JOURNAL => {
+            //     // find the settings window and show it
+            //     hide_show(JOURNAL_WINDOW_NAME, app);
+            // }
             TRAY_MAP => {
                 // find the settings window and show it
                 hide_show(MAP_WINDOW_NAME, app);
@@ -416,10 +416,10 @@ impl Tray {
                 // find the settings window and show it
                 hide_show(BUG_WINDOW_NAME, app);
             }
-            TRAY_ENHANCE => {
-                // find the settings window and show it
-                hide_show(TRAY_ENHANCE, app);
-            }
+            // TRAY_ENHANCE => {
+            //     // find the settings window and show it
+            //     hide_show(TRAY_ENHANCE, app);
+            // }
             TRAY_HIDE_ALL => {
                 // find the settings window and show it
                 hide_show(HIDE_ALL_NAME, app);
@@ -436,14 +436,14 @@ impl Tray {
                 }
                 window.show().unwrap();
             }
-            TRAY_OPEN_DEVTOOLS_JOURNAL => {
-                let window = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
-                #[cfg(debug_assertions)]
-                {
-                    window.open_devtools();
-                }
-                window.show().unwrap();
-            }
+            // TRAY_OPEN_DEVTOOLS_JOURNAL => {
+            //     let window = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
+            //     #[cfg(debug_assertions)]
+            //     {
+            //         window.open_devtools();
+            //     }
+            //     window.show().unwrap();
+            // }
             TRAY_OPEN_DEVTOOLS_MAP => {
                 let window = app.get_webview_window(MAP_WINDOW_NAME).unwrap();
                 #[cfg(debug_assertions)]
@@ -476,14 +476,14 @@ impl Tray {
                 }
                 window.show().unwrap();
             }
-            TRAY_OPEN_DEVTOOLS_ENHANCE => {
-                let window = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
-                #[cfg(debug_assertions)]
-                {
-                    window.open_devtools();
-                }
-                window.show().unwrap();
-            }
+            // TRAY_OPEN_DEVTOOLS_ENHANCE => {
+            //     let window = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
+            //     #[cfg(debug_assertions)]
+            //     {
+            //         window.open_devtools();
+            //     }
+            //     window.show().unwrap();
+            // }
             TRAY_QUIT => {
                 // NOTE: we only save position and size so that StateFlags::FULLSCREEN is not saved, as
                 // nspanels do not support it

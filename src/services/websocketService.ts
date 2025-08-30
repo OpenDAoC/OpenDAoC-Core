@@ -161,10 +161,10 @@ export class WebSocketService {
                         setTimeout(async () => {
                             await openWindow({ WindowName: "Craft" });
                             await openWindow({ WindowName: "Map" });
-                            await openWindow({ WindowName: "Journal" });
+                            //await openWindow({ WindowName: "Journal" });
                             await openWindow({ WindowName: "MarketExplorer" });
                             await openWindow({ WindowName: "Bug" });
-                            await openWindow({ WindowName: "Enhance" });
+                            //await openWindow({ WindowName: "Enhance" });
 
                             await openWindow({ WindowName: "None" });
 
@@ -174,11 +174,17 @@ export class WebSocketService {
                                 console.debug("Got MajorEvent message");
                                 switch (message.event) {
                                     case "actwin":
-                                        console.debug("Got actwin message");
+                                        console.debug(
+                                            "Got actwin message",
+                                            JSON.stringify(message),
+                                        );
                                         emit("activeWindow", message.data);
                                         break;
                                     case "keybind":
-                                        console.debug("Got keybind message");
+                                        console.debug(
+                                            "Got keybind message",
+                                            JSON.stringify(message),
+                                        );
                                         switch (message.data.keybind) {
                                             case config.keyBindings?.craft:
                                                 openWindow({ WindowName: "Craft" });

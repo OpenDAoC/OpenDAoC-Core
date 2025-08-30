@@ -85,20 +85,7 @@
                 "skipTaskbar": true,
                 "shadow": false
             },
-            {
-                "label": "journal",
-                "fullscreen": false,
-                "decorations": false,
-                "resizable": false,
-                "title": "BT UI Journal",
-                "url": "/btui/journal",
-                "width": 1001,
-                "height": 658,
-                "transparent": true,
-                "maximized": false,
-                "skipTaskbar": true,
-                "shadow": false
-            },
+
             {
                 "label": "craft",
                 "fullscreen": false,
@@ -138,20 +125,6 @@
                 "height": 600,
                 "minWidth": 400,
                 "minHeight": 300,
-                "transparent": true,
-                "maximized": false,
-                "skipTaskbar": true,
-                "shadow": false
-            },
-            {
-                "label": "enhance",
-                "fullscreen": false,
-                "decorations": false,
-                "resizable": false,
-                "title": "BT UI Enhance",
-                "url": "/btui/enhance",
-                "width": 462,
-                "height": 790,
                 "transparent": true,
                 "maximized": false,
                 "skipTaskbar": true,
