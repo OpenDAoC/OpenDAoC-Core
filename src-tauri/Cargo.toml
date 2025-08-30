@@ -48,6 +48,7 @@ tauri-plugin-log = "2"
 inputbot = { git = "https://github.com/obv-mikhail/InputBot", branch = "develop" }
 tauri-plugin-opener = "2.4.0"
 tauri-build = "2.4.0"
+trpl = "0.2.0"
 
 
 [target."cfg(any(target_os = \"windows\"))".dependencies]

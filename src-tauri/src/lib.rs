@@ -282,8 +282,11 @@ pub fn run() {
                 }
 
                 if label == LAUNCHER_WINDOW_NAME {
+                    log::debug!("Got Launcher window to close time to save and exit");
                     let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
-                    std::process::exit(0);
+
+                    //std::process::exit(0);
+                    app.exit(0);
                 } else {
                     api.prevent_close();
                 }

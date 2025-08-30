@@ -568,40 +568,46 @@ pub enum MajorEvents {
 
 #[tauri::command]
 pub async fn start_active_window_check(app: AppHandle, on_event: Channel<MajorEvents>) {
-    thread::spawn(async move || loop {
-        match get_active_window() {
-            Ok(active_window) => {
-                if active_window.title.as_str().contains("Dark Age of Camelot") {
-                    on_event
-                        .send(MajorEvents::Actwin {
-                            Btui: false,
-                            Daoc: true,
-                        })
-                        .unwrap();
-                    start_keybinds(app.clone(), on_event.clone()).await;
-                } else if active_window.title.as_str().contains("BTUI") {
-                    on_event
-                        .send(MajorEvents::Actwin {
-                            Btui: true,
-                            Daoc: false,
-                        })
-                        .unwrap();
-                    start_keybinds(app.clone(), on_event.clone()).await;
-                } else {
-                    on_event
-                        .send(MajorEvents::Actwin {
-                            Btui: false,
-                            Daoc: false,
-                        })
-                        .unwrap();
-                    stop_keybinds(app.clone()).await;
+    thread::spawn(move || {
+        log::debug!("starting active window loop");
+        loop {
+            match get_active_window() {
+                Ok(active_window) => {
+                    if active_window.title.as_str().contains("Dark Age of Camelot") {
+                        on_event
+                            .send(MajorEvents::Actwin {
+                                Btui: false,
+                                Daoc: true,
+                            })
+                            .unwrap();
+
+                        trpl::run(start_keybinds(app.clone(), on_event.clone()));
+                    } else if active_window.title.as_str().contains("BTUI") {
+                        on_event
+                            .send(MajorEvents::Actwin {
+                                Btui: true,
+                                Daoc: false,
+                            })
+                            .unwrap();
+
+                        trpl::run(start_keybinds(app.clone(), on_event.clone()));
+                    } else {
+                        on_event
+                            .send(MajorEvents::Actwin {
+                                Btui: false,
+                                Daoc: false,
+                            })
+                            .unwrap();
+
+                        trpl::run(stop_keybinds(app.clone()));
+                    }
+                }
+                Err(()) => {
+                    log::error!("error occurred while getting the active window");
                 }
             }
-            Err(()) => {
-                log::error!("error occurred while getting the active window");
-            }
+            thread::sleep(Duration::from_secs(5));
         }
-        thread::sleep(Duration::from_secs(5));
     });
 }
 
@@ -609,154 +615,92 @@ async fn start_keybinds(app: AppHandle, on_event: Channel<MajorEvents>) {
     log::debug!("Starting keybinds");
     let state = app.state::<KeybindThread>();
     let thread_running = get_keybind_thread(state.clone());
-    let app_clone1 = app.clone();
-    let app_clone2 = app.clone();
-    let app_clone3 = app.clone();
-    let app_clone4 = app.clone();
-    let app_clone5 = app.clone();
-    let app_clone6 = app.clone();
+    let event_clone1 = on_event.clone();
+    let event_clone2 = on_event.clone();
+    let event_clone3 = on_event.clone();
+    let event_clone4 = on_event.clone();
+    let event_clone5 = on_event.clone();
+    let event_clone6 = on_event.clone();
 
     if !JKey.is_bound() {
         log::debug!("J is unbound binding now");
-
         JKey.bind(move || {
             if JKey.is_pressed() {
                 return;
             }
-            // match get_active_window() {
-            //     Ok(active_window) => {
-            //         if active_window.title.as_str().contains("Dark Age of Camelot") {
-            //             // log::debug!("J Key Relased while in DAOC game");
-            //             // let state = app_clone1.state::<KeyPressed>();
-            //             // if !get_key_pressed(state.clone()) {
-            //             //     set_key_pressed(state.clone(), true, &app_clone1);
-
-            on_event
+            event_clone1
                 .send(MajorEvents::Keybind {
                     keybind: "J".to_string(),
                 })
                 .unwrap();
-            // let _ = app_clone1.emit(
-            //     "open-window",
-            //     "{\"Type\":4,\"Data\":{\"WindowName\":\"Map\"}}",
-            // );
-            // }
+
             thread::sleep(Duration::from_millis(100));
-            //     }
-            //     Err(()) => {
-            //         log::error!("error occurred while getting the active window");
-            //         thread::sleep(Duration::from_millis(100));
-            //     }
-            // }
         });
     }
-    // CKey.bind(move || {
-    //     if CKey.is_pressed() {
-    //         return;
-    //     }
-    //     match get_active_window() {
-    //         Ok(active_window) => {
-    //             if active_window.title.as_str().contains("Dark Age of Camelot") {
-    //                 let state = app_clone2.state::<KeyPressed>();
-    //                 // if !get_key_pressed(state.clone()) {
-    //                 //     log::debug!("C Key Relased while in DAOC game and key not pressed");
-    //                 //     set_key_pressed(state.clone(), true, &app_clone2);
-    //                 let _ = app_clone2.emit(
-    //                     "open-window",
-    //                     "{\"Type\":4,\"Data\":{\"WindowName\":\"Craft\"}}",
-    //                 );
-    //                 //}
-    //             }
-    //             thread::sleep(Duration::from_millis(100));
-    //         }
-    //         Err(()) => {
-    //             log::error!("error occurred while getting the active window");
-    //             thread::sleep(Duration::from_millis(100));
-    //         }
-    //     }
-    //     thread::sleep(Duration::from_millis(100));
-    // });
 
-    // TabKey.bind(move || {
-    //     let state = app_clone3.state::<KeyPressed>();
-    //     let pressed = get_key_pressed(state.clone());
-    //     if pressed {
-    //         return;
-    //     }
-    //     if LAltKey.is_pressed() {
-    //         if !pressed {
-    //             set_key_pressed(state.clone(), true, &app_clone3);
-    //             log::debug!("Tab was pressed while alt held and key not pressed");
-    //             hide_show(HIDE_ALL_NAME, &app_clone3)
-    //             // let _ = app_clone3.emit(
-    //             //     "open-window",
-    //             //     "{\"Type\":4,\"Data\":{\"WindowName\":\"None\"}}",
-    //             // );
-    //         }
-    //         thread::sleep(Duration::from_secs(5));
-    //         set_key_pressed(state, false, &app_clone3);
-    //         log::debug!("Done with alt tab");
-    //         return;
-    //     }
-    // });
+    if !CKey.is_bound() {
+        log::debug!("J is unbound binding now");
+        CKey.bind(move || {
+            if CKey.is_pressed() {
+                return;
+            }
+            event_clone2
+                .send(MajorEvents::Keybind {
+                    keybind: "C".to_string(),
+                })
+                .unwrap();
 
-    // EnterKey.bind(move || {
-    //     //log::debug!("Typing or finish typing in chatbox");
-    //     match get_active_window() {
-    //         Ok(active_window) => {
-    //             if active_window.title.as_str().contains("Dark Age of Camelot") {
-    //                 let state = app_clone4.state::<ChatBoxUsed>();
-    //                 if !get_chatbox_used(state.clone()) {
-    //                     log::debug!("Chat box use detected");
-    //                     set_chatbox_used(state.clone(), true, &app_clone4);
-    //                     let _ = app_clone4.emit("typing-chatbox", {});
-    //                 }
-    //             }
-    //         }
-    //         Err(()) => {
-    //             log::error!("error occurred while getting the active window");
-    //         }
-    //     }
-    // });
+            thread::sleep(Duration::from_millis(100));
+        });
+    }
 
-    // SlashKey.bind(move || {
-    //     //log::debug!("Typing in chatbox");
-    //     match get_active_window() {
-    //         Ok(active_window) => {
-    //             if active_window.title.as_str().contains("Dark Age of Camelot") {
-    //                 let state = app_clone5.state::<ChatBoxUsed>();
-    //                 if !get_chatbox_used(state.clone()) {
-    //                     log::debug!("Chat box use detected");
-    //                     set_chatbox_used(state.clone(), true, &app_clone5);
-    //                     let _ = app_clone5.emit("typing-chatbox", {});
-    //                 }
-    //             }
-    //         }
+    if !EnterKey.is_bound() {
+        log::debug!("Enter is unbound binding now");
+        EnterKey.bind(move || {
+            if EnterKey.is_pressed() {
+                return;
+            }
+            event_clone3
+                .send(MajorEvents::Keybind {
+                    keybind: "Enter".to_string(),
+                })
+                .unwrap();
 
-    //         Err(()) => {
-    //             log::error!("error occurred while getting the active window");
-    //         }
-    //     }
-    // });
+            thread::sleep(Duration::from_millis(100));
+        });
+    }
 
-    // RBracketKey.bind(move || {
-    //     //log::debug!("Typing in chatbox");
-    //     match get_active_window() {
-    //         Ok(active_window) => {
-    //             if active_window.title.as_str().contains("Dark Age of Camelot") {
-    //                 let state = app_clone6.state::<ChatBoxUsed>();
-    //                 if !get_chatbox_used(state.clone()) {
-    //                     log::debug!("Chat box use detected");
-    //                     set_chatbox_used(state.clone(), true, &app_clone6);
-    //                     let _ = app_clone6.emit("typing-chatbox", {});
-    //                 }
-    //             }
-    //         }
-    //         Err(()) => {
-    //             log::error!("error occurred while getting the active window");
-    //         }
-    //     }
-    // });
+    if !SlashKey.is_bound() {
+        log::debug!("/ is unbound binding now");
+        SlashKey.bind(move || {
+            if SlashKey.is_pressed() {
+                return;
+            }
+            event_clone4
+                .send(MajorEvents::Keybind {
+                    keybind: "/".to_string(),
+                })
+                .unwrap();
+
+            thread::sleep(Duration::from_millis(100));
+        });
+    }
+
+    if !RBracketKey.is_bound() {
+        log::debug!("] is unbound binding now");
+        RBracketKey.bind(move || {
+            if RBracketKey.is_pressed() {
+                return;
+            }
+            event_clone5
+                .send(MajorEvents::Keybind {
+                    keybind: "]".to_string(),
+                })
+                .unwrap();
+
+            thread::sleep(Duration::from_millis(100));
+        });
+    }
 
     // app.listen("keybind-pressed",move |event| {
     //     hide_show(payload
@@ -764,10 +708,14 @@ async fn start_keybinds(app: AppHandle, on_event: Channel<MajorEvents>) {
 
     if !thread_running {
         set_keybind_thread(state.clone(), true);
+        log::debug!("Input handler thread is not running starting it");
         thread::spawn(move || {
+            log::debug!("Started input handler");
             inputbot::handle_input_events(true);
         });
+        return;
     }
+    log::debug!("Finished start keybinds without starting thread")
 }
 
 async fn stop_keybinds(app: AppHandle) {
