@@ -46,7 +46,31 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
         for (let i = 0; i < windows.length; i++) {
             let win = windows[i];
             console.debug(`[WindowHandler] label of window: ${win.label}`);
-            if (dto.WindowName.toLowerCase() == win.label) {
+            if (dto.WindowName.toLowerCase() == "Enhance") {
+                localStorage.setItem(
+                    "Tab",
+                    JSON.stringify({
+                        tab: "Enhance",
+                    }),
+                );
+                if (win.label == "craft") {
+                    await win.show();
+                    await win.setAlwaysOnTop(true);
+                    await win.setFocus();
+                    await win.setIgnoreCursorEvents(false);
+                    console.debug(`[WindowHandler] ${win.label} should now be shown returning`);
+                    return;
+                }
+            } else if (dto.WindowName.toLowerCase() == "Journal") {
+                if (win.label == "map") {
+                    await win.show();
+                    await win.setAlwaysOnTop(true);
+                    await win.setFocus();
+                    await win.setIgnoreCursorEvents(false);
+                    console.debug(`[WindowHandler] ${win.label} should now be shown returning`);
+                    return;
+                }
+            } else if (dto.WindowName.toLowerCase() == win.label) {
                 console.debug("[WindowHandler] WINDOW above is already open lets focus it");
                 await win.show();
                 await win.setAlwaysOnTop(true);
@@ -60,30 +84,7 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
                 await win.setAlwaysOnTop(false);
                 await win.setIgnoreCursorEvents(true);
                 console.debug(`[WindowHandler] ${dto.WindowName} == None hiding ${win.label}`);
-            } else if (dto.WindowName.toLowerCase() == "Journal") {
-                if (win.label == "Map") {
-                    await win.show();
-                    await win.setAlwaysOnTop(true);
-                    await win.setFocus();
-                    await win.setIgnoreCursorEvents(false);
-                    console.debug(`[WindowHandler] ${win.label} should now be shown returning`);
-                    return;
-                }
-            } else if (dto.WindowName.toLowerCase() == "Enhance") {
-                localStorage.setItem(
-                    "Tab",
-                    JSON.stringify({
-                        tab: "Enhance",
-                    }),
-                );
-                if (win.label == "Craft") {
-                    await win.show();
-                    await win.setAlwaysOnTop(true);
-                    await win.setFocus();
-                    await win.setIgnoreCursorEvents(false);
-                    console.debug(`[WindowHandler] ${win.label} should now be shown returning`);
-                    return;
-                }
+                return;
             } else {
                 console.debug(
                     `[WindowHandler] ${win.label} WINDOW above is not the one needed lets close(Hide) it`,

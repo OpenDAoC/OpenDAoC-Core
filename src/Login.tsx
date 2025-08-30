@@ -50,6 +50,12 @@ function Login() {
         journal: "J",
     });
 
+    useEffect(() => {
+        // this hook will get called every time myArr has changed
+        // perform some action every time myArr is updated
+        console.debug("Updated State", config);
+    }, [config]);
+
     const [captureKeyFor, setCaptureKeyFor] = useState<string | null>(null);
 
     const [version, setVersion] = useState<string>("Error getting version");

@@ -17,7 +17,7 @@ import { getConLevel, getRealmName, WindowType } from "../../util";
 import { QuestCategory } from "../journal";
 import { usePlayerInfo } from "../../hooks/usePlayerInfo";
 import { MapZone } from "../../models/MapZone";
-import { Menu, Transition } from "@headlessui/react";
+import { Menu, MenuButton, MenuItem, MenuItems, Transition } from "@headlessui/react";
 import UIMapMarker, { MapMarkerType } from "../components/MapMarker";
 import { MapMarker, Quest, QuestStep } from "../../models/Quest";
 import { useInterval } from "../../hooks/useInterval";
@@ -1252,7 +1252,7 @@ function Map() {
                                     </button>
                                     <Menu as="div" className="relative inline-block text-left z-10">
                                         <div>
-                                            <Menu.Button className="inline-flex bg-blafck   mb-1 pl-2 py-1 w-[200px] text-right justify-end items-center rounded-md text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75">
+                                            <MenuButton className="inline-flex bg-blafck   mb-1 pl-2 py-1 w-[200px] text-right justify-end items-center rounded-md text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75">
                                                 <div>{currentMap?.name || "Not set"}</div>
                                                 <svg
                                                     xmlns="http://www.w3.org/2000/svg"
@@ -1268,34 +1268,34 @@ function Map() {
                                                         d="m19.5 8.25-7.5 7.5-7.5-7.5"
                                                     />
                                                 </svg>
-                                            </Menu.Button>
+                                            </MenuButton>
                                         </div>
-                                        <Transition
-                                            as={Fragment}
+                                        {/* <Transition
+                                            as="div"
                                             enter="transition ease-out duration-100"
                                             enterFrom="transform opacity-0 scale-95"
                                             enterTo="transform opacity-100 scale-100"
                                             leave="transition ease-in duration-75"
                                             leaveFrom="transform opacity-100 scale-100"
                                             leaveTo="transform opacity-0 scale-95"
-                                        >
-                                            <Menu.Items className="absolute left-0 mt-2 w-32 origin-top-left divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none">
-                                                <div className="px-1 py-1 text-white ">
-                                                    {playerZones.map((map: MapZone) => (
-                                                        <Menu.Item key={map.name}>
-                                                            {({}) => (
-                                                                <button
-                                                                    className={`w-full mb-2 text-xs text-left  hover:text-yellow-500`}
-                                                                    onClick={() => onSelectMap(map)}
-                                                                >
-                                                                    {map.name}
-                                                                </button>
-                                                            )}
-                                                        </Menu.Item>
-                                                    ))}
-                                                </div>
-                                            </Menu.Items>
-                                        </Transition>
+                                        > */}
+                                        <MenuItems className="absolute left-0 mt-2 w-32 origin-top-left divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none">
+                                            <div className="px-1 py-1 text-white ">
+                                                {playerZones.map((map: MapZone) => (
+                                                    <MenuItem key={map.name}>
+                                                        {({}) => (
+                                                            <button
+                                                                className={`w-full mb-2 text-xs text-left  hover:text-yellow-500`}
+                                                                onClick={() => onSelectMap(map)}
+                                                            >
+                                                                {map.name}
+                                                            </button>
+                                                        )}
+                                                    </MenuItem>
+                                                ))}
+                                            </div>
+                                        </MenuItems>
+                                        {/* </Transition> */}
                                     </Menu>
                                 </div>
                             </div>

@@ -4,7 +4,7 @@ import "./../components/tooltip.css";
 import "react-toastify/dist/ReactToastify.css";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import BTUIWindow from "../components/BTUIWindow";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { MessageType } from "../../websockets/MessageType";
 import {
     eDamageType,
@@ -43,15 +43,15 @@ function DelveWindow() {
     const [showEnhanceItem, setShowEnhanceItem] = useState(true);
 
     const [config] = useState<{
-    gamePath: string;
-    lastPatchVersion?: string;
-    devMode: boolean;
-    keyBindings?: {
-        craft: string;
-        map: string;
-        journal: string;
-    };
-}>();
+        gamePath: string;
+        lastPatchVersion?: string;
+        devMode: boolean;
+        keyBindings?: {
+            craft: string;
+            map: string;
+            journal: string;
+        };
+    }>();
 
     console.log("[Del Win] windowExtraData", JSON.stringify(windowExtraData));
     console.log("[Del Win] windowExtraData2", windowExtraData);
@@ -63,6 +63,12 @@ function DelveWindow() {
 
     const { inventoryItems } = usePlayerInventory();
     const { playerInfo } = usePlayerInfo();
+
+    useEffect(() => {
+        // this hook will get called every time myArr has changed
+        // perform some action every time myArr is updated
+        console.debug("Updated State", config);
+    }, [config]);
 
     const { data: enhanceData } = useQuery<EnhancementData>({
         queryKey: ["enhancementData"],

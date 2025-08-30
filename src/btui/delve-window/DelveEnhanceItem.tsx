@@ -9,7 +9,7 @@ import { httpPost } from "../../http/http";
 import { CONFIG } from "../../config";
 import { EnhancementData } from ".";
 import ExperienceBar from "../components/ExperienceBar";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 interface Props {
     onClickBack: () => void;
@@ -18,7 +18,6 @@ interface Props {
     enhanceData?: EnhancementData;
 }
 function DelveEnhanceItem({ onClickBack, item, enhanceData, inventoryItem }: Props) {
-
     const [config] = useState<{
         gamePath: string;
         lastPatchVersion?: string;
@@ -29,6 +28,12 @@ function DelveEnhanceItem({ onClickBack, item, enhanceData, inventoryItem }: Pro
             journal: string;
         };
     }>();
+
+    useEffect(() => {
+        // this hook will get called every time myArr has changed
+        // perform some action every time myArr is updated
+        console.debug("Updated State", config);
+    }, [config]);
 
     const onClickEnhance = () => {
         httpPost(

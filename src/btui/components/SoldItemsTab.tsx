@@ -19,15 +19,15 @@ export default function SoldItemsTab({ error }: Props) {
     }, []);
 
     const [config] = useState<{
-    gamePath: string;
-    lastPatchVersion?: string;
-    devMode: boolean;
-    keyBindings?: {
-        craft: string;
-        map: string;
-        journal: string;
-    };
-}>();
+        gamePath: string;
+        lastPatchVersion?: string;
+        devMode: boolean;
+        keyBindings?: {
+            craft: string;
+            map: string;
+            journal: string;
+        };
+    }>();
 
     const getSoldItems = async () => {
         let response = await httpGet(
@@ -40,6 +40,12 @@ export default function SoldItemsTab({ error }: Props) {
             error("Error getting inventory items");
         }
     };
+
+    useEffect(() => {
+        // this hook will get called every time myArr has changed
+        // perform some action every time myArr is updated
+        console.debug("Updated State", config);
+    }, [config]);
 
     const claimAll = async () => {
         const response = await httpPost(

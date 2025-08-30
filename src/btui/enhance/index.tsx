@@ -6,7 +6,7 @@ import "react-toastify/dist/ReactToastify.css";
 
 import icon_data from "../../data/icon_data.json";
 import DAoCButton from "../components/DAoCButton";
-import { Disclosure } from "@headlessui/react";
+import { Disclosure, DisclosureButton, DisclosurePanel } from "@headlessui/react";
 import { httpGet, httpPost } from "../../http/http";
 import { eCraftingSkill, getItemImageUrl2, renderSpellIcon } from "../../util";
 import { CONFIG } from "../../config";
@@ -108,15 +108,21 @@ function Enhance({}: Props) {
     const [enhanceGroups, setEnhanceGroups] = useState<ItemToEnhanceGroup[]>([]);
 
     const [config] = useState<{
-    gamePath: string;
-    lastPatchVersion?: string;
-    devMode: boolean;
-    keyBindings?: {
-        craft: string;
-        map: string;
-        journal: string;
-    };
-}>();
+        gamePath: string;
+        lastPatchVersion?: string;
+        devMode: boolean;
+        keyBindings?: {
+            craft: string;
+            map: string;
+            journal: string;
+        };
+    }>();
+
+    useEffect(() => {
+        // this hook will get called every time myArr has changed
+        // perform some action every time myArr is updated
+        console.debug("Updated State", config);
+    }, [config]);
 
     const [isComplete, setIsComplete] = useState<boolean>(false);
 
@@ -258,7 +264,10 @@ function Enhance({}: Props) {
                 break;
         }
         return (
-            <div className="mt-1 px-4 w-full">
+            <div
+                className="mt-1 px-4 w-full"
+                key={`${preview.procValues[type] + Math.floor(Math.random() * 10000) + 1}`}
+            >
                 <div className="text-sm text-left flex justify-start items-center bg-neutral-900 p-2 border border-neutral-600 rounded-lg">
                     <div
                         style={{
@@ -431,11 +440,12 @@ function Enhance({}: Props) {
                 {!isComplete && !chosenItem && !error && (
                     <>
                         <div className="flex flex-col justify-start items-start w-full overflow-hidden  overflow-y-auto ">
-                            {enhanceGroups.map((group) => (
-                                <Disclosure defaultOpen={true}>
+                            {enhanceGroups.map((group, key) => (
+                                <Disclosure as="div" defaultOpen={true} key={key}>
                                     {({ open }) => (
                                         <>
-                                            <Disclosure.Button
+                                            <DisclosureButton
+                                                key={key}
                                                 className={`flex w-full justify-between rounded-lg rounded-t-none ${
                                                     open ? "bg-neutral-800" : "bg-neutral-800"
                                                 } px-4 py-1 text-left text-sm font-medium text-white hover:bg-neutral-700 focus:outline-none`}
@@ -473,10 +483,11 @@ function Enhance({}: Props) {
                                                         />
                                                     </svg>
                                                 )}
-                                            </Disclosure.Button>
-                                            <Disclosure.Panel className="p-2 text-sm text-gray-500">
-                                                {group.items.map((item) => (
+                                            </DisclosureButton>
+                                            <DisclosurePanel className="p-2 text-sm text-gray-500">
+                                                {group.items.map((item, key) => (
                                                     <Tooltip
+                                                        key={key}
                                                         overlayClassName="pop-in pointer-events-none"
                                                         destroyTooltipOnHide={true}
                                                         placement="top"
@@ -516,7 +527,7 @@ function Enhance({}: Props) {
                                                         </div>
                                                     </Tooltip>
                                                 ))}
-                                            </Disclosure.Panel>
+                                            </DisclosurePanel>
                                         </>
                                     )}
                                 </Disclosure>

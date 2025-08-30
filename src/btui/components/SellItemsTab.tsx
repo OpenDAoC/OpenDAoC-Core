@@ -30,15 +30,15 @@ export default function SellItemsTab({ error }: Props) {
     }, []);
 
     const [config] = useState<{
-    gamePath: string;
-    lastPatchVersion?: string;
-    devMode: boolean;
-    keyBindings?: {
-        craft: string;
-        map: string;
-        journal: string;
-    };
-}>();
+        gamePath: string;
+        lastPatchVersion?: string;
+        devMode: boolean;
+        keyBindings?: {
+            craft: string;
+            map: string;
+            journal: string;
+        };
+    }>();
 
     const [itemToSell, setItemToSell] = useState<InventoryItem | null>(null);
     const [selectedItemForSale, setSelectedItemForSale] = useState<InventoryItem | null>(null);
@@ -54,6 +54,12 @@ export default function SellItemsTab({ error }: Props) {
             error("Error getting inventory items");
         }
     };
+
+    useEffect(() => {
+        // this hook will get called every time myArr has changed
+        // perform some action every time myArr is updated
+        console.debug("Updated State", config);
+    }, [config]);
     const getItemsForSale = async () => {
         let response = await httpGet(
             `http://${config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/itemsForSale`,

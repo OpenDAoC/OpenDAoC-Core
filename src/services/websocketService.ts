@@ -148,6 +148,8 @@ export class WebSocketService {
                     openWindow(message.Data, message.ExtraData);
 
                     // This is the send to rust to handle open unhide of windows
+                    /* This code snippet is handling the opening of a window based on a message
+                    received over the WebSocket connection. Here's a breakdown of what it does: */
                     // console.debug(`[WS Svc] opening window: ${message.Data.WindowName}`);
                     // const res = invoke("open_window", { win_to_open: message.Data.WindowName });
                     // res.then(() => {
@@ -165,8 +167,7 @@ export class WebSocketService {
                             await openWindow({ WindowName: "MarketExplorer" });
                             await openWindow({ WindowName: "Bug" });
                             //await openWindow({ WindowName: "Enhance" });
-
-                            await openWindow({ WindowName: "None" });
+                            setTimeout(() => openWindow({ WindowName: "None" }), 1500);
 
                             const onEvent = new Channel<MajorEvents>();
 
@@ -178,12 +179,16 @@ export class WebSocketService {
                                             "Got actwin message",
                                             JSON.stringify(message),
                                         );
+                                        if (!message.data.btui && !message.data.daoc) {
+                                            invoke("open_window", { win_to_open: "None" });
+                                        }
                                         emit("activeWindow", message.data);
                                         break;
                                     case "keybind":
                                         console.debug(
                                             "Got keybind message",
                                             JSON.stringify(message),
+                                            `with config: ${JSON.stringify(config.keyBindings)}`,
                                         );
                                         switch (message.data.keybind) {
                                             case config.keyBindings?.craft:
@@ -199,9 +204,8 @@ export class WebSocketService {
                                         break;
                                 }
                             };
-
                             invoke("start_active_window_check", { onEvent });
-                        }, 2500);
+                        }, 3000);
                     }
                     emit(`clientstateupdate`, { payload: message.Data.state });
 

@@ -200,6 +200,12 @@ function AuctionHouse() {
         console.log("[Auction] itemTypesA", itemtypes);
         console.log("[Auction] itemTypesA", JSON.stringify(itemtypes));
 
+        useEffect(() => {
+            // this hook will get called every time myArr has changed
+            // perform some action every time myArr is updated
+            console.debug("Updated State", config);
+        }, [config]);
+
         let menus: Menu[] = [];
 
         //console.log(`[Auction]: ${JSON.stringify(playerInfo)}`);
@@ -589,8 +595,8 @@ function AuctionHouse() {
                             <div className="flex  items-stretch p- py-0 mb-4">
                                 <div className="w-[200px] text-sm px-2 pt-2 border-r border-neutral-700">
                                     <div className="h-[360px] overflow-y-auto overflow-x-hidden mb-4">
-                                        {menus.map((menu) => (
-                                            <div>
+                                        {menus.map((menu, key) => (
+                                            <div key={key}>
                                                 {/*<button onClick={() => { setToggledMenu(menu.value); setToggledType(menu.value + ".") }} className={`${toggledType.includes(`${menu.value}.`) ? 'bg-[#212121] border border-l-[10px] border-yellow-600' : 'bg-[#212121] border-none '} mb-1 rounded-md w-full text-left py-2 px-2 hover:bg-neutral-700`}>{menu.name}</button>*/}
                                                 <button
                                                     onClick={() => {
@@ -619,8 +625,8 @@ function AuctionHouse() {
                                                                 : ""
                                                         }`}
                                                     >
-                                                        {menu.children?.map((child) => (
-                                                            <div>
+                                                        {menu.children?.map((child, key3) => (
+                                                            <div key={key3}>
                                                                 <button
                                                                     onClick={() => {
                                                                         if (
@@ -659,8 +665,8 @@ function AuctionHouse() {
                                                                 ) && (
                                                                     <div className="pl-2">
                                                                         {child.children?.map(
-                                                                            (child2) => (
-                                                                                <div>
+                                                                            (child2, key2) => (
+                                                                                <div key={key2}>
                                                                                     <button
                                                                                         onClick={() => {
                                                                                             setSelectedMenu(
@@ -791,8 +797,9 @@ function AuctionHouse() {
                                                     No Results
                                                 </div>
                                             )}
-                                            {results?.map((item: any) => (
+                                            {results?.map((item: any, key) => (
                                                 <button
+                                                    key={key}
                                                     className={`${
                                                         selectedItem === item
                                                             ? "text-yellow-500"

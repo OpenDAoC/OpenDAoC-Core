@@ -166,6 +166,12 @@ export default function BTUIWindow({
     const [windowScale, setWindowScale] = useState<number>(1);
 
     useEffect(() => {
+        // this hook will get called every time myArr has changed
+        // perform some action every time myArr is updated
+        console.debug("Updated State", config);
+    }, [config]);
+
+    useEffect(() => {
         async function dstuff() {
             try {
                 const container = document.getElementById("mainBTUI");
