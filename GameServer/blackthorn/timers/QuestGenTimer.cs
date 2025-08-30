@@ -280,6 +280,7 @@ namespace Blackthorn.GS
                         Debug($"Can't find a questGiver to use for region {zone.RegionID}");
                         continue;
                     }
+                    log.Info($"QuestGen - Picked giver {questGiver.Name} - realm {questGiver.Realm}");
 
                     if (startNPC != null)
                     {

@@ -806,6 +806,7 @@ namespace Blackthorn.GS
                 },
                 FinishInternalIDs = $"{QuestGiver.InternalID}"
             };
+            log.Info($"QuestGen - Generated quest with giver {QuestGiver.Name} - realm {QuestGiver.Realm}");
 
             string questName = "unknown quest";
             string race = ((eRace)QuestGiver.Race).ToString();

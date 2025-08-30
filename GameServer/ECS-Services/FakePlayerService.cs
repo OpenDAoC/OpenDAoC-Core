@@ -43,7 +43,7 @@ namespace DOL.GS
                                 fakePlayer.UpdateFake();
                                 measure.End("UpdateFake");
                                 measure.Start("OnRez");
-                                fakePlayer.OnRez();
+                                fakePlayer.OnRez(measure);
                                 measure.End("OnRez");
                                 measure.Start("Functions2");
                                 fakePlayer.StopReleaseTimer();

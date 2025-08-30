@@ -1834,11 +1834,11 @@ namespace DOL.GS
                         if (reg != null)
                         {
                             GameGravestone oldGrave = reg.FindGraveStone(this);
-                            oldGrave?.Delete();
                             if (oldGrave != null)
                             {
                                 PvEPlayerCorpse.SpawnCorpse(oldGrave, this as BTPlayer);
                             }
+                            oldGrave?.Delete();
                         }
 
                         character.HasGravestone = false;

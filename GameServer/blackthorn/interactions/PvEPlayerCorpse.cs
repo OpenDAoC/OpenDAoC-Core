@@ -26,7 +26,7 @@ namespace Blackthorn.GS
 
         public static void SpawnCorpse(GameGravestone oldGrave, BTPlayer player)
         {
-            DiscordGatewayService.SendMessage($"A new corpse has spawned in {oldGrave.CurrentZone.Description}");
+            DiscordGatewayService.SendMessage($"{player}'s remains have spawned in {oldGrave.CurrentZone.Description}");
 
             PvEPlayerCorpse corpse = new PvEPlayerCorpse();
             corpse.Name = $"{player.Name}'s remains";
