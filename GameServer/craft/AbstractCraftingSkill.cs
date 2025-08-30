@@ -1317,7 +1317,8 @@ namespace DOL.GS
 			if (enhancerPlayer.Name != playerWithItemBeingEnhanced.Name)
 			{
 				playerWithItemBeingEnhanced.Out.SendMessage($"You enhance {weapon.Name}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-			}
+            }
+			DiscordGatewayService.SendMessage($"{enhancerPlayer.Name} enhanced {playerWithItemBeingEnhanced.Name}'s {weapon.Name}"); 
 
             return CompleteEnhancementInstantly(enhancerPlayer, playerWithItemBeingEnhanced, weapon, secondarySkills, materialsNeeded, salvageReturn.ID);
         }

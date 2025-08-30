@@ -422,7 +422,7 @@ namespace Blackthorn.GS
             {
                 output += $"new QuestGenZone({questGenZone.ZoneID}, \"{questGenZone.Name}\", {questGenZone.MinLevel}, {questGenZone.MaxLevel}),\n";
             }
-            System.IO.File.WriteAllText($"questgenzones.txt", output);
+            //System.IO.File.WriteAllText($"questgenzones.txt", output);
             return newRewardQuests;
         }
 

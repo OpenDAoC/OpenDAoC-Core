@@ -165,6 +165,40 @@ namespace DOL.GS
             }
         }
 
+        public static async Task SendMessage(string text)
+        {
+            if (!_isInitialized || _client == null)
+                return;
+
+            if (!Properties.DISCORD_ACTIVITY_CHANNEL_ENABLED)
+                return;
+
+            string channelID = Properties.DISCORD_SERVER_ACTIVITY_CHANNEL_ID;
+
+            if (string.IsNullOrEmpty(channelID.ToString()))
+            {
+                log.Error("Discord activity channel ID not configured");
+                return;
+            }
+            if (!ulong.TryParse(channelID, out ulong channelIdUlong))
+            {
+                log.Error("Discord activity channel ID is not a valid ulong: " + channelID);
+                return;
+            }
+
+            var channel = _client.GetChannel(channelIdUlong) as SocketTextChannel;
+            if (channel != null)
+            {  
+
+                var embed = new EmbedBuilder()
+                        .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
+                        .AddField("\u200B", text, false)
+                        .Build();
+
+                await channel.SendMessageAsync(embed: embed);
+            }
+        }
+
         [OnPlayerAction(EPlayerAction.KillMob)]
         private static async void OnDragonKilled(BTPlayer killer, EnemyKilledEventArgs args)
         {

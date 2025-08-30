@@ -2656,6 +2656,10 @@ namespace DOL.GS
 			if (player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
 			{
 				list.Add($"Mob loot list: {this.LootListID}");
+				if (this.Brain is StandardMobBrain brain)
+				{
+					list.Add($"Mob brain state: {brain.FSM.GetCurrentState()}");
+				}
 
 			}
 

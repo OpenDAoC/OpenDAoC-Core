@@ -478,51 +478,49 @@ namespace DOL.GS.PacketHandler.Client.v168
 					{
 						if (objectType == 29)
 						{
-							int index = objectId & 0x0F;
-							ushort questID =  (ushort)((extraId << 12) | (ushort)(objectId >> 4));
+							//int index = objectId & 0x0F;
+							//ushort questID =  (ushort)((extraId << 12) | (ushort)(objectId >> 4));
                             GameLiving questGiver = null;
 							if (client.Player.TargetObject is GameLiving) //- Unty
 								questGiver = (GameLiving)client.Player.TargetObject;
 
+
+							int questIndex = objectId / 16;
+							int rewardIndex = objectId % 16;
 							//ChatUtil.SendDebugMessage(client, $"Quest ID.: {questID}");
 
-							if (questID == 0)
-								return;
-							//questID = (ushort)(objectId >> 4); 
-							DQRewardQ dqrq = null;
-
-                            var rec = client.Player.QuestList.Where(A => A.Key is DQRewardQ && (A.Key as DQRewardQ).ID == questID).FirstOrDefault();
-							if (rec.Key != null)
+							if (questGiver == null)
 							{
-								dqrq = rec.Key as DQRewardQ;
+                                client.Out.SendMessage($"You need to target the quest giver", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                                return;
                             }
-							//ugly workaround
-							if (dqrq == null && client.Player.TargetObject is GameObject tobj)
-                            {
- 
-								dqrq = tobj.DataQuestList.Where(a => a.CheckQuestQualification(tobj, client.Player)).FirstOrDefault(); 
+							if (questIndex >= questGiver.DQRewardQList.Count)
+							{
+								client.Out.SendMessage($"You're unable to delve this item", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+								return;
+							} 
+							DQRewardQ dqrq = questGiver.DQRewardQList[questIndex];
 
-
-                            }
-
-							if (dqrq != null)
+                         
+                            ChatUtil.SendDebugMessage(client, $"questIndex: {questIndex}, rewardIndex: {rewardIndex}. extraId: {extraId}, objectId {objectId}");
+                            if (dqrq != null)
                             {
                                 List<DbItemTemplate> rewards = null;
-                                if (index < 8)
+                                if (rewardIndex < 8)
                                     rewards = dqrq.FinalRewards;
                                 else
                                 {
                                     rewards = dqrq.OptionalRewards;
-                                    index -= 8;
+                                    rewardIndex -= 8;
                                 }
-                                if (rewards != null && index >= 0 && index < rewards.Count)
+                                if (rewards != null && rewardIndex >= 0 && rewardIndex < rewards.Count)
                                 {
-                                    item = rewards[index];
+                                    item = rewards[rewardIndex];
                                 }
                             } else
 							{
 
-                                ChatUtil.SendDebugMessage(client, $"Quest missing: {questID}");
+                                ChatUtil.SendDebugMessage(client, $"Quest  extraId: {extraId}, objectId {objectId}");
                             }
                         }
 

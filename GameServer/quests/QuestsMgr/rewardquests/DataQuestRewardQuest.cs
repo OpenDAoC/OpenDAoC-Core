@@ -1749,7 +1749,8 @@ namespace DOL.GS.Quests
                     var a = args as InteractWithEventArgs;
 
                     //bool canFinish = player != null && a.Target != null && a.Target is GameNPC targetNpc && targetNpc.DoesNPCMatchStartCriteria(this.StartObject, this.ID.ToString());
-                    bool canFinish = player != null && a.Target != null && a.Target is GameNPC n && a.Source is BTPlayer p && n.CanFinishOneQuest(p);
+                    //bool canFinish = player != null && a.Target != null && a.Target is GameNPC n && a.Source is BTPlayer p && n.CanFinishOneQuest(p);
+                    bool canFinish = player != null && a.Target != null && a.Target is GameNPC n && a.Source is BTPlayer p && this.FinisherInternalIDs.Contains(n.InternalID);
                     if (canFinish)
                     {
                         if (this.GoalsCompleted())

@@ -7,6 +7,9 @@ using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.Language;
 using Microsoft.AspNetCore.Mvc;
+using System.Collections.Generic;
+using System.Linq;
+using System.Diagnostics;
 
 namespace DOL.GS;
 
@@ -15,7 +18,8 @@ public class ExploratonAreaControllerNPC : ExplorationAreaControllerNPC
 
 }
 public class ExplorationAreaControllerNPC : NPCArea
-{ 
+{
+    static List<ExplorationAreaControllerNPC> Areas = new List<ExplorationAreaControllerNPC>();
     public override bool AddToWorld()
     {
         bool added = base.AddToWorld();
@@ -28,6 +32,10 @@ public class ExplorationAreaControllerNPC : NPCArea
                 {
                     aggroBrain.AggroRange = 100;
                 }
+            }
+            if (!Areas.Contains(this))
+            {
+                Areas.Add(this);
             }
         } 
         return added;
@@ -94,7 +102,15 @@ public class ExplorationAreaControllerNPC : NPCArea
             player.Out.SendMessage($"GAINED: {(player.Experience - player.ExperienceForCurrentLevel).ToString("N0")}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);*/
             if (xp > 0)
             {
-                player.GainExperience(eXPSource.Exploration, xp);
+            //    player.GainExperience(eXPSource.Exploration, xp);
+                player.GainExperience(new(this, xp, 0, 0, 0, 0, 0, false, false, eXPSource.Exploration), false);
+                Stopwatch e = Stopwatch.StartNew();
+                var zonePoints = Areas.Where(a => a is ExplorationAreaControllerNPC && a.CurrentZone.ID == this.CurrentZone.ID).ToList();
+
+                int explored = zonePoints.Where(a => player.ExploreList.Contains(a.InternalID)).Count(); 
+                player.Out.SendMessage($"You gain {xp:N0} experience points for exploring {this.Name}.\nYou have explored {explored}/{zonePoints.Count} areas in this zone.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                e.Stop();
+                log.Info($"explore mechanic took {e.ElapsedMilliseconds}ms");
             }
 
         }

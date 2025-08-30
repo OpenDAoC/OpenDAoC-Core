@@ -582,9 +582,11 @@ namespace DOL.GS.PacketHandler
                 pak.WriteByte((byte)quest.FinalRewards.Count);
                 int rewardLoc = 0;
                 int optionalRewardLoc = 7;
+				int questIndex = questGiver.DQRewardQList.FindIndex(a => a.ID == quest.ID);
                 foreach (DbItemTemplate reward in quest.FinalRewards)
                 {
-                    WriteItemData(pak, GameInventoryItem.Create(reward), (quest.ID * 16 + rewardLoc));
+                    //WriteItemData(pak, GameInventoryItem.Create(reward), (quest.ID * 16 + rewardLoc));
+                    WriteItemData(pak, GameInventoryItem.Create(reward), (questIndex * 16 + rewardLoc));
                     ++rewardLoc;
                 }
                 pak.WriteByte((byte)quest.NumOptionalRewardsChoice);
@@ -592,7 +594,8 @@ namespace DOL.GS.PacketHandler
                 foreach (DbItemTemplate reward in quest.OptionalRewards)
                 {
                     ++optionalRewardLoc;
-                    WriteItemData(pak, GameInventoryItem.Create(reward), (quest.ID * 16 + optionalRewardLoc));
+                    //WriteItemData(pak, GameInventoryItem.Create(reward), (quest.ID * 16 + optionalRewardLoc));
+                    WriteItemData(pak, GameInventoryItem.Create(reward), (questIndex * 16 + optionalRewardLoc));
                 }
                 SendTCP(pak);
             }

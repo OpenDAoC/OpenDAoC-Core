@@ -18,13 +18,32 @@ namespace Blackthorn.GS
         private bool interactedWithBody = false;
         private object _lock = new();
 
-        // Add the missing fields that ProcessRandomInteraction expects
-        private string _deadPlayerName = "";
-        private int _deadPlayerLevel = 1;
 
         // Static cache for base skull templates to avoid database duplication
         private static readonly Dictionary<string, DbItemTemplate> _skullTemplateCache = new();
         private static readonly object _templateCacheLock = new();
+
+
+        public static void SpawnCorpse(GameGravestone oldGrave, BTPlayer player)
+        {
+            DiscordGatewayService.SendMessage($"A new corpse has spawned in {oldGrave.CurrentZone.Description}");
+
+            PvEPlayerCorpse corpse = new PvEPlayerCorpse();
+            corpse.Name = $"{player.Name}'s remains";
+            corpse.X = oldGrave.X;
+            corpse.Y = oldGrave.Y;
+            corpse.Z = oldGrave.Z;
+            corpse.Level = player.Level; //wrong really, it wont be accurate, as the player's previous grave could be from 10 levels ago, but its ok for now
+            corpse.Model = 2262;
+            corpse.Heading = oldGrave.Heading;
+            corpse.CurrentRegionID = oldGrave.CurrentRegionID;
+            corpse.SaveIntoDatabase();
+            corpse.AddToWorld();
+             
+
+        }
+
+
 
         public override bool Interact(GamePlayer player)
         {
@@ -32,14 +51,7 @@ namespace Blackthorn.GS
             {
                 return false;
             }
-
-            lock (_lock)
-            {
-                if (!interactedWithBody)
-                {
-                    InteractWithGameLivingObject(player);
-                }
-            }
+            InteractWithGameLivingObject(player);
 
             return true;
         }
@@ -54,36 +66,15 @@ namespace Blackthorn.GS
 
         public override bool AddToWorld()
         {
-            string[] nameBody = ["Fedrian", "Ralph", "Zyf", "Thalric", "Aeloria", "Caelum", "Maelis", "Vorath", "Eldric"];
-            Random ranName = new Random();
-            int iName = ranName.Next(nameBody.Length);
-            Name = "Remains of " + nameBody[iName];
-
-            // Set the dead player name for ProcessRandomInteraction
-            _deadPlayerName = nameBody[iName];
-
             Flags = eFlags.PEACE;
             lock (_lock)
             {
                 interactedWithBody = false;
             }
 
-            string[] guildBody = ["Soldier", "Guardian", "Peasant", "Throne Guard", "Warder", "Knight", "Defender", "Crusader", "Protector"];
-            Random ranGuild = new Random();
-            int iGuild = ranGuild.Next(guildBody.Length);
-            GuildName = "Fallen " + guildBody[iGuild];
             CurrentSpeed = 0;
-            ushort[] IDAlb = { 1946, 1947, 2066, 2262 };
-            Random ran = new Random();
-            int index = ran.Next(IDAlb.Length);
-            Model = IDAlb[index];
-
-            // Set a random level for the dead player (used in ProcessRandomInteraction)
-            _deadPlayerLevel = Util.Random(20, 50);
-            Level = (byte)Math.Max(1, _deadPlayerLevel - 5);
-
             SetOwnBrain(new StandardMobBrain());
-            RespawnInterval = 10000;
+            RespawnInterval = -1;
 
             return base.AddToWorld();
         }
@@ -99,167 +90,90 @@ namespace Blackthorn.GS
             {
                 if (nearby != player)
                 {
-                    nearby.Out.SendMessage($"{player.Name} has discovered something from the remains of {_deadPlayerName}.",
+                    nearby.Out.SendMessage($"{player.Name} has discovered something from the remains of {Name}.",
                         eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }
             }
         }
 
+        string tempPropertiesKey = $"EXAMINING_CORPSE";
         public void InteractWithGameLivingObject(GamePlayer player)
-        {
-            lock (_lock)
+        { 
+            if (player.TempProperties.GetProperty<bool>(tempPropertiesKey))
             {
-                if (!interactedWithBody)
+                return;
+            }
+            player.TempProperties.SetProperty(tempPropertiesKey, true);
+            player.Out.SendTimerWindow($"Examining the corpse", 5);
+
+            bool msgBeenSent = false;
+            ushort aggroRange = player.CurrentZone.IsDungeon ? (ushort)500: (ushort)1500;
+            foreach (GameNPC enemy in player.GetNPCsInRadius(aggroRange))
+            {
+                StandardMobBrain brain = enemy.Brain as StandardMobBrain;
+                if (brain == null) continue;
+
+                int chance = msgBeenSent ? 20 : 80;
+                if (Util.Chance(chance))
                 {
-                    interactedWithBody = true;
+                    msgBeenSent = true;
+                    foreach (GamePlayer pl in enemy.GetPlayersInRadius(3000))
+                    {
+                        pl.Out.SendMessage($"Killing {Name} was easy! but you're next", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                    }
+                }
+
+                if (enemy.Brain is StandardMobBrain b && b.HasAggro) continue; 
+                if (!GameServer.ServerRules.IsAllowedToAttack(enemy, player, true))
+                { 
                 }
                 else
-                {
-                    return;
+                { 
                 }
+                brain.AddToAggroList(player, 10000);
+                brain.FSM.SetCurrentState(eFSMStateType.AGGRO);
+                //npc.WalkTo(new Point3D(npc.X, npc.Y, npc.Z), npc.MaxSpeed);
             }
 
-            // Use the new ProcessRandomInteraction method instead of the old logic
-            ProcessRandomInteraction(player);
+
+            player.Emote(eEmote.PlayerPickup);
+            new ECSGameTimer(player, ProcessRandomInteraction, 5000);
+            new ECSGameTimer(player, PickupEmote, 2000);
+            new ECSGameTimer(player, PickupEmote, 4000);
         }
-
-        private void ProcessRandomInteraction(GamePlayer player)
+        private int PickupEmote(ECSGameTimer timer)
         {
-            // Determine interaction type based on level difference and chance
-            int possibleInteraction = Util.Random(0, 7);
-
-            // Higher level players get better outcomes, lower level get more dangerous
-            if (player.Level <= _deadPlayerLevel - 10)
+            GamePlayer player = timer.Owner as GamePlayer;
+            player.Emote(eEmote.PlayerPickup);
+            return 0;
+        }
+        private int ProcessRandomInteraction(ECSGameTimer timer)
+        {
+            GamePlayer player = timer.Owner as GamePlayer;
+            if (player.InCombat)
             {
-                // Low level player - high chance of danger
-                possibleInteraction = Util.Random(0, 2); // Only dangerous outcomes
+                player.Out.SendMessage($"Being in combat has interrupted your examination of the corpse!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                player.Out.SendCloseTimerWindow();
+                player.TempProperties.SetProperty(tempPropertiesKey, false);
+                return 0;
             }
-            else if (player.Level >= _deadPlayerLevel + 5)
+            if (this.ObjectState != eObjectState.Active)
             {
-                // Higher level player - better rewards
-                possibleInteraction = Util.Random(4, 7); // Only good outcomes
+                player.Out.SendCloseTimerWindow();
+                player.TempProperties.SetProperty(tempPropertiesKey, false);
+                return 0;
             }
-
-            // Check if player has a living pet for buff application
-            bool hasPet = player.ControlledBrain?.Body != null &&
-                          player.ControlledBrain.Body.IsAlive &&
-                          player.GetDistance(player.ControlledBrain.Body) <= 1000;
-
-            switch (possibleInteraction)
+            player.Out.SendCloseTimerWindow();
+            foreach (GamePlayer pl in this.GetPlayersInRadius(1500))
             {
-                case 0: // Spawn hostile undead + disease
-                    player.Out.SendMessage("As you touch the corpse, dark magic surges through it!",
-                        eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    Flags ^= eFlags.PEACE;
-                    new ECSGameTimer(this, timer => SpawnRitual(timer, player), 500);
-                    new ECSGameTimer(this, timer => CastDisease(timer, player), 1000);
-                    new ECSGameTimer(this, RemoveCorpse, Util.Random(3500, 4000));
-                    break;
-                
-                case 1: // Just disease
-                    player.Out.SendMessage("The corpse emanates a foul aura that makes you feel sick.",
-                        eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    Flags ^= eFlags.PEACE;
-                    new ECSGameTimer(this, timer => CastDisease(timer, player), 1000);
-                    new ECSGameTimer(this, RemoveCorpse, Util.Random(2500, 3000));
-                    break;
-
-                case 2: // Spawn ghosts
-                    player.Out.SendMessage("Restless souls rise from the corpse, seeking vengeance!",
-                        eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    SpawnAndMoveGhosts(player);
-                    new ECSGameTimer(this, RemoveCorpse, Util.Random(2500, 3000));
-                    break;
-
-                case 3: // Nothing happens
-                    player.Out.SendMessage("The corpse crumbles to dust as you search it.",
-                        eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    new ECSGameTimer(this, RemoveCorpse, Util.Random(2500, 3000));
-                    break;
-
-                case 4: // Speed buff
-                    player.Out.SendMessage("The spirit of the fallen warrior blesses you with swiftness!",
-                                eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-                    // Apply speed buff using GameNPCHelper logic but with player as caster
-                    ApplySpeedBuffLikeGameNPCHelper(player, hasPet);
-
-                    // If player is in a group, apply buff to nearby group members
-                    if (player.Group != null)
-                    {
-                        foreach (GamePlayer groupMember in player.Group.GetPlayersInTheGroup())
-                        {
-                            // Skip the original player (already buffed above)
-                            if (groupMember != player && groupMember.IsAlive &&
-                                groupMember.GetDistance(this) <= 1000) // Within 1000 units range
-                            {
-                                // Check if group member has a pet too
-                                bool groupMemberHasPet = groupMember.ControlledBrain?.Body != null &&
-                                                       groupMember.ControlledBrain.Body.IsAlive &&
-                                                       groupMember.GetDistance(groupMember.ControlledBrain.Body) <= 1000;
-
-                                ApplySpeedBuffLikeGameNPCHelper(groupMember, groupMemberHasPet);
-                                groupMember.Out.SendMessage($"The spirit's blessing extends to you through {player.Name}!",
-                                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                            }
-                        }
-                    }
-
-                    new ECSGameTimer(this, RemoveCorpse, Util.Random(2500, 3000));
-                    break;
-
-                case 5: // Standard skull loot
-                    player.Out.SendMessage($"You have obtained the skull of {_deadPlayerName}!",
-                        eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                    GiveSkullToPlayer(player);
-                    BroadcastLootMessage(player);
-                    new ECSGameTimer(this, RemoveCorpse, 3000);
-                    break;
-
-                case 6: // Skull + speed buff
-                    player.Out.SendMessage($"You obtain {_deadPlayerName}'s skull and feel empowered by their warrior spirit!",
-                        eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                    GiveSkullToPlayer(player);
-
-                    // Apply speed buff using GameNPCHelper logic but with player as caster
-                    ApplySpeedBuffLikeGameNPCHelper(player, hasPet);
-
-                    // If player is in a group, apply buff to nearby group members
-                    if (player.Group != null)
-                    {
-                        foreach (GamePlayer groupMember in player.Group.GetPlayersInTheGroup())
-                        {
-                            // Skip the original player (already buffed above)
-                            if (groupMember != player && groupMember.IsAlive &&
-                                groupMember.GetDistance(this) <= 1000) // Within 1000 units range
-                            {
-                                // Check if group member has a pet too
-                                bool groupMemberHasPet = groupMember.ControlledBrain?.Body != null &&
-                                                       groupMember.ControlledBrain.Body.IsAlive &&
-                                                       groupMember.GetDistance(groupMember.ControlledBrain.Body) <= 1000;
-
-                                ApplySpeedBuffLikeGameNPCHelper(groupMember, groupMemberHasPet);
-                                groupMember.Out.SendMessage($"The spirit's blessing extends to you through {player.Name}!",
-                                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                            }
-                        }
-                    }
-                    BroadcastLootMessage(player);
-                    new ECSGameTimer(this, RemoveCorpse, Util.Random(2500, 3000));
-                    break;
-
-                case 7: // Multiple skulls (rare)
-                    player.Out.SendMessage($"You find not only {_deadPlayerName}'s skull, but trophies they had collected!",
-                        eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                    GiveSkullToPlayer(player);
-
-                    // 1% chance for a second skull
-                    if (Util.Chance(1))
-                        GiveRandomSkull(player);
-                    BroadcastLootMessage(player);
-                    new ECSGameTimer(this, RemoveCorpse, 3000);
-                    break;
+                long expReward = GameServer.ServerRules.GetExperienceForLiving(pl.Level) * 3;
+                pl.GainExperience(new(this, expReward, 0, 0, 0, 0, 0, false, false, eXPSource.Exploration));
+                pl.Out.SendMessage($"You get {expReward:N0} experience from examining the remains of {Name}!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                pl.TempProperties.SetProperty(tempPropertiesKey, false);
             }
+            this.RemoveFromWorld();
+            this.DeleteFromDatabase();
+            return 0;
         }
 
 
@@ -333,69 +247,7 @@ namespace Blackthorn.GS
             }
         }
     
-        private bool GiveSkullToPlayer(GamePlayer player)
-        {
-            // For PvE corpses, use a single generic skull template
-            string baseSkullId = "pve_warrior_skull";
-
-            DbItemTemplate baseTemplate = GetOrCreateBaseSkullTemplate(baseSkullId);
-            if (baseTemplate == null)
-                return false;
-
-            // Create in-memory unique skull WITH database persistence
-            DbItemUnique uniqueSkull = new DbItemUnique(baseTemplate)
-            {
-                // Create a unique ID for this specific skull
-                Id_nb = $"pve_skull_{_deadPlayerName}_{DateTime.Now.Ticks}",
-                // Customize the unique skull
-                Name = $"Skull of {_deadPlayerName}",
-                Model = 540, // Skull model
-                Description = $"The skull of {_deadPlayerName} (Level {_deadPlayerLevel}). A grisly memento from the depths. The skull can be exchanged for rewards at any guard.",
-                // Mark for database persistence
-                AllowAdd = true,
-                Dirty = true
-            };
-
-            // Save the unique skull to database BEFORE creating inventory item
-            try
-            {
-                GameServer.Database.AddObject(uniqueSkull);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error saving unique skull to database: {ex.Message}");
-                return false;
-            }
-
-            // Create inventory item from unique template
-            GameInventoryItem skull = GameInventoryItem.Create(uniqueSkull);
-            if (skull == null)
-                return false;
-
-            // Set additional properties
-            skull.Creator = _deadPlayerName;
-
-            // Give item to player
-            if (player.ReceiveItem(this, skull))
-            {
-                return true;
-            }
-            else
-            {
-                // Fallback: drop item on ground
-                WorldInventoryItem worldItem = player.CreateItemOnTheGround(skull);
-                if (worldItem != null)
-                {
-                    worldItem.AddOwner(player);
-                    player.Out.SendMessage("Your inventory is full, the skull has been placed on the ground.",
-                        eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
+   
         private DbItemTemplate GetOrCreateBaseSkullTemplate(string skullId)
         {
             lock (_templateCacheLock)
@@ -503,7 +355,7 @@ namespace Blackthorn.GS
             // Give skull with 50% chance and broadcast message if there's a valid killer
             if (Util.Chance(50) && (killer != null && killer.Level < 50))
             {
-                GiveSkullToPlayer(killer);
+                //GiveSkullToPlayer(killer);
                 BroadcastLootMessage(killer);
             }
         }

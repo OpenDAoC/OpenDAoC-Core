@@ -1903,6 +1903,7 @@ namespace DOL.GS
                                 GameGravestone oldgrave = reg.FindGraveStone(this);
                                 if (oldgrave != null)
                                 {
+                                    PvEPlayerCorpse.SpawnCorpse(oldgrave, this as BTPlayer);
                                     oldgrave.Delete();
                                 }
                             }

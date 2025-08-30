@@ -275,6 +275,7 @@ namespace DOL.GS.GameEvents
             };
             List<DbZone> allDbZones = GameServer.Database.SelectAllObjects<DbZone>().ToList();
 
+            log.Info("Generating static data got zones");
             foreach (DbZone zone in allDbZones)
             {
                 if (zone.Name == "Wilton" || zone.Name == "Molvik" || zone.Name == "Leirvik") continue;
@@ -311,7 +312,9 @@ namespace DOL.GS.GameEvents
             File.WriteAllText($"zonesdata.txt", mapsOutput);
 
             //FixBrokenStaffs();
+            log.Info("Generating static data fixing broken weapons");
             FixBrokenWeapons();
+            log.Info("Generating static data fixed broken weapons");
 
             string[] ClothSalvageList = new string[30];
             #region Cloth Squares

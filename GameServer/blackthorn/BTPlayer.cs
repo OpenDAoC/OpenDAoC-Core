@@ -118,6 +118,8 @@ namespace DOL.GS
 
         [StringValue("GiveItemToPlayer")]
         GiveItemToPlayer = 26,
+        [StringValue("PlayerDeath")]
+        PlayerDeath = 27,
 
     }
     public enum BTPlayerType : int
@@ -1598,6 +1600,13 @@ namespace DOL.GS
                     return 1000;
                 }
             }
+        }
+
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer performanceMeasurer)
+        {
+            base.ProcessDeath(killer, performanceMeasurer);
+
+            OnDoAction(EPlayerAction.PlayerDeath, new PlayerDeathEventArgs(this, killer));
         }
         
         public override bool Quit(bool forced)

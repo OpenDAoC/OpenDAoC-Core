@@ -492,6 +492,14 @@ namespace DOL.GS.ServerRules
                 if (npcDefender.Realm is eRealm.None && npcAttacker is GameGuard && npcDefender is not GameTrainingDummy)
                     return true;
 
+
+                //blackthorn
+                if (npcAttacker.Realm is eRealm.None && npcDefender.Realm is not eRealm.None)
+                    return true;
+
+                if (npcDefender.Realm is eRealm.None && npcAttacker.Realm is not eRealm.None)
+                    return true;
+
                 // Anything can attack pets.
                 if (npcDefender is GameSummonedPet || npcDefender.Brain is ControlledMobBrain)
                     return true;

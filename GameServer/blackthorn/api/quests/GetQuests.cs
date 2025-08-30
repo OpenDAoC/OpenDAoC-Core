@@ -444,7 +444,7 @@ namespace DOL.GS
                     Description = goal.BaseDescription,
                     Current = goal.Current,
                     Max = goal.Target,
-                    isComplete = goal.Current >= goal.Target
+                    isComplete = goal.Type == DQRQuestGoal.GoalType.InteractFinish ? true : goal.Current >= goal.Target
                 };
                 step.TownInfluenceRewards = goal.Triggers.SelectMany(a => a.TriggerResults.Where(b => b.ResultType == ETriggerResult.GiveInfluence)).Select(a =>
                 {
