@@ -122,8 +122,9 @@ namespace DOL.GS.Commands
         public override void SaveIntoDatabase()
         { 
         }
-        public void OnRez()
+        public void OnRez(PerformanceMeasurer measure)
         {
+            measure?.Start("GetAllUsableListSpells");
             foreach (var tuple in this.GetAllUsableListSpells(true))
             {
                 foreach (var aa in tuple.Item2)
@@ -137,6 +138,8 @@ namespace DOL.GS.Commands
                     }
                 }
             }
+            measure?.End("GetAllUsableListSpells");
+            measure?.Start("GetAllUsableSkills");
             foreach (var tuple in this.GetAllUsableSkills(true))
             {
                 if (tuple.Item1 is Spell spell)
@@ -148,12 +151,13 @@ namespace DOL.GS.Commands
                 }
 
             }
+            measure?.End("GetAllUsableSkills");
         }
         public override bool AddToWorld()
         {
             if  (base.AddToWorld())
             {
-                OnRez();
+                OnRez(null);
                 
                // Console.WriteLine($"SpellQueue has {SpellQueue.Count} for {CharacterClass.Name} class at level {Level}");
                 return true;
@@ -189,6 +193,7 @@ namespace DOL.GS.Commands
                 SpellQueue.RemoveAt(0);
             }
 
+            LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
             OnPositionUpdateFromPacket();
         }
          
