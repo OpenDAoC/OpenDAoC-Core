@@ -23,7 +23,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 
                 string interactkey = $"Interact_{targeObject.GetType().Name}_{targeObject.Name}";
                 measure.Start(interactkey);
-                if (targeObject == null || !player.IsWithinRadius(targeObject, WorldMgr.OBJ_UPDATE_DISTANCE))
+                if (targeObject == null || !player.IsWithinRadius(targeObject, WorldMgr.VISIBILITY_DISTANCE))
                     player.Out.SendObjectDelete(targetOid);
                 else
                     targeObject.Interact(player);
