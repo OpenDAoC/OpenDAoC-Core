@@ -370,23 +370,35 @@ namespace DOL.GS.Styles
 				// For Perforate Artery, the multiplier was 12 instead of 9. The multipliers for Backstab I and II are unknown.
 				// This apparently also worked on staves and benefited Nightshade and Infiltrator too.
 				if (style.StealthRequirement)
-				{
-					switch (style.ID)
+                {
+					// will only be true for non-staff 2hs
+                    bool twoHandBonusDamage = living.ActiveWeapon.Item_Type == Slot.TWOHAND && living.ActiveWeapon.Object_Type != (int)eObjectType.Staff;
+                    switch (style.ID)
 					{
 						case 335: // Backstab I.
 						{
-							styleDamage = Math.Min(5, spec / 10.0) + spec * 14 / 3.0;
+							if (twoHandBonusDamage)
+                                styleDamage = Math.Min(5, spec / 10.0) + spec * 6.22;
+                            else
+								styleDamage = Math.Min(5, spec / 10.0) + spec * 14 / 3.0;
 							break;
 						}
 						case 339: // Backstab II.
 						{
-							styleDamage = Math.Min(45, spec) + spec * 6;
-							break;
+							
+                            if (twoHandBonusDamage)
+                                styleDamage = Math.Min(45, spec) + spec * 8; // since Perf is 33% higher (9->12) I'll apply the same logic to BS
+                            else
+                                styleDamage = Math.Min(45, spec) + spec * 6;
+                            break;
 						}
 						case 343: // Perforate Artery.
 						{
-							styleDamage = Math.Min(75, spec * 1.5) + spec * 9;
-							break;
+                            if (twoHandBonusDamage)
+                                styleDamage = Math.Min(75, spec * 1.5) + spec * 12;
+                            else
+                                styleDamage = Math.Min(75, spec * 1.5) + spec * 9;
+                            break;
 						}
 					}
 
