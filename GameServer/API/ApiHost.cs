@@ -27,6 +27,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using static DOL.GS.API.ApiHost;
@@ -70,6 +71,12 @@ namespace DOL.GS.API
             #region Config
 
             var builder = WebApplication.CreateBuilder();
+            
+            // Configure logging to disable ASP.NET Core request logging
+            builder.Logging.ClearProviders();
+            builder.Logging.AddConsole();
+            builder.Logging.SetMinimumLevel(LogLevel.Warning); // Only show warnings and errors
+            builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning); // Suppress ASP.NET Core info/debug logs
 
             var contentRoot = Directory.GetCurrentDirectory();
             builder.Services.AddCors(options =>
@@ -116,6 +123,7 @@ namespace DOL.GS.API
                 options.EndpointLimits["/quests"] = new EndpointRateLimit(20, 60); // 20 requests per minute
                 options.EndpointLimits["/map"] = new EndpointRateLimit(10, 30); // 10 requests per 30 seconds
                 options.EndpointLimits["/mail"] = new EndpointRateLimit(20, 60); // 20 requests per minute
+                options.EndpointLimits["/login"] = new EndpointRateLimit(20, 60); // 20 requests per minute
             });
 
             var api = builder.Build();
