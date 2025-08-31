@@ -567,7 +567,8 @@ namespace DOL.GS
 					player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, tempItem);
 					items.Add(tempItem);
 				}	
-			} else
+			} 
+            else
             {
 				GeneratedUniqueItem item = null;
 				item = new GeneratedUniqueItem(realm, charClass, player.Level, type, invSlot);
