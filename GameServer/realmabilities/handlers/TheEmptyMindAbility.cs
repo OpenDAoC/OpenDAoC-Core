@@ -27,7 +27,8 @@ namespace DOL.GS.RealmAbilities
             int effectiveness = GetEffectiveness();
 
             //new TheEmptyMindEffect(effectiveness, GetDuration()).Start(living);
-            new StatBuffECSEffect(new ECSGameEffectInitParams(living, GetDuration(), 1, CreateSpell(living)));
+            // [BT] Call GetDuration.
+            ECSGameEffectFactory.Create(new(living, GetDuration(), 1, CreateSpell(living)), static (in ECSGameEffectInitParams i) => new StatBuffECSEffect(i));
             DisableSkill(living);
         }
 

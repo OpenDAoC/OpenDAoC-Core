@@ -4,6 +4,7 @@ using DOL.Database;
 using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
 using DOL.Language;
+using Google.Protobuf.WellKnownTypes;
 
 namespace DOL.GS.RealmAbilities
 {
@@ -32,8 +33,7 @@ namespace DOL.GS.RealmAbilities
             foreach (GamePlayer target in player.Group.GetPlayersInTheGroup())
             {
                 if (!target.IsAlive || !target.IsWithinRadius(player, WorldMgr.VISIBILITY_DISTANCE)) continue;
-                new DashingDefenseECSEffect(new ECSGameEffectInitParams(target, m_duration, 1), player);
-                
+                ECSGameEffectFactory.Create(new(target, m_duration, 1), player, static (in ECSGameEffectInitParams i, GamePlayer source) => new DashingDefenseECSEffect(i, source));
             }
             player.Out.SendMessage($"You dash to the defense of your group members!", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
             DisableSkill(living);

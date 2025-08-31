@@ -40,7 +40,7 @@ namespace DOL.GS.RealmAbilities
 			if (player != null)
 			{
 				SendCasterSpellEffectAndCastMessage(player, 7062, true);
-				FungalUnionEffect effect = new FungalUnionEffect(new ECSGameEffectInitParams(player, DURATION, 1, null));
+				ECSGameEffectFactory.Create(new(player, DURATION, 1), static (in ECSGameEffectInitParams i) => new FungalUnionEffect(i));
 			}
 			DisableSkill(living);
 		}

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using DOL.Database;
 using DOL.GS.Effects;
+using Google.Protobuf.WellKnownTypes;
 
 namespace DOL.GS.RealmAbilities
 {
@@ -28,7 +29,7 @@ namespace DOL.GS.RealmAbilities
 			if (player != null)
 			{
 				SendCasterSpellEffectAndCastMessage(player, 7076, true);
-				AllureofDeathEffect effect = new AllureofDeathEffect(new ECSGameEffectInitParams(player, DURATION, 1,null));
+				ECSGameEffectFactory.Create(new(player, DURATION, 1), static (in ECSGameEffectInitParams i) => new AllureofDeathEffect(i));
 			}
 			DisableSkill(living);
 		}

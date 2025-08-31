@@ -50,7 +50,6 @@ namespace DOL.GS
             CraftingSkill = craftingSkill;
             RemainingCharges = charges;
             IconId = iconId;
-            Start();
         }
 
         public override ushort Icon => IconId;

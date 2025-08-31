@@ -18,7 +18,6 @@ namespace DOL.GS
             EffectType = eEffect.Rested;
             Duration = 0; // Permanent effect, no duration
             AllowWhileDead = true; // Allow the effect to persist even when dead
-            Start();
         }
 
         public override void OnStartEffect()

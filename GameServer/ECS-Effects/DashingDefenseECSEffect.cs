@@ -17,7 +17,6 @@ namespace DOL.GS
             EffectType = eEffect.DashingDefense;
             PulseFreq = 1000;
             NextTick = GameLoop.GameLoopTime;
-            Start();
         }
         
         public GameLiving Source { get; }

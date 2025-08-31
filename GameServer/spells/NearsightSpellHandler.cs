@@ -14,7 +14,7 @@ namespace DOL.GS.Spells
 	{
         public override ECSGameSpellEffect CreateECSEffect(in ECSGameEffectInitParams initParams)
         {
-            return new NearsightECSGameEffect(initParams);
+            return ECSGameEffectFactory.Create(initParams, static (in ECSGameEffectInitParams i) => new NearsightECSGameEffect(i));
         }
 
         protected override int CalculateEffectDuration(GameLiving target)

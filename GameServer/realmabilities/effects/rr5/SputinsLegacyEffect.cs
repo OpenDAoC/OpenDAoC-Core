@@ -36,7 +36,6 @@ namespace DOL.GS.Effects
 		public SputinsLegacyEffect(in ECSGameEffectInitParams initParams) : base(initParams)
 		{
 			EffectType = eEffect.SputinsLegacy;
-			Start();
 		}
         
 		public override ushort Icon => 3069;
@@ -57,7 +56,6 @@ namespace DOL.GS.Effects
 		{
 			AllowWhileDead = true;
 			EffectType = eEffect.SputinsLegacyRezz;
-			Start();
 		}
 		public override void OnStartEffect()
 		{
