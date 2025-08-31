@@ -11552,7 +11552,6 @@ namespace DOL.GS
                             }
                             else if (skill.Value > m_craftingSkills[skill.Key])
                             {
-                                Console.WriteLine($"{character.Name} has {skill.Key} {skill.Value}!! overwrite");
                                 m_craftingSkills[skill.Key] = skill.Value;
                             }
                         }

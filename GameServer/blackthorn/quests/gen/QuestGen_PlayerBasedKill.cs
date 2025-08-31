@@ -245,7 +245,7 @@ namespace Blackthorn.GS
             };
         }
 
-        public override async Task<DBRewardQuest> Generate(List<GameNPC> potentialStepEnemies, GameNPC questGiver)
+        public override async Task<QuestGenGenerationAttempt> Generate(List<GameNPC> potentialStepEnemies, GameNPC questGiver)
         {
             if (allZonePoints == null)
             {
@@ -323,7 +323,7 @@ namespace Blackthorn.GS
             return await FinalizeQuest(steps, expMult, suitableEnemies, questGiver);
         }
 
-        private async Task<DBRewardQuest> FinalizeQuest(List<QuestStepGen> steps, double expMult, List<GameNPC> potentialStepEnemies, GameNPC questGiver)
+        private async Task<QuestGenGenerationAttempt> FinalizeQuest(List<QuestStepGen> steps, double expMult, List<GameNPC> potentialStepEnemies, GameNPC questGiver)
         {
             // Check if this is a dungeon quest
             bool isDungeonQuest = FirstStepTarget != null && FirstStepTarget.CurrentRegionID != _targetPlayer.CurrentRegion.ID;

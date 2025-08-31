@@ -14,7 +14,7 @@ namespace Blackthorn.GS
         {
         }
 
-        public override async Task<DBRewardQuest> Generate(List<GameNPC> potentialStepEnemies, GameNPC questGiver)
+        public override async Task<QuestGenGenerationAttempt> Generate(List<GameNPC> potentialStepEnemies, GameNPC questGiver)
         {
             if (allZonePoints == null)
             {
@@ -61,7 +61,7 @@ namespace Blackthorn.GS
             return await FinalizeQuest(steps, expMult, potentialStepEnemies, questGiver);
         }
 
-        private async Task<DBRewardQuest> FinalizeQuest(List<QuestStepGen> steps, double expMult, List<GameNPC> potentialStepEnemies, GameNPC questGiver)
+        private async Task<QuestGenGenerationAttempt> FinalizeQuest(List<QuestStepGen> steps, double expMult, List<GameNPC> potentialStepEnemies, GameNPC questGiver)
         {
             // Get the crafted item that needs to be delivered
             var craftStep = steps.FirstOrDefault() as QuestStepGen_CraftItem;

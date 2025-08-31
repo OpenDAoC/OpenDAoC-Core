@@ -24,61 +24,7 @@ namespace Blackthorn.GS
         /// <returns>Generated quest or null if generation failed</returns>
         public static async Task<DBRewardQuest> GeneratePersonalizedQuestForPlayer(GamePlayer player, QuestDifficulty difficulty = QuestDifficulty.Medium, GameNPC questGiver = null, PlayerQuestConfig config = null)
         {
-            log.Info("GeneratePersonalizedQuestForPlayer");
-            if (player == null)
-            {
-                log.Error("Cannot generate quest for null player");
-                return null;
-            }
-
-            try
-            {
-                // Get the player's current region
-                var region = player.CurrentRegion;
-                if (region == null)
-                {
-                    log.Error($"Player {player.Name} has no current region");
-                    return null;
-                }
-
-                // Find potential enemies in the region suitable for the player's level
-                var potentialEnemies = GetPotentialEnemiesForPlayer(player, region, difficulty);
-                if (potentialEnemies.Count == 0)
-                {
-                    log.Info($"No suitable enemies found for player {player.Name} in region {region.ID} at {difficulty} difficulty");
-                    return null;
-                }
-
-                // Find or use provided quest giver
-                if (questGiver == null)
-                {
-                    questGiver = FindSuitableQuestGiver(player, region, potentialEnemies);
-                    if (questGiver == null)
-                    {
-                        log.Info($"No suitable quest giver found for player {player.Name} in region {region.ID}");
-                        return null;
-                    }
-                }
-
-                // Generate the quest using the quest manager
-                var quest = await QuestManager.GeneratePlayerQuest(player, potentialEnemies, questGiver, difficulty, config);
-                
-                if (quest != null)
-                {
-                    log.Info($"Successfully generated personalized quest '{quest.Name}' for player {player.Name}");
-                }
-                else
-                {
-                    log.Info($"Failed to generate personalized quest for player {player.Name}, but giver {questGiver.Name}");
-                }
-
-                return quest;
-            }
-            catch (Exception ex)
-            {
-                log.Error($"Error generating personalized quest for player {player.Name}: {ex.Message}");
-                return null;
-            }
+            return null;
         }
 
         /// <summary>

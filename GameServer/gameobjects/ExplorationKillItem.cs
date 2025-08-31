@@ -75,7 +75,7 @@ namespace DOL.GS
                     if (int.TryParse(idPart, out int zoneId))
                     {
                         _zoneTemplateCache[zoneId] = template;
-                        log.Debug($"[ExplorationKillItem] Cached template for Zone {zoneId}: '{template.Name}' (Level {template.Level}, Req: {template.LevelRequirement}-{template.BonusLevel})");
+                        //log.Debug($"[ExplorationKillItem] Cached template for Zone {zoneId}: '{template.Name}' (Level {template.Level}, Req: {template.LevelRequirement}-{template.BonusLevel})");
                     }
                     else
                     {
@@ -117,7 +117,7 @@ namespace DOL.GS
                 return null;
             }
             
-            log.Debug($"[ExplorationKillItem] Creating item for mob '{mob.Name}' (Level {mob.Level}) in Zone {zone.ID} ({zone.Description})");
+           // log.Debug($"[ExplorationKillItem] Creating item for mob '{mob.Name}' (Level {mob.Level}) in Zone {zone.ID} ({zone.Description})");
             
             // Get or create the zone-specific template
             DbItemTemplate zoneSpecificTemplate = GetOrCreateZoneSpecificTemplate(zone, mob.Level);
@@ -134,7 +134,7 @@ namespace DOL.GS
                 item = new ExplorationKillItem(zoneSpecificTemplate);
             }
             
-            log.Debug($"[ExplorationKillItem] Successfully created '{item.Name}' for Zone {zone.ID}");
+            //log.Debug($"[ExplorationKillItem] Successfully created '{item.Name}' for Zone {zone.ID}");
             return item;
         }
 
@@ -146,11 +146,11 @@ namespace DOL.GS
             // Check cache first - this is the only lookup needed
             if (_zoneTemplateCache.TryGetValue(zone.ID, out DbItemTemplate cachedTemplate))
             {
-                log.Debug($"[ExplorationKillItem] Found cached template for Zone {zone.ID}: '{cachedTemplate.Name}'");
+                //log.Debug($"[ExplorationKillItem] Found cached template for Zone {zone.ID}: '{cachedTemplate.Name}'");
                 return cachedTemplate;
             }
             
-            log.Info($"[ExplorationKillItem] No cached template for Zone {zone.ID} ({zone.Description}), creating new template...");
+            //log.Info($"[ExplorationKillItem] No cached template for Zone {zone.ID} ({zone.Description}), creating new template...");
             
             // Template doesn't exist, create it in memory only
             DbItemTemplate baseTemplate = GetBaseTemplate();
@@ -176,7 +176,7 @@ namespace DOL.GS
             {
                 minLevel = questGenZone.MinLevel;
                 maxLevel = questGenZone.MaxLevel;
-                log.Debug($"[ExplorationKillItem] Using QuestGenZone levels for Zone {zone.ID}: {minLevel}-{maxLevel}");
+                //log.Debug($"[ExplorationKillItem] Using QuestGenZone levels for Zone {zone.ID}: {minLevel}-{maxLevel}");
             }
             else
             {
@@ -217,7 +217,7 @@ namespace DOL.GS
             
             // Add to cache immediately
             _zoneTemplateCache[zone.ID] = zoneTemplate;
-            log.Debug($"[ExplorationKillItem] Added template to cache for Zone {zone.ID}");
+            //log.Debug($"[ExplorationKillItem] Added template to cache for Zone {zone.ID}");
             
             // Add to pending saves list (will be saved during next server save cycle)
             lock (_saveLock)
@@ -226,7 +226,7 @@ namespace DOL.GS
                 log.Debug($"[ExplorationKillItem] Added template to pending saves list (now {_pendingTemplateSaves.Count} pending)");
             }
             
-            log.Info($"[ExplorationKillItem] Created new template: '{zoneTemplate.Name}' for Zone {zone.ID} ({zoneName}) [Levels {minLevel}-{maxLevel}, Item Level {zoneLevel}]");
+            //log.Info($"[ExplorationKillItem] Created new template: '{zoneTemplate.Name}' for Zone {zone.ID} ({zoneName}) [Levels {minLevel}-{maxLevel}, Item Level {zoneLevel}]");
             
             return zoneTemplate;
         }

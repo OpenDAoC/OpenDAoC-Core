@@ -1709,8 +1709,6 @@ namespace DOL.GS.Quests
                     var o = sender as GameObject;
                     var p = a.Source as GamePlayer;
 
-                    Console.WriteLine($"DQRQRQRQRQ INTERACT {this.Name}");
-
                     if (p != null && o != null)
                     {
                         if (this.CheckQuestQualification(o, p))
@@ -1719,21 +1717,16 @@ namespace DOL.GS.Quests
                             {
                                 // m_questPlayer.AddQuest
 
-                                Console.WriteLine($"autocomplete yes?");
                                 p.Out.SendQuestRewardWindow(o, p, this);
                             }
                             else if (!m_autoComplete)
                             {
-                                Console.WriteLine($"ChekcOffer?");
                                 CheckOfferQuest(p, o);
                             } else
                             {
-                                Console.WriteLine($"hmm?");
-
                             }
                         } else
                         {
-                            Console.WriteLine($"Player does not qualify {this.Name} - Notify"); 
 
                         }
                     } else

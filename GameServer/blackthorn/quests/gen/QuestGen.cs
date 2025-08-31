@@ -5,6 +5,19 @@ using System.Threading.Tasks;
 
 namespace Blackthorn.GS
 {
+    public class QuestGenGenerationAttempt
+    {
+        public string Error
+        {
+            get;
+            set;
+        }
+        public DBRewardQuest DBQuest
+        {
+            get;
+            set;
+        }
+    }
     /// <summary>
     /// Lightweight wrapper class for compatibility with existing QuestStepGen classes.
     /// The actual quest generation is now handled by QuestManager and specialized QuestGen_* classes.
@@ -30,7 +43,7 @@ namespace Blackthorn.GS
         /// <summary>
         /// Main quest generation method - delegates to QuestManager
         /// </summary>
-        public virtual async Task<DBRewardQuest> Generate(List<GameNPC> potentialStepEnemies, GameNPC questGiver)
+        public virtual async Task<QuestGenGenerationAttempt> Generate(List<GameNPC> potentialStepEnemies, GameNPC questGiver)
         {
             return await QuestManager.GenerateQuest(Region, LevelRange, potentialStepEnemies, questGiver);
         }

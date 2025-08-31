@@ -19,6 +19,7 @@ namespace Blackthorn.GS
     }
     public class QuestStepGen
     {
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         public EPlayerAction ActionType
         {
             get;
@@ -60,13 +61,13 @@ namespace Blackthorn.GS
         {
             if (QuestGen.ENABLE_DEBUG)
             {
-                Console.WriteLine(msg);
+                log.Info($"QuestGenDebug: {msg}");
             }
         }
 
         public static void Error(string msg)
         {
-            Console.WriteLine(msg);
+            log.Info($"QuestGenError: {msg}");
         }
         public virtual DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<GameNPC> potentialStepEnemies, GameNPC questGiver,bool ignoreGlobalCheck = false)
         {

@@ -745,7 +745,6 @@ namespace DOL.GS
                 Console.WriteLine($"Couldn't find charClass for {id}");
                 return null;
             } 
-            Console.WriteLine($"CharClass {charClass.Name} {charClass.BaseName}");
 
             if (!charClass.HasAdvancedFromBaseClass())
             {

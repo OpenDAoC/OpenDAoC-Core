@@ -272,7 +272,6 @@ namespace BlackthornLauncher
         public override string Handle(WebSocket webSocket, string data)
         {
             WebSocketMessageDto_Login type = Newtonsoft.Json.JsonConvert.DeserializeObject<WebSocketMessageDto_Login>(data);
-            Console.WriteLine($"hello {type.jwt}");
 
             try
             {
@@ -283,14 +282,11 @@ namespace BlackthornLauncher
                 IJwtDecoder decoder = new JwtDecoder(serializer, validator, urlEncoder, ApiHost.algorithm);
 
                 var json = decoder.Decode(type.jwt);
-                Console.WriteLine($"json, {json}");
                 dynamic obj = Newtonsoft.Json.JsonConvert.DeserializeObject<dynamic>(json);
 
                 string account = obj.account;
-                Console.WriteLine($"account {account}");
                 BlackthornWebSocket.AccountTokens.AddOrUpdate(account, type.jwt, (key, oldValue) => type.jwt);
-                Console.WriteLine("Done");
-
+          
 
                 BTWebSocketServer.AllOpenSockets.TryAdd(type.jwt, webSocket);
                 return type.jwt;

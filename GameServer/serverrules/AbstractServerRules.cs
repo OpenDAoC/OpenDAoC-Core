@@ -1129,11 +1129,15 @@ namespace DOL.GS.ServerRules
 
             // Award experience, faction change, and kill credit to every player involved.
             // Let `AwardExperience` fetch players that are in a group or a BG but didn't attack the target, and decide how experience should be shared.
-            measure?.Start("playerCountAndDamage");
+            measure?.Start($"playerCountAndDamage_{playerCountAndDamage.Count}");
             foreach (var pair in playerCountAndDamage)
             {
+                measure?.Start("playerCountAndDamage_inner1");
                 GamePlayer player = pair.Key;
                 AwardPlayerOnNpcKill(player, totalDamage, killedNpc, playerCountAndDamage, groupCountAndDamage, battlegroupCountAndDamage);
+
+                measure?.End("playerCountAndDamage_inner1");
+                measure?.Start("playerCountAndDamage_inner2");
                 killedNpc.Faction?.OnMemberKilled(player);
 
                 if (!string.IsNullOrEmpty(killCredit))
@@ -1147,8 +1151,9 @@ namespace DOL.GS.ServerRules
                     player.TempProperties.SetProperty("last_mob_kill_name", killedNpc.Name);
                     player.TempProperties.SetProperty($"last_mob_kill_location", new Point3D(killedNpc.X, killedNpc.Y, killedNpc.Z));
                 }
+                measure?.End("playerCountAndDamage_inner2");
             }
-            measure?.End("playerCountAndDamage");
+            measure?.End($"playerCountAndDamage_{playerCountAndDamage.Count}");
             // Camp bonus drops by 2% per kill.
             if (killedNpc.CampBonus > 0)
                 killedNpc.CampBonus -= 0.02;
@@ -1283,7 +1288,7 @@ namespace DOL.GS.ServerRules
                 }
             }
         }
-        
+
         /// <summary>
         /// Spawns an exploration chest if the killed NPC is eligible
         /// </summary>

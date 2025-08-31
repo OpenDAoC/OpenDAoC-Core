@@ -26,6 +26,7 @@ namespace Blackthorn.GS
                 Debug($"{QuestGen.LevelRange.Min}>{QuestGen.LevelRange.Max}: Can't find enemytokill");
                 return null;
             }
+            Debug($"KillMob #1");
             int count = enemyToKill.Count;
             if (count == 1)
             {
@@ -42,6 +43,7 @@ namespace Blackthorn.GS
                 Error($"{QuestGen.LevelRange.Min}>{QuestGen.LevelRange.Max}: Can't find zone for killtarget {killTarget.CurrentRegionID}");
                 return null;
             }
+            Debug($"KillMob #3");
             Zone killTargetGameZone = WorldMgr.Zones.Values.FirstOrDefault(a => a.ID == killTargetZone.ZoneID);
 
             if (killTargetZone == null)
@@ -49,9 +51,11 @@ namespace Blackthorn.GS
                 Error($"{QuestGen.LevelRange.Min}>{QuestGen.LevelRange.Max}: Can't find game zone for killtarget {killTarget.CurrentRegionID}");
                 return null;
             }
+            Debug($"KillMob #4");
             if (killTargetGameZone.IsRvR)
             {
                 //Disable kill target quests in frontiers
+                Debug($"KillMob zone {killTargetGameZone.Description} is rvr, skipping");
                 return null;
             }
             DbZone randomMobZone = QuestGen.GetZone(killTarget.CurrentRegionID, killTarget.X, killTarget.Y);
@@ -60,6 +64,7 @@ namespace Blackthorn.GS
                 Debug($"{QuestGen.LevelRange.Min}>{QuestGen.LevelRange.Max}: Can't find zone for randomMobZone {killTarget.CurrentRegionID}");
                 return null;
             }
+            Debug($"KillMob #6");
             byte questLevel = killTarget.Level;
             string description = "";
             int xOffset = 0;
@@ -171,6 +176,10 @@ namespace Blackthorn.GS
             {
                 QuestGen.FirstStepTarget = killTarget;
             }
+            Debug($"KillMob #10");
+            // Add the mob to global used list
+            //this is causing issues
+            QuestGen.AddUsedMobName(killTarget.Name);
             return DBStep;
 
         }
@@ -182,11 +191,11 @@ namespace Blackthorn.GS
 
             string checkType = "default";
 
-            if (Util.Chance(30) && false) //boss
+            if (Util.Chance(30) && true) //boss
             {
                 checkType = "boss";
 
-                var bosses = potentialStepEnemies.Where(a => a.Level >= levelrange.Max - 1 && a.Level <= levelrange.Max && a.Realm == (byte)eRealm.None && a.Level >= minLevel && a.Level <= maxLevel && a.Name != a.Name.ToLower()).ToList();
+                var bosses = potentialStepEnemies.Where(a => !a.CurrentZone.IsRvR && a.Level >= levelrange.Max - 1 && a.Level <= levelrange.Max && a.Realm == (byte)eRealm.None && a.Level >= minLevel && a.Level <= maxLevel && a.Name != a.Name.ToLower()).ToList();
                 // bosses.Shuffle();
 
                 Debug($"{levelrange.Min}>{levelrange.Max}: GOt {bosses.Count} bosses");
@@ -200,14 +209,10 @@ namespace Blackthorn.GS
                         {
                             Debug($"skip {potential.Name} -- already used globally PickEnemyToKill");
                             continue;
-                        }
-                        if (this.QuestGen.AllDbSteps.Exists(a => a.Description.Contains($" {potential.Name} ")))
-                        {
-                            continue;
-                        }
+                        } 
                         
                         // Add the mob to global used list
-                        QuestGen.AddUsedMobName(potential.Name);
+                       // QuestGen.AddUsedMobName(potential.Name);
                         
                         return new EnemyToKill()
                         {
@@ -221,7 +226,7 @@ namespace Blackthorn.GS
             {
                 checkType = "normal mobs";
 
-                var potentials = potentialStepEnemies.Where(a => a.Level >= levelrange.Min && a.Level <= levelrange.Max && a.Realm == (byte)eRealm.None && a.Level >= minLevel && a.Level <= maxLevel && a.Name == a.Name.ToLower()).ToList();
+                var potentials = potentialStepEnemies.Where(a => !a.CurrentZone.IsRvR && a.Level >= levelrange.Min && a.Level <= levelrange.Max && a.Realm == (byte)eRealm.None && a.Level >= minLevel && a.Level <= maxLevel && a.Name == a.Name.ToLower()).ToList();
                 potentials.Shuffle();
                 //Debug($"potentials {potentials.ToList().Count} alrdy {stepNpcs.Count} in there :<");
                 Debug($"{levelrange.Min}>{levelrange.Max}: GOt {potentials.Count} potentials ");
@@ -233,10 +238,11 @@ namespace Blackthorn.GS
                     // Check global used mobs first
                     if (QuestGen.IsMobNameUsed(potential.Name) && !ignoreGlobalCheck)
                     {
-                        Debug($"skip {potential.Name} -- already used globally PickEnemyToKillAH");
+                        Debug($"skip {potential.Name} -- already used globally PickEnemyToKillAH  levelRs: {minLevel}-{maxLevel}");
                         continue;
                     }
 
+                    /*
                     if (this.QuestGen.AllDbSteps.Exists(a => a.Description.Contains($" {potential.Name}s ")))
                     {
                         Debug($"skip {potential.Name} -- already exists");
@@ -246,18 +252,16 @@ namespace Blackthorn.GS
                     {
                         Debug($"skip {potential.Name} -- already exists in currentSteps");
                         continue;
-                    }
+                    }*/
 
                     // List<GameNPC> sameNamedPotentials = potential.GetNPCsInRadius(30000).Where(a => a.Name == potential.Name).ToList();
                     List<GameNPC> sameNamedPotentials = potentialStepEnemies.Where(a => a.Name == potential.Name && a.GetDistanceTo(potential) < (WorldMgr.VISIBILITY_DISTANCE * 4)).ToList();
-                    if (sameNamedPotentials.Count < 6)
+                    if (sameNamedPotentials.Count < 5)
                     {
                         Debug($"snp fail: {sameNamedPotentials.Count} nearby for {potential.Name}");
                         continue;
                     }
 
-                    // Add the mob to global used list
-                    QuestGen.AddUsedMobName(potential.Name);
 
                     int count = Util.Random(5, 12);
                     if (potential.Level < 10)
@@ -268,6 +272,7 @@ namespace Blackthorn.GS
                     {
                         count = Util.Random(4, 6);
                     }
+                    Debug($"GOT GOT GOT Got mob to kill! {potential.Name}");
                     return new EnemyToKill()
                     {
                         Mob = potential,

@@ -51,7 +51,6 @@ namespace DOL.GS.API.Routes
 
                 }
                 const int MINIMUM_VERSION = 45;
-                Console.WriteLine($"creatingCharacter: {creatingCharacter}");
                 if (string.IsNullOrEmpty(version))
                 {
                     version = "0.0.0";

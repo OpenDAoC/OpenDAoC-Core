@@ -165,7 +165,6 @@ namespace DOL.GS.Services
             var key = $"{zoneId}:{NormalizeName(mobName)}";
             _dailyBuckets[_currentDayIndex].Deaths.AddOrUpdate(key, 1, (_, count) => count + 1);
             
-            log.Debug($"Recorded death: Zone {zoneId}, Mob: {mobName}");
         }
         
         /// <summary>

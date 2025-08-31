@@ -14,7 +14,7 @@ namespace Blackthorn.GS
         {
         }
 
-        public override async Task<DBRewardQuest> Generate(List<GameNPC> potentialStepEnemies, GameNPC questGiver)
+        public override async Task<QuestGenGenerationAttempt> Generate(List<GameNPC> potentialStepEnemies, GameNPC questGiver)
         {
             if (allZonePoints == null)
             {
@@ -37,7 +37,7 @@ namespace Blackthorn.GS
             int stepCount = 1;
             if (LevelRange.Min >= 20)
             {
-                stepCount = 2;
+                //stepCount = 2;
             }
             List<QuestStepGen> steps = new();
             double expMult = 0;
@@ -68,7 +68,10 @@ namespace Blackthorn.GS
             if (steps.Count != stepCount)
             {
                 Error($"Something went wrong, we wanted {stepCount} but only got {steps.Count}");
-                return null;
+                return new()
+                {
+                    Error = $"Something went wrong, we wanted {stepCount} but only got {steps.Count}"
+                };
             }
 
             var questGenWrapper2 = new QuestGen(LevelRange, AllDbSteps) { Region = this.Region };
@@ -86,13 +89,16 @@ namespace Blackthorn.GS
             if (FirstStepTarget == null)
             {
                 Error($"FirstStepTarget is null, but got {steps.Count} steps");
-                return null;
+                return new()
+                {
+                    Error = $"firststep target is null, {steps.Count} steps"
+                };
             }
 
             return await FinalizeQuest(steps, expMult, potentialStepEnemies, questGiver);
         }
 
-        private async Task<DBRewardQuest> FinalizeQuest(List<QuestStepGen> steps, double expMult, List<GameNPC> potentialStepEnemies, GameNPC questGiver)
+        private async Task<QuestGenGenerationAttempt> FinalizeQuest(List<QuestStepGen> steps, double expMult, List<GameNPC> potentialStepEnemies, GameNPC questGiver)
         {
             var config = new QuestFinalizationConfig()
             {

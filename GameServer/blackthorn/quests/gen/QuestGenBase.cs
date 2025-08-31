@@ -93,7 +93,7 @@ namespace Blackthorn.GS
                     if (!string.IsNullOrEmpty(trigger.Target) && trigger.Type == EPlayerAction.KillMob.GetStringValue())
                     {
                         s_globalUsedMobNames.Add(trigger.Target);
-                        Debug($"Loaded existing used mob: {trigger.Target}");
+                        //Debug($"Loaded existing used mob: {trigger.Target}");
                     }
                 }
                 
@@ -258,6 +258,7 @@ namespace Blackthorn.GS
                 typeof(ExplorationAreaControllerNPC),
                 typeof(ExploratonAreaControllerNPC),
                 typeof(TeleportPoint),
+                typeof(RoamingScoutNPC)
             };
 
             if (ignoreList.Exists(a => a.FullName == npc.ClassType)) return false;
@@ -463,7 +464,7 @@ namespace Blackthorn.GS
         public static async Task<QuestInfo> GenerateQuestInfo(string startnpc, string zone, string race, string target, int count, string questType)
         {
             string apiKey = DOL.GS.ServerProperties.Properties.OPENAI_API_KEY ?? "";
-            if (string.IsNullOrEmpty(apiKey))
+            if (string.IsNullOrEmpty(apiKey) || apiKey == "fallback")
             {
                 Debug("OpenAI API key not configured, using fallback generation");
                 return await GenerateFallbackQuestInfo(startnpc, zone, race, target, count, questType);
@@ -700,7 +701,7 @@ namespace Blackthorn.GS
         /// <summary>
         /// Centralized quest finalization method to eliminate code duplication
         /// </summary>
-        protected async Task<DBRewardQuest> FinalizeQuestBase(List<QuestStepGen> steps, double expMult, List<GameNPC> potentialStepEnemies, GameNPC questGiver, QuestFinalizationConfig config)
+        protected async Task<QuestGenGenerationAttempt> FinalizeQuestBase(List<QuestStepGen> steps, double expMult, List<GameNPC> potentialStepEnemies, GameNPC questGiver, QuestFinalizationConfig config)
         {
             var dbRegion = allDbRegions.Where(a => a.RegionID == Region.ID).FirstOrDefault();
             if (dbRegion == null)
@@ -911,13 +912,16 @@ namespace Blackthorn.GS
             }
 
             Debug($"Generated {questName} level {dbQuest.MinLevel} - {dbQuest.MaxLevel} in {targetZone.Name}");
-            return dbQuest;
+            return new QuestGenGenerationAttempt()
+            {
+                DBQuest = dbQuest
+            };
         }
 
         /// <summary>
         /// Abstract method that each quest type must implement
         /// </summary>
-        public abstract Task<DBRewardQuest> Generate(List<GameNPC> potentialStepEnemies, GameNPC questGiver);
+        public abstract Task<QuestGenGenerationAttempt> Generate(List<GameNPC> potentialStepEnemies, GameNPC questGiver);
 
         /// <summary>
         /// Get the probability weight for this quest type

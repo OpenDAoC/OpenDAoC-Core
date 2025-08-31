@@ -219,7 +219,6 @@ namespace DOL.GS
                     $"(Client: {client})" +
                     $"(Existing Client: {registeredClient})");
             }
-            Console.WriteLine($"Setting client.SessionId.Value at {client.SessionId.Value}");
             // Let's just overwrite the existing client. Most likely `OnClientDisconnect` was not called for some reason.
             _clientsBySessionId[client.SessionId.Value] = client;
 
