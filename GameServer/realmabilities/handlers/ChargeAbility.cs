@@ -65,7 +65,7 @@ namespace DOL.GS.RealmAbilities
 
             CreateSpell();
             ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, Spell, SpellLine);
-            new ChargeECSGameEffect(new ECSGameEffectInitParams(living, CHARGE_DURATION, 1, spellHandler));
+            ECSGameEffectFactory.Create(new(living, CHARGE_DURATION, 1, spellHandler), static (in ECSGameEffectInitParams i) => new ChargeECSGameEffect(i));
             player.CastSpell(this);
             DisableSkill(player);
         }

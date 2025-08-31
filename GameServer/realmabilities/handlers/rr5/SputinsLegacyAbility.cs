@@ -25,7 +25,7 @@ namespace DOL.GS.RealmAbilities
 			if (player != null)
 			{
 				SendCasterSpellEffectAndCastMessage(player, 7070, true);
-				SputinsLegacyEffect effect = new SputinsLegacyEffect(new ECSGameEffectInitParams(player, DURATION, 1, null));
+				ECSGameEffectFactory.Create(new(player, DURATION, 1), static (in ECSGameEffectInitParams i) => new SputinsLegacyEffect(i));
 			}
 			DisableSkill(living);
 		}

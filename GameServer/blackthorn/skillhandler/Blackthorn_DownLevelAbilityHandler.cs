@@ -61,7 +61,7 @@ namespace DOL.GS.SkillHandler
 
 
             //new BerserkEffect().Start(player);
-            new DownLevelECSEffect(new ECSGameEffectInitParams(player, DURATION, 1, null));
+            ECSGameEffectFactory.Create(new(player, DURATION, 1), static (in ECSGameEffectInitParams i) => new DownLevelECSEffect(i));
         }
     }
 }

@@ -72,7 +72,7 @@ namespace DOL.GS.SkillHandler
 
 
             //new BerserkEffect().Start(player);
-            new Blackthorn_BGBolsterECSEffect(new ECSGameEffectInitParams(player, DURATION, 1, null));
+            ECSGameEffectFactory.Create(new(player, DURATION, 1), static (in ECSGameEffectInitParams i) => new Blackthorn_BGBolsterECSEffect(i));
         }
     }
 }

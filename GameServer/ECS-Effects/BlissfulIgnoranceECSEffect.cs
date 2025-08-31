@@ -12,7 +12,6 @@ namespace DOL.GS
         {
             EffectType = eEffect.BlissfulIgnorance;
             usedSpellTypes = new HashSet<eSpellType>();
-            Start();
         }
 
         public override ushort Icon => 3068;

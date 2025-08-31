@@ -17,7 +17,6 @@ namespace DOL.GS
             : base(initParams)
         {
             EffectType = eEffect.DownLevel;
-            Start();
         }
 
         

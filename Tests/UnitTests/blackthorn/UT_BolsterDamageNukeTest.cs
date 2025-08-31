@@ -46,7 +46,7 @@ namespace DOL.Tests.Unit.Gameserver
             FakeNPC target = mob;
             int DURATION = 5000000;
 
-            new Blackthorn_BGBolsterECSEffect(new ECSGameEffectInitParams(caster, DURATION, 1, null));
+            ECSGameEffectFactory.Create(new(caster, DURATION, 1), static (in ECSGameEffectInitParams i) => new Blackthorn_BGBolsterECSEffect(i));
 
            // System.Threading.Thread.Sleep(5000);
             int startHealth = target.Health;
@@ -68,7 +68,7 @@ namespace DOL.Tests.Unit.Gameserver
             int highLevelDiff = difference;
             caster = level10Wizard;
             startHealth = target.Health;
-            new Blackthorn_BGBolsterECSEffect(new ECSGameEffectInitParams(caster, DURATION, 1, null));
+            ECSGameEffectFactory.Create(new(caster, DURATION, 1), static (in ECSGameEffectInitParams i) => new Blackthorn_BGBolsterECSEffect(i));
 
             ddHandler = new DirectDamageSpellHandler(caster, level10Dd, spellLine);
 

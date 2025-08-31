@@ -1,5 +1,7 @@
+using DOL.GS.API;
 using DOL.GS.PacketHandler;
 using DOL.GS.Spells;
+using Google.Protobuf.WellKnownTypes;
 
 namespace DOL.GS.Effects
 {
@@ -17,7 +19,6 @@ namespace DOL.GS.Effects
             _positionalBenefitUsed = false;
             _attackPerformed = false;
             _playerOwner = Owner as GamePlayer;
-            Start();
         }
 
         public override void OnStartEffect()
@@ -79,7 +80,7 @@ namespace DOL.GS.Effects
                 
                 // Apply secondary CC immunity effect for one attack round (approximately 3 seconds)
                 int ccImmunityDuration = attackDuration;
-                new AtlasOF_ShadowRunCCImmunityEffect(new ECSGameEffectInitParams(_playerOwner, ccImmunityDuration, 1));
+                ECSGameEffectFactory.Create(new(_playerOwner, ccImmunityDuration, 1), static (in ECSGameEffectInitParams i) => new AtlasOF_ShadowRunCCImmunityEffect(i));
             }
 
             // End this effect
@@ -102,7 +103,6 @@ namespace DOL.GS.Effects
             : base(initParams)
         {
             EffectType = eEffect.ShadowRunCCImmunity;
-            Start();
         }
 
         public override void OnStartEffect()

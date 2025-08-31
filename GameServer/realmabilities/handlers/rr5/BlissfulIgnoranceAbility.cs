@@ -26,7 +26,7 @@ namespace DOL.GS.RealmAbilities
             if (player != null)
             {
                 // Create new Blissful Ignorance ECS effect
-                new BlissfulIgnoranceECSGameEffect(new ECSGameEffectInitParams(player, DURATION, 1));
+                ECSGameEffectFactory.Create(new(player, DURATION, 1), static (in ECSGameEffectInitParams i) => new BlissfulIgnoranceECSGameEffect(i));
             }
             DisableSkill(living);
         }

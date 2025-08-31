@@ -36,11 +36,7 @@ namespace DOL.GS.Effects
 		private GameLiving owner;
 		/// <summary>
 		/// </summary>
-		public AllureofDeathEffect(in ECSGameEffectInitParams initParams) : base(initParams)
-		{
-			Start();
-
-		}
+		public AllureofDeathEffect(in ECSGameEffectInitParams initParams) : base(initParams) { }
 		public override ushort Icon => 3075;
 		public override string Name => "Allure of Death";
 		public override bool HasPositiveEffect => true;

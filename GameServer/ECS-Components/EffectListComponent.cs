@@ -460,7 +460,7 @@ namespace DOL.GS
 
                     // First block handles effects with the same spell ID as an already present effect (and something about poisons).
                     // Second block handles effects with a different spell ID.
-                    if (existingEffects.FirstOrDefault(e => e.SpellHandler.Spell.ID == newSpell.ID || (newSpell.EffectGroup > 0 && e.SpellHandler.Spell.EffectGroup == newSpell.EffectGroup && newSpell.IsPoisonEffect)) != null)
+                    if (existingEffects.Any(e => e.SpellHandler.Spell.ID == newSpell.ID || (newSpell.EffectGroup > 0 && e.SpellHandler.Spell.EffectGroup == newSpell.EffectGroup && newSpell.IsPoisonEffect)))
                     {
                         if (effect.IsConcentrationEffect() && !effect.IsEnabling)
                             return AddEffectResult.Failed;
@@ -769,9 +769,7 @@ namespace DOL.GS
 
                     if (effect.IsStopping)
                     {
-                        // Get the effectToRemove from the Effects list. Had issues trying to remove the effect directly from the list if it wasn't the same object.
-                        ECSGameEffect effectToRemove = existingEffects.FirstOrDefault(e => e.Name == effect.Name);
-                        existingEffects.Remove(effectToRemove);
+                        existingEffects.Remove(effect);
                         _effectIdToEffect.Remove(effect.Icon);
 
                         if (existingEffects.Count == 0)

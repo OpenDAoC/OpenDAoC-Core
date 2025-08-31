@@ -23,7 +23,6 @@ namespace DOL.GS.Effects
         public AtlasOF_SeveringTheTetherECSEffect(in ECSGameEffectInitParams initParams) : base(initParams)
         {
             EffectType = eEffect.SeveringTheTether;
-            Start();
         }
 
         public override void OnStartEffect()

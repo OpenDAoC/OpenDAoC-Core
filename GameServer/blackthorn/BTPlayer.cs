@@ -890,7 +890,7 @@ namespace DOL.GS
                 {
                     // Remove the 30-second buff and create the 10-minute resurrection effect
                     sputinsEffect.Stop();
-                    new SputinsLegacyRezzEffect(new ECSGameEffectInitParams(this, 600000, 1, null));
+                    ECSGameEffectFactory.Create(new(this, 600000, 1), static (in ECSGameEffectInitParams i) => new SputinsLegacyRezzEffect(i));
                 }
             }
 

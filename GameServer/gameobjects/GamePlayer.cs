@@ -1,9 +1,20 @@
+using System;
+using System.Collections;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 using Blackthorn.GS;
 using Discord;
 using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.API;
 using DOL.GS.Appeal;
 using DOL.GS.Commands;
 using DOL.GS.Effects;
@@ -22,17 +33,8 @@ using DOL.GS.Spells;
 using DOL.GS.Styles;
 using DOL.GS.Utils;
 using DOL.Language;
+using Google.Protobuf.WellKnownTypes;
 using JNogueira.Discord.Webhook.Client;
-using System;
-using System.Collections;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using System.Text;
-using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace DOL.GS
 {
@@ -8561,7 +8563,7 @@ namespace DOL.GS
             {
                 // Add rested effect when player enters the world
                 ECSGameEffectInitParams effectInitParams = new ECSGameEffectInitParams(this, 0, 1.0);
-                RestedECSAbilityEffect restedEffect = new RestedECSAbilityEffect(effectInitParams);
+                var restedEffect = ECSGameEffectFactory.Create(effectInitParams, static (in ECSGameEffectInitParams i) => new RestedECSAbilityEffect(i));
 
                 // Set initial state based on current buffer
                 if (RestedExperience.RestedBuffer <= 0)
@@ -9431,7 +9433,7 @@ namespace DOL.GS
                     return false;
                 }
 
-                new SprintECSGameEffect(new ECSGameEffectInitParams(this, 0, 1, null));
+                ECSGameEffectFactory.Create(new(this, 0, 1), static (in ECSGameEffectInitParams i) => new SprintECSGameEffect(i));
                 return true;
             }
             else
@@ -12191,7 +12193,7 @@ namespace DOL.GS
                 if (IsOnHorse || IsSummoningMount)
                     IsOnHorse = false;
 
-                new StealthECSGameEffect(new ECSGameEffectInitParams(this, 0, 1));
+                ECSGameEffectFactory.Create(new(this, 0, 1), static (in ECSGameEffectInitParams i) => new StealthECSGameEffect(i));
                 return;
             }
 
