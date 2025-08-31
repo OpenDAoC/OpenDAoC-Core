@@ -7,13 +7,9 @@ import { Quest } from "../models/Quest";
 
 export function useGetQuests() {
     const { playerInfo } = usePlayerInfo();
-    const { data: quests, refetch } = useQuery({
+    const { data: quests, refetch, isFetching, isFetched } = useQuery({
         queryKey: [`journal_quests`],
         queryFn: async () => {
-            /*
-      const data = await getQuests();
-      return data.quests;*/
-
             console.log("useQuery refetch quests");
             return refetchQuests();
         },
@@ -104,5 +100,6 @@ export function useGetQuests() {
         questsError: error,
         quests,
         refetchQuests: refetch,
+        isFetching,isFetched
     };
 }

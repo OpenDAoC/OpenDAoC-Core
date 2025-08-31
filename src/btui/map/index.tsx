@@ -159,7 +159,7 @@ const ONLY_MAP_SIZE = {
     Height: 657,
 };
 function Map() {
-    const { quests, refetchQuests } = useGetQuests();
+    const { quests, refetchQuests, isFetching , isFetched} = useGetQuests();
     const { setEntityInfluences, getInfluence, refetchEntityInfluences } = useEntityInfluences();
     // Fetch entity influences data when component loads
     useEffect(() => {
@@ -1306,8 +1306,8 @@ function Map() {
                             !selectedMarker && (
                                 <div className="bg-neutral-900 h-[570px] border border-black border-opacity-50 rounded-md w-[400px]">
                                     <div className="w-full flex justify-between mr-2 mb-2 bg-black rounded-t-md">
-                                        <div className="text-center ysabeauBold text-lg px-2 py-1 ">
-                                            Quests
+                                        <div className="text-center ysabeauBold text-lg px-2 py-1 " onClick={() => refetchQuests()}>
+                                            {isFetching ? "Refetching Quests..." : "Quests"}
                                         </div>
                                         <button
                                             onClick={() => setOnlyShowMyQuests((a) => !a)}
@@ -1397,6 +1397,7 @@ function Map() {
                                                 </div>
                                             </div>
                                         )}
+                                        {(questCategories.length === 0 && !isFetching && isFetched) && (<div className="px-4 text-center text-xl py-32 ">There are currently no available quests in your level range!</div>)}
                                         {questCategories.map((category) => (
                                             <div className="mb-4" key={category.name}>
                                                 <div

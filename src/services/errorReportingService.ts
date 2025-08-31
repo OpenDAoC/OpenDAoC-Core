@@ -1,5 +1,5 @@
 import { CONFIG } from "../config";
-import { httpPost } from "../http/http";
+import { httpPost, isTauri } from "../http/http";
 import { getVersion } from "@tauri-apps/api/app";
 import { getDevMode } from "../util";
 
@@ -33,22 +33,22 @@ class ErrorReportingService {
 
     async reportError(message: string, callstack: string): Promise<void> {
         try {
-            const tauriVersion = await getVersion();
+            if (isTauri) {
+                const tauriVersion = await getVersion();
 
-            const errorReport: ErrorReport = {
-                message,
-                callstack,
-                page: window.location.pathname,
-                tauriVersion,
-                timestamp: new Date().toISOString(),
-            };
-
-            await httpPost(
-                `http://${
-                    getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
-                }:5000/launchererrors/report`,
-                errorReport,
-            );
+                const errorReport: ErrorReport = {
+                    message,
+                    callstack,
+                    page: window.location.pathname,
+                    tauriVersion,
+                    timestamp: new Date().toISOString(),
+                };
+                await httpPost(
+                    `http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
+                    }:5000/launchererrors/report`,
+                    errorReport,
+                );
+            }
         } catch (reportingError) {
             console.error("Failed to send error report:", reportingError);
         }
