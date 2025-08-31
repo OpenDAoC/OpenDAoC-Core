@@ -392,7 +392,7 @@ namespace Blackthorn.GS
                 killTarget.LootListID.ToLower()
             };
             int tries = 0;
-            foreach (GameNPC npc in potentialStepEnemies)
+            foreach (GameNPC npc in killTarget.GetNPCsInRadius(60000))
             {
                 if (Math.Abs(npc.Level) - killTarget.Level >= 5) continue;
 
@@ -413,7 +413,7 @@ namespace Blackthorn.GS
                 if (GlobalConstants.IsArmor(item.Object_Type))
                 {
                     int currentArmorCount = addedItems.Where(a => GlobalConstants.IsArmor(item.Object_Type)).ToList().Count;
-                    if (currentArmorCount < 1)
+                    if (currentArmorCount < 2)
                     {
                         addedItems.Add(item);
                     }
@@ -422,7 +422,7 @@ namespace Blackthorn.GS
                 {
 
                     int currentWeaponCount = addedItems.Where(a => GlobalConstants.IsWeapon(item.Object_Type)).ToList().Count;
-                    if (currentWeaponCount < 1)
+                    if (currentWeaponCount < 2)
                     {
                         addedItems.Add(item);
                     }
@@ -430,7 +430,7 @@ namespace Blackthorn.GS
                 else if (item.Object_Type == (int)eObjectType.Magical)
                 {
                     int currentJewelryCount = addedItems.Where(a => a.Object_Type == (int)eObjectType.Magical).ToList().Count;
-                    if (currentJewelryCount < 1)
+                    if (currentJewelryCount < 2)
                     {
                         addedItems.Add(item);
                     }

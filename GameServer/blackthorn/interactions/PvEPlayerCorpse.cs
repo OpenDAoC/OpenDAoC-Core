@@ -156,7 +156,7 @@ namespace Blackthorn.GS
                 player.Out.SendCloseTimerWindow();
                 player.TempProperties.SetProperty(tempPropertiesKey, false);
                 return 0;
-            }
+            }   
             if (this.ObjectState != eObjectState.Active)
             {
                 player.Out.SendCloseTimerWindow();
