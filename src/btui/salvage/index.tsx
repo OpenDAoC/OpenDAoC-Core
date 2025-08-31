@@ -22,7 +22,7 @@ interface Props {
     updatePlayerInfo: () => void;
     setChosenCraftSkill: (skill: eCraftingSkill) => void;
 }
-function Salvage({ inventoryItems, playerInfo }: Props) {
+function Salvage({ inventoryItems, playerInfo, refetchInventory }: Props) {
     const [selectedItems, setSelectedItems] = useState<Array<InventoryItem>>([]);
     const [selectedItemIds, setSelectedItemIds] = useState<Array<string>>([]);
     const [materialsToReceive, setMaterialsToReceive] = useState<Array<InventoryItem>>([]);
@@ -165,7 +165,10 @@ function Salvage({ inventoryItems, playerInfo }: Props) {
                     data-tauri-drag-region
                     className=" overflow-hidden flex justify-between items-center rounded-t-md p-2 pr-0 sticky top-0"
                 >
-                    <div className="text-lg font-bold ysabeauBold">Salvage</div>
+                    <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={(<div className="px-2 py-1 bg-black text-white">Click to refresh your items</div>)}>
+
+                        <div className="text-lg font-bold ysabeauBold" onClick={() => refetchInventory()}>Salvage</div>
+                    </Tooltip>
                     <div className="flex justify-start items-center">
                         <div>{playerInfo?.craftSkill}</div>
                         <div className="ml-2 bg-neutral-900 relative w-[100px] h-6 rounded-md overflow-hidden">
@@ -233,20 +236,19 @@ function Salvage({ inventoryItems, playerInfo }: Props) {
                                                                         1,
                                                                     ),
                                                                 }}
-                                                                className={`${
-                                                                    selectedItemIds.includes(
-                                                                        item.objectId,
-                                                                    )
+                                                                className={`${selectedItemIds.includes(
+                                                                    item.objectId,
+                                                                )
                                                                         ? "bordder-2 bordedr-neutral-100"
                                                                         : ""
-                                                                } relative rounded-sm cursor-pointer   w-[32px] h-[32px]`}
+                                                                    } relative rounded-sm cursor-pointer   w-[32px] h-[32px]`}
                                                             ></button>
                                                             <div className="ml-1">
                                                                 {item.count > 1
                                                                     ? item.count +
-                                                                      " " +
-                                                                      item.name +
-                                                                      "s"
+                                                                    " " +
+                                                                    item.name +
+                                                                    "s"
                                                                     : item.name}
                                                             </div>
                                                         </div>
@@ -267,11 +269,10 @@ function Salvage({ inventoryItems, playerInfo }: Props) {
                                         <div className="p-2 text-center w-12">{item.count}</div>
                                         <div
                                             style={{ background: getItemImageUrl2(item?.model, 1) }}
-                                            className={`${
-                                                selectedItemIds.includes(item.objectId)
+                                            className={`${selectedItemIds.includes(item.objectId)
                                                     ? "bordder-2 bordedr-neutral-100"
                                                     : ""
-                                            } relative rounded-lg cursor-pointer w-[32px] h-[32px]`}
+                                                } relative rounded-lg cursor-pointer w-[32px] h-[32px]`}
                                         >
                                             {selectedItemIds.includes(item.objectId) && (
                                                 <div className="absolute border-4 border-yellow-300 inset-0 w-full h-full rounded-lg"></div>

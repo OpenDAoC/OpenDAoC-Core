@@ -98,8 +98,7 @@ function Craft({
             };
         }
         const response: any = await httpPost(
-            `http://${
-                config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
+            `http://${config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
             }:5000/craft/recipes`,
             {
                 type: chosenCraftSkill,
@@ -542,7 +541,10 @@ function Craft({
                             data-tauri-drag-region
                             className="overflow-hidden flex justify-between items-center rounded-t-md p-2 pr-0 sticky top-0"
                         >
-                            <div className="text-lg font-bold ysabeauBold">Craft</div>
+                            <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={(<div className="px-2 py-1 bg-black text-white">Click to refresh your items</div>)}>
+
+                                <div className="text-lg font-bold ysabeauBold">Craft</div>
+                            </Tooltip>
                             <div className="flex justify-start items-center">
                                 <Menu as="div" className="relative inline-block text-left">
                                     <div>
@@ -580,7 +582,7 @@ function Craft({
                                         <div className="px-1 py-1 text-white ">
                                             {craftSkills.map((skill: any, key) => (
                                                 <MenuItem key={`${key}-${skill.name}`}>
-                                                    {({}) => (
+                                                    {({ }) => (
                                                         <button
                                                             className="w-full mb-2 text-xs text-left hover:text-yellow-500"
                                                             onClick={() =>
@@ -666,12 +668,15 @@ function Craft({
                             data-tauri-drag-region
                             className="flex overflowd-hidden justify-between items-center rounded-t-md p-2 pr-0 sticky top-0"
                         >
-                            <div
-                                className="text-lg font-bold ysabeauBold"
-                                onClick={() => refetchManualCraftCategories()}
-                            >
-                                Craft
-                            </div>
+                            <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={(<div className="px-2 py-1 bg-black text-white">Click to refresh your items</div>)}>
+
+                                <div
+                                    className="text-lg font-bold ysabeauBold"
+                                    onClick={() => { refetchManualCraftCategories(); refetchInventory() }}
+                                >
+                                    Craft
+                                </div>
+                            </Tooltip>
                             <div className="flex justify-start items-center">
                                 <Menu as="div" className="relative inline-block text-left">
                                     <div>
@@ -709,7 +714,7 @@ function Craft({
                                                 <MenuItem
                                                     key={`${key}-${skill.name}-${skill.value}`}
                                                 >
-                                                    {({}) => (
+                                                    {({ }) => (
                                                         <button
                                                             className="w-full mb-2 text-xs text-left hover:text-yellow-500"
                                                             onClick={() => {
