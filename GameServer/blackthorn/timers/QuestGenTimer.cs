@@ -190,7 +190,7 @@ namespace Blackthorn.GS
             bool finish = false;
 
 
-            const int maxQuestsPerRange = 4;
+            const int maxQuestsPerRange = 2;
             //should probably make sure we're adding to this as we're making new quests
             Dictionary<int, List<DBRewardQuest>> questsByZone = GetZoneQuestsDict(allDbQuests);
 
@@ -248,12 +248,6 @@ namespace Blackthorn.GS
                 //  List<DbMob> potentialStepEnemies = new List<DbMob>(); 
                 foreach (var levelrange in LEVEL_RANGES.Where(A => A.Min >= questGenZone.MinLevel && A.Min <= questGenZone.MaxLevel).OrderByDescending(a => a.Min))
                 {
-                    if (attempts >= 5)
-                    {
-                       // Debug($"Max attempts reached");
-                       // break;
-                    }
-                   // if (levelrange.Min < 27 || levelrange.Min > 33) continue;
                     Debug($"Levelrange {levelrange.Min}-{levelrange.Max} for {questGenZone.Name}");
 
                     List<DBRewardQuest> levelRangeQuests = zoneQuests.Where(a => a.MinLevel >= levelrange.Min && a.MinLevel <= levelrange.Min).ToList();
@@ -295,7 +289,7 @@ namespace Blackthorn.GS
                     string cacheKey = $"questgen2:{questGiver.Name}-{questGiver.InternalID}";
                     if (BTCache.Get<bool>(cacheKey) && player == null)
                     {
-                        log.Info($"Skip for {cacheKey}");
+                        Debug($"Skip for {cacheKey}");
                         continue;
                     }
                     string failsInARowCacheKey = cacheKey + "-failsInARow";
@@ -388,7 +382,7 @@ namespace Blackthorn.GS
                     QuestGenGenerationAttempt newDbQuestAttempt = await questGen.Generate(potentialStepEnemies.Select(a => a).ToList(), questGiver);
                     if (newDbQuestAttempt.Error != null)
                     {
-                        log.Error($"Questgen error: {newDbQuestAttempt.Error}");
+                        Debug($"Questgen error: {newDbQuestAttempt.Error}");
                     }
                     if (newDbQuestAttempt.DBQuest != null)
                     {
@@ -422,6 +416,7 @@ namespace Blackthorn.GS
             }
             foreach (var quest in newQuests)
             {
+                allDbQuests.Add(quest);
                 bool refresh = GameObject.RefreshQuest(quest.ID);
                 log.Info($"Created quest {quest.Name}");
                 if (!refresh)

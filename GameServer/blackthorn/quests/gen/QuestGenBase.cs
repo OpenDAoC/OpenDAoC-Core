@@ -164,17 +164,16 @@ namespace Blackthorn.GS
         {
             if (ENABLE_DEBUG)
             {
-                Console.WriteLine(msg);
+                log.Info(msg);
             }
         }
 
         public static void Error(string msg)
         {
             if (ENABLE_DEBUG)
-            {
-                Console.WriteLine($"QuestGen Error:");
-                Console.WriteLine($"ERROR: QuestGen Error: {msg}");
-                Console.WriteLine(" ");
+            { 
+                log.Error($"QuestGen Error:");
+                log.Error($"ERROR: QuestGen Error: {msg}");
             }
         }
 
@@ -533,7 +532,7 @@ namespace Blackthorn.GS
             prompt.AppendLine("Do not mention anything about the location of the target");
             prompt.AppendLine($"Do not mention anything about returning back to {startnpc}");
             prompt.AppendLine($"Do not mention the gender of {startnpc}");
-            Console.WriteLine($"prompt.ToString() {prompt.ToString()}");
+            Debug($"prompt.ToString() {prompt.ToString()}");
             return prompt.ToString();
         }
 
@@ -570,8 +569,7 @@ namespace Blackthorn.GS
             dynamic apiResponse = Newtonsoft.Json.JsonConvert.DeserializeObject(responseContent);
             string aiResponse = apiResponse.choices[0].message.content;
 
-            Console.WriteLine($"AI Response: {aiResponse}");
-            Console.WriteLine($" ");
+            Debug($"AI Response: {aiResponse}");
             
             // Extract JSON from markdown code blocks if present
             string jsonContent = ExtractJsonFromMarkdown(aiResponse);
