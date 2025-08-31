@@ -9,12 +9,10 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Blackthorn.GS;
-using Discord;
 using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
-using DOL.GS.API;
 using DOL.GS.Appeal;
 using DOL.GS.Commands;
 using DOL.GS.Effects;
@@ -33,7 +31,6 @@ using DOL.GS.Spells;
 using DOL.GS.Styles;
 using DOL.GS.Utils;
 using DOL.Language;
-using Google.Protobuf.WellKnownTypes;
 using JNogueira.Discord.Webhook.Client;
 
 namespace DOL.GS
