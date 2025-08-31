@@ -171,6 +171,8 @@ namespace Blackthorn.GS
                 pl.Out.SendMessage($"You get {expReward:N0} experience from examining the remains of {Name}!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
                 pl.TempProperties.SetProperty(tempPropertiesKey, false);
             }
+
+            DiscordGatewayService.SendMessage($"{player.Name} looted {this.Name}!");
             this.RemoveFromWorld();
             this.DeleteFromDatabase();
             return 0;
