@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod commands;
 mod constants;
+mod memwar;
 mod tray;
 
 use std::{
@@ -54,7 +55,7 @@ use url::Url;
 // use zip_extensions::*;
 // extern crate user32;
 
-use inputbot;
+use inputbot::{KeySequence, KeybdKey::*};
 
 //use crate::windows_api::WindowsApi;
 
@@ -84,7 +85,8 @@ type WebSocketStream =
 struct AppState {
     count: Mutex<i32>,
     token: Mutex<String>,
-    window_has_focus: Mutex<bool>,
+    bt_window_has_focus: Mutex<bool>,
+    daoc_window_has_focus: Mutex<bool>,
 }
 // the payload type must implement `Serialize` and `Clone`.
 #[derive(Clone, serde::Serialize)]
@@ -175,7 +177,8 @@ pub fn run() {
         .manage(AppState {
             count: Mutex::new(0),
             token: Mutex::new("".to_string()),
-            window_has_focus: Mutex::new(false),
+            bt_window_has_focus: Mutex::new(false),
+            daoc_window_has_focus: Mutex::new(false),
         })
         .plugin(tauri_plugin_opener::init())
         .plugin(window_state_plugin.build())
@@ -202,27 +205,100 @@ pub fn run() {
 
             let craft = app.get_webview_window(CRAFTING_WINDOW_NAME).unwrap();
             let map = app.get_webview_window(MAP_WINDOW_NAME).unwrap();
-            //let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
             let bug = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
             let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
             let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
-            //let enhance = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
 
             _ = craft.destroy();
             _ = map.destroy();
-            // _ = journal.destroy();
             _ = market.destroy();
             _ = bug.destroy();
-            // _ = enhance.destroy();
-            // setting this seems to fix windows somehow
-            // NOTE: this might be a bug?
-            //_ = launcher.set_decorations(false);
-            //_ = launcher.set_shadow(false);
-            let app_clone = app.handle().clone();
-            //hide_show(LAUNCHER_WINDOW_NAME, &app_clone);
 
             _ = Tray::update_tray(app.app_handle());
 
+            let app_clone1 = app.handle().clone();
+            let app_clone2 = app.handle().clone();
+            let app_clone3 = app.handle().clone();
+            let app_clone4 = app.handle().clone();
+            let app_clone5 = app.handle().clone();
+            let app_clone6 = app.handle().clone();
+
+            JKey.bind(move || {
+                let state = app_clone1.state::<ChatBoxUsed>();
+                let app_state = app_clone1.state::<AppState>();
+                let daoc_window_has_focus = app_state.daoc_window_has_focus.lock().unwrap();
+                let using_chat = get_chatbox_used(state.clone());
+                log::debug!(
+                    "[Setup] J pressed using chat: {}, daoc focused: {}",
+                    using_chat,
+                    daoc_window_has_focus
+                );
+                if !using_chat && *daoc_window_has_focus {
+                    hide_show(MAP_WINDOW_NAME, &app_clone1);
+                }
+            });
+
+            CKey.bind(move || {
+                let state = app_clone2.state::<ChatBoxUsed>();
+                let using_chat = get_chatbox_used(state.clone());
+                let app_state = app_clone2.state::<AppState>();
+                let daoc_window_has_focus = app_state.daoc_window_has_focus.lock().unwrap();
+                if !using_chat && *daoc_window_has_focus {
+                    hide_show(CRAFTING_WINDOW_NAME, &app_clone2);
+                }
+
+                thread::sleep(Duration::from_millis(100));
+            });
+
+            EnterKey.bind(move || {
+                log::debug!("[Setup]");
+                let state = app_clone3.state::<ChatBoxUsed>();
+                let using_chat = get_chatbox_used(state.clone());
+                let app_state = app_clone3.state::<AppState>();
+                let daoc_window_has_focus = app_state.daoc_window_has_focus.lock().unwrap();
+                if *daoc_window_has_focus {
+                    log::debug!("[Setup] Enter pressed chatbox in use {}", using_chat);
+                    set_chatbox_used(state, !using_chat, &app_clone3);
+                }
+            });
+
+            SlashKey.bind(move || {
+                let state = app_clone4.state::<ChatBoxUsed>();
+                let using_chat = get_chatbox_used(state.clone());
+                let app_state = app_clone4.state::<AppState>();
+                let daoc_window_has_focus = app_state.daoc_window_has_focus.lock().unwrap();
+                if !using_chat && *daoc_window_has_focus {
+                    set_chatbox_used(state, true, &app_clone4);
+                }
+
+                thread::sleep(Duration::from_millis(100));
+            });
+
+            RBracketKey.bind(move || {
+                let state = app_clone5.state::<ChatBoxUsed>();
+                let using_chat = get_chatbox_used(state.clone());
+                let app_state = app_clone5.state::<AppState>();
+                let daoc_window_has_focus = app_state.daoc_window_has_focus.lock().unwrap();
+                if !using_chat && *daoc_window_has_focus {
+                    set_chatbox_used(state, true, &app_clone5);
+                }
+
+                thread::sleep(Duration::from_millis(100));
+            });
+
+            TabKey.bind(move || {
+                let app_state = app_clone6.state::<AppState>();
+                let daoc_window_has_focus = app_state.daoc_window_has_focus.lock().unwrap();
+                let bt_window_has_focus = app_state.bt_window_has_focus.lock().unwrap();
+                if LAltKey.is_pressed() && *daoc_window_has_focus || *bt_window_has_focus {
+                    hide_show(HIDE_ALL_NAME, &app_clone6)
+                }
+            });
+
+            thread::spawn(move || {
+                log::debug!("[Setup] Started input handler");
+                inputbot::handle_input_events(false);
+            });
             log::info!("app setup complete!");
             Ok(())
         })
@@ -235,13 +311,11 @@ pub fn run() {
             get_exe_path,
             run_command,
             run_command_async,
-            //dotnet_request,
             get_current_window_name,
             get_mouse_enabled,
             set_mouse_enabled,
             open_window,
             open_bt_ui,
-            reload_windows,
             start_active_window_check
         ]);
     builder
@@ -291,12 +365,5 @@ pub fn run() {
                     api.prevent_close();
                 }
             }
-
-            //let app_clone = app.clone();
         });
-    // .unwrap_or_else(|err| {
-    //     log::error!("Tauri application error: {}", err);
-    //     // Don't panic or show error dialog, just log the error
-    //     // The application will continue running or exit gracefully
-    // });
 }

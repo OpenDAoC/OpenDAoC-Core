@@ -200,11 +200,11 @@ function AuctionHouse() {
         console.log("[Auction] itemTypesA", itemtypes);
         console.log("[Auction] itemTypesA", JSON.stringify(itemtypes));
 
-        useEffect(() => {
-            // this hook will get called every time myArr has changed
-            // perform some action every time myArr is updated
-            console.debug("Updated State", config);
-        }, [config]);
+        // useEffect(() => {
+        //     // this hook will get called every time myArr has changed
+        //     // perform some action every time myArr is updated
+        //     console.debug("Updated State", config);
+        // }, [config]);
 
         let menus: Menu[] = [];
 

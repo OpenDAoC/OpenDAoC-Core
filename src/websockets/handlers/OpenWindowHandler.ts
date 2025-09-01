@@ -46,7 +46,7 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
         for (let i = 0; i < windows.length; i++) {
             let win = windows[i];
             console.debug(`[WindowHandler] label of window: ${win.label}`);
-            if (dto.WindowName.toLowerCase() == "Enhance") {
+            if (dto.WindowName == "Enhance") {
                 localStorage.setItem(
                     "Tab",
                     JSON.stringify({
@@ -61,7 +61,7 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
                     console.debug(`[WindowHandler] ${win.label} should now be shown returning`);
                     return;
                 }
-            } else if (dto.WindowName.toLowerCase() == "Journal") {
+            } else if (dto.WindowName == "Journal") {
                 if (win.label == "map") {
                     await win.show();
                     await win.setAlwaysOnTop(true);
@@ -70,20 +70,26 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
                     console.debug(`[WindowHandler] ${win.label} should now be shown returning`);
                     return;
                 }
+            } else if (dto.WindowName === "None") {
+                await win.hide();
+                await win.setAlwaysOnTop(false);
+                await win.setIgnoreCursorEvents(true);
+                console.debug(`[WindowHandler] ${dto.WindowName} == None hiding ${win.label}`);
             } else if (dto.WindowName.toLowerCase() == win.label) {
                 console.debug("[WindowHandler] WINDOW above is already open lets focus it");
+                if (dto.WindowName == "Craft") {
+                    localStorage.setItem(
+                        "Tab",
+                        JSON.stringify({
+                            tab: "Craft",
+                        }),
+                    );
+                }
                 await win.show();
                 await win.setAlwaysOnTop(true);
                 await win.setFocus();
                 await win.setIgnoreCursorEvents(false);
                 console.debug(`[WindowHandler] ${win.label} should now be shown returning`);
-                return;
-            } else if (dto.WindowName === "None") {
-                let win = windows[i];
-                await win.hide();
-                await win.setAlwaysOnTop(false);
-                await win.setIgnoreCursorEvents(true);
-                console.debug(`[WindowHandler] ${dto.WindowName} == None hiding ${win.label}`);
                 return;
             } else {
                 console.debug(
@@ -93,6 +99,9 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
                 await win.setAlwaysOnTop(false);
                 await win.setIgnoreCursorEvents(true);
                 console.debug(`[WindowHandler] ${win.label} Window should be hidden`);
+            }
+            if (dto.WindowName == "None") {
+                return;
             }
         }
     } catch (e) {

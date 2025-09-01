@@ -409,7 +409,9 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     }
 
     // Apply color mapping to create the heatmap effect
-    const imageData = offCtx.getImageData(0, 0, heatmapWidth, heatmapWidth);
+    const imageData = offCtx.getImageData(0, 0, heatmapWidth, heatmapWidth, {
+      
+    });
     const data = imageData.data;
 
     for (let i = 0; i < data.length; i += 4) {
