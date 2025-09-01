@@ -175,7 +175,7 @@ namespace DOL.GS
             if (questGenZone != null)
             {
                 minLevel = questGenZone.MinLevel;
-                maxLevel = questGenZone.MaxLevel;
+                maxLevel = questGenZone.MaxLevel + 5;
                 //log.Debug($"[ExplorationKillItem] Using QuestGenZone levels for Zone {zone.ID}: {minLevel}-{maxLevel}");
             }
             else
