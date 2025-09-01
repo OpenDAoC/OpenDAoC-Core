@@ -20,6 +20,7 @@ namespace Blackthorn.GS
     {
         static Dictionary<ushort, List<QuestGenMob>> RegionXMobs = new Dictionary<ushort, List<QuestGenMob>>();
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+        private static bool isTryGenerateRunning = false;
 
 
         public static bool ENABLE_DEBUG = false;
@@ -121,7 +122,7 @@ namespace Blackthorn.GS
 
         static QuestGenTimer()
         {
-            var timer = new System.Timers.Timer(1000 * 30);
+            var timer = new System.Timers.Timer(1000 * 10);
             timer.Elapsed += OnElapsed;
             timer.AutoReset = true;
             timer.Start();
@@ -137,7 +138,15 @@ namespace Blackthorn.GS
                 return;
             }
 
-            await TryGenerate(50, null, null);
+            if (isTryGenerateRunning)
+            {
+                log.Info($"QuestGenTimer: TryGenerate is already running, skipping this cycle");
+                log.Info($"QuestGenTimer: TryGenerate is already running, skipping this cycle");
+                log.Info($"QuestGenTimer: TryGenerate is already running, skipping this cycle");
+                return;
+            }
+
+            await TryGenerate(10, null, null);
 
 
         }
@@ -157,12 +166,18 @@ namespace Blackthorn.GS
         }
         public static async Task<List<DQRewardQ>> TryGenerate(int maxToGen = 50, BTPlayer player = null, GameNPC startNPC = null)
         {
-            if (allDbZones == null)
+            // Set the flag to indicate TryGenerate is running
+            isTryGenerateRunning = true;
+            
+            try
             {
-                allDbZones = GameServer.Database.SelectAllObjects<DbZone>().ToList();
-                allDbRegions = GameServer.Database.SelectAllObjects<DbRegion>().ToList();
-            }
+                if (allDbZones == null)
+                {
+                    allDbZones = GameServer.Database.SelectAllObjects<DbZone>().ToList();
+                    allDbRegions = GameServer.Database.SelectAllObjects<DbRegion>().ToList();
+                }
 
+            string loopId = System.Guid.NewGuid().ToString().Substring(0, 6);
             // Initialize global used mob tracking
             Stopwatch watch = Stopwatch.StartNew();
             QuestGen.InitializeGlobalUsedMobs();
@@ -195,12 +210,12 @@ namespace Blackthorn.GS
             Dictionary<int, List<DBRewardQuest>> questsByZone = GetZoneQuestsDict(allDbQuests);
 
             QuestGenZones.Shuffle();
-            List<GameNPC> worldNPCs = NpcMgr.GetNPCs();
-            if (worldNPCs == null || worldNPCs.Count == 0)
-            {
-                log.Info($"Questgen - no world npcs loaded");
-                return new List<DQRewardQ>();
-            }
+                List<GameNPC> worldNPCs = NpcMgr.GetNPCs();
+                if (worldNPCs == null || worldNPCs.Count == 0)
+                {
+                    log.Info($"Questgen - no world npcs loaded");
+                    return new List<DQRewardQ>();
+                }
             List<DQRewardQ> newRewardQuests = new List<DQRewardQ>();
 
             int attempts = 0;
@@ -218,9 +233,7 @@ namespace Blackthorn.GS
 
                 List<DBRewardQuest> zoneQuests = questsByZone.ContainsKey(questGenZone.ZoneID) ? questsByZone[questGenZone.ZoneID] : new List<DBRewardQuest>();
                 int zoneQuestCount = zoneQuests.Count;
-
-
-
+    
                 DbZone zone = allDbZones.FirstOrDefault(a => a.ZoneID == questGenZone.ZoneID);
                 if (zone == null)
                 {
@@ -248,11 +261,23 @@ namespace Blackthorn.GS
                 //  List<DbMob> potentialStepEnemies = new List<DbMob>(); 
                 foreach (var levelrange in LEVEL_RANGES.Where(A => A.Min >= questGenZone.MinLevel && A.Min <= questGenZone.MaxLevel).OrderByDescending(a => a.Min))
                 {
+                    if (addedQuests >= maxToGen)
+                    {
+                        log.Info($"Generated enough quests, skipping rest");
+                        break;
+                    }
                     Debug($"Levelrange {levelrange.Min}-{levelrange.Max} for {questGenZone.Name}");
 
                     List<DBRewardQuest> levelRangeQuests = zoneQuests.Where(a => a.MinLevel >= levelrange.Min && a.MinLevel <= levelrange.Min).ToList();
-                    Debug($"{zone.Name} has {levelRangeQuests.Count} in levelRange {levelrange.Min} - {levelrange.Max}");
+                    log.Info($"{zone.Name} has {levelRangeQuests.Count} in levelRange {levelrange.Min} - {levelrange.Max}");
 
+                    if (levelRangeQuests.Count >= 4)
+                    {
+                        foreach (var quest in levelRangeQuests)
+                        {
+                            log.Info($"Over the top: {questGenZone.Name} {quest.Name}, {quest.StartTime}");
+                        }
+                    }
                     if (levelRangeQuests.Count >= maxQuestsPerRange && player == null) continue;
 
                     //  Debug($"FAILED-IN-A-ROW {questGenZone.Name} {levelrange.Min}-{levelrange.Max} {failsInArow} times");
@@ -297,7 +322,7 @@ namespace Blackthorn.GS
                     BTCache.Set(cacheKey, () => true, 180);
                     
 
-                    log.Info($"QuestGen - Picked giver {questGiver.Name} - realm {questGiver.Realm}");
+                    //log.Info($"QuestGen - Picked giver {questGiver.Name} - realm {questGiver.Realm}");
                     if (!RegionXMobs.ContainsKey(zone.RegionID))
                     {
                         // log.Error($"QuestGen, no monsters setup for region {zone.RegionID}");
@@ -335,7 +360,7 @@ namespace Blackthorn.GS
                         int ourGiverDistance = a.GetDistanceTo(giverPoint);
                         int minDistance = (int)((double)ourGiverDistance * 0.6);
                         //var muchCloserPotentialGivers = regionPotentialGiversNPCs.Count(p => p.GetDistanceTo(questGiver) <= minDistance);
-                        var muchCloserPotentialGivers = regionPotentialGiversNPCs.Where(p => a.GetDistanceTo(giverPoint) <= minDistance).ToList();
+                        var muchCloserPotentialGivers = regionPotentialGiversNPCs.Where(p => a.GetDistanceTo(p) <= minDistance).ToList();
                         if (muchCloserPotentialGivers.Count >= 5)
                         {
                             /*
@@ -398,7 +423,8 @@ namespace Blackthorn.GS
                         }
 
                         addedQuests += 1;
-
+                        log.Info($"{loopId} - Generated quest {newDbQuest.Name} in {questGenZone.Name} for levelrange {levelrange.Min}>{levelrange.Max}, we thought we had {levelRangeQuests.Count}, max is {maxQuestsPerRange}, zoneQuests {zoneQuests.Count}");
+                        zoneQuests.Add(newDbQuest);
                         if (addedQuests >= maxToGen)
                         {
                             log.Info($"Generated enough quests, skipping rest");
@@ -417,13 +443,17 @@ namespace Blackthorn.GS
             foreach (var quest in newQuests)
             {
                 allDbQuests.Add(quest);
+                Stopwatch refreshQuestWatch = Stopwatch.StartNew();
                 bool refresh = GameObject.RefreshQuest(quest.ID);
-                log.Info($"Created quest {quest.Name}");
+                log.Info($"Created quest {quest.Name} ({newQuests.Count} created)");
                 if (!refresh)
                 {
                     Debug($"Failed to refresh quest {quest.ID}");
                     continue;
                 }
+                refreshQuestWatch.Stop();
+                log.Info($"refreshQuestWatch took {refreshQuestWatch.ElapsedMilliseconds}ms");
+                Stopwatch questNPCWatch = Stopwatch.StartNew();
                 foreach (var region in WorldMgr.GetAllRegions())
                 {
                     if (!newQuestRegionIds.Contains(region.ID)) continue;
@@ -440,18 +470,26 @@ namespace Blackthorn.GS
                         log.Error($"New quest! {quest.Name} - {quest.ID} could not find npc, this is going to cause quests to show without a npc to start off");
                     }
                 }
+                    questNPCWatch.Stop();
+                    log.Info($"questNPCWatch took {questNPCWatch.ElapsedMilliseconds}ms");
             }
             //  targetMob.LoadDQRewardQs(client.Player);
             log.Info($"Done, added {addedQuests} quests  and {hmms} hmms  {wrongs} wrongs");
             log.Info($"newRewardQuests {newRewardQuests.Count}");
 
-            string output = "";
-            foreach (var questGenZone in QuestGenZones)
-            {
-                output += $"new QuestGenZone({questGenZone.ZoneID}, \"{questGenZone.Name}\", {questGenZone.MinLevel}, {questGenZone.MaxLevel}),\n";
+                string output = "";
+                foreach (var questGenZone in QuestGenZones)
+                {
+                    output += $"new QuestGenZone({questGenZone.ZoneID}, \"{questGenZone.Name}\", {questGenZone.MinLevel}, {questGenZone.MaxLevel}),\n";
+                }
+                //System.IO.File.WriteAllText($"questgenzones.txt", output);
+                return newRewardQuests;
             }
-            //System.IO.File.WriteAllText($"questgenzones.txt", output);
-            return newRewardQuests;
+            finally
+            {
+                // Clear the flag when TryGenerate completes
+                isTryGenerateRunning = false;
+            }
         }
 
         static eRealm[] ALL_REALMS = { eRealm.Albion, eRealm.Midgard, eRealm.Hibernia };
