@@ -409,6 +409,7 @@ namespace Blackthorn.GS
             foreach (var item in lootItems)
             {
                 if (item.Realm != (int)realm) continue;
+                if (addedItems.Exists(b => b.Id_nb == item.Id_nb)) continue;
                 if (GlobalConstants.IsArmor(item.Object_Type))
                 {
                     int currentArmorCount = addedItems.Where(a => GlobalConstants.IsArmor(item.Object_Type)).ToList().Count;
@@ -660,7 +661,7 @@ namespace Blackthorn.GS
             switch (questType.ToLower())
             {
                 case "kill":
-                    questInfo.name = "Threat Elimination";
+                    questInfo.name = $"Threat Elimination {System.Guid.NewGuid().ToString().Substring(0, 8)}";
                     questInfo.story = $"Greetings, adventurer. The local area has become overrun with hostile creatures. I need your help to eliminate {count} of these threats. Your assistance would be greatly appreciated.";
                     break;
                 case "collect":
@@ -870,6 +871,7 @@ namespace Blackthorn.GS
             moneyCount = (long)(moneyCount * expMult * config.MoneyMultiplier);
             dbQuest.RewardMoney = moneyCount;
 
+            log.Info($"Saving quest into database {dbQuest.Name}");
             int insertedQuestId = SaveQuestIntoDB(dbQuest, QuestGiver, steps.Select(A => A.DBStep).ToList(), optionalItems);
             if (insertedQuestId == 0)
             {
