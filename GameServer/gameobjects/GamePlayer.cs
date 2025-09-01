@@ -8605,6 +8605,20 @@ namespace DOL.GS
                                         log.Warn($"Invalid realm points data for login reward: {loginReward.Data} {Name}");
                                 }
                                 break;
+                            case "xp":
+                            case "quality_assessment_xp":
+                                if (int.TryParse(loginReward.Data, out int xp))
+                                {
+                                    GainExperience(new(this, xp, 0, 0, 0, 0, 0, false, false, eXPSource.Other));
+                                    Out.SendMessage(loginReward.Message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                    handled = true;
+                                }
+                                else
+                                {
+                                    if (log.IsWarnEnabled)
+                                        log.Warn($"Invalid xp data for login reward: {loginReward.Data} {Name}");
+                                }
+                                break;
                             case "crafting_skill_points":
                                 try
                                 {
