@@ -1118,8 +1118,8 @@ namespace DOL.GS
 			}
 		}
 
-    public List<T> GetObjectsInRadius<T>(eGameObjectType objectType, int radiusToCheck, bool ignoreCache = false) where T : GameObject
-		{
+    public List<T> GetObjectsInRadius<T>(eGameObjectType objectType, int radiusToCheck, bool ignoreCache = false) where T : GameObject, IPooledList<T>
+        {
 			if (CurrentRegion == null)
 				return new(); // Should never happen.
 
