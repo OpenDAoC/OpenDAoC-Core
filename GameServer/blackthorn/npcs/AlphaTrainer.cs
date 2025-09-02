@@ -291,6 +291,7 @@ namespace Blackthorn.GS
                 return;
             }
 
+            /*
             // dont delete weapons, shields or instruments
             foreach (var item in player.Inventory.EquippedItems)
             {
@@ -308,7 +309,7 @@ namespace Blackthorn.GS
             {
                 if (item.Name.Contains("Personal") || item.Name.Contains("Training", StringComparison.CurrentCultureIgnoreCase)) continue;
                 player.Inventory.RemoveItem(item);
-            }
+            }*/
 
             if (availablePromotions != null && availablePromotions.Count > 0 && response > 0 && response <= availablePromotions.Count)
             {
