@@ -82,7 +82,6 @@
                 "height": 658,
                 "transparent": true,
                 "maximized": false,
-                "skipTaskbar": true,
                 "shadow": false
             },
 
@@ -97,7 +96,6 @@
                 "height": 790,
                 "transparent": true,
                 "maximized": false,
-                "skipTaskbar": true,
                 "shadow": false
             },
             {
@@ -111,7 +109,6 @@
                 "height": 790,
                 "transparent": true,
                 "maximized": false,
-                "skipTaskbar": true,
                 "shadow": false
             },
             {
@@ -127,7 +124,6 @@
                 "minHeight": 300,
                 "transparent": true,
                 "maximized": false,
-                "skipTaskbar": true,
                 "shadow": false
             }
         ],

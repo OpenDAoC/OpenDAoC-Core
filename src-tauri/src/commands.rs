@@ -196,7 +196,7 @@ pub fn open_window(win: WebviewWindow, open: String) {
 #[tauri::command]
 pub async fn run_command(window: WebviewWindow, command: String, args: Vec<String>) -> String {
     let app = window.app_handle();
-    let _ = window.hide();
+    let _ = window.minimize();
     //hide_show(HIDE_ALL_NAME, app);
     let cwd = env::current_dir().unwrap();
     println!("Current working directory: {}", cwd.display());

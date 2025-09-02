@@ -22,7 +22,7 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             let open_windows = app.webview_windows();
             log::debug!("[Tray] Hiding all windows");
             for (l, w) in open_windows {
-                w.hide().unwrap();
+                w.minimize().unwrap();
                 w.set_ignore_cursor_events(true).unwrap();
                 w.set_always_on_top(false).unwrap();
             }
@@ -41,7 +41,7 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                     opened_already = true;
                     continue;
                 }
-                w.hide().unwrap();
+                w.minimize().unwrap();
                 w.set_ignore_cursor_events(true).unwrap();
                 w.set_always_on_top(false).unwrap();
             }
@@ -68,7 +68,7 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                     opened_already = true;
                     continue;
                 }
-                w.hide().unwrap();
+                w.minimize().unwrap();
                 w.set_ignore_cursor_events(true).unwrap();
                 w.set_always_on_top(false).unwrap();
             }
@@ -93,7 +93,7 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                     opened_already = true;
                     continue;
                 }
-                w.hide().unwrap();
+                w.minimize().unwrap();
                 w.set_ignore_cursor_events(true).unwrap();
                 w.set_always_on_top(false).unwrap();
             }
@@ -118,7 +118,7 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                     opened_already = true;
                     continue;
                 }
-                w.hide().unwrap();
+                w.minimize().unwrap();
                 w.set_ignore_cursor_events(true).unwrap();
                 w.set_always_on_top(false).unwrap();
             }
@@ -143,7 +143,7 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                     opened_already = true;
                     continue;
                 }
-                w.hide().unwrap();
+                w.minimize().unwrap();
                 w.set_ignore_cursor_events(true).unwrap();
                 w.set_always_on_top(false).unwrap();
             }
