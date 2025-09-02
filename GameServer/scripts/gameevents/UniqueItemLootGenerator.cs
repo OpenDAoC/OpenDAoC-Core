@@ -69,20 +69,20 @@ namespace DOL.GS
                                 {
                                     item = new GeneratedUniqueItem(true, client.Player.Realm,
                                         (eCharacterClass) client.Player.CharacterClass.ID, 51);
-                                    item.GenerateItemQuality(GameObject.GetConLevel(client.Player.Level, 60));
+                                    item.GenerateItemQuality((int)ItemConColorGrid.GetItemConColor(client.Player.Level, 60));
                                 }
                                 else if (Convert.ToString(args[1]).ToUpper() == "L51")
                                 {
                                     item = new GeneratedUniqueItem(client.Player.Realm,
                                         (eCharacterClass) client.Player.CharacterClass.ID, 51);
-                                    item.GenerateItemQuality(GameObject.GetConLevel(client.Player.Level, 50));
+                                    item.GenerateItemQuality((int)ItemConColorGrid.GetItemConColor(client.Player.Level, 50));
                                 }
                                 else if (Convert.ToString(args[1]).ToUpper() == "SELF")
                                 {
                                     item = new GeneratedUniqueItem(client.Player.Realm,
                                         (eCharacterClass) client.Player.CharacterClass.ID, client.Player.Level);
                                     //item.CapUtility(client.Player.Level);
-                                    //item.GenerateItemQuality(GameObject.GetConLevel(client.Player.Level, 50));
+                                    //item.GenerateItemQuality(GameObject.GetCharacterConLevel(client.Player.Level, 50));
                                 }
                                 else
                                 {
@@ -151,7 +151,7 @@ namespace DOL.GS
                     classForLoot = GetRandomClassFromGroup(player.Group);
                 }
 
-                int killedCon = player.GetConLevel(mob);
+                int killedCon = player.GetCharacterConLevel(mob);
 
                 //grey don't loot RoG
                 if (killedCon <= -3)

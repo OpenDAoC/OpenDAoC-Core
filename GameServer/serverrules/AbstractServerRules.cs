@@ -1460,7 +1460,7 @@ namespace DOL.GS.ServerRules
                     else
                         bpValue = 40 + (killedNpc.Level - playerToUseForCalc.Level);
                     
-                    var conDifference = ConLevels.GetConColor(playerToAward.GetConLevel(killedNpc));
+                    var conDifference = ConLevels.GetConColor(playerToAward.GetCharacterConLevel(killedNpc));
                     if (conDifference == ConColor.BLUE)
                         bpValue = (int)(bpValue * 0.6);
                     else if (conDifference == ConColor.GREEN)
@@ -1523,8 +1523,8 @@ namespace DOL.GS.ServerRules
                 // [BT] Stuff - IF you're bolstered (real level 10, bolstered to a 35) and kill a blue in Thid, you should be rewarded as if you killed a blue outside of thid
                 if (playerToAward != null && playerToAward.Bolstered && (playerToAward.Group == null || playerToAward.Group.MemberCount == 1))
                 {
-                    int conLevel = GameObject.GetConLevel(playerToAward.LevelToUse, killedNpc.Level);
-                    double doo = ConLevels.GetLevelFromConLevel(playerToAward.Level, conLevel);
+                    int conLevel = GameObject.GetCharacterConLevel(playerToAward.LevelToUse, killedNpc.Level);
+                    double doo = ConLevels.GetLevelFromCharacterConLevel(playerToAward.Level, conLevel);
                     return playerToAward.GetExperienceValueForLevel((int)doo);
                 }
                 return killedNpc.ExperienceValue;
@@ -1535,8 +1535,8 @@ namespace DOL.GS.ServerRules
                 // [BT] Stuff - IF you're bolstered (real level 10, bolstered to a 35) and kill a blue in Thid, you should be rewarded as if you killed a blue outside of thid
                 if (playerToAward != null && playerToAward.Bolstered && (playerToAward.Group == null || playerToAward.Group.MemberCount == 1))
                 {
-                    int conLevel = GameObject.GetConLevel(playerToAward.LevelToUse, killedNpc.Level);
-                    double doo = ConLevels.GetLevelFromConLevel(playerToAward.Level, conLevel);
+                    int conLevel = GameObject.GetCharacterConLevel(playerToAward.LevelToUse, killedNpc.Level);
+                    double doo = ConLevels.GetLevelFromCharacterConLevel(playerToAward.Level, conLevel);
                     return playerToAward.GetExperienceValueForLevel((int)doo);
                 }
 
@@ -1564,9 +1564,9 @@ namespace DOL.GS.ServerRules
                     */
 
                 // [BT] Stuff
-                //ConColor conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestLevelPlayer.GetConLevel(killedNpc));
-                var highestConLvl = ConLevels.GetConLevel(highestLevelPlayer.LevelToUse, killedNpc.LevelToUse);
-                double lvlFromCon = ConLevels.GetLevelFromConLevel(playerToAward.Level, highestConLvl);
+                //ConColor conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestLevelPlayer.GetCharacterConLevel(killedNpc));
+                var highestConLvl = ConLevels.GetCharacterConLevel(highestLevelPlayer.LevelToUse, killedNpc.LevelToUse);
+                double lvlFromCon = ConLevels.GetLevelFromCharacterConLevel(playerToAward.Level, highestConLvl);
                 ConColor conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestConLvl);
 
                 if (conColorForHighestLevelPlayerInGroup is ConColor.GREY)
@@ -1591,7 +1591,7 @@ namespace DOL.GS.ServerRules
 
                 // If we're checking the highest level player, or if the npc is of the same or higher con level for us.
                 // We shouldn't try to treat the NPC as if it was of a different con color if it's already of that color to us (this could raise or lower the experience).
-                if (highestLevelPlayer == playerToAward || ConLevels.GetConColor(playerToAward.GetConLevel(killedNpc)) <= conColorForHighestLevelPlayerInGroup)
+                if (highestLevelPlayer == playerToAward || ConLevels.GetConColor(playerToAward.GetCharacterConLevel(killedNpc)) <= conColorForHighestLevelPlayerInGroup)
                     return killedNpc.ExperienceValue / memberCount;
 
                 // Find an adequate NPC level so that its con color for the player being handled matches the con color of the highest level player in the group.
@@ -1604,7 +1604,7 @@ namespace DOL.GS.ServerRules
                     // Downwards loop. Return the first level found.
                     for (int i = playerToAward.LevelToUse - 1; i > 1; i--)
                     {
-                        if (ConLevels.GetConColor(ConLevels.GetConLevel(playerToAward.LevelToUse, i)) == conColorForHighestLevelPlayerInGroup)
+                        if (ConLevels.GetConColor(ConLevels.GetCharacterConLevel(playerToAward.LevelToUse, i)) == conColorForHighestLevelPlayerInGroup)
                         {
                             level = i;
                             break;
@@ -1618,7 +1618,7 @@ namespace DOL.GS.ServerRules
                     for (int i = level; i < 51; i++)
                     {
                         // Upwards loop. Continue until we find the highest level matching this color.
-                        ConColor color = ConLevels.GetConColor(ConLevels.GetConLevel(playerToAward.LevelToUse, i));
+                        ConColor color = ConLevels.GetConColor(ConLevels.GetCharacterConLevel(playerToAward.LevelToUse, i));
 
                         if (color == conColorForHighestLevelPlayerInGroup)
                             level = i;

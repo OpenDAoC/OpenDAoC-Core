@@ -1069,14 +1069,14 @@ namespace DOL.GS
 
 		#region ConLevel/DurLevel
 
-		public int GetConLevel(GameObject compare)
+		public int GetCharacterConLevel(GameObject compare)
 		{
-			return ConLevels.GetConLevel(EffectiveLevel, compare.EffectiveLevel);
+			return ConLevels.GetCharacterConLevel(EffectiveLevel, compare.EffectiveLevel);
 		}
 
-		public static int GetConLevel(int level, int compareLevel)
+		public static int GetCharacterConLevel(int level, int compareLevel)
 		{
-			return ConLevels.GetConLevel(level, compareLevel);
+			return ConLevels.GetCharacterConLevel(level, compareLevel);
 		}
 
 		#endregion

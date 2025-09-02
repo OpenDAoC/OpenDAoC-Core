@@ -361,8 +361,8 @@ namespace DOL.GS
                         Dictionary<ConColor, int> conColorXCount = new Dictionary<ConColor, int>();
                         foreach (GameNPC npc in npcs)
                         {
-                             var color = (ConColor)this.GetConLevel(npc);
-                            //var color = (ConColor)npc.GetConLevel(this);
+                             var color = (ConColor)this.GetCharacterConLevel(npc);
+                            //var color = (ConColor)npc.GetCharacterConLevel(this);
                             //Console.WriteLine($"{npc.Name} has level {npc.Level} v player {Level}, color is {color}");
                             if (!conColorXCount.ContainsKey(color))
                             {

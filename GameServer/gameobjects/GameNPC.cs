@@ -2596,7 +2596,7 @@ namespace DOL.GS
 						GetAggroLevelString(player, false),
 						extra);
 
-						if (!player.HasPlayerKilledMob(Name) && GameServer.ServerRules.IsAllowedToAttack(player, this, true) && player.GetConLevel(this) >= (int)ConColor.GREEN)
+						if (!player.HasPlayerKilledMob(Name) && GameServer.ServerRules.IsAllowedToAttack(player, this, true) && player.GetCharacterConLevel(this) >= (int)ConColor.GREEN)
 						{
 							message += $" This monster will grant you extra experience for killing it, as you have never killed it before.";
 						}
@@ -4617,8 +4617,8 @@ namespace DOL.GS
         {
 			if (player.Bolstered) //&& player.Level < player.LevelToUse)
 			{
-				int conLevel = GameObject.GetConLevel(player.LevelToUse, this.Level);
-				double doo = ConLevels.GetLevelFromConLevel(player.Level, conLevel);
+				int conLevel = GameObject.GetCharacterConLevel(player.LevelToUse, this.Level);
+				double doo = ConLevels.GetLevelFromCharacterConLevel(player.Level, conLevel);
                 if (Name == "demoniac familiar" && Level == 15)
 				{
 					//Console.WriteLine($"({this.Level}) {this.Name} conLevel {conLevel} ({ConLevels.GetConColor(conLevel)}, {player.LevelToUse}, playerLevel {player.Level} returning {doo}, constep: {constep}");
