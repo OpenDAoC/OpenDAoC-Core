@@ -23,6 +23,7 @@ import GameMap from "./btui/gamemap";
 import MiniMenu from "./btui/minimenu";
 import MyRefreshTest from "./btui/myrefreshtest";
 import DelveWindow from "./btui/delve-window";
+import { isInExecutable } from "./http/http";
 
 export const getBTToken = async (): Promise<string> => {
     const defaultToken =
@@ -41,7 +42,9 @@ function forwardConsole(
     const original = console[fnName];
     console[fnName] = (message, ...args) => {
         original(message, ...args);
-        logger(`${message}: ${args.join("\n")}`);
+        if (isInExecutable()) {
+            logger(`${message}: ${args.join("\n")}`);
+        }
     };
 }
 

@@ -5,7 +5,7 @@ import { MessageType } from "../websockets/MessageType";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 import { CONFIG } from "../config";
 import { getDevMode } from "../util";
-import { Channel, invoke } from "@tauri-apps/api/core";
+import {  invoke } from "@tauri-apps/api/core";
 import { Config } from "../models/config";
 import { readTextFile, BaseDirectory } from "@tauri-apps/plugin-fs";
 
@@ -28,6 +28,8 @@ let config: Config = {
     devMode: false,
     gamePath: "",
 };
+
+//const onEvent = new Channel<MajorEvents>();
 
 export class WebSocketService {
     private ws: WebSocket | null = null;
@@ -145,17 +147,30 @@ export class WebSocketService {
 
             switch (message.Type) {
                 case MessageType.OpenWindow:
-                    openWindow(message.Data, message.ExtraData);
+                    //openWindow(message.Data, message.ExtraData);
 
                     // This is the send to rust to handle open unhide of windows
                     /* This code snippet is handling the opening of a window based on a message
                     received over the WebSocket connection. Here's a breakdown of what it does: */
-                    // console.debug(`[WS Svc] opening window: ${message.Data.WindowName}`);
-                    // const res = invoke("open_window", { win_to_open: message.Data.WindowName });
-                    // res.then(() => {
-                    //     console.debug(`[WS Svc] Got response from rust`);
-                    // });
-
+                    console.debug(`[WS Svc] opening window: ${message.Data.WindowName}`);
+                    if (message.Data.WindowName == "Craft") {
+                        localStorage.setItem(
+                            "Tab",
+                            JSON.stringify({
+                                tab: "Craft",
+                            }),
+                        );
+                    } else if (message.Data.WindowName == "Enhance") {
+                        localStorage.setItem(
+                            "Tab",
+                            JSON.stringify({
+                                tab: "Enhance",
+                            }),
+                        );
+                    }
+                    invoke("open_window", { open: message.Data.WindowName }).then(() => {
+                        console.debug(`[WS Svc] Got response from rust`);
+                    });
                     break;
                 case MessageType.ClientState:
                     console.debug(`[WS Svc] client state update ${JSON.stringify(message)}`);
@@ -167,44 +182,49 @@ export class WebSocketService {
                             await openWindow({ WindowName: "MarketExplorer" });
                             await openWindow({ WindowName: "Bug" });
                             //await openWindow({ WindowName: "Enhance" });
-                            setTimeout(() => openWindow({ WindowName: "None" }), 1500);
 
-                            const onEvent = new Channel<MajorEvents>();
+                            //openWindow({ WindowName: "None" });
+                            console.debug(`[WS Svc] Closing all open windows`);
+                            setTimeout(async () => {
+                                await invoke("open_window", { open: "None" });
+                            }, 2000);
 
-                            onEvent.onmessage = (message) => {
-                                console.debug("Got MajorEvent message");
-                                switch (message.event) {
-                                    case "actwin":
-                                        console.debug(
-                                            "Got actwin message",
-                                            JSON.stringify(message),
-                                        );
-                                        if (!message.data.btui && !message.data.daoc) {
-                                            invoke("open_window", { win_to_open: "None" });
-                                        }
-                                        emit("activeWindow", message.data);
-                                        break;
-                                    case "keybind":
-                                        console.debug(
-                                            "Got keybind message",
-                                            JSON.stringify(message),
-                                            `with config: ${JSON.stringify(config.keyBindings)}`,
-                                        );
-                                        switch (message.data.keybind) {
-                                            case config.keyBindings?.craft:
-                                                openWindow({ WindowName: "Craft" });
-                                                break;
-                                            case config.keyBindings?.journal:
-                                                openWindow({ WindowName: "Journal" });
-                                                break;
-                                            case config.keyBindings?.map:
-                                                openWindow({ WindowName: "Map" });
-                                                break;
-                                        }
-                                        break;
-                                }
-                            };
-                            invoke("start_active_window_check", { onEvent });
+                            // onEvent.onmessage = async (message) => {
+                            //     console.debug("Got MajorEvent message");
+                            //     const contents = await readTextFile("config.json", {
+                            //         baseDir: BaseDirectory.Resource,
+                            //     });
+                            //     config = JSON.parse(contents);
+                            //     switch (message.event) {
+                            //         case "actwin":
+                            //             console.debug(
+                            //                 "Got actwin message",
+                            //                 JSON.stringify(message),
+                            //             );
+
+                            //             emit("activeWindow", message.data);
+                            //             break;
+                            //         case "keybind":
+                            //         // console.debug(
+                            //         //     "Got keybind message",
+                            //         //     JSON.stringify(message),
+                            //         //     `with config: ${JSON.stringify(config.keyBindings)}`,
+                            //         // );
+                            //         // switch (message.data.keybind) {
+                            //         //     case config.keyBindings?.craft:
+                            //         //         openWindow({ WindowName: "Craft" });
+                            //         //         break;
+                            //         //     case config.keyBindings?.journal:
+                            //         //         openWindow({ WindowName: "Journal" });
+                            //         //         break;
+                            //         //     case config.keyBindings?.map:
+                            //         //         openWindow({ WindowName: "Map" });
+                            //         //         break;
+                            //         // }
+                            //         // break;
+                            //     }
+                            // };
+                           // invoke("start_active_window_check", { onEvent });
                         }, 3000);
                     }
                     emit(`clientstateupdate`, { payload: message.Data.state });
