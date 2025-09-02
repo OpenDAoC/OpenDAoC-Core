@@ -568,60 +568,51 @@ pub enum MajorEvents {
     Keybind { keybind: String },
 }
 
-#[tauri::command]
-pub async fn start_active_window_check(app: AppHandle, on_event: Channel<MajorEvents>) {
-    thread::spawn(move || {
-        log::debug!("[Commands] starting active window loop");
+// #[tauri::command]
+// pub async fn start_active_window_check(app: AppHandle, on_event: Channel<MajorEvents>) {
+//     thread::spawn(move || {
+//         log::debug!("[Commands] starting active window loop");
 
-        loop {
-            let state = app.state::<AppState>();
-            thread::sleep(Duration::from_secs(5));
-            match get_active_window() {
-                Ok(active_window) => {
-                    log::debug!(
-                        "[Commands] active window title: [{}] App Name: [{}]",
-                        active_window.title,
-                        active_window.app_name
-                    );
-                    if active_window.title.as_str().contains("Dark Age of Camelot") {
-                        log::debug!("[Commands] DOAC is active");
-                        on_event
-                            .send(MajorEvents::Actwin {
-                                Btui: false,
-                                Daoc: true,
-                            })
-                            .unwrap();
-                        let mut bt_window_has_focus = state.bt_window_has_focus.lock().unwrap();
-                        *bt_window_has_focus = false;
-                        let mut daoc_window_has_focus = state.daoc_window_has_focus.lock().unwrap();
-                        *daoc_window_has_focus = true;
-                        continue;
-                    }
-                }
-                Err(()) => {
-                    log::error!("error occurred while getting the active window");
-                }
-            }
+//         loop {
+//             let state = app.state::<AppState>();
+//             thread::sleep(Duration::from_secs(5));
+//             match get_active_window() {
+//                 Ok(active_window) => {
+//                     log::debug!(
+//                         "[Commands] active window title: [{}] App Name: [{}]",
+//                         active_window.title,
+//                         active_window.app_name
+//                     );
+//                     if active_window.title.as_str().contains("Dark Age of Camelot") {
+//                         log::debug!("[Commands] DOAC is active");
+//                         on_event
+//                             .send(MajorEvents::Actwin {
+//                                 Btui: false,
+//                                 Daoc: true,
+//                             })
+//                             .unwrap();
+//                         continue;
+//                     }
+//                 }
+//                 Err(()) => {
+//                     log::error!("error occurred while getting the active window");
+//                 }
+//             }
 
-            let open_windows = app.webview_windows();
+//             let open_windows = app.webview_windows();
 
-            for (l, w) in open_windows {
-                if w.is_focused().unwrap() {
-                    log::debug!("[Commands] BTUI is active on window {}", l);
-                    on_event
-                        .send(MajorEvents::Actwin {
-                            Btui: true,
-                            Daoc: false,
-                        })
-                        .unwrap();
-                    let mut bt_window_has_focus = state.bt_window_has_focus.lock().unwrap();
-                    *bt_window_has_focus = true;
-                    let mut daoc_window_has_focus = state.daoc_window_has_focus.lock().unwrap();
-                    *daoc_window_has_focus = false;
-                    break;
-                }
-            }
-            continue;
-        }
-    });
-}
+//             for (l, w) in open_windows {
+//                 if w.is_focused().unwrap() {
+//                     log::debug!("[Commands] BTUI is active on window {}", l);
+//                     on_event
+//                         .send(MajorEvents::Actwin {
+//                             Btui: true,
+//                             Daoc: false,
+//                         })
+//                         .unwrap();
+//                     break;
+//                 }
+//             }
+//         }
+//     });
+// }

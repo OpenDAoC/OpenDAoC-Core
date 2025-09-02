@@ -5,6 +5,7 @@ mod constants;
 mod memwar;
 mod tray;
 
+use active_win_pos_rs::get_active_window;
 use std::{
     env,
     path::PathBuf,
@@ -225,15 +226,14 @@ pub fn run() {
 
             JKey.bind(move || {
                 let state = app_clone1.state::<ChatBoxUsed>();
-                let app_state = app_clone1.state::<AppState>();
-                let daoc_window_has_focus = app_state.daoc_window_has_focus.lock().unwrap();
+
                 let using_chat = get_chatbox_used(state.clone());
                 log::debug!(
                     "[Setup] J pressed using chat: {}, daoc focused: {}",
                     using_chat,
-                    daoc_window_has_focus
+                    get_game_window_active()
                 );
-                if !using_chat && *daoc_window_has_focus {
+                if !using_chat && get_game_window_active() || get_btui_window_active() {
                     hide_show(MAP_WINDOW_NAME, &app_clone1);
                 }
             });
@@ -241,9 +241,8 @@ pub fn run() {
             CKey.bind(move || {
                 let state = app_clone2.state::<ChatBoxUsed>();
                 let using_chat = get_chatbox_used(state.clone());
-                let app_state = app_clone2.state::<AppState>();
-                let daoc_window_has_focus = app_state.daoc_window_has_focus.lock().unwrap();
-                if !using_chat && *daoc_window_has_focus {
+
+                if !using_chat && get_game_window_active() || get_btui_window_active() {
                     hide_show(CRAFTING_WINDOW_NAME, &app_clone2);
                 }
 
@@ -251,23 +250,23 @@ pub fn run() {
             });
 
             EnterKey.bind(move || {
-                log::debug!("[Setup]");
+                log::debug!("[Setup] enter pressed");
                 let state = app_clone3.state::<ChatBoxUsed>();
                 let using_chat = get_chatbox_used(state.clone());
-                let app_state = app_clone3.state::<AppState>();
-                let daoc_window_has_focus = app_state.daoc_window_has_focus.lock().unwrap();
-                if *daoc_window_has_focus {
+
+                if get_game_window_active() {
                     log::debug!("[Setup] Enter pressed chatbox in use {}", using_chat);
                     set_chatbox_used(state, !using_chat, &app_clone3);
                 }
             });
 
             SlashKey.bind(move || {
+                log::debug!("[Setup] / pressed");
                 let state = app_clone4.state::<ChatBoxUsed>();
                 let using_chat = get_chatbox_used(state.clone());
-                let app_state = app_clone4.state::<AppState>();
-                let daoc_window_has_focus = app_state.daoc_window_has_focus.lock().unwrap();
-                if !using_chat && *daoc_window_has_focus {
+
+                if !using_chat && get_game_window_active() {
+                    log::debug!("[Setup] / pressed not using chat");
                     set_chatbox_used(state, true, &app_clone4);
                 }
 
@@ -275,11 +274,12 @@ pub fn run() {
             });
 
             RBracketKey.bind(move || {
+                log::debug!("[Setup] ] pressed");
                 let state = app_clone5.state::<ChatBoxUsed>();
                 let using_chat = get_chatbox_used(state.clone());
-                let app_state = app_clone5.state::<AppState>();
-                let daoc_window_has_focus = app_state.daoc_window_has_focus.lock().unwrap();
-                if !using_chat && *daoc_window_has_focus {
+
+                if !using_chat && get_game_window_active() {
+                    log::debug!("[Setup] ] pressed not using chat");
                     set_chatbox_used(state, true, &app_clone5);
                 }
 
@@ -288,9 +288,8 @@ pub fn run() {
 
             TabKey.bind(move || {
                 let app_state = app_clone6.state::<AppState>();
-                let daoc_window_has_focus = app_state.daoc_window_has_focus.lock().unwrap();
-                let bt_window_has_focus = app_state.bt_window_has_focus.lock().unwrap();
-                if LAltKey.is_pressed() && *daoc_window_has_focus || *bt_window_has_focus {
+
+                if LAltKey.is_pressed() && get_game_window_active() || get_btui_window_active() {
                     hide_show(HIDE_ALL_NAME, &app_clone6)
                 }
             });
@@ -316,7 +315,7 @@ pub fn run() {
             set_mouse_enabled,
             open_window,
             open_bt_ui,
-            start_active_window_check
+            //start_active_window_check
         ]);
     builder
         .build(tauri::generate_context!())
@@ -366,4 +365,31 @@ pub fn run() {
                 }
             }
         });
+}
+
+fn get_game_window_active() -> bool {
+    match get_active_window() {
+        Ok(active_window) => {
+            log::debug!(
+                "[Commands] active window title: [{}] App Name: [{}]",
+                active_window.title,
+                active_window.app_name
+            );
+            active_window.title.as_str().contains("Dark Age of Camelot")
+        }
+        Err(()) => {
+            log::error!("error occurred while getting the active window");
+            false
+        }
+    }
+}
+
+fn get_btui_window_active() -> bool {
+    match get_active_window() {
+        Ok(active_window) => active_window.title.as_str().contains("BTUI"),
+        Err(()) => {
+            log::error!("error occurred while getting the active window");
+            false
+        }
+    }
 }

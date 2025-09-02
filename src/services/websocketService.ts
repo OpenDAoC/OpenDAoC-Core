@@ -5,7 +5,7 @@ import { MessageType } from "../websockets/MessageType";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 import { CONFIG } from "../config";
 import { getDevMode } from "../util";
-import { Channel, invoke } from "@tauri-apps/api/core";
+import {  invoke } from "@tauri-apps/api/core";
 import { Config } from "../models/config";
 import { readTextFile, BaseDirectory } from "@tauri-apps/plugin-fs";
 
@@ -29,7 +29,7 @@ let config: Config = {
     gamePath: "",
 };
 
-const onEvent = new Channel<MajorEvents>();
+//const onEvent = new Channel<MajorEvents>();
 
 export class WebSocketService {
     private ws: WebSocket | null = null;
@@ -189,42 +189,42 @@ export class WebSocketService {
                                 await invoke("open_window", { open: "None" });
                             }, 2000);
 
-                            onEvent.onmessage = async (message) => {
-                                console.debug("Got MajorEvent message");
-                                const contents = await readTextFile("config.json", {
-                                    baseDir: BaseDirectory.Resource,
-                                });
-                                config = JSON.parse(contents);
-                                switch (message.event) {
-                                    case "actwin":
-                                        console.debug(
-                                            "Got actwin message",
-                                            JSON.stringify(message),
-                                        );
+                            // onEvent.onmessage = async (message) => {
+                            //     console.debug("Got MajorEvent message");
+                            //     const contents = await readTextFile("config.json", {
+                            //         baseDir: BaseDirectory.Resource,
+                            //     });
+                            //     config = JSON.parse(contents);
+                            //     switch (message.event) {
+                            //         case "actwin":
+                            //             console.debug(
+                            //                 "Got actwin message",
+                            //                 JSON.stringify(message),
+                            //             );
 
-                                        emit("activeWindow", message.data);
-                                        break;
-                                    case "keybind":
-                                    // console.debug(
-                                    //     "Got keybind message",
-                                    //     JSON.stringify(message),
-                                    //     `with config: ${JSON.stringify(config.keyBindings)}`,
-                                    // );
-                                    // switch (message.data.keybind) {
-                                    //     case config.keyBindings?.craft:
-                                    //         openWindow({ WindowName: "Craft" });
-                                    //         break;
-                                    //     case config.keyBindings?.journal:
-                                    //         openWindow({ WindowName: "Journal" });
-                                    //         break;
-                                    //     case config.keyBindings?.map:
-                                    //         openWindow({ WindowName: "Map" });
-                                    //         break;
-                                    // }
-                                    // break;
-                                }
-                            };
-                            invoke("start_active_window_check", { onEvent });
+                            //             emit("activeWindow", message.data);
+                            //             break;
+                            //         case "keybind":
+                            //         // console.debug(
+                            //         //     "Got keybind message",
+                            //         //     JSON.stringify(message),
+                            //         //     `with config: ${JSON.stringify(config.keyBindings)}`,
+                            //         // );
+                            //         // switch (message.data.keybind) {
+                            //         //     case config.keyBindings?.craft:
+                            //         //         openWindow({ WindowName: "Craft" });
+                            //         //         break;
+                            //         //     case config.keyBindings?.journal:
+                            //         //         openWindow({ WindowName: "Journal" });
+                            //         //         break;
+                            //         //     case config.keyBindings?.map:
+                            //         //         openWindow({ WindowName: "Map" });
+                            //         //         break;
+                            //         // }
+                            //         // break;
+                            //     }
+                            // };
+                           // invoke("start_active_window_check", { onEvent });
                         }, 3000);
                     }
                     emit(`clientstateupdate`, { payload: message.Data.state });
