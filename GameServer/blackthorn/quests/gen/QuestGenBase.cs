@@ -4,6 +4,7 @@ using DOL.GS.Quests;
 using Microsoft.CodeAnalysis;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Text;
@@ -474,7 +475,13 @@ namespace Blackthorn.GS
             try
             {
                 string prompt = BuildPrompt(startnpc, zone, race, target, count, questType, firstStepTarget);
-                return await CallOpenAIAPI(prompt, apiKey);
+                if (!Directory.Exists($"questdump"))
+                {
+                    Directory.CreateDirectory("questdump");
+                }
+                string filekey = $"{target}_{startnpc}";
+                File.WriteAllText($"questdump/prompt_{filekey}.txt", prompt);
+                return await CallOpenAIAPI(prompt, apiKey, filekey);
             }
             catch (Exception ex)
             {
@@ -487,7 +494,7 @@ namespace Blackthorn.GS
         {
             var prompt = new StringBuilder();
             prompt.AppendLine($"I'm making a quest for a game called Dark Age of Camelot. I want you to generate a Name for this quest (max 30 characters) and a Story (max 400 characters). Here's some metadata:");
-            prompt.AppendLine($"This quest is given by {startnpc}, in {zone} (INCLUDE THIS IN THE STORY)");
+            prompt.AppendLine($"This quest is given by '{startnpc}', in '{zone}' (INCLUDE THIS IN THE STORY)");
             
            
             if (!string.IsNullOrEmpty(race) && race != "Unknown")
@@ -502,17 +509,18 @@ namespace Blackthorn.GS
                     if (targetNPC.IsNamed)
                     {
                         prompt.AppendLine($"This quest is to kill a boss monster");
-                        prompt.AppendLine($"Boss monster to kill: {target}");
+                        prompt.AppendLine($"Boss monster to kill: '{target}'");
                     }
                     else
                     {
-                        prompt.AppendLine($"Mob to kill: {target}");
+                        prompt.AppendLine($"Mob to kill: '{target}'");
                         prompt.AppendLine($"Count to kill: {count}");
                     }
                     if (targetNPC != null)
                     {
-                        prompt.AppendLine($"Mob {targetNPC.Name} is in zone {zone}  (MENTION THIS IN THE FIRST 50 CHARACTERS OF THE STORY)");
+                        prompt.AppendLine($"Mob '{targetNPC.Name}' is in zone {targetNPC.CurrentZone.Description}  (MENTION THIS IN THE FIRST 50 CHARACTERS OF THE STORY)");
                     }
+                    prompt.AppendLine($"Do not change the names of anything surrounded by '");
                     break;
                 case "collect":
                     prompt.AppendLine($"Item to collect: {target}");
@@ -551,7 +559,7 @@ namespace Blackthorn.GS
             return prompt.ToString();
         }
 
-        private static async Task<QuestInfo> CallOpenAIAPI(string prompt, string apiKey)
+        private static async Task<QuestInfo> CallOpenAIAPI(string prompt, string apiKey, string filekey)
         {
             var requestBody = new
             {
@@ -581,6 +589,7 @@ namespace Blackthorn.GS
                 throw new Exception($"OpenAI API error: {response.StatusCode} - {responseContent}");
             }
 
+            File.WriteAllText($"questdump/prompt_response_{filekey}.txt", responseContent);
             dynamic apiResponse = Newtonsoft.Json.JsonConvert.DeserializeObject(responseContent);
             string aiResponse = apiResponse.choices[0].message.content;
 

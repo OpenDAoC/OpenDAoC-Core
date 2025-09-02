@@ -129,6 +129,14 @@ namespace Blackthorn.GS
             timer.Start();
             OnElapsed(null, null); //initial trigger so there's some data
 
+            log.Info($"Linking zonepoints together, so they can be used for dungeon finding");
+            foreach (GameNPC npc in WorldMgr.GetNPCsByType(typeof(NPCArea_ZonePoint)))
+            {
+                NPCArea_ZonePoint zp = npc as NPCArea_ZonePoint;
+                zp.RelinkJumpTo();
+            }
+            log.Info($"linked zonepoints together, so they can be used for dungeon finding");
+
         }
         private static async void OnElapsed(object sender, ElapsedEventArgs e)
         {
@@ -258,7 +266,7 @@ namespace Blackthorn.GS
                 int minY = (zone.OffsetY * 8192);
                 int maxY = ((zone.OffsetY + zone.Height)) * 8192;
 
-                //if (zone.ZoneID != 107) continue;
+                //if (zone.ZoneID != 129) continue;
                 //levelrange: 10-12
                 //zone level: 40-50 
 

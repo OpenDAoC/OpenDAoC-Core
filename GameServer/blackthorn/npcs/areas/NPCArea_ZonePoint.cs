@@ -15,14 +15,19 @@ namespace Blackthorn.GS
 {
     public class NPCArea_ZonePoint : NPCArea
     {
+        static List<NPCArea_ZonePoint> AllZonePoints = new List<NPCArea_ZonePoint>();
         public override string DisplayMessage => string.Empty;
 
-        List<GameNPC> jumpToNPCs = null;
+        public List<ZonePointTarget> jumpToNPCs = null;
 
 
         public override bool AddToWorld()
         {
             Flags = GameNPC.eFlags.INVISIBLETOPLAYERS | GameNPC.eFlags.PEACE;  //overwrite all flags and set them to this
+            if (!AllZonePoints.Contains(this))
+            {
+                AllZonePoints.Add(this);
+            }
             return base.AddToWorld();
         }
         public override int RespawnInterval { get => 11; set => base.RespawnInterval = value; }
@@ -73,7 +78,11 @@ namespace Blackthorn.GS
         public void RelinkJumpTo()
         {
             //first find realmspecific 
-            jumpToNPCs = WorldMgr.GetNPCsByName($"target:{this.Name}").Where(a => a is ZonePointTarget).ToList();
+            jumpToNPCs = WorldMgr.GetNPCsByName($"target:{this.Name}").Where(a => a is ZonePointTarget).Select(npc => npc as ZonePointTarget).ToList();
+            foreach (var target in jumpToNPCs)
+            {
+                target.ZonePoint = this;
+            }
             
         }
 
@@ -81,6 +90,11 @@ namespace Blackthorn.GS
     }
     public class ZonePointTarget : GameNPC
     {
+        public NPCArea_ZonePoint ZonePoint
+        {
+            get;
+            set;
+        }
         public override bool AddToWorld()
         { 
             Flags = GameNPC.eFlags.INVISIBLETOPLAYERS | GameNPC.eFlags.PEACE; //overwrite all flags and set them to this

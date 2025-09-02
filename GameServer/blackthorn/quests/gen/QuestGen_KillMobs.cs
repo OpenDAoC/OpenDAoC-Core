@@ -77,16 +77,35 @@ namespace Blackthorn.GS
                 {
                     maxRadius = 60000;
                 }
+
+                GameNPC npcToLookForGiversAround = this.FirstStepTarget;
                 if (this.FirstStepTarget.CurrentZone.IsDungeon)
                 {
+                    //get random zonepointtarget near the mob
+                    //get the zonepoint from that
+                    //get npcs near the zonepoint mob
 
+                    var zonePointTargets = this.FirstStepTarget.GetNPCsInRadius(60000).Where(a => a is ZonePointTarget).Select(a => a as ZonePointTarget).Where(a => a.ZonePoint != null).ToList();
+                    if (zonePointTargets.Count == 0)
+                    {
+                        string error = $"Dungeon - cant find any zonepoint targets for {this.FirstStepTarget.Name} - {this.FirstStepTarget.GetNPCsInRadius(60000).Where(a => a is ZonePointTarget).ToList().Count}";
+                        Debug(error);
+                        return new()
+                        {
+                            Error = error
+                        };
+                    }
+                    var randomZonePointTarget = zonePointTargets[Util.Random(0, zonePointTargets.Count - 1)];
+                    var randomZonePoint = randomZonePointTarget.ZonePoint;
+                    npcToLookForGiversAround = randomZonePoint;
+                    log.Info($"Dungeon {this.FirstStepTarget.CurrentZone.Description} looking for giver around {npcToLookForGiversAround.Name}!!!");
                 }
 
                 //List<GameNPC> regionPotentialGiversNPCs = worldNPCs.Where(a => a.CurrentRegionID == zone.RegionID && a.Realm > 0 && a.DQRewardQList.Count < 2 && a.LocalTownController != null && QuestGenBase.IsQuestGiverOk(a)).ToList();
 
-                List<GameNPC> regionPotentialGiversNPCs = this.FirstStepTarget.GetNPCsInRadius(maxRadius).Where(a => a.Realm > 0 && a.DQRewardQList.Count < 2 && QuestGenBase.IsQuestGiverOk(a)).ToList();
+                List<GameNPC> regionPotentialGiversNPCs = new();
                 for (int i = 1; i <= 5; i++) {
-                    regionPotentialGiversNPCs = this.FirstStepTarget.GetNPCsInRadius(maxRadius / i).Where(a => a.Realm > 0 && a.DQRewardQList.Count < 2 && QuestGenBase.IsQuestGiverOk(a)).ToList();
+                    regionPotentialGiversNPCs = npcToLookForGiversAround.GetNPCsInRadius(maxRadius / i).Where(a => a.Realm > 0 && a.DQRewardQList.Count < 2 && QuestGenBase.IsQuestGiverOk(a)).ToList();
                     if (regionPotentialGiversNPCs.Count > 1) break;
                 }
                 if (regionPotentialGiversNPCs.Count == 0)

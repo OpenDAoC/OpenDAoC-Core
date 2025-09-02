@@ -199,6 +199,7 @@ namespace Blackthorn.GS
                     if (npc == null || string.IsNullOrEmpty(npc.LootListID)) continue;
                     if (npc.Level > player.Level + 3) continue;
                     if (npc.Level <= player.Level - 3) continue;
+                    if (npc.Realm != eRealm.None) continue;
                     // Get the loot table for this mob
 
                     var set = LootGeneratorTemplateSets.GetSetForName(npc.LootListID); 
