@@ -34,13 +34,13 @@ export default function UIMapMarker({ marker, setSelectedMarker, width = 40 }: P
 
         case MapMarkerType.QuestAccept:
             return (
-                <div key={marker.id}  onClick={() => setSelectedMarker(marker)} className=" rounded-full cursor-pointer  handInAnim " style={{ width: `${width}px`, "height": `${width}px`, "position": "absolute", "left": `${drawCoords.x - 0}px`, "top": `${drawCoords.y - 0}px`, "transform": "translateX(-50%) translateY(-50%)" }} >
+                <div key={marker.id}  onClick={() => setSelectedMarker(marker)} className=" rounded-full cursor-pointer  handInAnim z-50 " style={{ width: `${width}px`, "height": `${width}px`, "position": "absolute", "left": `${drawCoords.x - 0}px`, "top": `${drawCoords.y - 0}px`, "transform": "translateX(-50%) translateY(-50%)" }} >
                     <div className="text-yellow-400 text-3xl alignMiddle2">!</div>
                 </div >
             )
         case MapMarkerType.QuestFinish:
             return (
-                <div  key={marker.id} onClick={() => setSelectedMarker(marker)} className=" rounded-full cursor-pointer  handInAnim" style={{  width: `${width}px`, "height": `${width}px`, "position": "absolute", "left": `${drawCoords.x - 0}px`, "top": `${drawCoords.y - 0}px`, "transform": "translateX(-50%) translateY(-50%)" }} >
+                <div  key={marker.id} onClick={() => setSelectedMarker(marker)} className=" rounded-full cursor-pointer  handInAnim z-50" style={{  width: `${width}px`, "height": `${width}px`, "position": "absolute", "left": `${drawCoords.x - 0}px`, "top": `${drawCoords.y - 0}px`, "transform": "translateX(-50%) translateY(-50%)" }} >
                     <div className="text-yellow-400 text-3xl alignMiddle2">?</div>
                 </div >
             )
