@@ -4,7 +4,7 @@ using DOL.GS.Spells;
 
 namespace DOL.GS
 {
-    public class ECSPulseEffect : ECSGameSpellEffect, IConcentrationEffect
+    public class ECSPulseEffect : ECSGameSpellEffect, IConcentrationEffect, IPooledList<ECSPulseEffect>
     {
         /// <summary>
         /// The name of the owner

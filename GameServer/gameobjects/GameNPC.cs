@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Reflection;
+using System.Text;
 using System.Threading;
 using Blackthorn.GS;
 using DOL.AI;
@@ -25,7 +26,7 @@ namespace DOL.GS
 	/// This class is the baseclass for all Non Player Characters like
 	/// Monsters, Merchants, Guards, Steeds ...
 	/// </summary>
-	public class GameNPC : GameLiving, ITranslatableObject
+	public class GameNPC : GameLiving, ITranslatableObject, IPooledList<GameNPC>
 	{
 		public static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 		private static ConcurrentDictionary<Type, Func<AbstractQuest>> _abstractQuestConstructorCache = new();
@@ -4232,11 +4233,8 @@ namespace DOL.GS
 		public override void Notify(DOLEvent e, object sender, EventArgs args)
 		{
 			base.Notify(e, sender, args);
-
 			ABrain brain = Brain;
-			if (brain != null)
-				brain.Notify(e, sender, args);
-
+			brain?.Notify(e, sender, args);
 		}
 
 		/// <summary>
@@ -4246,148 +4244,99 @@ namespace DOL.GS
 		/// <param name="living">The entity triggering the action (e.g., a player)</param>
 		public virtual void FireAmbientSentence(eAmbientTrigger trigger, GameObject living)
 		{
-			if (IsSilent || ambientTexts == null || ambientTexts.Count == 0) return;
-			if (trigger == eAmbientTrigger.interact && living == null) return; // Do not trigger interact messages with a corpse
-			//List<DbMobXAmbientBehavior> mxa = (from i in ambientTexts where i.Trigger == trigger.ToString() select i).ToList();
-			List<DbMobXAmbientBehavior> mxa = ambientTexts.Where(a => a.Trigger == trigger.ToString() ).ToList();
+			if (IsSilent || ambientTexts == null || ambientTexts.Count == 0)
+				return;
 
-            foreach (DbMobXAmbientBehavior behavior in mxa.ToList())
+			if (trigger is eAmbientTrigger.interact && living == null)
+				return;
+
+			string triggerName = trigger.ToString();
+			List<DbMobXAmbientBehavior> candidates = null;
+
+			foreach (var ambient in ambientTexts)
 			{
-				if (behavior.RequiredQuestStep != 0)
+				if (ambient.Trigger == triggerName)
 				{
-					if (living is GamePlayer player)
-					{
-						if (player.QuestList.Keys.Count == 0)
-						{
-                            mxa.Remove(behavior);
-                        }
-						foreach (var quest in player.QuestList.Keys)
-						{
-							if (quest is DQRewardQ dq)
-							{
-								if (!dq.Goals.Exists(a => a.ID == behavior.RequiredQuestStep))
-								{
-									Console.WriteLine($"Step does not exist! {behavior.RequiredQuestStep}");
-									mxa.Remove(behavior);
-								}
-							}
-						}
-					}
+					candidates ??= new();
+					candidates.Add(ambient);
 				}
 			}
-			
 
-            if (mxa.Count == 0) return;
+			if (candidates == null || candidates.Count == 0)
+				return;
 
+			DbMobXAmbientBehavior chosen = candidates[Util.Random(candidates.Count - 1)];
 
+			if (!Util.Chance(chosen.Chance))
+				return;
 
+			string controllerName = string.Empty;
 
+			if (Brain is IControlledBrain controlledBrain)
+				controllerName = controlledBrain.GetPlayerOwner()?.Name ?? string.Empty;
 
-			// grab random sentence
-			var chosen = mxa[Util.Random(mxa.Count - 1)];
-			if (!Util.Chance(chosen.Chance)) return;
+			GameObject effectiveTarget = TargetObject ?? living;
+			StringBuilder sb = new(chosen.Text);
 
-			string controller = string.Empty;
-			if (Brain is IControlledBrain) // Used for '{controller}' trigger keyword, use the name of the mob's owner (else returns blank)--this is used when a pet has an ambient trigger.
+			sb.Replace("{sourcename}", Brain?.Body?.Name ?? string.Empty);
+			sb.Replace("{targetname}", effectiveTarget?.Name ?? string.Empty);
+			sb.Replace("{controller}", controllerName);
+
+			if (effectiveTarget is GamePlayer player)
 			{
-				GamePlayer playerOwner = ((IControlledBrain) Brain).GetPlayerOwner();
-				if (playerOwner != null)
-					controller = playerOwner.Name;
+				sb.Replace("{class}", player.CharacterClass.Name);
+				sb.Replace("{race}", player.RaceName);
+			}
+			else if (effectiveTarget is GameNPC)
+			{
+				sb.Replace("{class}", "NPC");
+				sb.Replace("{race}", "NPC");
 			}
 
-			string text = chosen.Text;
-
-			if (TargetObject == null)
-			{
-				text = chosen.Text.Replace("{sourcename}", Brain?.Body?.Name) // '{sourcename}' returns the mob or NPC name
-					.Replace("{targetname}", living?.Name) // '{targetname}' returns the mob/NPC target's name
-					.Replace("{controller}", controller); // '{controller}' returns the result of the controller var (use this when pets have dialogue)
-				
-				// Replace trigger keywords
-				if (living is GamePlayer)
-					text = text.Replace("{class}", ((GamePlayer) living).CharacterClass.Name).Replace("{race}", ((GamePlayer) living).RaceName);
-				if (living is GameNPC)
-					text = text.Replace("{class}", "NPC").Replace("{race}", "NPC");
-			}
-			else
-			{
-				text = chosen.Text.Replace("{sourcename}", Brain.Body.Name) // '{sourcename}' returns the mob or NPC name
-					.Replace("{targetname}", TargetObject == null ? string.Empty : TargetObject.Name) // '{targetname}' returns the mob/NPC target's name
-					.Replace("{controller}", controller); // '{controller}' returns the result of the controller var (use this when pets have dialogue)
-				
-				// Replace trigger keywords
-				if (TargetObject is GamePlayer)
-					text = text.Replace("{class}", ((GamePlayer) TargetObject).CharacterClass.Name).Replace("{race}", ((GamePlayer) TargetObject).RaceName);
-				if (TargetObject is GameNPC)
-					text = text.Replace("{class}", "NPC").Replace("{race}", "NPC");
-			}
-			// Replace trigger keywords
+			string text = sb.ToString();
 
 			if (chosen.Emote != 0)
-			{
-				Emote((eEmote)chosen.Emote);
-			}
-			
-			// Replace trigger keywords
-			if (TargetObject is GamePlayer && living is GamePlayer)
-				text = text.Replace("{class}", ((GamePlayer) living).CharacterClass.Name).Replace("{race}", ((GamePlayer) living).RaceName);
-			if (TargetObject is GameNPC && living is GameNPC)
-				text = text.Replace("{class}", "NPC").Replace("{race}", "NPC");
-			
-			/*// Determines message delivery method for trigger voice
-			if (chosen.Voice.StartsWith("b")) // Broadcast message without "[Broadcast] {0}:" string start
-			{
-				foreach (GamePlayer player in CurrentRegion.GetPlayersInRadius(X, Y, Z, 25000, false, false))
-				{
-					player.Out.SendMessage(text, eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
-				}
-				return;
-			}
-			if (chosen.Voice.StartsWith("y")) // Yell message (increased range) without "{0} yells," string start
-			{
-				Yell(text);
-				return;
-			}*/
-			
-			// Determines message delivery method for triggers
+				Emote((eEmote) chosen.Emote);
+
 			switch (chosen.Voice)
 			{
-				case "b": // Broadcast message without "[Broadcast] {0}:" string start
+				case "b": // Broadcast
 				{
-					foreach (GamePlayer player in GetPlayersInRadius(25000))
-					{
-					  player.Out.SendMessage(text, eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
-					}
-					return;
+					foreach (GamePlayer playerInRadius in GetPlayersInRadius(25000))
+						playerInRadius.Out.SendMessage(text, eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
+
+					break;
 				}
-				case "y": // Yell message (increased range) without "{0} yells," string start
+				case "y": // Yell
 				{
 					Yell(text);
-					return;
+					break;
 				}
-				case "s": // Return custom System message in System/Combat window to all players within range
+				case "s": // System message
 				{
-					Message.MessageToArea(Brain.Body, text, eChatType.CT_System, eChatLoc.CL_SystemWindow, 512, null);
-					return;
+					Message.MessageToArea(Brain.Body, text, eChatType.CT_System, eChatLoc.CL_SystemWindow, 512);
+					break;
 				}
-				case "c": // Return custom Say message in Chat window to all players within range, without "{0} says," string start
+				case "c": // Custom Say
 				{
-					Message.MessageToArea(Brain.Body, text, eChatType.CT_Say, eChatLoc.CL_ChatWindow, 512, null);
-					return;
+					Message.MessageToArea(Brain.Body, text, eChatType.CT_Say, eChatLoc.CL_ChatWindow, 512);
+					break;
 				}
-				case "p": // Return custom System message in popup dialog only to player interating with the NPC
-					// For interact triggers
+				case "p": // Popup to interactor
 				{
-					((GamePlayer) living).Out.SendMessage(text, eChatType.CT_System, eChatLoc.CL_PopupWindow);
-					return;
+					if (living is GamePlayer livingPlayer)
+						livingPlayer.Out.SendMessage(text, eChatType.CT_System, eChatLoc.CL_PopupWindow);
+
+					break;
 				}
-				default: // Return Say message with "{0} says," string start included (contrary to parameter description)
+				default: // Standard Say
 				{
 					Say(text);
-					return;
+					break;
 				}
 			}
 		}
+
 		#endregion
 
 		#region ControlledNPCs
