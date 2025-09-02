@@ -175,8 +175,13 @@ namespace DOL.GS
                     continue;
                 }*/
 
+                if (availableQuest.Markers == null)
+                {
+                    availableQuest.Markers = new List<BTUIMapMarker>();
+                }
                 foreach (var giver in quest.Givers)
                 {
+                    if (giver.CurrentZone == null) continue;
                     availableQuest.Markers.Add(new BTUIMapMarker()
                     {
                         id = $"quest_{quest.ID}",
