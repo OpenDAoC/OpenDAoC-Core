@@ -124,7 +124,7 @@ namespace Blackthorn.GS
                 CustomQuestInfoProvider = async (giver, zone, race, target, data) =>
                 {
                     string areaName = data as string;
-                    return await GenerateQuestInfo(giver, zone, race, areaName, 1, "explore");
+                    return await GenerateQuestInfo(giver, zone, race, areaName, 1, "explore", null);
                 },
                 CustomQuestInfoData = explorationQuest.TargetArea.Name,
                 RewardProvider = GetExplorationQuestRewards,

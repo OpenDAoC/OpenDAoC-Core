@@ -748,7 +748,7 @@ namespace Blackthorn.GS
             string className = player.CharacterClass.Name;
             string playerName = player.Name;
             
-            return await GenerateQuestInfo(startnpc, zone, race, target, count, questType);
+            return await GenerateQuestInfo(startnpc, zone, race, target, count, questType, null);
         }
 
         public override int GetProbabilityWeight()

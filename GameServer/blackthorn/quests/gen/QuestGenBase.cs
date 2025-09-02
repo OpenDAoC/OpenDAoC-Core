@@ -253,6 +253,7 @@ namespace Blackthorn.GS
             List<Type> ignoreList = new List<Type>()
             {
                 typeof(GameGuard),
+                typeof(GameHastener),
                 typeof(GameTrainingDummy),
                 typeof(ExplorationAreaControllerNPC),
                 typeof(ExploratonAreaControllerNPC),
@@ -448,11 +449,11 @@ namespace Blackthorn.GS
             return addedItems;
         }
 
-        public static async Task<QuestInfo> GetQuestInfo(string startnpc, string zone, string race, string target, int count)
+        public static async Task<QuestInfo> GetQuestInfo(string startnpc, string zone, string race, string target, int count, GameNPC firstStepTarget)
         {
             try
             {
-                return await GenerateQuestInfo(startnpc, zone, race, target, count, "kill");
+                return await GenerateQuestInfo(startnpc, zone, race, target, count, "kill", firstStepTarget);
             }
             catch (Exception ex)
             {
@@ -461,7 +462,7 @@ namespace Blackthorn.GS
             }
         }
 
-        public static async Task<QuestInfo> GenerateQuestInfo(string startnpc, string zone, string race, string target, int count, string questType)
+        public static async Task<QuestInfo> GenerateQuestInfo(string startnpc, string zone, string race, string target, int count, string questType, GameNPC firstStepTarget)
         {
             string apiKey = DOL.GS.ServerProperties.Properties.OPENAI_API_KEY ?? "";
             if (string.IsNullOrEmpty(apiKey) || apiKey == "fallback")
@@ -472,7 +473,7 @@ namespace Blackthorn.GS
 
             try
             {
-                string prompt = BuildPrompt(startnpc, zone, race, target, count, questType);
+                string prompt = BuildPrompt(startnpc, zone, race, target, count, questType, firstStepTarget);
                 return await CallOpenAIAPI(prompt, apiKey);
             }
             catch (Exception ex)
@@ -482,23 +483,36 @@ namespace Blackthorn.GS
             }
         }
 
-        private static string BuildPrompt(string startnpc, string zone, string race, string target, int count, string questType)
+        private static string BuildPrompt(string startnpc, string zone, string race, string target, int count, string questType, GameNPC targetNPC)
         {
             var prompt = new StringBuilder();
             prompt.AppendLine($"I'm making a quest for a game called Dark Age of Camelot. I want you to generate a Name for this quest (max 30 characters) and a Story (max 400 characters). Here's some metadata:");
-            prompt.AppendLine($"Start NPC: {startnpc} (INCLUDE THIS IN THE STORY)");
-            prompt.AppendLine($"{startnpc}'s Zone: {zone}");
+            prompt.AppendLine($"This quest is given by {startnpc}, in {zone} (INCLUDE THIS IN THE STORY)");
             
+           
             if (!string.IsNullOrEmpty(race) && race != "Unknown")
             {
                 prompt.AppendLine($"{startnpc}'s Race: {race}");
             }
+            
 
             switch (questType.ToLower())
             {
                 case "kill":
-                    prompt.AppendLine($"Mob to kill: {target}");
-                    prompt.AppendLine($"Count to kill: {count}");
+                    if (targetNPC.IsNamed)
+                    {
+                        prompt.AppendLine($"This quest is to kill a boss monster");
+                        prompt.AppendLine($"Boss monster to kill: {target}");
+                    }
+                    else
+                    {
+                        prompt.AppendLine($"Mob to kill: {target}");
+                        prompt.AppendLine($"Count to kill: {count}");
+                    }
+                    if (targetNPC != null)
+                    {
+                        prompt.AppendLine($"Mob {targetNPC.Name} is in zone {zone}  (MENTION THIS IN THE FIRST 50 CHARACTERS OF THE STORY)");
+                    }
                     break;
                 case "collect":
                     prompt.AppendLine($"Item to collect: {target}");

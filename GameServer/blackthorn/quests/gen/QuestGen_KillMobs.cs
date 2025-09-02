@@ -65,6 +65,60 @@ namespace Blackthorn.GS
                 }
             }
 
+            //2nd sept 2025, now calculating questgiver here instead, as it really needs to be based on the target instead
+            if (questGiver == null && this.FirstStepTarget != null)
+            {
+                int maxRadius = 130000;
+                if (this.FirstStepTarget.Level < 20)
+                {
+                    maxRadius = 20000;
+                }
+                else if (this.FirstStepTarget.Level < 40)
+                {
+                    maxRadius = 60000;
+                }
+                if (this.FirstStepTarget.CurrentZone.IsDungeon)
+                {
+
+                }
+
+                //List<GameNPC> regionPotentialGiversNPCs = worldNPCs.Where(a => a.CurrentRegionID == zone.RegionID && a.Realm > 0 && a.DQRewardQList.Count < 2 && a.LocalTownController != null && QuestGenBase.IsQuestGiverOk(a)).ToList();
+
+                List<GameNPC> regionPotentialGiversNPCs = this.FirstStepTarget.GetNPCsInRadius(maxRadius).Where(a => a.Realm > 0 && a.DQRewardQList.Count < 2 && QuestGenBase.IsQuestGiverOk(a)).ToList();
+                for (int i = 1; i <= 5; i++) {
+                    regionPotentialGiversNPCs = this.FirstStepTarget.GetNPCsInRadius(maxRadius / i).Where(a => a.Realm > 0 && a.DQRewardQList.Count < 2 && QuestGenBase.IsQuestGiverOk(a)).ToList();
+                    if (regionPotentialGiversNPCs.Count > 1) break;
+                }
+                if (regionPotentialGiversNPCs.Count == 0)
+                {
+                    string error = $"Cant find any potential quest givers";
+                    Debug(error);
+                    return new()
+                    {
+                        Error = error
+                    };
+                }
+                questGiver = regionPotentialGiversNPCs[Util.Random(0, regionPotentialGiversNPCs.Count - 1)];
+                if (questGiver == null)
+                {
+                    string error = $"Cant find valid questgiver";
+                    Debug(error);
+                    return new()
+                    {
+                        Error = error
+                    };
+                }
+            }
+            if (questGiver == null)
+            {
+                Error($"QuestGiver is null for KillMobs quest");
+
+                return new()
+                {
+                    Error = $"Null questgiver"
+                };
+            }
+
             if (steps.Count != stepCount)
             {
                 Error($"Something went wrong, we wanted {stepCount} but only got {steps.Count}");
@@ -104,7 +158,7 @@ namespace Blackthorn.GS
             {
                 FinishText = "Quest complete!",
                 QuestInfoProvider = (startnpc, zone, race, target, count) => 
-                    GenerateQuestInfo(startnpc, zone, race, target, count, "kill"),
+                    GenerateQuestInfo(startnpc, zone, race, target, count, "kill", FirstStepTarget),
                 RewardProvider = GetQuestRewards,
                 XpMultiplier = 1.0,
                 MoneyMultiplier = 1.0,

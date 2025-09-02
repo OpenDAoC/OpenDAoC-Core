@@ -99,7 +99,7 @@ namespace Blackthorn.GS
                 CustomQuestInfoProvider = async (giver, zone, race, target, data) =>
                 {
                     string itemName = data as string;
-                    return await GenerateQuestInfo(giver, zone, race, itemName, 1, "collect");
+                    return await GenerateQuestInfo(giver, zone, race, itemName, 1, "collect", null);
                 },
                 CustomQuestInfoData = lootItem.Name,
                 RewardProvider = GetQuestRewards,

@@ -1456,7 +1456,7 @@ namespace DOL.GS
 
         #region Get in radius
 
-        public void GetInRadius<T>(Point3D point, eGameObjectType objectType, ushort radius, List<T> list) where T : GameObject
+        public void GetInRadius<T>(Point3D point, eGameObjectType objectType, int radius, List<T> list) where T : GameObject
         {
             if (list.Count > 0)
             {
@@ -1472,7 +1472,7 @@ namespace DOL.GS
                 return;
 
             startingZone.GetObjectsInRadius(point, objectType, radius, list);
-            uint sqRadius = (uint) radius * radius;
+            uint sqRadius = (uint)(radius * radius);
 
             foreach (Zone currentZone in m_zones)
             {

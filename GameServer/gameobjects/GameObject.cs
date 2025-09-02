@@ -1124,7 +1124,7 @@ namespace DOL.GS
 			}
 		}
 
-		public List<T> GetObjectsInRadius<T>(eGameObjectType objectType, ushort radiusToCheck, bool ignoreCache = false) where T : GameObject
+		public List<T> GetObjectsInRadius<T>(eGameObjectType objectType, int radiusToCheck, bool ignoreCache = false) where T : GameObject
 		{
 			if (CurrentRegion == null)
 				return new(); // Should never happen.
@@ -1179,7 +1179,7 @@ namespace DOL.GS
 			return GetObjectsInRadius<GamePlayer>(eGameObjectType.PLAYER, radiusToCheck, ignoreCache);
 		}
 
-		public List<GameNPC> GetNPCsInRadius(ushort radiusToCheck)
+		public List<GameNPC> GetNPCsInRadius(int radiusToCheck)
 		{
 			return GetObjectsInRadius<GameNPC>(eGameObjectType.NPC, radiusToCheck);
 		}
@@ -1245,15 +1245,15 @@ namespace DOL.GS
 		private class ObjectsInRadiusCache
 		{
 			public IList List { get; set; }
-			public ushort Radius { get; set; }
+			public int Radius { get; set; }
 			public long ExpireTime { get; set; }
 
-			public ObjectsInRadiusCache(IList list, ushort radius, long expireTime)
+			public ObjectsInRadiusCache(IList list, int radius, long expireTime)
 			{
 				Set(list, radius, expireTime);
 			}
 
-			public void Set(IList list, ushort radius, long expireTime)
+			public void Set(IList list, int radius, long expireTime)
 			{
 				List = list;
 				Radius = radius;

@@ -26,7 +26,7 @@ namespace Blackthorn.GS
 
         public static void SpawnCorpse(GameGravestone oldGrave, BTPlayer player)
         {
-            DiscordGatewayService.SendMessage($"{player}'s remains have spawned in {oldGrave.CurrentZone.Description}");
+            DiscordGatewayService.SendMessage($"{player.Name}'s remains have spawned in {oldGrave.CurrentZone.Description}");
 
             PvEPlayerCorpse corpse = new PvEPlayerCorpse();
             corpse.Name = $"{player.Name}'s remains";
@@ -108,6 +108,7 @@ namespace Blackthorn.GS
 
             bool msgBeenSent = false;
             ushort aggroRange = player.CurrentZone.IsDungeon ? (ushort)500: (ushort)1500;
+            string remainsPlayerName = Name.Replace("'s remains", "");
             foreach (GameNPC enemy in player.GetNPCsInRadius(aggroRange))
             {
                 StandardMobBrain brain = enemy.Brain as StandardMobBrain;
@@ -119,7 +120,15 @@ namespace Blackthorn.GS
                     msgBeenSent = true;
                     foreach (GamePlayer pl in enemy.GetPlayersInRadius(3000))
                     {
-                        pl.Out.SendMessage($"Killing {Name} was easy! but you're next", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                        if (remainsPlayerName == pl.Name)
+                        {
+                            pl.Out.SendMessage($"I slayed you before, I'll slay you again {pl.Name}!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                        }
+                        else
+                        {
+                            pl.Out.SendMessage($"Killing {remainsPlayerName} was easy! but you're next", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+
+                        }
                     }
                 }
 
