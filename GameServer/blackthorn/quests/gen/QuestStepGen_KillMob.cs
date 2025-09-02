@@ -20,7 +20,7 @@ namespace Blackthorn.GS
             this.ActionType = EPlayerAction.KillMob;
             Debug($"Killstep has {potentialStepEnemies.Count} potentialStepEnemies");
 
-            EnemyToKill enemyToKill = PickEnemyToKill(currentSteps, potentialStepEnemies, QuestGen.MaxRange, QuestGen.MinLevel, QuestGen.MaxLevel, QuestGen.LevelRange, questGiver, ignoreGlobalCheck);
+            EnemyToKill enemyToKill = PickEnemyToKill(currentSteps, potentialStepEnemies, QuestGen.MaxRange, QuestGen.MinLevel, QuestGen.MaxLevel, QuestGen.LevelRange, ignoreGlobalCheck);
             if (enemyToKill == null)
             {
                 Debug($"{QuestGen.LevelRange.Min}>{QuestGen.LevelRange.Max}: Can't find enemytokill");
@@ -184,7 +184,7 @@ namespace Blackthorn.GS
 
         }
 
-        EnemyToKill PickEnemyToKill(List<QuestStepGen> currentSteps, List<GameNPC> potentialStepEnemies, int maxRange, byte minLevel, byte maxLevel, LevelRange levelrange, GameNPC questGiver, bool ignoreGlobalCheck = false)
+        EnemyToKill PickEnemyToKill(List<QuestStepGen> currentSteps, List<GameNPC> potentialStepEnemies, int maxRange, byte minLevel, byte maxLevel, LevelRange levelrange, bool ignoreGlobalCheck = false)
         {
             // foreach (DbMob potential in potentialStepEnemies.Where(a => a.Level >= levelrange.Max - 1 && a.Level <= levelrange.Max))
             potentialStepEnemies.Shuffle();
@@ -230,12 +230,8 @@ namespace Blackthorn.GS
                 potentials.Shuffle();
                 //Debug($"potentials {potentials.ToList().Count} alrdy {stepNpcs.Count} in there :<");
                 Debug($"{levelrange.Min}>{levelrange.Max}: GOt {potentials.Count} potentials ");
-                foreach (GameNPC potential in potentials.OrderBy(a => a.GetDistanceTo(questGiver)))
+                foreach (GameNPC potential in potentials)
                 {
-
-               //     Console.WriteLine($"Checking {potential.Name} - already got {this.QuestGen.AllDbSteps.Count} total steps");
-
-                    // Check global used mobs first
                     if (QuestGen.IsMobNameUsed(potential.Name) && !ignoreGlobalCheck)
                     {
                         Debug($"skip {potential.Name} -- already used globally PickEnemyToKillAH  levelRs: {minLevel}-{maxLevel}");

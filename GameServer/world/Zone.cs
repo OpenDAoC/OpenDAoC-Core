@@ -323,7 +323,7 @@ namespace DOL.GS
         /// The found objects are appended to the given list.
         /// </summary>
         /// <param name="listToAppendTo">a non-null list</param>
-        public void GetObjectsInRadius<T>(Point3D point, eGameObjectType objectType, ushort radius, List<T> listToAppendTo) where T : GameObject
+        public void GetObjectsInRadius<T>(Point3D point, eGameObjectType objectType, int radius, List<T> listToAppendTo) where T : GameObject
         {
             GetObjectsInRadius(point.X, point.Y, point.Z, objectType, radius, listToAppendTo);
         }
@@ -333,9 +333,9 @@ namespace DOL.GS
         /// The found objects are appended to the given list.
         /// </summary>
         /// <param name="listToAppendTo">a non-null list</param>
-        public void GetObjectsInRadius<T>(int x, int y, int z, eGameObjectType objectType, ushort radius, List<T> listToAppendTo) where T : GameObject
+        public void GetObjectsInRadius<T>(int x, int y, int z, eGameObjectType objectType, int radius, List<T> listToAppendTo) where T : GameObject
         {
-            uint sqRadius = (uint) radius * radius;
+            uint sqRadius = (uint)(radius * radius);
 
             int xInZone = x - XOffset; // x in zone coordinates.
             int yInZone = y - YOffset; // y in zone coordinates.

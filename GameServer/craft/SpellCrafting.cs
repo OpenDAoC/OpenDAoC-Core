@@ -914,9 +914,9 @@ namespace DOL.GS
 			// maybe there is util from spellcrafting before the item was enhanced
             double itemCurrentUtility = item.GetTotalUtility();
 
-			// take whatever is smaller, the cap util for enhanced items, or the items level + the util property
-			// then minus the the current util from that to determine what our max util is.
-			double utilOfNewStat = Math.Min(item.Level + Properties.UTIL_PLUS_ITEM_LEVEL, Properties.MAX_UTIL_AFTER_ENHANCEMENT) - itemCurrentUtility;
+			// take whatever is smaller, the cap util for enhanced items, or the items level x the util property
+			// then minus the current util from that to determine what our max util is.
+			double utilOfNewStat = Math.Min(item.Level * Properties.UTIL_ITEM_LEVEL_FACTOR, Properties.MAX_UTIL_AFTER_ENHANCEMENT) - itemCurrentUtility;
 
 			// Don't always give max util, instead give a range, like 50-100% of the max.
             utilOfNewStat *= (double)Util.Random(Properties.MIN_MULTIPLIER_OF_REMAINING_UTIL, 100) / 100.0; 
@@ -942,7 +942,7 @@ namespace DOL.GS
                 playerMainProperties.Shuffle();
                 int maxStatForLevel = (int)((double)item.Level * 1.5d); // 50 x 1.5 = 75
 
-                propertyToAdd = playerMainProperties.FirstOrDefault(a => player.ItemBonus[a] < maxStatForLevel && !previousItemProperties.Contains(a));
+                propertyToAdd = playerMainProperties.FirstOrDefault(a => player.ItemBonus[a] < maxStatForLevel && !previousItemProperties.Contains(a) && IsPropertyAppropriateForItem(a, (eObjectType)item.Object_Type, item.Item_Type));
                 if (propertyToAdd != eProperty.Undefined)
                     addedStatValue = (int)(utilOfNewStat / 0.6667d); // the util of stats is this value, so if there was 6.66 util available, you'd get +10 stat
             }
@@ -987,7 +987,7 @@ namespace DOL.GS
                 
                 foreach (var valid in validStatsToPick)
                 {
-                    if (previousItemProperties.Contains(valid))
+                    if (previousItemProperties.Contains(valid) || IsPropertyAppropriateForItem(valid, (eObjectType)item.Object_Type, item.Item_Type) == false)
                         continue;
 
                     int maxForLevel = 0;
@@ -1024,6 +1024,101 @@ namespace DOL.GS
                 player.TempProperties.SetProperty(SC_ENHANCE_PROPERTY(1, item), propertyToAdd);
 
 			return (propertyToAdd, SkillBase.GetPropertyName(propertyToAdd), addedStatValue);
+        }
+
+        // This function assumes that the property is already appropriate for the class using it.
+        // That means we don't bother to check whether instruments is on a bow because any bow user can use instruments.
+        public static bool IsPropertyAppropriateForItem(eProperty property, eObjectType objType, int itemType)
+        {
+            /*
+			 * Goal: prevent adding a stat that is not appropriate for the item type.
+			 * Example: Melee weapon skills on instruments or ranged weapons
+             * Bow skills on melee weapons
+			 * CON or HP on any weapons - technically okay but makes you lose hp when you alternate between them which sucks.
+			 */
+
+            // resists are always valid
+            if (property is >= eProperty.Resist_First and <= eProperty.Resist_Last)
+                return true;
+
+			bool isWeapon = objType is >= eObjectType._FirstWeapon and <= eObjectType._LastWeapon;
+			bool isInstrument = objType == eObjectType.Instrument;
+			bool isShield = objType == eObjectType.Shield;
+
+            // No hp or con on weapons, instruments, or shields
+            if ((isWeapon || isInstrument || isShield) && (property == eProperty.Constitution || property == eProperty.MaxHealth))
+				return false;
+
+			bool isTwoHandedWeapon = objType == eObjectType.TwoHandedWeapon || objType == eObjectType.Longbow || objType == eObjectType.RecurvedBow || objType == eObjectType.CompositeBow || objType == eObjectType.Crossbow
+                || objType == eObjectType.PolearmWeapon || objType == eObjectType.CelticSpear || objType == eObjectType.LargeWeapons || objType == eObjectType.Spear || objType == eObjectType.Staff 
+                || itemType == (int)eInventorySlot.TwoHandWeapon;
+
+            switch (property)
+            {
+				case eProperty.Skill_Long_bows:
+                    if (isWeapon && objType != eObjectType.Longbow)
+                        return false;
+                    break;
+                case eProperty.Skill_RecurvedBow:
+                    if (isWeapon && objType != eObjectType.RecurvedBow)
+                        return false;
+                    break;
+                case eProperty.Skill_Composite:
+                    if (isWeapon && objType != eObjectType.CompositeBow)
+                        return false;
+                    break;
+                case eProperty.Skill_Cross_Bows:
+                    if (isWeapon && objType != eObjectType.Crossbow)
+                        return false;
+                    break;
+				case eProperty.Skill_Shields:
+                    if (isTwoHandedWeapon || objType == eObjectType.Fired)
+                        return false;
+                    break;
+				case eProperty.Skill_Celtic_Spear:
+					if (isWeapon && objType != eObjectType.CelticSpear)
+						return false;
+					break;
+                case eProperty.Skill_Large_Weapon:
+                    if (isWeapon && objType != eObjectType.LargeWeapons)
+                        return false;
+                    break;
+                case eProperty.Skill_Polearms:
+                    if (isWeapon && objType != eObjectType.PolearmWeapon)
+                        return false;
+                    break;
+                case eProperty.Skill_Two_Handed:
+                    if (isWeapon && objType != eObjectType.TwoHandedWeapon)
+                        return false;
+                    break;
+                case eProperty.Skill_Spear:
+                    if (isWeapon && objType != eObjectType.Spear)
+                        return false;
+                    break;
+				case eProperty.Skill_Left_Axe:
+				case eProperty.Skill_Dual_Wield:
+				case eProperty.Skill_Celtic_Dual:
+                    if (objType == eObjectType.Shield || isTwoHandedWeapon || objType == eObjectType.Fired)
+                        return false;
+                    break;
+				case eProperty.Skill_Critical_Strike:
+				case eProperty.Skill_Stealth:
+				case eProperty.Skill_Envenom:
+				case eProperty.Skill_Parry:
+                    if (objType == eObjectType.Fired)
+                        return false;
+                    break;
+				case eProperty.Skill_Thrown_Weapons:
+                    if (isWeapon)
+                        return false;
+                    break;
+				case eProperty.MaxMana:
+                    if (objType != eObjectType.Staff)
+                        return false;
+                    break;
+            }
+
+            return true;
         }
 
         public override EnhancementResult EnhanceItem(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, EnhancementPreview preview, DbItemUnique unique, GameInventoryItem originalItem)

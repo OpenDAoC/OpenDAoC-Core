@@ -105,7 +105,7 @@ namespace Blackthorn.GS
                 CustomQuestInfoProvider = async (giver, zone, race, target, data) =>
                 {
                     string potionName = data as string;
-                    return await GenerateQuestInfo(giver, zone, race, target, 1, "infiltrate");
+                    return await GenerateQuestInfo(giver, zone, race, target, 1, "infiltrate", null);
                 },
                 CustomQuestInfoData = infiltrationPotion.Name,
                 RewardProvider = GetInfiltrationQuestRewards,

@@ -58,54 +58,47 @@ namespace DOL.GS
         TrashLootSalvageCalculator trashCalc = new TrashLootSalvageCalculator();
         public void SendUpdateInventorySlots(ICollection<eInventorySlot> slots)
         {
+            if (slots == null || slots.Any() == false)
+                return;
+
+            var slotsSnapshot = slots.ToList();
             Task.Run( () =>
             {
-                Stopwatch watch = Stopwatch.StartNew();
-
-                //return;
-                // WriteItemData(pak, m_gameClient.Player.Inventory.GetItem((eInventorySlot)(updatedSlot)));
-
                 List<object> itemSlots = new List<object>();
-                if (slots != null)
+                foreach (eInventorySlot slot in slotsSnapshot)
                 {
-                    var slotts = new List<eInventorySlot>();
-                    foreach (var s in slots) slotts.Add(s);
-
-                    foreach (eInventorySlot slot in slotts) 
+                    var item = player.Inventory.GetItem(slot);
+                    AppInventoryItem appItem = null;
+                    if (item != null)
                     {
-                        var item = player.Inventory.GetItem(slot);
-                        AppInventoryItem appItem = null;
-                        if (item != null)
-                        {
-                            appItem = new AppInventoryItem(item);
-                            appItem.slot = (int)slot;
+                        appItem = new AppInventoryItem(item);
+                        appItem.slot = (int)slot;
 
-                            var salvageReturn = calc.GetSalvage(player, item, false);
-                            if (appItem.isTrash)
-                            {
-                                salvageReturn = trashCalc.GetSalvage(player, item);
-                            }
-                            if (!string.IsNullOrEmpty(salvageReturn.ID) && salvageReturn.Count >= 1)
-                            {
-                                DbItemTemplate materialItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(salvageReturn.ID);
-                                if (materialItem == null) continue;
-                                appItem.salvage = new AppInventoryItemSalvageReturn()
-                                {
-                                    count = salvageReturn.Count,
-                                    id_nb = salvageReturn.ID,
-                                    model = materialItem.Model,
-                                    name = materialItem.Name,
-                                    craftSkill = CraftingMgr.GetSkillFriendlyName(TrashLootSalvageCalculator.GetCraftSkillForLoot(item))
-                                };
-                            }
+                        var salvageReturn = calc.GetSalvage(player, item, false);
+                        if (appItem.isTrash)
+                        {
+                            salvageReturn = trashCalc.GetSalvage(player, item);
                         }
-
-                        itemSlots.Add(new
+                        if (!string.IsNullOrEmpty(salvageReturn.ID) && salvageReturn.Count >= 1)
                         {
-                            slot = (int)slot,
-                            item = item == null ? null : appItem
-                        });
+                            DbItemTemplate materialItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(salvageReturn.ID);
+                            if (materialItem == null) continue;
+                            appItem.salvage = new AppInventoryItemSalvageReturn()
+                            {
+                                count = salvageReturn.Count,
+                                id_nb = salvageReturn.ID,
+                                model = materialItem.Model,
+                                name = materialItem.Name,
+                                craftSkill = CraftingMgr.GetSkillFriendlyName(TrashLootSalvageCalculator.GetCraftSkillForLoot(item))
+                            };
+                        }
                     }
+
+                    itemSlots.Add(new
+                    {
+                        slot = (int)slot,
+                        item = item == null ? null : appItem
+                    });
                 }
                 string token = BlackthornWebSocket.GetPlayerToken(player);
                 dynamic msg = new

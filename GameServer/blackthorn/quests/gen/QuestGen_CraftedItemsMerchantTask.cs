@@ -75,7 +75,7 @@ namespace Blackthorn.GS
             {
                 FinishText = "Quest complete!",
                 QuestInfoProvider = (startnpc, zone, race, target, count) => 
-                    GenerateQuestInfo(startnpc, zone, race, target, count, "craft"),
+                    GenerateQuestInfo(startnpc, zone, race, target, count, "craft", null),
                 RewardProvider = GetCraftingQuestRewards,
                 XpMultiplier = 1.0,
                 MoneyMultiplier = 1.0,

@@ -2684,6 +2684,9 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "openai_api_key", "openai api key", "")]
         public static string OPENAI_API_KEY;
 
+        [ServerProperty("blackthorn", "blackthorn_api_key", "blackthorn_api_key", "3£A7dn_3!37dfaO3b%2..hAe")]
+        public static string BTAPI_KEY;
+
         [ServerProperty("blackthorn", "discord_blackthorn_errors_webhook", "errors webook hurl", "")]
         public static string DISCORD_BLACKTHORN_ERRORS_WEBHOOK;
 
@@ -2833,8 +2836,8 @@ namespace DOL.GS.ServerProperties
         public static string DISCORD_WEBHOOK_VERIFICATION_TOKEN;
 
         #region ENHANCEMENT
-        [ServerProperty("enhancement", "util_plus_item_level", "When adding a stat from enhancement, how much util should be considered the max by adding this to the item's level.", 10)]
-        public static int UTIL_PLUS_ITEM_LEVEL;
+        [ServerProperty("enhancement", "util_item_level_factor", "When adding a stat from enhancement, how much util should be considered the max by multiplying this by the item's level.", 0.5)]
+        public static double UTIL_ITEM_LEVEL_FACTOR;
 
         [ServerProperty("enhancement", "max_util_after_enhancement", "The cap util an item that was SCed and then Enhanced can reach.", 55)]
         public static int MAX_UTIL_AFTER_ENHANCEMENT;
