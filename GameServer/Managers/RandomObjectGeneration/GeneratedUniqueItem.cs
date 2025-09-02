@@ -692,13 +692,12 @@ namespace DOL.GS
             if (this.Object_Type == (int)eObjectType.Magical && number < 1)
                 number = 1;
 
-
             bool fMagicScaled = false;
             bool fAddedBonus = false;
-
             double quality = (double)this.Quality * .01;
-
             double multiplier = (quality * quality * quality) + 0.20;
+            int maxAttempts = 25;
+            int currentAttempts = 0;
 
             if (toa)
             {
@@ -707,12 +706,13 @@ namespace DOL.GS
 
             for (int i = 0; i < number; i++)
             {
+                currentAttempts++;
                 eBonusType type = this.GetPropertyType(toa);
                 eProperty property = this.GetProperty(type);
                 double tmpMulti = multiplier;
                 if (type == eBonusType.Stat)
                     tmpMulti = 1;
-                if (!this.BonusExists(property))
+                if (!this.BonusExists(property) && SpellCrafting.IsPropertyAppropriateForItem(property, (eObjectType)Object_Type, Item_Type))
                 {
                     int amount = (int)Math.Ceiling((double)GetBonusAmount(type, property));
                     this.WriteBonus(property, amount);
@@ -722,6 +722,10 @@ namespace DOL.GS
                         fMagicScaled = true;
                         multiplier *= 0.75;
                     }
+                }
+                else if (currentAttempts < maxAttempts) // safety guard in case we run out of valid bonuses
+                {
+                    i--; // try again, because we picked a bonus we couldn't use.
                 }
             }
 
