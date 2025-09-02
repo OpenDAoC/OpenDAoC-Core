@@ -36,8 +36,8 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                 if l == CRAFTING_WINDOW_NAME {
                     w.show().unwrap();
                     w.set_always_on_top(true).unwrap();
-                    w.set_ignore_cursor_events(false).unwrap();
-                    w.set_focus().unwrap();
+                    w.set_ignore_cursor_events(true).unwrap();
+                    //w.set_focus().unwrap();
                     opened_already = true;
                     continue;
                 }
@@ -63,8 +63,8 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                 if l == MAP_WINDOW_NAME {
                     w.show().unwrap();
                     w.set_always_on_top(true).unwrap();
-                    w.set_ignore_cursor_events(false).unwrap();
-                    w.set_focus().unwrap();
+                   w.set_ignore_cursor_events(true).unwrap();
+                    //w.set_focus().unwrap();
                     opened_already = true;
                     continue;
                 }
@@ -88,8 +88,8 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                 if l == "bug".to_string() {
                     w.show().unwrap();
                     w.set_always_on_top(true).unwrap();
-                    w.set_ignore_cursor_events(false).unwrap();
-                    w.set_focus().unwrap();
+                   w.set_ignore_cursor_events(true).unwrap();
+                    //w.set_focus().unwrap();
                     opened_already = true;
                     continue;
                 }
@@ -113,8 +113,8 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                 if l == MARKET_WINDOW_NAME.to_string() {
                     w.show().unwrap();
                     w.set_always_on_top(true).unwrap();
-                    w.set_ignore_cursor_events(false).unwrap();
-                    w.set_focus().unwrap();
+                    w.set_ignore_cursor_events(true).unwrap();
+                    //w.set_focus().unwrap();
                     opened_already = true;
                     continue;
                 }
@@ -138,8 +138,8 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                 if l == LAUNCHER_WINDOW_NAME.to_string() {
                     w.show().unwrap();
                     w.set_always_on_top(true).unwrap();
-                    w.set_ignore_cursor_events(false).unwrap();
-                    w.set_focus().unwrap();
+                    w.set_ignore_cursor_events(true).unwrap();
+                    //w.set_focus().unwrap();
                     opened_already = true;
                     continue;
                 }
@@ -163,8 +163,8 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                 if l == LAUNCHER_WINDOW_NAME.to_string() {
                     w.show().unwrap();
                     w.set_always_on_top(true).unwrap();
-                    w.set_ignore_cursor_events(false).unwrap();
-                    w.set_focus().unwrap();
+                   w.set_ignore_cursor_events(true).unwrap();
+                    //w.set_focus().unwrap();
                     opened_already = true;
                     continue;
                 }
