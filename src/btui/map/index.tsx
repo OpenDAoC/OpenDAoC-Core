@@ -1202,8 +1202,8 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                   <button
                     onClick={() => setShowQuestsPanel((prev) => !prev)}
                     className={`flex items-center gap-1 px-2 py-1 text-xs border border-neutral-800 rounded-md transition-colors ${showQuestsPanel
-                        ? "bg-neutral-800 text-gray-300 hover:bg-neutral-700"
-                        : "bg-black text-yellow-500 hover:bg-neutral-900"
+                      ? "bg-neutral-800 text-gray-300 hover:bg-neutral-700"
+                      : "bg-black text-yellow-500 hover:bg-neutral-900"
                       }`}
                     title={
                       showQuestsPanel
@@ -1249,53 +1249,60 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                       </>
                     )}
                   </button>
-                  <Menu as="div" className="relative inline-block text-left z-10">
-                    <div>
-                      <MenuButton className="inline-flex bg-blafck   mb-1 pl-2 py-1 w-[200px] text-right justify-end items-center rounded-md text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75">
-                        <div>{currentMap?.name || "Not set"}</div>
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          strokeWidth={1.5}
-                          stroke="currentColor"
-                          className="ml-1 w-4 h-4"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="m19.5 8.25-7.5 7.5-7.5-7.5"
-                          />
-                        </svg>
-                      </MenuButton>
-                    </div>
-                    {/* <Transition
-                                            as="div"
-                                            enter="transition ease-out duration-100"
-                                            enterFrom="transform opacity-0 scale-95"
-                                            enterTo="transform opacity-100 scale-100"
-                                            leave="transition ease-in duration-75"
-                                            leaveFrom="transform opacity-100 scale-100"
-                                            leaveTo="transform opacity-0 scale-95"
-                                        > */}
-                    <MenuItems className="absolute left-0 mt-2 w-32 origin-top-left divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none">
-                      <div className="px-1 py-1 text-white ">
-                        {playerZones.map((map: MapZone) => (
-                          <MenuItem key={map.name}>
-                            {({ }) => (
-                              <button
-                                className={`w-full mb-2 text-xs text-left  hover:text-yellow-500`}
-                                onClick={() => onSelectMap(map)}
-                              >
-                                {map.name}
-                              </button>
-                            )}
-                          </MenuItem>
-                        ))}
+                  <div className="">
+
+                    <Menu as="div" className="relative inline-block text-left z-10">
+                      <div className="inline-flex bg-blafck   mb-1 pl-2 py-1 w-[200px] text-right justify-end items-center rounded-md text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75">
+                        <button className="mr-2" onClick={(e) => {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          setOverrideMapZone(undefined);
+
+                        }}>
+                          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1} stroke="currentColor" className="size-6">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+                          </svg>
+                        </button>
+                        <MenuButton className="min-w-[100px] inline-flex justify-end items-center" >
+
+
+                          <div>{currentMap?.name || "Not set"}</div>
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            strokeWidth={1.5}
+                            stroke="currentColor"
+                            className="ml-1 w-4 h-4"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="m19.5 8.25-7.5 7.5-7.5-7.5"
+                            />
+                          </svg>
+                        </MenuButton>
                       </div>
-                    </MenuItems>
-                    {/* </Transition> */}
-                  </Menu>
+                      <MenuItems className="absolute left-0 mt-2 w-32 origin-top-left divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none">
+                        <div className="px-1 py-1 text-white ">
+                          {playerZones.map((map: MapZone) => (
+                            <MenuItem key={map.name}>
+                              {({ }) => (
+                                <button
+                                  className={`w-full mb-2 text-xs text-left  hover:text-yellow-500`}
+                                  onClick={() => onSelectMap(map)}
+                                >
+                                  {map.name}
+                                </button>
+                              )}
+                            </MenuItem>
+                          ))}
+                        </div>
+                      </MenuItems>
+                      {/* </Transition> */}
+                    </Menu>
+                  </div>
                 </div>
               </div>
               {!playerInfo ? "Awaiting Player Info" : renderMap()}
@@ -1314,8 +1321,8 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                     <button
                       onClick={() => setOnlyShowMyQuests((a) => !a)}
                       className={`ml-auto   rounded-md text-xs px-2 ${onlyShowMyQuests
-                          ? "bg-neutral-800 border border-yellow-900"
-                          : ""
+                        ? "bg-neutral-800 border border-yellow-900"
+                        : ""
                         }`}
                     >
                       Only Show My Quests
@@ -1412,8 +1419,8 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                             <button
                               key={quest.id}
                               className={`${selectedQuestId === quest.id
-                                  ? "text-yellow-300"
-                                  : ""
+                                ? "text-yellow-300"
+                                : ""
                                 } bg-black text-left ysabeauBold w-full border border-neutral-800 px-2 py-1 mb-1 text-sm text-gray-300 flex gap-1 justify-start items-center`}
                               onClick={() => onSelectQuest(quest)}
                             >
@@ -1455,9 +1462,9 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                                 )}
                               <div
                                 className={`ml-1 ${quest.isLocked ||
-                                    !quest.playerHas
-                                    ? "opacity-30"
-                                    : ""
+                                  !quest.playerHas
+                                  ? "opacity-30"
+                                  : ""
                                   }`}
                               >
                                 {quest.name}{" "}
