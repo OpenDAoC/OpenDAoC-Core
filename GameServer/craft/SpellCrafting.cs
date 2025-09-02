@@ -1052,6 +1052,7 @@ namespace DOL.GS
 			bool isTwoHandedWeapon = objType == eObjectType.TwoHandedWeapon || objType == eObjectType.Longbow || objType == eObjectType.RecurvedBow || objType == eObjectType.CompositeBow || objType == eObjectType.Crossbow
                 || objType == eObjectType.PolearmWeapon || objType == eObjectType.CelticSpear || objType == eObjectType.LargeWeapons || objType == eObjectType.Spear || objType == eObjectType.Staff 
                 || itemType == (int)eInventorySlot.TwoHandWeapon;
+            bool isRangedWeapon = objType == eObjectType.Longbow || objType == eObjectType.RecurvedBow || objType == eObjectType.CompositeBow || objType == eObjectType.Crossbow || objType == eObjectType.Fired;
 
             switch (property)
             {
@@ -1072,7 +1073,7 @@ namespace DOL.GS
                         return false;
                     break;
 				case eProperty.Skill_Shields:
-                    if (isTwoHandedWeapon || objType == eObjectType.Fired)
+                    if (isTwoHandedWeapon || isRangedWeapon)
                         return false;
                     break;
 				case eProperty.Skill_Celtic_Spear:
@@ -1105,7 +1106,7 @@ namespace DOL.GS
 				case eProperty.Skill_Stealth:
 				case eProperty.Skill_Envenom:
 				case eProperty.Skill_Parry:
-                    if (objType == eObjectType.Fired)
+                    if (isRangedWeapon)
                         return false;
                     break;
 				case eProperty.Skill_Thrown_Weapons:
@@ -1116,6 +1117,26 @@ namespace DOL.GS
                     if (objType != eObjectType.Staff)
                         return false;
                     break;
+            }
+
+            if (isRangedWeapon)
+            {
+                // If it's a ranged weapon, then only allow skills that are valid for ranged weapons.
+                // Remember that at this point we're only considering class valid skills
+                switch (property)
+                {
+                    case eProperty.Skill_Long_bows:
+                    case eProperty.Skill_RecurvedBow:
+                    case eProperty.Skill_Composite:
+                    case eProperty.Skill_Cross_Bows:
+                    case eProperty.Skill_Thrown_Weapons:
+                    case eProperty.Skill_Stealth:
+                    case eProperty.Skill_BeastCraft:
+                    case eProperty.Skill_Pathfinding:
+                        break;
+                    default:
+                        return false;
+                }
             }
 
             return true;
