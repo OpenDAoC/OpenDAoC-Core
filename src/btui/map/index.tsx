@@ -1,33 +1,34 @@
-import './../shared.css'
-import './../components/tooltip.css';
-import { useEntityInfluences } from '../../hooks/useEntityInfluences';
-import regionData from '../../data/region_data.json';
-import staticMapMarkers from '../../data/static_map_markers.json';
+import "./../shared.css";
+import "./../components/tooltip.css";
+import { useEntityInfluences } from "../../hooks/useEntityInfluences";
+import regionData from "../../data/region_data.json";
+import staticMapMarkers from "../../data/static_map_markers.json";
 
-import 'react-toastify/dist/ReactToastify.css';
-import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
-import BTUIWindow from '../components/BTUIWindow';
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import BoringCheckbox from '../components/BoringCheckbox';
-import { useGetQuests } from '../../hooks/useGetQuests';
-import { MessageType } from '../../websockets/MessageType';
-import DetailedQuest from '../components/DetailedQuest';
-import { usePlayerInventory } from '../../hooks/usePlayerInventory';
-import { getConLevel, getRealmName, WindowType } from '../../util';
-import { QuestCategory } from '../journal';
-import { usePlayerInfo } from '../../hooks/usePlayerInfo';
-import { MapZone } from '../../models/MapZone';
-import { Menu, Transition } from '@headlessui/react';
-import UIMapMarker, { MapMarkerType } from '../components/MapMarker';
-import { MapMarker, Quest, QuestStep } from '../../models/Quest';
-import { useInterval } from '../../hooks/useInterval';
-import { requestDynamicMapUpdate } from '../api/player';
-import { useListen } from '../../hooks/useListen';
-import SelectedMapMarker from '../components/SelectedMapMarker';
-import { findCentralZone } from '../utils/findCentralZone';
-import { LogicalSize } from '@tauri-apps/api/dpi';
-import { isInExecutable } from '../../http/http';
-import DetailedQuestNew from '../components/DetailedQuestNew';
+import "react-toastify/dist/ReactToastify.css";
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import BTUIWindow from "../components/BTUIWindow";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import BoringCheckbox from "../components/BoringCheckbox";
+import { useGetQuests } from "../../hooks/useGetQuests";
+import { MessageType } from "../../websockets/MessageType";
+import DetailedQuest from "../components/DetailedQuest";
+import { usePlayerInventory } from "../../hooks/usePlayerInventory";
+import { getConLevel, getRealmName, WindowType } from "../../util";
+import { QuestCategory } from "../journal";
+import { usePlayerInfo } from "../../hooks/usePlayerInfo";
+import { MapZone } from "../../models/MapZone";
+import { Menu, MenuButton, MenuItem, MenuItems, Transition } from "@headlessui/react";
+import UIMapMarker, { MapMarkerType } from "../components/MapMarker";
+import { MapMarker, Quest, QuestStep } from "../../models/Quest";
+import { useInterval } from "../../hooks/useInterval";
+import { requestDynamicMapUpdate } from "../api/player";
+import { useListen } from "../../hooks/useListen";
+import SelectedMapMarker from "../components/SelectedMapMarker";
+import { findCentralZone } from "../utils/findCentralZone";
+import { LogicalSize } from "@tauri-apps/api/dpi";
+import { isInExecutable } from "../../http/http";
+import DetailedQuestNew from "../components/DetailedQuestNew";
+import Tooltip from "rc-tooltip";
 
 // Participation countdown component
 interface ParticipationCountdownProps {
@@ -37,7 +38,7 @@ interface ParticipationCountdownProps {
 
 const ParticipationCountdown: React.FC<ParticipationCountdownProps> = ({
   currentGameLoopTime,
-  thidParticipationNextTick
+  thidParticipationNextTick,
 }) => {
   const [timeLeft, setTimeLeft] = useState<number>(0);
   const [baseTime, setBaseTime] = useState<number>(0);
@@ -67,14 +68,18 @@ const ParticipationCountdown: React.FC<ParticipationCountdownProps> = ({
       newTimeLeft = 300;
     }
 
-    console.log(`[Map] newTimeLeft: ${newTimeLeft} baseTime: ${baseTime} elapsedSeconds: ${elapsedSeconds} currentTime: ${currentTime} startTime: ${startTime}`);
+    console.log(
+      `[Map] newTimeLeft: ${newTimeLeft} baseTime: ${baseTime} elapsedSeconds: ${elapsedSeconds} currentTime: ${currentTime} startTime: ${startTime}`,
+    );
     setTimeLeft(newTimeLeft);
   }, 1000);
 
   const formatTime = (seconds: number): string => {
     const minutes = Math.floor(seconds / 60);
     const remainingSeconds = seconds % 60;
-    return `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
+    return `${minutes.toString().padStart(2, "0")}:${remainingSeconds
+      .toString()
+      .padStart(2, "0")}`;
   };
 
   return (
@@ -105,7 +110,7 @@ const LazyZoneImage: React.FC<LazyZoneImageProps> = ({ zoneImageUrl, className, 
           observer.disconnect();
         }
       },
-      { threshold: 0.1, rootMargin: '100px' } // Start loading 100px before the element comes into view
+      { threshold: 0.1, rootMargin: "100px" }, // Start loading 100px before the element comes into view
     );
 
     if (imgRef.current) {
@@ -130,13 +135,13 @@ const LazyZoneImage: React.FC<LazyZoneImageProps> = ({ zoneImageUrl, className, 
       className={className}
       style={{
         ...style,
-        backgroundImage: isLoaded ? `url('${zoneImageUrl}')` : 'none',
-        backgroundColor: isLoaded ? 'transparent' : '#1a1a1a', // Dark placeholder background
+        backgroundImage: isLoaded ? `url('${zoneImageUrl}')` : "none",
+        backgroundColor: isLoaded ? "transparent" : "#1a1a1a", // Dark placeholder background
       }}
     >
       {!isLoaded && (
         <div className="w-full h-full flex items-center justify-center text-xs text-gray-400">
-          {isInView ? 'Loading...' : ''}
+          {isInView ? "Loading..." : ""}
         </div>
       )}
     </div>
@@ -145,18 +150,17 @@ const LazyZoneImage: React.FC<LazyZoneImageProps> = ({ zoneImageUrl, className, 
 
 //type RealmXZones = Map<number, Map<number, MapZone>>;
 
-
 const FULL_SIZE = {
   Width: 1000,
-  Height: 657
-}
+  Height: 657,
+};
 
 const ONLY_MAP_SIZE = {
   Width: 610,
-  Height: 657
-}
+  Height: 657,
+};
 function Map() {
-  const { quests, refetchQuests } = useGetQuests();
+  const { quests, refetchQuests, isFetching, isFetched } = useGetQuests();
   const { setEntityInfluences, getInfluence, refetchEntityInfluences } = useEntityInfluences();
   // Fetch entity influences data when component loads
   useEffect(() => {
@@ -171,31 +175,28 @@ function Map() {
   //const stateMarkers = useClientStore((state) => state.stateMarkers);
   //const setStateMarkers = useClientStore((state) => state.setStateMarkers);
 
-
   console.log("[Map] Wehave quests", quests);
   /*
-    const [questCategories, setQuestCategories] = useState<QuestCategory[]>([{
-      name: "Test",
-      quests: []
-    }]);*/
+  const [questCategories, setQuestCategories] = useState<QuestCategory[]>([{
+    name: "Test",
+    quests: []
+  }]);*/
   const [onlyShowMyQuests, setOnlyShowMyQuests] = useState(false);
   const [showQuestsPanel, setShowQuestsPanel] = useState(true);
 
   useEffect(() => {
-
     if (isInExecutable()) {
-      getCurrentWebviewWindow().setSize(new LogicalSize(windowSize.Width, windowSize.Height))
+      getCurrentWebviewWindow().setSize(new LogicalSize(windowSize.Width, windowSize.Height));
     }
     /*
-    if (!showQuestsPanel) {
-      getCurrentWebviewWindow().setSize(new LogicalSize(windowSize.Width, windowSize.Height))
+if (!showQuestsPanel) {
+  getCurrentWebviewWindow().setSize(new LogicalSize(windowSize.Width, windowSize.Height))
 
-    } else {
+} else {
 
-      getCurrentWebviewWindow().setSize(new LogicalSize(windowSize.Width, windowSize.Height))
-    }*/
+  getCurrentWebviewWindow().setSize(new LogicalSize(windowSize.Width, windowSize.Height))
+}*/
   }, [showQuestsPanel]);
-
 
   const windowSize = useMemo(() => {
     if (showQuestsPanel) {
@@ -206,18 +207,16 @@ function Map() {
   }, [showQuestsPanel]);
 
   /*
-  const visibleCategories = useMemo(() => {
+const visibleCategories = useMemo(() => {
 
-    return questCategories.filter(c => c.quests.some(q => !onlyShowMyQuests || q.playerHas));
-  }, [onlyShowMyQuests, questCategories]);*/
-
+  return questCategories.filter(c => c.quests.some(q => !onlyShowMyQuests || q.playerHas));
+}, [onlyShowMyQuests, questCategories]);*/
 
   const questCategories = useMemo(() => {
     if (quests) {
       for (let quest of quests) {
         quest.name = quest.name.replace("Introduction to ", "");
         for (let step of quest.steps) {
-
           step.description = step.description.replace("Quest Goal: ", "");
         }
       }
@@ -225,11 +224,11 @@ function Map() {
       for (let quest of quests) {
         if (onlyShowMyQuests && !quest.playerHas) continue;
 
-        let category = newCategories.find(c => c.name === quest.category);
+        let category = newCategories.find((c) => c.name === quest.category);
         if (!category) {
           category = {
             name: quest.category,
-            quests: []
+            quests: [],
           };
           newCategories.push(category);
         }
@@ -241,89 +240,81 @@ function Map() {
     } else {
       return [];
     }
-
   }, [quests, onlyShowMyQuests]);
 
-
-
-  const onWebsocketMessage = (_message: any) => {
-
-
-  }
-
-
+  const onWebsocketMessage = (_message: any) => { };
 
   /*
-  const questCategories_old: QuestCategory[] = [
-    {
-      name: "Introduction",
-      icon: (
-        <img src="/icon.png" className="w-6 h-6" />
-      ),
-      quests: [
-        {
-          name: "Welcome",
-          isComplete: true,
-          steps: [
-            {
-              text: "Find Desben",
-              isComplete: true,
-            },
-            {
-              text: "Kill 4 Tomte Bastards",
-              isComplete: false,
-              showProgressBar: true
-            },
-            {
-              text: "Kill Njessi. You need to understand what happens what lorem dipsum happens You need to understand what happens what lorem dipsum happens You need to understand what happens what lorem dipsum happens You need to understand what happens what lorem dipsum happens ",
-              isComplete: false,
-            }
-          ]
-        },
-        {
-          name: "Pick a Craftskill",
-          isComplete: false,
-          steps: [],
-        },
-        {
-          name: "Enhancing",
-          isComplete: false,
-          steps: [],
-          isLocked: true
-        }
-      ]
-    },
-    {
-      name: "Journal",
-      icon: (
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="rgb(185, 185, 185)" className="size-5">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" />
-        </svg>
-      ),
-      quests: [
-        {
-          name: "Explore Lough Derg",
-          isComplete: true,
-          steps: [
-            {
-              text: "Talk to Desben",
-              isComplete: true,
-            },
-          ]
-        },
-        {
-          name: "Darkness Falls",
-          isComplete: true,
-          steps: [
-            {
-              text: "Talk to Desben",
-              isComplete: true,
-            },
-          ]
-        },
-      ]
-    }
-  ]*/
+const questCategories_old: QuestCategory[] = [
+  {
+    name: "Introduction",
+    icon: (
+      <img src="/icon.png" className="w-6 h-6" />
+    ),
+    quests: [
+      {
+        name: "Welcome",
+        isComplete: true,
+        steps: [
+          {
+            text: "Find Desben",
+            isComplete: true,
+          },
+          {
+            text: "Kill 4 Tomte Bastards",
+            isComplete: false,
+            showProgressBar: true
+          },
+          {
+            text: "Kill Njessi. You need to understand what happens what lorem dipsum happens You need to understand what happens what lorem dipsum happens You need to understand what happens what lorem dipsum happens You need to understand what happens what lorem dipsum happens ",
+            isComplete: false,
+          }
+        ]
+      },
+      {
+        name: "Pick a Craftskill",
+        isComplete: false,
+        steps: [],
+      },
+      {
+        name: "Enhancing",
+        isComplete: false,
+        steps: [],
+        isLocked: true
+      }
+    ]
+  },
+  {
+    name: "Journal",
+    icon: (
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="rgb(185, 185, 185)" className="size-5">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" />
+      </svg>
+    ),
+    quests: [
+      {
+        name: "Explore Lough Derg",
+        isComplete: true,
+        steps: [
+          {
+            text: "Talk to Desben",
+            isComplete: true,
+          },
+        ]
+      },
+      {
+        name: "Darkness Falls",
+        isComplete: true,
+        steps: [
+          {
+            text: "Talk to Desben",
+            isComplete: true,
+          },
+        ]
+      },
+    ]
+  }
+]*/
 
   const { inventoryItems } = usePlayerInventory();
   if (questCategories?.length === 0) {
@@ -340,42 +331,44 @@ function Map() {
       console.error("[Map] No heatmap canvas found");
       return;
     }
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext("2d");
     if (!ctx) {
       console.error("[Map] No heatmap ctx found");
       return;
     }
 
-
     // Clear canvas
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    let markers = quests?.flatMap(a => a.markers) || [];
+    let markers = quests?.flatMap((a) => a.markers) || [];
     console.log("[Map] heatmap markers for " + currentMap?.name, markers);
-    markers = markers.filter(a => a.zoneId === currentMap?.id && a.type === MapMarkerType.QuestStepGoal && a.id === `quest_step_goal_${selectedQuest?.currentStepId}`);
+    markers = markers.filter(
+      (a) =>
+        a.zoneId === currentMap?.id &&
+        a.type === MapMarkerType.QuestStepGoal &&
+        a.id === `quest_step_goal_${selectedQuest?.currentStepId}`,
+    );
 
     console.log("[Map] heatmap markers for 22" + currentMap?.name, markers);
     const points = markers.map((marker) => {
       return {
-        x: (heatmapWidth * (marker.x / 65536)),
-        y: (heatmapHeight * (marker.y / 65536)),
-        value: 1
-      }
+        x: heatmapWidth * (marker.x / 65536),
+        y: heatmapHeight * (marker.y / 65536),
+        value: 1,
+      };
     });
     const intensity = 0.5;
     const radius = 25;
     const blur = 50;
 
-
     // Create off-screen canvas for the heatmap
-    const offCanvas = document.createElement('canvas');
+    const offCanvas = document.createElement("canvas");
     offCanvas.width = heatmapWidth;
     offCanvas.height = heatmapHeight;
-    const offCtx = offCanvas.getContext('2d');
+    const offCtx = offCanvas.getContext("2d");
     if (!offCtx) {
       console.error("[Map] No offscreen ctx found");
       return;
-
     }
 
     for (let i = 0; i < points.length; i++) {
@@ -386,19 +379,22 @@ function Map() {
 
       // Create radial gradient
       const gradient = offCtx.createRadialGradient(
-        centerX, centerY, 0,
-        centerX, centerY, radius
+        centerX,
+        centerY,
+        0,
+        centerX,
+        centerY,
+        radius,
       );
 
       // Add color stops - using more intense colors for better visibility
       /*
-      gradient.addColorStop(0, `rgba(255, 0, 0, ${pointIntensity})`);
-      gradient.addColorStop(0.7, `rgba(255, 140, 0, ${pointIntensity * 0.8})`);
-      gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
+gradient.addColorStop(0, `rgba(255, 0, 0, ${pointIntensity})`);
+gradient.addColorStop(0.7, `rgba(255, 140, 0, ${pointIntensity * 0.8})`);
+gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
 
       gradient.addColorStop(0, `rgba(255, 0, 0, ${pointIntensity})`);
-      gradient.addColorStop(1, 'rgba(255, 0, 0, 0)');
-
+      gradient.addColorStop(1, "rgba(255, 0, 0, 0)");
 
       // Draw the gradient
       offCtx.fillStyle = gradient;
@@ -426,7 +422,7 @@ function Map() {
         // Using different shades of red for the heatmap
         const redValue = 155; // Red is always maximum
         const greenValue = 0; // No green component
-        const blueValue = 0;  // No blue component
+        const blueValue = 0; // No blue component
         const opacityValue = Math.floor(255 * intensity); // Opacity based on intensity
 
         data[i] = redValue;
@@ -439,9 +435,15 @@ function Map() {
     // Draw the final heatmap to the visible canvas
     offCtx.putImageData(imageData, 0, 0);
     ctx.drawImage(offCanvas, 0, 0);
-
-  }
-  function stackBlur(ctx: any, x: number, y: number, width: number, height: number, radius: number) {
+  };
+  function stackBlur(
+    ctx: any,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    radius: number,
+  ) {
     if (radius < 1) return;
 
     const imageData = ctx.getImageData(x, y, width, height);
@@ -459,12 +461,12 @@ function Map() {
         // Initialize sum
         for (let j = -radius; j <= radius; j++) {
           const xPos = Math.min(width - 1, Math.max(0, j));
-          sum += data[rowOffset + (xPos * 4) + i];
+          sum += data[rowOffset + xPos * 4 + i];
         }
 
         // Blur horizontally
         for (let x = 0; x < width; x++) {
-          const currentPos = rowOffset + (x * 4) + i;
+          const currentPos = rowOffset + x * 4 + i;
           data[currentPos] = sum / div;
 
           // Remove leftmost pixel from sum
@@ -511,25 +513,27 @@ function Map() {
   const realmXZones: MapZone[] = useMemo(() => {
     const zones: MapZone[] = [];
 
-    const addZone = (realm: number, zoneId: number, regionId: number, name: string, minLevel: number) => {
+    const addZone = (
+      realm: number,
+      zoneId: number,
+      regionId: number,
+      name: string,
+      minLevel: number,
+    ) => {
       //const zoneIdStr = zoneId.toString().padStart(3, "0");
       // const mapPath = `wwwroot/client/maps/zone${zoneIdStr}_2048.jpg`;
 
       let color = "";
-      let con = getConLevel(minLevel, playerInfo?.level || 1)
+      let con = getConLevel(minLevel, playerInfo?.level || 1);
       if (con >= 3) {
         color = "daoc-purple";
-      }
-      else if (con === 2) {
+      } else if (con === 2) {
         color = "daoc-red";
-      }
-      else if (con === 1) {
+      } else if (con === 1) {
         color = "daoc-orange";
-      }
-      else if (con === 0) {
+      } else if (con === 0) {
         color = "daoc-yellow";
-      }
-      else if (con === -1) {
+      } else if (con === -1) {
         color = "daoc-blue";
       } else if (con === -2) {
         color = "daoc-green";
@@ -601,22 +605,18 @@ function Map() {
     console.log("[Map] Got maps again");
     return zones;
   }, [playerInfo]); // only compute once on mount
-  useEffect(() => {
-
-  }, []);
+  useEffect(() => { }, []);
   const [overrideMapZone, setOverrideMapZone] = useState<MapZone | undefined>(undefined);
   const [selectedMarker, setSelectedMarker] = useState<MapMarker | undefined>(undefined);
   const currentMap = useMemo(() => {
-
     if (overrideMapZone) {
       return overrideMapZone;
     }
-    return realmXZones.find(a => a.id === playerInfo?.zoneId);
+    return realmXZones.find((a) => a.id === playerInfo?.zoneId);
   }, [overrideMapZone, playerInfo]);
 
   const selectedQuest: Quest | undefined = useMemo(() => {
-
-    return quests?.find(a => a.id === selectedQuestId)
+    return quests?.find((a) => a.id === selectedQuestId);
   }, [selectedQuestId, quests]);
 
   const staticBTUIMarkers = useMemo(() => {
@@ -630,8 +630,7 @@ function Map() {
         x: marker.mapZoneX,
         y: marker.mapZoneY,
         zoneId: marker.zoneID,
-        imagePath: marker.image
-
+        imagePath: marker.image,
       });
     }
     return markers;
@@ -646,7 +645,7 @@ function Map() {
     // Only add quest markers if we have a selected quest or no quest is selected
     if (selectedQuestId > 0) {
       // Only show markers for the selected quest
-      const selectedQuest = quests.find(q => q.id === selectedQuestId);
+      const selectedQuest = quests.find((q) => q.id === selectedQuestId);
       if (selectedQuest) {
         for (let marker of selectedQuest.markers) {
           if (marker.zoneId !== currentMap?.id && !showRealmOverview) continue;
@@ -683,14 +682,10 @@ function Map() {
     console.log("[Map] mapMarkersToDraw - stateMarkers", stateMarkers);
     console.log("[Map] mapMarkersToDraw", markers);
     return markers;
-
   }, [quests, currentMap, selectedQuestId, stateMarkers, showRealmOverview]);
-
 
   useEffect(() => {
     drawHeatmap();
-
-
   }, [quests, currentMap, selectedQuestId]);
 
   const getCurrentMapFileName = () => {
@@ -704,50 +699,46 @@ function Map() {
     let zoneIdStr = currentMap.id.toString();
     if (currentMap.id < 10) {
       zoneIdStr = "00" + zoneIdStr;
-    }
-    else if (currentMap.id < 100) {
+    } else if (currentMap.id < 100) {
       zoneIdStr = "0" + zoneIdStr;
     }
     return `zone${zoneIdStr}_2048`;
     //var zoneData = State.RealmXZones[State.PlayerInfo.realm].Where(a => a.Key == CurrentMapZoneId).FirstOrDefault();
-
-  }
+  };
   const onSelectMap = (map: MapZone) => {
     console.log("[Map] Selected map", map);
     setOverrideMapZone(map);
     setShowRealmOverview(false);
-  }
-
+  };
 
   const onSelectQuest = (quest: Quest) => {
     // Clear the selected marker when selecting a new quest
 
-
     setSelectedMarker(undefined);
     setSelectedQuestId(quest.id);
     if (quest.markers?.length > 0) {
-      const playerZoneData = realmXZones.find(a => a.id === playerInfo?.zoneId);
-      if (quest.markers.some(a => a.zoneId === playerZoneData?.id)) {
+      const playerZoneData = realmXZones.find((a) => a.id === playerInfo?.zoneId);
+      if (quest.markers.some((a) => a.zoneId === playerZoneData?.id)) {
         setOverrideMapZone(playerZoneData);
       } else {
-        const map = realmXZones.find(a => a.id === quest.markers[0].zoneId);
+        const map = realmXZones.find((a) => a.id === quest.markers[0].zoneId);
         if (map) {
           setOverrideMapZone(map);
         }
       }
     }
-  }
+  };
+
   const onSelectMarker = (marker: MapMarker) => {
     if (marker.questId) {
-      setSelectedQuestId(marker.questId)
+      setSelectedQuestId(marker.questId);
     } else {
       setSelectedMarker(marker);
     }
-
-  }
+  };
 
   const playerZones = useMemo(() => {
-    return realmXZones.filter(a => a.realm === playerInfo?.realm)
+    return realmXZones.filter((a) => a.realm === playerInfo?.realm);
   }, [playerInfo?.realm, realmXZones]);
 
   // Use effect to track component mount state
@@ -761,21 +752,24 @@ function Map() {
   }, []);
 
   // Only run the interval when the map is mounted
-  useInterval(() => {
-    if (isMapMounted) {
-      requestDynamicMapUpdate();
-    }
-  }, isMapMounted ? 5000 : null);
+  useInterval(
+    () => {
+      if (isMapMounted) {
+        requestDynamicMapUpdate();
+      }
+    },
+    isMapMounted ? 5000 : null,
+  );
   const handlebtwebsocketmessage = async (wspayload: any) => {
     const message = JSON.parse(JSON.parse(wspayload.payload));
     console.log(`[Map] Workaround received new message`, message);
 
     if (message.Type === MessageType.RefetchQuests) {
       console.log("[Map] refetching quests");
-      refetchQuests().then(_ => {
+      refetchQuests().then((_) => {
         console.log("[Map] Quests successfully refetched!!");
         console.log("[Map] refetched quests", quests);
-      })
+      });
     } else if (message.Type == MessageType.UpdateQuestProgress) {
       console.log("[Map] updating quest progress", message);
       refetchQuests();
@@ -786,12 +780,17 @@ function Map() {
       const markers = message.Data;
 
       // Use functional update to ensure we always have the latest state
-      setStateMarkers(prevMarkers => {
-        console.log("[Map] update markers currently we have " + prevMarkers.length + " stateMarkers", markers);
+      setStateMarkers((prevMarkers) => {
+        console.log(
+          "[Map] update markers currently we have " +
+          prevMarkers.length +
+          " stateMarkers",
+          markers,
+        );
 
         const newStateMarkers = [...prevMarkers];
         for (const marker of markers) {
-          let existingMarker = newStateMarkers.find(m => m.id === marker.id);
+          let existingMarker = newStateMarkers.find((m) => m.id === marker.id);
           if (!existingMarker) {
             newStateMarkers.push(marker);
           } else {
@@ -806,22 +805,21 @@ function Map() {
         console.log("[Map] newStateMarkers", newStateMarkers);
         return newStateMarkers;
       });
-
     } else if (message.Type == MessageType.PlayerInfo) {
-      console.log("[Map] PlayerInfo", message.Data);
+      console.debug("[Map] PlayerInfo: ", message.Data);
       setPlayerInfo(message.Data);
-
+      renderMap();
     } else if (message.Type == MessageType.AllMapObjects) {
       console.log("[Map] AllMapObjects", message.Data);
       const markers = message.Data;
 
       // Use functional update to ensure we always have the latest state
-      setStateMarkers(prevMarkers => {
+      setStateMarkers((prevMarkers) => {
         console.log("[Map] AllMapObjects - update markers", markers);
 
         const newStateMarkers = [...prevMarkers];
         for (const marker of markers) {
-          let existingMarker = newStateMarkers.find(m => m.id === marker.id);
+          let existingMarker = newStateMarkers.find((m) => m.id === marker.id);
           if (!existingMarker) {
             newStateMarkers.push(marker);
           } else {
@@ -841,7 +839,7 @@ function Map() {
       setEntityInfluences(message.Data);
     }
   };
-  useListen('btwebsocketmessage', handlebtwebsocketmessage);
+  useListen("btwebsocketmessage", handlebtwebsocketmessage);
 
   // State for panning and zooming
   const [mapTransform, setMapTransform] = useState({ x: 0, y: 0, scale: 1.5 }); // Start with 1.5x zoom
@@ -865,12 +863,12 @@ function Map() {
     const dy = e.clientY - dragStart.y;
 
     // Update total drag distance
-    setDragDistance(prev => prev + Math.sqrt(dx * dx + dy * dy));
+    setDragDistance((prev) => prev + Math.sqrt(dx * dx + dy * dy));
 
-    setMapTransform(prev => ({
+    setMapTransform((prev) => ({
       ...prev,
       x: prev.x + dx,
-      y: prev.y + dy
+      y: prev.y + dy,
     }));
 
     setDragStart({ x: e.clientX, y: e.clientY });
@@ -911,7 +909,7 @@ function Map() {
     setMapTransform({
       x: newX,
       y: newY,
-      scale: newScale
+      scale: newScale,
     });
   };
   const getMarkerWidth = (marker: MapMarker) => {
@@ -919,11 +917,12 @@ function Map() {
       return 100;
     }
     return 50;
-  }
+  };
+
   const renderMap = () => {
     if (showRealmOverview) {
       if (!playerInfo?.realm) {
-        return (<div>You are realm 0, no map found</div>)
+        return <div>You are realm 0, no map found</div>;
       }
       const playerRegion = regionData[playerInfo.realm.toString() as keyof typeof regionData];
       const playerRegionData = playerRegion.Zones;
@@ -933,10 +932,10 @@ function Map() {
 
       // Calculate the scaling factor to fit all zones within the 588x588 container
       // Find min and max coordinates to determine the bounding box
-      const minX = Math.min(...playerRegionData.map(zone => zone.OffsetX));
-      const maxX = Math.max(...playerRegionData.map(zone => zone.OffsetX));
-      const minY = Math.min(...playerRegionData.map(zone => zone.OffsetY));
-      const maxY = Math.max(...playerRegionData.map(zone => zone.OffsetY));
+      const minX = Math.min(...playerRegionData.map((zone) => zone.OffsetX));
+      const maxX = Math.max(...playerRegionData.map((zone) => zone.OffsetX));
+      const minY = Math.min(...playerRegionData.map((zone) => zone.OffsetY));
+      const maxY = Math.max(...playerRegionData.map((zone) => zone.OffsetY));
 
       // Add padding to ensure zones aren't at the very edge
       const padding = 40;
@@ -967,12 +966,12 @@ function Map() {
           <div
             className="absolute bg-transparent"
             style={{
-              width: '100%',
-              height: '100%',
+              width: "100%",
+              height: "100%",
               transform: `translate(${mapTransform.x}px, ${mapTransform.y}px) scale(${mapTransform.scale})`,
-              transformOrigin: '0 0',
-              transition: isDragging ? 'none' : 'transform 0.1s ease-out',
-              cursor: isDragging ? 'grabbing' : 'grab'
+              transformOrigin: "0 0",
+              transition: isDragging ? "none" : "transform 0.1s ease-out",
+              cursor: isDragging ? "grabbing" : "grab",
             }}
           >
             {/* Removed connection lines between zones */}
@@ -987,8 +986,7 @@ function Map() {
               let zoneIdStr = zone.ZoneID.toString();
               if (zone.ZoneID < 10) {
                 zoneIdStr = "00" + zoneIdStr;
-              }
-              else if (zone.ZoneID < 100) {
+              } else if (zone.ZoneID < 100) {
                 zoneIdStr = "0" + zoneIdStr;
               }
               const zoneImageUrl = `/client/maps/zone${zoneIdStr}_2048.jpg`;
@@ -1005,10 +1003,10 @@ function Map() {
                     top: `${y}px`,
                     width: `${zoneSize}px`,
                     height: `${zoneSize}px`,
-                    transform: 'translate(-50%, -50%)',
+                    transform: "translate(-50%, -50%)",
                     zIndex: isCenter ? 10 : 5,
-                    border: 'none',
-                    outline: 'none'
+                    border: "none",
+                    outline: "none",
                   }}
                   title={zone.ZoneName}
                   onClick={(e) => {
@@ -1016,7 +1014,14 @@ function Map() {
 
                     // Only trigger zone selection if the drag distance is small (indicating a click, not a drag)
                     if (dragDistance < 5) {
-                      onSelectMap({ id: zone.ZoneID, regionId: playerRegion.RegionID, name: zone.ZoneName, realm: playerInfo?.realm || 0, hasMapFile: true, color: '#FFFFFF' });
+                      onSelectMap({
+                        id: zone.ZoneID,
+                        regionId: playerRegion.RegionID,
+                        name: zone.ZoneName,
+                        realm: playerInfo?.realm || 0,
+                        hasMapFile: true,
+                        color: "#FFFFFF",
+                      });
                     }
                   }}
                 >
@@ -1026,9 +1031,9 @@ function Map() {
                     zoneName={zone.ZoneName}
                     className="w-full h-full"
                     style={{
-                      backgroundSize: 'cover',
-                      backgroundPosition: 'center',
-                      border: 'none'
+                      backgroundSize: "cover",
+                      backgroundPosition: "center",
+                      border: "none",
                     }}
                   />
                 </div>
@@ -1036,66 +1041,80 @@ function Map() {
             })}
 
             {/* Render map markers in realm overview mode */}
-            {mapMarkersToDraw.filter(marker => {
-              // Find the zone this marker belongs to
-              const zone = playerRegionData.find(zone => zone.ZoneID === marker.zoneId);
-              return zone !== undefined; // Only render markers that belong to a zone in this realm
-            }).map((marker) => {
-              // Find the zone this marker belongs to
-              const zone = playerRegionData.find(zone => zone.ZoneID === marker.zoneId);
-              if (!zone) return null;
+            {mapMarkersToDraw
+              .filter((marker) => {
+                // Find the zone this marker belongs to
+                const zone = playerRegionData.find(
+                  (zone) => zone.ZoneID === marker.zoneId,
+                );
+                return zone !== undefined; // Only render markers that belong to a zone in this realm
+              })
+              .map((marker) => {
+                // Find the zone this marker belongs to
+                const zone = playerRegionData.find(
+                  (zone) => zone.ZoneID === marker.zoneId,
+                );
+                if (!zone) return null;
 
-              // Calculate the position based on the zone's position in the realm overview
-              const zoneX = transformX(zone.OffsetX);
-              const zoneY = transformY(zone.OffsetY);
+                // Calculate the position based on the zone's position in the realm overview
+                const zoneX = transformX(zone.OffsetX);
+                const zoneY = transformY(zone.OffsetY);
 
-              // Calculate the relative position within the zone (normalized 0-1)
-              const relativeX = marker.x / 65536;
-              const relativeY = marker.y / 65536;
+                // Calculate the relative position within the zone (normalized 0-1)
+                const relativeX = marker.x / 65536;
+                const relativeY = marker.y / 65536;
 
-              // Calculate the size of the zone representation
-              const zoneSize = Math.max(60, baseScale * 8);
+                // Calculate the size of the zone representation
+                const zoneSize = Math.max(60, baseScale * 8);
 
-              // Calculate the marker position relative to the zone center
-              // Adjust by half the zone size to position within the zone boundaries
-              const adjustedX = zoneX + (relativeX - 0.5) * zoneSize;
-              const adjustedY = zoneY + (relativeY - 0.5) * zoneSize;
+                // Calculate the marker position relative to the zone center
+                // Adjust by half the zone size to position within the zone boundaries
+                const adjustedX = zoneX + (relativeX - 0.5) * zoneSize;
+                const adjustedY = zoneY + (relativeY - 0.5) * zoneSize;
 
-              // const width = 100 / (8 / mapTransform.scale);
-              const width = 100 / 8;/// mapTransform.scale;
+                // const width = 100 / (8 / mapTransform.scale);
+                const width = 100 / 8; /// mapTransform.scale;
 
+                // Create a copy of the marker with adjusted coordinates for rendering
+                const adjustedMarker = {
+                  ...marker,
+                  x: (adjustedX * 65536) / 588, // Convert back to the coordinate system expected by UIMapMarker
+                  y: (adjustedY * 65536) / 588,
+                };
 
-
-              // Create a copy of the marker with adjusted coordinates for rendering
-              const adjustedMarker = {
-                ...marker,
-                x: adjustedX * 65536 / 588, // Convert back to the coordinate system expected by UIMapMarker
-                y: adjustedY * 65536 / 588
-              };
-
-              return (
-                <div className="z-[5000]" key={`realm-overview-${marker.id}`}>
-                  <UIMapMarker
-                    marker={adjustedMarker}
-                    setSelectedMarker={() => onSelectMarker(marker)}
-                    width={width}
-                  />
-                </div>
-              );
-            })}
+                return (
+                  <div className="z-[5000]" key={`realm-overview-${marker.id}`}>
+                    <UIMapMarker
+                      marker={adjustedMarker}
+                      setSelectedMarker={() => onSelectMarker(marker)}
+                      width={width}
+                    />
+                  </div>
+                );
+              })}
           </div>
 
           {/* Zoom controls */}
           <div className="absolute bottom-4 right-4 flex flex-col space-y-2 z-20">
             <button
               className="bg-gray-800 text-white w-8 h-8 rounded-md flex items-center justify-center hover:bg-gray-700"
-              onClick={() => setMapTransform(prev => ({ ...prev, scale: Math.min(5, prev.scale * 1.2) }))}
+              onClick={() =>
+                setMapTransform((prev) => ({
+                  ...prev,
+                  scale: Math.min(5, prev.scale * 1.2),
+                }))
+              }
             >
               +
             </button>
             <button
               className="bg-gray-800 text-white w-8 h-8 rounded-md flex items-center justify-center hover:bg-gray-700"
-              onClick={() => setMapTransform(prev => ({ ...prev, scale: Math.max(0.5, prev.scale / 1.2) }))}
+              onClick={() =>
+                setMapTransform((prev) => ({
+                  ...prev,
+                  scale: Math.max(0.5, prev.scale / 1.2),
+                }))
+              }
             >
               -
             </button>
@@ -1111,7 +1130,14 @@ function Map() {
       );
     }
     return (
-      <div className="w-[588px] h-[588px] " style={{ backgroundImage: `url('/client/maps/${getCurrentMapFileName()}.jpg')`, "backgroundSize": "cover", "position": "relative" }}>
+      <div
+        className="w-[588px] h-[588px] "
+        style={{
+          backgroundImage: `url('/client/maps/${getCurrentMapFileName()}.jpg')`,
+          backgroundSize: "cover",
+          position: "relative",
+        }}
+      >
         {mapMarkersToDraw.map((marker) => (
           <UIMapMarker
             key={marker.id}
@@ -1120,224 +1146,412 @@ function Map() {
             width={getMarkerWidth(marker)}
           />
         ))}
-        <canvas ref={heatmapCanvas} style={{ zIndex: 20 }} width="588" height="588" className="heatmap-canvas" ></canvas>
+        <canvas
+          ref={heatmapCanvas}
+          style={{ zIndex: 20 }}
+          width="588"
+          height="588"
+          className="heatmap-canvas"
+        ></canvas>
       </div>
-    )
-  }
+    );
+  };
 
   return (
-    <BTUIWindow width={windowSize.Width} height={windowSize.Height} type={WindowType.Journal} onWebsocketMessage={onWebsocketMessage} containerClassName={`bg_152p`} style={{ width: `${windowSize.Width}px`, height: `${windowSize.Height}px` }}>
+    <BTUIWindow
+      width={windowSize.Width}
+      height={windowSize.Height}
+      type={WindowType.Journal}
+      onWebsocketMessage={onWebsocketMessage}
+      containerClassName={`bg_152p`}
+      style={{ width: `${windowSize.Width}px`, height: `${windowSize.Height}px` }}
+    >
       <div id="mainBTUI">
-        <div className={`pl-[15px] pr-[15px]  select-none pt-[15px] select-none  overflow-y-auto  text-white text-base flex flex-col justify-start items-start gap-4`}>
-          <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
-          <button onClick={() => getCurrentWebviewWindow().hide()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
-
+        <div
+          className={`pl-[15px] pr-[15px]  select-none pt-[15px] select-none  overflow-y-auto  text-white text-base flex flex-col justify-start items-start gap-4`}
+        >
+          <button
+            data-tauri-drag-region
+            className="absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move"
+          ></button>
+          <button
+            onClick={() => getCurrentWebviewWindow().hide()}
+            className="absolute right-[0px] top-0 w-[30px] h-[30px]"
+          ></button>
 
           <div className="flex justify-start items-start gap-2 w-full ysabeau">
-
-            <div className={`border border-black border-opacity-50 rounded-md ${!showQuestsPanel ? 'w-full' : ''}`} >
-
-              <div className='flex justify-between items-center px-2 bg-black rounded-t-md'>
-
+            <div
+              className={`border border-black border-opacity-50 rounded-md ${!showQuestsPanel ? "w-full" : ""
+                }`}
+            >
+              <div className="flex justify-between items-center px-2 bg-black rounded-t-md">
                 {/*
                 <div className="text-center ysabeauBold text-lg ">Map - {mapMarkersToDraw?.length} markers</div>
                 */}
                 <div className="flex justify-start items-center gap-2">
-                  <button className="ysabeauBold" onClick={() => setShowRealmOverview(true)}>{getRealmName(playerInfo?.realm ?? 0)}</button>
+                  <button
+                    className="ysabeauBold"
+                    onClick={() => setShowRealmOverview(true)}
+                  >
+                    {getRealmName(playerInfo?.realm ?? 0)}
+                  </button>
                   <div>&gt;</div>
                   <button className="f">{currentMap?.name}</button>
                 </div>
                 <div className="flex justify-end items-center gap-2">
                   <button
-                    onClick={() => setShowQuestsPanel(prev => !prev)}
-                    className={`flex items-center gap-1 px-2 py-1 text-xs border border-neutral-800 rounded-md transition-colors ${showQuestsPanel ? 'bg-neutral-800 text-gray-300 hover:bg-neutral-700' : 'bg-black text-yellow-500 hover:bg-neutral-900'}`}
-                    title={showQuestsPanel ? "Hide quests panel" : "Show quests panel"}
+                    onClick={() => setShowQuestsPanel((prev) => !prev)}
+                    className={`flex items-center gap-1 px-2 py-1 text-xs border border-neutral-800 rounded-md transition-colors ${showQuestsPanel
+                      ? "bg-neutral-800 text-gray-300 hover:bg-neutral-700"
+                      : "bg-black text-yellow-500 hover:bg-neutral-900"
+                      }`}
+                    title={
+                      showQuestsPanel
+                        ? "Hide quests panel"
+                        : "Show quests panel"
+                    }
                   >
                     {showQuestsPanel ? (
                       <>
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M18.75 19.5l-7.5-7.5 7.5-7.5m-6 15L5.25 12l7.5-7.5" />
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          strokeWidth={1.5}
+                          stroke="currentColor"
+                          className="w-4 h-4"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M18.75 19.5l-7.5-7.5 7.5-7.5m-6 15L5.25 12l7.5-7.5"
+                          />
                         </svg>
                         <span className="ysabeauBold">Hide Quests</span>
                       </>
                     ) : (
                       <>
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M11.25 4.5l7.5 7.5-7.5 7.5m-6-15l7.5 7.5-7.5 7.5" />
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          strokeWidth={1.5}
+                          stroke="currentColor"
+                          className="w-4 h-4"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M11.25 4.5l7.5 7.5-7.5 7.5m-6-15l7.5 7.5-7.5 7.5"
+                          />
                         </svg>
                         <span className="ysabeauBold">Show Quests</span>
                       </>
                     )}
                   </button>
-                  <Menu as="div" className="relative inline-block text-left z-10">
-                    <div>
-                      <Menu.Button className="inline-flex bg-blafck   mb-1 pl-2 py-1 w-[200px] text-right justify-end items-center rounded-md text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75">
-                        <div>{currentMap?.name || "Not set"}</div>
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="ml-1 w-4 h-4">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-                        </svg>
+                  <div className="">
 
-                      </Menu.Button>
-                    </div>
-                    <Transition
-                      as={Fragment}
-                      enter="transition ease-out duration-100"
-                      enterFrom="transform opacity-0 scale-95"
-                      enterTo="transform opacity-100 scale-100"
-                      leave="transition ease-in duration-75"
-                      leaveFrom="transform opacity-100 scale-100"
-                      leaveTo="transform opacity-0 scale-95"
-                    >
-                      <Menu.Items className="absolute left-0 mt-2 w-32 origin-top-left divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none">
+                    <Menu as="div" className="relative inline-block text-left z-10">
+                      <div className="inline-flex bg-blafck   mb-1 pl-2 py-1 w-[200px] text-right justify-end items-center rounded-md text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75">
+                        <button className="mr-2" onClick={(e) => {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          setOverrideMapZone(undefined);
+
+                        }}>
+                          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1} stroke="currentColor" className="size-6">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+                          </svg>
+                        </button>
+                        <MenuButton className="min-w-[100px] inline-flex justify-end items-center" >
+
+
+                          <div>{currentMap?.name || "Not set"}</div>
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            strokeWidth={1.5}
+                            stroke="currentColor"
+                            className="ml-1 w-4 h-4"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="m19.5 8.25-7.5 7.5-7.5-7.5"
+                            />
+                          </svg>
+                        </MenuButton>
+                      </div>
+                      <MenuItems className="absolute left-0 mt-2 w-32 origin-top-left divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none">
                         <div className="px-1 py-1 text-white ">
                           {playerZones.map((map: MapZone) => (
-                            <Menu.Item key={map.name}>
+                            <MenuItem key={map.name}>
                               {({ }) => (
-                                <button className={`w-full mb-2 text-xs text-left  hover:text-yellow-500`} onClick={() => onSelectMap(map)}>{map.name}</button>
+                                <button
+                                  className={`w-full mb-2 text-xs text-left  hover:text-yellow-500`}
+                                  onClick={() => onSelectMap(map)}
+                                >
+                                  {map.name}
+                                </button>
                               )}
-                            </Menu.Item>
+                            </MenuItem>
                           ))}
-
                         </div>
-                      </Menu.Items>
-                    </Transition>
-                  </Menu>
+                      </MenuItems>
+                      {/* </Transition> */}
+                    </Menu>
+                  </div>
                 </div>
               </div>
-              {renderMap()}
-
+              {!playerInfo ? "Awaiting Player Info" : renderMap()}
             </div>
-            {showQuestsPanel && ((!selectedQuestId || selectedQuestId <= 0) && !selectedMarker) && (
-              <div className="bg-neutral-900 h-[570px] border border-black border-opacity-50 rounded-md w-[400px]">
+            {showQuestsPanel &&
+              (!selectedQuestId || selectedQuestId <= 0) &&
+              !selectedMarker && (
+                <div className="bg-neutral-900 h-[570px] border border-black border-opacity-50 rounded-md w-[400px]">
+                  <div className="w-full flex justify-between mr-2 mb-2 bg-black rounded-t-md">
+                    <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={(<div className="px-2 py-1 bg-black text-white">Click to refresh quests</div>)}>
 
-                <div className='w-full flex justify-between mr-2 mb-2 bg-black rounded-t-md'>
-                  <div className="text-center ysabeauBold text-lg px-2 py-1 ">Quests</div>
-                  <button onClick={() => setOnlyShowMyQuests(a => !a)} className={`ml-auto   rounded-md text-xs px-2 ${onlyShowMyQuests ? 'bg-neutral-800 border border-yellow-900' : ''}`}>Only Show My Quests</button>
-                </div>
-                <div className="text-left max-h-[580px] overflow-y-auto">
-
-                  {playerInfo?.zoneId === 299 && (
-                    <div className="w-full px-2 py-1">
-                      <div className="frameminimal2 text-[#E7C888] p-2 px-4 pb-4 mb-4 rounded-lg  w-full">
-
-                        <div className="flex justify-between items-center w-full mb-2 pr-[15px] ">
-                          <div className="text-3xl text-center ysabeauBold text-[#E7C888]">Participation</div>
-                          <ParticipationCountdown
-                            currentGameLoopTime={playerInfo?.currentGameLoopTime || 0}
-                            thidParticipationNextTick={playerInfo?.thidParticipationNextTick || 0}
-                          />
-                        </div>
-
-                        <div className="border-2 border-[#5c452e] rounded-md p-1  mb-4">
-                          <div className="relative bg-[#2a2da2a]  rounded-md h-6">
-                            <div className="redbar h-full rounded-l-md trans" style={{ width: (playerInfo?.thidParticipationEffort || 0) + "%" }}></div>
-                            <div className="absolute inset-0 flex items-center justify-end pr-3 text-2xl ysabeauBold text-[#E7C888] ">{playerInfo?.thidParticipationEffort}</div>
-                          </div>
-                        </div>
-
-                        <div className="space-y-2 ysabeauBold  text-lg pr-[18px]">
-
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                              <div className="icon-sword"></div>
-                              <span className=" textshadow -mt-2 ">Killing a Player</span>
+                      <div className="text-center ysabeauBold text-lg px-2 py-1 " onClick={() => refetchQuests()}>
+                        {isFetching ? "Refetching Quests..." : "Quests"}
+                      </div>
+                    </Tooltip>
+                    <button
+                      onClick={() => setOnlyShowMyQuests((a) => !a)}
+                      className={`ml-auto   rounded-md text-xs px-2 ${onlyShowMyQuests
+                        ? "bg-neutral-800 border border-yellow-900"
+                        : ""
+                        }`}
+                    >
+                      Only Show My Quests
+                    </button>
+                  </div>
+                  <div className="text-left max-h-[580px] overflow-y-auto">
+                    {playerInfo?.zoneId === 299 && (
+                      <div className="w-full px-2 py-1">
+                        <div className="frameminimal2 text-[#E7C888] p-2 px-4 pb-4 mb-4 rounded-lg  w-full">
+                          <div className="flex justify-between items-center w-full mb-2 pr-[15px] ">
+                            <div className="text-3xl text-center ysabeauBold text-[#E7C888]">
+                              Participation
                             </div>
-                            <span className=" font-semibold">+20</span>
+                            <ParticipationCountdown
+                              currentGameLoopTime={
+                                playerInfo?.currentGameLoopTime || 0
+                              }
+                              thidParticipationNextTick={
+                                playerInfo?.thidParticipationNextTick ||
+                                0
+                              }
+                            />
                           </div>
 
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                              <div className="icon-skull"></div>
-                              <span className=" textshadow -mt-2  ml-[3px]">Dying in Action</span>
+                          <div className="border-2 border-[#5c452e] rounded-md p-1  mb-4">
+                            <div className="relative bg-[#2a2da2a]  rounded-md h-6">
+                              <div
+                                className="redbar h-full rounded-l-md trans"
+                                style={{
+                                  width:
+                                    (playerInfo?.thidParticipationEffort ||
+                                      0) + "%",
+                                }}
+                              ></div>
+                              <div className="absolute inset-0 flex items-center justify-end pr-3 text-2xl ysabeauBold text-[#E7C888] ">
+                                {
+                                  playerInfo?.thidParticipationEffort
+                                }
+                              </div>
                             </div>
-                            <span className=" font-semibold">+10</span>
                           </div>
 
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                              <div className="icon-helmet"></div>
-                              <span className=" textshadow -mt-2  -ml-px">Killing a Guard</span>
+                          <div className="space-y-2 ysabeauBold  text-lg pr-[18px]">
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-3">
+                                <div className="icon-sword"></div>
+                                <span className=" textshadow -mt-2 ">
+                                  Killing a Player
+                                </span>
+                              </div>
+                              <span className=" font-semibold">
+                                +20
+                              </span>
                             </div>
-                            <span className="font-semibold">+5</span>
+
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-3">
+                                <div className="icon-skull"></div>
+                                <span className=" textshadow -mt-2  ml-[3px]">
+                                  Dying in Action
+                                </span>
+                              </div>
+                              <span className=" font-semibold">
+                                +10
+                              </span>
+                            </div>
+
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-3">
+                                <div className="icon-helmet"></div>
+                                <span className=" textshadow -mt-2  -ml-px">
+                                  Killing a Guard
+                                </span>
+                              </div>
+                              <span className="font-semibold">
+                                +5
+                              </span>
+                            </div>
                           </div>
-
-
                         </div>
                       </div>
-                    </div>
-                  )}
-                  {questCategories.map((category) => (
-                    <div className='mb-4' key={category.name}>
-                      <div className={`flex justify-between items-center bg-black ysabeauBold w-full border border-neutral-800 px-2 py-1 mb-1 text-base flex gap-1 justify-start items-center`}>
-                        <div>{category.name}</div>
-                        <div>{category.icon}</div>
-                      </div>
-                      <div className="pl-4">
-                        {
-                          category.quests.map((quest) => (
-
-                            <button key={quest.id} className={`${selectedQuestId === quest.id ? 'text-yellow-300' : ''} bg-black text-left ysabeauBold w-full border border-neutral-800 px-2 py-1 mb-1 text-sm text-gray-300 flex gap-1 justify-start items-center`} onClick={() => onSelectQuest(quest)}>
-                              {((!quest.isLocked && !quest.isComplete) || quest.isFinished) ? (<BoringCheckbox defaultValue={quest.isFinished} showHalfValue={quest.steps.some((a: QuestStep) => a.current > 0)} onToggled={() => { }} />) : null}
-                              {(quest.isLocked && !quest.isComplete) ? (
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="rgb(85, 85, 85)" className="size-5">
-                                  <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
-                                </svg>
-
+                    )}
+                    {(questCategories.length === 0 && !isFetching && isFetched) && (<div className="px-4 text-center text-xl py-32 ">There are currently no available quests in your level range!</div>)}
+                    {questCategories.map((category) => (
+                      <div className="mb-4" key={category.name}>
+                        <div
+                          className={`flex justify-between items-center bg-black ysabeauBold w-full border border-neutral-800 px-2 py-1 mb-1 text-base flex gap-1 justify-start items-center`}
+                        >
+                          <div>{category.name}</div>
+                          <div>{category.icon}</div>
+                        </div>
+                        <div className="pl-4">
+                          {category.quests.map((quest) => (
+                            <button
+                              key={quest.id}
+                              className={`${selectedQuestId === quest.id
+                                ? "text-yellow-300"
+                                : ""
+                                } bg-black text-left ysabeauBold w-full border border-neutral-800 px-2 py-1 mb-1 text-sm text-gray-300 flex gap-1 justify-start items-center`}
+                              onClick={() => onSelectQuest(quest)}
+                            >
+                              {(!quest.isLocked &&
+                                !quest.isComplete) ||
+                                quest.isFinished ? (
+                                <BoringCheckbox
+                                  defaultValue={quest.isFinished}
+                                  showHalfValue={quest.steps.some(
+                                    (a: QuestStep) =>
+                                      a.current > 0,
+                                  )}
+                                  onToggled={() => { }}
+                                />
                               ) : null}
-                              {(quest.isComplete && !quest.isFinished) && (
-                                <div className='w-5 h-5 text-center text-yellow-200  text-2xl relative'>
-                                  <div className="handInAnim">!</div>
-                                </div>
-                              )}
-                              <div className={`ml-1 ${(quest.isLocked || !quest.playerHas) ? 'opacity-30' : ''}`}>{quest.name} {category.name !== 'Introduction' ? (<span className={`${quest.nameColor}`}>({quest.minLevel}-{quest.maxLevel})</span>) : null}</div>
+                              {quest.isLocked && !quest.isComplete ? (
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  strokeWidth={1.5}
+                                  stroke="rgb(85, 85, 85)"
+                                  className="size-5"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"
+                                  />
+                                </svg>
+                              ) : null}
+                              {quest.isComplete &&
+                                !quest.isFinished && (
+                                  <div className="w-5 h-5 text-center text-yellow-200  text-2xl relative">
+                                    <div className="handInAnim">
+                                      !
+                                    </div>
+                                  </div>
+                                )}
+                              <div
+                                className={`ml-1 ${quest.isLocked ||
+                                  !quest.playerHas
+                                  ? "opacity-30"
+                                  : ""
+                                  }`}
+                              >
+                                {quest.name}{" "}
+                                {category.name !==
+                                  "Introduction" ? (
+                                  <span
+                                    className={`${quest.nameColor}`}
+                                  >
+                                    ({quest.minLevel}-
+                                    {quest.maxLevel})
+                                  </span>
+                                ) : null}
+                              </div>
                             </button>
-
-                          ))
-                        }
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>)}
-            {showQuestsPanel && (selectedQuestId >= 0 && !selectedMarker) && (
-              <div className='w-[420px] border border border-black border-opacity-50 rounded-md mt-[35pfx] overflow-hidden flex flex-col justify-start items-start'>
-
-                {selectedQuest?.customDesign === "new" ?
-
-                  <DetailedQuestNew refetchQuests={refetchQuests} onClickBack={() => { setSelectedQuestId(-1); setSelectedMarker(undefined); setOverrideMapZone(undefined) }} quest={selectedQuest} inventoryItems={inventoryItems} />
-                  :
-                  <DetailedQuest refetchQuests={refetchQuests} onClickBack={() => { setSelectedQuestId(-1); setSelectedMarker(undefined); setOverrideMapZone(undefined) }} quest={selectedQuest} inventoryItems={inventoryItems} />
-                }
+              )}
+            {showQuestsPanel && selectedQuestId >= 0 && !selectedMarker && (
+              <div className="w-[420px] border border border-black border-opacity-50 rounded-md mt-[35pfx] overflow-hidden flex flex-col justify-start items-start">
+                {selectedQuest?.customDesign === "new" ? (
+                  <DetailedQuestNew
+                    refetchQuests={refetchQuests}
+                    onClickBack={() => {
+                      setSelectedQuestId(-1);
+                      setSelectedMarker(undefined);
+                      setOverrideMapZone(undefined);
+                    }}
+                    quest={selectedQuest}
+                    inventoryItems={inventoryItems}
+                  />
+                ) : (
+                  <DetailedQuest
+                    refetchQuests={refetchQuests}
+                    onClickBack={() => {
+                      setSelectedQuestId(-1);
+                      setSelectedMarker(undefined);
+                      setOverrideMapZone(undefined);
+                    }}
+                    quest={selectedQuest}
+                    inventoryItems={inventoryItems}
+                  />
+                )}
               </div>
             )}
             {showQuestsPanel && selectedMarker && (
-
-              <div className='w-[400px]'>
-                <div className='flex justify-start items-center gap-2 bg-black rounded-t-md py-2 pr-2'>
+              <div className="w-[400px]">
+                <div className="flex justify-start items-center gap-2 bg-black rounded-t-md py-2 pr-2">
                   <button onClick={() => setSelectedMarker(undefined)}>
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      strokeWidth={1.5}
+                      stroke="currentColor"
+                      className="size-6"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M15.75 19.5 8.25 12l7.5-7.5"
+                      />
                     </svg>
-
                   </button>
                   <div className="leading-none">
-                    <div className=' mb-px ysabeauBold text-base leading-none '>{selectedMarker?.name}</div>
-
+                    <div className=" mb-px ysabeauBold text-base leading-none ">
+                      {selectedMarker?.name}
+                    </div>
                   </div>
-
                 </div>
                 <div>
-
                   <div>
-                    <SelectedMapMarker mapMarker={selectedMarker} getInfluence={getInfluence} />
+                    <SelectedMapMarker
+                      mapMarker={selectedMarker}
+                      getInfluence={getInfluence}
+                    />
                   </div>
                 </div>
               </div>
             )}
           </div>
-        </div >
+        </div>
       </div>
-    </BTUIWindow >
-  )
+    </BTUIWindow>
+  );
 }
 export default Map;
