@@ -1,5 +1,6 @@
 using DOL.Database;
 using DOL.GS;
+using DOL.GS.Keeps;
 using DOL.GS.Quests;
 using Microsoft.CodeAnalysis;
 using System;
@@ -261,12 +262,15 @@ namespace Blackthorn.GS
                 typeof(TeleportPoint),
                 typeof(RoamingScoutNPC)
             };
+            if (npc is GameKeepGuard) return false;
+
 
             if (ignoreList.Exists(a => a.FullName == npc.ClassType)) return false;
             if (npc.Name.StartsWith("ambient")) return false;
             if (npc.Name.Contains("horse")) return false;
             if (string.IsNullOrEmpty(npc.InternalID)) return false;
 
+            if (npc.Name == "Viking Dreng") return false;
             DOL.GS.GameNPC.eFlags flags = (DOL.GS.GameNPC.eFlags)npc.Flags;
 
             if (flags.HasFlag(GameNPC.eFlags.CANTTARGET)) return false;

@@ -416,6 +416,10 @@ namespace Blackthorn.GS
                     if (questGen.QuestGiver != null)
                     {
                         newQuestRegionIds.Add(questGen.QuestGiver.CurrentRegionID);
+                        if (questGen.FirstStepTarget != null)
+                        {
+                            newQuestRegionIds.Add(questGen.FirstStepTarget.CurrentRegionID);
+                        }
                     }
                     attempts += 1;
                     QuestGenGenerationAttempt newDbQuestAttempt = await questGen.Generate(potentialStepEnemies.Select(a => a).ToList(), null);
