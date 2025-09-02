@@ -318,7 +318,7 @@ namespace DOL.GS
                 if (ConditionPercent > 70 && Util.Chance(ServerProperties.Properties.ITEM_CONDITION_LOSS_CHANCE))
                 {
                     int oldPercent = ConditionPercent;
-                    int con = GameObject.GetConLevel(player.Level, Level);
+                    int con = (int)ItemConColorGrid.GetItemConColor(player.Level, Level);
                     int sub = con + 4;
 
                     if (oldPercent < 91)
@@ -359,7 +359,7 @@ namespace DOL.GS
                 if (ConditionPercent > 70 && Util.Chance(ServerProperties.Properties.ITEM_CONDITION_LOSS_CHANCE))
                 {
                     int oldPercent = ConditionPercent;
-                    int con = GameObject.GetConLevel(player.Level, Level);
+                    int con = GameObject.GetCharacterConLevel(player.Level, Level);
                     int sub = con + 4;
 
                     if (oldPercent < 91)

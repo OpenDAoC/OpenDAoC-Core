@@ -410,14 +410,14 @@ namespace DOL.GS
 			// Players under 20 get xp as if killing greens
             if (playerLevel < Properties.CRAFTING_XP_PLAYER_LEVEL_BOTTOM_TIER)
             {
-                var greenConMobLevel = ConLevels.GetLevelFromConLevel(player.Level, (int)ConColor.GREEN);
+                var greenConMobLevel = ConLevels.GetLevelFromCharacterConLevel(player.Level, (int)ConColor.GREEN);
                 if (pl > greenConMobLevel)
                     pl = greenConMobLevel;
             }
 			// Players under 40 get axp as if kill blues
 			else if (playerLevel < Properties.CRAFTING_XP_PLAYER_LEVEL_MIDDLE_TIER)
             {
-                var blueConMobConLevel = ConLevels.GetLevelFromConLevel(player.Level, (int)ConColor.BLUE);
+                var blueConMobConLevel = ConLevels.GetLevelFromCharacterConLevel(player.Level, (int)ConColor.BLUE);
                 if (pl > blueConMobConLevel)
                     pl = blueConMobConLevel;
             }

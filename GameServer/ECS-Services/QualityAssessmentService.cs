@@ -142,7 +142,7 @@ namespace DOL.GS
                 return;
 
             // Only track XP for green mobs and higher (con level -2 and above)
-            int conLevel = player.GetConLevel(killedNpc);
+            int conLevel = player.GetCharacterConLevel(killedNpc);
             if (conLevel < -2)
                 return;
 
@@ -181,7 +181,7 @@ namespace DOL.GS
         /// </summary>
         private static double CalculateQualityAssessmentXP(BTPlayer player, GameNPC killedNpc)
         {
-            int conLevel = player.GetConLevel(killedNpc);
+            int conLevel = player.GetCharacterConLevel(killedNpc);
             
             // Yellow mob (con level 0) = 1 point
             if (conLevel == 0)

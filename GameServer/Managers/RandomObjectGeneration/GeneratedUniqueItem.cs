@@ -4,6 +4,7 @@ using DOL.GS.ServerProperties;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace DOL.GS
 {
@@ -5027,6 +5028,9 @@ namespace DOL.GS
 
         public static eObjectType PickRandomType(List<eObjectType> objectTypes)
         {
+            if (objectTypes == null || objectTypes.Count == 0)
+                return eObjectType.Staff;
+
             //clone existing list
             List<eObjectType> outputList = new List<eObjectType>(objectTypes);
 
@@ -5129,6 +5133,9 @@ namespace DOL.GS
                 default:
                     return eObjectType.Staff;
             }
+
+            if (weaponTypes.Any() == false)
+                weaponTypes.Add(eObjectType.Staff);
 
             return PickRandomType(weaponTypes);
         }

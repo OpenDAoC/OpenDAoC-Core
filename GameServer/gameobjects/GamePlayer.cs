@@ -9784,8 +9784,8 @@ namespace DOL.GS
                 return;
 
             // Check if item is purple con to the player - if so, don't apply bonuses
-            int itemConLevel = GameObject.GetConLevel(Level, item.Level);
-            if (itemConLevel >= (int)ConColor.PURPLE)
+            ConColor itemConLevel = ItemConColorGrid.GetItemConColor(Level, item.Level);
+            if (itemConLevel >= ConColor.PURPLE)
             { 
                 Out.SendMessage("This item is too powerful for you to benefit from its magical properties!", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
             }
@@ -10183,8 +10183,8 @@ namespace DOL.GS
             if (!item.IsMagical)
                 return;
 
-            int itemConLevel = GameObject.GetConLevel(Level, item.Level);
-            if (itemConLevel < (int)ConColor.PURPLE)
+            ConColor itemConLevel = ItemConColorGrid.GetItemConColor(Level, item.Level);
+            if (itemConLevel < ConColor.PURPLE)
             {
                 if (item.Bonus1 != 0)
                 {
