@@ -244,7 +244,7 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
             url: `${url}?windowScale=${windowScale}`,
             title: `BTUI - ${dto.WindowName}`,
             alwaysOnTop: true,
-            skipTaskbar: true,
+            //skipTaskbar: true,
             hiddenTitle: true,
             transparent: true,
             decorations: false,
@@ -261,7 +261,8 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
             await d.show();
             await d.setAlwaysOnTop(true);
             await d.setFocus();
-            await d.setIgnoreCursorEvents(true);
+            await d.hide();
+            //await d.setIgnoreCursorEvents(false);
         });
 
         // openWindows.push({

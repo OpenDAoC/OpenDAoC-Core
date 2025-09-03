@@ -22,163 +22,29 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             let open_windows = app.webview_windows();
             log::debug!("[Tray] Hiding all windows");
             for (l, w) in open_windows {
-                w.minimize().unwrap();
+                w.hide().unwrap();
                 w.set_ignore_cursor_events(true).unwrap();
                 w.set_always_on_top(false).unwrap();
             }
             set_current_window(app.state::<CurrentWindow>(), 0);
         }
         CRAFTING_WINDOW_NAME => {
-            let open_windows = app.webview_windows();
-            log::debug!("[Tray] Showing crafting/enhance/salvage");
-            let mut opened_already = false;
-            for (l, w) in open_windows {
-                if l == CRAFTING_WINDOW_NAME {
-                    w.show().unwrap();
-                    w.set_always_on_top(true).unwrap();
-                    w.set_ignore_cursor_events(false).unwrap();
-                    //w.set_focus().unwrap();
-                    opened_already = true;
-                    continue;
-                }
-                w.minimize().unwrap();
-                w.set_ignore_cursor_events(true).unwrap();
-                w.set_always_on_top(false).unwrap();
-            }
-            if !opened_already {
-                let _ = app.emit(
-                    "open-window",
-                    "{\"Type\":4,\"Data\":{\"WindowName\":\"Craft\"}}",
-                );
-            }
-
-            set_current_window(app.state::<CurrentWindow>(), 1);
+            process_window_hide_show(app.clone(), CRAFTING_WINDOW_NAME);
         }
-
         MAP_WINDOW_NAME => {
-            let open_windows = app.webview_windows();
-            log::debug!("[Tray] Showing Map/Journal");
-            let mut opened_already = false;
-            for (l, w) in open_windows {
-                if l == MAP_WINDOW_NAME {
-                    w.show().unwrap();
-                    w.set_always_on_top(true).unwrap();
-                    w.set_ignore_cursor_events(false).unwrap();
-                    //w.set_focus().unwrap();
-                    opened_already = true;
-                    continue;
-                }
-                w.minimize().unwrap();
-                w.set_ignore_cursor_events(true).unwrap();
-                w.set_always_on_top(false).unwrap();
-            }
-            if !opened_already {
-                let _ = app.emit(
-                    "open-window",
-                    "{\"Type\":4,\"Data\":{\"WindowName\":\"Map\"}}",
-                );
-            }
-            set_current_window(app.state::<CurrentWindow>(), 3);
+            process_window_hide_show(app.clone(), MAP_WINDOW_NAME);
         }
         BUG_WINDOW_NAME => {
-            let open_windows = app.webview_windows();
-            log::debug!("[Tray] Showing bug report");
-            let mut opened_already = false;
-            for (l, w) in open_windows {
-                if l == "bug".to_string() {
-                    w.show().unwrap();
-                    w.set_always_on_top(true).unwrap();
-                    w.set_ignore_cursor_events(false).unwrap();
-                    //w.set_focus().unwrap();
-                    opened_already = true;
-                    continue;
-                }
-                w.minimize().unwrap();
-                w.set_ignore_cursor_events(true).unwrap();
-                w.set_always_on_top(false).unwrap();
-            }
-            if !opened_already {
-                let _ = app.emit(
-                    "open-window",
-                    "{\"Type\":4,\"Data\":{\"WindowName\":\"Bug\"}}",
-                );
-            }
-            set_current_window(app.state::<CurrentWindow>(), 4);
+            process_window_hide_show(app.clone(), BUG_WINDOW_NAME);
         }
         MARKET_WINDOW_NAME => {
-            let open_windows = app.webview_windows();
-            log::debug!("[Tray] Showing auctionhouse");
-            let mut opened_already = false;
-            for (l, w) in open_windows {
-                if l == MARKET_WINDOW_NAME.to_string() {
-                    w.show().unwrap();
-                    w.set_always_on_top(true).unwrap();
-                    w.set_ignore_cursor_events(false).unwrap();
-                    //w.set_focus().unwrap();
-                    opened_already = true;
-                    continue;
-                }
-                w.minimize().unwrap();
-                w.set_ignore_cursor_events(true).unwrap();
-                w.set_always_on_top(false).unwrap();
-            }
-            if !opened_already {
-                let _ = app.emit(
-                    "open-window",
-                    "{\"Type\":4,\"Data\":{\"WindowName\":\"MarketExplorer\"}}",
-                );
-            }
-            set_current_window(app.state::<CurrentWindow>(), 5);
+            process_window_hide_show(app.clone(), MARKET_WINDOW_NAME);
         }
         LAUNCHER_WINDOW_NAME => {
-            let open_windows = app.webview_windows();
-            log::debug!("[Tray] Showing launcher");
-            let mut opened_already = false;
-            for (l, w) in open_windows {
-                if l == LAUNCHER_WINDOW_NAME.to_string() {
-                    w.show().unwrap();
-                    w.set_always_on_top(true).unwrap();
-                    w.set_ignore_cursor_events(false).unwrap();
-                    w.set_focus().unwrap();
-                    opened_already = true;
-                    continue;
-                }
-                w.minimize().unwrap();
-                w.set_ignore_cursor_events(true).unwrap();
-                w.set_always_on_top(false).unwrap();
-            }
-            if !opened_already {
-                let _ = app.emit(
-                    "open-window",
-                    "{\"Type\":4,\"Data\":{\"WindowName\":\"Launcher\"}}",
-                );
-            }
-            set_current_window(app.state::<CurrentWindow>(), 0);
+            process_window_hide_show(app.clone(), LAUNCHER_WINDOW_NAME);
         }
         _ => {
-            let open_windows = app.webview_windows();
-            log::debug!("[Tray] Showing launcher");
-            let mut opened_already = false;
-            for (l, w) in open_windows {
-                if l == LAUNCHER_WINDOW_NAME.to_string() {
-                    w.show().unwrap();
-                    w.set_always_on_top(true).unwrap();
-                    w.set_ignore_cursor_events(false).unwrap();
-                    w.set_focus().unwrap();
-                    opened_already = true;
-                    continue;
-                }
-                w.hide().unwrap();
-                w.set_ignore_cursor_events(true).unwrap();
-                w.set_always_on_top(false).unwrap();
-            }
-            if !opened_already {
-                let _ = app.emit(
-                    "open-window",
-                    "{\"Type\":4,\"Data\":{\"WindowName\":\"Launcher\"}}",
-                );
-            }
-            set_current_window(app.state::<CurrentWindow>(), 0);
+            process_window_hide_show(app.clone(), LAUNCHER_WINDOW_NAME);
         }
     }
 }
@@ -240,10 +106,6 @@ impl Tray {
                 // find the settings window and show it
                 hide_show(MARKET_WINDOW_NAME, app);
             }
-            // TRAY_JOURNAL => {
-            //     // find the settings window and show it
-            //     hide_show(JOURNAL_WINDOW_NAME, app);
-            // }
             TRAY_MAP => {
                 // find the settings window and show it
                 hide_show(MAP_WINDOW_NAME, app);
@@ -252,10 +114,10 @@ impl Tray {
                 // find the settings window and show it
                 hide_show(BUG_WINDOW_NAME, app);
             }
-            // TRAY_ENHANCE => {
-            //     // find the settings window and show it
-            //     hide_show(TRAY_ENHANCE, app);
-            // }
+            TRAY_ENHANCE => {
+                // find the settings window and show it
+                hide_show(CRAFTING_WINDOW_NAME, app);
+            }
             TRAY_HIDE_ALL => {
                 // find the settings window and show it
                 hide_show(HIDE_ALL_NAME, app);
@@ -272,14 +134,6 @@ impl Tray {
                 }
                 window.show().unwrap();
             }
-            // TRAY_OPEN_DEVTOOLS_JOURNAL => {
-            //     let window = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
-            //     #[cfg(debug_assertions)]
-            //     {
-            //         window.open_devtools();
-            //     }
-            //     window.show().unwrap();
-            // }
             TRAY_OPEN_DEVTOOLS_MAP => {
                 let window = app.get_webview_window(MAP_WINDOW_NAME).unwrap();
                 #[cfg(debug_assertions)]
@@ -312,14 +166,6 @@ impl Tray {
                 }
                 window.show().unwrap();
             }
-            // TRAY_OPEN_DEVTOOLS_ENHANCE => {
-            //     let window = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
-            //     #[cfg(debug_assertions)]
-            //     {
-            //         window.open_devtools();
-            //     }
-            //     window.show().unwrap();
-            // }
             TRAY_QUIT => {
                 // NOTE: we only save position and size so that StateFlags::FULLSCREEN is not saved, as
                 // nspanels do not support it
@@ -327,6 +173,72 @@ impl Tray {
                 std::process::exit(0)
             }
             _ => {}
+        }
+    }
+}
+
+fn process_window_hide_show(app: AppHandle, window_needed: &str) {
+    let open_windows = app.webview_windows();
+    log::debug!("[Tray] Showing {}", window_needed);
+    let mut opened_already = false;
+    for (l, w) in open_windows {
+        if l == window_needed.to_string() {
+            w.show().unwrap();
+            w.set_always_on_top(true).unwrap();
+            w.set_ignore_cursor_events(false).unwrap();
+            //w.set_focus().unwrap();
+            opened_already = true;
+            continue;
+        }
+        w.hide().unwrap();
+        w.set_ignore_cursor_events(true).unwrap();
+        w.set_always_on_top(false).unwrap();
+    }
+    match window_needed {
+        LAUNCHER_WINDOW_NAME => {
+            //Launcher is always open
+            set_current_window(app.state::<CurrentWindow>(), 0);
+        }
+        CRAFTING_WINDOW_NAME => {
+            if !opened_already {
+                let _ = app.emit(
+                    "open-window",
+                    "{\"Type\":4,\"Data\":{\"WindowName\":\"Craft\"}}",
+                );
+            }
+
+            set_current_window(app.state::<CurrentWindow>(), 1);
+        }
+        MAP_WINDOW_NAME => {
+            if !opened_already {
+                let _ = app.emit(
+                    "open-window",
+                    "{\"Type\":4,\"Data\":{\"WindowName\":\"Map\"}}",
+                );
+            }
+            set_current_window(app.state::<CurrentWindow>(), 2);
+        }
+        BUG_WINDOW_NAME => {
+            if !opened_already {
+                let _ = app.emit(
+                    "open-window",
+                    "{\"Type\":4,\"Data\":{\"WindowName\":\"Bug\"}}",
+                );
+            }
+            set_current_window(app.state::<CurrentWindow>(), 3);
+        }
+        MARKET_WINDOW_NAME => {
+            if !opened_already {
+                let _ = app.emit(
+                    "open-window",
+                    "{\"Type\":4,\"Data\":{\"WindowName\":\"MarketExplorer\"}}",
+                );
+            }
+            set_current_window(app.state::<CurrentWindow>(), 4);
+        }
+        _ => {
+            // Default set to launcher as current window
+            set_current_window(app.state::<CurrentWindow>(), 0);
         }
     }
 }
