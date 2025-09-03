@@ -66,6 +66,7 @@ namespace DOL.GS
                 if (!string.IsNullOrEmpty(blackthornToken))
                 {
                     AllOpenSockets.TryAdd(blackthornToken, webSocket);
+                    _sendSemaphores.TryAdd(blackthornToken, new SemaphoreSlim(1, 1));
                 }
 
                 // Handle WebSocket communication here
@@ -73,6 +74,7 @@ namespace DOL.GS
                 
                 // Update token from state in case it changed during communication
                 token = customState.Token;
+                
             }
             catch (Exception ex)
             {
@@ -115,6 +117,10 @@ namespace DOL.GS
             if (!string.IsNullOrEmpty(token))
             {
                 AllOpenSockets.TryRemove(token, out _);
+                if (_sendSemaphores.TryRemove(token, out var semaphore))
+                {
+                    semaphore.Dispose();
+                }
             }
             else if (webSocket != null)
             {
@@ -123,6 +129,10 @@ namespace DOL.GS
                 if (!string.IsNullOrEmpty(keyToRemove))
                 {
                     AllOpenSockets.TryRemove(keyToRemove, out _);
+                    if (_sendSemaphores.TryRemove(keyToRemove, out var semaphore))
+                    {
+                        semaphore.Dispose();
+                    }
                     token = keyToRemove; // Set token for AccountTokens cleanup below
                 }
             }
@@ -143,6 +153,7 @@ namespace DOL.GS
             }
         }
         public static ConcurrentDictionary<string, WebSocket> AllOpenSockets = new ConcurrentDictionary<string, WebSocket>();
+        private static ConcurrentDictionary<string, SemaphoreSlim> _sendSemaphores = new ConcurrentDictionary<string, SemaphoreSlim>();
         static Dictionary<BTWebSocketMessageType, WebSocketMessageHandler> handlers = new Dictionary<BTWebSocketMessageType, WebSocketMessageHandler>()
         {
             { BTWebSocketMessageType.Login, new WebSocketMessageHandler_Login() },
@@ -178,8 +189,13 @@ namespace DOL.GS
                                     if (!string.IsNullOrEmpty(currentToken))
                                     {
                                         AllOpenSockets.TryRemove(currentToken, out _);
+                                        if (_sendSemaphores.TryRemove(currentToken, out var oldSemaphore))
+                                        {
+                                            oldSemaphore.Dispose();
+                                        }
                                     }
                                     AllOpenSockets.TryAdd(toSend, webSocket);
+                                    _sendSemaphores.TryAdd(toSend, new SemaphoreSlim(1, 1));
                                     currentToken = toSend;
                                     state.Token = toSend;
                                 }
@@ -235,21 +251,44 @@ namespace DOL.GS
             {
                 return false;
             }
+             
+            // Get or create semaphore for this token
+            if (!_sendSemaphores.TryGetValue(token, out SemaphoreSlim semaphore))
+            {
+                // If semaphore doesn't exist, the connection might have been cleaned up
+                return false;
+            }
 
             try
             {
-                using (var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(30)))
+                // Wait for exclusive access to send on this WebSocket
+                using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5)))
+                {
+                    await semaphore.WaitAsync(cts.Token);
+                }
+
+                // Double-check connection is still valid after acquiring semaphore
+                if (webSocket.State != WebSocketState.Open)
+                {
+                    return false;
+                }
+
+                using (var sendCts = new CancellationTokenSource(TimeSpan.FromSeconds(30)))
                 {
                     byte[] buffer = Encoding.UTF8.GetBytes(jsonStr);
-                    await webSocket.SendAsync(new ArraySegment<byte>(buffer), WebSocketMessageType.Text, true, cts.Token);
+                    await webSocket.SendAsync(new ArraySegment<byte>(buffer), WebSocketMessageType.Text, true, sendCts.Token);
                     return true;
                 }
             }
             catch (OperationCanceledException)
             {
-                log.Error($"WebSocket send operation timed out after 30ms for token: {token}");
+                log.Error($"WebSocket send operation timed out for token: {token}");
                 // Remove the problematic connection due to timeout
                 AllOpenSockets.TryRemove(token, out _);
+                if (_sendSemaphores.TryRemove(token, out var semToDispose))
+                {
+                    semToDispose.Dispose();
+                }
                 webSocket.Abort();
                 return false;
             }
@@ -258,7 +297,23 @@ namespace DOL.GS
                 log.Error($"Error sending websocket message: {ex.Message}");
                 // Remove the problematic connection
                 AllOpenSockets.TryRemove(token, out _);
+                if (_sendSemaphores.TryRemove(token, out var semToDispose))
+                {
+                    semToDispose.Dispose();
+                }
                 return false;
+            }
+            finally
+            {
+                // Always release the semaphore
+                try
+                {
+                    semaphore?.Release();
+                }
+                catch (ObjectDisposedException)
+                {
+                    // Semaphore was disposed, which is fine
+                }
             }
         }
 
