@@ -1686,7 +1686,7 @@ namespace DOL.GS
                         property == eProperty.Skill_Sword ||
                         property == eProperty.Skill_Axe ||
                         property == eProperty.Skill_Hammer ||
-                        property == eProperty.Skill_Savagery ||
+                        //property == eProperty.Skill_Savagery ||
                         property == eProperty.Skill_HandToHand ||
                         property == eProperty.AllMeleeWeaponSkills ||
                         property == eProperty.AllSkills
@@ -1696,7 +1696,7 @@ namespace DOL.GS
                 case eCharacterClass.Healer:
                     if (property == eProperty.Skill_Mending ||
                         property == eProperty.Skill_Augmentation ||
-                        property == eProperty.Skill_Pacification ||
+                        //property == eProperty.Skill_Pacification ||
                         property == eProperty.AllFocusLevels ||
                         property == eProperty.AllMagicSkills ||
                         property == eProperty.AllSkills
@@ -1714,7 +1714,8 @@ namespace DOL.GS
                         return true;
                     return false;
                 case eCharacterClass.Hunter:
-                    if (property == eProperty.Skill_BeastCraft ||
+                    if (
+                        //property == eProperty.Skill_BeastCraft ||
                         property == eProperty.Skill_Stealth ||
                         property == eProperty.Skill_Sword ||
                         property == eProperty.Skill_Composite ||
@@ -2002,24 +2003,9 @@ namespace DOL.GS
                     }
                 case eProperty.Skill_Pathfinding:
                 case eProperty.Skill_BeastCraft:
-                    {
-                        if (charClass != eCharacterClass.Hunter)
-                        {
-                            return false;
-                        }
-                        if (level < 10)
-                        {
-                            if (type == eObjectType.Leather)
-                                return true;
-                            return false;
-                        }
-                        else
-                        {
-                            if (type == eObjectType.Studded)
-                                return true;
-                            return false;
-                        }
-                    }
+                {
+                    return false;
+                }
                 case eProperty.Skill_Blades:
                     {
                         if (charClass != eCharacterClass.Champion &&
@@ -2161,6 +2147,10 @@ namespace DOL.GS
                 case eProperty.Skill_EtherealShriek:
                 case eProperty.Skill_PhantasmalWail:
                 case eProperty.Skill_SpectralForce:
+                case eProperty.Skill_Dementia:
+                case eProperty.Skill_Nightshade:
+                case eProperty.Skill_ShadowMastery:
+                case eProperty.Skill_VampiiricEmbrace:
                     return false;
 
                 case eProperty.Skill_Witchcraft:
@@ -2219,12 +2209,23 @@ namespace DOL.GS
                 case eProperty.Skill_Long_bows:
                 case eProperty.Skill_Archery:
                     {
+                        if (property == eProperty.Skill_Composite && charClass != eCharacterClass.Hunter)
+                            return false;
+
+                        if (property == eProperty.Skill_Long_bows && charClass != eCharacterClass.Scout)
+                            return false;
+
+                        if (property == eProperty.Skill_RecurvedBow && charClass != eCharacterClass.Ranger)
+                            return false;
+
                         if (charClass != eCharacterClass.Ranger &&
                             charClass != eCharacterClass.Scout &&
-                            charClass != eCharacterClass.Hunter)
+                            charClass != eCharacterClass.Hunter &&
+                            property == eProperty.Skill_Archery)
                         {
                             return false;
                         }
+
                         if (level < 10)
                         {
                             if (type == eObjectType.Leather)
@@ -2242,10 +2243,6 @@ namespace DOL.GS
                     }
                 case eProperty.Skill_Critical_Strike:
                 case eProperty.Skill_Envenom:
-                case eProperty.Skill_Dementia:
-                case eProperty.Skill_Nightshade:
-                case eProperty.Skill_ShadowMastery:
-                case eProperty.Skill_VampiiricEmbrace:
                     {
                         if (charClass != eCharacterClass.Infiltrator &&
                             charClass != eCharacterClass.Nightshade &&
@@ -2253,8 +2250,10 @@ namespace DOL.GS
                         {
                             return false;
                         }
+
                         if (type == eObjectType.Leather)
                             return true;
+
                         return false;
                     }
                 case eProperty.Skill_Cross_Bows:
@@ -2531,27 +2530,9 @@ namespace DOL.GS
                         }
                     }
                 case eProperty.Skill_Pacification:
-                    {
-                        if (charClass != eCharacterClass.Healer) { return false; }
-                        if (level < 10)
-                        {
-                            if (type == eObjectType.Leather)
-                                return true;
-                            return false;
-                        }
-                        else if (level < 20)
-                        {
-                            if (type == eObjectType.Studded)
-                                return true;
-                            return false;
-                        }
-                        else
-                        {
-                            if (type == eObjectType.Chain)
-                                return true;
-                            return false;
-                        }
-                    }
+                {
+                    return false;
+                }
                 case eProperty.Skill_Parry:
                     {
                         if (charClass != eCharacterClass.Berserker && //midgard
@@ -2645,12 +2626,9 @@ namespace DOL.GS
                         break;
                     }
                 case eProperty.Skill_Savagery:
-                    {
-                        if (charClass != eCharacterClass.Savage) { return false; }
-                        if (type == eObjectType.Studded)
-                            return true;
-                        break;
-                    }
+                {
+                    return false;
+                }
                 case eProperty.Skill_Scythe:
                     {
                         if (charClass != eCharacterClass.Valewalker) { return false; }
@@ -3173,12 +3151,9 @@ namespace DOL.GS
                         break;
                     }
                 case eProperty.Skill_BeastCraft:
-                    {
-                        if (charClass != eCharacterClass.Hunter) { return false; }
-                        if (type == eObjectType.Spear)
-                            return true;
-                        break;
-                    }
+                {
+                    return false;
+                }
                 case eProperty.Skill_Blades:
                     {
                         if (charClass != eCharacterClass.Champion &&
@@ -3357,15 +3332,9 @@ namespace DOL.GS
                         break;
                     }
                 case eProperty.Skill_Nightshade:
-                    {
-                        if (charClass != eCharacterClass.Nightshade)
-                        {
-                            return false;
-                        }
-                        if (type == eObjectType.Blades || type == eObjectType.Piercing || type == eObjectType.Shield)
-                            return true;
-                        break;
-                    }
+                {
+                    return false;
+                }
                 case eProperty.Skill_OdinsWill:
                     {
                         return false;
@@ -3394,15 +3363,9 @@ namespace DOL.GS
                     }
                     return true;
                 case eProperty.Skill_Pathfinding:
-                    {
-                        if (charClass != eCharacterClass.Ranger)
-                        {
-                            return false;
-                        }
-                        if (type == eObjectType.RecurvedBow || type == eObjectType.Piercing || type == eObjectType.Blades)
-                            return true;
-                        break;
-                    }
+                {
+                    return false;
+                }
                 case eProperty.Skill_Piercing:
                     {
                         if (charClass != eCharacterClass.Champion &&
@@ -3425,12 +3388,9 @@ namespace DOL.GS
                         break;
                     }
                 case eProperty.Skill_Savagery:
-                    {
-                        if (charClass != eCharacterClass.Savage) { return false; }
-                        if (type == eObjectType.Sword || type == eObjectType.Axe || type == eObjectType.Hammer || type == eObjectType.HandToHand)
-                            return true;
-                        break;
-                    }
+                {
+                    return false;
+                }
                 case eProperty.Skill_Scythe:
                     {
                         if (charClass != eCharacterClass.Valewalker) { return false; }
@@ -3585,12 +3545,9 @@ namespace DOL.GS
                         return false;
                     }
                 case eProperty.Skill_Pacification:
-                    {
-                        if (charClass != eCharacterClass.Healer) { return false; }
-                        if (type == eObjectType.Hammer)
-                            return true;
-                        break;
-                    }
+                {
+                    return false;
+                }
                 case eProperty.Skill_Dementia:
                     {
                         return false;
