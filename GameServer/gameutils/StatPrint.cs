@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
 using System.Threading;
+using BlackthornLauncher;
 using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.GS.PerformanceStatistics;
@@ -146,7 +147,10 @@ namespace DOL.GS
                 stats.AppendLine("[.NET]");
                 stats.AppendLine($"  {"Workers (used/max):".PadRight(PADDING)} {usedWorkers} / {maxWorkers}");
                 stats.AppendLine($"  {"IOCP (used/max):".PadRight(PADDING)} {usedIocp} / {maxIocp}");
-                stats.Append($"  {"GC ƒ¢ (0/1/2):".PadRight(PADDING)} {gen0Delta} / {gen1Delta} / {gen2Delta}");
+                stats.AppendLine($"  {"GC ï¿½ï¿½ (0/1/2):".PadRight(PADDING)} {gen0Delta} / {gen1Delta} / {gen2Delta}");
+
+                stats.AppendLine("[Blackthorn]");
+                stats.AppendLine($"  {"WebSocket connections:".PadRight(PADDING)} {BTWebSocketServer.AllOpenSockets.Count}");
 
                 log.Info(stats.ToString());
                 Thread.CurrentThread.Priority = oldPriority;
