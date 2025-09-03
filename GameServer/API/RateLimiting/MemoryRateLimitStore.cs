@@ -31,6 +31,7 @@ namespace DOL.GS.API.RateLimiting
             {
                 return Task.FromResult(true);
             }
+            if (clientId.StartsWith("apikey")) return Task.FromResult(true);
 
             // Get or create client dictionary
             var clientDictionary = _counters.GetOrAdd(clientId, 

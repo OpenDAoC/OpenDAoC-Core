@@ -92,7 +92,12 @@ namespace DOL.GS.API.RateLimiting
             {
                 return $"token:{btToken}";
             }
-            
+            if (context.Request.Headers.TryGetValue("BTAPI_KEY", out var btApiKey))
+            {
+                if (!string.IsNullOrEmpty(btApiKey) && btApiKey == ServerProperties.Properties.BTAPI_KEY) {
+                    return $"apikey:{btApiKey}";
+                }
+            }
             // Try to get account from JWT claims if authenticated
             var user = context.User;
             if (user?.Identity?.IsAuthenticated == true)
