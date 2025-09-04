@@ -186,9 +186,11 @@ fn process_window_hide_show(app: AppHandle, window_needed: &str) {
     let mut opened_already = false;
     for (l, w) in open_windows {
         if l == window_needed.to_string() {
-            w.show().unwrap();
-            w.set_always_on_top(true).unwrap();
-            w.set_ignore_cursor_events(false).unwrap();
+            while !w.is_visible().unwrap() {
+                w.show().unwrap();
+                w.set_always_on_top(true).unwrap();
+                w.set_ignore_cursor_events(false).unwrap();
+            }
             //w.set_focus().unwrap();
             opened_already = true;
             continue;
