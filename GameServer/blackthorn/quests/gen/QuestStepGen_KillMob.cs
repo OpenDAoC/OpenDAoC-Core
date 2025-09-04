@@ -177,9 +177,6 @@ namespace Blackthorn.GS
                 QuestGen.FirstStepTarget = killTarget;
             }
             Debug($"KillMob #10");
-            // Add the mob to global used list
-            //this is causing issues
-            QuestGen.AddUsedMobName(killTarget.Name);
             return DBStep;
 
         }

@@ -64,7 +64,16 @@ namespace Blackthorn.GS
                     this.FirstStepTarget = questGenWrapper.FirstStepTarget;
                 }
             }
+            if (this.FirstStepTarget == null)
+            {
 
+                Error($"FirstStepTarget is null for KillMobs quest");
+
+                return new()
+                {
+                    Error = $"Null FirstStepTarget"
+                };
+            }
             //2nd sept 2025, now calculating questgiver here instead, as it really needs to be based on the target instead
             if (questGiver == null && this.FirstStepTarget != null)
             {
@@ -75,7 +84,11 @@ namespace Blackthorn.GS
                 }
                 else if (this.FirstStepTarget.Level < 40)
                 {
-                    maxRadius = 60000;
+                    maxRadius = 80000;
+                }
+                else if (this.FirstStepTarget.Level < 50)
+                {
+                    maxRadius = 150000;
                 }
 
                 GameNPC npcToLookForGiversAround = this.FirstStepTarget;
@@ -104,13 +117,13 @@ namespace Blackthorn.GS
                 //List<GameNPC> regionPotentialGiversNPCs = worldNPCs.Where(a => a.CurrentRegionID == zone.RegionID && a.Realm > 0 && a.DQRewardQList.Count < 2 && a.LocalTownController != null && QuestGenBase.IsQuestGiverOk(a)).ToList();
 
                 List<GameNPC> regionPotentialGiversNPCs = new();
-                for (int i = 1; i <= 5; i++) {
+                for (int i = 5; i >= 1; i--) {
                     regionPotentialGiversNPCs = npcToLookForGiversAround.GetNPCsInRadius(maxRadius / i).Where(a => a.Realm > 0 && a.DQRewardQList.Count < 2 && QuestGenBase.IsQuestGiverOk(a)).ToList();
                     if (regionPotentialGiversNPCs.Count > 1) break;
                 }
                 if (regionPotentialGiversNPCs.Count == 0)
                 {
-                    string error = $"Cant find any potential quest givers";
+                    string error = $"Cant find any potential quest givers, maxRadius: {maxRadius}, level {this.FirstStepTarget.Level}, zone {this.FirstStepTarget.CurrentZone.Description}";
                     Debug(error);
                     return new()
                     {
@@ -130,7 +143,7 @@ namespace Blackthorn.GS
             }
             if (questGiver == null)
             {
-                Error($"QuestGiver is null for KillMobs quest");
+                Error($"QuestGiver is null for KillMobs quest {this.FirstStepTarget.Name} in {this.FirstStepTarget.CurrentZone.Description}");
 
                 return new()
                 {
@@ -168,6 +181,8 @@ namespace Blackthorn.GS
                 };
             }
 
+            // if we add extra steps in the future, we need to add those here tooo
+            QuestGen.AddUsedMobName(FirstStepTarget.Name);
             return await FinalizeQuest(steps, expMult, potentialStepEnemies, questGiver);
         }
 
