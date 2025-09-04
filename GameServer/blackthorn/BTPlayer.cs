@@ -29,6 +29,7 @@ using System.Numerics;
 using System.Reflection;
 using System.Runtime;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using static DOL.Database.DbArtifactBonus;
@@ -948,6 +949,7 @@ namespace DOL.GS
             foreach (DBSpec spec in Specs)
             {
                 spec.SerializedSpecs = DBCharacter.SerializedSpecs;
+                spec.SerializedRealmAbilities = DBCharacter.SerializedRealmAbilities;
                 spec.Dirty = true;
             }
 
@@ -1301,6 +1303,7 @@ namespace DOL.GS
                         {
                             DOLCharacters_ID = this.DBCharacter.ObjectId,
                             SerializedSpecs = this.DBCharacter.SerializedSpecs,
+                            SerializedRealmAbilities = this.DBCharacter.SerializedRealmAbilities,
                             Active = true,
                             SpecId = 1,
                         };
@@ -1311,6 +1314,7 @@ namespace DOL.GS
                         {
                             DOLCharacters_ID = this.DBCharacter.ObjectId,
                             SerializedSpecs = resetSerializedSpec,
+                            SerializedRealmAbilities = "",
                             Active = false,
                             SpecId = 2,
                         };
@@ -1377,16 +1381,49 @@ namespace DOL.GS
             {
                 GameServer.Database.SaveObject(this.Settings);
             }
+        }
 
-            // Make sure spec stays in sync with current spec
-            DBSpec currentSpec = this.Specs.Where(s => s.Active).FirstOrDefault();
-            
+
+        /*
+         * Called by GamePlayer.SaveIntoDatabase -> SaveIntoSpecs:
+         *  1. Save into the Spec
+         *  2. If we're swapping specs, use the other spec to save into the DB (so we load that next time)
+         *  3. If we're not, use the current spec to save into the DB
+         *
+         *  This prevents the chicken/egg problem of writing to the db, then into the spec, then switching specs, then writing back into the db with the new spec.
+         */
+        public void SaveIntoSpecs(string sp, string sra)
+        {
+            DBSpec currentSpec = Specs.FirstOrDefault(s => s.SpecId == SpecIdBeforeSwitching);
             if (currentSpec != null)
             {
-                currentSpec.SerializedSpecs = this.DBCharacter.SerializedSpecs;
+                currentSpec.SerializedSpecs = sp;
+                currentSpec.SerializedRealmAbilities = sra;
                 currentSpec.Dirty = true;
                 GameServer.Database.SaveObject(this.Specs);
+
+                if (currentSpec.Active)
+                {
+                    DBCharacter.SerializedSpecs = sp;
+                    DBCharacter.SerializedRealmAbilities = sra;
+                    return;
+                }
+                else // we're swapping
+                {
+                    currentSpec = Specs.FirstOrDefault(s => s.Active);
+                    if (currentSpec != null)
+                    {
+                        DBCharacter.SerializedSpecs = currentSpec.SerializedSpecs;
+                        DBCharacter.SerializedRealmAbilities = currentSpec.SerializedRealmAbilities;
+                    }
+
+                    return;
+                }
             }
+
+            // if anything unexpected happens, just save into the DB
+            DBCharacter.SerializedSpecs = sp;
+            DBCharacter.SerializedRealmAbilities = sra;
         }
 
         //yesss lets write some lazy code

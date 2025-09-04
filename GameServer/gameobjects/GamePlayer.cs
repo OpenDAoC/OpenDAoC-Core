@@ -875,7 +875,9 @@ namespace DOL.GS
 
                 _lastCombatTick = GetLastCombatTick();
                 int quitDuration = CalculateQuitDuration(_lastCombatTick);
-                owner.Out.SendMessage(LanguageMgr.GetTranslation(owner.Client.Account.Language, "GamePlayer.Quit.RecentlyInCombat"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                if (quitDuration > 20)
+                    owner.Out.SendMessage(LanguageMgr.GetTranslation(owner.Client.Account.Language, "GamePlayer.Quit.RecentlyInCombat"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
                 owner.Out.SendMessage(LanguageMgr.GetTranslation(owner.Client.Account.Language, "GamePlayer.Quit.YouWillQuit2", quitDuration), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 Start(CalculateFirstInterval(quitDuration));
             }
@@ -11003,8 +11005,16 @@ namespace DOL.GS
             if (DBCharacter != null)
             {
                 DBCharacter.SerializedAbilities = ab.ToString();
-                DBCharacter.SerializedSpecs = sp.ToString();
-                DBCharacter.SerializedRealmAbilities = sra.ToString();
+                if (this is BTPlayer btplayer)
+                {
+                    btplayer.SaveIntoSpecs(sp.ToString(), sra.ToString());
+                }
+                else
+                {
+                    DBCharacter.SerializedSpecs = sp.ToString();
+                    DBCharacter.SerializedRealmAbilities = sra.ToString();
+                }
+
                 DBCharacter.DisabledSpells = disabledSpells.ToString();
                 DBCharacter.DisabledAbilities = disabledAbilities.ToString();
             }

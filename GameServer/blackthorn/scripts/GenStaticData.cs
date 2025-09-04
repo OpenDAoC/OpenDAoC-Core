@@ -622,12 +622,12 @@ namespace DOL.GS.GameEvents
                 });
             }
 
-            if (System.IO.Directory.Exists("D:\\Projects\\React\\daoc-shard-player-explorer\\data"))
-            {
-                System.IO.File.WriteAllText($"D:\\Projects\\React\\blackthorn-website\\data\\property_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(propertyNames));
-                System.IO.File.WriteAllText($"D:\\Projects\\React\\blackthorn-website\\data\\ra_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(output));
-                System.IO.File.WriteAllText($"D:\\Projects\\React\\blackthorn-website\\data\\class_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(classData));
-            }
+            //if (System.IO.Directory.Exists(@"C:\Users\Levi2023\source\repos\blackthorn-website\data"))
+            //{
+            //    System.IO.File.WriteAllText(@"C:\Users\Levi2023\source\repos\blackthorn-website\data\property_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(propertyNames));
+            //    System.IO.File.WriteAllText(@"C:\Users\Levi2023\source\repos\blackthorn-website\data\ra_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(output));
+            //    System.IO.File.WriteAllText(@"C:\Users\Levi2023\source\repos\blackthorn-website\data\class_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(classData));
+            //}
             List<object> salvageOutput = new List<object>();
 
 
