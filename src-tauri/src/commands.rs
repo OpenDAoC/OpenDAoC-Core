@@ -8,7 +8,7 @@ use std::{
     path::PathBuf,
     process::Command,
     sync::{
-        atomic::{AtomicBool, AtomicI32, Ordering::Relaxed},
+        atomic::{AtomicBool, AtomicI32, AtomicU32, Ordering::Relaxed},
         Mutex,
     },
     thread,
@@ -29,11 +29,16 @@ use crate::{
         JOURNAL_WINDOW_NAME, LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
     },
     tray::hide_show,
-    AppState, ChatBoxUsed, CurrentWindow, DownloadProgress, KeybindThread, MouseEnabled, TrayMenu,
+    AppState, ChatBoxUsed, CurrentWindow, DAOCProcessId, DownloadProgress, KeybindThread,
+    MouseEnabled, TrayMenu,
 };
 
 #[cfg(windows)]
-use crate::win_help::game_dll::{set_game_window_focused, start_daoc, DaocArgs};
+use crate::win_help::{
+    game,
+    game_dll::{set_game_window_focused, start_daoc, DaocArgs},
+    game_state,
+};
 
 #[tauri::command]
 pub async fn write_text_file(window: WebviewWindow, game_path: String, _content: String) {
@@ -217,7 +222,8 @@ pub async fn run_command(window: WebviewWindow, command: String, args: Vec<Strin
         daoc_args.realm = Some(args[5].clone());
     }
 
-    let daoc = start_daoc(daoc_args).map_err(|e| log::error!("{:#?}", e));
+    let daoc =
+        start_daoc(daoc_args, app.state::<DAOCProcessId>()).map_err(|e| log::error!("{:#?}", e));
 
     let cwd = env::current_dir().unwrap();
     println!("Current working directory: {}", cwd.display());
@@ -477,6 +483,14 @@ impl Deref for TrayMenu {
     }
 }
 
+impl Deref for DAOCProcessId {
+    type Target = AtomicU32;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
 // App state management
 #[tauri::command]
 pub fn set_current_window(state: State<CurrentWindow>, value: i32) {
@@ -577,6 +591,17 @@ fn _set_chatbox_used(state: State<ChatBoxUsed>, enabled: bool, app: &AppHandle) 
     }
 }
 
+pub fn set_daoc_pid(state: State<DAOCProcessId>, pid: u32) {
+    _set_daoc_pid(state, pid);
+}
+fn _set_daoc_pid(state: State<DAOCProcessId>, pid: u32) {
+    state.0.store(pid, Relaxed);
+}
+
+pub fn get_daoc_pid(state: State<DAOCProcessId>) -> u32 {
+    state.0.load(Relaxed)
+}
+
 #[derive(Clone, serde::Serialize)]
 #[serde(
     rename_all = "camelCase",
@@ -590,11 +615,64 @@ pub enum MajorEvents {
 }
 
 #[tauri::command]
-pub fn set_game_focused() {
-    log::debug!("got set game focused")
-    // unsafe {
-    //     set_game_window_focused();
-    // }
+pub fn set_game_focused(state: State<DAOCProcessId>) {
+    log::debug!("got set game focused");
+
+    unsafe {
+        set_game_window_focused(state);
+    }
+}
+
+#[tauri::command]
+pub async fn test_mem_read(win: WebviewWindow) {
+    let app = win.app_handle();
+    let pid = get_daoc_pid(app.state::<DAOCProcessId>());
+    // --- Initialize Modules ---
+    // The Game struct finds all function pointers
+    let game = game::Game::new(pid);
+    // The GamePointers struct finds all state pointers
+    let game_ptrs = game_state::GamePointers::new(pid);
+    // --- Demonstrate Reading Game State ---+
+    println!("--- Demonstrating Game State Access ---");
+    if game_ptrs.player_state != 0 {
+        match game_state::read_struct::<game_state::PlayerState>(pid, game_ptrs.player_state) {
+            Ok(player) => {
+                println!("✅ Success! Player coordinates: {:#?}", player);
+            }
+            Err(e) => {
+                eprintln!("❌ Failed to read PlayerState struct: {}", e);
+            }
+        }
+    } else {
+        println!("⚠️ Could not find player_state pointer.");
+    }
+
+    if game_ptrs.player_names_state != 0 {
+        match game_state::read_struct::<game_state::PlayerNamesState>(
+            pid,
+            game_ptrs.player_names_state,
+        ) {
+            Ok(name_state) => {
+                match name_state.account_name(&game) {
+                    Some(username) => println!("✅ Success! Player account: {:#?} ", username),
+                    None => println!("❌ Success! Player Account "),
+                }
+                match name_state.character_name(&game) {
+                    Some(name) => println!("✅ Success! Player Name: {} ", name),
+                    None => println!("❌ Success! Player Name"),
+                }
+                match name_state.guild_name(&game) {
+                    Some(guild) => println!("✅ Success! Player guild: {} ", guild),
+                    None => println!("❌ Success! Player Guild"),
+                }
+            }
+            Err(e) => {
+                eprintln!("❌ Failed to read Player Name State struct: {}", e);
+            }
+        }
+    } else {
+        println!("⚠️ Could not find Player Name State pointer.");
+    }
 }
 
 // #[tauri::command]

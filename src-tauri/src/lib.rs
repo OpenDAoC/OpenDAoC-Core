@@ -11,11 +11,12 @@ mod win_help;
 mod nix_help;
 
 use active_win_pos_rs::get_active_window;
+use clap::{self, Parser};
 use std::{
     env,
     path::PathBuf,
     sync::{
-        atomic::{AtomicBool, AtomicI32},
+        atomic::{AtomicBool, AtomicI32, AtomicU32},
         Mutex,
     },
     thread,
@@ -24,6 +25,7 @@ use std::{
 use tauri::{menu::Menu, Emitter, Manager, Wry};
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 use tray::Tray;
+use windows::Win32::Foundation::HWND;
 
 use error_chain::error_chain;
 use tokio_tungstenite::{connect_async, tungstenite::protocol::Message};
@@ -70,6 +72,8 @@ pub struct CurrentWindow(AtomicI32);
 pub struct KeybindThread(AtomicBool);
 pub struct ChatBoxUsed(AtomicBool);
 
+pub struct DAOCProcessId(AtomicU32);
+
 pub struct MouseEnabled(AtomicBool);
 use crate::commands::*;
 use crate::constants::{
@@ -111,6 +115,20 @@ struct Output {
     stdout: String,
     stderr: String,
     status: i32,
+}
+
+#[derive(Parser, Debug)]
+#[command(
+    name = "Blackthorn Launcher",
+    author,
+    version,
+    about = "Blackthorn Launcher"
+)]
+struct Args {
+    username: String,
+    password: String,
+    character: Option<String>,
+    realm: Option<String>,
 }
 
 /*
@@ -192,6 +210,7 @@ pub fn run() {
         .manage(MouseEnabled(AtomicBool::new(true)))
         .manage(KeybindThread(AtomicBool::new(false)))
         .manage(ChatBoxUsed(AtomicBool::new(false)))
+        .manage(DAOCProcessId(AtomicU32::new(0)))
         .plugin(tauri_plugin_websocket::init());
     #[cfg(desktop)]
     {
@@ -321,7 +340,8 @@ pub fn run() {
             set_mouse_enabled,
             open_window,
             open_bt_ui,
-            set_game_focused
+            set_game_focused,
+            test_mem_read
         ]);
     builder
         .build(tauri::generate_context!())

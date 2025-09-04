@@ -9,9 +9,9 @@ fn run_daoc() {
     // --- Configuration ---
     // IMPORTANT: Adjust these paths for your system!
     let wine_executable = "wine";
-    let game_path = "/home/user/.wine/drive_c/DAoC/game.dll"; // Example path
+    let game_path = "/home/user/.wine/drive_c/DAoC/game1127.dll"; // Example path
     let patcher_path = "./target/x86_64-pc-windows-gnu/release/patcher_windows.exe"; // Path to the compiled patcher
-    let game_process_name = "game.dll";
+    let game_process_name = "game1127.dll";
 
     // --- Game Arguments ---
     let ip = "127.0.0.1";
