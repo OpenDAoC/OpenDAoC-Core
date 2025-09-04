@@ -493,6 +493,16 @@ namespace DOL.GS
         }
 
         /// <summary>
+        /// Gets or sets the cast sequence auto upgrade flag for this player
+        /// (delegate to property in DBCharacter)
+        /// </summary>
+        public bool CastSequenceAutoUpgrade
+        {
+            get { return (DBCharacter != null ? DBCharacter.RPFlag : true); }
+            set { if (DBCharacter != null) DBCharacter.RPFlag = value; }
+        }
+
+        /// <summary>
         /// Gets or sets the hardcore flag for this player
         /// (delegate to property in DBCharacter)
         /// </summary>
@@ -3168,7 +3178,7 @@ namespace DOL.GS
                 if (Level == 5)
                     IsLevelRespecUsed = true;
 
-                castingComponent.ClearSequences();
+                castingComponent.ClearSequencesOnRespec();
                 return true;
             }
 
@@ -3180,7 +3190,7 @@ namespace DOL.GS
             if(RespecAllLines()) // Wipe skills and styles.
             {
                 RespecAmountDOL--; // Decriment players respecs available.
-                castingComponent.ClearSequences();
+                castingComponent.ClearSequencesOnRespec();
                 return true;
             }
 
@@ -3196,7 +3206,7 @@ namespace DOL.GS
             {
                 IsLevelRespecUsed = true;
             }
-            castingComponent.ClearSequences();
+            castingComponent.ClearSequencesOnRespec();
             return specPoints;
         }
 
@@ -3211,7 +3221,7 @@ namespace DOL.GS
             if (!ServerProperties.Properties.FREE_RESPEC && useRespecPoint)
                 RespecAmountRealmSkill--;
             
-            castingComponent.ClearSequences();
+            castingComponent.ClearSequencesOnRespec();
             return any;
         }
 
@@ -3227,7 +3237,7 @@ namespace DOL.GS
                 ok = true;
             }
             
-            castingComponent.ClearSequences();
+            castingComponent.ClearSequencesOnRespec();
 
             return ok;
         }
@@ -3245,10 +3255,9 @@ namespace DOL.GS
 
             //setting directly the autotrain points in the spec
             if (GetAutoTrainPoints(specLine, 4) == 1 && Level >= 8)
-            {
                 specLine.Level = (int)Math.Floor((double)Level / 4);
-            }
-            else specLine.Level = 1;
+            else
+                specLine.Level = 1;
 
             // If BD subpet spells scaled and capped by BD spec, respecing a spell line
             //	requires re-scaling the spells for all subpets from that line.
@@ -3261,7 +3270,7 @@ namespace DOL.GS
                     if (subBrain != null && subBrain.Body is BdSubPet subPet && subPet.PetSpecLine == specLine.KeyName)
                         subPet.SortSpells();
 
-            castingComponent.ClearSequences();
+            castingComponent.ClearSequencesOnRespec();
             return specPoints;
         }
 

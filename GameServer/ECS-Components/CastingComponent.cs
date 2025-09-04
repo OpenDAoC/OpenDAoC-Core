@@ -190,13 +190,19 @@ namespace DOL.GS
             (Owner as GamePlayer)?.Out.SendMessage("Sequence binding complete.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
         
-        public void ClearSequences()
+        public void ClearSequencesOnRespec()
         {
-            CastSequences.Clear();
-            if (Owner is GamePlayer player)
+            if (Properties.CLEAR_SPELL_SEQUENCES_ON_RESPEC)
             {
-                var sequences = DOLDB<DBCharacterXSequenceBinding>.SelectObjects(DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId));
-                GameServer.Database.DeleteObject(sequences);
+                if (CastSequences.Any()) // can be called multiple times during respec, so only clear if there are sequences to clear
+                {
+                    CastSequences.Clear();
+                    if (Owner is GamePlayer player)
+                    {
+                        var sequences = DOLDB<DBCharacterXSequenceBinding>.SelectObjects(DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId));
+                        GameServer.Database.DeleteObject(sequences);
+                    }
+                }
             }
         }
 
@@ -271,12 +277,14 @@ namespace DOL.GS
             DoubleQueuedSpellHandler = null;
         }
 
-        public void CastSequence( int sequenceNumber)
+        public void CastSequence(int sequenceNumber)
         {
-            if(CastSequences.Count == 0 || !CastSequences.ContainsKey(sequenceNumber))
+            if (CastSequences.Count == 0 || !CastSequences.ContainsKey(sequenceNumber))
                 return;
             
-            if(IsCasting) InterruptCasting(false);
+            if (IsCasting)
+                InterruptCasting(false);
+
             SuccessfullyHardcastedSequenceSpell = false;
             
             // Items that are not spells are treated as having a cast time of 0 and are ordered before spells with a cast time.
@@ -290,16 +298,20 @@ namespace DOL.GS
         private void HandleNextSequence()
         {
             if (_currentSequence[0].Item1 is Spell spell && _currentSequence[0].Item2 is SpellLine line)
+            {
                 RequestCastSpell(spell, line);
+            }
             else if (_currentSequence[0].Item1 is Ability ability)
             {
                 if (Owner.GetSkillDisabledDuration(ability) > 0)
                 {
-                    if(Owner is GamePlayer player)
+                    if (Owner is GamePlayer player)
                         player.Out.SendMessage($"You cannot re-use {ability.Name} yet.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+
                     FinishCurrentSequenceCast();
                     return;
                 }
+
                 RequestUseAbility(ability);
             }
         }
@@ -312,13 +324,11 @@ namespace DOL.GS
             {
                 if (SuccessfullyHardcastedSequenceSpell && _currentSequence[0].Item1 is Spell sp && sp.CastTime > 0)
                     _currentSequence.RemoveAt(0);
-                
+
+                // Schedule the next spell in the sequence to fire on the next tick
+                // This ensures proper timing and allows pulse effect cleanup to complete
                 if (_currentSequence.Count > 0)
-                {
-                    // Schedule the next spell in the sequence to fire on the next tick
-                    // This ensures proper timing and allows pulse effect cleanup to complete
                     _nextSequenceHandleTick = GameLoop.GameLoopTime + 1;
-                }
                 else
                     _currentSequence.Clear();
             }
@@ -378,13 +388,17 @@ namespace DOL.GS
 
         public void OnPlayerSaveIntoDatabase()
         {
-            if (Owner is not GamePlayer player)
+            if (Owner is not BTPlayer player)
                 return;
 
             var existingSequences = DOLDB<DBCharacterXSequenceBinding>.SelectObjects(DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId))
                                     ?? new List<DBCharacterXSequenceBinding>();
             
             var newBindings = new List<DBCharacterXSequenceBinding>();
+
+            var activeSpec = player.GetActiveSpec();
+            var activeSpecId = activeSpec?.SpecId ?? 1;
+
 
             foreach (var sequence in player.castingComponent.CastSequences)
             {
@@ -393,15 +407,19 @@ namespace DOL.GS
                     if (sequence.Value == null || sequence.Value.Count == 0)
                         continue;
 
-                    var currentSeq = existingSequences.FirstOrDefault(seq => seq.BindingSlot == sequence.Key)
+                    var currentSeq = existingSequences.FirstOrDefault(seq => seq.BindingSlot == sequence.Key && seq.SpecId == activeSpecId)
                                      ?? new DBCharacterXSequenceBinding
                                      {
                                          DOLCharactersObjectId = player.ObjectId,
                                          BindingSlot = sequence.Key,
-                                         LastModifiedTime = DateTime.Now
+                                         LastModifiedTime = DateTime.Now,
+                                         SpecId = activeSpecId
                                      };
-                
-                    if(currentSeq.Bind1Skill == 0) newBindings.Add(currentSeq);
+
+                    currentSeq.SpecId = activeSpecId;
+
+                    if (currentSeq.Bind1Skill == 0) 
+                        newBindings.Add(currentSeq);
                 
                     if (sequence.Value.Count > 0 && sequence.Value[0].Item1 != null)
                     {
@@ -425,31 +443,57 @@ namespace DOL.GS
                     }
                 
                     currentSeq.LastModifiedTime = DateTime.Now;
-                } catch (Exception e)
+                } 
+                catch (Exception)
                 {
                     player.Out.SendMessage($"Error saving sequence binding {sequence.Key} and it has been deleted.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     GameServer.Database.DeleteObject(existingSequences.FirstOrDefault(seq => seq.BindingSlot == sequence.Key));
                 }
-                
             }
 
-            foreach (var binding in existingSequences)
-                newBindings.Add(binding);
-            
+            // Remove the existing sequences now
             GameServer.Database.DeleteObject(existingSequences);
+
+            // Flag any existing ones that aren't in our current cast sequences for the active spec to be skipped from being saved
+            List<DBCharacterXSequenceBinding> bindingsToSkip = new();
+            foreach (var existingBinding in existingSequences)
+            {
+                // don't remove bindings tied to the other spec
+                if (existingBinding.SpecId != activeSpecId)
+                    continue;
+
+                // this check ensures that we only delete bindings that are not present in the current cast sequences for the active spec
+                if (player.castingComponent.CastSequences.All(currentBinding => currentBinding.Key != existingBinding.BindingSlot))
+                    bindingsToSkip.Add(existingBinding);
+            }
+
+            // add any existing sequences aren't being skipped to the new bindings list to be saved
+            foreach (var binding in existingSequences)
+            {
+                if (bindingsToSkip.Contains(binding))
+                    continue;
+
+                newBindings.Add(binding);
+            }
+           
             GameServer.Database.AddObject(newBindings);
         }
 
         public void OnPlayerLoadFromDatabase()
         {
-            if (Owner is not GamePlayer player)
+            if (Owner is not BTPlayer player)
                 return;
+
+            var activeSpec = player.GetActiveSpec();
 
             var sequences = DOLDB<DBCharacterXSequenceBinding>.SelectObjects(DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId))
                             ?? new List<DBCharacterXSequenceBinding>();
 
             foreach (var sequence in sequences)
             {
+                if (sequence.SpecId != (activeSpec?.SpecId ?? 1))
+                    continue;
+
                 try
                 {
                     Skill skill1 = sequence.Bind1Skill != 0 ? GetSkillByTypeAndId((eSkillPage)sequence.Bind1SkillType, sequence.Bind1Skill) : null;
@@ -468,7 +512,7 @@ namespace DOL.GS
                     if (castSequence.Count > 0)
                         player.castingComponent.CastSequences[sequence.BindingSlot] = castSequence;
                 }
-                catch (Exception e)
+                catch (Exception)
                 {
                     player.Out.SendMessage($"Error loading sequence binding {sequence.BindingSlot} and it has been deleted.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     GameServer.Database.DeleteObject(sequence);
@@ -592,6 +636,147 @@ namespace DOL.GS
             _useAbilityRequestPool.Enqueue(request);
         }
 
+        public void UpdateSequences()
+        {
+            if (CastSequences.Any() == false)
+                return;
+
+            if (Owner is BTPlayer player)
+            {
+                var allUsableAbilities = player.GetAllUsableSkills();
+                var abilitiesById = new Dictionary<int, Ability>();
+                var spellsById = new Dictionary<int, Spell>();
+                var spellsByType = new Dictionary<eSpellType, List<Spell>>();
+
+                if (player.CharacterClass.ClassType == eClassType.ListCaster)
+                {
+                    var listCasterSpells = player.GetAllUsableListSpells();
+                    foreach (var spellLine in listCasterSpells)
+                    {
+                        foreach (var spell in spellLine.Item2)
+                        {
+                            if (spell is Spell listCasterSpell && !spellsById.ContainsKey(listCasterSpell.ID))
+                            {
+                                spellsById[listCasterSpell.ID] = listCasterSpell;
+                                if (spellsByType.TryGetValue(listCasterSpell.SpellType, out var spellList))
+                                    spellList.Add(listCasterSpell);
+                                else
+                                    spellsByType[listCasterSpell.SpellType] = [listCasterSpell];
+                            }
+                        }
+                    }
+                }
+
+                foreach (var tuple in allUsableAbilities)
+                {
+                    if (tuple.Item1 is Spell spell)
+                    {
+                        spellsById[spell.ID] = spell;
+
+                        if (spellsByType.TryGetValue(spell.SpellType, out var spellList))
+                            spellList.Add(spell);
+                        else
+                            spellsByType[spell.SpellType] = [spell];
+                    }
+                    else if (tuple.Item1 is Ability ability)
+                    {
+                        abilitiesById[ability.ID] = ability;
+                    }
+                }
+
+                HashSet<int> sequencesToRemove = new();
+                foreach (var kvp in CastSequences)
+                {
+                    Dictionary<int, Tuple<Skill, Skill>> tuplesToReplace = new();
+                    bool removeSequence = false;
+                    for (int i = 0; i < kvp.Value.Count; i++)
+                    {
+                        var sequenceTuple = kvp.Value[i];
+                        bool isSpellStillUsable = spellsById.TryGetValue(sequenceTuple.Item1.ID, out var matchingSpecLineTuple);
+                        if (isSpellStillUsable == false || player.CastSequenceAutoUpgrade)
+                        {
+                            if (sequenceTuple.Item1 is Spell spell)
+                            {
+                                var similarSpellsFound = spellsByType.TryGetValue(spell.SpellType, out var spellsOfSameGroup);
+                                if (similarSpellsFound)
+                                {
+                                    if (spellsOfSameGroup.Count > 1)
+                                        spellsOfSameGroup = spellsOfSameGroup.OrderByDescending(s => s.Level).ToList();
+
+                                    if (spell.SharedTimerGroup == 0) // replace with the highest level of the same type
+                                    {
+                                        if (spellsOfSameGroup.Any())
+                                        {
+                                            var newTuple = Tuple.Create((Skill)spellsOfSameGroup[0], sequenceTuple.Item2);
+                                            tuplesToReplace.Add(i, newTuple);
+                                        }
+                                        else
+                                        {
+                                            // couldn't replace, remove
+                                            removeSequence = true;
+                                        }
+                                    }
+                                    else // need to replace with the highest level of the same SharedTimerGroup, in situations like Skald that can use 2 different DDs but the same spec line
+                                    {
+                                        var highestLevelSpell = spellsOfSameGroup.FirstOrDefault(s => s.SharedTimerGroup == spell.SharedTimerGroup);
+                                        if (highestLevelSpell != null)
+                                        {
+                                            var newTuple = Tuple.Create((Skill)highestLevelSpell, sequenceTuple.Item2);
+                                            tuplesToReplace.Add(i, newTuple);
+                                        }
+                                        else
+                                        {
+                                            // couldn't replace, remove
+                                            removeSequence = true;
+                                        }
+                                    }
+                                }
+                                else
+                                {
+                                    // remove sequence
+                                    removeSequence = true;
+                                }
+                            }
+                            else if (sequenceTuple.Item1 is Ability ability)
+                            {
+                                var abilityFound = abilitiesById.TryGetValue(ability.ID, out var unused);
+                                if (abilityFound == false)
+                                {
+                                    // remove sequence
+                                    removeSequence = true;
+                                }
+                            }
+                        }
+
+                        if (removeSequence)
+                        {
+                            player.Out.SendMessage($"You don't have {sequenceTuple.Item1.Name} any more and a replacement cannot be found, this cast sequence will be removed.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                            sequencesToRemove.Add(kvp.Key);
+                            tuplesToReplace.Clear(); // we're deleting this sequence so none of these need to replace now
+                            break;
+                        }
+                    }
+
+                    // stomp over the old kvp with the new
+                    foreach (var newKvp in tuplesToReplace)
+                    {
+                        player.Out.SendMessage($"Cast Sequence {kvp.Key}: Replaced {kvp.Value[newKvp.Key].Item1.Name} with {newKvp.Value.Item1.Name} ", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                        kvp.Value[newKvp.Key] = newKvp.Value;
+                    }
+                }
+
+                if (sequencesToRemove.Any())
+                {
+                    // Remove sequences that were marked for removal
+                    foreach (var sequenceIndex in sequencesToRemove)
+                    {
+                        CastSequences.Remove(sequenceIndex);
+                        player.Out.SendMessage($"Cast Sequence {sequenceIndex} has been removed.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    }
+                }
+            }
+        }
+
         public class CastSpellRequest : StartSkillRequest
         {
             public Spell Spell { get; private set; }
@@ -655,7 +840,7 @@ namespace DOL.GS
                             return;
                         }
 
-                        if (player.SpellQueue )
+                        if (player.SpellQueue)
                         {
                             if (!player.castingComponent.IsUsingSequence)
                                 player.Out.SendMessage($"{ALREADY_CASTING_MESSAGE} You prepare this spell as a follow up!", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);

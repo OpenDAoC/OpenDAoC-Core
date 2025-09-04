@@ -1326,6 +1326,11 @@ namespace DOL.GS
             set { _specs = value; }
         }
 
+        public DBSpec GetActiveSpec()
+        {
+            return Specs.FirstOrDefault(s => s.Active);
+        }
+
         public void GainRealmHonorPoints(int pts)
         {
             //Out.SendMessage($"You have gained {pts} realm honor points!", eChatType.CT_SpellExpires, eChatLoc.CL_ChatWindow);

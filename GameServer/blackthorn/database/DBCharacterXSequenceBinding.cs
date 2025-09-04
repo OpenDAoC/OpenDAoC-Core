@@ -8,6 +8,7 @@ namespace DOL.Database
     public class DBCharacterXSequenceBinding : DataObject
     {
         private int m_DOLCharactersXSequenceBinding_ID;
+        private int m_playerSpecId; // 1 or 2, not the dol_characters_specs_ID
         private int m_bindingSlot;
         private int m_bind1Skill;
         private string m_bind1Line;
@@ -48,6 +49,20 @@ namespace DOL.Database
 
                 Dirty = true;
                 m_bindingSlot = value;
+            }
+        }
+
+        [DataElement(AllowDbNull = false, Index = false, Varchar = 0)]
+        public int SpecId
+        {
+            get { return m_playerSpecId; }
+            set
+            {
+                if (value <= 0) // backwards compatibility for old data that doesn't have a specId yet.
+                    value = 1;
+
+                Dirty = true;
+                m_playerSpecId = value;
             }
         }
 

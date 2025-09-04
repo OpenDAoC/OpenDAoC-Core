@@ -6,7 +6,7 @@ using DOL.GS.ServerProperties;
 
 namespace DOL.GS.Commands
 {
-    [CmdAttribute("&castsequence", ePrivLevel.Player, "Modify automatic spell sequences.", "`/castsequence <set | list | clear> #` where # is an integer above 0")]
+    [CmdAttribute("&castsequence", ePrivLevel.Player, "Modify automatic spell sequences.", "`/castsequence <set | list | clear> #` where # is an integer above 0. Use /castsequence # to cast your sequence. Use /castsequence upgrade on/off to enable/disable cast sequences automatically upgrading the spells in them when you train (on by default).")]
     public class CastSequenceCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         public void OnCommand(GameClient client, string[] args)
@@ -25,6 +25,28 @@ namespace DOL.GS.Commands
 
             switch (args[1])
             {
+                case "upgrade":
+                {
+                    if (args.Length < 3 || (args[2].ToLower() != "on" && args[2].ToLower() != "off"))
+                    {
+                        DisplaySyntax(client);
+                        return;
+                    }
+
+                    bool upgrade = args[2].ToLower() == "on";
+                    string value = upgrade ? "On" : "Off";
+                    if (upgrade == client.Player.CastSequenceAutoUpgrade)
+                    {
+                        client.Out.SendMessage($"Your cast sequence upgrade flag is already {value}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    }
+                    else
+                    {
+                        client.Player.CastSequenceAutoUpgrade = upgrade;
+                        client.Out.SendMessage($"Your cast sequence upgrade flag now is {value}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    }
+
+                    break;
+                }
                 case "set":
                 {
                     if(args.Length < 3 || !int.TryParse(args[2], out int bindingTarget) || bindingTarget < 1)

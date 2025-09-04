@@ -171,8 +171,13 @@ namespace DOL.GS.Commands
             client.Out.SendMessage("Training complete!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
             // [BT]
-            if (client.Player is BTPlayer btPlayer && btPlayer.Bolstered)
-                btPlayer.RefreshBolsterEffect(false);
+            if (client.Player is BTPlayer btPlayer)
+            {
+                if (btPlayer.Bolstered)
+                    btPlayer.RefreshBolsterEffect(false);
+
+                btPlayer.castingComponent.UpdateSequences();
+            }
         }
     }
 }
