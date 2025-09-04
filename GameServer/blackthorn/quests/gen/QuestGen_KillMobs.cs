@@ -118,7 +118,7 @@ namespace Blackthorn.GS
 
                 List<GameNPC> regionPotentialGiversNPCs = new();
                 for (int i = 5; i >= 1; i--) {
-                    regionPotentialGiversNPCs = npcToLookForGiversAround.GetNPCsInRadius(maxRadius / i).Where(a => a.Realm > 0 && a.DQRewardQList.Count < 2 && QuestGenBase.IsQuestGiverOk(a)).ToList();
+                    regionPotentialGiversNPCs = npcToLookForGiversAround.GetNPCsInRadius(maxRadius / i).Where(a => a.Realm > 0 && a.DQRewardQ_ActiveCount < 2 && QuestGenBase.IsQuestGiverOk(a)).ToList();
                     if (regionPotentialGiversNPCs.Count > 1) break;
                 }
                 if (regionPotentialGiversNPCs.Count == 0)

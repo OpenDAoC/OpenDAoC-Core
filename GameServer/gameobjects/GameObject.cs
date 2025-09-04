@@ -1435,6 +1435,18 @@ namespace DOL.GS
         {
             get { return m_dqRewardQs; }
         }
+		public int DQRewardQ_ActiveCount
+		{
+			get
+			{
+				int count = 0;
+				foreach (var dq in m_dqRewardQs)
+				{
+					if (dq.IsActive) count += 1;
+				}
+				return count;
+			}
+		}
 
         public List<DQRewardQ> DataQuestList
         {
