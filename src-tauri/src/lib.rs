@@ -2,8 +2,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod commands;
 mod constants;
-mod memwar;
 mod tray;
+
+#[cfg(windows)]
+mod win_help;
 
 use active_win_pos_rs::get_active_window;
 use std::{
@@ -224,67 +226,68 @@ pub fn run() {
             let app_clone5 = app.handle().clone();
             let app_clone6 = app.handle().clone();
 
-            JKey.bind(move || {
-                let state = app_clone1.state::<ChatBoxUsed>();
+            // Temp disable keybinds
+            // JKey.bind(move || {
+            //     let state = app_clone1.state::<ChatBoxUsed>();
 
-                let using_chat = get_chatbox_used(state.clone());
-                log::debug!(
-                    "[Setup] J pressed using chat: {}, daoc focused: {}",
-                    using_chat,
-                    get_game_window_active()
-                );
-                if !using_chat && get_game_window_active() || get_btui_window_active() {
-                    hide_show(MAP_WINDOW_NAME, &app_clone1);
-                }
-            });
+            //     let using_chat = get_chatbox_used(state.clone());
+            //     log::debug!(
+            //         "[Setup] J pressed using chat: {}, daoc focused: {}",
+            //         using_chat,
+            //         get_game_window_active()
+            //     );
+            //     if !using_chat && get_game_window_active() || get_btui_window_active() {
+            //         hide_show(MAP_WINDOW_NAME, &app_clone1);
+            //     }
+            // });
 
-            CKey.bind(move || {
-                let state = app_clone2.state::<ChatBoxUsed>();
-                let using_chat = get_chatbox_used(state.clone());
+            // CKey.bind(move || {
+            //     let state = app_clone2.state::<ChatBoxUsed>();
+            //     let using_chat = get_chatbox_used(state.clone());
 
-                if !using_chat && get_game_window_active() || get_btui_window_active() {
-                    hide_show(CRAFTING_WINDOW_NAME, &app_clone2);
-                }
+            //     if !using_chat && get_game_window_active() || get_btui_window_active() {
+            //         hide_show(CRAFTING_WINDOW_NAME, &app_clone2);
+            //     }
 
-                thread::sleep(Duration::from_millis(100));
-            });
+            //     thread::sleep(Duration::from_millis(100));
+            // });
 
-            EnterKey.bind(move || {
-                log::debug!("[Setup] enter pressed");
-                let state = app_clone3.state::<ChatBoxUsed>();
-                let using_chat = get_chatbox_used(state.clone());
+            // EnterKey.bind(move || {
+            //     log::debug!("[Setup] enter pressed");
+            //     let state = app_clone3.state::<ChatBoxUsed>();
+            //     let using_chat = get_chatbox_used(state.clone());
 
-                if get_game_window_active() {
-                    log::debug!("[Setup] Enter pressed chatbox in use {}", using_chat);
-                    set_chatbox_used(state, !using_chat, &app_clone3);
-                }
-            });
+            //     if get_game_window_active() {
+            //         log::debug!("[Setup] Enter pressed chatbox in use {}", using_chat);
+            //         set_chatbox_used(state, !using_chat, &app_clone3);
+            //     }
+            // });
 
-            SlashKey.bind(move || {
-                log::debug!("[Setup] / pressed");
-                let state = app_clone4.state::<ChatBoxUsed>();
-                let using_chat = get_chatbox_used(state.clone());
+            // SlashKey.bind(move || {
+            //     log::debug!("[Setup] / pressed");
+            //     let state = app_clone4.state::<ChatBoxUsed>();
+            //     let using_chat = get_chatbox_used(state.clone());
 
-                if !using_chat && get_game_window_active() {
-                    log::debug!("[Setup] / pressed not using chat");
-                    set_chatbox_used(state, true, &app_clone4);
-                }
+            //     if !using_chat && get_game_window_active() {
+            //         log::debug!("[Setup] / pressed not using chat");
+            //         set_chatbox_used(state, true, &app_clone4);
+            //     }
 
-                thread::sleep(Duration::from_millis(100));
-            });
+            //     thread::sleep(Duration::from_millis(100));
+            // });
 
-            RBracketKey.bind(move || {
-                log::debug!("[Setup] ] pressed");
-                let state = app_clone5.state::<ChatBoxUsed>();
-                let using_chat = get_chatbox_used(state.clone());
+            // RBracketKey.bind(move || {
+            //     log::debug!("[Setup] ] pressed");
+            //     let state = app_clone5.state::<ChatBoxUsed>();
+            //     let using_chat = get_chatbox_used(state.clone());
 
-                if !using_chat && get_game_window_active() {
-                    log::debug!("[Setup] ] pressed not using chat");
-                    set_chatbox_used(state, true, &app_clone5);
-                }
+            //     if !using_chat && get_game_window_active() {
+            //         log::debug!("[Setup] ] pressed not using chat");
+            //         set_chatbox_used(state, true, &app_clone5);
+            //     }
 
-                thread::sleep(Duration::from_millis(100));
-            });
+            //     thread::sleep(Duration::from_millis(100));
+            // });
 
             TabKey.bind(move || {
                 let app_state = app_clone6.state::<AppState>();
@@ -315,7 +318,7 @@ pub fn run() {
             set_mouse_enabled,
             open_window,
             open_bt_ui,
-            //start_active_window_check
+            set_game_focused
         ]);
     builder
         .build(tauri::generate_context!())

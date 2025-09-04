@@ -29,6 +29,10 @@ use crate::{
         JOURNAL_WINDOW_NAME, LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
     },
     tray::hide_show,
+    win_help::{
+        game_dll::{start_daoc, DaocArgs},
+        window::set_game_window_focused,
+    },
     AppState, ChatBoxUsed, CurrentWindow, DownloadProgress, KeybindThread, MouseEnabled, TrayMenu,
 };
 
@@ -198,6 +202,24 @@ pub async fn run_command(window: WebviewWindow, command: String, args: Vec<Strin
     let app = window.app_handle();
     let _ = window.hide();
     //hide_show(HIDE_ALL_NAME, app);
+
+    let mut daoc_args = DaocArgs {
+        game_path: args[0].clone(),
+        ip: args[1].clone(),
+        port: 10300,
+        account: args[2].clone(),
+        password: args[3].clone(),
+        character: None,
+        realm: None,
+    };
+
+    if args.len() > 5 {
+        daoc_args.character = Some(args[4].clone());
+        daoc_args.realm = Some(args[5].clone());
+    }
+
+    let daoc = start_daoc(daoc_args).map_err(|e| log::error!("{:#?}", e));
+
     let cwd = env::current_dir().unwrap();
     println!("Current working directory: {}", cwd.display());
 
@@ -226,11 +248,11 @@ pub async fn run_command(window: WebviewWindow, command: String, args: Vec<Strin
         println!("not empty");
     }
 
-    let output = Command::new(&command)
-        .args(&args)
-        .output()
-        .map_err(|e| e.to_string());
-    println!("run_command: {:#?}", output);
+    // let output = Command::new(&command)
+    //     .args(&args)
+    //     .output()
+    //     .map_err(|e| e.to_string());
+    // println!("run_command: {:#?}", output);
 
     log::debug!("[Commands] Done");
     hide_show(LAUNCHER_WINDOW_NAME, app);
@@ -566,6 +588,13 @@ fn _set_chatbox_used(state: State<ChatBoxUsed>, enabled: bool, app: &AppHandle) 
 pub enum MajorEvents {
     Actwin { Btui: bool, Daoc: bool },
     Keybind { keybind: String },
+}
+
+#[tauri::command]
+pub fn set_game_focused() {
+    unsafe {
+        set_game_window_focused();
+    }
 }
 
 // #[tauri::command]

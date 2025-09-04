@@ -1,4 +1,4 @@
-use std::sync::Mutex;
+use std::{ptr::null_mut, sync::Mutex};
 
 use tauri::{
     menu::{Menu, MenuBuilder, MenuEvent},
@@ -8,9 +8,15 @@ use tauri::{
 
 use anyhow::Result;
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
+use windows::Win32::{Foundation::HWND, UI::WindowsAndMessaging::FindWindowExW};
 
 //use crate::commands;
-use crate::{commands::set_current_window, constants::*, CurrentWindow};
+use crate::{
+    commands::set_current_window, constants::*, ,
+    CurrentWindow,
+};
+
+[cfg]
 
 use crate::TrayMenu;
 
@@ -190,8 +196,8 @@ fn process_window_hide_show(app: AppHandle, window_needed: &str) {
             opened_already = true;
             continue;
         }
-        w.hide().unwrap();
-        w.set_ignore_cursor_events(true).unwrap();
+        //w.hide().unwrap();
+        //w.set_ignore_cursor_events(true).unwrap();
         w.set_always_on_top(false).unwrap();
     }
     match window_needed {
@@ -241,4 +247,5 @@ fn process_window_hide_show(app: AppHandle, window_needed: &str) {
             set_current_window(app.state::<CurrentWindow>(), 0);
         }
     }
+    //unsafe { set_game_window_focused() };
 }
