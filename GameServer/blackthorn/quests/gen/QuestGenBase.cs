@@ -1,3 +1,4 @@
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS;
 using DOL.GS.Keeps;
@@ -19,7 +20,6 @@ namespace Blackthorn.GS
         public double XpMultiplier { get; set; } = 1.0;
         public double MoneyMultiplier { get; set; } = 1.0;
         public int XpStepMultiplier { get; set; } = 2; // For levels >= 5
-        public int XpStepMultiplierLowLevel { get; set; } = 3; // For levels < 5
         public Func<string, string, string, string, int, Task<QuestInfo>> QuestInfoProvider { get; set; }
         public Func<string, string, string, string, object, Task<QuestInfo>> CustomQuestInfoProvider { get; set; }
         public object CustomQuestInfoData { get; set; }
@@ -263,6 +263,7 @@ namespace Blackthorn.GS
                 typeof(RoamingScoutNPC)
             };
             if (npc is GameKeepGuard) return false;
+            if (npc.Brain != null && npc.Brain is ControlledMobBrain) return false;
 
 
             if (ignoreList.Exists(a => a.FullName == npc.ClassType)) return false;
@@ -879,14 +880,7 @@ namespace Blackthorn.GS
 
             int questLevel = config.QuestLevel > 0 ? config.QuestLevel : FirstStepTarget.Level;
 
-            if (dbQuest.MaxLevel < 5)
-            {
-                dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(questLevel) * steps.Count * config.XpStepMultiplierLowLevel * expMult * config.XpMultiplier);
-            }
-            else
-            {
-                dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(questLevel) * steps.Count * config.XpStepMultiplier * expMult * config.XpMultiplier);
-            }
+            dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(questLevel) * steps.Count * config.XpStepMultiplier * expMult * config.XpMultiplier);
             Debug($"RewardXP Debug:\n{MinLevel}-{MaxLevel}\n questLevel:{questLevel}\nstepsCount: {steps.Count},\n expMult: {expMult}\n config.XpMultiplier: {config.XpMultiplier}\n mults: {config.XpStepMultiplier * expMult * config.XpMultiplier} ");
 
             int moneyLvl = questLevel + 1;

@@ -131,7 +131,6 @@ namespace Blackthorn.GS
                 XpMultiplier = 1.0,
                 MoneyMultiplier = 2.0, // Generous money reward for exploration
                 XpStepMultiplier = 4, // For levels >= 5
-                XpStepMultiplierLowLevel = 5, // For levels < 5
                 QuestLevel = (MinLevel + MaxLevel) / 2, // Use average level for exploration quests
                 TownInfluenceAmount = "10" // Fixed influence amount for exploration quests
             };

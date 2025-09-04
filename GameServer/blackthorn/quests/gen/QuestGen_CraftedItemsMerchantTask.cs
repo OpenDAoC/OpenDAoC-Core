@@ -80,7 +80,6 @@ namespace Blackthorn.GS
                 XpMultiplier = 1.0,
                 MoneyMultiplier = 1.0,
                 XpStepMultiplier = 2, // For levels >= 5
-                XpStepMultiplierLowLevel = 3, // For levels < 5
                 QuestInfoTargetName = craftStep.RequiredItem.Name,
                 QuestLevel = Math.Max(MinLevel, craftStep.RequiredItem.Level),
                 //StartPlayerPredicate = "player.CraftingPrimarySkill == eCraftingSkill.ArmorCrafting"

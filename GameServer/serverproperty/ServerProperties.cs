@@ -2684,7 +2684,7 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "openai_api_key", "openai api key", "")]
         public static string OPENAI_API_KEY;
 
-        [ServerProperty("blackthorn", "blackthorn_api_key", "blackthorn_api_key", "3£A7dn_3!37dfaO3b%2..hAe")]
+        [ServerProperty("blackthorn", "blackthorn_api_key", "blackthorn_api_key", "38dnDasfusa9873njmaikdDSAFfdsasdsfnuja!")]
         public static string BTAPI_KEY;
 
         [ServerProperty("blackthorn", "discord_blackthorn_errors_webhook", "errors webook hurl", "")]

@@ -112,7 +112,6 @@ namespace Blackthorn.GS
                 XpMultiplier = 1.0,
                 MoneyMultiplier = 2.5, // High money reward for infiltration
                 XpStepMultiplier = 5, // For levels >= 5
-                XpStepMultiplierLowLevel = 6, // For levels < 5
                 TownInfluenceAmount = "10", // Fixed influence amount for infiltration quests
                 PostQuestSaveAction = (questId, data) => CreateQuestStartTrigger(questId, infiltrationPotion)
             };

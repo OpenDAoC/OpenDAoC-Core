@@ -18,9 +18,9 @@ namespace Blackthorn.GS
 {
     public class QuestGenTimer
     {
-        static Dictionary<ushort, List<QuestGenMob>> RegionXMobs = new Dictionary<ushort, List<QuestGenMob>>();
+      //  static Dictionary<ushort, List<QuestGenMob>> RegionXMobs = new Dictionary<ushort, List<QuestGenMob>>();
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
-        private static bool isTryGenerateRunning = false;
+        public static bool isTryGenerateRunning = false;
 
 
         public static bool ENABLE_DEBUG = false;
@@ -170,13 +170,13 @@ namespace Blackthorn.GS
         {
             if (QuestGenBase.ENABLE_DEBUG)
             {
-                Console.WriteLine(msg);
+                log.Info($"QuestGenDebug {msg}");
             }
         }
 
         public static void Error(string msg)
         {
-            Console.WriteLine(msg);
+            log.Info($"QuestGenError {msg}");
         }
         public static async Task<List<DQRewardQ>> TryGenerate(int maxToGen = 50, BTPlayer player = null, GameNPC startNPC = null)
         {
@@ -336,12 +336,7 @@ namespace Blackthorn.GS
                     BTCache.Set(cacheKey, () => true, 180);
                     
 
-                    //log.Info($"QuestGen - Picked giver {questGiver.Name} - realm {questGiver.Realm}");
-                    if (!RegionXMobs.ContainsKey(zone.RegionID))
-                    {
-                        // log.Error($"QuestGen, no monsters setup for region {zone.RegionID}");
-                        // continue;
-                    }
+                 
 
                     Debug($"Trying to get enemies for {questGenZone.Name} - {levelrange.Min}>{levelrange.Max}");
 
@@ -379,14 +374,6 @@ namespace Blackthorn.GS
                         {
                             
                             Debug($"{a.Name} has much closer givers, skip {a.X},{a.Y}");
-                            if (a.Y >= 696724)
-                            {
-                                Console.WriteLine($"dartmoor closer npcs: {string.Join(';', muchCloserPotentialGivers.Select(b => b.Name))}");
-                                foreach (var potentialGiver in muchCloserPotentialGivers)
-                                {
-                                    Console.WriteLine($"{potentialGiver.Name} is {potentialGiver.GetDistanceTo(questGiver)} away {potentialGiver.X},{potentialGiver.Y}");
-                                }
-                            }
                             return false;
                         }
                         return true;
@@ -639,7 +626,6 @@ namespace Blackthorn.GS
                 }
                 catch (Exception e)
                 {
-                    // Console.WriteLine($"Exxception {e.Message} {quest.ID}");
                 }
             }
             return dict;

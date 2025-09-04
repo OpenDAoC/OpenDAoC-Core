@@ -106,7 +106,6 @@ namespace Blackthorn.GS
                 XpMultiplier = 1.0,
                 MoneyMultiplier = 1.5, // Bonus money for loot quests
                 XpStepMultiplier = 3, // For levels >= 5
-                XpStepMultiplierLowLevel = 4, // For levels < 5
             };
 
             return await FinalizeQuestBase(steps, expMult, potentialStepEnemies, questGiver, config);
