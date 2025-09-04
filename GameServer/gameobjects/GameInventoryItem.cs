@@ -315,7 +315,7 @@ namespace DOL.GS
             {
                 GamePlayer player = owner as GamePlayer;
 
-                if (ConditionPercent > 70 && Util.Chance(ServerProperties.Properties.ITEM_CONDITION_LOSS_CHANCE))
+                if (ConditionPercent > 70 && Util.Chance(ServerProperties.Properties.ITEM_CONDITION_LOSS_CHANCE) && Level >= 2)
                 {
                     int oldPercent = ConditionPercent;
                     int con = (int)ItemConColorGrid.GetItemConColor(player.Level, Level);
@@ -356,7 +356,7 @@ namespace DOL.GS
             {
                 GamePlayer player = owner as GamePlayer;
 
-                if (ConditionPercent > 70 && Util.Chance(ServerProperties.Properties.ITEM_CONDITION_LOSS_CHANCE))
+                if (ConditionPercent > 70 && Util.Chance(ServerProperties.Properties.ITEM_CONDITION_LOSS_CHANCE) && Level >= 2)
                 {
                     int oldPercent = ConditionPercent;
                     int con = GameObject.GetCharacterConLevel(player.Level, Level);

@@ -645,7 +645,7 @@ namespace DOL.GS
 		/// <returns></returns>
 		public virtual bool IsObjectGreyCon(GameObject obj)
         {
-            return ItemConColorGrid.GetItemConColor(EffectiveLevel, obj.EffectiveLevel) <= ConColor.GREY;
+            return (ConColor)GetCharacterConLevel(EffectiveLevel, obj.EffectiveLevel) <= ConColor.GREY;
 		}
 
 		/// <summary>

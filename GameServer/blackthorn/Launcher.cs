@@ -37,22 +37,29 @@ namespace DOL.GS
             string version = _cache.Get<string>("LAUNCHER_VERSION");
             if (string.IsNullOrEmpty(version))
             {
-                if (_httpClient ==null)
-                {
-                    _httpClient = new HttpClient();
-                }
-                var result = await _httpClient.GetStringAsync("https://blackthorn-daoc.com/api/version");
-                log.Info($"Launcher api version response {result}");
                 try
                 {
-                    dynamic obj = Newtonsoft.Json.JsonConvert.DeserializeObject<dynamic>(result);
-                    version = obj.version;
-                    _cache.Set("LAUNCHER_VERSION", version, TimeSpan.FromMinutes(15));
-                }
-                catch (Exception e)
-                {
-                    log.Error($"Error occured getting launcher version... {result} - {e.Message}");
+                    if (_httpClient == null)
+                    {
+                        _httpClient = new HttpClient();
+                    }
+                    var result = await _httpClient.GetStringAsync("https://blackthorn-daoc.com/api/version");
+                    log.Info($"Launcher api version response {result}");
+                    try
+                    {
+                        dynamic obj = Newtonsoft.Json.JsonConvert.DeserializeObject<dynamic>(result);
+                        version = obj.version;
+                        _cache.Set("LAUNCHER_VERSION", version, TimeSpan.FromMinutes(15));
+                    }
+                    catch (Exception e)
+                    {
+                        log.Error($"Error occured getting launcher version... {result} - {e.Message}");
 
+                    }
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"GetLatestLauncherVersion error {ex.Message}");
                 }
             }
             return version;
