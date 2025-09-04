@@ -14,7 +14,8 @@ namespace DOL.GS.Commands
         ePrivLevel.Player,
         "Spec command",
         "/spec active - shows your current active spec (/spec active)",
-        "/spec activate # - active a spec by id (/spec activate 1)",
+        "/spec activate # - active a spec by id (/spec activate 1)", // TODO: change this its annoying
+        "/spec swap - swap to your other spec",
         "/spec show # - view a spec by id (/spec show 2)"
     )]
     public class spec : AbstractCommandHandler, ICommandHandler
@@ -66,6 +67,15 @@ namespace DOL.GS.Commands
 
                     ActivateSpec(player, newSpecId);
                     break;
+                case "swap":
+                    var otherSpec = player.Specs.FirstOrDefault(s => !s.Active);
+                    if (otherSpec == null)
+                    {
+                        DisplayMessage(player, "You don't have another spec to swap to.");
+                        return;
+                    }
+                    ActivateSpec(player, otherSpec.SpecId);
+                    break;
                 default:
                     DisplaySyntax(client);
                     break;
@@ -112,12 +122,11 @@ namespace DOL.GS.Commands
         /// Activate the spec with the given specId
         /// </summary>
         /// <param name="player">The BTPlayer who sent the command</param>
-        /// <param name="newSpecId">The ID of the spec to activatge</param>
+        /// <param name="newSpecId">The ID of the spec to activate</param>
         private void ActivateSpec(BTPlayer player, int newSpecId)
         {
             // Check if the spec exists
-            DBSpec newSpec = player.Specs.Where(s => s.SpecId == newSpecId).FirstOrDefault();
-
+            DBSpec newSpec = player.Specs.FirstOrDefault(s => s.SpecId == newSpecId);
             if (newSpec == null)
             {
                 DisplayMessage(player, "Spec not found.");
@@ -125,7 +134,6 @@ namespace DOL.GS.Commands
             }
 
             bool isSpecAlreadyActive = player.Specs.Any(s => s.Active && s.SpecId == newSpecId);
-
             if (isSpecAlreadyActive)
             {
                 DisplayMessage(player, "Spec is already active.");
@@ -192,6 +200,11 @@ namespace DOL.GS.Commands
                     return;
                 }
 
+                if (player is BTPlayer btPlayer)
+                {
+                    // we need to know what the specId is before they quit, because the save will happen after the specs happen
+                    var unused = btPlayer.SpecIdBeforeSwitching;
+                }
                 _player.GamePlayerQuit += OnPlayerQuit;
                 _player.GamePlayerQuitCancelled += OnPlayerQuitCancelled;
 

@@ -391,14 +391,9 @@ namespace DOL.GS
             if (Owner is not BTPlayer player)
                 return;
 
-            var existingSequences = DOLDB<DBCharacterXSequenceBinding>.SelectObjects(DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId))
-                                    ?? new List<DBCharacterXSequenceBinding>();
-            
+            var existingSequences = DOLDB<DBCharacterXSequenceBinding>.SelectObjects(DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId)) ?? new List<DBCharacterXSequenceBinding>();
             var newBindings = new List<DBCharacterXSequenceBinding>();
-
-            var activeSpec = player.GetActiveSpec();
-            var activeSpecId = activeSpec?.SpecId ?? 1;
-
+            var activeSpecId = player.SpecIdBeforeSwitching;
 
             foreach (var sequence in player.castingComponent.CastSequences)
             {
@@ -484,14 +479,14 @@ namespace DOL.GS
             if (Owner is not BTPlayer player)
                 return;
 
-            var activeSpec = player.GetActiveSpec();
+            var activeSpecId = player.SpecIdBeforeSwitching;
 
             var sequences = DOLDB<DBCharacterXSequenceBinding>.SelectObjects(DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId))
                             ?? new List<DBCharacterXSequenceBinding>();
 
             foreach (var sequence in sequences)
             {
-                if (sequence.SpecId != (activeSpec?.SpecId ?? 1))
+                if (sequence.SpecId != activeSpecId)
                     continue;
 
                 try
@@ -707,8 +702,11 @@ namespace DOL.GS
                                     {
                                         if (spellsOfSameGroup.Any())
                                         {
-                                            var newTuple = Tuple.Create((Skill)spellsOfSameGroup[0], sequenceTuple.Item2);
-                                            tuplesToReplace.Add(i, newTuple);
+                                            if (spellsOfSameGroup[0].ID != spell.ID) // prevent replacing with the same spell
+                                            {
+                                                var newTuple = Tuple.Create((Skill)spellsOfSameGroup[0], sequenceTuple.Item2);
+                                                tuplesToReplace.Add(i, newTuple);
+                                            }
                                         }
                                         else
                                         {
@@ -721,8 +719,11 @@ namespace DOL.GS
                                         var highestLevelSpell = spellsOfSameGroup.FirstOrDefault(s => s.SharedTimerGroup == spell.SharedTimerGroup);
                                         if (highestLevelSpell != null)
                                         {
-                                            var newTuple = Tuple.Create((Skill)highestLevelSpell, sequenceTuple.Item2);
-                                            tuplesToReplace.Add(i, newTuple);
+                                            if (highestLevelSpell.ID != spell.ID) // prevent replacing with the same spell
+                                            {
+                                                var newTuple = Tuple.Create((Skill)highestLevelSpell, sequenceTuple.Item2);
+                                                tuplesToReplace.Add(i, newTuple);
+                                            }
                                         }
                                         else
                                         {

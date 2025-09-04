@@ -6,7 +6,12 @@ using DOL.GS.ServerProperties;
 
 namespace DOL.GS.Commands
 {
-    [CmdAttribute("&castsequence", ePrivLevel.Player, "Modify automatic spell sequences.", "`/castsequence <set | list | clear> #` where # is an integer above 0. Use /castsequence # to cast your sequence. Use /castsequence upgrade on/off to enable/disable cast sequences automatically upgrading the spells in them when you train (on by default).")]
+    [CmdAttribute("&castsequence", ePrivLevel.Player, 
+        "Modify automatic spell sequences.", 
+        "/castsequence <set | list | clear> # - where # is an integer above 0.", 
+        "/castsequence # - to cast your sequence.",
+        "/castsequence upgrade on/off - toggle upgrading the spells in sequences when you train (on by default).",
+        "You can shorten these commands to /casts")]
     public class CastSequenceCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         public void OnCommand(GameClient client, string[] args)
@@ -70,10 +75,11 @@ namespace DOL.GS.Commands
                         DisplaySyntax(client);
                         return;
                     }
-                    if(client.Player.castingComponent.CastSequences.ContainsKey(bindingTarget))
-                        client.Player.castingComponent.CastSequences[bindingTarget] = null;
-                    
-                    client.Out.SendMessage($"Spell binding {bindingTarget} has been cleared.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+
+                    if (client.Player.castingComponent.CastSequences.Remove(bindingTarget))
+                        client.Out.SendMessage($"Spell binding {bindingTarget} has been cleared.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    else
+                        client.Out.SendMessage($"You did not have a spell binding at {bindingTarget}.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                     break;
                 }
                 case "list":

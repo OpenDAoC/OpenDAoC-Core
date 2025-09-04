@@ -1331,6 +1331,19 @@ namespace DOL.GS
             return Specs.FirstOrDefault(s => s.Active);
         }
 
+        private int _mSpecIdBeforeSwitching = 0;
+
+        public int SpecIdBeforeSwitching
+        {
+            get
+            {
+                if (_mSpecIdBeforeSwitching == 0)
+                    _mSpecIdBeforeSwitching = GetActiveSpec().SpecId;
+
+                return _mSpecIdBeforeSwitching;
+            }
+        }
+
         public void GainRealmHonorPoints(int pts)
         {
             //Out.SendMessage($"You have gained {pts} realm honor points!", eChatType.CT_SpellExpires, eChatLoc.CL_ChatWindow);
