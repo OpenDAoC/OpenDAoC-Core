@@ -179,10 +179,21 @@ namespace DOL.GS
         {
             if (BTPlayerType == BTPlayerType.LoadTestWizard && true)
             {
-                var nearbyKillableMonsters = this.GetNPCsInRadius(5000).Where(a => GameServer.ServerRules.IsAllowedToAttack(this, a, true) && a.Level < 65 && a is not GameTrainingDummy && a is not GameGuard && a is not GameKeepGuard).ToList();
-                if (nearbyKillableMonsters.Count <= 1)
+                int count = 0;
+                foreach (GameNPC mob in this.GetNPCsInRadius(5000))
                 {
+                    if (GameServer.ServerRules.IsAllowedToAttack(this, mob, true) && mob.Level < 65 && mob is not GameTrainingDummy && mob is not GameGuard && mob is not GameKeepGuard) {
+                        count += 1;
 
+                        StandardMobBrain brain = mob.Brain as StandardMobBrain;
+                        if (brain == null) continue;
+
+                        if (mob.Brain is StandardMobBrain b && b.HasAggro) continue;
+                        brain.AddToAggroList(this, 1000);
+                    }
+                }
+                if (count <= 1)
+                {
                     using (var measure = BTUtils.MeasurePerformance("CastSpell", 50))
                     {
                         measure.Start("One");
@@ -224,25 +235,6 @@ namespace DOL.GS
                             }
                         }
                         measure.End("Two");
-                    }
-                }
-                else
-                {
-                    foreach (BTPlayer pl in this.GetPlayersInRadius(500))
-                    {
-                        if (pl.Client.Account.Name == "gesh")
-                        {
-                            pl.Out.SendMessage($"{this.Name} has {nearbyKillableMonsters.Count} nearby", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                        }
-                    }
-                    //Mobs nearby? make them run to the wiz, we want carnage
-                    foreach (GameNPC npc in nearbyKillableMonsters)
-                    {
-                        StandardMobBrain brain = npc.Brain as StandardMobBrain;
-                        if (brain == null) continue;
-
-                        if (npc.Brain is StandardMobBrain b && b.HasAggro) continue;
-                        brain.AddToAggroList(this, 1000);
                     }
                 }
             }

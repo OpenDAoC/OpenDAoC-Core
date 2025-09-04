@@ -17,6 +17,7 @@
  * 
  */
 
+using Blackthorn.GS;
 using BlackthornLauncher;
 using DOL.Database;
 using DOL.Events;
@@ -51,6 +52,27 @@ namespace DOL.GS.Commands
             BTPlayer player = client.Player as BTPlayer;
             switch (args[1])
             {
+                case "questgiver":
+                    List<GameNPC> regionPotentialGiversNPCs = new();
+                    int maxRadius = 80000;
+                    for (int i = 5; i >= 1; i--)
+                    {
+                        regionPotentialGiversNPCs = player.GetNPCsInRadius(maxRadius / i).Where(a => a.Realm > 0 && a.DQRewardQList.Count < 2 && QuestGenBase.IsQuestGiverOk(a)).ToList();
+                        if (regionPotentialGiversNPCs.Count > 1) break;
+                    }
+                    if (regionPotentialGiversNPCs.Count ==0)
+                    {
+
+                        player.Out.SendMessage($"no givers found", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        return;
+                    }
+
+                    var questGiver = regionPotentialGiversNPCs[Util.Random(0, regionPotentialGiversNPCs.Count - 1)];
+                    if (questGiver != null)
+                    {
+                        player.Out.SendMessage($"Found giver {questGiver.Name} in {questGiver.CurrentZone.Description}", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                    }
+                    break;
                 case "redislist":
                     player.Out.SendMessage($"Getting redis list", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     var list = RedisManager.GetListAsync($"FIRST_MOB_KILLS_{player.InternalID}").Result;

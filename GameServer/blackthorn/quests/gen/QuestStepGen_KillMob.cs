@@ -187,13 +187,13 @@ namespace Blackthorn.GS
             potentialStepEnemies.Shuffle();
 
             string checkType = "default";
+            var bosses = potentialStepEnemies.Where(a => !a.CurrentZone.IsRvR && a.Level >= levelrange.Max - 1 && a.Level <= levelrange.Max && a.Realm == (byte)eRealm.None && a.Level >= minLevel && a.Level <= maxLevel && a.IsNamed).ToList();
 
-            if (Util.Chance(30) && true) //boss
+            if (Util.Chance(30) && bosses.Count > 0) //boss
             {
                 checkType = "boss";
 
-                var bosses = potentialStepEnemies.Where(a => !a.CurrentZone.IsRvR && a.Level >= levelrange.Max - 1 && a.Level <= levelrange.Max && a.Realm == (byte)eRealm.None && a.Level >= minLevel && a.Level <= maxLevel && a.Name != a.Name.ToLower()).ToList();
-                // bosses.Shuffle();
+                 // bosses.Shuffle();
 
                 Debug($"{levelrange.Min}>{levelrange.Max}: GOt {bosses.Count} bosses");
 
@@ -223,7 +223,7 @@ namespace Blackthorn.GS
             {
                 checkType = "normal mobs";
 
-                var potentials = potentialStepEnemies.Where(a => !a.CurrentZone.IsRvR && a.Level >= levelrange.Min && a.Level <= levelrange.Max && a.Realm == (byte)eRealm.None && a.Level >= minLevel && a.Level <= maxLevel && a.Name == a.Name.ToLower()).ToList();
+                var potentials = potentialStepEnemies.Where(a => !a.CurrentZone.IsRvR && a.Level >= levelrange.Min && a.Level <= levelrange.Max && a.Realm == (byte)eRealm.None && a.Level >= minLevel && a.Level <= maxLevel && a.IsNamed).ToList();
                 potentials.Shuffle();
                 //Debug($"potentials {potentials.ToList().Count} alrdy {stepNpcs.Count} in there :<");
                 Debug($"{levelrange.Min}>{levelrange.Max}: GOt {potentials.Count} potentials ");

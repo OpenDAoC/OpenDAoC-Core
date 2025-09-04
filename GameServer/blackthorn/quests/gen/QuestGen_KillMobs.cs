@@ -80,7 +80,7 @@ namespace Blackthorn.GS
                 int maxRadius = 130000;
                 if (this.FirstStepTarget.Level < 20)
                 {
-                    maxRadius = 20000;
+                    maxRadius = 50000;
                 }
                 else if (this.FirstStepTarget.Level < 40)
                 {
@@ -123,7 +123,7 @@ namespace Blackthorn.GS
                 }
                 if (regionPotentialGiversNPCs.Count == 0)
                 {
-                    string error = $"Cant find any potential quest givers, maxRadius: {maxRadius}, level {this.FirstStepTarget.Level}, zone {this.FirstStepTarget.CurrentZone.Description}";
+                    string error = $"Cant find any potential quest givers, npcToLookForGiversAround: {npcToLookForGiversAround.Name}, maxRadius: {maxRadius}, level {this.FirstStepTarget.Level}, zone {this.FirstStepTarget.CurrentZone.Description}";
                     Debug(error);
                     return new()
                     {
