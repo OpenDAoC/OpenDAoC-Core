@@ -8,15 +8,12 @@ use tauri::{
 
 use anyhow::Result;
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
-use windows::Win32::{Foundation::HWND, UI::WindowsAndMessaging::FindWindowExW};
 
 //use crate::commands;
-use crate::{
-    commands::set_current_window, constants::*, ,
-    CurrentWindow,
-};
+use crate::{commands::set_current_window, constants::*, CurrentWindow};
 
-[cfg]
+#[cfg(windows)]
+use crate::win_help::game_dll::set_game_window_focused;
 
 use crate::TrayMenu;
 

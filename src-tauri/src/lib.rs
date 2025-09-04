@@ -7,6 +7,9 @@ mod tray;
 #[cfg(windows)]
 mod win_help;
 
+#[cfg(unix)]
+mod nix_help;
+
 use active_win_pos_rs::get_active_window;
 use std::{
     env,

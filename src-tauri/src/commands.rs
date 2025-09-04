@@ -29,12 +29,11 @@ use crate::{
         JOURNAL_WINDOW_NAME, LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
     },
     tray::hide_show,
-    win_help::{
-        game_dll::{start_daoc, DaocArgs},
-        window::set_game_window_focused,
-    },
     AppState, ChatBoxUsed, CurrentWindow, DownloadProgress, KeybindThread, MouseEnabled, TrayMenu,
 };
+
+#[cfg(windows)]
+use crate::win_help::game_dll::{set_game_window_focused, start_daoc, DaocArgs};
 
 #[tauri::command]
 pub async fn write_text_file(window: WebviewWindow, game_path: String, _content: String) {
@@ -592,9 +591,10 @@ pub enum MajorEvents {
 
 #[tauri::command]
 pub fn set_game_focused() {
-    unsafe {
-        set_game_window_focused();
-    }
+    log::debug!("got set game focused")
+    // unsafe {
+    //     set_game_window_focused();
+    // }
 }
 
 // #[tauri::command]
