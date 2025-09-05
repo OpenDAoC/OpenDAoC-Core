@@ -199,6 +199,9 @@ namespace DOL.GS.Commands
 
                     // Save the changes
                     GameServer.Database.SaveObject(_player.Specs);
+
+                    _player.StopAllEffects(true);
+                    _player.CancelAllConcentrationEffects();
                 }
             }
 

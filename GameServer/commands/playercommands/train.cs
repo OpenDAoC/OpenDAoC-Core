@@ -176,6 +176,7 @@ namespace DOL.GS.Commands
                 if (btPlayer.Bolstered)
                     btPlayer.RefreshBolsterEffect(false);
 
+                client.Player.UpdateDisabledSkills(); // send disabled skills update for training RAs that are disabled from previous use or other spec
                 btPlayer.castingComponent.UpdateSequences();
             }
         }

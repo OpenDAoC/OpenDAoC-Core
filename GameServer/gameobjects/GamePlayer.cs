@@ -1,13 +1,3 @@
-using System;
-using System.Collections;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using System.Text;
-using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 using Blackthorn.GS;
 using DOL.AI;
 using DOL.AI.Brain;
@@ -32,6 +22,16 @@ using DOL.GS.Styles;
 using DOL.GS.Utils;
 using DOL.Language;
 using JNogueira.Discord.Webhook.Client;
+using System;
+using System.Collections;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace DOL.GS
 {
@@ -867,7 +867,7 @@ namespace DOL.GS
 
                 // Players can only quit instantaneously if they aren't in combat.
                 // Don't bother starting the timer if we can quit instantaneously.
-                if (_owner.Client.Account.PrivLevel > 1 || (ServerProperties.Properties.DISABLE_QUIT_TIMER && !_owner.Client.Player.InCombat))
+                if (_owner.Client.Account.PrivLevel >= 1 || (ServerProperties.Properties.DISABLE_QUIT_TIMER && !_owner.Client.Player.InCombat))
                 {
                     Quit();
                     return;
@@ -11466,8 +11466,14 @@ namespace DOL.GS
                         {
                             string key= values[0];
 
-                            if (HasAbility(key) && int.TryParse(values[1], out int duration))
+                            bool parsed = int.TryParse(values[1], out int duration);
+                            if (HasAbility(key) && parsed)
                                 DisableSkill(GetAbility(key), duration);
+                            else if (parsed)
+                            {
+                                var skill = SkillBase.GetAbility(key, 0);
+                                DisableSkill(skill, duration);
+                            }
                             else if (log.IsErrorEnabled)
                                 log.Error($"{Name}: error in loading disabled abilities => '{tmpStr}'");
                         }

@@ -1783,50 +1783,38 @@ namespace DOL.GS
         public virtual void OnChangeRegion(ushort newRegionId)
         {
             if (newRegionId == 238)
-            {/*
-                IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
-                if (handler != null)
-                {
-                    handler.Execute(null, this);
-                }
-                RefreshWorld();*/
-
-
-
-                foreach (ECSGameEffect effect in this.effectListComponent.GetEffects())
-                {
-                    if (effect is Blackthorn_BGBolsterECSEffect) continue;
-                    effect.Stop();
-                }
-                foreach (ECSGameEffect effect in this.effectListComponent.GetEffects())
-                {
-                    if (effect is Blackthorn_BGBolsterECSEffect) continue;
-                    effect.Stop();
-                }
-                foreach (ECSGameEffect effect in this.effectListComponent.GetPulseEffects())
-                {
-                    effect.Stop();
-                }
+            {
+                StopAllEffects(false);
             }
             else
             {
                 //Porting out of thid, remove all buffs
                 if (CurrentRegionID == 238 && newRegionId != 238)
                 {
-                    foreach (ECSGameEffect effect in this.effectListComponent.GetEffects())
-                    {
-                        if (effect is Blackthorn_BGBolsterECSEffect) continue;
-                        effect.Stop(); 
-                    }
-                    foreach (ECSGameEffect effect in this.effectListComponent.GetPulseEffects())
-                    {
-                        effect.Stop();
-                    }
-
-                    ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster); 
-                    if (bolsterEffect != null)
-                        bolsterEffect.Stop();
+                    StopAllEffects(true);
                 }
+            }
+        }
+
+        public void StopAllEffects(bool alsoCancelBolster)
+        {
+            foreach (var effect in this.effectListComponent.GetEffects())
+            {
+                if (effect is Blackthorn_BGBolsterECSEffect)
+                    continue;
+
+                effect.Stop();
+            }
+
+            foreach (var effect in this.effectListComponent.GetPulseEffects())
+            {
+                effect.Stop();
+            }
+
+            if (alsoCancelBolster)
+            {
+                ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
+                bolsterEffect?.Stop();
             }
         }
 
