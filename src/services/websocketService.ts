@@ -146,89 +146,54 @@ export class WebSocketService {
 
             switch (message.Type) {
                 case MessageType.OpenWindow:
-                    //openWindow(message.Data, message.ExtraData);
+                    openWindow(message.Data, message.ExtraData);
 
-                    // This is the send to rust to handle open unhide of windows
-                    /* This code snippet is handling the opening of a window based on a message
+                // This is the send to rust to handle open unhide of windows
+                /* This code snippet is handling the opening of a window based on a message
                     received over the WebSocket connection. Here's a breakdown of what it does: */
-                    console.debug(`[WS Svc] opening window: ${message.Data.WindowName}`);
-                    if (message.Data.WindowName == "Craft") {
-                        localStorage.setItem(
-                            "Tab",
-                            JSON.stringify({
-                                tab: "Craft",
-                            }),
-                        );
-                    } else if (message.Data.WindowName == "Enhance") {
-                        localStorage.setItem(
-                            "Tab",
-                            JSON.stringify({
-                                tab: "Enhance",
-                            }),
-                        );
-                    }
-                    invoke("open_window", { open: message.Data.WindowName }).then(() => {
-                        console.debug(`[WS Svc] Got response from rust`);
-                    });
-                    break;
+                // console.debug(`[WS Svc] opening window: ${message.Data.WindowName}`);
+                // if (message.Data.WindowName == "Craft") {
+                //     localStorage.setItem(
+                //         "Tab",
+                //         JSON.stringify({
+                //             tab: "Craft",
+                //         }),
+                //     );
+                // } else if (message.Data.WindowName == "Enhance") {
+                //     localStorage.setItem(
+                //         "Tab",
+                //         JSON.stringify({
+                //             tab: "Enhance",
+                //         }),
+                //     );
+                // }
+                // invoke("open_window", { open: message.Data.WindowName }).then(() => {
+                //     console.debug(`[WS Svc] Got response from rust`);
+                // });
+                // break;
                 case MessageType.ClientState:
                     console.debug(`[WS Svc] client state update ${JSON.stringify(message)}`);
-                    if (message.Data.state === 3) {
-                        setTimeout(async () => {
-                            await openWindow({ WindowName: "Map" });
-                            //await openWindow({ WindowName: "Journal" });
-                            await openWindow({ WindowName: "MarketExplorer" });
-                            await openWindow({ WindowName: "Bug" });
+                    // switch (message.Data.state) {
+                    //     case 2:
+                    //         openWindow({ WindowName: "Destroy" });
+                    //         break;
+                    //     case 3:
+                    //         setTimeout(async () => {
+                    //             await openWindow({ WindowName: "Map" });
+                    //             //await openWindow({ WindowName: "Journal" });
+                    //             await openWindow({ WindowName: "MarketExplorer" });
+                    //             await openWindow({ WindowName: "Bug" });
 
-                            // open craft last as it has issues .....
-                            await openWindow({ WindowName: "Craft" });
-                            console.debug(`[WS Svc] Closing all open windows`);
-                            setTimeout(async () => {
-                                await invoke("open_window", { open: "None" });
-                            }, 2000);
+                    //             // open craft last as it has issues .....
+                    //             await openWindow({ WindowName: "Craft" });
+                    //             console.debug(`[WS Svc] Closing all open windows`);
+                    //             setTimeout(async () => {
+                    //                 await invoke("open_window", { open: "None" });
+                    //             }, 2000);
+                    //         }, 3000);
+                    //         break;
+                    // }
 
-                            // setTimeout(async () => {
-                            //     await invoke("test_mem_read");
-                            // }, 15000);
-
-                            // onEvent.onmessage = async (message) => {
-                            //     console.debug("Got MajorEvent message");
-                            //     const contents = await readTextFile("config.json", {
-                            //         baseDir: BaseDirectory.Resource,
-                            //     });
-                            //     config = JSON.parse(contents);
-                            //     switch (message.event) {
-                            //         case "actwin":
-                            //             console.debug(
-                            //                 "Got actwin message",
-                            //                 JSON.stringify(message),
-                            //             );
-
-                            //             emit("activeWindow", message.data);
-                            //             break;
-                            //         case "keybind":
-                            //         // console.debug(
-                            //         //     "Got keybind message",
-                            //         //     JSON.stringify(message),
-                            //         //     `with config: ${JSON.stringify(config.keyBindings)}`,
-                            //         // );
-                            //         // switch (message.data.keybind) {
-                            //         //     case config.keyBindings?.craft:
-                            //         //         openWindow({ WindowName: "Craft" });
-                            //         //         break;
-                            //         //     case config.keyBindings?.journal:
-                            //         //         openWindow({ WindowName: "Journal" });
-                            //         //         break;
-                            //         //     case config.keyBindings?.map:
-                            //         //         openWindow({ WindowName: "Map" });
-                            //         //         break;
-                            //         // }
-                            //         // break;
-                            //     }
-                            // };
-                            // invoke("start_active_window_check", { onEvent });
-                        }, 3000);
-                    }
                     emit(`clientstateupdate`, { payload: message.Data.state });
 
                     break;

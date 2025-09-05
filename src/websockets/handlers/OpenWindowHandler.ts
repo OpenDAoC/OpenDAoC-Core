@@ -43,71 +43,6 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
     let windows = await getAllWebviewWindows();
     console.debug(`[WindowHandler] we have ${windows.length} windows available`);
     try {
-        for (let i = 0; i < windows.length; i++) {
-            let win = windows[i];
-            console.debug(`[WindowHandler] label of window: ${win.label}`);
-            if (dto.WindowName == "Enhance") {
-                localStorage.setItem(
-                    "Tab",
-                    JSON.stringify({
-                        tab: "Enhance",
-                    }),
-                );
-                if (win.label == "craft") {
-                    await win.show();
-                    await win.setAlwaysOnTop(true);
-                    await win.setFocus();
-                    await win.setIgnoreCursorEvents(false);
-                    console.debug(`[WindowHandler] ${win.label} should now be shown returning`);
-                    return;
-                }
-            } else if (dto.WindowName == "Journal") {
-                if (win.label == "map") {
-                    await win.show();
-                    await win.setAlwaysOnTop(true);
-                    await win.setFocus();
-                    await win.setIgnoreCursorEvents(false);
-                    console.debug(`[WindowHandler] ${win.label} should now be shown returning`);
-                    return;
-                }
-            } else if (dto.WindowName === "None") {
-                await win.hide();
-                await win.setAlwaysOnTop(false);
-                await win.setIgnoreCursorEvents(true);
-                console.debug(`[WindowHandler] ${dto.WindowName} == None hiding ${win.label}`);
-            } else if (dto.WindowName.toLowerCase() == win.label) {
-                console.debug("[WindowHandler] WINDOW above is already open lets focus it");
-                if (dto.WindowName == "Craft") {
-                    localStorage.setItem(
-                        "Tab",
-                        JSON.stringify({
-                            tab: "Craft",
-                        }),
-                    );
-                }
-                await win.show();
-                await win.setAlwaysOnTop(true);
-                await win.setFocus();
-                await win.setIgnoreCursorEvents(false);
-                console.debug(`[WindowHandler] ${win.label} should now be shown returning`);
-                return;
-            } else {
-                console.debug(
-                    `[WindowHandler] ${win.label} WINDOW above is not the one needed lets close(Hide) it`,
-                );
-                await win.hide();
-                await win.setAlwaysOnTop(false);
-                await win.setIgnoreCursorEvents(true);
-                console.debug(`[WindowHandler] ${win.label} Window should be hidden`);
-            }
-            if (dto.WindowName == "None") {
-                return;
-            }
-        }
-    } catch (e) {
-        console.error(`[WindowHandler] got error checking if window is open: ${e}`);
-    }
-    try {
         // Ensure main window close handler is set up
         //await setupMainWindowCloseHandler();
         let url = "/btui/auctionhouse";
@@ -186,6 +121,74 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
                     return;
             }
         }
+        try {
+            for (let i = 0; i < windows.length; i++) {
+                let win = windows[i];
+                if (win.label == dto.WindowName.toLowerCase()) {
+                    win.emit("force_show", { url: url, windowName: dto.WindowName });
+                }
+                // console.debug(`[WindowHandler] label of window: ${win.label}`);
+                // if (dto.WindowName == "Enhance") {
+                //     localStorage.setItem(
+                //         "Tab",
+                //         JSON.stringify({
+                //             tab: "Enhance",
+                //         }),
+                //     );
+                //     if (win.label == "craft") {
+                //         await win.show();
+                //         await win.setAlwaysOnTop(true);
+                //         await win.setFocus();
+                //         await win.setIgnoreCursorEvents(false);
+                //         console.debug(`[WindowHandler] ${win.label} should now be shown returning`);
+                //         return;
+                //     }
+                // } else if (dto.WindowName == "Journal") {
+                //     if (win.label == "map") {
+                //         await win.show();
+                //         await win.setAlwaysOnTop(true);
+                //         await win.setFocus();
+                //         await win.setIgnoreCursorEvents(false);
+                //         console.debug(`[WindowHandler] ${win.label} should now be shown returning`);
+                //         return;
+                //     }
+                // } else if (dto.WindowName === "None") {
+                //     await win.hide();
+                //     await win.setAlwaysOnTop(false);
+                //     await win.setIgnoreCursorEvents(true);
+                //     console.debug(`[WindowHandler] ${dto.WindowName} == None hiding ${win.label}`);
+                // } else if (dto.WindowName.toLowerCase() == win.label) {
+                //     console.debug("[WindowHandler] WINDOW above is already open lets focus it");
+                //     if (dto.WindowName == "Craft") {
+                //         localStorage.setItem(
+                //             "Tab",
+                //             JSON.stringify({
+                //                 tab: "Craft",
+                //             }),
+                //         );
+                //     }
+                //     await win.show();
+                //     await win.setAlwaysOnTop(true);
+                //     await win.setFocus();
+                //     await win.setIgnoreCursorEvents(false);
+                //     console.debug(`[WindowHandler] ${win.label} should now be shown returning`);
+                //     return;
+                // } else {
+                //     console.debug(
+                //         `[WindowHandler] ${win.label} WINDOW above is not the one needed lets close(Hide) it`,
+                //     );
+                //     await win.hide();
+                //     await win.setAlwaysOnTop(false);
+                //     await win.setIgnoreCursorEvents(true);
+                //     console.debug(`[WindowHandler] ${win.label} Window should be hidden`);
+                // }
+                // if (dto.WindowName == "None") {
+                //     return;
+                // }
+            }
+        } catch (e) {
+            console.error(`[WindowHandler] got error checking if window is open: ${e}`);
+        }
 
         //let typeAlreadyOpen: BTWindow | undefined = undefined;
 
@@ -257,14 +260,14 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
             x: pos.x,
             y: pos.y,
         });
-        d.once("tauri://webview-created", async (event) => {
-            console.debug(`got webview created ${JSON.stringify(event.payload)}`);
-            await d.show();
-            //await d.setAlwaysOnTop(true);
-            // await d.setFocus();
-            await d.hide();
-            //await d.setIgnoreCursorEvents(false);
-        });
+        // d.once("tauri://webview-created", async (event) => {
+        //     console.debug(`got webview created ${JSON.stringify(event.payload)}`);
+        //     await d.show();
+        //     //await d.setAlwaysOnTop(true);
+        //     // await d.setFocus();
+        //     await d.hide();
+        //     //await d.setIgnoreCursorEvents(false);
+        // });
 
         // openWindows.push({
         //     webViewWindow: d,

@@ -25,9 +25,7 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             let open_windows = app.webview_windows();
             log::debug!("[Tray] Hiding all windows");
             for (l, w) in open_windows {
-                w.hide().unwrap();
-                w.set_ignore_cursor_events(true).unwrap();
-                w.set_always_on_top(false).unwrap();
+                w.close().unwrap();
             }
             set_current_window(app.state::<CurrentWindow>(), 0);
         }
@@ -182,64 +180,59 @@ impl Tray {
 }
 
 fn process_window_hide_show(app: AppHandle, window_needed: &str) {
-    let open_windows = app.webview_windows();
-    log::debug!("[Tray] Showing {}", window_needed);
-    let mut opened_already = false;
-    for (l, w) in open_windows {
-        if l == window_needed.to_string() {
-            while !w.is_visible().unwrap() {
-                w.show().unwrap();
-                w.set_always_on_top(true).unwrap();
-                w.set_ignore_cursor_events(false).unwrap();
-            }
-            //w.set_focus().unwrap();
-            opened_already = true;
-            continue;
-        }
-        //w.hide().unwrap();
-        //w.set_ignore_cursor_events(true).unwrap();
-        w.set_always_on_top(false).unwrap();
-    }
+    //let open_windows = app.webview_windows();
+    // log::debug!("[Tray] Showing {}", window_needed);
+    // let mut opened_already = false;
+    // for (l, w) in open_windows {
+    //     if l == window_needed.to_string() {
+    //         while !w.is_visible().unwrap() {
+    //             w.show().unwrap();
+    //             w.set_always_on_top(true).unwrap();
+    //             w.set_ignore_cursor_events(false).unwrap();
+    //         }
+    //         //w.set_focus().unwrap();
+    //         opened_already = true;
+    //         continue;
+    //     }
+    //     //w.hide().unwrap();
+    //     //w.set_ignore_cursor_events(true).unwrap();
+    //     w.set_always_on_top(false).unwrap();
+    // }
     match window_needed {
         LAUNCHER_WINDOW_NAME => {
             //Launcher is always open
             set_current_window(app.state::<CurrentWindow>(), 0);
         }
         CRAFTING_WINDOW_NAME => {
-            if !opened_already {
-                let _ = app.emit(
-                    "open-window",
-                    "{\"Type\":4,\"Data\":{\"WindowName\":\"Craft\"}}",
-                );
-            }
+            let _ = app.emit(
+                "open-window",
+                "{\"Type\":4,\"Data\":{\"WindowName\":\"Craft\"}}",
+            );
 
             set_current_window(app.state::<CurrentWindow>(), 1);
         }
         MAP_WINDOW_NAME => {
-            if !opened_already {
-                let _ = app.emit(
-                    "open-window",
-                    "{\"Type\":4,\"Data\":{\"WindowName\":\"Map\"}}",
-                );
-            }
+            let _ = app.emit(
+                "open-window",
+                "{\"Type\":4,\"Data\":{\"WindowName\":\"Map\"}}",
+            );
+
             set_current_window(app.state::<CurrentWindow>(), 2);
         }
         BUG_WINDOW_NAME => {
-            if !opened_already {
-                let _ = app.emit(
-                    "open-window",
-                    "{\"Type\":4,\"Data\":{\"WindowName\":\"Bug\"}}",
-                );
-            }
+            let _ = app.emit(
+                "open-window",
+                "{\"Type\":4,\"Data\":{\"WindowName\":\"Bug\"}}",
+            );
+
             set_current_window(app.state::<CurrentWindow>(), 3);
         }
         MARKET_WINDOW_NAME => {
-            if !opened_already {
-                let _ = app.emit(
-                    "open-window",
-                    "{\"Type\":4,\"Data\":{\"WindowName\":\"MarketExplorer\"}}",
-                );
-            }
+            let _ = app.emit(
+                "open-window",
+                "{\"Type\":4,\"Data\":{\"WindowName\":\"MarketExplorer\"}}",
+            );
+
             set_current_window(app.state::<CurrentWindow>(), 4);
         }
         _ => {

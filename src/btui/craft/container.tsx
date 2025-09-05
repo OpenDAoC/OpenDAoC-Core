@@ -64,7 +64,7 @@ function CraftContainer() {
     console.log(`[Craft Cont] Workaround received new message ${MessageType}`, message);
     if (message.Type == MessageType.ClientState) {
       //close the window when client state changes
-      getCurrentWebviewWindow().hide();
+      getCurrentWebviewWindow().close();
     } else if (message.Type == MessageType.PlayerInfo) {
       console.log("[Craft Cont] playerInfo updating via handlebt", message.Data);
       setPlayerInfo(message.Data);
