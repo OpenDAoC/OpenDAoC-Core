@@ -24,8 +24,6 @@
         "active": true,
         "targets": "all",
         "resources": {
-            "resources/connect.exe": "connect.exe",
-            "resources/BlackthornLauncherUpdater.exe": "BlackthornLauncherUpdater.exe",
             "data/craft_categories.json": "data/craft_categories.json"
         },
         "icon": [

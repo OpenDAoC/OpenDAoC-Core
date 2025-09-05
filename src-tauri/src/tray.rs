@@ -55,17 +55,18 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
 impl Tray {
     pub fn create_tray_menu(app_handle: &AppHandle) -> Result<Menu<Wry>, tauri::Error> {
         let version = app_handle.package_info().version.to_string();
-        let mut builder = MenuBuilder::new(app_handle).text(TRAY_SHOW_LAUNCHER, "Show BT Launcher");
+        let mut builder = MenuBuilder::new(app_handle)
+            .text(TRAY_SHOW_LAUNCHER, "Show BT Launcher")
+            .text(TRAY_MAP, "Show BT UI MAP")
+            //.text(TRAY_ENHANCE, "Show BT UI Enhance")
+            .text(TRAY_CRAFTING, "Show BT UI Crafting")
+            .text(TRAY_MARKET, "Show BT UI Market")
+            .text(TRAY_RELOAD, "Reload BT Launcher")
+            .text(TRAY_HIDE_ALL, "Hide all windows");
         #[cfg(debug_assertions)]
         {
             builder = builder
                 //.text(TRAY_JOURNAL, "Show BT UI Journal")
-                .text(TRAY_MAP, "Show BT UI MAP")
-                //.text(TRAY_ENHANCE, "Show BT UI Enhance")
-                .text(TRAY_CRAFTING, "Show BT UI Crafting")
-                .text(TRAY_MARKET, "Show BT UI Market")
-                .text(TRAY_RELOAD, "Reload BT Launcher")
-                .text(TRAY_HIDE_ALL, "Hide all windows")
                 //.text(TRAY_OPEN_DEVTOOLS_JOURNAL, "Open Devtools (Journal window)")
                 .text(TRAY_OPEN_DEVTOOLS_CRAFTING, "Open Devtools (Craft window)")
                 .text(TRAY_OPEN_DEVTOOLS_MAP, "Open Devtools (Map window)")
