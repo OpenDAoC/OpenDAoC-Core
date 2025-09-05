@@ -5,29 +5,24 @@ import { MessageType } from "../websockets/MessageType";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 import { CONFIG } from "../config";
 import { getDevMode } from "../util";
-import {  invoke } from "@tauri-apps/api/core";
+import { invoke } from "@tauri-apps/api/core";
 import { Config } from "../models/config";
 import { readTextFile, BaseDirectory } from "@tauri-apps/plugin-fs";
 
-type MajorEvents =
-    | {
-          event: "actwin";
-          data: {
-              btui: boolean;
-              daoc: boolean;
-          };
-      }
-    | {
-          event: "keybind";
-          data: {
-              keybind: string;
-          };
-      };
-
-let config: Config = {
-    devMode: false,
-    gamePath: "",
-};
+// type MajorEvents =
+//     | {
+//           event: "actwin";
+//           data: {
+//               btui: boolean;
+//               daoc: boolean;
+//           };
+//       }
+//     | {
+//           event: "keybind";
+//           data: {
+//               keybind: string;
+//           };
+//       };
 
 //const onEvent = new Channel<MajorEvents>();
 
@@ -37,6 +32,10 @@ export class WebSocketService {
     private pendingKeybind = false;
     private typing = false;
     private gotTyping = false;
+    config: Config = {
+        devMode: false,
+        gamePath: "",
+    };
 
     constructor() {}
 
@@ -44,7 +43,7 @@ export class WebSocketService {
         const contents = await readTextFile("config.json", {
             baseDir: BaseDirectory.Resource,
         });
-        config = JSON.parse(contents);
+        this.config = JSON.parse(contents);
         this.token = token;
 
         try {
@@ -176,18 +175,21 @@ export class WebSocketService {
                     console.debug(`[WS Svc] client state update ${JSON.stringify(message)}`);
                     if (message.Data.state === 3) {
                         setTimeout(async () => {
-                            await openWindow({ WindowName: "Craft" });
                             await openWindow({ WindowName: "Map" });
                             //await openWindow({ WindowName: "Journal" });
                             await openWindow({ WindowName: "MarketExplorer" });
                             await openWindow({ WindowName: "Bug" });
-                            //await openWindow({ WindowName: "Enhance" });
 
-                            //openWindow({ WindowName: "None" });
+                            // open craft last as it has issues .....
+                            await openWindow({ WindowName: "Craft" });
                             console.debug(`[WS Svc] Closing all open windows`);
                             setTimeout(async () => {
                                 await invoke("open_window", { open: "None" });
                             }, 2000);
+
+                            // setTimeout(async () => {
+                            //     await invoke("test_mem_read");
+                            // }, 15000);
 
                             // onEvent.onmessage = async (message) => {
                             //     console.debug("Got MajorEvent message");
@@ -224,7 +226,7 @@ export class WebSocketService {
                             //         // break;
                             //     }
                             // };
-                           // invoke("start_active_window_check", { onEvent });
+                            // invoke("start_active_window_check", { onEvent });
                         }, 3000);
                     }
                     emit(`clientstateupdate`, { payload: message.Data.state });

@@ -245,6 +245,7 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
             title: `BTUI - ${dto.WindowName}`,
             alwaysOnTop: true,
             //skipTaskbar: true,
+
             hiddenTitle: true,
             transparent: true,
             decorations: false,
@@ -257,10 +258,10 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
             y: pos.y,
         });
         d.once("tauri://webview-created", async (event) => {
-            console.debug(`got webview created ${event.event}`);
+            console.debug(`got webview created ${JSON.stringify(event.payload)}`);
             await d.show();
-            await d.setAlwaysOnTop(true);
-            await d.setFocus();
+            //await d.setAlwaysOnTop(true);
+            // await d.setFocus();
             await d.hide();
             //await d.setIgnoreCursorEvents(false);
         });
