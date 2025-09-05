@@ -429,6 +429,12 @@ namespace DOL.GS
                         currentSeq.Bind2Line = sequence.Value[1].Item2.Name.TrimEnd('?');
                         currentSeq.Bind2SkillType = (int)sequence.Value[1].Item1.SkillType;
                     }
+                    else
+                    {
+                        currentSeq.Bind2Skill = 0;
+                        currentSeq.Bind2Line = null;
+                        currentSeq.Bind2SkillType = 0;
+                    }
 
                     if (sequence.Value.Count > 2 && sequence.Value[2].Item1 != null)
                     {
@@ -436,7 +442,13 @@ namespace DOL.GS
                         currentSeq.Bind3Line = sequence.Value[2].Item2.Name.TrimEnd('?');
                         currentSeq.Bind3SkillType = (int)sequence.Value[2].Item1.SkillType;
                     }
-                
+                    else
+                    {
+                        currentSeq.Bind3Skill = 0;
+                        currentSeq.Bind3Line = null;
+                        currentSeq.Bind3SkillType = 0;
+                    }
+
                     currentSeq.LastModifiedTime = DateTime.Now;
                 } 
                 catch (Exception)
