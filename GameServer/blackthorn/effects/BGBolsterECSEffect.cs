@@ -1,13 +1,10 @@
-﻿using DOL.Database;
-using DOL.GS.PacketHandler;
+﻿using DOL.GS.PacketHandler;
 using DOL.Language;
-using log4net.Core;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace DOL.GS
 {
@@ -19,12 +16,22 @@ namespace DOL.GS
             EffectType = eEffect.BGBolster;
         }
 
-
         public override ushort Icon { get { return 3092; } }
         public override string Name { get { return LanguageMgr.GetTranslation(OwnerPlayer.Client, "Thidranki Bolster"); } }
-
         public override bool HasPositiveEffect { get { return true; } }
-        
+
+        readonly List<eProperty> statProperties = new List<eProperty>()
+        {
+            eProperty.Strength,
+            eProperty.Dexterity,
+            eProperty.Constitution,
+            eProperty.Quickness,
+            eProperty.Piety,
+            eProperty.Charisma,
+            eProperty.Empathy,
+            eProperty.Intelligence
+        };
+
         public override List<string> DelveInfo()
         {
             if (OwnerPlayer == null)
@@ -43,53 +50,22 @@ namespace DOL.GS
             }
             return lis;
         }
-        
-        List<eProperty> statProperties = new List<eProperty>()
-        {
-            eProperty.Strength,
-            eProperty.Dexterity,
-            eProperty.Constitution,
-            eProperty.Quickness,
-            eProperty.Piety,
-            eProperty.Charisma,
-            eProperty.Empathy,
-            eProperty.Intelligence
-        };
 
-        List<eProperty> toaProperties = new List<eProperty>()
-        {
-         //   eProperty.SpellDamage,
-            //eProperty.RangedDamage,
-          //  eProperty.MeleeDamage,
-          //  eProperty.HealingEffectiveness,
-           // eProperty.SpellDuration,
-            //eProperty.BuffEffectiveness
-        };
-
-
-        Dictionary<eProperty, int> givenAbilityBonuses = new Dictionary<eProperty, int>();
-        Dictionary<eProperty, int> givenBuffBonus4Bonuses = new Dictionary<eProperty, int>();
+        readonly Dictionary<eProperty, int> givenAbilityBonuses = new Dictionary<eProperty, int>();
+        readonly Dictionary<eProperty, int> givenBuffBonus4Bonuses = new Dictionary<eProperty, int>();
 
         public void AddGivenAbilityBonus(eProperty property, int amount)
         {
-            if (givenAbilityBonuses.ContainsKey(property))
+            if (!givenAbilityBonuses.TryAdd(property, amount))
             {
                 givenAbilityBonuses[property] += amount;
-            }
-            else
-            {
-                givenAbilityBonuses.Add(property, amount);
             }
         }
         public void AddGivenBuffBonus4Bonus(eProperty property, int amount)
         {
-            if (givenBuffBonus4Bonuses.ContainsKey(property))
+            if (!givenBuffBonus4Bonuses.TryAdd(property, amount))
             {
                 givenBuffBonus4Bonuses[property] += amount;
-            }
-            else
-            {
-                givenBuffBonus4Bonuses.Add(property, amount);
             }
         }
         public override void OnStartEffect()
@@ -104,10 +80,7 @@ namespace DOL.GS
                     return;
                 }
                 System.Diagnostics.Debug.WriteLine($"Starting bolster");
-                // "You go into a berserker frenzy!"
                 OwnerPlayer.Out.SendMessage($"Your stats and abilities have been enhanced to that of a power greater than your own!", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
-                // "{0} goes into a berserker frenzy!"
-
 
                 ConcurrentDictionary<int, Spell> spellMapping = new ConcurrentDictionary<int, Spell>();
 
@@ -131,9 +104,9 @@ namespace DOL.GS
                     List<Spell> currentSpells = allSpells.Where(a => a.Level <= spellLine.Level).ToList();
 
                  
-                    var currentSpellGrps = currentSpells.GroupBy(item => new { item.SpellType, item.Target, item.Group, item.IsAoE, item.IsInstantCast, item.HasSubSpell });
+                    //var currentSpellGrps = currentSpells.GroupBy(item => new { item.SpellType, item.Target, item.Group, item.IsAoE, item.IsInstantCast, item.HasSubSpell });
                     var availableSpellGrps = availableSpells.GroupBy(item => new { item.SpellType, item.Target, item.Group, item.IsAoE, item.IsInstantCast, item.HasSubSpell });
-                    int index = 0;
+                    //int index = 0;
 
               
                     foreach (var grp in availableSpellGrps)
@@ -158,7 +131,7 @@ namespace DOL.GS
                         }
                         
 
-                        index += 1;
+                        //index += 1;
                     }/*
                     for (int i = 0; i < currentSpellGrps.Count(); i++)
                     {
@@ -169,8 +142,6 @@ namespace DOL.GS
                 }
                 OwnerPlayer.BolsterSpellMap = spellMapping;
 
-
-
                 List<eProperty> classStats = new List<eProperty>()
                 {
                     (eProperty)OwnerPlayer.CharacterClass.PrimaryStat,
@@ -178,11 +149,11 @@ namespace DOL.GS
                     (eProperty)OwnerPlayer.CharacterClass.TertiaryStat,
                     eProperty.Constitution
                 };
+
                 foreach (eProperty property in statProperties)
                 {
                     int maxItemBonus = (int)((double)OwnerPlayer.BolsterLevel * 1.5);
                     //int currentItemBonus = (int)((double)OwnerPlayer.Level * 1.5);
-
 
                     int currentItemBonus = (int)((double)OwnerPlayer.ItemBonus[property]);
                     if (currentItemBonus >= OwnerPlayer.Level * 1.5) currentItemBonus = (int)(OwnerPlayer.Level * 1.5);
@@ -201,7 +172,6 @@ namespace DOL.GS
                     OwnerPlayer.AbilityBonus[property] += toGive;
                     AddGivenAbilityBonus(property, toGive);
                 }
-
 
                 int prim = 0;
                 for (int i = OwnerPlayer.LevelToUse; i > Math.Max((int)OwnerPlayer.Level, (int)5); i--)
@@ -224,13 +194,13 @@ namespace DOL.GS
                     }
                 }
 
-                for (eProperty resist = eProperty.Resist_First; resist <= eProperty.Resist_Last; resist++)
-                {
-                    OwnerPlayer.AbilityBonus[resist] += 10;
-                    AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.TertiaryStat, 10);
-                }
-
-
+                // Does not work, it at least is not sent correctly to client in PacketLib175
+                // Do you need to make it count as a buff bonus or item bonus?
+                //for (eProperty resist = eProperty.Resist_First; resist <= eProperty.Resist_Last; resist++)
+                //{
+                //    OwnerPlayer.AbilityBonus[resist] += 10;
+                //    AddGivenAbilityBonus(resist, 10);
+                //}
 
                 /*
                 int afBuff = (OwnerPlayer.LevelToUse - OwnerPlayer.Level) * 6;
@@ -244,12 +214,7 @@ namespace DOL.GS
                 AddGivenBuffBonus4Bonus(eProperty.ArmorFactor, afBuff);
                 OwnerPlayer.Say($"giving {afBuff} AF");*/
 
-
-
                 OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.STATS | EffectHelper.PlayerUpdate.ENCUMBERANCE);
-
-
-
             }
         }
 
@@ -285,12 +250,10 @@ namespace DOL.GS
 
         public int GetLevelAFCap(GamePlayer player, int level)
         {
-
             int bestLevel = -1;
             bestLevel = Math.Max(bestLevel, player.GetAbilityLevel(Abilities.AlbArmor));
             bestLevel = Math.Max(bestLevel, player.GetAbilityLevel(Abilities.HibArmor));
             bestLevel = Math.Max(bestLevel, player.GetAbilityLevel(Abilities.MidArmor));
-
 
             int eaf = 0;
             int abs = 0;
@@ -388,7 +351,6 @@ namespace DOL.GS
             }
 
             OwnerPlayer.Say($"AF cap for {level} is {eaf}");
-
 
             if (true)
             {
