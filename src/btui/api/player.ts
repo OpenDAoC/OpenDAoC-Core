@@ -56,7 +56,7 @@ export const completeQuest = async (questId: number, selectedOptionalRewards?: s
     return data;
 };
 export const abandonQuest = async (questId: number) => {
-    let data = await httpPost(`http://${CONFIG.SERVER_IP}:5000/abandon`, {
+    let data = await httpPost(`http://${CONFIG.SERVER_IP}:5000/quests/abandon`, {
         questId,
     });
     return data;
