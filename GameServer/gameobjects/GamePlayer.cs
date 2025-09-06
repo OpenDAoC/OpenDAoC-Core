@@ -4513,7 +4513,7 @@ namespace DOL.GS
         public override int BountyPointsValue
         {
             // TODO: correct formula!
-            get { return (int)(1 + Level * 0.6)*10; }
+            get { return (int)(1 + Level * 0.6) * 5; }
         }
 
         /// <summary>
