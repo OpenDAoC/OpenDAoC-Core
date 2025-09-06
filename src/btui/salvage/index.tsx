@@ -8,8 +8,8 @@ import 'react-toastify/dist/ReactToastify.css';
 
 import craftDataStatic from '../../data/crafting/craft_weaponcraft.json';
 import { InventoryItem } from '../auctionhouse';
-import {  salvageItems } from '../api/inventory';
-import {PlayerInfo } from '../api/player';
+import { salvageItems } from '../api/inventory';
+import { PlayerInfo } from '../api/player';
 import ItemTooltip from '../components/ItemTooltip';
 import Tooltip from 'rc-tooltip';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
@@ -22,7 +22,7 @@ interface Props {
   updatePlayerInfo: () => void;
   setChosenCraftSkill: (skill: eCraftingSkill) => void;
 }
-function Salvage({  inventoryItems, playerInfo }: Props) {
+function Salvage({ inventoryItems, playerInfo, refetchInventory}: Props) {
 
 
   const [selectedItems, setSelectedItems] = useState<Array<InventoryItem>>([]);
@@ -77,7 +77,7 @@ function Salvage({  inventoryItems, playerInfo }: Props) {
     }
     setMaterialsToReceive(materials);
 
-  }, [selectedItems]);
+  }, [selectedItems, inventoryItems]);
 
   // Cleanup timeout on unmount
   useEffect(() => {
@@ -101,13 +101,13 @@ function Salvage({  inventoryItems, playerInfo }: Props) {
     if (clickTimeout) {
       clearTimeout(clickTimeout);
     }
-    
+
     // Set a new timeout for single click action
     const timeout = setTimeout(() => {
       onSelectItem(item);
       setClickTimeout(null);
     }, 250); // 250ms delay to allow for double-click detection
-    
+
     setClickTimeout(timeout);
   }
 
@@ -117,26 +117,26 @@ function Salvage({  inventoryItems, playerInfo }: Props) {
       clearTimeout(clickTimeout);
       setClickTimeout(null);
     }
-    
+
     // Find all items with the same name
-    const itemsWithSameName = salvageableItems.filter(salvageItem => 
+    const itemsWithSameName = salvageableItems.filter(salvageItem =>
       salvageItem && salvageItem.name === item.name
     );
-    
+
     // Check if all items with this name are already selected
-    const allItemsWithNameSelected = itemsWithSameName.every(nameItem => 
+    const allItemsWithNameSelected = itemsWithSameName.every(nameItem =>
       selectedItemIds.includes(nameItem.objectId)
     );
-    
+
     if (allItemsWithNameSelected) {
       // If all items with this name are selected, deselect them all
       const idsToRemove = itemsWithSameName.map(nameItem => nameItem.objectId);
-      setSelectedItems(selectedItems.filter(selectedItem => 
+      setSelectedItems(selectedItems.filter(selectedItem =>
         !idsToRemove.includes(selectedItem.objectId)
       ));
     } else {
       // Select all items with this name that aren't already selected
-      const itemsToAdd = itemsWithSameName.filter(nameItem => 
+      const itemsToAdd = itemsWithSameName.filter(nameItem =>
         !selectedItemIds.includes(nameItem.objectId)
       );
       setSelectedItems([...selectedItems, ...itemsToAdd]);
@@ -151,7 +151,7 @@ function Salvage({  inventoryItems, playerInfo }: Props) {
     salvageItems(selectedItemIds);
   }
 
-  const salvageableItems =inventoryItems?.filter(a => a.salvage);
+  const salvageableItems = inventoryItems?.filter(a => a.salvage);
 
   console.log("[Salvage] salvageableItems", salvageableItems);
   if (!salvageableItems) return (<div></div>);
@@ -161,7 +161,10 @@ function Salvage({  inventoryItems, playerInfo }: Props) {
       <button onClick={() => getCurrentWebviewWindow().hide()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
       <div className='h-full w-full flex flex-col'>
         <div data-tauri-drag-region className=' overflow-hidden flex justify-between items-center rounded-t-md p-2 pr-0 sticky top-0'>
-          <div className='text-lg font-bold ysabeauBold'>Salvage</div>
+          <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={(<div className="px-2 py-1 bg-black text-white">Click to refresh your items</div>)}>
+
+            <div className="text-lg font-bold ysabeauBold" onClick={() => refetchInventory()}>Salvage</div>
+          </Tooltip>
           <div className='flex justify-start items-center'>
 
             <div>{playerInfo?.craftSkill}</div>
