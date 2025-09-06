@@ -318,28 +318,35 @@ namespace DOL.GS
                 if (ConditionPercent > 70 && Util.Chance(ServerProperties.Properties.ITEM_CONDITION_LOSS_CHANCE) && Level >= 2)
                 {
                     int oldPercent = ConditionPercent;
-                    int con = (int)ItemConColorGrid.GetItemConColor(player.Level, Level);
-                    int sub = con + 4;
-
-                    if (oldPercent < 91)
-                        sub *= 2;
-
-                    // Subtract condition
-                    Condition -= sub;
-                    if (Condition < 0)
-                        Condition = 0;
-
-                    if (ConditionPercent != oldPercent)
+                    ConColor itemColor = ItemConColorGrid.GetItemConColor(player.Level, Level);
+                    if (itemColor != ConColor.UNKNOWN)
                     {
-                        if (ConditionPercent == 90)
-                            player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.Attack.CouldRepair", Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                        else if (ConditionPercent == 80)
-                            player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.Attack.NeedRepair", Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                        else if (ConditionPercent == 70)
-                            player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.Attack.NeedRepairDire", Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        int con = (int)itemColor;
+                        int sub = con + 4;
 
-                        player.Out.SendUpdateWeaponAndArmorStats();
-                        player.Out.SendInventorySlotsUpdate([(eInventorySlot) SlotPosition]);
+                        if (oldPercent < 91)
+                            sub *= 2;
+
+                        // Subtract condition
+                        Condition -= sub;
+                        if (Condition < 0)
+                            Condition = 0;
+
+                        if (ConditionPercent != oldPercent)
+                        {
+                            if (ConditionPercent == 90)
+                                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.Attack.CouldRepair", Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            else if (ConditionPercent == 80)
+                                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.Attack.NeedRepair", Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            else if (ConditionPercent == 70)
+                                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.Attack.NeedRepairDire", Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                            player.Out.SendUpdateWeaponAndArmorStats();
+                            player.Out.SendInventorySlotsUpdate([(eInventorySlot)SlotPosition]);
+                        }
+                    } else
+                    {
+                        log.Error($"itemColor is unknown during conditionCheck for {player.Level} v {Level}");
                     }
                 }
             }

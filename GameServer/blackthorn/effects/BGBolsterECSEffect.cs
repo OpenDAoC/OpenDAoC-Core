@@ -224,6 +224,12 @@ namespace DOL.GS
                     }
                 }
 
+                for (eProperty resist = eProperty.Resist_First; resist <= eProperty.Resist_Last; resist++)
+                {
+                    OwnerPlayer.AbilityBonus[resist] += 10;
+                    AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.TertiaryStat, 10);
+                }
+
 
 
                 /*

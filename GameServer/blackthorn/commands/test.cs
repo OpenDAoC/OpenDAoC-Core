@@ -52,6 +52,26 @@ namespace DOL.GS.Commands
             BTPlayer player = client.Player as BTPlayer;
             switch (args[1])
             {
+                case "questused":
+                    string txt = args[2];
+                    player.Out.SendMessage($"{txt} IsMobNameUsed: {QuestGenBase.IsMobNameUsed(txt)}", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);
+                    break;
+                case "named":
+                    int count = 0;
+                    foreach (GameNPC mob in player.GetNPCsInRadius(50000))
+                    {
+                        if (!mob.AfterAddToWorldHook)
+                        {
+                            mob.OnAfterAddToWorld();
+                        }
+                        if (mob.IsNamed)
+                        {
+                            player.Out.SendMessage($"{mob.Name}", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        }
+                        count += 1;
+                    }
+                    player.Out.SendMessage($"{count} named", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                    break;
                 case "questgiver":
                     List<GameNPC> regionPotentialGiversNPCs = new();
                     int maxRadius = 80000;

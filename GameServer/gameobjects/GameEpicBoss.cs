@@ -34,6 +34,8 @@ namespace DOL.GS
 
             return base.HasAbility(keyName);
         }
+
+        public override int RespawnInterval { get => (3600 * 1000); set => base.RespawnInterval = value; }
     }
 }
 

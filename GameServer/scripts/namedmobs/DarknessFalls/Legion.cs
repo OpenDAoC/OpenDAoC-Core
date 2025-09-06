@@ -67,7 +67,7 @@ namespace DOL.GS.Scripts
         public override int MaxHealth
         {
             get { return 300000; }
-        }
+        } 
 
         public override bool AddToWorld()
         {

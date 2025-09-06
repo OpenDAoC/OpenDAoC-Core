@@ -381,7 +381,7 @@ namespace DOL.GS
                 } 
                 if (mob.IsNamed)
                 {
-                    lootChance = lootChance * 3;
+                    lootChance = lootChance * 5;
                     if (lootChance > 100) lootChance = 100;
                 }
 

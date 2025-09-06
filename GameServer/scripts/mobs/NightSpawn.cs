@@ -41,36 +41,38 @@ namespace DOL.AI.Brain
 
         public override void Think()
         {
-            if (!Body.CurrentRegion.IsNightTime)
-            {
-                if (!changed)
+            if (!Body.InCombat) {
+                if (!Body.CurrentRegion.IsNightTime)
                 {
-                    oldFlags = Body.Flags;
-                    Body.Flags |= GameNPC.eFlags.CANTTARGET;
-                    Body.Flags |= GameNPC.eFlags.DONTSHOWNAME;
-                    Body.Flags |= GameNPC.eFlags.PEACE;
-
-                    if (oldModel == 0)
+                    if (!changed)
                     {
-                        oldModel = Body.Model;
+                        oldFlags = Body.Flags;
+                        Body.Flags |= GameNPC.eFlags.CANTTARGET;
+                        Body.Flags |= GameNPC.eFlags.DONTSHOWNAME;
+                        Body.Flags |= GameNPC.eFlags.PEACE;
+
+                        if (oldModel == 0)
+                        {
+                            oldModel = Body.Model;
+                        }
+
+                        Body.Model = 1;
+
+                        changed = true;
                     }
-
-                    Body.Model = 1;
-
-                    changed = true;
                 }
-            }
-            if (Body.CurrentRegion.IsNightTime)
-            {
-                if (changed)
+                if (Body.CurrentRegion.IsNightTime)
                 {
-                    Body.Flags = oldFlags;
-                    Body.Model = oldModel;
-                    changed = false;
+                    if (changed)
+                    {
+                        Body.Flags = oldFlags;
+                        Body.Model = oldModel;
+                        changed = false;
+                    }
+                    
+                    if (Body.Name == "shadow")
+                        Body.Flags |= GameNPC.eFlags.GHOST;
                 }
-                
-                if (Body.Name == "shadow")
-                    Body.Flags |= GameNPC.eFlags.GHOST;
             }
 
             base.Think();

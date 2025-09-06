@@ -345,14 +345,12 @@ namespace Blackthorn.GS
 
                  
 
-                    Debug($"Trying to get enemies for {questGenZone.Name} - {levelrange.Min}>{levelrange.Max}");
-
-                    List<GameNPC> regionMobs = worldNPCs.Where(a => a.CurrentRegionID == zone.RegionID).ToList();
+                    Debug($"Trying to get enemies for {questGenZone.Name} - {levelrange.Min}>{levelrange.Max}"); 
 
                     Stopwatch newStuffWatch = Stopwatch.StartNew();
                     //Point3D giverPoint = new Point3D(questGiver.X, questGiver.Y, questGiver.Z);
                     //List<GameNPC> potentialStepEnemies = regionMobs.Where(a => a.Level >= 5 && a.CurrentZone != null && a.CurrentZone.ID == zone.ZoneID && !a.CurrentZone.IsRvR && a.GetDistanceTo(giverPoint) <= maxRadius * 3 && QuestGenBase.IsQuestStepOk(a)).ToList();
-                    List<GameNPC> potentialStepEnemies = regionMobs.Where(a => a.Level >= 5 && a.CurrentZone != null && a.CurrentZone.ID == zone.ZoneID && !a.CurrentZone.IsRvR && QuestGenBase.IsQuestStepOk(a)).ToList();
+                    List<GameNPC> potentialStepEnemies = worldNPCs.Where(a => a.Level >= 5 && a.CurrentZone != null && a.CurrentZone.ID == zone.ZoneID && !a.CurrentZone.IsRvR && QuestGenBase.IsQuestStepOk(a)).ToList();
                     newStuffWatch.Stop();
                     Debug($"NewStuffWatch {newStuffWatch.ElapsedMilliseconds}ms");
 
@@ -391,7 +389,7 @@ namespace Blackthorn.GS
                         continue;
                     }
                     potentialStepEnemiesWatch.Stop();
-                    Debug($"potentialStepEnemiesWatch took {potentialStepEnemiesWatch.ElapsedMilliseconds}ms for {regionMobs.Count} mobs ({potentialStepEnemies.Count} potentialStepEnemies)");
+                    Debug($"potentialStepEnemiesWatch took {potentialStepEnemiesWatch.ElapsedMilliseconds}ms for {potentialStepEnemies.Count} mobs ({potentialStepEnemies.Count} potentialStepEnemies)");
 
 
                     potentialStepEnemies = potentialStepEnemies.Where(a => !QuestGenBase.IsMobNameUsed(a.Name)).ToList();

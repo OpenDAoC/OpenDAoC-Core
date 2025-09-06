@@ -1326,9 +1326,12 @@ namespace DOL.GS.ServerRules
 
             // Create individual exploration chests for each eligible player
             HashSet<GamePlayer> chestRecipientsLogged = new();
+
             
             foreach (GamePlayer player in eligiblePlayers)
             {
+                var color = ConLevels.GetConColor(player.GetCharacterConLevel(killedNpc));
+                if (color < ConColor.PURPLE) continue;
                 // Create a personalized exploration chest for this player
                 ExplorationChest chest = ExplorationChest.CreateForPlayer(killedNpc, killer, player);
                 if (chest != null)

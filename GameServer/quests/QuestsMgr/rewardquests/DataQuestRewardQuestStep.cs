@@ -541,19 +541,19 @@ namespace DOL.GS.Quests
         }
         
         // goal location info to put red dot on map
-        public int ZoneID
+        public virtual int ZoneID
         {
             get { return m_zoneID; }
             set { m_zoneID = value; }
         }
 
-        public int XOffset
+        public virtual int XOffset
         {
             get { return m_xOffset; }
             set { m_xOffset = value; }
         }
 
-        public int YOffset
+        public virtual int YOffset
         {
             get { return m_yOffset; }
             set { m_yOffset = value; }

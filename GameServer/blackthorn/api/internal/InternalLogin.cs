@@ -81,11 +81,12 @@ namespace DOL.GS
                     error = $"Your password contains an invalid character '{invalidPasswordChar}'"
                 });
                 return;
-            }
+            } 
             var token = JwtBuilder.Create()
                  .WithAlgorithm(ApiHost.algorithm)
                  .AddClaim("exp", DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds())
                  .AddClaim("account", username)
+                 .AddClaim("username", username)
                  .AddClaim("version", version)
                  .Encode();
             DbAccount playerAccount = GameServer.Database.FindObjectByKey<DbAccount>(username);

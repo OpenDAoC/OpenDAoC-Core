@@ -195,7 +195,7 @@ namespace Blackthorn.GS
 
                  // bosses.Shuffle();
 
-                Debug($"{levelrange.Min}>{levelrange.Max}: GOt {bosses.Count} bosses");
+                Debug($"{levelrange.Min}>{levelrange.Max}: GOt {bosses.Count} bosses bossesssss");
 
                 foreach (var potentialGrp in bosses.GroupBy(a => a.Name).Where(A => A.ToList().Count == 1))
                 {
@@ -223,7 +223,7 @@ namespace Blackthorn.GS
             {
                 checkType = "normal mobs";
 
-                var potentials = potentialStepEnemies.Where(a => !a.CurrentZone.IsRvR && a.Level >= levelrange.Min && a.Level <= levelrange.Max && a.Realm == (byte)eRealm.None && a.Level >= minLevel && a.Level <= maxLevel && a.IsNamed).ToList();
+                var potentials = potentialStepEnemies.Where(a => !a.CurrentZone.IsRvR && a.Level >= levelrange.Min && a.Level <= levelrange.Max && a.Realm == (byte)eRealm.None && a.Level >= minLevel && a.Level <= maxLevel && !a.IsNamed).ToList();
                 potentials.Shuffle();
                 //Debug($"potentials {potentials.ToList().Count} alrdy {stepNpcs.Count} in there :<");
                 Debug($"{levelrange.Min}>{levelrange.Max}: GOt {potentials.Count} potentials ");
