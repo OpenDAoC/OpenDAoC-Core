@@ -147,6 +147,7 @@ namespace DOL.Database
 		private bool m_gainXP;
 		private bool m_gainRP;
 		private bool m_roleplay;
+		private bool m_castsequenceautoupgrade;
 		private bool m_autoloot;
 		private int m_lastfreeLevel;
 		private DateTime m_lastfreeleveled;
@@ -221,6 +222,7 @@ namespace DOL.Database
             m_autoloot = true;
             m_lastLevelUp = DateTime.Now;
             m_receiveROG = true;
+            m_castsequenceautoupgrade = true;
         }
 
 		/// <summary>
@@ -2258,6 +2260,20 @@ namespace DOL.Database
 			{
 				Dirty = true;
 				m_roleplay = value;
+			}
+		}
+
+        /// <summary>
+        /// Does the player have Cast Sequence Auto Upgrade enabled?
+        /// </summary>
+        [DataElement(AllowDbNull = false)]
+		public bool CastSequenceAutoUpgrade
+        {
+			get { return m_castsequenceautoupgrade; }
+			set
+			{
+				Dirty = true;
+                m_castsequenceautoupgrade = value;
 			}
 		}
 		

@@ -2483,6 +2483,7 @@ namespace DOL.GS.Commands
                 foreach (DBSpec spec in btTarget.Specs)
                 {
                     spec.SerializedSpecs = btTarget.DBCharacter.SerializedSpecs;
+                    spec.SerializedRealmAbilities = btTarget.DBCharacter.SerializedRealmAbilities;
                     spec.Dirty = true;
                 }
             }

@@ -13,9 +13,8 @@ namespace DOL.GS.Commands
         "&spec",
         ePrivLevel.Player,
         "Spec command",
-        "/spec active - shows your current active spec (/spec active)",
-        "/spec activate # - active a spec by id (/spec activate 1)",
-        "/spec show # - view a spec by id (/spec show 2)"
+        "/spec list | show | info - shows all specs and your active one last.",
+        "/spec swap - swap to your other spec"
     )]
     public class spec : AbstractCommandHandler, ICommandHandler
     {
@@ -45,26 +44,13 @@ namespace DOL.GS.Commands
             var command = args[1].ToLower();
             switch (command)
             {
-                case "active":
-                    ShowActiveSpec(player);
-                    break;
                 case "show":
-                    if (args.Length < 3 || !int.TryParse(args[2], out int specId))
-                    {
-                        DisplaySyntax(client, "show");
-                        return;
-                    }
-
-                    ShowSpec(player, specId);
+                case "list":
+                case "info":
+                    ShowSpecs(player);
                     break;
-                case "activate":
-                    if (args.Length < 3 || !int.TryParse(args[2], out int newSpecId))
-                    {
-                        DisplaySyntax(client, "activate");
-                        return;
-                    }
-
-                    ActivateSpec(player, newSpecId);
+                case "swap":
+                    SwapSpec(player);
                     break;
                 default:
                     DisplaySyntax(client);
@@ -73,66 +59,41 @@ namespace DOL.GS.Commands
         }
 
         /// <summary>
-        /// Show the current active spec
+        /// Shows the specs of the player and which one is currently active
         /// </summary>
         /// <param name="player">The BTPlayer who sent the command</param>
-        private void ShowActiveSpec(BTPlayer player)
+        private void ShowSpecs(BTPlayer player)
         {
-            DBSpec activeSpec = player.Specs.Where(s => s.Active).FirstOrDefault();
-
+            DBSpec activeSpec = player.Specs.FirstOrDefault(s => s.Active);
             if (activeSpec == null)
             {
                 DisplayMessage(player, "You don't have any active spec.");
                 return;
             }
 
+            var otherSpec = player.Specs.FirstOrDefault(s => !s.Active);
+            if (otherSpec == null)
+                DisplayMessage(player, "You haven't unlocked your second spec yet.");
+            else
+                DisplayMessage(player, $"Your non-active spec #{otherSpec.SpecId}:\n{FormatSerializedSpec(player, otherSpec.SerializedSpecs)}");
+
             DisplayMessage(player, $"Your active spec is #{activeSpec.SpecId}:\n{FormatSerializedSpec(player, activeSpec.SerializedSpecs)}");
         }
 
         /// <summary>
-        /// Show the spec with the given specId
+        /// Swap to the other spec that is not currently active
         /// </summary>
         /// <param name="player">The BTPlayer who sent the command</param>
-        /// <param name="specId">The ID of the spec</param>
-        private void ShowSpec(BTPlayer player, int specId)
+        private void SwapSpec(BTPlayer player)
         {
-
-            DBSpec spec = player.Specs.Where(s => s.SpecId == specId).FirstOrDefault();
-
-            if (spec == null)
+            var otherSpec = player.Specs.FirstOrDefault(s => !s.Active);
+            if (otherSpec == null)
             {
-                DisplayMessage(player, "Spec not found.");
+                DisplayMessage(player, "You don't have another spec to swap to.");
                 return;
             }
 
-            DisplayMessage(player, $"Spec #{specId}:\n{FormatSerializedSpec(player, spec.SerializedSpecs)}");
-        }
-
-        /// <summary>
-        /// Activate the spec with the given specId
-        /// </summary>
-        /// <param name="player">The BTPlayer who sent the command</param>
-        /// <param name="newSpecId">The ID of the spec to activatge</param>
-        private void ActivateSpec(BTPlayer player, int newSpecId)
-        {
-            // Check if the spec exists
-            DBSpec newSpec = player.Specs.Where(s => s.SpecId == newSpecId).FirstOrDefault();
-
-            if (newSpec == null)
-            {
-                DisplayMessage(player, "Spec not found.");
-                return;
-            }
-
-            bool isSpecAlreadyActive = player.Specs.Any(s => s.Active && s.SpecId == newSpecId);
-
-            if (isSpecAlreadyActive)
-            {
-                DisplayMessage(player, "Spec is already active.");
-                return;
-            }
-
-            Wrapper wrapper = new(player, newSpecId);
+            Wrapper wrapper = new(player, otherSpec.SpecId);
             player.Client.Out.SendCustomDialog("WARNING: This will bring you back to Character Screen. Are you sure you want to change your specialization?", new CustomDialogResponse(wrapper.OnActivateSpec));
         }
 
@@ -192,6 +153,11 @@ namespace DOL.GS.Commands
                     return;
                 }
 
+                if (player is BTPlayer btPlayer)
+                {
+                    // we need to know what the specId is before they quit, because the save will happen after the specs happen
+                    var unused = btPlayer.SpecIdBeforeSwitching;
+                }
                 _player.GamePlayerQuit += OnPlayerQuit;
                 _player.GamePlayerQuitCancelled += OnPlayerQuitCancelled;
 
@@ -217,21 +183,26 @@ namespace DOL.GS.Commands
                 }
 
                 _player.GamePlayerQuit -= OnPlayerQuit;
+               
+                DBSpec currentActiveSpec = _player.Specs.FirstOrDefault(s => s.Active);
+                DBSpec newSpec = _player.Specs.FirstOrDefault(s => s.SpecId == _newSpecId);
 
-                // Disable the current active spec
-                DBSpec currentActiveSpec = _player.Specs.Where(s => s.Active).FirstOrDefault();
-                currentActiveSpec.Active = false;
-                currentActiveSpec.Dirty = true;
+                if (currentActiveSpec != null && newSpec != null)
+                {
+                    // Disable the current active spec
+                    currentActiveSpec.Active = false;
+                    currentActiveSpec.Dirty = true;
 
-                // Activate the new spec
-                DBSpec newSpec = _player.Specs.Where(s => s.SpecId == _newSpecId).FirstOrDefault();
-                newSpec.Active = true;
-                newSpec.Dirty = true;
+                    // Activate the new spec
+                    newSpec.Active = true;
+                    newSpec.Dirty = true;
 
-                _player.LoadClassSpecFromString(newSpec.SerializedSpecs);
+                    // Save the changes
+                    GameServer.Database.SaveObject(_player.Specs);
 
-                // Save the changes
-                GameServer.Database.SaveObject(_player.Specs);
+                    _player.StopAllEffects(true);
+                    _player.CancelAllConcentrationEffects();
+                }
             }
 
             /// <summary>
