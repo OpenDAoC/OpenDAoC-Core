@@ -183,11 +183,8 @@ namespace DOL.Database
         private long m_playedTimeSinceLevel;
 
         // Atlas
-        private bool m_noHelp; // set to true if player is doing the solo challenge
         private bool m_hardcore; // set to true if player is doing the hardcore challenge
         private bool m_hardcoreCompleted; // set to true if player has reached level 50 as hardcore
-        private bool m_receiveROG; // toggle receiving ROGs for the player
-        private bool m_boosted; // set to true if player has used a free level/rr NPC
 
         // json string of automatic backup styles
         private string m_automaticBackupStyles = string.Empty;
@@ -221,7 +218,6 @@ namespace DOL.Database
             m_gainRP = true;
             m_autoloot = true;
             m_lastLevelUp = DateTime.Now;
-            m_receiveROG = true;
             m_castsequenceautoupgrade = true;
         }
 
@@ -2122,13 +2118,6 @@ namespace DOL.Database
 		}
 
 		[DataElement(AllowDbNull = false)]
-		public bool NoHelp
-		{
-			get { return m_noHelp; }
-			set { Dirty = true; m_noHelp = value; }
-		}
-
-		[DataElement(AllowDbNull = false)]
 		public bool ShowGuildLogins
 		{
 			get { return m_showGuildLogins; }
@@ -2304,20 +2293,6 @@ namespace DOL.Database
 				m_hardcoreCompleted = value;
 			}
 		}
-		
-		/// <summary>
-		/// has the player used any free level/rr npc?
-		/// </summary>
-		[DataElement(AllowDbNull = false)]
-		public bool isBoosted
-		{
-			get { return m_boosted; }
-			set
-			{
-				Dirty = true;
-				m_boosted = value;
-			}
-		}
 
         /// <summary>
         /// The automatic backup styles of a character.
@@ -2412,23 +2387,6 @@ namespace DOL.Database
                 Dirty = true;
                 m_playedTimeSinceLevel = value;
             }
-        }
-        
-        /// <summary>
-        /// Gets/sets the characters option to receive ROGs /eventrog
-        /// </summary>
-        [DataElement(AllowDbNull = false)]
-        public bool ReceiveROG
-        {
-	        get
-	        {
-		        return m_receiveROG;
-	        }
-	        set
-	        {
-		        Dirty = true;
-		        m_receiveROG = value;
-	        }
         }
 
         /// <summary>

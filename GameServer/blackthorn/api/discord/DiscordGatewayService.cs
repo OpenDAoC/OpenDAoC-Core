@@ -1,25 +1,17 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
-using System.Numerics;
 using System.Reactive;
 using System.Threading;
-using System.Threading.Tasks; 
+using System.Threading.Tasks;
 using Discord;
 using Discord.WebSocket;
 using DOL.Database;
 using DOL.Events;
-using DOL.GS.API;
 using DOL.GS.Commands;
 using DOL.GS.Keeps;
 using DOL.GS.ServerProperties;
 using DOL.GS.Services;
-using JNogueira.Discord.Webhook.Client;
-using log4net;
-using log4net.Core;
-using Polly.Caching;
-using static DOL.GS.Commands.HardcoreLadderCommandHandler;
 
 namespace DOL.GS
 {

@@ -7,8 +7,8 @@ namespace DOL.AI.Brain
 {
     public class TurretFNFBrain : TurretBrain
     {
-        private List<GameLiving> _filteredAggroList = [];
-        
+        private List<GameLiving> _filteredAggroList = new();
+
         public TurretFNFBrain(GameLiving owner) : base(owner) { }
 
         protected override bool CheckLosBeforeCastingOffensiveSpells => Properties.CHECK_LOS_BEFORE_AGGRO_FNF;
@@ -111,7 +111,8 @@ namespace DOL.AI.Brain
                 return _filteredAggroList[Util.Random(_filteredAggroList.Count - 1)];
             else if ((Body as TurretPet).TurretSpell.Damage > 0)
             {
-                List<GameLiving> tempAggroList = AggroList.Keys.ToList();
+                List<GameLiving> tempAggroList = GameLoop.GetListForTick<GameLiving>();
+                tempAggroList.AddRange(AggroList.Keys); // Wasteful, but we don't expect this to be called often.
 
                 if (tempAggroList.Count != 0)
                     return tempAggroList[Util.Random(tempAggroList.Count - 1)];
