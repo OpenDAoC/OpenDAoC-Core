@@ -61,6 +61,14 @@ function Craft({
     const [searchItemsToShow, setSearchItemsToShow] = useState<any[]>([]);
 
     const fetchCraftRecipes = async (): Promise<CraftRecipesResponse> => {
+
+        if (!playerInfo) {
+            return {
+                success: false,
+                recipes: [],
+                ingredients: [],
+            }
+        }
         const cacheKey = `craftRecipes_${chosenCraftSkill}_realm${playerInfo?.realm}`;
         if (localStorage.getItem(cacheKey)) {
             const cachedCraftRecipes = JSON.parse(localStorage.getItem(cacheKey) || "{}");
@@ -74,9 +82,11 @@ function Craft({
                 );
                 return cachedCraftRecipes;
             }
+        } else {
         }
         if (!playerInfo) {
             return {
+                success: false,
                 recipes: [],
                 ingredients: [],
             };
@@ -86,23 +96,28 @@ function Craft({
             realm: playerInfo?.realm,
         });
 
+        console.log("craftRecipes response", response);
         console.log(`[Craft] cache no response ${cacheKey}, resp: ${JSON.stringify(response)}`);
         if (!response.success) {
             return {
+                success: false,
                 recipes: [],
                 ingredients: [],
             };
         }
 
         const data: CraftRecipesResponse = response.recipes;
-        localStorage.setItem(
-            cacheKey,
-            JSON.stringify({
-                recipes: data.recipes,
-                ingredients: data.ingredients,
-                expireTime: Date.now() + 1200000,
-            }),
-        );
+
+        if (data.success) {
+            localStorage.setItem(
+                cacheKey,
+                JSON.stringify({
+                    recipes: data.recipes,
+                    ingredients: data.ingredients,
+                    expireTime: Date.now() + 1200000,
+                }),
+            );
+        }
         return data;
     };
 
@@ -118,7 +133,7 @@ function Craft({
 
     const appConfig = useClientStore((state) => state.config);
     console.log(`[Craft] appConfig: ${JSON.stringify(appConfig)}`);
-  
+
     const { data: manualCraftCategories, refetch: refetchManualCraftCategories } = useQuery({
         queryKey: [`manualCraftCategories`],
         queryFn: async () => {
@@ -525,7 +540,10 @@ function Craft({
                             data-tauri-drag-region
                             className="overflow-hidden flex justify-between items-center rounded-t-md p-2 pr-0 sticky top-0"
                         >
-                            <div className="text-lg font-bold ysabeauBold">Craft</div>
+                            <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={(<div className="px-2 py-1 bg-black text-white">Click to refresh your items</div>)}>
+
+                                <div className="text-lg font-bold ysabeauBold">Craft</div>
+                            </Tooltip>
                             <div className="flex justify-start items-center">
                                 <Menu as="div" className="relative inline-block text-left">
                                     <div>
@@ -646,12 +664,15 @@ function Craft({
                             data-tauri-drag-region
                             className="flex overflowd-hidden justify-between items-center rounded-t-md p-2 pr-0 sticky top-0"
                         >
-                            <div
-                                className="text-lg font-bold ysabeauBold"
-                                onClick={() => refetchManualCraftCategories()}
-                            >
-                                Craft
-                            </div>
+                            <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={(<div className="px-2 py-1 bg-black text-white">Click to refresh your items</div>)}>
+
+                                <div
+                                    className="text-lg font-bold ysabeauBold"
+                                    onClick={() => { refetchManualCraftCategories(); refetchInventory() }}
+                                >
+                                    Craft
+                                </div>
+                            </Tooltip>
                             <div className="flex justify-start items-center">
                                 <Menu as="div" className="relative inline-block text-left">
                                     <div>
@@ -1036,6 +1057,7 @@ export class CraftIngredient {
 }
 
 export class CraftRecipesResponse {
+    success!: boolean;
     recipes!: CraftRecipe[];
     ingredients!: Array<CraftRecipeIngredient>;
 }
