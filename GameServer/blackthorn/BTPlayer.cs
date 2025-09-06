@@ -29,6 +29,7 @@ using System.Numerics;
 using System.Reflection;
 using System.Runtime;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using static DOL.Database.DbArtifactBonus;
@@ -940,6 +941,7 @@ namespace DOL.GS
             foreach (DBSpec spec in Specs)
             {
                 spec.SerializedSpecs = DBCharacter.SerializedSpecs;
+                spec.SerializedRealmAbilities = DBCharacter.SerializedRealmAbilities;
                 spec.Dirty = true;
             }
 
@@ -1293,6 +1295,7 @@ namespace DOL.GS
                         {
                             DOLCharacters_ID = this.DBCharacter.ObjectId,
                             SerializedSpecs = this.DBCharacter.SerializedSpecs,
+                            SerializedRealmAbilities = this.DBCharacter.SerializedRealmAbilities,
                             Active = true,
                             SpecId = 1,
                         };
@@ -1303,6 +1306,7 @@ namespace DOL.GS
                         {
                             DOLCharacters_ID = this.DBCharacter.ObjectId,
                             SerializedSpecs = resetSerializedSpec,
+                            SerializedRealmAbilities = "",
                             Active = false,
                             SpecId = 2,
                         };
@@ -1316,6 +1320,24 @@ namespace DOL.GS
                 return _specs;
             }
             set { _specs = value; }
+        }
+
+        public DBSpec GetActiveSpec()
+        {
+            return Specs.FirstOrDefault(s => s.Active);
+        }
+
+        private int _mSpecIdBeforeSwitching = 0;
+
+        public int SpecIdBeforeSwitching
+        {
+            get
+            {
+                if (_mSpecIdBeforeSwitching == 0)
+                    _mSpecIdBeforeSwitching = GetActiveSpec().SpecId;
+
+                return _mSpecIdBeforeSwitching;
+            }
         }
 
         public void GainRealmHonorPoints(int pts)
@@ -1351,16 +1373,49 @@ namespace DOL.GS
             {
                 GameServer.Database.SaveObject(this.Settings);
             }
+        }
 
-            // Make sure spec stays in sync with current spec
-            DBSpec currentSpec = this.Specs.Where(s => s.Active).FirstOrDefault();
-            
+
+        /*
+         * Called by GamePlayer.SaveIntoDatabase -> SaveIntoSpecs:
+         *  1. Save into the Spec
+         *  2. If we're swapping specs, use the other spec to save into the DB (so we load that next time)
+         *  3. If we're not, use the current spec to save into the DB
+         *
+         *  This prevents the chicken/egg problem of writing to the db, then into the spec, then switching specs, then writing back into the db with the new spec.
+         */
+        public void SaveIntoSpecs(string sp, string sra)
+        {
+            DBSpec currentSpec = Specs.FirstOrDefault(s => s.SpecId == SpecIdBeforeSwitching);
             if (currentSpec != null)
             {
-                currentSpec.SerializedSpecs = this.DBCharacter.SerializedSpecs;
+                currentSpec.SerializedSpecs = sp;
+                currentSpec.SerializedRealmAbilities = sra;
                 currentSpec.Dirty = true;
                 GameServer.Database.SaveObject(this.Specs);
+
+                if (currentSpec.Active)
+                {
+                    DBCharacter.SerializedSpecs = sp;
+                    DBCharacter.SerializedRealmAbilities = sra;
+                    return;
+                }
+                else // we're swapping
+                {
+                    currentSpec = Specs.FirstOrDefault(s => s.Active);
+                    if (currentSpec != null)
+                    {
+                        DBCharacter.SerializedSpecs = currentSpec.SerializedSpecs;
+                        DBCharacter.SerializedRealmAbilities = currentSpec.SerializedRealmAbilities;
+                    }
+
+                    return;
+                }
             }
+
+            // if anything unexpected happens, just save into the DB
+            DBCharacter.SerializedSpecs = sp;
+            DBCharacter.SerializedRealmAbilities = sra;
         }
 
         //yesss lets write some lazy code
@@ -1721,50 +1776,38 @@ namespace DOL.GS
         public virtual void OnChangeRegion(ushort newRegionId)
         {
             if (newRegionId == 238)
-            {/*
-                IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
-                if (handler != null)
-                {
-                    handler.Execute(null, this);
-                }
-                RefreshWorld();*/
-
-
-
-                foreach (ECSGameEffect effect in this.effectListComponent.GetEffects())
-                {
-                    if (effect is Blackthorn_BGBolsterECSEffect) continue;
-                    effect.Stop();
-                }
-                foreach (ECSGameEffect effect in this.effectListComponent.GetEffects())
-                {
-                    if (effect is Blackthorn_BGBolsterECSEffect) continue;
-                    effect.Stop();
-                }
-                foreach (ECSGameEffect effect in this.effectListComponent.GetPulseEffects())
-                {
-                    effect.Stop();
-                }
+            {
+                StopAllEffects(false);
             }
             else
             {
                 //Porting out of thid, remove all buffs
                 if (CurrentRegionID == 238 && newRegionId != 238)
                 {
-                    foreach (ECSGameEffect effect in this.effectListComponent.GetEffects())
-                    {
-                        if (effect is Blackthorn_BGBolsterECSEffect) continue;
-                        effect.Stop(); 
-                    }
-                    foreach (ECSGameEffect effect in this.effectListComponent.GetPulseEffects())
-                    {
-                        effect.Stop();
-                    }
-
-                    ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster); 
-                    if (bolsterEffect != null)
-                        bolsterEffect.Stop();
+                    StopAllEffects(true);
                 }
+            }
+        }
+
+        public void StopAllEffects(bool alsoCancelBolster)
+        {
+            foreach (var effect in this.effectListComponent.GetEffects())
+            {
+                if (effect is Blackthorn_BGBolsterECSEffect)
+                    continue;
+
+                effect.Stop();
+            }
+
+            foreach (var effect in this.effectListComponent.GetPulseEffects())
+            {
+                effect.Stop();
+            }
+
+            if (alsoCancelBolster)
+            {
+                ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
+                bolsterEffect?.Stop();
             }
         }
 

@@ -85,17 +85,19 @@ namespace DOL.GS.PacketHandler.Client.v168
 
             // Test if we can use it !
             int reuseTime = player.GetSkillDisabledDuration(sk);
-
-            if (reuseTime > 60000)
+            bool returnAfterCastSequence = false;
+            returnAfterCastSequence = player.castingComponent.AwaitingSequenceInput; // If we are making a sequence, we want to return after the cast sequence is handled, even if the ability is on cooldown.
+            if (reuseTime > 60000 && returnAfterCastSequence == false)
             {
                 player.Out.SendMessage(
                     string.Format("You must wait {0} minutes {1} seconds to use this ability!", reuseTime/60000, reuseTime%60000/1000),
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
+
                 if (player.Client.Account.PrivLevel < 2)
                     return;
             }
-            else if (reuseTime > 0)
+            else if (reuseTime > 0 && returnAfterCastSequence == false)
             {
                 // Allow Pulse Spells to be canceled while they are on reusetimer
                 if (sk is Spell spell && spell.IsPulsing && player.ActivePulseSpells.ContainsKey(spell.SpellType))
@@ -122,9 +124,11 @@ namespace DOL.GS.PacketHandler.Client.v168
             if (sk is not Style && player.castingComponent.AwaitingSequenceInput && Properties.ALLOW_SPELL_SEQUENCES)
             {
                 player.castingComponent.HandleBinding(sk, sksib);
-                // player.castingComponent.HandleBinding(ability, spellLine);
                 return;
             }
+
+            if (returnAfterCastSequence)
+                return;
 
             // See what we should do depending on skill type !
             if (sk is Specialization specialization)

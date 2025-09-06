@@ -138,6 +138,7 @@ namespace DOL.Database
 			this.RespecAmountSingleSkill = character.RespecAmountSingleSkill;
 			this.RespecBought = character.RespecBought;
 			this.RPFlag = character.RPFlag;
+			this.CastSequenceAutoUpgrade = character.CastSequenceAutoUpgrade;
 			this.SafetyFlag = character.SafetyFlag;
 			this.SerializedAbilities = character.SerializedAbilities;
 			this.SerializedCraftingSkills = character.SerializedCraftingSkills;
