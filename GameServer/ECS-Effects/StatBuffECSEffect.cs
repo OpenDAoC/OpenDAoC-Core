@@ -58,9 +58,14 @@ namespace DOL.GS
         {
             // A non-potion Endurance buff will only be better (and disable) the potion buff if the Endurance buff has a higher value than the potion buff.
             // If they are equal then the potion buff will be considered better due to the potential to have Long Wind.
-            if (EffectType is eEffect.EnduranceRegenBuff && effect.SpellHandler.Spell.Value < SpellHandler.Spell.Value)
+            if (EffectType is eEffect.EnduranceRegenBuff)
             {
-                return true;
+                if (effect.SpellHandler.Spell.Value < SpellHandler.Spell.Value)
+                    return true;
+
+                // make equal endo but higher level (more longwind) potions stronger
+                if (effect.SpellHandler.Spell.Value == SpellHandler.Spell.Value && effect.SpellHandler.Spell.Level < SpellHandler.Spell.Level)
+                    return true;
             }
             
             return base.IsBetterThan(effect);
