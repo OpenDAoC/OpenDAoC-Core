@@ -73,16 +73,31 @@ namespace DOL.GS.Commands
             if (IsSpammingCommand(client.Player, "realm"))
                 return;
 
+            string thidKeeps = string.Empty;
             string albKeeps = string.Empty;
             string midKeeps = string.Empty;
             string hibKeeps = string.Empty;
             ICollection<AbstractGameKeep> keepList = GameServer.KeepManager.GetFrontierKeeps();
+            ICollection<AbstractGameKeep> thidKeepList = GameServer.KeepManager.GetKeepsOfRegion(238);
             ICollection<AbstractGameKeep> albKeepList = GameServer.KeepManager.GetKeepsOfRegion(239);
             ICollection<AbstractGameKeep> midKeepList = GameServer.KeepManager.GetKeepsOfRegion(240);
             ICollection<AbstractGameKeep> hibKeepList = GameServer.KeepManager.GetKeepsOfRegion(241);
 
+            foreach (AbstractGameKeep keep in thidKeepList)
+            {
+                if (keep.IsPortalKeep) continue;
+                if (keep.CurrentZone?.ID != 299) continue;
+                if (keep.Name.ToLower().Contains("myrddin") || keep.Name.ToLower().Contains("excalibur") || keep.Name.ToLower().Contains("braemar"))
+                    continue;
+
+                if (keep is GameKeep)
+                {
+                    thidKeeps += KeepStringBuilder(keep);
+                }
+            }
             foreach (AbstractGameKeep keep in albKeepList)
             {
+                if (keep.IsPortalKeep) continue;
                 if (keep.Name.ToLower().Contains("myrddin") || keep.Name.ToLower().Contains("excalibur") || keep.Name.ToLower().Contains("braemar"))
                     continue;
 
@@ -94,6 +109,7 @@ namespace DOL.GS.Commands
 
             foreach (AbstractGameKeep keep in midKeepList)
             {
+                if (keep.IsPortalKeep) continue;
                 if (keep.Name.ToLower().Contains("grallarhorn") || keep.Name.ToLower().Contains("mjollner") || keep.Name.ToLower().Contains("wilton"))
                     continue;
                 if (keep is GameKeep)
@@ -104,6 +120,7 @@ namespace DOL.GS.Commands
 
             foreach (AbstractGameKeep keep in hibKeepList)
             {
+                if (keep.IsPortalKeep) continue;
                 if (keep.Name.ToLower().Contains("dagda") || keep.Name.ToLower().Contains("lamfhota") || keep.Name.ToLower().Contains("molvik"))
                     continue;
 
@@ -132,6 +149,8 @@ namespace DOL.GS.Commands
             // 	}
             // }
             var realmInfo = new List<string>();
+            realmInfo.Add($"Thidranki:");
+            realmInfo.Add(thidKeeps);
             realmInfo.Add(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Realm.AlbKeeps") + ":");
             realmInfo.Add(albKeeps);
             realmInfo.Add(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Realm.MidKeeps") + ":");
