@@ -5,7 +5,7 @@ import { MessageType } from "../websockets/MessageType";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 import { CONFIG } from "../config";
 import { getDevMode } from "../util";
-import { invoke } from "@tauri-apps/api/core";
+//import { invoke } from "@tauri-apps/api/core";
 import { Config } from "../models/config";
 import { readTextFile, BaseDirectory } from "@tauri-apps/plugin-fs";
 
@@ -147,7 +147,7 @@ export class WebSocketService {
             switch (message.Type) {
                 case MessageType.OpenWindow:
                     openWindow(message.Data, message.ExtraData);
-
+                    break;
                 // This is the send to rust to handle open unhide of windows
                 /* This code snippet is handling the opening of a window based on a message
                     received over the WebSocket connection. Here's a breakdown of what it does: */

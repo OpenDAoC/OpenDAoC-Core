@@ -1,7 +1,20 @@
 //! src/patcher.rs
 use std::collections::HashMap;
-use windows::Win32::Foundation::HANDLE;
+use windows::Win32::Foundation::{CloseHandle, HANDLE, HMODULE};
 use windows::Win32::System::Diagnostics::Debug::{ReadProcessMemory, WriteProcessMemory};
+use windows::Win32::System::Diagnostics::ToolHelp::{
+    CreateToolhelp32Snapshot, Module32FirstW, Module32NextW, MODULEENTRY32W, TH32CS_SNAPMODULE,
+    TH32CS_SNAPMODULE32,
+};
+use windows::Win32::System::Memory::{
+    VirtualProtectEx, PAGE_EXECUTE_READWRITE, PAGE_PROTECTION_FLAGS,
+};
+use windows::Win32::System::ProcessStatus::{
+    EnumProcessModulesEx, GetModuleBaseNameW, LIST_MODULES_32BIT,
+};
+use windows::Win32::System::Threading::{
+    OpenProcess, PROCESS_ALL_ACCESS, PROCESS_QUERY_INFORMATION, PROCESS_VM_READ,
+};
 
 #[derive(Debug)]
 pub enum PatcherError {
@@ -139,4 +152,108 @@ pub fn find_signature<'a>(
                 None
             }
         })
+}
+
+/// Gets the base address of a loaded module in the target process.
+pub fn get_module_base_address(process_id: u32, module_name: &str) -> Option<usize> {
+    let handle = unsafe {
+        OpenProcess(
+            PROCESS_QUERY_INFORMATION | PROCESS_VM_READ,
+            false,
+            process_id,
+        )
+        .ok()?
+    };
+
+    let mut modules = [HMODULE::default(); 1024];
+    let mut bytes_needed = 0;
+
+    // Use EnumProcessModulesEx with the LIST_MODULES_32BIT flag
+    if unsafe {
+        EnumProcessModulesEx(
+            handle,
+            modules.as_mut_ptr(),
+            std::mem::size_of_val(&modules) as u32,
+            &mut bytes_needed,
+            LIST_MODULES_32BIT,
+        )
+    }
+    .is_err()
+    {
+        unsafe { CloseHandle(handle) };
+        return None;
+    }
+
+    let module_count = bytes_needed as usize / std::mem::size_of::<HMODULE>();
+
+    for &module in modules.iter().take(module_count) {
+        let mut name_buffer = [0u16; 256];
+        let name_len = unsafe { GetModuleBaseNameW(handle, Some(module), &mut name_buffer) };
+
+        if name_len > 0 {
+            let name = String::from_utf16_lossy(&name_buffer[..name_len as usize]);
+            if name.eq_ignore_ascii_case(module_name) {
+                unsafe { CloseHandle(handle) };
+                return Some(module.0 as usize);
+            }
+        }
+    }
+
+    unsafe { CloseHandle(handle) };
+    None
+}
+
+/// Directly writes a sequence of bytes to a specific memory address.
+pub fn write_memory(process_id: u32, address: usize, new_bytes: &[u8]) -> Result<(), String> {
+    let handle = unsafe { OpenProcess(PROCESS_ALL_ACCESS, false, process_id) }
+        .map_err(|e| format!("Failed to open process: {}", e))?;
+
+    let mut old_protect = PAGE_PROTECTION_FLAGS(0);
+
+    // Change memory protection to allow writing
+    if unsafe {
+        VirtualProtectEx(
+            handle,
+            address as *const _,
+            new_bytes.len(),
+            PAGE_EXECUTE_READWRITE,
+            &mut old_protect,
+        )
+    }
+    .is_err()
+    {
+        unsafe { CloseHandle(handle) };
+        return Err("Failed to change memory protection".to_string());
+    }
+
+    // Write the new bytes
+    if unsafe {
+        WriteProcessMemory(
+            handle,
+            address as *const _,
+            new_bytes.as_ptr() as *const _,
+            new_bytes.len(),
+            None,
+        )
+    }
+    .is_err()
+    {
+        unsafe { CloseHandle(handle) };
+        return Err("Failed to write to process memory".to_string());
+    }
+
+    // Restore original memory protection
+    let mut temp_protect = PAGE_PROTECTION_FLAGS(0);
+    unsafe {
+        VirtualProtectEx(
+            handle,
+            address as *const _,
+            new_bytes.len(),
+            old_protect,
+            &mut temp_protect,
+        );
+        CloseHandle(handle);
+    }
+
+    Ok(())
 }

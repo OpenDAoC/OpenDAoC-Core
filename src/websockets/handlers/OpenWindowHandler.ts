@@ -4,6 +4,7 @@ import { WindowType } from "../../util";
 import { BaseDirectory } from "@tauri-apps/plugin-fs";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { primaryMonitor } from "@tauri-apps/api/window";
+import { invoke } from "@tauri-apps/api/core";
 
 class BTWindow {
     webViewWindow!: WebviewWindow;
@@ -126,6 +127,7 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
                 let win = windows[i];
                 if (win.label == dto.WindowName.toLowerCase()) {
                     win.emit("force_show", { url: url, windowName: dto.WindowName });
+                    invoke("set_game_focused");
                     return;
                 }
                 // console.debug(`[WindowHandler] label of window: ${win.label}`);
@@ -285,6 +287,7 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
         });
 
         console.log(" window.devicePixelRatio ", window.devicePixelRatio);
+        invoke("set_game_focused");
         //  dd.setZoom(0.2);
         // dd.setSize(new LogicalSize(500, 500));
     } catch (e) {

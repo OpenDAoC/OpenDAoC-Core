@@ -36,7 +36,7 @@ use crate::{
 #[cfg(windows)]
 use crate::win_help::{
     game,
-    game_dll::{set_game_window_focused, start_daoc, DaocArgs},
+    game_dll::{set_foreground, start_daoc, DaocArgs},
     game_state,
 };
 
@@ -617,9 +617,9 @@ pub enum MajorEvents {
 #[tauri::command]
 pub fn set_game_focused(state: State<DAOCProcessId>) {
     log::debug!("got set game focused");
-
+    let pid = get_daoc_pid(state);
     unsafe {
-        set_game_window_focused(state);
+        set_foreground(pid);
     }
 }
 

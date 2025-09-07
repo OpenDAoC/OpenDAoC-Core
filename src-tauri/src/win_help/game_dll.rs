@@ -5,21 +5,23 @@ use crate::{AppState, DAOCProcessId};
 
 use std::collections::HashMap;
 use std::ffi::OsStr;
+use std::io::Error;
 use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
 use std::ptr::null_mut;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::State;
-use windows::core::{PCWSTR, PWSTR};
-use windows::Win32::Foundation::{CloseHandle, HWND, WAIT_OBJECT_0};
+use windows::core::{BOOL, PCWSTR, PWSTR};
+use windows::Win32::Foundation::{CloseHandle, FALSE, HWND, LPARAM, TRUE, WAIT_OBJECT_0};
 use windows::Win32::System::Threading::{
     CreateProcessW, ResumeThread, WaitForSingleObject, PROCESS_CREATION_FLAGS, PROCESS_INFORMATION,
     STARTUPINFOW,
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::SetActiveWindow;
 use windows::Win32::UI::WindowsAndMessaging::{
-    BringWindowToTop, FindWindowExW, GetWindowThreadProcessId, SetForegroundWindow,
+    BringWindowToTop, EnumWindows, FindWindowExW, GetWindow, GetWindowThreadProcessId,
+    IsWindowVisible, SetForegroundWindow, GW_OWNER,
 };
 
 pub struct DaocArgs {
@@ -147,6 +149,8 @@ pub fn start_daoc(
     println!("Resuming process...");
     unsafe { ResumeThread(pi.hThread) };
 
+    println!("Applying char patches after game has been resumed.");
+    apply_char_select_patches(pi.dwProcessId);
     // 5. Wait for the game to exit and clean up handles
     println!("Game is running. Waiting for exit...");
     unsafe {
@@ -159,110 +163,102 @@ pub fn start_daoc(
     Ok(())
 }
 
-fn find_windows_by_pid(pid: u32) -> Vec<HWND> {
-    let mut wnds: Vec<HWND> = Vec::new();
-    let mut current_wnd = HWND::default(); // HWND(0) is the null handle in windows-rs
+fn apply_char_select_patches(process_id: u32) {
+    println!("--- Applying Character Selection Patches ---");
 
-    loop {
-        // Find the next window in the Z order.
-        // This is an unsafe call as it's interacting with the C-style Windows API.
-        unsafe {
-            match FindWindowExW(None, Some(current_wnd), None, None) {
-                Ok(hwnd) => current_wnd = hwnd,
-                Err(e) => log::error!("Got error finding window {}", e),
-            }
-            // HWND_DESKTOP (None) - Searches top-level windows.
-            // hwndChildAfter (Some(current_wnd)) - Starts search after the last found window.
-            // lpszClass (None) - Any class.
-            // lpszWindow (None) - Any title.
-        };
+    let module_name = "game1127.dll";
+    let start_time = Instant::now();
+    let timeout = Duration::from_secs(30);
+    let mut base_address = 0;
 
-        // If FindWindowExW returns a null handle, we've enumerated all windows.
-        // This is the exit condition: `while (hCurWnd != nullptr);`
-        if current_wnd.0 == null_mut() {
+    while start_time.elapsed() < timeout {
+        if let Some(addr) = patcher::get_module_base_address(process_id, module_name) {
+            base_address = addr;
             break;
         }
-
-        // Variable to store the process ID of the found window.
-        let mut check_pid: u32 = 0;
-
-        // Get the process ID for the current window handle.
-        // This is also an unsafe call. The second parameter is an optional mutable pointer.
-        unsafe {
-            GetWindowThreadProcessId(current_wnd, Some(&mut check_pid));
-        }
-
-        // If the window's PID matches the target PID, add its handle to our vector.
-        if check_pid == pid {
-            wnds.push(current_wnd);
-        }
+        println!("Waiting for module '{}' to load...", module_name);
+        thread::sleep(Duration::from_secs(1));
     }
 
-    wnds
-}
+    let mov_zero = vec![0xC7, 0x45, 0xF2, 0x00, 0x00, 0x00, 0x00];
+    let mov_esi = vec![0x89, 0x75, 0xEC];
 
-fn find_first_window_by_pid(pid: u32) -> Option<HWND> {
-    // Start with a null HWND to begin the search for top-level windows.
-    // This corresponds to `HWND hCurWnd = nullptr;`
-    let mut current_wnd = HWND::default(); // HWND(0) is the null handle in windows-rs
+    let patches = vec![
+        (0x1B2612, mov_zero.clone(), "Thane Frostalf"),
+        (0x1B2638, mov_zero.clone(), "Thane Valkyn"),
+        (0x1B28BE, mov_zero.clone(), "Zerker Kobold"),
+        (0x1B2BBA, mov_zero.clone(), "SM Frostalf"),
+        (0x1B2C76, mov_zero.clone(), "RM Frostalf"),
+        (0x1B2DE1, mov_zero.clone(), "Healer Frostalf"),
+        (0x1B2EAE, mov_zero.clone(), "SB Frostalf"),
+        (0x1B2F7B, mov_zero.clone(), "Hunter Frostalf"),
+        (0x1B3042, mov_zero.clone(), "BD Frostalf"),
+        (0x1B3102, mov_zero.clone(), "Sham Frostalf"),
+        (0x1B30CD, mov_esi.clone(), "Sham Dwarf"),
+    ];
 
-    // This loop emulates the C++ `do-while` loop. It continues until
-    // FindWindowExW returns a null handle, indicating no more windows were found.
-    loop {
-        // Find the next window in the Z order.
-        // This is an unsafe call that now returns a Result, which we handle with `?`.
-        unsafe {
-            match FindWindowExW(None, Some(current_wnd), None, None) {
-                Ok(hwnd) => current_wnd = hwnd,
-                Err(e) => log::error!("Got error finding window {}", e),
-            }
-            // HWND_DESKTOP (None) - Searches top-level windows.
-            // hwndChildAfter (Some(current_wnd)) - Starts search after the last found window.
-            // lpszClass (None) - Any class.
-            // lpszWindow (None) - Any title.
-        };
-
-        // If FindWindowExW returns a null handle, we've enumerated all windows.
-        // This is the exit condition: `while (hCurWnd != nullptr);`
-        if current_wnd.0 == null_mut() {
-            break;
-        }
-
-        // Variable to store the process ID of the found window.
-        let mut check_pid: u32 = 0;
-
-        // Get the process ID for the current window handle.
-        // This is also an unsafe call. The second parameter is an optional mutable pointer.
-        unsafe {
-            GetWindowThreadProcessId(current_wnd, Some(&mut check_pid));
-        }
-
-        // If the window's PID matches the target PID, we've found our window.
-        if check_pid == pid {
-            // Return the handle immediately, wrapped in Ok(Some(...)).
-            return Some(current_wnd);
+    for (offset, bytes, description) in patches {
+        let target_address = base_address + offset;
+        println!("Patching '{}' at 0x{:X}", description, target_address);
+        match patcher::write_memory(process_id, target_address, &bytes) {
+            Ok(_) => println!("  ✅ Patch applied successfully."),
+            Err(e) => eprintln!("  ❌ Failed to apply patch: {}", e),
         }
     }
-
-    // If the loop completes without finding a matching window, return Ok(None).
-    None
+    println!("--- Character Selection Patching Complete ---");
 }
 
-pub unsafe fn set_game_window_focused(daoc_state: State<DAOCProcessId>) {
-    let pid = get_daoc_pid(daoc_state);
-    let game_window = find_first_window_by_pid(pid);
-    //thread::sleep(Duration::from_millis(250));
-    match game_window {
-        Some(hwnd) => {
-            log::debug!(
-                "Setting game focused success:{:#?} {:#?} {:#?}",
-                SetForegroundWindow(hwnd),
-                SetActiveWindow(hwnd),
-                BringWindowToTop(hwnd)
-            );
+/// A struct to hold data passed to the EnumWindows callback.
+struct EnumData {
+    process_id: u32,
+    window_handle: Option<HWND>,
+}
+
+/// Callback function for EnumWindows. It checks if a window belongs to our process.
+extern "system" fn enum_window_callback(hwnd: HWND, lparam: LPARAM) -> BOOL {
+    let enum_data = unsafe { &mut *(lparam.0 as *mut EnumData) };
+    let mut window_process_id: u32 = 0;
+
+    // Get the process ID for the given window handle
+    unsafe { GetWindowThreadProcessId(hwnd, Some(&mut window_process_id)) };
+
+    // If the PID matches and the window is visible, we've found our window.
+    if window_process_id == enum_data.process_id && unsafe { IsWindowVisible(hwnd) }.as_bool() {
+        enum_data.window_handle = Some(hwnd);
+        return BOOL(0); // Stop enumerating
+    }
+
+    BOOL(1) // Continue enumerating
+}
+
+/// Finds the main window for a given process ID and sets it as the foreground window.
+pub fn set_foreground(process_id: u32) {
+    let mut enum_data = EnumData {
+        process_id,
+        window_handle: None,
+    };
+
+    // Enumerate all top-level windows, passing our data struct to the callback
+    unsafe {
+        EnumWindows(
+            Some(enum_window_callback),
+            LPARAM(&mut enum_data as *mut _ as isize),
+        )
+        .ok();
+    }
+
+    // If we found a handle, try to set it to the foreground
+    if let Some(hwnd) = enum_data.window_handle {
+        println!("Found game window with handle: {:?}", hwnd);
+        if !unsafe { SetForegroundWindow(hwnd) }.as_bool() {
+            eprintln!("⚠️ Could not set foreground window. This can happen if another application has focus.");
+        } else {
+            println!("✅ Game window set to foreground.");
         }
-        None => {
-            print!("Failed to find window handle");
-        }
+    } else {
+        eprintln!(
+            "⚠️ Could not find a visible window for process ID {}.",
+            process_id
+        );
     }
 }

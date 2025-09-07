@@ -12,7 +12,7 @@ import { WindowType } from "../../util";
 import DAoCButton from "./DAoCButton";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { Config } from "../../models/config";
-//import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "@tauri-apps/api/core";
 
 let ws = 1;
 
@@ -451,6 +451,7 @@ export default function BTUIWindow({
                             const currentWindow = getCurrentWebviewWindow();
                             currentWindow.close();
                             currentWindow.setIgnoreCursorEvents(true);
+                            invoke("set_game_focused");
                             //setIsClosed(true);
                             console.log("[BTUIWindow] clicked");
                         } catch (err) {}

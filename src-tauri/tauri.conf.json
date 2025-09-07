@@ -2,12 +2,12 @@
     "$schema": "https://schema.tauri.app/config/2",
     "build": {
         "beforeDevCommand": "npm run dev",
-        "beforeBuildCommand": "npm run build",
+        "beforeBuildCommand": ".\\env-set.ps1 && npm run build",
         "devUrl": "http://localhost:1420",
         "frontendDist": "../dist"
     },
     "productName": "Blackthorn Launcher",
-    "version": "0.7.7",
+    "version": "0.8.0",
     "plugins": {
         "updater": {
             "active": true,

@@ -10,10 +10,12 @@ use anyhow::Result;
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
 //use crate::commands;
-use crate::{commands::set_current_window, constants::*, CurrentWindow};
-
-#[cfg(windows)]
-use crate::win_help::game_dll::set_game_window_focused;
+use crate::{
+    commands::{get_daoc_pid, set_current_window},
+    constants::*,
+    win_help::game_dll::set_foreground,
+    CurrentWindow, DAOCProcessId,
+};
 
 use crate::TrayMenu;
 
@@ -180,24 +182,6 @@ impl Tray {
 }
 
 fn process_window_hide_show(app: AppHandle, window_needed: &str) {
-    //let open_windows = app.webview_windows();
-    // log::debug!("[Tray] Showing {}", window_needed);
-    // let mut opened_already = false;
-    // for (l, w) in open_windows {
-    //     if l == window_needed.to_string() {
-    //         while !w.is_visible().unwrap() {
-    //             w.show().unwrap();
-    //             w.set_always_on_top(true).unwrap();
-    //             w.set_ignore_cursor_events(false).unwrap();
-    //         }
-    //         //w.set_focus().unwrap();
-    //         opened_already = true;
-    //         continue;
-    //     }
-    //     //w.hide().unwrap();
-    //     //w.set_ignore_cursor_events(true).unwrap();
-    //     w.set_always_on_top(false).unwrap();
-    // }
     match window_needed {
         LAUNCHER_WINDOW_NAME => {
             //Launcher is always open
@@ -240,5 +224,6 @@ fn process_window_hide_show(app: AppHandle, window_needed: &str) {
             set_current_window(app.state::<CurrentWindow>(), 0);
         }
     }
-    //unsafe { set_game_window_focused() };
+    let pid = get_daoc_pid(app.state::<DAOCProcessId>());
+    unsafe { set_foreground(pid) };
 }
