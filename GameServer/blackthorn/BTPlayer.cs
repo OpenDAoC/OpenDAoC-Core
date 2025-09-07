@@ -449,6 +449,27 @@ namespace DOL.GS
             }, 5);
 
             */
+
+
+            foreach (AbstractGameKeep keep in GameServer.KeepManager.GetFrontierKeeps())
+            {
+                if (keep.CurrentZone == null) continue;
+                markers.Add(new BTUIMapMarker()
+                {
+                    id = $"keep_{keep.KeepID}",
+                    name = keep.Name,
+                    type = EMapMarkerType.Keep.GetStringValue(),
+                    x = keep.X - (keep.CurrentZone.XOffset),
+                    y = keep.Y - (keep.CurrentZone.YOffset),
+                    z = keep.Z,
+                    zoneId = keep.CurrentZone.ID,
+                    metadata = new
+                    {
+                        inCombat = keep.InCombat
+                    }
+                });
+               
+            }
             markers.AddRange(STATIC_MARKERS);
            // markers.AddRange(regionMarkers);
 
