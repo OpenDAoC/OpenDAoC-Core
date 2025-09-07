@@ -1481,11 +1481,9 @@ namespace DOL.GS.Spells
 		/// <summary>
 		/// Select all targets for this spell
 		/// </summary>
-		/// <param name="castTarget"></param>
-		/// <returns></returns>
-		public virtual IList<GameLiving> SelectTargets(GameObject castTarget)
+		public virtual List<GameLiving> SelectTargets(GameObject castTarget)
 		{
-			List<GameLiving> list = new();
+			List<GameLiving> list = GameLoop.GetListForTick<GameLiving>();
 			GameLiving target = castTarget as GameLiving;
 			eSpellTarget modifiedTarget = Spell.Target;
 			ushort modifiedRadius = (ushort) Spell.Radius;
@@ -1923,39 +1921,40 @@ namespace DOL.GS.Spells
 			}
 		}
 
-		/// <summary>
-		/// Cast all subspell recursively
-		/// </summary>
-		/// <param name="target"></param>
 		public virtual void CastSubSpells(GameLiving target)
 		{
-			List<int> subSpellList = new List<int>();
 			if (m_spell.SubSpellID > 0)
-				subSpellList.Add(m_spell.SubSpellID);
-			
-			foreach (int spellID in subSpellList.Union(m_spell.MultipleSubSpells))
-			{
-				Spell spell = SkillBase.GetSpellByID(spellID);
-				//we need subspell ID to be 0, we don't want spells linking off the subspell
-				if (target != null && spell != null && spell.SubSpellID == 0)
-				{
-					// We have to scale pet subspells when cast
-					if (Caster is GameSummonedPet pet && !(Caster is NecromancerPet))
-						pet.ScaleSpell(spell, pet.Level, Properties.PET_SCALE_SPELL_MAX_LEVEL);
+				CastSingleSubSpell(target, m_spell);
 
-					ISpellHandler spellhandler = ScriptMgr.CreateSpellHandler(m_caster, spell, SkillBase.GetSpellLine(GlobalSpellsLines.Reserved_Spells));
-					spellhandler.StartSpell(target);
-				}
+			foreach (int spellID in m_spell.MultipleSubSpells)
+			{
+				if (spellID != m_spell.SubSpellID)
+					CastSingleSubSpell(target, SkillBase.GetSpellByID(spellID));
 			}
+		}
+
+		private void CastSingleSubSpell(GameLiving target, Spell spell)
+		{
+			if (target == null || spell == null || spell.SubSpellID != 0)
+				return;
+
+			if (Caster is GameSummonedPet pet and not NecromancerPet)
+				pet.ScaleSpell(spell, pet.Level, Properties.PET_SCALE_SPELL_MAX_LEVEL);
+
+			ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(m_caster, spell, SkillBase.GetSpellLine(GlobalSpellsLines.Reserved_Spells));
+			spellHandler.StartSpell(target);
 		}
 
 		public virtual List<GameLiving> GetGroupAndPets(Spell spell)
 		{
-			List<GameLiving> livingsInRange = new();
-			ICollection<GameLiving> groupMembers = Caster.Group?.GetMembersInTheGroup() ?? (Caster as NecromancerPet)?.Owner.Group?.GetMembersInTheGroup();
+			List<GameLiving> livingsInRange = GameLoop.GetListForTick<GameLiving>();
+			List<GameLiving> groupMembers = Caster.Group?.GetMembersInTheGroup() ?? (Caster as NecromancerPet)?.Owner.Group?.GetMembersInTheGroup();
 
 			if (groupMembers == null)
-				groupMembers = new List<GameLiving>(){ Caster };
+			{
+				groupMembers = GameLoop.GetListForTick<GameLiving>();
+				groupMembers.Add(Caster);
+			}
 
 			foreach (GameLiving living in groupMembers)
 			{
@@ -2011,12 +2010,6 @@ namespace DOL.GS.Spells
 				if (Spell.IsFocus && (!Target.IsAlive || !Caster.IsWithinRadius(Target, Spell.CalculateEffectiveRange(Caster))))
 				{
 					CancelFocusSpells();
-					return false;
-				}
-
-				if (HasPositiveEffect && Target is GamePlayer p && Caster is GamePlayer c && Target != Caster && p.NoHelp)
-				{
-					c.Out.SendMessage(Target.Name + " has chosen to walk the path of solitude, and your spell fails.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
 					return false;
 				}
 			}

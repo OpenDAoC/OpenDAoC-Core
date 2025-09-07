@@ -11,6 +11,7 @@ namespace DOL.GS
             new Dictionary<Type, PooledListKey>
             {
                 { typeof(GameClient), PooledListKey.Client },
+                { typeof(GameLiving), PooledListKey.Living },
                 { typeof(GamePlayer), PooledListKey.Player },
                 { typeof(GameNPC), PooledListKey.Npc },
                 { typeof(GameStaticItem), PooledListKey.Item },
@@ -22,10 +23,11 @@ namespace DOL.GS
                 { typeof(ECSGameAbilityEffect), PooledListKey.AbilityEffect }
             }.ToFrozenDictionary();
 
-        private readonly FrozenDictionary<PooledListKey, ITickListPool> _pools =
-            new Dictionary<PooledListKey, ITickListPool>
+        private readonly FrozenDictionary<PooledListKey, TickPoolBase> _pools =
+            new Dictionary<PooledListKey, TickPoolBase>
             {
                 { PooledListKey.Client, new TickListPool<GameClient>() },
+                { PooledListKey.Living, new TickListPool<GameLiving>() },
                 { PooledListKey.Player, new TickListPool<GamePlayer>() },
                 { PooledListKey.Npc, new TickListPool<GameNPC>() },
                 { PooledListKey.Item, new TickListPool<GameStaticItem>() },
@@ -53,41 +55,12 @@ namespace DOL.GS
             foreach (var pair in _pools)
                 pair.Value.Reset();
         }
-
-        public class TickListPool<T> : ITickListPool where T : IPooledList<T>
-        {
-            private readonly List<List<T>> _pool = new();
-            private int _listsInUse;
-
-            public List<T> GetForTick()
-            {
-                if (_listsInUse < _pool.Count)
-                    return _pool[_listsInUse++];
-
-                List<T> newList = new();
-                _pool.Add(newList);
-                _listsInUse++;
-                return newList;
-            }
-
-            public void Reset()
-            {
-                for (int i = 0; i < _listsInUse; i++)
-                    _pool[i].Clear();
-
-                _listsInUse = 0;
-            }
-        }
-
-        private interface ITickListPool
-        {
-            void Reset();
-        }
     }
 
     public enum PooledListKey
     {
         Client,
+        Living,
         Player,
         Npc,
         Item,

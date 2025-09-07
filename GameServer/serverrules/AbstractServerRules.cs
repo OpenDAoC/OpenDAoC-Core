@@ -1452,9 +1452,10 @@ namespace DOL.GS.ServerRules
                 if (bpValue == 0)
                 {
                     var playerToUseForCalc = playerToAward;
-                    if(playerToAward.Group != null)
+                    if (playerToAward.Group != null)
                         playerToUseForCalc = playerToAward.Group.GetPlayersInTheGroup().OrderByDescending(p => p.Level).FirstOrDefault(); //get highest level member in group
-                    if (playerToUseForCalc == null) return bpValue;
+                    if (playerToUseForCalc == null) 
+                        return bpValue;
                     
                     if (playerToUseForCalc.Level < 35)
                         bpValue = 25 + (killedNpc.Level - playerToUseForCalc.Level);
@@ -1470,9 +1471,7 @@ namespace DOL.GS.ServerRules
                         bpValue = (int)(bpValue * 0.8);
                 }
                 
-                
-
-                return bpValue;
+                return bpValue / 3;
             }
 
             void RewardBountyPoints()

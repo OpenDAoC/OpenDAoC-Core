@@ -195,36 +195,52 @@ namespace DOL.GS.Commands
                 if ((ePrivLevel) client.Account.PrivLevel > ePrivLevel.Player)
                     return true;
 
-                // Camelot, Tir na Nog, Jordheim.
-                if (client.Player.CurrentRegionID is 10 or 101 or 201)
-                    return true;
-
-                if (client.Player.CurrentRegion.HousingEnabled)
-                    return true;
-
-                foreach (AbstractArea area in client.Player.CurrentAreas.OfType<AbstractArea>().ToList())
+                // Old frontiers
+                if (client.Player.CurrentZone.IsOF)
                 {
-                    switch (area.Description)
+                    if (CheckBorderKeep())
+                        return true;
+
+                    foreach (AbstractArea area in client.Player.CurrentAreas.OfType<AbstractArea>().ToList())
                     {
-                        case "Castle Sauvage":
-                        case "Snowdonia Fortress":
-                        case "Svasud Faste":
-                        case "Vindsaul Faste":
-                        case "Druim Ligen":
-                        case "Druim Cain":
-                        case "Hibernia's Hadrian's Wall Outpost":
-                        case "Hibernia's Odin's Gate Outpost":
-                        case "Albion's Odin's Gate Outpost":
-                        case "Albion's Emain Macha Outpostn":
-                        case "Midgard's Emain Macha Outpostn":
-                        case "Midgard's Hadrian's Wall Outpost":
-                            return true;
+                        switch (area.Description)
+                        {
+                            case "Castle Sauvage":
+                            case "Snowdonia Fortress":
+                            case "Svasud Faste":
+                            case "Vindsaul Faste":
+                            case "Druim Ligen":
+                            case "Druim Cain":
+                            case "Hibernia's Hadrian's Wall Outpost":
+                            case "Hibernia's Odin's Gate Outpost":
+                            case "Albion's Odin's Gate Outpost":
+                            case "Albion's Emain Macha Outpost":
+                            case "Midgard's Emain Macha Outpost":
+                            case "Midgard's Hadrian's Wall Outpost":
+                                return true;
+                        }
                     }
+
+                    return false;
                 }
 
+                // Thid
+                if (client.Player.CurrentRegion.ID == 238)
+                {
+                    if (CheckBorderKeep())
+                        return true;
+
+                    return false;
+                }
+
+                return true;
+            }
+
+            bool CheckBorderKeep()
+            {
+                // Portal Keep Check:
                 // The radius should be large enough for players to be able to cast from outside.
                 AbstractGameKeep keep = GameServer.KeepManager.GetKeepCloseToSpot(client.Player.CurrentRegionID, client.Player, 2500);
-
                 if (keep != null && keep.IsPortalKeep)
                     return true;
 
