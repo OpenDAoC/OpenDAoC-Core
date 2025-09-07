@@ -1,6 +1,5 @@
 using DOL.Database;
 using DOL.GS.PacketHandler;
-using DOL.GS.ServerProperties;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -234,25 +233,10 @@ namespace DOL.GS.Commands
             var currentRanged = player.Inventory.GetItem(eInventorySlot.DistanceWeapon);
 
             // Check if switching from non-shield to shield (Task 7.2)
-            if (IsSwappingToShield(currentLeft, targetItems.leftHand))
-            {
-                if (player.Endurance < Properties.SHIELD_SWAP_ENDURANCE_COST)
-                {
-                    player.Out.SendMessage($"You need {Properties.SHIELD_SWAP_ENDURANCE_COST} endurance to equip a shield!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return false;
-                }
-                player.Endurance -= Properties.SHIELD_SWAP_ENDURANCE_COST;
-                player.Out.SendMessage($"Equipping a shield costs {Properties.SHIELD_SWAP_ENDURANCE_COST} endurance.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            }
+            // Handled in BTPlayerInventory
 
             // Task 8.3: Remove poison when weapons are swapped in combat
-            if (player.InCombat)
-            {
-                RemovePoisonFromWeapon(player, currentRight);
-                RemovePoisonFromWeapon(player, currentLeft);
-                RemovePoisonFromWeapon(player, currentTwo);
-                RemovePoisonFromWeapon(player, currentRanged);
-            }
+            // Handled in BTPlayerInventory
 
             // Count slots needed
             var slotsNeeded = 0;
@@ -332,35 +316,6 @@ namespace DOL.GS.Commands
             if (ranged != null) items.Add($"[{ranged.Name}]");
 
             return items.Count > 0 ? string.Join(", ", items) : "Empty";
-        }
-
-        private bool IsSwappingToShield(DbInventoryItem currentLeftHand, DbInventoryItem targetLeftHand)
-        {
-            // Check if we're swapping TO a shield from a non-shield
-            if (targetLeftHand == null)
-                return false;
-
-            // Check if the target is a shield
-            if (targetLeftHand.Object_Type != (int)eObjectType.Shield)
-                return false;
-
-            // Check if current left hand is NOT a shield (or empty)
-            if (currentLeftHand == null)
-                return true; // Empty to shield = cost endurance
-
-            return currentLeftHand.Object_Type != (int)eObjectType.Shield;
-        }
-
-        private void RemovePoisonFromWeapon(GamePlayer player, DbInventoryItem weapon)
-        {
-            if (weapon == null || weapon.PoisonSpellID == 0)
-                return;
-
-            weapon.PoisonSpellID = 0;
-            weapon.PoisonCharges = 0;
-            weapon.PoisonMaxCharges = 0;
-            
-            player.Out.SendMessage($"The poison on your {weapon.Name} has been removed due to weapon swapping in combat.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         private void ClearWeaponSet(GamePlayer player, int setNumber)

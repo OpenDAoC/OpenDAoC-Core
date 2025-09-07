@@ -1165,9 +1165,9 @@ namespace DOL.GS
 			m_items.TryGetValue(fromSlot, out newToItem);
 			m_items.TryGetValue(toSlot, out newFromItem);
 
-			// Make sure one of the slots has an item, otherwise there is nothing to exchange.
-			if (newFromItem == null && newToItem == null)
-				return false;
+            // Make sure one of the slots has an item, otherwise there is nothing to exchange.
+            if (CanSwapItems(newFromItem, newToItem) == false)
+                return false;
 
 			// Swap the items.
 			m_items[fromSlot] = newFromItem;
@@ -1195,6 +1195,11 @@ namespace DOL.GS
 
 			return true;
 		}
+
+        protected bool CanSwapItems(DbInventoryItem newFromItem, DbInventoryItem newToItem)
+        {
+            return newFromItem != null || newToItem != null;
+        }
 
 		#endregion Combine/Exchange/Stack Items
 
