@@ -375,13 +375,11 @@ input[type=number] {
 
 @keyframes handInAnim {
   0% {
-    /*@apply text-yellow-200; 
-    transform: scale(0.95) translateX(-50%) translateY(-50%);*/
+    transform: scale(0.95) translateX(-50%) translateY(-50%);
    
    }
   50% {
-    /*@apply text-yellow-400; 
-    transform: scale(1.05) translateX(-50%) translateY(-50%); */
+    transform: scale(1.05) translateX(-50%) translateY(-50%); 
 
   }
   100% {

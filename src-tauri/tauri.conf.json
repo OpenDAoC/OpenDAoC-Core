@@ -2,12 +2,13 @@
     "$schema": "../node_modules/@tauri-apps/cli/schema.json",
     "build": {
       "beforeDevCommand": "dotnet build src-dotnet/Sample.TauriPlugIn/Sample.TauriPlugIn.csproj && npm run dev",
-      "beforeBuildCommand": "dotnet publish -c Release --self-contained true src-dotnet/Sample.TauriPlugIn/Sample.TauriPlugIn.csproj && npm run build",
+      "beforeBuildCommand": "dotnet publish -c Release -r win-x64 --self-contained true src-dotnet/Sample.TauriPlugIn/Sample.TauriPlugIn.csproj && npm run build",
+
       "devUrl": "http://localhost:1420",
       "frontendDist": "../dist"
     },
     "productName": "Blackthorn Launcher",
-    "version": "0.7.6",
+    "version": "0.7.7",
     "plugins": {
       "updater": {
         "active": true,

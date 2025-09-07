@@ -3,13 +3,13 @@
     "name": "Cursed Forest Encampment",
     "x": 445763,
     "y": 525270,
-    "mapX": 0.3018035888671875,
-    "mapY": 0.514984130859375,
-    "mapZoneX": 19779,
-    "mapZoneY": 33750,
-    "zoneID": 171,
+    "mapX": 0.9268035888671875,
+    "mapY": 0.639984130859375,
+    "mapZoneX": 60739,
+    "mapZoneY": 41942,
+    "zoneID": 206,
     "regionID": 241,
-    "image": null,
+    "image": "HibTown-min.png",
     "rotation": 0
   },
   {
@@ -17,12 +17,12 @@
     "x": 296078,
     "y": 642271,
     "mapX": 0.142791748046875,
-    "mapY": 0.1752777099609375,
+    "mapY": 0.4252777099609375,
     "mapZoneX": 9358,
-    "mapZoneY": 11487,
-    "zoneID": 10,
+    "mapZoneY": 27871,
+    "zoneID": 202,
     "regionID": 241,
-    "image": null,
+    "image": "HibTown-min.png",
     "rotation": 0
   },
   {
@@ -48,7 +48,7 @@
     "mapZoneY": 2390,
     "zoneID": 207,
     "regionID": 241,
-    "image": null,
+    "image": "HibTown-min.png",
     "rotation": 0
   },
   {
@@ -61,7 +61,7 @@
     "mapZoneY": 45106,
     "zoneID": 200,
     "regionID": 241,
-    "image": null,
+    "image": "HibTown-min.png",
     "rotation": 0
   },
   {
@@ -100,7 +100,7 @@
     "mapZoneY": 40040,
     "zoneID": 204,
     "regionID": 241,
-    "image": null,
+    "image": "HibTown-min.png",
     "rotation": 0
   },
   {
@@ -113,7 +113,7 @@
     "mapZoneY": 32604,
     "zoneID": 206,
     "regionID": 241,
-    "image": null,
+    "image": "HibTown-min.png",
     "rotation": 0
   },
   {
@@ -186,12 +186,12 @@
     "x": 361257,
     "y": 750451,
     "mapX": 0.1373443603515625,
-    "mapY": 0.8259735107421875,
+    "mapY": 0.5759735107421875,
     "mapZoneX": 9001,
-    "mapZoneY": 54131,
-    "zoneID": 4,
+    "mapZoneY": 37747,
+    "zoneID": 205,
     "regionID": 241,
-    "image": null,
+    "image": "HibTown-min.png",
     "rotation": 0
   },
   {
@@ -230,7 +230,7 @@
     "mapZoneY": 4398,
     "zoneID": 201,
     "regionID": 241,
-    "image": null,
+    "image": "HibTown-min.png",
     "rotation": 0
   },
   {
@@ -241,9 +241,9 @@
     "mapY": 0.36602783203125,
     "mapZoneX": 23555,
     "mapZoneY": 23988,
-    "zoneID": 19,
+    "zoneID": 120,
     "regionID": 101,
-    "image": null,
+    "image": "",
     "rotation": 0
   },
   {
@@ -264,10 +264,10 @@
     "x": 325845,
     "y": 677877,
     "mapX": 0.5970001220703125,
-    "mapY": 0.7185821533203125,
+    "mapY": 0.9685821533203125,
     "mapZoneX": 39125,
-    "mapZoneY": 47093,
-    "zoneID": 10,
+    "mapZoneY": 63477,
+    "zoneID": 202,
     "regionID": 241,
     "image": "HibeniaTownHotwh.png",
     "rotation": 0
@@ -282,7 +282,7 @@
     "mapZoneY": 50432,
     "zoneID": 207,
     "regionID": 241,
-    "image": null,
+    "image": "HibTown-min.png",
     "rotation": 0
   },
   {
@@ -290,12 +290,12 @@
     "x": 298361,
     "y": 687623,
     "mapX": 0.1776275634765625,
-    "mapY": 0.8672943115234375,
+    "mapY": 0.1172943115234375,
     "mapZoneX": 11641,
-    "mapZoneY": 56839,
-    "zoneID": 10,
+    "mapZoneY": 7687,
+    "zoneID": 204,
     "regionID": 241,
-    "image": null,
+    "image": "HibTown-min.png",
     "rotation": 0
   },
   {
@@ -308,7 +308,7 @@
     "mapZoneY": 36621,
     "zoneID": 9,
     "regionID": 239,
-    "image": null,
+    "image": "Costwold.png",
     "rotation": 0
   },
   {
@@ -345,9 +345,9 @@
     "mapY": 0.28631591796875,
     "mapZoneX": 28065,
     "mapZoneY": 18764,
-    "zoneID": 19,
+    "zoneID": 26,
     "regionID": 10,
-    "image": null,
+    "image": "",
     "rotation": 0
   },
   {
@@ -399,7 +399,7 @@
     "mapZoneY": 2953,
     "zoneID": 206,
     "regionID": 241,
-    "image": null,
+    "image": "HibTown-min.png",
     "rotation": 0
   },
   {
@@ -412,7 +412,7 @@
     "mapZoneY": 19986,
     "zoneID": 203,
     "regionID": 241,
-    "image": null,
+    "image": "HibTown-min.png",
     "rotation": 0
   },
   {
@@ -425,7 +425,7 @@
     "mapZoneY": 13631,
     "zoneID": 9,
     "regionID": 239,
-    "image": null,
+    "image": "Costwold.png",
     "rotation": 0
   },
   {
@@ -462,9 +462,9 @@
     "mapY": 0.36334228515625,
     "mapZoneX": 21335,
     "mapZoneY": 23812,
-    "zoneID": 19,
+    "zoneID": 209,
     "regionID": 201,
-    "image": null,
+    "image": "",
     "rotation": 0
   },
   {
@@ -529,7 +529,7 @@
     "mapZoneY": 45335,
     "zoneID": 206,
     "regionID": 241,
-    "image": null,
+    "image": "HibTown-min.png",
     "rotation": 0
   },
   {
@@ -542,7 +542,7 @@
     "mapZoneY": 34207,
     "zoneID": 200,
     "regionID": 241,
-    "image": null,
+    "image": "HibTown-min.png",
     "rotation": 0
   },
   {
@@ -581,7 +581,7 @@
     "mapZoneY": 43101,
     "zoneID": 201,
     "regionID": 241,
-    "image": null,
+    "image": "HibTown-min.png",
     "rotation": 0
   },
   {
@@ -607,7 +607,7 @@
     "mapZoneY": 53055,
     "zoneID": 205,
     "regionID": 241,
-    "image": null,
+    "image": "HibTown-min.png",
     "rotation": 0
   },
   {
@@ -659,7 +659,7 @@
     "mapZoneY": 59468,
     "zoneID": 11,
     "regionID": 239,
-    "image": null,
+    "image": "Costwold.png",
     "rotation": 0
   },
   {

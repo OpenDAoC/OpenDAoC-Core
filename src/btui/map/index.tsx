@@ -7,7 +7,7 @@ import staticMapMarkers from "../../data/static_map_markers.json";
 import "react-toastify/dist/ReactToastify.css";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import BTUIWindow from "../components/BTUIWindow";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import BoringCheckbox from "../components/BoringCheckbox";
 import { useGetQuests } from "../../hooks/useGetQuests";
 import { MessageType } from "../../websockets/MessageType";
@@ -17,7 +17,7 @@ import { getConLevel, getRealmName, WindowType } from "../../util";
 import { QuestCategory } from "../journal";
 import { usePlayerInfo } from "../../hooks/usePlayerInfo";
 import { MapZone } from "../../models/MapZone";
-import { Menu, MenuButton, MenuItem, MenuItems, Transition } from "@headlessui/react";
+import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import UIMapMarker, { MapMarkerType } from "../components/MapMarker";
 import { MapMarker, Quest, QuestStep } from "../../models/Quest";
 import { useInterval } from "../../hooks/useInterval";
@@ -658,6 +658,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
       }
     } else {
       // No quest selected, show all quest markers
+      console.log("Trying to show markers, currently in map " + currentMap?.name);
       for (let quest of quests) {
         for (let marker of quest.markers) {
           if (marker.zoneId !== currentMap?.id && !showRealmOverview) continue;
@@ -680,7 +681,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     markers.push(...staticBTUIMarkers);
 
     console.log("[Map] mapMarkersToDraw - stateMarkers", stateMarkers);
-    console.log("[Map] mapMarkersToDraw", markers);
+    console.log("[Map] mapMarkersToDraw for map " + currentMap?.name, markers);
     return markers;
   }, [quests, currentMap, selectedQuestId, stateMarkers, showRealmOverview]);
 
@@ -1139,8 +1140,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
         }}
       >
         {mapMarkersToDraw.map((marker) => (
-          <UIMapMarker
-            key={marker.id}
+          <UIMapMarker 
             marker={marker}
             setSelectedMarker={() => onSelectMarker(marker)}
             width={getMarkerWidth(marker)}
