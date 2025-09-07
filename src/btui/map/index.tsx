@@ -7,7 +7,11 @@ import staticMapMarkers from "../../data/static_map_markers.json";
 import "react-toastify/dist/ReactToastify.css";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import BTUIWindow from "../components/BTUIWindow";
+<<<<<<< HEAD
 import {  useEffect, useMemo, useRef, useState } from "react";
+=======
+import { useEffect, useMemo, useRef, useState } from "react";
+>>>>>>> origin/main
 import BoringCheckbox from "../components/BoringCheckbox";
 import { useGetQuests } from "../../hooks/useGetQuests";
 import { MessageType } from "../../websockets/MessageType";
@@ -29,6 +33,10 @@ import { LogicalSize } from "@tauri-apps/api/dpi";
 import { isInExecutable } from "../../http/http";
 import DetailedQuestNew from "../components/DetailedQuestNew";
 import Tooltip from "rc-tooltip";
+<<<<<<< HEAD
+=======
+import { useLocalStorage } from "@uidotdev/usehooks";
+>>>>>>> origin/main
 
 // Participation countdown component
 interface ParticipationCountdownProps {
@@ -637,6 +645,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     }
     return markers;
   }, [staticMapMarkers, currentMap, showRealmOverview]);
+  const [allmapobjects] = useLocalStorage("allmapobjects", null);
   const mapMarkersToDraw = useMemo(() => {
     if (!quests) return [];
 
@@ -660,6 +669,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
       }
     } else {
       // No quest selected, show all quest markers
+      console.log("Trying to show markers, currently in map " + currentMap?.name);
       for (let quest of quests) {
         for (let marker of quest.markers) {
           if (marker.zoneId !== currentMap?.id && !showRealmOverview) continue;
@@ -680,9 +690,12 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
 
     // Add static markers (towns, etc.)
     markers.push(...staticBTUIMarkers);
+    if (allmapobjects) {
+      markers.push(...(allmapobjects as MapMarker[]).filter((a) => a.zoneId === currentMap?.id));
+    }
 
     console.log("[Map] mapMarkersToDraw - stateMarkers", stateMarkers);
-    console.log("[Map] mapMarkersToDraw", markers);
+    console.log("[Map] mapMarkersToDraw for map " + currentMap?.name, markers);
     return markers;
   }, [quests, currentMap, selectedQuestId, stateMarkers, showRealmOverview]);
 
@@ -1141,8 +1154,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
         }}
       >
         {mapMarkersToDraw.map((marker) => (
-          <UIMapMarker
-            key={marker.id}
+          <UIMapMarker 
             marker={marker}
             setSelectedMarker={() => onSelectMarker(marker)}
             width={getMarkerWidth(marker)}

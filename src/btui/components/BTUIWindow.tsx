@@ -12,7 +12,7 @@ import { WindowType } from "../../util";
 import DAoCButton from "./DAoCButton";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { Config } from "../../models/config";
-import { invoke } from "@tauri-apps/api/core";
+//import { invoke } from "@tauri-apps/api/core";
 
 let ws = 1;
 
@@ -402,10 +402,10 @@ export default function BTUIWindow({
         e.preventDefault();
     };
 
-    const leaveWindow = (_e: React.MouseEvent) => {
-        console.debug("got window leave setting game focus");
-        invoke("set_game_focused");
-    };
+    // const leaveWindow = (_e: React.MouseEvent) => {
+    //     console.debug("got window leave setting game focus");
+    //     invoke("set_game_focused");
+    // };
 
     const debugWindowState = config?.devMode;
     return (

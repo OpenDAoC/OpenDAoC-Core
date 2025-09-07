@@ -77,6 +77,14 @@ function Craft({
     }, [config]);
 
     const fetchCraftRecipes = async (): Promise<CraftRecipesResponse> => {
+
+        if (!playerInfo) {
+            return {
+                success: false,
+                recipes: [],
+                ingredients: [],
+            }
+        }
         const cacheKey = `craftRecipes_${chosenCraftSkill}_realm${playerInfo?.realm}`;
         if (localStorage.getItem(cacheKey)) {
             const cachedCraftRecipes = JSON.parse(localStorage.getItem(cacheKey) || "{}");
@@ -90,9 +98,11 @@ function Craft({
                 // );
                 return cachedCraftRecipes;
             }
+        } else {
         }
         if (!playerInfo) {
             return {
+                success: false,
                 recipes: [],
                 ingredients: [],
             };
@@ -106,23 +116,28 @@ function Craft({
             },
         );
 
-        //console.log(`[Craft] cache no response ${cacheKey}, resp: ${JSON.stringify(response)}`);
+        console.log("craftRecipes response", response);
+        console.log(`[Craft] cache no response ${cacheKey}, resp: ${JSON.stringify(response)}`);
         if (!response.success) {
             return {
+                success: false,
                 recipes: [],
                 ingredients: [],
             };
         }
 
         const data: CraftRecipesResponse = response.recipes;
-        localStorage.setItem(
-            cacheKey,
-            JSON.stringify({
-                recipes: data.recipes,
-                ingredients: data.ingredients,
-                expireTime: Date.now() + 1200000,
-            }),
-        );
+
+        if (data.success) {
+            localStorage.setItem(
+                cacheKey,
+                JSON.stringify({
+                    recipes: data.recipes,
+                    ingredients: data.ingredients,
+                    expireTime: Date.now() + 1200000,
+                }),
+            );
+        }
         return data;
     };
 
@@ -1062,6 +1077,7 @@ export class CraftIngredient {
 }
 
 export class CraftRecipesResponse {
+    success!: boolean;
     recipes!: CraftRecipe[];
     ingredients!: Array<CraftRecipeIngredient>;
 }

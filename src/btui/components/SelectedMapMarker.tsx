@@ -34,6 +34,12 @@ export default function SelectedMapMarker({ mapMarker, getInfluence }: Props) {
         return null;
     }
     switch (mapMarker.type) {
+        case MapMarkerType.Keep:
+            return (
+                <div className="">
+                    Keep {mapMarker.name}
+                </div>
+            )
         case MapMarkerType.Town:
             const influenceData = getInfluence?.(mapMarker.name) || null;
             const reputation = influenceData?.value || 0;
@@ -112,7 +118,7 @@ export default function SelectedMapMarker({ mapMarker, getInfluence }: Props) {
 
     return (
         <div className="">
-            Unsuported {mapMarker.type}
+            Unsupported {mapMarker.type}
         </div>
     )
 
