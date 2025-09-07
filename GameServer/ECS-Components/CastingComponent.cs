@@ -558,7 +558,30 @@ namespace DOL.GS
                 currentRangedWeapon.Object_Type == (int)eObjectType.Instrument &&
                 (currentRangedWeapon.DPS_AF == 4 || currentRangedWeapon.DPS_AF == instrumentRequirement))
             {
-                return true; // Already have the correct instrument equipped
+                if (player.ActiveWeaponSlot == eActiveWeaponSlot.Distance)
+                    return true; // Already have the correct instrument equipped and active
+                else
+                {
+                    // they have a correct instrument in the ranged slot, but it's not active, so switch to it
+                    player.SwitchWeapon(eActiveWeaponSlot.Distance);
+                    return true;
+                }
+            }
+
+            // Check if the player already has the correct instrument equipped in twohanded slot
+            var currentTwoHandedItem = player.Inventory.GetItem(eInventorySlot.TwoHandWeapon);
+            if (currentTwoHandedItem != null &&
+                currentTwoHandedItem.Object_Type == (int)eObjectType.Instrument &&
+                (currentTwoHandedItem.DPS_AF == 4 || currentTwoHandedItem.DPS_AF == instrumentRequirement))
+            {
+                if (player.ActiveWeaponSlot == eActiveWeaponSlot.TwoHanded)
+                    return true; // Already have the correct instrument equipped and active
+                else
+                {
+                    // they have a correct instrument in the two-handed slot, but it's not active, so switch to it
+                    player.SwitchWeapon(eActiveWeaponSlot.TwoHanded);
+                    return true;
+                }
             }
 
             // Search inventory for a matching instrument
@@ -580,10 +603,6 @@ namespace DOL.GS
             // If no matching instrument found, return false
             if (matchingInstrument == null)
                 return false;
-
-            // If the instrument is already in the ranged slot, we're done
-            if (matchingInstrument.SlotPosition == (int)eInventorySlot.DistanceWeapon)
-                return true;
 
             // Auto-equip the instrument by moving it to the ranged slot
             try
