@@ -461,7 +461,7 @@ namespace Blackthorn.GS
                 log.Info($"Created quest {quest.Name} ({newQuests.Count} created)");
                 if (!refresh)
                 {
-                    Debug($"Failed to refresh quest {quest.ID}");
+                    log.Error($"Failed to refresh quest {quest.ID}");
                     continue;
                 }
                 refreshQuestWatch.Stop();
@@ -480,7 +480,7 @@ namespace Blackthorn.GS
                     }
                     else
                     {
-                        log.Error($"New quest! {quest.Name} - {quest.ID} could not find npc, this is going to cause quests to show without a npc to start off");
+                        log.Error($"New quest! {quest.Name} - {quest.ID} could not find npc, this is going to cause quests to show without a npc to start off, regions: {string.Join(',', newQuestRegionIds)}");
                     }
                 }
                     questNPCWatch.Stop();

@@ -2178,8 +2178,58 @@ namespace DOL.GS
 			if (!this.Flags.HasFlag(eFlags.PEACE) && this.Name != this.Name.ToLower()) 
 			{
 				var near = this.CurrentRegion.GetNPCsInRadius(new Point3D(X, Y, Z), 10000);
-				this.IsNamed = near.Where(a => a != this && a.Name.ToLower() == this.Name.ToLower() && !a.Flags.HasFlag(eFlags.PEACE)).ToList().Count == 0;
                 this.IsNamed = Char.IsUpper(this.Name.First()) &&  near.Where(a => a != this && a.Name.ToLower() == this.Name.ToLower() && !a.Flags.HasFlag(eFlags.PEACE)).ToList().Count == 0;
+
+				if (this.IsNamed && this.Level < 56)
+				{
+					bool hasChest = false;
+
+                    foreach (GameStaticItem item in this.GetItemsInRadius(2000))
+					{
+						if (item is LootChest)
+						{
+							hasChest = true;
+						}
+					}
+					if (!hasChest)
+					{
+						/*
+						LootChest chest = new LootChest()
+						{
+							X = this.X,
+							Y = this.Y,
+							Z = this.Z,
+							CurrentRegionID = this.CurrentRegionID
+						};
+						chest.Level = Level;
+						chest.SaveIntoDatabase();
+						chest.AddToWorld();
+						chest.Name = $"{this.Name}'s stash of loot";
+
+						List<string> lootListIdsChecked = new List<string>();
+						foreach (var npc in GetNPCsInRadius(15000))
+						{
+							if (string.IsNullOrEmpty(npc.LootListID)) continue;
+							if (lootListIdsChecked.Contains(npc.LootListID))
+							{
+								continue;
+							}
+							lootListIdsChecked.Add(npc.LootListID);
+                            var set = LootGeneratorTemplateSets.GetSetForName(npc.LootListID);
+							if (set == null) continue;
+
+							foreach (var item in set.Items)
+							{
+								DbLootTemplate loottemplate = new DbLootTemplate()
+								{
+
+								};
+							}
+						  
+                        }*/
+					}
+				}
+
                 this.Health = this.MaxHealth;
 			}
 			AfterAddToWorldHook = true;

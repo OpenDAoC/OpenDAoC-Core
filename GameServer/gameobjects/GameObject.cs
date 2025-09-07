@@ -904,6 +904,7 @@ namespace DOL.GS
 			var quest = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("ID").IsEqualTo(id));
 			if (quest == null)
 			{
+				log.Error($"Quest is null when refreshing {id}");
 				return false;
 			}
             DQRewardQ dq = new DQRewardQ(quest, steps);

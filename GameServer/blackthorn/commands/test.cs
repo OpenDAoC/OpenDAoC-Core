@@ -52,6 +52,9 @@ namespace DOL.GS.Commands
             BTPlayer player = client.Player as BTPlayer;
             switch (args[1])
             {
+                case "playercreate":
+                    player.Out.SendPlayerCreate(player.TargetObject as GamePlayer);
+                    break;
                 case "questused":
                     string txt = args[2];
                     player.Out.SendMessage($"{txt} IsMobNameUsed: {QuestGenBase.IsMobNameUsed(txt)}", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);
@@ -60,6 +63,7 @@ namespace DOL.GS.Commands
                     int count = 0;
                     foreach (GameNPC mob in player.GetNPCsInRadius(50000))
                     {
+                        if (mob.Realm != eRealm.None) continue;
                         if (!mob.AfterAddToWorldHook)
                         {
                             mob.OnAfterAddToWorld();
@@ -67,8 +71,8 @@ namespace DOL.GS.Commands
                         if (mob.IsNamed)
                         {
                             player.Out.SendMessage($"{mob.Name}", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                            count += 1;
                         }
-                        count += 1;
                     }
                     player.Out.SendMessage($"{count} named", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
                     break;

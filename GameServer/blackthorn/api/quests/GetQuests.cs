@@ -121,8 +121,7 @@ namespace DOL.GS
             }
             return btQuests;
         }
-
-        static List<DbZonePoint> zonePoints = null;
+         
         public static List<BTUIQuest> GetAvailableQuests(eRealm realm, int playerLevel)
         {
 
@@ -132,10 +131,7 @@ namespace DOL.GS
             //validQuests = validQuests.Where(a => a.Name.Contains("Fallen Kin")).ToList();
             List<BTUIQuest> availableQuests = new List<BTUIQuest>();
 
-            if (zonePoints == null)
-            {
-                zonePoints = GameServer.Database.SelectAllObjects<DbZonePoint>().ToList();
-            }
+           
             //Console.WriteLine($"{realm} forrr validQuests " + validQuests.Count);
 
             ERegion startRegion = 0;
@@ -151,7 +147,7 @@ namespace DOL.GS
                     startRegion = ERegion.HiberniaMainland;
                     break;
             }
-            List<ushort> validRegionIds = zonePoints.Where(a => a.SourceRegion == (int)startRegion).Select(a => a.TargetRegion).Distinct().ToList();
+            List<ushort> validRegionIds = NPCArea_ZonePoint.AllZonePoints.Where(a => a.CurrentRegionID == (int)startRegion && a.jumpToNPCs != null).SelectMany(a => a.jumpToNPCs).Select(a => a.CurrentRegionID).Distinct().ToList();
             validRegionIds.Add((ushort)startRegion);
 
             foreach (var quest in validQuests)

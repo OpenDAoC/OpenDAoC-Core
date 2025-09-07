@@ -15,7 +15,7 @@ namespace Blackthorn.GS
 {
     public class NPCArea_ZonePoint : NPCArea
     {
-        static List<NPCArea_ZonePoint> AllZonePoints = new List<NPCArea_ZonePoint>();
+        public static List<NPCArea_ZonePoint> AllZonePoints = new List<NPCArea_ZonePoint>();
         public override string DisplayMessage => string.Empty;
 
         public List<ZonePointTarget> jumpToNPCs = null;
