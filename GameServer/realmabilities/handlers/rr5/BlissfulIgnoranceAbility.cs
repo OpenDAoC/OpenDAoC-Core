@@ -8,9 +8,9 @@ namespace DOL.GS.RealmAbilities
     /// <summary>
     /// Minion Rescue RA
     /// </summary>
-    public class BlissfulIgnoranceAbility : RR5RealmAbility
+    public class BlissfulIgnoranceAbility : TimedRealmAbility
     {
-        public const int DURATION = 30 * 1000;
+        private const int DURATION = 30 * 1000;
 
         public BlissfulIgnoranceAbility(DbAbility dba, int level) : base(dba, level) { }
 
