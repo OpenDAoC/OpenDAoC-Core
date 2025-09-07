@@ -75,7 +75,7 @@ namespace DOL.GS
                                 {
                                     item = new GeneratedUniqueItem(client.Player.Realm,
                                         (eCharacterClass) client.Player.CharacterClass.ID, 51);
-                                    item.GenerateItemQuality((int)ItemConColorGrid.GetItemConColor(client.Player.Level, 50));
+                                    item.GenerateItemQuality((int)ItemConColorGrid.GetItemConColor(client.Player.Level, 51));
                                 }
                                 else if (Convert.ToString(args[1]).ToUpper() == "SELF")
                                 {
