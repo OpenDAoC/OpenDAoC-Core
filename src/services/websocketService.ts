@@ -63,7 +63,9 @@ export class WebSocketService {
         
         // Emit the message for other components to listen to
         emit(`websocketmessage`, message);
-        
+        if (message.Type === MessageType.AllMapObjects) {
+          localStorage.setItem("allmapobjects", JSON.stringify(message.Data));
+        }
         // Send to dotnet
         invoke('dotnet_request', {
           request: JSON.stringify({ 

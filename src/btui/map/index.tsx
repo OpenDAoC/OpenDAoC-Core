@@ -29,6 +29,7 @@ import { LogicalSize } from "@tauri-apps/api/dpi";
 import { isInExecutable } from "../../http/http";
 import DetailedQuestNew from "../components/DetailedQuestNew";
 import Tooltip from "rc-tooltip";
+import { useLocalStorage } from "@uidotdev/usehooks";
 
 // Participation countdown component
 interface ParticipationCountdownProps {
@@ -635,6 +636,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     }
     return markers;
   }, [staticMapMarkers, currentMap, showRealmOverview]);
+  const [allmapobjects] = useLocalStorage("allmapobjects", null);
   const mapMarkersToDraw = useMemo(() => {
     if (!quests) return [];
 
@@ -679,6 +681,9 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
 
     // Add static markers (towns, etc.)
     markers.push(...staticBTUIMarkers);
+    if (allmapobjects) {
+      markers.push(...(allmapobjects as MapMarker[]).filter((a) => a.zoneId === currentMap?.id));
+    }
 
     console.log("[Map] mapMarkersToDraw - stateMarkers", stateMarkers);
     console.log("[Map] mapMarkersToDraw for map " + currentMap?.name, markers);
