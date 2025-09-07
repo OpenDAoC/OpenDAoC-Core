@@ -126,6 +126,7 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
                 let win = windows[i];
                 if (win.label == dto.WindowName.toLowerCase()) {
                     win.emit("force_show", { url: url, windowName: dto.WindowName });
+                    return;
                 }
                 // console.debug(`[WindowHandler] label of window: ${win.label}`);
                 // if (dto.WindowName == "Enhance") {

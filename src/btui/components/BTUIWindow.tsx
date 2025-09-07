@@ -158,6 +158,8 @@ export default function BTUIWindow({
 
         if (payload.payload.url === window.location.pathname) {
             setIsClosed(false);
+            setIsBTUIWindowActive(true);
+            getCurrentWebviewWindow().maximize();
         }
     });
 
@@ -272,7 +274,7 @@ export default function BTUIWindow({
     useEffect(() => {
         try {
             if (isInExecutable()) {
-                if (!isBTUIWindowActive || isClosed) {
+                if (!isGameWindowActive || isClosed) {
                     //getCurrentWebviewWindow().minimize()
                     console.log("[BTUIWindow] ignore cursor!");
                     getCurrentWebviewWindow().setIgnoreCursorEvents(true);
@@ -282,7 +284,7 @@ export default function BTUIWindow({
                 }
             }
         } catch (e) {}
-    }, [isBTUIWindowActive, isClosed]);
+    }, [isGameWindowActive, isClosed]);
 
     const onContextMenu = async (e: any) => {
         let d = 3;

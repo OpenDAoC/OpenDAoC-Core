@@ -25,7 +25,7 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             let open_windows = app.webview_windows();
             log::debug!("[Tray] Hiding all windows");
             for (l, w) in open_windows {
-                w.close().unwrap();
+                w.minimize().unwrap();
             }
             set_current_window(app.state::<CurrentWindow>(), 0);
         }
