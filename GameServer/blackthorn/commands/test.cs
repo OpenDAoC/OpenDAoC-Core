@@ -53,18 +53,20 @@ namespace DOL.GS.Commands
             switch (args[1])
             {
                 case "questsdebug":
-                    var validQuests = GameObject.DataQuestCache.ToList();
-                    int count = 0;
-                    foreach (var quest in validQuests)
                     {
-                        if (quest.Type == EQuestType.DynamicTimed && quest.EndTime.Year > 1 && DateTime.UtcNow.AddMinutes(2) > quest.EndTime)
+                        var validQuests = GameObject.DataQuestCache.ToList();
+                        int count = 0;
+                        foreach (var quest in validQuests)
                         {
-                            continue;
+                            if (quest.Type == EQuestType.DynamicTimed && quest.EndTime.Year > 1 && DateTime.UtcNow.AddMinutes(2) > quest.EndTime)
+                            {
+                                continue;
+                            }
+                            count += 1;
                         }
-                        count += 1;
+                        player.Out.SendMessage($"There are {count} active quests!", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);
+                        break;
                     }
-                    player.Out.SendMessage($"There are {count} active quests!", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);
-                    break;
                 case "playercreate":
                     player.Out.SendPlayerCreate(player.TargetObject as GamePlayer);
                     break;
@@ -73,22 +75,24 @@ namespace DOL.GS.Commands
                     player.Out.SendMessage($"{txt} IsMobNameUsed: {QuestGenBase.IsMobNameUsed(txt)}", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);
                     break;
                 case "named":
-                    int count = 0;
-                    foreach (GameNPC mob in player.GetNPCsInRadius(50000))
                     {
-                        if (mob.Realm != eRealm.None) continue;
-                        if (!mob.AfterAddToWorldHook)
+                        int count = 0;
+                        foreach (GameNPC mob in player.GetNPCsInRadius(50000))
                         {
-                            mob.OnAfterAddToWorld();
+                            if (mob.Realm != eRealm.None) continue;
+                            if (!mob.AfterAddToWorldHook)
+                            {
+                                mob.OnAfterAddToWorld();
+                            }
+                            if (mob.IsNamed)
+                            {
+                                player.Out.SendMessage($"{mob.Name}", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                                count += 1;
+                            }
                         }
-                        if (mob.IsNamed)
-                        {
-                            player.Out.SendMessage($"{mob.Name}", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
-                            count += 1;
-                        }
+                        player.Out.SendMessage($"{count} named", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        break;
                     }
-                    player.Out.SendMessage($"{count} named", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
-                    break;
                 case "questgiver":
                     List<GameNPC> regionPotentialGiversNPCs = new();
                     int maxRadius = 80000;
