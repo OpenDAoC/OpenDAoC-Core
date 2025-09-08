@@ -74,9 +74,39 @@ namespace DOL.GS.PacketHandler.Client.v168
                 return;
             }
 
+            // If the client tells us to send this to the left hand weapon slot, it may need to be changed to the right hand slot
+            // because left hand weapons are valid in the right hand slot but most classes can't use left hand weapons.
+            if (toClientSlot == eInventorySlot.LeftHandWeapon)
+            {
+                var itemBeingMoved = client.Player.Inventory.GetItem(fromClientSlot);
+                if (itemBeingMoved.Object_Type != (int)eObjectType.Shield) // don't apply this logic to shields
+                {
+                    // this player can't use left hand weapons, so we need to change the destination slot to the right hand weapon slot
+                    if (client.Player.CharacterClass.CanUseLefthandedWeapon == false)
+                    {
+                        toClientSlot = eInventorySlot.RightHandWeapon;
+                    }
+                    else
+                    {
+                        // go into the first empty slot, starting with right hand, then left hand
+                        // it checks twohanded because weirdly enough that is the active slot if you have Nothing - Left Hand Equipped - Nothing
+                        if (client.Player.ActiveWeapon == null && (client.Player.ActiveWeaponSlot == eActiveWeaponSlot.TwoHanded || client.Player.ActiveWeaponSlot == eActiveWeaponSlot.Standard))
+                        {
+                            toClientSlot = eInventorySlot.RightHandWeapon;
+                        }
+                        else if (client.Player.ActiveWeapon != null && client.Player.ActiveWeaponSlot == eActiveWeaponSlot.Distance && client.Player.Inventory.IsSlotsFree(1, eInventorySlot.RightHandWeapon, eInventorySlot.RightHandWeapon))
+                        {
+                            // I put this in a separate else to avoid the IsSlotsFree call if possible, and avoid a giant if statement
+                            // If the player has a ranged weapon active, and nothing in their right hand slot, go into that.
+                            toClientSlot = eInventorySlot.RightHandWeapon;
+                        }
+                    }
+                    // else, it will stay as left hand weapon, either filling an empty left hand slot or replacing the previous left hand weapon.
+                }
+            }
+
             // We're simply moving the item from one inventory slot to another.
             client.Player.Inventory.MoveItem(fromClientSlot, toClientSlot, itemCount);
-            return;
         }
 
         private static bool ConvertPaperDollDestinationSlot(GameClient client, eInventorySlot fromClientSlot, out eInventorySlot toClientSlot)
@@ -106,9 +136,26 @@ namespace DOL.GS.PacketHandler.Client.v168
                     toClientSlot = (eInventorySlot) item.Item_Type;
 
                     if (toClientSlot is eInventorySlot.LeftBracer or eInventorySlot.RightBracer)
-                        toClientSlot = client.Player.Inventory.GetItem(eInventorySlot.LeftBracer) == null ? eInventorySlot.LeftBracer : eInventorySlot.RightBracer;
+                    {
+                        if (client.Player.Inventory.GetItem(eInventorySlot.LeftBracer) == null)
+                            toClientSlot = eInventorySlot.LeftBracer;
+                        else
+                            toClientSlot = eInventorySlot.RightBracer;
+                    }
                     else if (toClientSlot is eInventorySlot.LeftRing or eInventorySlot.RightRing)
-                        toClientSlot = client.Player.Inventory.GetItem(eInventorySlot.LeftRing) == null ? eInventorySlot.LeftRing : eInventorySlot.RightRing;
+                    {
+                        if (client.Player.Inventory.GetItem(eInventorySlot.LeftRing) == null)
+                            toClientSlot = eInventorySlot.LeftRing;
+                        else
+                            toClientSlot = eInventorySlot.RightRing;
+                    }
+                    else if (toClientSlot is eInventorySlot.LeftHandWeapon && (eObjectType) item.Object_Type is not eObjectType.Shield)
+                    {
+                        // Simplify the logic by not handling one-handed weapons in the two-handed slot, as this would be confusing even for the player.
+                        // Prioritize right hand slot.
+                        if (!client.Player.attackComponent.CanUseLefthandedWeapon || client.Player.Inventory.GetItem(eInventorySlot.RightHandWeapon) == null)
+                            toClientSlot = eInventorySlot.RightHandWeapon;
+                    }
 
                     return true;
                 }

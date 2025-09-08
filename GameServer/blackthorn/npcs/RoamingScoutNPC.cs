@@ -569,6 +569,7 @@ namespace Blackthorn.GS
                 case eCharacterClass.Cleric:
                 case eCharacterClass.Shaman:
                 case eCharacterClass.Minstrel:
+                case eCharacterClass.Scout:
                     importantSlots.Remove(eInventorySlot.TwoHandWeapon);
                     break;
             }

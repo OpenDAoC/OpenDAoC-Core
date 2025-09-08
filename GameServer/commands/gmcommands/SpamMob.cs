@@ -695,6 +695,5 @@ namespace DOL.GS.SpamMob
         }
         static List<DbSpell> dbspells = null;
         public override bool IsBeingInterrupted => false;
-        public override bool IsBeingInterruptedIgnoreSelfInterrupt => false;
     }
 }

@@ -2,39 +2,19 @@ using Blackthorn.GS;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
-using DOL.GS.API;
 using DOL.GS.Commands;
-using DOL.GS.Effects; 
+using DOL.GS.Effects;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.PropertyCalc;
 using DOL.GS.Quests;
-using DOL.GS.Scripts.discord;
-using DOL.GS.Services;
-using DOL.GS.Spells;
-using DOL.Language;
-using ECS.Debug;
-using JNogueira.Discord.Webhook.Client;
-using log4net;
-using log4net.Core;
-using log4net.Repository.Hierarchy;
 using System;
-using System.Collections;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Drawing;
 using System.Linq;
-using System.Numerics;
-using System.Reflection;
-using System.Runtime;
-using System.Runtime.CompilerServices;
-using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using static DOL.Database.DbArtifactBonus;
 using static DOL.GS.GetEntityInfluence;
-using static DOL.GS.WarMapMgr;
 
 namespace DOL.GS
 {
@@ -168,6 +148,11 @@ namespace DOL.GS
             WebSocket = new PlayerWebSocket(this);
             ThidParticipant = new ThidParticipant(this); 
             FrontierParticipant = new FrontierParticipant(this);
+        }
+
+        protected override void CreateInventory()
+        {
+            m_inventory = new BTPlayerInventory(this);
         }
 
         public override bool AddQuest(AbstractQuest quest)

@@ -697,9 +697,6 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("world", "check_los_during_cast", "Should we perform LoS checks during spell casts.", true)]
 		public static bool CHECK_LOS_DURING_CAST;
 
-		[ServerProperty("world", "check_los_during_cast_interrupt", "Should the casting animation be interrupted if a during cast LoS check fails.", false)]
-		public static bool CHECK_LOS_DURING_CAST_INTERRUPT;
-
 		[ServerProperty("world", "check_los_during_cast_minimum_interval", "The minimum interval (milliseconds) between two LoS checks performed during a spell cast.", 200)]
 		public static int CHECK_LOS_DURING_CAST_MINIMUM_INTERVAL;
 
@@ -1221,9 +1218,9 @@ namespace DOL.GS.ServerProperties
 		public static double NECRO_GREATER_PET_INT_MULTIPLIER;
 
 		/// <summary>
-		/// How often should pets think?  Default 1500 or 1.5 seconds
+		/// How often should pets think?
 		/// </summary>
-		[ServerProperty("npc", "pet_think_interval", "How often should pets think?  Default 1500 (1.5 seconds)", 1500)]
+		[ServerProperty("npc", "pet_think_interval", "How often should pets think?", 600)]
 		public static int PET_THINK_INTERVAL;
 
 		/// <summary>
@@ -2909,9 +2906,6 @@ namespace DOL.GS.ServerProperties
 
 		[ServerProperty("controls_automation", "allow_non_anytime_backup_styles", "If /backupstyle is enabled, can players set a non-anytime style as their backup?", false)] 
 		public static bool ALLOW_NON_ANYTIME_BACKUP_STYLES;
-
-		[ServerProperty("controls_automation", "allow_chained_actions", "Allow players to chain actions with /chainactions. They will be executed consecutively.", false)] 
-		public static bool ALLOW_CHAINED_ACTIONS;
 
         [ServerProperty("controls_automation", "allow_spell_sequences", "Allow players to chain spells with /castsequence.", false)]
         public static bool ALLOW_SPELL_SEQUENCES;
