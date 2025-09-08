@@ -52,6 +52,19 @@ namespace DOL.GS.Commands
             BTPlayer player = client.Player as BTPlayer;
             switch (args[1])
             {
+                case "questsdebug":
+                    var validQuests = GameObject.DataQuestCache.ToList();
+                    int count = 0;
+                    foreach (var quest in validQuests)
+                    {
+                        if (quest.Type == EQuestType.DynamicTimed && quest.EndTime.Year > 1 && DateTime.UtcNow.AddMinutes(2) > quest.EndTime)
+                        {
+                            continue;
+                        }
+                        count += 1;
+                    }
+                    player.Out.SendMessage($"There are {count} active quests!", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);
+                    break;
                 case "playercreate":
                     player.Out.SendPlayerCreate(player.TargetObject as GamePlayer);
                     break;
