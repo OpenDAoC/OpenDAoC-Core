@@ -47,7 +47,6 @@ namespace DOL.GS
                     {
                         error = "Invalid API key"
                     });
-                    c.Response.StatusCode = 401;
                     return;
                 }
 
@@ -61,7 +60,6 @@ namespace DOL.GS
                     {
                         error = "Invalid request data"
                     });
-                    c.Response.StatusCode = 400;
                     return;
                 }
 
@@ -82,7 +80,6 @@ namespace DOL.GS
                     {
                         error = "Invalid request data"
                     });
-                    c.Response.StatusCode = 400;
                     return;
                 }
 
@@ -94,7 +91,6 @@ namespace DOL.GS
                     {
                         error = "Invalid Discord ID format"
                     });
-                    c.Response.StatusCode = 400;
                     return;
                 }
 
@@ -106,10 +102,10 @@ namespace DOL.GS
                     {
                         error = "Discord username too long"
                     });
-                    c.Response.StatusCode = 400;
                     return;
                 }
 
+                /*
                 // Validate Discord discriminator format
                 if (!System.Text.RegularExpressions.Regex.IsMatch(discordDiscriminator, @"^\d{4}$"))
                 {
@@ -118,9 +114,8 @@ namespace DOL.GS
                     {
                         error = "Invalid Discord discriminator format"
                     });
-                    c.Response.StatusCode = 400;
                     return;
-                }
+                }*/
 
                 // Validate JWT token and get account name
                 string accountName = ValidateTokenAndGetAccount(sessionToken);
@@ -131,7 +126,6 @@ namespace DOL.GS
                     {
                         error = "Invalid or expired session token"
                     });
-                    c.Response.StatusCode = 401;
                     return;
                 }
 
@@ -144,7 +138,6 @@ namespace DOL.GS
                     {
                         error = "User not found"
                     });
-                    c.Response.StatusCode = 404;
                     return;
                 }
 
@@ -156,26 +149,8 @@ namespace DOL.GS
                     {
                         error = "Discord account is already linked to this user"
                     });
-                    c.Response.StatusCode = 409;
                     return;
-                }
-
-                // Check if Discord ID is already linked to another account
-                var existingAccount = GameServer.Database.SelectObjects<DbAccount>(DB.Column("DiscordID").IsEqualTo(discordId)).FirstOrDefault();
-                if (existingAccount != null)
-                {
-                    log.Info($"Discord Link Attempt - Discord ID {discordId} already linked to account {existingAccount.Name}");
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        error = "This Discord account is already linked to another user"
-                    });
-                    c.Response.StatusCode = 409;
-                    return;
-                }
-
-                // Update account with Discord information
-                userAccount.DiscordID = discordId;
-                GameServer.Database.SaveObject(userAccount);
+                }   
 
                 // Also update or create account settings with additional Discord info
                 var accountSettings = GameServer.Database.FindObjectByKey<DBAccountSettings>(accountName);
@@ -190,6 +165,7 @@ namespace DOL.GS
 
                 accountSettings.DiscordID = discordId;
                 accountSettings.DiscordUsername = discordUsername;
+                accountSettings.Dirty = true;
 
                 if (accountSettings.ObjectId == null)
                 {
@@ -207,7 +183,6 @@ namespace DOL.GS
                     success = true,
                     message = "Discord account linked successfully"
                 });
-                c.Response.StatusCode = 200;
             }
             catch (Exception ex)
             {
@@ -216,7 +191,6 @@ namespace DOL.GS
                 {
                     error = "Internal server error"
                 });
-                c.Response.StatusCode = 500;
             }
         }
 

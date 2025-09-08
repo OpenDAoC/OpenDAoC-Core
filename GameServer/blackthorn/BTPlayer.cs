@@ -465,7 +465,9 @@ namespace DOL.GS
                     zoneId = keep.CurrentZone.ID,
                     metadata = new
                     {
-                        inCombat = keep.InCombat
+                        inCombat = keep.InCombat,
+                        realm = keep.Realm,
+                        isPortalKeep = keep.IsPortalKeep
                     }
                 });
                

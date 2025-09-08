@@ -66,8 +66,8 @@ namespace DOL.GS.Commands
                 Data = iii
             };
             string str = JsonConvert.SerializeObject(msg);
-            player.WebSocket.SendAllMapObjects();
             BTWebSocketServer.SendTo(token, str);
+            player.WebSocket.SendAllMapObjects();
 
 
         }

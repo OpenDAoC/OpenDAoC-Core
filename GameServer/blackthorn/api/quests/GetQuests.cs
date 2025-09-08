@@ -125,9 +125,8 @@ namespace DOL.GS
         public static List<BTUIQuest> GetAvailableQuests(eRealm realm, int playerLevel)
         {
 
-            //   var validQuests = GameObject.DQRewardCache.Where(A => A.EndTime.Year == 1 || DateTime.UtcNow < A.EndTime).ToList();
-            // var validQuests = DataQuestManager.Quests.Values;
-            var validQuests = GameObject.DataQuestCache;
+            
+            var validQuests = GameObject.DataQuestCache.ToList();
             //validQuests = validQuests.Where(a => a.Name.Contains("Fallen Kin")).ToList();
             List<BTUIQuest> availableQuests = new List<BTUIQuest>();
 

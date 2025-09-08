@@ -329,7 +329,7 @@ namespace DOL.GS.Services
 
                 if (ticket == null)
                 {
-                    log.Error($"No ticket found for Discord thread {threadId}");
+                    log.Info($"No ticket found for Discord thread {threadId}");
                     return false;
                 }
 

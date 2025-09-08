@@ -290,7 +290,7 @@ namespace Blackthorn.GS
                     Debug($"Levelrange {levelrange.Min}-{levelrange.Max} for {questGenZone.Name}");
 
                     List<DBRewardQuest> levelRangeQuests = zoneQuests.Where(a => a.MinLevel >= levelrange.Min && a.MinLevel <= levelrange.Min).ToList();
-                    log.Info($"{zone.Name} has {levelRangeQuests.Count} in levelRange {levelrange.Min} - {levelrange.Max}");
+                    //log.Info($"{zone.Name} has {levelRangeQuests.Count} in levelRange {levelrange.Min} - {levelrange.Max}");
 
                     if (levelRangeQuests.Count >= 4)
                     {
