@@ -83,7 +83,7 @@ namespace DOL.GS
                 return false;
             }
 
-            bool isDualWielding = WeaponAction.IsDualWieldAttack(Owner.ActiveWeapon, Owner.ActiveLeftWeapon, Owner);
+            bool isDualWielding = Owner.ActiveWeapon.Object_Type == (int)eObjectType.HandToHand || WeaponAction.IsDualWieldAttack(Owner.ActiveWeapon, Owner.ActiveLeftWeapon, Owner);
             if (isDualWieldStyle && !isDualWielding)
             {
                 outputReason = $"The style {style.Name} is a dual-wield style, but you are not currently dual-wielding.";
@@ -116,7 +116,7 @@ namespace DOL.GS
                 return false;
             }
 
-            bool isDualWielding = WeaponAction.IsDualWieldAttack(Owner.ActiveWeapon, Owner.ActiveLeftWeapon, Owner);
+            bool isDualWielding = Owner.ActiveWeapon.Object_Type == (int)eObjectType.HandToHand || WeaponAction.IsDualWieldAttack(Owner.ActiveWeapon, Owner.ActiveLeftWeapon, Owner);
             eActiveWeaponSlot weaponSlot = isDualWielding || Owner.ActiveLeftWeapon != null ? eActiveWeaponSlot.Standard : Owner.ActiveWeaponSlot;
             styleKey = ((eObjectType)Owner.ActiveWeapon.Object_Type, weaponSlot, isDualWielding);
             return true;
