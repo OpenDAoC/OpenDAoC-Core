@@ -803,9 +803,9 @@ namespace DOL.Database
                         }
                         long end = (DateTime.UtcNow.Ticks / 10000);
                         long dur = end - start;
-                        if (dur > 30)
+                        if (dur > 50)
                         {
-                            log.WarnFormat($"Sql select took over 30ms ({dur}ms) - {cmd.CommandText}");
+                            log.WarnFormat($"Sql select took over 50ms ({dur}ms) - {cmd.CommandText}");
                         }
 
                         if (log.IsDebugEnabled)
