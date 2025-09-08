@@ -5,7 +5,7 @@ using DOL.GS.Styles;
 
 namespace DOL.GS.Commands
 {
-    [CmdAttribute("&backupstyle", ePrivLevel.Player, "Modify automatic backup styles.", "/backupstyle <set | clear | print | clear all>")]
+    [CmdAttribute("&backupstyle", ePrivLevel.Player, "Modify automatic backup styles.", "/backupstyle <set | clear | list | clear all>")]
     public class BackupStyleCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         public void OnCommand(GameClient client, string[] args)
@@ -71,6 +71,7 @@ namespace DOL.GS.Commands
                     Print(client); // show remaining ones
                     break;
                 }
+                case "list":
                 case "print":
                 {
                     Print(client);
