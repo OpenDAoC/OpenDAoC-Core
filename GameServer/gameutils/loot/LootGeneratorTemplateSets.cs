@@ -416,6 +416,10 @@ namespace DOL.GS
                 {
                     playerKiller = (BTPlayer)killer;
                 }
+                if (killer is GameNPC killerNpc && killerNpc.Brain != null && killerNpc.Brain is ControlledMobBrain killerBrain && killerBrain.Owner is BTPlayer)
+                {
+                    playerKiller = killerBrain.Owner as BTPlayer;
+                }
                 if (playerKiller == null)
                 {
                     log.Error($"GetLoot in sets, killer is not gameplayer, might need a pet check?");

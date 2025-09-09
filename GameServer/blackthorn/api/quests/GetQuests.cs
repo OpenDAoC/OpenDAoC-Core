@@ -174,6 +174,10 @@ namespace DOL.GS
                 {
                     availableQuest.Markers = new List<BTUIMapMarker>();
                 }
+                if (quest.Givers == null)
+                {
+                    quest.Givers = new List<GameObject>();
+                }
                 foreach (var giver in quest.Givers)
                 {
                     if (giver.CurrentZone == null) continue;
@@ -228,6 +232,7 @@ namespace DOL.GS
                         }
                     }
                 }
+               
                 if (quest.Givers.Count > 0)
                 {
                     string desc = $"Talk to {quest.Givers[0].Name} to start the quest";
@@ -277,7 +282,7 @@ namespace DOL.GS
                 var zone = WorldMgr.GetZone((ushort)availableQuest.ZoneId);
                 if (zone == null)
                 {
-                    Console.WriteLine($"No zone for {quest.Name}");
+                    log.Error($"GetQuests No zone for {quest.Name}");
                     continue;
                 }
                 bool isQuestValid = validRegionIds.Contains(zone.ZoneRegion.ID);

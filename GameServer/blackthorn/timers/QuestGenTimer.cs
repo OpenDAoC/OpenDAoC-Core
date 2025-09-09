@@ -349,6 +349,11 @@ namespace Blackthorn.GS
 
                     Stopwatch newStuffWatch = Stopwatch.StartNew();
                     //Point3D giverPoint = new Point3D(questGiver.X, questGiver.Y, questGiver.Z);
+                    if (worldNPCs == null)
+                        {
+                            Debug($"Worldnpcs null");
+                            continue;
+                        }
                     //List<GameNPC> potentialStepEnemies = regionMobs.Where(a => a.Level >= 5 && a.CurrentZone != null && a.CurrentZone.ID == zone.ZoneID && !a.CurrentZone.IsRvR && a.GetDistanceTo(giverPoint) <= maxRadius * 3 && QuestGenBase.IsQuestStepOk(a)).ToList();
                     List<GameNPC> potentialStepEnemies = worldNPCs.Where(a => a.Level >= 5 && a.CurrentZone != null && a.CurrentZone.ID == zone.ZoneID && !a.CurrentZone.IsRvR && QuestGenBase.IsQuestStepOk(a)).ToList();
                     newStuffWatch.Stop();

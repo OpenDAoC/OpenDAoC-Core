@@ -2,6 +2,7 @@ using Blackthorn.GS;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.API;
 using DOL.GS.Commands;
 using DOL.GS.Effects;
 using DOL.GS.Keeps;
@@ -380,12 +381,14 @@ namespace DOL.GS
                 inRvr = CurrentZone?.IsRvR,
                 regionId = CurrentRegion?.ID,
                 regionName = CurrentRegion.Description,
+                zoneName = CurrentZone?.Description,
                 reputation = influenceDtos,
                 thidParticipationEffort = ThidParticipant?.TotalEffort,
                 thidParticipationNextTick = ThidrankiParticipationService.NextTick,
                 currentGameLoopTime = GameLoop.GameLoopTime,
                 cellSize,
                 heatmap,
+                exploreZones = ExploreZones
             };
         }
 
@@ -1428,6 +1431,13 @@ namespace DOL.GS
 
         //yesss lets write some lazy code
         bool receivedEntryMessage = false;
+
+        public Dictionary<int, ExploreZoneProgress> ExploreZones
+        {
+            get;
+            set;
+
+        } = new();
         public override bool AddToWorld()
         {
             if (base.AddToWorld())
@@ -1722,7 +1732,15 @@ namespace DOL.GS
             RealmHonorSkills = GameServer.Database.SelectObjects<DBCharacterXRealmHonorSkill>(DB.Column("Character_ID").IsEqualTo(ObjectID)).ToList();
             */
             ExploreList = GameServer.Database.SelectObjects<DBPlayerExplored>(DB.Column("PlayerID").IsEqualTo(this.DBCharacter.ObjectId)).Select(a => a.EntityID).ToList();
+            foreach (var grp in ExplorationAreaControllerNPC.Areas.Where(a => a.CurrentZone != null).GroupBy(a => a.CurrentZone.ID))
+            {
+                this.ExploreZones[grp.Key] = new ExploreZoneProgress()
+                {
 
+                    current = grp.Where(a => ExploreList.Contains(a.InternalID)).Count(),
+                    max = grp.Count()
+                };
+            }
         } 
         public int GetRealmHonorSkillTier(ERealmHonorSkills skill)
         {
@@ -1926,5 +1944,18 @@ namespace DOL.GS
         }
 
         public void Clear() { } 
+    }
+    public class ExploreZoneProgress
+    {
+        public int current
+        {
+            get;
+            set;
+        }
+        public int max
+        {
+            get;
+            set;
+        }
     }
 }
