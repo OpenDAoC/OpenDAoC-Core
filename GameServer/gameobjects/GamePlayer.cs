@@ -4259,10 +4259,10 @@ namespace DOL.GS
             if (notify)
                 base.GainBountyPoints(finalAmount);
 
-            if(this is BTPlayer {FrontierParticipant: not null} btPlayer)
+            if (this is BTPlayer btPlayer && btPlayer.FrontierParticipant != null)
             {
                 var BPAmount = (long)Math.Round(finalAmount * 0.25);
-                btPlayer.FrontierParticipant.PersonalBountyPool += BPAmount;
+                btPlayer.FrontierParticipant.PersonalBountyPool += BPAmount; // when you cash in, this will be reset right after
                 btPlayer.FrontierParticipant.StealableBountyPool += BPAmount;
             }
 
@@ -4271,7 +4271,7 @@ namespace DOL.GS
             if (m_guild != null && Client.Account.PrivLevel == 1)
                 m_guild.BountyPoints += finalAmount;
 
-            if(sendMessage && amount > 0)
+            if (sendMessage && amount > 0)
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainBountyPoints.YouGet", amount.ToString()), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             
             if (sendMessage && bonusBP > 0)
