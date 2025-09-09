@@ -89,8 +89,9 @@ namespace DOL.GS
 
                             if (m_items.ContainsKey(itemSlot))
                             {
+                                DbInventoryItem currentItem = m_items[itemSlot];
                                 if (Log.IsErrorEnabled)
-                                    Log.Error($"Error loading {m_player.Name}'s ({inventoryId}) inventory!\nDuplicate item {item.Name} found in slot {itemSlot}; Skipping!");
+                                    Log.Error($"Error loading {m_player.Name}'s ({inventoryId}) inventory!\nDuplicate item {currentItem.Name} found in slot {itemSlot} when trying to add {item.Name}; Skipping!");
 
                                 continue;
                             }
