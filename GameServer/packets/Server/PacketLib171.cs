@@ -339,7 +339,7 @@ namespace DOL.GS.PacketHandler
 			{
 				pak.WriteShort((ushort)living.ObjectID);
 				pak.WriteByte(0);
-				pak.WriteByte(living.LevelToUse);
+				pak.WriteByte(living.GetDisplayLevel(m_gameClient.Player));
 				GamePlayer player = living as GamePlayer;
 				if (player != null)
 				{
