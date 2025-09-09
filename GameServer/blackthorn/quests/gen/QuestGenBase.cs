@@ -78,26 +78,27 @@ namespace Blackthorn.GS
             lock (s_usedMobNamesLock)
             {
                 s_globalUsedMobNames.Clear();
-                
-                List<DBTrigger> questTriggers = GameServer.Database.SelectObjects<DBTrigger>(DB.Column("OwnerType").IsEqualTo("quest_step")).ToList();
-                List<DBRewardQuest> allDbQuests = GameServer.Database.SelectAllObjects<DBRewardQuest>().ToList();
-                
-                var activeQuests = allDbQuests.Where(q => q.EndTime.Year == 1 || DateTime.UtcNow < q.EndTime).ToList();
-                var activeQuestSteps = GameServer.Database.SelectAllObjects<DBRewardQuestStep>()
-                    .Where(step => activeQuests.Exists(quest => quest.ID == step.QuestID))
-                    .ToList();
-                
-                questTriggers = questTriggers.Where(trigger => 
-                    activeQuestSteps.Exists(step => step.ID.ToString() == trigger.OwnerID)).ToList();
-                
-                foreach (var trigger in questTriggers)
+                var quests = GameObject.DataQuestCache.ToList();
+                foreach (var quest in quests)
                 {
-                    if (!string.IsNullOrEmpty(trigger.Target) && trigger.Type == EPlayerAction.KillMob.GetStringValue())
+                    if (quest.Type == EQuestType.DynamicTimed && quest.EndTime.Year > 1 && DateTime.UtcNow.AddMinutes(2) > quest.EndTime)
                     {
-                        s_globalUsedMobNames.Add(trigger.Target);
-                        //Debug($"Loaded existing used mob: {trigger.Target}");
+                        continue;
                     }
-                }
+                    if (quest.Goals != null)
+                    {
+                        foreach (var step in quest.Goals)
+                        {
+                            var killTriggers = step.Triggers.Where(a => a.PlayerAction == EPlayerAction.KillMob).ToList();
+                            foreach (var trigger in step.Triggers)
+                            {
+                                if (trigger.PlayerAction != EPlayerAction.KillMob) continue;
+                                if (trigger.DBTrigger?.Target == null) continue;
+                                s_globalUsedMobNames.Add(trigger.DBTrigger.Target);
+                            }
+                        }
+                    }
+                } 
                 
                 Debug($"Initialized global used mobs tracking with {s_globalUsedMobNames.Count} mobs");
             }
