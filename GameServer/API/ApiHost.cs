@@ -74,7 +74,7 @@ namespace DOL.GS.API
             
             // Configure logging to disable ASP.NET Core request logging
             builder.Logging.ClearProviders();
-            builder.Logging.AddConsole();
+            //builder.Logging.AddConsole();
             builder.Logging.SetMinimumLevel(LogLevel.Warning); // Only show warnings and errors
             builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning); // Suppress ASP.NET Core info/debug logs
 
