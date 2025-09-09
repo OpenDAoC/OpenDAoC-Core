@@ -1,7 +1,9 @@
 //! src/main.rs
 use crate::commands::{get_daoc_pid, set_daoc_pid};
+use crate::constants::{HIDE_ALL_NAME, SHOW_ALL_ACTIVE_NAME};
+use crate::tray::hide_show;
 use crate::win_help::patcher;
-use crate::{AppState, DAOCProcessId};
+use crate::{AppState, DAOCProcessId, APP_HANDLE};
 
 use std::collections::HashMap;
 use std::ffi::OsStr;
@@ -11,17 +13,19 @@ use std::path::Path;
 use std::ptr::null_mut;
 use std::thread;
 use std::time::{Duration, Instant};
-use tauri::State;
+use tauri::{AppHandle, State};
 use windows::core::{BOOL, PCWSTR, PWSTR};
-use windows::Win32::Foundation::{CloseHandle, FALSE, HWND, LPARAM, TRUE, WAIT_OBJECT_0};
+use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM};
 use windows::Win32::System::Threading::{
     CreateProcessW, ResumeThread, WaitForSingleObject, PROCESS_CREATION_FLAGS, PROCESS_INFORMATION,
     STARTUPINFOW,
 };
+use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows::Win32::UI::Input::KeyboardAndMouse::SetActiveWindow;
 use windows::Win32::UI::WindowsAndMessaging::{
-    BringWindowToTop, EnumWindows, FindWindowExW, GetWindow, GetWindowThreadProcessId,
-    IsWindowVisible, SetForegroundWindow, GW_OWNER,
+    DispatchMessageW, EnumWindows, GetMessageW, GetWindowTextW, GetWindowThreadProcessId,
+    IsWindowVisible, SetForegroundWindow, TranslateMessage, EVENT_SYSTEM_FOREGROUND, MSG,
+    WINEVENT_OUTOFCONTEXT,
 };
 
 pub struct DaocArgs {
@@ -44,6 +48,10 @@ pub struct DaocArgs {
 
     /// (Optional) Realm name.
     pub realm: Option<String>,
+}
+
+fn app_handle<'a>() -> &'a AppHandle {
+    APP_HANDLE.get().unwrap()
 }
 
 pub fn start_daoc(
@@ -260,5 +268,86 @@ pub fn set_foreground(process_id: u32) {
             "⚠️ Could not find a visible window for process ID {}.",
             process_id
         );
+    }
+}
+
+/// This is the callback function that will be executed on the event.
+/// It now also retrieves and prints the title of the new foreground window.
+unsafe extern "system" fn event_callback(
+    _h_win_event_hook: HWINEVENTHOOK,
+    _event: u32,
+    hwnd: HWND,
+    _id_object: i32,
+    _id_child: i32,
+    _id_event_thread: u32,
+    _dwms_event_time: u32,
+) {
+    // Create a buffer to hold the window title.
+    // Windows API uses wide characters (u16), so we create a Vec<u16>.
+    // We pre-allocate a reasonable size. 512 characters should be plenty.
+    let mut title_buffer: Vec<u16> = vec![0; 512];
+
+    // Call GetWindowTextW to get the window's title.
+    // It returns the number of characters copied, not including the null terminator.
+    let title_length = GetWindowTextW(hwnd, title_buffer.as_mut());
+
+    let window_title = if title_length > 0 {
+        // If the title was successfully retrieved, convert the buffer to a Rust String.
+        // We use from_utf16_lossy to handle potential encoding issues gracefully.
+        String::from_utf16_lossy(&title_buffer[..title_length as usize])
+    } else {
+        // If the title length is 0, there is no title or an error occurred.
+        String::from("[No Title]")
+    };
+
+    if window_title.contains("Dark Age of Camelot") {
+        log::debug!("Got game focus");
+        hide_show(SHOW_ALL_ACTIVE_NAME, app_handle());
+        return;
+    }
+    if window_title.contains("BTUI") {
+        log::debug!("Got BTUI focus");
+        return;
+    } else {
+        log::debug!("Got Other focus hide all windows");
+        hide_show(HIDE_ALL_NAME, app_handle());
+    }
+    // Print the handle and the retrieved title of the new foreground window.
+    println!(
+        "Foreground window changed to: HWND({:?}) - Title: {}",
+        hwnd.0, window_title
+    );
+}
+
+pub fn set_foreground_hook() {
+    unsafe {
+        // Register the hook for the foreground window change event.
+        let hook = SetWinEventHook(
+            EVENT_SYSTEM_FOREGROUND,
+            EVENT_SYSTEM_FOREGROUND,
+            None,
+            Some(event_callback),
+            0, // idProcess = 0 to listen to all processes
+            0, // idThread = 0 to listen to all threads
+            WINEVENT_OUTOFCONTEXT,
+        ); // Use the ? operator to handle potential errors
+
+        // The hook handle being 0 is considered invalid in recent windows-rs versions.
+        if hook.0 == null_mut() {
+            panic!("Failed to set event hook");
+        }
+
+        println!("Listening for foreground window changes... (Press Ctrl+C to exit)");
+
+        // A message loop is necessary for the hook to receive events.
+        let mut msg = MSG::default();
+        // GetMessageW returns BOOL, which can be checked with .as_bool()
+        while GetMessageW(&mut msg, None, 0, 0).as_bool() {
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+
+        // Unhook when the application exits (e.g., when the message loop terminates).
+        UnhookWinEvent(hook);
     }
 }

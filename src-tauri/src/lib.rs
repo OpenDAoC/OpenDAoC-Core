@@ -17,12 +17,12 @@ use std::{
     path::PathBuf,
     sync::{
         atomic::{AtomicBool, AtomicI32, AtomicU32},
-        Mutex,
+        Mutex, OnceLock,
     },
     thread,
     time::Duration,
 };
-use tauri::{menu::Menu, Emitter, Manager, Wry};
+use tauri::{menu::Menu, AppHandle, Emitter, Manager, Wry};
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 use tray::Tray;
 use windows::Win32::Foundation::HWND;
@@ -81,6 +81,8 @@ use crate::constants::{
     LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
 };
 use crate::tray::hide_show;
+
+static APP_HANDLE: OnceLock<AppHandle> = OnceLock::new();
 
 error_chain! {
      foreign_links {
@@ -248,6 +250,7 @@ pub fn run() {
             let app_clone5 = app.handle().clone();
             let app_clone6 = app.handle().clone();
 
+            APP_HANDLE.set(app_clone1.app_handle().to_owned()).unwrap();
             // Temp disable keybinds
             // JKey.bind(move || {
             //     let state = app_clone1.state::<ChatBoxUsed>();
@@ -311,13 +314,13 @@ pub fn run() {
             //     thread::sleep(Duration::from_millis(100));
             // });
 
-            TabKey.bind(move || {
-                let app_state = app_clone6.state::<AppState>();
+            // TabKey.bind(move || {
+            //     let app_state = app_clone6.state::<AppState>();
 
-                if LAltKey.is_pressed() && get_game_window_active() || get_btui_window_active() {
-                    hide_show(HIDE_ALL_NAME, &app_clone6)
-                }
-            });
+            //     if LAltKey.is_pressed() && get_game_window_active() || get_btui_window_active() {
+            //         hide_show(HIDE_ALL_NAME, &app_clone6)
+            //     }
+            // });
 
             thread::spawn(move || {
                 log::debug!("[Setup] Started input handler");

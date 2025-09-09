@@ -250,8 +250,7 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
             url: `${url}?windowScale=${windowScale}`,
             title: `BTUI - ${dto.WindowName}`,
             alwaysOnTop: true,
-            //skipTaskbar: true,
-
+            skipTaskbar: true,
             hiddenTitle: true,
             transparent: true,
             decorations: false,

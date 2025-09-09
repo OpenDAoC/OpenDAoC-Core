@@ -29,6 +29,7 @@ use crate::{
         JOURNAL_WINDOW_NAME, LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
     },
     tray::hide_show,
+    win_help::game_dll::set_foreground_hook,
     AppState, ChatBoxUsed, CurrentWindow, DAOCProcessId, DownloadProgress, KeybindThread,
     MouseEnabled, TrayMenu,
 };
@@ -221,6 +222,9 @@ pub async fn run_command(window: WebviewWindow, command: String, args: Vec<Strin
         daoc_args.character = Some(args[4].clone());
         daoc_args.realm = Some(args[5].clone());
     }
+    thread::spawn(|| {
+        set_foreground_hook();
+    });
 
     let daoc =
         start_daoc(daoc_args, app.state::<DAOCProcessId>()).map_err(|e| log::error!("{:#?}", e));

@@ -31,6 +31,17 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             }
             set_current_window(app.state::<CurrentWindow>(), 0);
         }
+        SHOW_ALL_ACTIVE_NAME => {
+            let open_windows = app.webview_windows();
+            log::debug!("[Tray] Showing active windows");
+            for (l, w) in open_windows {
+                if (w.label() == "launcher" || l == "launcher") {
+                    continue;
+                }
+                w.maximize().unwrap();
+            }
+            set_current_window(app.state::<CurrentWindow>(), 0);
+        }
         CRAFTING_WINDOW_NAME => {
             process_window_hide_show(app.clone(), CRAFTING_WINDOW_NAME);
         }
