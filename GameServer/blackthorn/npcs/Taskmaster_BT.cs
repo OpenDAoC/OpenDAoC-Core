@@ -119,7 +119,7 @@ namespace DOL.GS
         }
 
         // Called when BP cash-in happens via this NPC.
-        public void HandleBPCashIn(BTPlayer player)
+        private void HandleBPCashIn(BTPlayer player)
         {
             if (player == null || !player.Client.IsPlaying) return;
 
@@ -132,50 +132,7 @@ namespace DOL.GS
                     return;
                 }
 
-                long bpToCashIn = player.FrontierParticipant.PersonalBountyPool;
-
-                if (bpToCashIn > 0)
-                {
-                    // Define conversion rates
-                    long goldPerBp = 100;
-                    int bpPerRp = 10; // 1 RP per 10 BP
-
-                    long goldAward = bpToCashIn * goldPerBp;
-                    long rpAward = bpToCashIn / bpPerRp; // Integer division
-
-                    string rewardMessage = $"You have cashed in {bpToCashIn} personal bounty points. You receive:";
-                    bool rewardedSomething = false;
-
-                    if (goldAward > 0)
-                    {
-                        player.AddMoney(EMoneySource.TaskReward, Money.GetMoney(0, 0, (int)(goldAward / 10000), (int)((goldAward % 10000) / 100), (int)(goldAward % 100)));
-                        rewardMessage += $"\n- {Money.GetString(goldAward)}";
-                        rewardedSomething = true;
-                    }
-
-                    if (rpAward > 0)
-                    {
-                        player.GainRealmPoints(rpAward, false); // false to not apply modifiers like BP_RATE again
-                        rewardMessage += $"\n- {rpAward} Realm Points";
-                        rewardedSomething = true;
-                    }
-
-                    player.FrontierParticipant.ResetBountyPool(); // Clear PersonalBountyPool
-                    FrontierParticipationService.PlayerBountyCashIn(player, bpToCashIn); // Updates TotalEffort
-
-                    if (rewardedSomething)
-                    {
-                        SayTo(player, rewardMessage);
-                    }
-                    else
-                    {
-                        SayTo(player, "You cashed in your bounty points, but they yielded no direct reward this time. Your effort is noted.");
-                    }
-                }
-                else
-                {
-                    SayTo(player, "You have no personal bounty points to cash in currently.");
-                }
+                CashInBountyForPlayer(player, this);
             }
             else
             {
@@ -183,5 +140,20 @@ namespace DOL.GS
             }
         }
 
+        public static void CashInBountyForPlayer(BTPlayer player, GameNPC npc)
+        {
+            if (player.FrontierParticipant?.PersonalBountyPool > 0)
+            {
+                npc.SayTo(player, "You have cashed in your bounty point bonus!"); // rewards will be displayed by the functions below
+                var bountyToAward = player.FrontierParticipant.PersonalBountyPool;
+                player.GainBountyPoints(bountyToAward, false); // This makes the pooled BPs liquid.
+                player.FrontierParticipant.ResetBountyPool(); // Clears PersonalBountyPool.
+                FrontierParticipationService.PlayerBountyCashIn(player, bountyToAward); // Updates TotalEffort.
+            }
+            else
+            {
+                npc.SayTo(player, "You have no bounty points in your personal pool to cash in.");
+            }
+        }
     }
 }

@@ -1,13 +1,13 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
-using System.Numerics;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.ServerProperties;
 using DOL.Language;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
 
 namespace DOL.GS.Keeps
 {
@@ -302,7 +302,7 @@ namespace DOL.GS.Keeps
                     }
                     if (IsValidCashInGuard(btPlayer))
                     {
-                        CashInBountyForPlayer(btPlayer);
+                        Taskmaster_BT.CashInBountyForPlayer(btPlayer, this);
                         return true;
                     }
                     else
@@ -360,28 +360,6 @@ namespace DOL.GS.Keeps
                 }
             }
             return false;
-        }
-
-        public bool IsKeepOwnedByRealm(int keepID, eRealm realm)
-        {
-            var keep = GameServer.KeepManager.GetKeepByID(keepID);
-            return keep != null && keep.Realm == realm;
-        }
-
-        private void CashInBountyForPlayer(BTPlayer player)
-        {
-            if (player.FrontierParticipant != null && player.FrontierParticipant.PersonalBountyPool > 0)
-            {
-                var bountyToAward = player.FrontierParticipant.PersonalBountyPool;
-                SayTo(player, $"You have cashed in your bounty and received {bountyToAward} Bounty Points on your character.");
-                player.GainBountyPoints(bountyToAward, false); // This makes the pooled BPs liquid.
-                player.FrontierParticipant.ResetBountyPool(); // Clears PersonalBountyPool.
-                FrontierParticipationService.PlayerBountyCashIn(player, bountyToAward); // Updates TotalEffort.
-            }
-            else
-            {
-                SayTo(player, "You have no bounty points in your personal pool to cash in.");
-            }
         }
 
         /// <summary>
