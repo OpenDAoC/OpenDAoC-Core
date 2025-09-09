@@ -7461,12 +7461,6 @@ namespace DOL.GS
                                             {
                                                 if (ScriptMgr.CreateSpellHandler(this, spell, potionEffectLine) is SpellHandler spellHandler)
                                                 {
-                                                    if (spell.IsHealing && spell.CastTime == 0 && IsAttacking)
-                                                    {
-                                                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.CantUseAttacking", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                                        return;
-                                                    }
-
                                                     DrinkPotion(useItem, spell);
 
                                                     if (spellHandler.StartSpell(this, useItem))
