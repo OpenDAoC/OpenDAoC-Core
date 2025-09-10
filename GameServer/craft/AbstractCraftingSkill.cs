@@ -1136,6 +1136,10 @@ namespace DOL.GS
         }
         public virtual EnhancementError CanEnhanceItem(GamePlayer player, DbInventoryItem item, eCraftingSkill craftSkill, bool silent = false)
         {
+            if (!GlobalConstants.IsArmor(item.Object_Type) && !GlobalConstants.IsWeapon(item.Object_Type))
+            {
+                return new EnhancementError(eEnhancementError.CanNotBeEnhanced);
+            }
             eCraftingSkill itemCraftSkill = CraftingMgr.GetCraftingSkill(item);
 			
 			if (!PrimaryEnhancementSkills.Contains(eSkill) && !SecondaryEnhancementSkills.Contains(eSkill))
@@ -1281,6 +1285,13 @@ namespace DOL.GS
 
         public virtual EnhancementResult HandleEnhancement(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, GameInventoryItem weapon, List<eCraftingSkill> secondarySkills)
         {
+			if (weapon == null)
+			{
+                return new EnhancementResult()
+                {
+                    Error = $"Missing weapon"
+                };
+            }
             // Check if player can enhance the item
             EnhancementError enhancementError = CanEnhanceItem(enhancerPlayer, weapon, eSkill, false);
             if (enhancementError != null)
@@ -1376,7 +1387,9 @@ namespace DOL.GS
                 }
 
                 GameInventoryItem newItem = GameInventoryItem.Create(unique);
-                
+				newItem.CopyBreadcrumbsFrom(weapon.GetBreadcrumbs());
+				newItem.AddBreadcrumb($"Enhanced");
+
                 // Set up item data for the enhanced item
                 DbItemData newItemData = CreateEnhancedItemData(unique, enhancerPlayer, itemData);
                 GameServer.Database.AddObject(newItemData);
