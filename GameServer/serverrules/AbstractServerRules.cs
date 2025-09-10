@@ -8,6 +8,7 @@ using Blackthorn.GS;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.Commands;
 using DOL.GS.Housing;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
@@ -2161,7 +2162,12 @@ namespace DOL.GS.ServerRules
 
                 baseRpReward = killedPlayer.RealmPointsValue / entityCount;
                 baseBpReward = (!Properties.ALLOW_BPS_IN_BGS && killedPlayer.CurrentZone.IsBG ? 0 : killedPlayer.BountyPointsValue) / entityCount;
-
+                if (killedPlayer is FakePlayer)
+                {
+                    baseRpReward = 0;
+                    baseBpReward = 0;
+                    baseXpReward = 0;
+                }
                 // [BT] Stuff
                 var stolenBounty = (int)(stolenBountyDividend / playerCountAndDamage.Count * damagePercent );
                 if (stolenBounty > 0)
