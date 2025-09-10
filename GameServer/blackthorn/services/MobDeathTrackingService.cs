@@ -142,7 +142,7 @@ namespace DOL.GS.Services
         /// </summary>
         public static void RecordDeath(GameNPC npc, Zone zone)
         {
-            if (npc == null || zone == null)
+            if (npc == null || zone == null || npc is GameSummonedPet)
                 return;
                 
             RecordDeath(zone.ID, npc.Name);
