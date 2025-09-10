@@ -18,75 +18,72 @@
  */
 
 using System;
-using System.Collections.Generic;
-using DOL.AI.Brain;
 using DOL.Database;
-using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Spells
 {
-	/// <summary>
-	/// Shears strength buff 
-	/// </summary>
-	[SpellHandlerAttribute(eSpellType.Macro)]
-	public class Macro : SpellHandler
-	{
-		public Macro(GameLiving caster, Spell spell, SpellLine spellLine) : base(caster, spell, spellLine)
-		{
-		}
+    /// <summary>
+    /// Shears strength buff 
+    /// </summary>
+    [SpellHandlerAttribute(eSpellType.Macro)]
+    public class Macro : SpellHandler
+    {
+        public Macro(GameLiving caster, Spell spell, SpellLine spellLine) : base(caster, spell, spellLine)
+        {
+        }
 
 
-		public override bool CanCastWhileSitting
-		{
-			get
-			{
-				return true;
-			}
-		}
-		public override void OnDirectEffect(GameLiving target)
-		{
-			Console.WriteLine($"Macro OnDirectEffect");
+        public override bool CanCastWhileSitting
+        {
+            get
+            {
+                return true;
+            }
+        }
+        public override void OnDirectEffect(GameLiving target)
+        {
+            Console.WriteLine($"Macro OnDirectEffect");
 
             base.OnDirectEffect(target);
-		}
-		public override bool StartSpell(GameLiving target)
-		{
-			Console.WriteLine($"Macro StartSpell id: " + this.Spell.ID);
+        }
+        public override bool StartSpell(GameLiving target)
+        {
+            Console.WriteLine($"Macro StartSpell id: " + this.Spell.ID);
 
             MacroSpell macroSpell = Spell as MacroSpell;
 
-			DBMacro macro = macroSpell.Macro;
+            DBMacro macro = macroSpell.Macro;
             if (macro == null)
-			{
-				Console.WriteLine($"Macor no exist " + this.Spell.CustomParamsDictionary.Count);
-				return true;
-			}
-			Console.WriteLine($"Exists " + macro.ObjectId + " - " + macro.Command);
+            {
+                Console.WriteLine($"Macor no exist " + this.Spell.CustomParamsDictionary.Count);
+                return true;
+            }
+            Console.WriteLine($"Exists " + macro.ObjectId + " - " + macro.Command);
 
 
             if (Caster is BTPlayer player)
-			{
-				if (string.IsNullOrEmpty(macro.Command) || macro.Command.Length < 3)
+            {
+                if (string.IsNullOrEmpty(macro.Command) || macro.Command.Length < 3)
                 {
                     player.Out.SendMessage($"'{macro.Command}' is not a valid macro", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                     return true;
                 }
-				foreach (string line in macro.Command.Split('\n'))
-				{
-					Console.WriteLine($"Line: {line}");
-					try
-					{
-						ScriptMgr.HandleCommandNoPlvl(player.Client, line.Replace("/", "&"));
-					}
-					catch (Exception ex)
-					{
-						player.Out.SendMessage($"Something went wrong executing the command: '{line}'", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
-					}
-				}
+                foreach (string line in macro.Command.Split('\n'))
+                {
+                    Console.WriteLine($"Line: {line}");
+                    try
+                    {
+                        ScriptMgr.HandleCommand(player.Client, line.Replace("/", "&"));
+                    }
+                    catch (Exception ex)
+                    {
+                        player.Out.SendMessage($"Something went wrong executing the command: '{line}'", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                    }
+                }
 
-			}
-			return true;
-		}
-	}
+            }
+            return true;
+        }
+    }
 }
