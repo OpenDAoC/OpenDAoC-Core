@@ -2449,10 +2449,19 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("craft", "crafting_secondary_sellback_percent", "How many percent of raw materials cost is SellBack values", 98.572)]
 		public static double CRAFTING_SECONDARYCRAFT_SELLBACK_PERCENT;
-		/// <summary>
-		/// The crafting price control for craft modifier
-		/// </summary>
-		[ServerProperty("craft", "crafting_sellback_percent", "How many percent of raw materials cost is SellBack values", 95)]
+
+        [ServerProperty("craft", "crafting_skill_difference_to_salvage", "How how much skill below the crafting skill of an item will still be allowed to salvage. 4 tiers = 400.", 400)]
+        public static int CRAFTING_SKILL_DIFFERENCE_TO_SALVAGE;
+
+        [ServerProperty("craft", "crafting_salvage_extra_time_per_tier_below", "How many extra seconds it should take to salvage for every tier (100 skill) below the skill of the item.", 3.0f)]
+        public static float CRAFTING_SALVAGE_EXTRA_TIME_SECONDS;
+        
+        [ServerProperty("craft", "crafting_salvage_tier_penalty_percent", "How much percent of the total salvage yield should be removed for every tier (100 skill) lower than the item's skill", 0.3f)]
+        public static float CRAFTING_SALVAGE_TIER_PENALTY_PERCENT;
+        /// <summary>
+        /// The crafting price control for craft modifier
+        /// </summary>
+        [ServerProperty("craft", "crafting_sellback_percent", "How many percent of raw materials cost is SellBack values", 95)]
 		public static int CRAFTING_SELLBACK_PERCENT;
 		/// <summary>
 		/// The crafting speed modifier

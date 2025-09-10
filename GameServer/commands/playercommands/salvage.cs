@@ -150,9 +150,6 @@ namespace DOL.GS.Commands
 					if (item == null)
 						continue;
 
-					if (!Salvage.IsAllowedToBeginWork(client.Player, item, false))
-						continue;
-
 					if (qualityInt > 0)
 					{
 						if (item.Quality <= qualityInt)
