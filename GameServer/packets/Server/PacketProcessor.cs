@@ -7,7 +7,6 @@ using System.Threading;
 using DOL.Logging;
 using DOL.Network;
 using ECS.Debug;
-using static DOL.GS.GameClient;
 
 namespace DOL.GS.PacketHandler
 {
@@ -223,7 +222,7 @@ namespace DOL.GS.PacketHandler
 
         public void QueuePacket(GSTCPPacketOut packet)
         {
-            if (_client.ClientState is eClientState.Disconnected or eClientState.Linkdead)
+            if (!_client.Socket.Connected)
             {
                 packet.ReleasePooledObject();
                 return;
@@ -246,7 +245,7 @@ namespace DOL.GS.PacketHandler
 
         public void QueuePacket(GSUDPPacketOut packet, bool forced)
         {
-            if (_client.ClientState is eClientState.Disconnected or eClientState.Linkdead)
+            if (!_client.Socket.Connected)
             {
                 packet.ReleasePooledObject();
                 return;
@@ -285,6 +284,9 @@ namespace DOL.GS.PacketHandler
 
         public void SendPendingPackets()
         {
+            if (!_client.Socket.Connected)
+                return;
+
             try
             {
                 _tcpPacketQueue.DrainTo(static (packet, processor) => processor.ProcessTcpPacket(packet), this);
@@ -534,11 +536,14 @@ namespace DOL.GS.PacketHandler
 
         private void SendTcpAndResetContext()
         {
-            if (!_client.Socket.Connected)
-                return;
-
             try
             {
+                if (!_client.Socket.Connected)
+                {
+                    OnFailure();
+                    return;
+                }
+
                 _sendContext.CurrentArgs.SetBuffer(0, _sendContext.Position);
 
                 if (!_client.SendAsync(_sendContext.CurrentArgs))
@@ -576,12 +581,14 @@ namespace DOL.GS.PacketHandler
 
         private void SendUdpAndResetContext()
         {
-            // Not technically needed to send UDP.
-            if (!_client.Socket.Connected)
-                return;
-
             try
             {
+                if (!_client.Socket.Connected)
+                {
+                    OnFailure();
+                    return;
+                }
+
                 _sendContext.CurrentArgs.SetBuffer(0, _sendContext.Position);
 
                 if (!GameServer.Instance.SendUdp(_sendContext.CurrentArgs))
