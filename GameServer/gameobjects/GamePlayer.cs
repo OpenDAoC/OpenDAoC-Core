@@ -4774,6 +4774,8 @@ namespace DOL.GS
         {
             long expTotal = arguments.ExpTotal;
             long bonusXP = 0;
+            double restedXpPercent = 0;
+            double zoneXpPercent = 0;
 
             if (!GainXP && expTotal > 0)
                 return;
@@ -4785,41 +4787,30 @@ namespace DOL.GS
                     if (player.Level > this.Level + 5)
                         expTotal = 0;
                 }
-                if(expTotal == 0)
+
+                if (expTotal == 0)
                     this.Out.SendMessage("This kill was not hardcore enough to gain experience.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
 
             long baseXp = arguments.ExpBase;
-
-            if (arguments.AllowMultiply)
+            long zoneBonus = 0;
+            if (arguments.AllowMultiply && Properties.ENABLE_ZONE_BONUSES)
             {
-                expTotal -= baseXp;
-
-
-                if (CurrentRegion.IsRvR || CurrentZone.IsRvR)
-                    baseXp = (long) (baseXp * Properties.RvR_XP_RATE);
-                else
-                    baseXp = (long) (baseXp * Properties.XP_RATE);
-
-                long xpBonus = GetModified(eProperty.XpPoints);
-                if (xpBonus != 0)
-                    baseXp += baseXp * xpBonus / 100;
-
-                expTotal += baseXp;
-                if (Properties.ENABLE_ZONE_BONUSES)
+                zoneXpPercent = ZoneBonus.GetXPBonus(this) * 0.01;
+                zoneBonus = baseXp * ZoneBonus.GetXPBonus(this) / 100;
+                if (zoneBonus > 0)
                 {
-                    long zoneBonus = baseXp * ZoneBonus.GetXPBonus(this) / 100;
-                    if (zoneBonus > 0)
-                    {
-                        Out.SendMessage(ZoneBonus.GetBonusMessage(this, (int)zoneBonus, ZoneBonusType.Xp), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                        GainExperience(new(null, zoneBonus, 0, 0, 0, 0, 0, false, false, eXPSource.Other), false);
-                    }
+                    // This just says a generic message, not a number.
+                    Out.SendMessage(ZoneBonus.GetBonusMessage(this, (int)zoneBonus, ZoneBonusType.Xp), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+                    // Now combining the zone bonus into the main bonus.
+                    //GainExperience(new(null, zoneBonus, 0, 0, 0, 0, 0, false, false, eXPSource.Other), false);
                 }
             }
 
             if (expTotal > 0)
             {
-               if (RestedExperience.RestedBuffer > 0)
+                if (RestedExperience.RestedBuffer > 0)
                 {
                     bonusXP = expTotal / 2; // 50% bonus
                     long drain = 0;
@@ -4846,6 +4837,8 @@ namespace DOL.GS
                         RestedExperience.RestedBuffer -= drain;
                         UpdateRestedEffect();
                     }
+
+                    restedXpPercent = (double)bonusXP / baseXp;
                 }
             }
 
@@ -4861,20 +4854,24 @@ namespace DOL.GS
                 expTotal = ExperienceForCurrentLevel - Experience;
             }
 
+            var finalXp = expTotal + bonusXP + zoneBonus;
             if (arguments.SendMessage && (expTotal > 0 || bonusXP > 0))
             {
                 System.Globalization.NumberFormatInfo format = System.Globalization.NumberFormatInfo.InvariantInfo;
-                string totalExpStr = (expTotal + bonusXP).ToString("N0", format);
+                string totalExpStr = finalXp.ToString("N0", format);
                 string expCampBonusStr = string.Empty;
                 string expGroupBonusStr = string.Empty;
                 string expGuildBonusStr = string.Empty;
                 string expBafBonusStr = string.Empty;
                 string expOutpostBonusStr = string.Empty;
                 string expRestedBonusStr = string.Empty;
+                string expZoneBonusStr = string.Empty;
+                string expBaseStr = $"{arguments.ExpBase.ToString("N0", format)} base XP";
 
                 if (bonusXP > 0)
                 {
-                    expRestedBonusStr = $"({bonusXP:N0} rested bonus) ";
+                    //expRestedBonusStr = $"({bonusXP:N0} rested bonus) ";
+                    expRestedBonusStr = $" + {restedXpPercent:P0} rested bonus";
                     if ((arguments.XPSource == eXPSource.Crafting && RestedExperience.RestedBuffer == 0) || (arguments.XPSource != eXPSource.Crafting && RestedExperience.RestedBuffer == 0))
                     {
                         Out.SendMessage("Your rested bonus has been depleted.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -4882,22 +4879,32 @@ namespace DOL.GS
                 }
 
                 if (arguments.ExpCampBonus > 0)
-                    expCampBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.CampBonus", arguments.ExpCampBonus.ToString("N0", format)) + " ";
+                    expCampBonusStr = $" + {arguments.CampBonusPercent:P0} camp bonus";
+                    //expCampBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.CampBonus", arguments.ExpCampBonus.ToString("N0", format)) + " ";
                 if (arguments.ExpGroupBonus > 0)
-                    expGroupBonusStr = "("+ arguments.ExpGroupBonus.ToString("N0", format) + " blackthorn bonus) ";
+                    expGroupBonusStr = $" + {arguments.GroupBonusPercent:P0} group size bonus";
+                //expGroupBonusStr = "("+ arguments.ExpGroupBonus.ToString("N0", format) + " blackthorn bonus) ";
                 if (arguments.ExpGuildBonus > 0)
-                    expGuildBonusStr = "("+ arguments.ExpGuildBonus.ToString("N0", format) + " guild bonus) ";
+                    expGuildBonusStr = $" + {arguments.GuildBonusPercent:P0} guild bonus";
+                //expGuildBonusStr = "("+ arguments.ExpGuildBonus.ToString("N0", format) + " guild bonus) ";
                 if (arguments.ExpBafBonus > 0)
-                    expBafBonusStr = "("+ arguments.ExpBafBonus.ToString("N0", format) + " baf bonus) ";
+                    expBafBonusStr = $" + {arguments.BafBonusPercent:P0} BAF bonus";
+                //expBafBonusStr = "("+ arguments.ExpBafBonus.ToString("N0", format) + " baf bonus) ";
                 if (arguments.ExpOutpostBonus > 0)
-                    expOutpostBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.OutpostBonus", arguments.ExpOutpostBonus.ToString("N0", format)) + " ";
-                string message = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.YouGet", totalExpStr) + " " + expCampBonusStr + expGroupBonusStr + expGuildBonusStr + expBafBonusStr + expOutpostBonusStr + expRestedBonusStr;
+                    expOutpostBonusStr = $" + {arguments.OutputBonusPercent:P0} outpost bonus";
+                if (zoneXpPercent > 0)
+                    expZoneBonusStr = $" + {zoneXpPercent:P0} zone bonus";
+                //expOutpostBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.OutpostBonus", arguments.ExpOutpostBonus.ToString("N0", format)) + " ";
+
+                //string message = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.YouGet", totalExpStr) + " " + expCampBonusStr + expGroupBonusStr + expGuildBonusStr + expBafBonusStr + expOutpostBonusStr + expRestedBonusStr;
+                string message = $"You get {totalExpStr} XP ( {expBaseStr}{expCampBonusStr}{expGroupBonusStr}{expGuildBonusStr}{expBafBonusStr}{expOutpostBonusStr}{expRestedBonusStr}{expZoneBonusStr} )";
+
                 Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
 
-            Experience += expTotal + bonusXP;
+            Experience += finalXp;
 
-            if (expTotal + bonusXP >= 0)
+            if (finalXp >= 0)
             {
                 if (Level >= 5 && !CharacterClass.HasAdvancedFromBaseClass())
                 {
