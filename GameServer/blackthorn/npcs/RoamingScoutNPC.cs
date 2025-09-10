@@ -1,11 +1,12 @@
 using DOL.Database;
 using DOL.GS;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
+using DOL.GS.Services;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using DOL.GS.ServerProperties;
 
 namespace Blackthorn.GS
 {
@@ -31,6 +32,17 @@ namespace Blackthorn.GS
             {
                 ClearChat(player);
                 AnalyzePlayerEquipment(player as BTPlayer);
+
+                string msg = $"I've also heard mumurs around {LocalTownController.Name} about monsters which haven't been killed in a while, they apparently drop items which can be consumed! Here a few names I've heard whispers about:\n";
+
+                var rareMobsList = MobDeathTrackingService.GetRareMobsInZone(player.CurrentZone.ID);
+
+                foreach (string mob in rareMobsList.OrderBy(a => a))
+                {
+                    msg += $"{mob}\n";
+                }
+
+                SayTo(player, msg);
             }
             catch (Exception ex)
             {
@@ -45,6 +57,8 @@ namespace Blackthorn.GS
         {
             return eQuestIndicator.Lesson;
         }
+
+        //Keep this for the adventurer npc for now, but its being replaced by the launcher tstuff, im copy pasting this function for the launcher
         private void AnalyzePlayerEquipment(BTPlayer player)
         {
             // Get all equipped items
@@ -128,6 +142,7 @@ namespace Blackthorn.GS
 
             IEnumerable<GameNPC> npcList = this.GetNPCsInRadius(60000).OrderBy(a => a.GetDistanceTo(this));
             int suggestionsGiven = 0;
+            List<UpgradeInfo> upgrades = new List<UpgradeInfo>();
             foreach (var itemScore in itemScores)
             {
                 DbItemTemplate upgrade = null;
@@ -138,6 +153,7 @@ namespace Blackthorn.GS
                     var upgradeInfo = FindUpgradeForItem(itemScore.Item.Object_Type, itemScore.Item.Item_Type, itemScore.Item.Level, player, npcList);
                     if (upgradeInfo != null)
                     {
+                        upgrades.Add(upgradeInfo);
                         upgrade = upgradeInfo.Item;
                         itemName = itemScore.Item.Name;
                         var message = GenerateMissingSlotMessage(itemName, upgradeInfo.Monster, upgradeInfo.Town, player);
@@ -152,6 +168,7 @@ namespace Blackthorn.GS
                     var upgradeInfo = FindUpgradeForItem(itemScore.Item.Object_Type, itemScore.Item.Item_Type, itemScore.Item.Level, player, npcList);
                     if (upgradeInfo != null)
                     {
+                        upgrades.Add(upgradeInfo);
                         upgrade = upgradeInfo.Item;
                         var message = GenerateRoleplayMessage(itemScore.Item, upgradeInfo.Monster, upgradeInfo.Town, player);
                         SayTo(player, message);
@@ -173,6 +190,7 @@ namespace Blackthorn.GS
                     }
                 }*/ 
             }
+            player.TempProperties.SetProperty($"adventurer_loot_recs", upgrades);
 
             if (suggestionsGiven == 0)
             {
@@ -180,14 +198,156 @@ namespace Blackthorn.GS
             }
         }
 
-        private class UpgradeInfo
+
+        //currently unused
+        public static List<UpgradeInfo> AnalyzePlayerEquipmentInternal(BTPlayer player)
+        {
+            // Get all equipped items
+            var equippedItems = player.Inventory.EquippedItems?.ToList();
+            var hasAnyEquipment = equippedItems != null && equippedItems.Any();
+
+            // Calculate item "badness" score for existing items (item.Level - player.Level, lower is worse)
+            var itemScores = new List<dynamic>();
+
+            if (hasAnyEquipment)
+            {
+                itemScores = equippedItems
+                    .Where(item => item != null && item.Level > 0)
+                    .Select(item => new
+                    {
+                        Item = item,
+                        Score = item.Level - player.Level,
+                        // Heavily penalize under-leveled items, and give some priority to armor/weapons over jewelry.
+                        BadnessScore = Math.Abs(item.Level - player.Level) + (item.Level < player.Level ? 100 : 0) + (item.Object_Type != (int)eObjectType.Magical ? 10 : 0),
+                        IsMissingSlot = false
+                    })
+                    .OrderByDescending(x => x.BadnessScore) // Worst items first
+                    .Take(5) // take 5 because we might remove some that aren't in importantSlots
+                    .ToList<dynamic>();
+            }
+
+            // Check for missing equipment slots and add them as high priority items to recommend
+            List<eInventorySlot> importantSlots = GetApplicableItemSlotsForCharacter(player);
+
+            // Use importantSlots to remove any itemScores that for items we shouldn't recommend.
+            // For example, if a Mercenary already has a ranged weapon that is low level, we still don't want to recommend a ranged weapon.
+            itemScores = itemScores
+                .Where(x =>
+                    x.Item.Object_Type == (int)eObjectType.Magical ||
+                    importantSlots.Contains((eInventorySlot)x.Item.Item_Type)
+                )
+                .ToList();
+
+            foreach (var slot in importantSlots)
+            {
+                bool hasItemInSlot = hasAnyEquipment && equippedItems.Any(item => item != null && item.SlotPosition == (int)slot);
+
+                if (!hasItemInSlot)
+                {
+                    // Create a virtual "missing" item with level 0 to trigger upgrade recommendations
+                    itemScores.Add(new
+                    {
+                        Item = new
+                        {
+                            Name = GetSlotName(slot),
+                            Level = 0,
+                            Object_Type = GetObjectTypeForSlot(slot, player),
+                            Item_Type = GetItemTypeForSlot(slot),
+                            SlotPosition = (int)slot
+                        },
+                        Score = -player.Level, // Very bad score since level 0
+                        BadnessScore = 1000 + (int)slot, // Very high badness score, but weapon slots get priority
+                        IsMissingSlot = true
+                    });
+                }
+            }
+
+            // Re-sort by badness score with missing slots properly prioritized
+            itemScores = itemScores.OrderByDescending(x => x.BadnessScore).Take(3).ToList();
+
+            if (!itemScores.Any())
+            {
+                //SayTo(player, $"Your equipment seems well-suited for your level, {player.Name}. I see no immediate improvements needed!");
+                return new List<UpgradeInfo>();
+            }
+
+            // Special message if player has no equipment at all
+            if (!hasAnyEquipment)
+            {
+                //SayTo(player, $"Greetings {player.Name}! I see you're starting your adventure without any gear. Let me help you find some essential equipment!");
+            }
+            else
+            {
+                //SayTo(player, $"Greetings {player.Name}! *examines your equipment carefully* Let me assess your gear...");
+            }
+
+            List<UpgradeInfo> upgradeList = new List<UpgradeInfo>();
+
+            IEnumerable<GameNPC> npcList = player.GetNPCsInRadius(60000).OrderBy(a => a.GetDistanceTo(player));
+            int suggestionsGiven = 0;
+            foreach (var itemScore in itemScores)
+            {
+                DbItemTemplate upgrade = null;
+                string itemName = "";
+
+                if (itemScore.IsMissingSlot)
+                {
+                    UpgradeInfo upgradeInfo = FindUpgradeForItem(itemScore.Item.Object_Type, itemScore.Item.Item_Type, itemScore.Item.Level, player, npcList);
+                    if (upgradeInfo != null)
+                    {
+                        upgrade = upgradeInfo.Item;
+                        itemName = itemScore.Item.Name;
+                        var message = GenerateMissingSlotMessage(itemName, upgradeInfo.Monster, upgradeInfo.Town, player);
+
+                        upgradeList.Add(upgradeInfo);
+                        suggestionsGiven++;
+                    }
+                }
+                else
+                {
+                    // For existing items that need upgrades
+                    if (itemScore.Item.Level >= player.Level) continue;
+                    var upgradeInfo = FindUpgradeForItem(itemScore.Item.Object_Type, itemScore.Item.Item_Type, itemScore.Item.Level, player, npcList);
+                    if (upgradeInfo != null)
+                    {
+                        upgrade = upgradeInfo.Item;
+                        //var message = GenerateRoleplayMessage(itemScore.Item, upgradeInfo.Monster, upgradeInfo.Town, player);
+                        //SayTo(player, message);
+                        upgradeList.Add(upgradeInfo);
+                        suggestionsGiven++;
+                    }
+                    continue; // Skip the missing slot logic below
+                }
+
+                /*
+                // Handle missing slot recommendations
+                if (upgrade != null)
+                {
+                    var upgradeInfo = FindUpgradeForItem(upgrade.Object_Type, upgrade.Item_Type, 0, player);
+                    if (upgradeInfo != null)
+                    {
+                        var message = GenerateMissingSlotMessage(itemName, upgradeInfo.Monster, upgradeInfo.Town, player);
+                        SayTo(player, message);
+                        suggestionsGiven++;
+                    }
+                }*/
+            }
+
+            if (suggestionsGiven == 0)
+            {
+                //SayTo(player, "While some of your gear could use improvement, I'm afraid I don't know of any creatures in this area that carry suitable upgrades. You might need to venture further afield!");
+            }
+            return upgradeList;
+        }
+
+        public class UpgradeInfo
         {
             public GameNPC Monster { get; set; }
             public DbItemTemplate Item { get; set; }
             public NPCArea_TownInfluence Town { get; set; }
         }
 
-        private UpgradeInfo FindUpgradeForItem(int objectType, int slot, int level, GamePlayer player, IEnumerable<GameNPC> npcList)
+        static UpgradeInfo FindUpgradeForItem(int objectType, int slot, int level, GamePlayer player, IEnumerable<GameNPC> npcList)
         { 
             try
             {
@@ -379,7 +539,7 @@ namespace Blackthorn.GS
             };
         }
 
-        private string GetSlotName(eInventorySlot slot)
+        static string GetSlotName(eInventorySlot slot)
         {
             return slot switch
             {
@@ -397,7 +557,7 @@ namespace Blackthorn.GS
             };
         }
 
-        private int GetObjectTypeForSlot(eInventorySlot slot, BTPlayer player)
+        static int GetObjectTypeForSlot(eInventorySlot slot, BTPlayer player)
         {  
             switch (slot)
             {
@@ -457,12 +617,12 @@ namespace Blackthorn.GS
             };
         }
 
-        private int GetItemTypeForSlot(eInventorySlot slot)
+        static int GetItemTypeForSlot(eInventorySlot slot)
         {
             return (int)slot; // Item_Type typically matches the slot position
         }
 
-        private DbItemTemplate FindUpgradeForMissingSlot(int objectType, int itemType, GamePlayer player)
+        static DbItemTemplate FindUpgradeForMissingSlot(int objectType, int itemType, GamePlayer player)
         {
             try
             {
@@ -482,12 +642,12 @@ namespace Blackthorn.GS
             }
         }
 
-        private string GenerateMissingSlotMessage(string slotName, GameNPC monster, NPCArea_TownInfluence town, GamePlayer player)
+        static string GenerateMissingSlotMessage(string slotName, GameNPC monster, NPCArea_TownInfluence town, GamePlayer player)
         {
             try
             {
                 var townName = town?.Name ?? "the wilderness";
-                ushort heading = this.GetHeading(monster);
+                ushort heading = player.GetHeading(monster);
                 string direction = BTUtils.GetDirectionFromHeading(heading);
                 string monsterName = monster.Name;
                 bool isBoss = monster.IsNamed;
@@ -524,7 +684,7 @@ namespace Blackthorn.GS
         }
 
         // This only applies to recommendations, obviously certain characters like Mercenary can use a ranged weapon, but no one wants recommendations for that
-        private List<eInventorySlot> GetApplicableItemSlotsForCharacter(GamePlayer player)
+        static List<eInventorySlot> GetApplicableItemSlotsForCharacter(GamePlayer player)
         {
             // Check for missing equipment slots and add them as high priority items to recommend
             List<eInventorySlot> importantSlots = new List<eInventorySlot>()
