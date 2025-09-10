@@ -369,9 +369,9 @@ namespace DOL.GS
 				return 0;
             }*/
 
-			            if (itemToSalvage.Count <= 1)
+			if (itemToSalvage.Count <= 1)
             {
-                Console.WriteLine("Removing item completely " + itemToSalvage.Count);
+				itemToSalvage.AddBreadcrumb($"salvaging");
                 if (!player.Inventory.RemoveItem(itemToSalvage)) // clean the free of the item to salvage
                 {
                     player.Out.SendMessage("Error finding the item to salvage!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);

@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
+using System.Threading;
 using DOL.Database.Attributes;
 
 namespace DOL.Database
@@ -900,6 +902,55 @@ namespace DOL.Database
 			get;
 			set;
 		}
-
+		List<ItemBreadcrumb> m_Breadcrumbs = new List<ItemBreadcrumb>();
+		private Lock breadcrumbsLock = new Lock();
+		public List<ItemBreadcrumb> GetBreadcrumbs()
+		{
+			lock (breadcrumbsLock)
+			{
+				return m_Breadcrumbs;
+			}
+		}
+		public void CopyBreadcrumbsFrom(List<ItemBreadcrumb> breadcrumbs)
+		{
+			m_Breadcrumbs = breadcrumbs;
+		}
+		public string GetBreadcrumbsString()
+		{
+			lock (breadcrumbsLock)
+			{
+				string str = "";
+				foreach (var breadcrumb in m_Breadcrumbs)
+				{
+					str += $"{breadcrumb.date.ToString()}={breadcrumb.message};";
+				}
+				return str;
+			}
+		}
+		public void AddBreadcrumb(string message)
+		{
+			lock (breadcrumbsLock)
+			{
+				m_Breadcrumbs.Add(new ItemBreadcrumb()
+				{
+					message = message,
+					date = DateTime.UtcNow
+				});
+			}
+		}
+	}
+	public class ItemBreadcrumb
+	{
+		public DateTime date
+		{
+			get;
+			set;
+		}
+		public string message
+		{
+			get;
+			set;
+		}
 	}
 }
+
