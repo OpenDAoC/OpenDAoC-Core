@@ -120,11 +120,11 @@ namespace DOL.GS
             {
                 >= 1 and <= 5 => (12, 4, 3, 3), //3 ticks (3 levels)
                 >= 6 and <= 9 => (18, 6, 3, 3), //3 ticks (3 levels)
-                >= 10 and <= 19 => (40, 10, 4, 4), //4 levels
-                >= 20 and <= 29 => (56, 14, 4, 4), //4 levels
-                >= 30 and <= 39 => (90, 18, 5, 5), //5 levels
-                >= 40 => (120, 24, 5, 5), //5 levels
-                _ => (120, 24, 5, 5),
+                >= 10 and <= 19 => (45, 15, 3, 3), //3 levels
+                >= 20 and <= 29 => (60, 20, 3, 3), //3 levels
+                >= 30 and <= 39 => (90, 30, 3, 3), //3 levels
+                >= 40 => (120, 40, 3, 3), //3 levels
+                _ => (120, 40, 3, 3)
             }; 
         }
          
@@ -146,6 +146,7 @@ namespace DOL.GS
             if (conLevel < -2)
                 return;
 
+
             // Check if player has enhanced items equipped that are eligible for quality assessment
             var enhancedItems = GetEquippedEnhancedItems(player);
             if (enhancedItems.Count == 0)
@@ -153,7 +154,6 @@ namespace DOL.GS
 
             // Calculate XP value based on mob color and experience value
             double xpValue = CalculateQualityAssessmentXP(player, killedNpc);
-
             // Update XP for all equipped enhanced items
             foreach (var item in enhancedItems)
             {
@@ -189,10 +189,16 @@ namespace DOL.GS
 
             // Get the experience value of the killed NPC
             long npcExperienceValue = killedNpc.ExperienceValue;
+            if (player.Bolstered)
+            {
+                int newLevel = ConLevels.GetLevelFromCharacterConLevel(player.LevelToUse, conLevel);
+                npcExperienceValue = player.GetExperienceValueForLevel(newLevel);
+            }
             
             // Calculate the experience value of a yellow mob at the same level
-            long yellowMobExperienceValue = GameServer.ServerRules.GetExperienceForLiving(player.Level);
-            
+            long yellowMobExperienceValue = GameServer.ServerRules.GetExperienceForLiving(player.LevelToUse);
+
+
             // Calculate ratio based on experience values
             if (yellowMobExperienceValue > 0)
             {
@@ -235,7 +241,7 @@ namespace DOL.GS
         /// Updates quality assessment XP for an item
         /// </summary>
         private static void UpdateQualityAssessmentXP(GamePlayer player, DbInventoryItem item, double xpValue)
-        { 
+        {
             if (item.ItemData == null || (item.ItemData.EnhancementType == 0 && item.ItemData.SecondaryEnhancementType == 0))
                 return;
 

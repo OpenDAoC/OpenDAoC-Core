@@ -151,6 +151,14 @@ namespace DOL.GS
             FrontierParticipant = new FrontierParticipant(this);
         }
 
+        public override int GetCharacterConLevel(GameObject compare)
+        {
+            if (Bolstered)
+            {
+                return GameObject.GetCharacterConLevel(LevelToUse, compare.LevelToUse);
+            }
+            return base.GetCharacterConLevel(compare);
+        }
         protected override void CreateInventory()
         {
             m_inventory = new BTPlayerInventory(this);
@@ -410,7 +418,7 @@ namespace DOL.GS
             }
         };
         public List<BTUIMapMarker> GetMapMarkers()
-        { 
+        {
             List<BTUIMapMarker> markers = new List<BTUIMapMarker>();
             /*
             List<BTUIMapMarker> regionMarkers = BTCache.GetOrUpdate<List<BTUIMapMarker>>($"1region_markers_{CurrentRegionID}", () =>
@@ -1731,15 +1739,18 @@ namespace DOL.GS
 
             RealmHonorSkills = GameServer.Database.SelectObjects<DBCharacterXRealmHonorSkill>(DB.Column("Character_ID").IsEqualTo(ObjectID)).ToList();
             */
-            ExploreList = GameServer.Database.SelectObjects<DBPlayerExplored>(DB.Column("PlayerID").IsEqualTo(this.DBCharacter.ObjectId)).Select(a => a.EntityID).ToList();
-            foreach (var grp in ExplorationAreaControllerNPC.Areas.Where(a => a.CurrentZone != null).GroupBy(a => a.CurrentZone.ID))
+            if (this is FakePlayer == false)
             {
-                this.ExploreZones[grp.Key] = new ExploreZoneProgress()
+                ExploreList = GameServer.Database.SelectObjects<DBPlayerExplored>(DB.Column("PlayerID").IsEqualTo(this.DBCharacter.ObjectId)).Select(a => a.EntityID).ToList();
+                foreach (var grp in ExplorationAreaControllerNPC.Areas.Where(a => a.CurrentZone != null).GroupBy(a => a.CurrentZone.ID))
                 {
+                    this.ExploreZones[grp.Key] = new ExploreZoneProgress()
+                    {
 
-                    current = grp.Where(a => ExploreList.Contains(a.InternalID)).Count(),
-                    max = grp.Count()
-                };
+                        current = grp.Where(a => ExploreList.Contains(a.InternalID)).Count(),
+                        max = grp.Count()
+                    };
+                }
             }
         } 
         public int GetRealmHonorSkillTier(ERealmHonorSkills skill)
