@@ -416,7 +416,7 @@ namespace DOL.GS.SalvageCalc
         {
             SalvageReturn Yield = new SalvageReturn();
 
-            //Set some default return values for the returning fuction
+            //Set some default return values for the returning function
             Yield.ID = string.Empty;
             Yield.Count = 0;
 
@@ -454,34 +454,19 @@ namespace DOL.GS.SalvageCalc
             int SubTier = 0;
             int MaterialSize = 0; //Small, Medium, Large 1, 2, 3
 
-
             if (overrideTier == -1)
             {
-
-                eCraftingSkill itemCraftSkill = CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(Item);
-                int playerCraftSkill = player.GetCraftingSkillValue(itemCraftSkill);
-                double iLevel = Item.Level / 5.1;
-                Yield.Tier = (int)(Item.Level / 5);
-                int playerCraftSkillTier = (int)Math.Floor((double)playerCraftSkill / 100);
-                if (playerCraftSkillTier >= 0 && playerCraftSkillTier < Yield.Tier && ignorePlayerSkill == false)
-                {
-                    player.Debug($"craftSkillTier {playerCraftSkillTier} - tier.was: {Yield.Tier}");
-                    Yield.Tier = playerCraftSkillTier;
-                }
-                else if (playerCraftSkillTier == -1 && ignorePlayerSkill == false)
-                {
-                    Yield.Tier = 0;
-                }
-
-
-
-
-                //Just incase the level of an item is set greater then 51
+                // https://linear.app/blackthorn/issue/BLA-533/
+                // Return regular tier, not a different material based on secondary crafting skill level.
+                Yield.Tier = Item.Level / 5;
+                // Just encase the level of an item is set greater then 51
                 Yield.Tier = Yield.Tier > 9 ? 9 : Yield.Tier;
-            } else
+            } 
+            else
             {
                 Yield.Tier = overrideTier;
             }
+
             if (player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
             {
                 player.Debug($"Yield tier {Yield.Tier}");
