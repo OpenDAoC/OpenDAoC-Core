@@ -39,7 +39,7 @@ namespace DOL.GS
 
             return type switch
             {
-                ZoneBonusType.Xp => LanguageMgr.GetTranslation(player.Client.Account.Language, "ZoneBonus.AdditionalXP", bonusXP),
+                ZoneBonusType.Xp => "You earned extra XP for adventuring in this zone!",
                 ZoneBonusType.Rp => LanguageMgr.GetTranslation(player.Client.Account.Language, "ZoneBonus.AdditionalRP", bonusXP),
                 ZoneBonusType.Bp => LanguageMgr.GetTranslation(player.Client.Account.Language, "ZoneBonus.AdditionalBP", bonusXP),
                 ZoneBonusType.Money => LanguageMgr.GetTranslation(player.Client.Account.Language, "ZoneBonus.AdditionalCoin"),
