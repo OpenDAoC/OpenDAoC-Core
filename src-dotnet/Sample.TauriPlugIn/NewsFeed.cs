@@ -91,7 +91,7 @@ public class NewsFeed : IHostedService
                 if (!IsInInput)
                 {
                     Console.WriteLine($"Bringing DaoC to the foreground");
-                    //NativeMethods.SetForegroundWindow(daocHwnd);
+                    NativeMethods.SetForegroundWindow(daocHwnd);
                 }
                 else
                 {

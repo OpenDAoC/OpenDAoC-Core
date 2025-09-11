@@ -16,7 +16,7 @@ let openWindows: BTWindow[] = [];
 let isMainWindowCloseHandlerSet = false;
 const setupMainWindowCloseHandler = async () => {
     if (isMainWindowCloseHandlerSet) return;
-    
+
     const mainWindow = getCurrentWindow();
     await mainWindow.onCloseRequested(async () => {
         console.log("Main window close requested, closing all child windows");
@@ -30,12 +30,12 @@ const setupMainWindowCloseHandler = async () => {
         }
         openWindows = [];
     });
-    
+
     isMainWindowCloseHandlerSet = true;
 };
 export const openWindow = async (dto: Dto, extraData: any = {}) => {
     console.log("openWindows trying to open " + dto.WindowName, openWindows);
-    
+
     localStorage.setItem("WindowExtraData", JSON.stringify(extraData));
 
     // Ensure main window close handler is set up
@@ -55,7 +55,7 @@ export const openWindow = async (dto: Dto, extraData: any = {}) => {
                     localStorage.setItem("Tab", JSON.stringify({
                         tab: "Enhance"
                     }));
-                } 
+                }
                 break;
             case "Bug":
                 url = "/btui/bugs";
@@ -73,6 +73,16 @@ export const openWindow = async (dto: Dto, extraData: any = {}) => {
                 type = WindowType.Map;
                 width = 1000;
                 height = 657;
+                break;
+            case "RealmWarMap":
+                url = "/btui/map";
+                type = WindowType.Map;
+                width = 1000;
+                height = 657;
+                
+                localStorage.setItem("Map", JSON.stringify({
+                    map: "Frontiers"
+                }));
                 break;
             case "Basic":
                 url = "/btui/basic";

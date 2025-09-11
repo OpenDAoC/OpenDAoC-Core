@@ -21,7 +21,7 @@ import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import UIMapMarker, { MapMarkerType } from "../components/MapMarker";
 import { MapMarker, Quest, QuestStep } from "../../models/Quest";
 import { useInterval } from "../../hooks/useInterval";
-import { requestDynamicMapUpdate } from "../api/player";
+import { getEchoesOfZone, getLootRecommendations, LootRecommendation, requestDynamicMapUpdate, ZoneEchoMob } from "../api/player";
 import { useListen } from "../../hooks/useListen";
 import SelectedMapMarker from "../components/SelectedMapMarker";
 import { findCentralZone } from "../utils/findCentralZone";
@@ -30,65 +30,9 @@ import { isInExecutable } from "../../http/http";
 import DetailedQuestNew from "../components/DetailedQuestNew";
 import Tooltip from "rc-tooltip";
 import { useLocalStorage } from "@uidotdev/usehooks";
+import ThidrankiParticipation from "../components/ThidrankiParticipation";
 
-// Participation countdown component
-interface ParticipationCountdownProps {
-  currentGameLoopTime: number;
-  thidParticipationNextTick: number;
-}
 
-const ParticipationCountdown: React.FC<ParticipationCountdownProps> = ({
-  currentGameLoopTime,
-  thidParticipationNextTick,
-}) => {
-  const [timeLeft, setTimeLeft] = useState<number>(0);
-  const [baseTime, setBaseTime] = useState<number>(0);
-  const [startTime, setStartTime] = useState<number>(0);
-
-  // Initialize the countdown when props change
-  useEffect(() => {
-    const initialDiff = thidParticipationNextTick - currentGameLoopTime;
-    const initialSeconds = Math.max(0, Math.floor(initialDiff / 1000));
-    const now = Date.now();
-
-    setTimeLeft(initialSeconds);
-    setBaseTime(initialSeconds);
-    setStartTime(now);
-  }, [currentGameLoopTime, thidParticipationNextTick]);
-
-  // Use the useInterval hook for the countdown logic
-  useInterval(() => {
-    const currentTime = Date.now();
-    const elapsedSeconds = Math.floor((currentTime - startTime) / 1000);
-    let newTimeLeft = Math.max(0, baseTime - elapsedSeconds);
-
-    // If timer hits 0, reset to 5 minutes (300 seconds)
-    if (newTimeLeft === 0) {
-      setBaseTime(300); // 5 minutes
-      setStartTime(currentTime);
-      newTimeLeft = 300;
-    }
-
-    console.log(
-      `[Map] newTimeLeft: ${newTimeLeft} baseTime: ${baseTime} elapsedSeconds: ${elapsedSeconds} currentTime: ${currentTime} startTime: ${startTime}`,
-    );
-    setTimeLeft(newTimeLeft);
-  }, 1000);
-
-  const formatTime = (seconds: number): string => {
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
-    return `${minutes.toString().padStart(2, "0")}:${remainingSeconds
-      .toString()
-      .padStart(2, "0")}`;
-  };
-
-  return (
-    <div className="text-white text-sm ysabeauBold" title="Until your next reward">
-      {formatTime(timeLeft)}
-    </div>
-  );
-};
 
 // Lazy loading component for zone images
 interface LazyZoneImageProps {
@@ -167,11 +111,13 @@ function Map() {
   useEffect(() => {
     refetchEntityInfluences();
   }, []);
+ // const [showingFrontiers, setShowingFrontiers] = useLocalStorage("showingFrontiers", false);
 
   const [selectedQuestId, setSelectedQuestId] = useState<number>(-1);
   const [showRealmOverview, setShowRealmOverview] = useState(false);
 
   const [stateMarkers, setStateMarkers] = useState<MapMarker[]>([]);
+  const [customRightSide, setCustomRightSide] = useState<string>("");
 
   //const stateMarkers = useClientStore((state) => state.stateMarkers);
   //const setStateMarkers = useClientStore((state) => state.setStateMarkers);
@@ -316,6 +262,41 @@ const questCategories_old: QuestCategory[] = [
     ]
   }
 ]*/
+
+  const [echoesOfZone, setEchoesOfZone] = useState<ZoneEchoMob[]>([]);
+  const [lootRecommendations, setLootRecommendations] = useState<LootRecommendation[]>([]);
+  const [lootRecommendationsMapMarkers, setLootRecommendationsMapMarkers] = useState<MapMarker[]>([]);
+
+  useEffect(() => {
+    if (customRightSide === "echoes") {
+      getEchoesOfZone(playerInfo?.zoneId || 0).then((data) => {
+        console.log("[Map] echoes of zone", data);
+        setEchoesOfZone(data.items);
+      });
+    }
+    if (customRightSide === "loot") {
+      getLootRecommendations(playerInfo?.zoneId || 0).then((data) => {
+        console.log("[Map] loot recommendations of zone", data);
+        setLootRecommendations(data.items);
+
+        let markers = [];
+        for (let item of data.items) {
+          let marker: MapMarker = {
+            id: `loot_recommendation_${item.mobName}`,
+            name: item.mobName,
+            type: MapMarkerType.LootRecommendation,
+            x: item.x,
+            y: item.y,
+            metadata: {
+              item: item.item
+            }
+          };
+          markers.push(marker);
+        }
+        setLootRecommendationsMapMarkers(markers);
+      });
+    }
+  }, [customRightSide]);
 
   const { inventoryItems } = usePlayerInventory();
   if (questCategories?.length === 0) {
@@ -552,6 +533,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
 
       zones.push(zone);
     };
+    addZone(0, 299, 238, "Frontiers", 1);
     addZone(0, 299, 238, "Thidranki", 1);
 
     // Realm 1
@@ -569,6 +551,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     addZone(1, 14, 239, "Pennine Mountains", 37);
     addZone(1, 1, 239, "Salisbury Plains", 5);
     addZone(1, 12, 239, "Snowdonia", 24);
+    addZone(1, 26, 239, "Camelot", 1);
 
     // Realm 2
     addZone(2, 101, 239, "East Svealand", 1);
@@ -586,6 +569,9 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     addZone(2, 107, 239, "Vanern Swamp", 35);
     addZone(2, 102, 239, "West Svealand", 10);
     addZone(2, 112, 239, "Yggdra Forest", 23);
+    addZone(2, 126, 239, "Vendo Caverns", 19);
+    addZone(2, 125, 239, "Spindelhalla", 35);
+    addZone(2, 120, 239, "Jordheim", 19);
 
     // Realm 3
     addZone(3, 205, 239, "Bog of Cullen", 21);
@@ -602,6 +588,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     addZone(3, 216, 239, "Sheeroe Hills", 39);
     addZone(3, 201, 239, "Silvermine Mts.", 2);
     addZone(3, 206, 239, "Valley of Bri Leith", 10);
+    addZone(3, 209, 239, "Tir Na Nog", 10);
 
     console.log("[Map] Got maps again");
     return zones;
@@ -615,7 +602,9 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     }
     return realmXZones.find((a) => a.id === playerInfo?.zoneId);
   }, [overrideMapZone, playerInfo]);
+  
 
+  const showingFrontiers = currentMap?.name === "Frontiers";
   const selectedQuest: Quest | undefined = useMemo(() => {
     return quests?.find((a) => a.id === selectedQuestId);
   }, [selectedQuestId, quests]);
@@ -637,6 +626,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     return markers;
   }, [staticMapMarkers, currentMap, showRealmOverview]);
   const [allmapobjects] = useLocalStorage("allmapobjects", null);
+  console.log("allmapobjects", allmapobjects);
   const mapMarkersToDraw = useMemo(() => {
     if (!quests) return [];
 
@@ -682,13 +672,23 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     // Add static markers (towns, etc.)
     markers.push(...staticBTUIMarkers);
     if (allmapobjects) {
-      markers.push(...(allmapobjects as MapMarker[]).filter((a) => a.zoneId === currentMap?.id));
+      let serverMapMarkers = (allmapobjects as MapMarker[]);
+      if (currentMap?.name === "Frontiers") {
+        serverMapMarkers = serverMapMarkers;
+      } else {
+        serverMapMarkers = serverMapMarkers.filter((a) => a.zoneId === currentMap?.id);
+      }
+      markers.push(...serverMapMarkers);
+    }
+    if (lootRecommendationsMapMarkers) {
+      markers.push(...lootRecommendationsMapMarkers);
     }
 
     console.log("[Map] mapMarkersToDraw - stateMarkers", stateMarkers);
     console.log("[Map] mapMarkersToDraw for map " + currentMap?.name, markers);
+    console.log("allmapobjects dd", allmapobjects);
     return markers;
-  }, [quests, currentMap, selectedQuestId, stateMarkers, showRealmOverview]);
+  }, [quests, currentMap, selectedQuestId, stateMarkers, showRealmOverview, customRightSide, allmapobjects, lootRecommendationsMapMarkers]);
 
   useEffect(() => {
     drawHeatmap();
@@ -715,6 +715,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     console.log("[Map] Selected map", map);
     setOverrideMapZone(map);
     setShowRealmOverview(false);
+    setMapTransform(defaultTransform);
   };
 
   const onSelectQuest = (quest: Quest) => {
@@ -744,7 +745,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
   };
 
   const playerZones = useMemo(() => {
-    return realmXZones.filter((a) => a.realm === playerInfo?.realm);
+    return realmXZones.filter((a) => a.realm === playerInfo?.realm || a.realm === 0);
   }, [playerInfo?.realm, realmXZones]);
 
   // Use effect to track component mount state
@@ -848,7 +849,8 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
   useListen("btwebsocketmessage", handlebtwebsocketmessage);
 
   // State for panning and zooming
-  const [mapTransform, setMapTransform] = useState({ x: 0, y: 0, scale: 1.5 }); // Start with 1.5x zoom
+  const defaultTransform = { x: -413, y: 262, scale: 0.176 };
+  const [mapTransform, setMapTransform] = useState(defaultTransform); // Start with 1.5x zoom
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [dragDistance, setDragDistance] = useState(0); // Track total drag distance to distinguish between click and drag
@@ -904,8 +906,12 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     // Calculate zoom factor (smaller value for smoother zooming)
     const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
 
-    // Limit zoom level between 0.5 and 8
-    const newScale = Math.max(0.5, Math.min(8, mapTransform.scale * zoomFactor));
+    //const newScale = Math.max(0.5, Math.min(8, mapTransform.scale * zoomFactor));
+
+
+    // Limit zoom level between 0.10 and 1
+    const newScale = Math.max(0.1, Math.min(1, mapTransform.scale * zoomFactor));
+
 
     // Calculate new position to zoom toward mouse cursor
     const scaleChange = newScale / mapTransform.scale;
@@ -925,37 +931,74 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     return 50;
   };
 
+  console.log("mapMarkersToDraw", mapMarkersToDraw);
   const renderMap = () => {
-    if (showRealmOverview) {
+    if (showRealmOverview || currentMap?.name === "Frontiers") {
       if (!playerInfo?.realm) {
         return <div>You are realm 0, no map found</div>;
       }
       const playerRegion = regionData[playerInfo.realm.toString() as keyof typeof regionData];
-      const playerRegionData = playerRegion.Zones;
 
+      const playerRegionData = playerRegion.Zones;
+      const allZones = Object.values(regionData).flatMap((region) => region.Zones);
+      for (let key of Object.keys(regionData)) {
+        for (let i = 0; i < regionData[key as keyof typeof regionData].Zones.length; i++) {
+          const rr: any = regionData[key as keyof typeof regionData].Zones[i];
+          rr.Realm = parseInt(key);
+        }
+      }
+      const zonesToShow = showingFrontiers ? allZones : playerRegionData;
+      console.log("allZones", allZones.length);
       console.log(JSON.stringify(playerRegionData));
-      const centerZone = findCentralZone(playerRegionData);
+      const centerZone = findCentralZone(zonesToShow);
 
       // Calculate the scaling factor to fit all zones within the 588x588 container
       // Find min and max coordinates to determine the bounding box
-      const minX = Math.min(...playerRegionData.map((zone) => zone.OffsetX));
-      const maxX = Math.max(...playerRegionData.map((zone) => zone.OffsetX));
-      const minY = Math.min(...playerRegionData.map((zone) => zone.OffsetY));
-      const maxY = Math.max(...playerRegionData.map((zone) => zone.OffsetY));
+      const minX = Math.min(...zonesToShow.map((zone) => zone.OffsetX));
+      const maxX = Math.max(...zonesToShow.map((zone) => zone.OffsetX));
+      const minY = Math.min(...zonesToShow.map((zone) => zone.OffsetY));
+      const maxY = Math.max(...zonesToShow.map((zone) => zone.OffsetY));
 
+      //Zone blocks Odin's Gate transformed to 3247.5, 1792.5   offsets: 72, 70
+      console.log(`minX ${minX}, maxX ${maxX}, minY ${minY}, maxY ${maxY}`, mapTransform);
       // Add padding to ensure zones aren't at the very edge
-      const padding = 40;
+      const padding = 0;
       const contentWidth = maxX - minX;
       const contentHeight = maxY - minY;
 
       // Calculate scale factors for both dimensions and use the smaller one to maintain aspect ratio
-      const scaleX = (588 - padding * 2) / contentWidth;
-      const scaleY = (588 - padding * 2) / contentHeight;
-      const baseScale = Math.min(scaleX, scaleY);
+      const scaleX = Math.floor((588 - padding * 2) / contentWidth);
+      const scaleY = Math.floor((588 - padding * 2) / contentHeight);
+      //const baseScale = Math.min(scaleX, scaleY);
+      const baseScale = 588 / 8;
 
       // Function to transform zone coordinates to pixel positions, accounting for panning and zooming
+      //const transformX = (x: number) => padding + (x - minX) * baseScale;
+      //const transformY = (y: number) => padding + (y - minY) * baseScale;
       const transformX = (x: number) => padding + (x - minX) * baseScale;
       const transformY = (y: number) => padding + (y - minY) * baseScale;
+
+      const transform = (zone: any) => {
+        let x = transformX(zone.OffsetX);
+        let y = transformY(zone.OffsetY);
+        if (showingFrontiers && zone.Realm === 1) {
+          x = x - 100;
+          //  y = y - 100;
+        }
+        if (showingFrontiers && zone.Realm === 2) {
+          x = x + 200;
+          y = y - 4000;
+        }
+        if (showingFrontiers && zone.Realm === 3) {
+          x = x + 3200;
+          // y = y - 100;
+        }
+        if (showingFrontiers && zone.ZoneName === "Thidranki") {
+          x = x - 900;
+          y = y - 4000;
+        }
+        return { x, y }
+      }
 
       return (
         <div
@@ -983,9 +1026,19 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
             {/* Removed connection lines between zones */}
 
             {/* Draw zone images */}
-            {playerRegionData.map((zone) => {
-              const x = transformX(zone.OffsetX);
-              const y = transformY(zone.OffsetY);
+
+
+            {zonesToShow.map((zone: any) => {
+              if (showingFrontiers && !zone.IsFrontiers) {
+                return null;
+              }
+              let transformZone = transform(zone);
+              let x = transformZone.x;
+              let y = transformZone.y;
+              console.log(`Zone blocks ${zone.ZoneName} transformed to ${transformZone.x}, ${transformZone.y}   offsets: ${zone.OffsetX}, ${zone.OffsetY}`);
+
+
+
               const isCenter = zone.ZoneID === centerZone?.ZoneID;
 
               // Format zone ID for image URL the same way getCurrentMapFileName does
@@ -998,8 +1051,8 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
               const zoneImageUrl = `/client/maps/zone${zoneIdStr}_2048.jpg`;
 
               // Calculate size based on scale to maintain relative proportions
-              const zoneSize = Math.max(60, baseScale * 8); // Minimum size of 60px, scales with map
-
+              // const zoneSize = Math.max(60, baseScale * 8); // Minimum size of 60px, scales with map
+              const zoneSize = 588;
               return (
                 <div
                   key={zone.ZoneID}
@@ -1009,8 +1062,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                     top: `${y}px`,
                     width: `${zoneSize}px`,
                     height: `${zoneSize}px`,
-                    transform: "translate(-50%, -50%)",
-                    zIndex: isCenter ? 10 : 5,
+                    zIndex: 0,//isCenter ? 10 : 5,
                     border: "none",
                     outline: "none",
                   }}
@@ -1053,43 +1105,54 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                 const zone = playerRegionData.find(
                   (zone) => zone.ZoneID === marker.zoneId,
                 );
+                if ((showingFrontiers || currentMap?.name === "Frontiers") && !zone?.IsFrontiers) {
+                  //return null;
+                }
                 return zone !== undefined; // Only render markers that belong to a zone in this realm
               })
               .map((marker) => {
                 // Find the zone this marker belongs to
-                const zone = playerRegionData.find(
+                const zone = allZones.find(
                   (zone) => zone.ZoneID === marker.zoneId,
                 );
                 if (!zone) return null;
 
                 // Calculate the position based on the zone's position in the realm overview
-                const zoneX = transformX(zone.OffsetX);
-                const zoneY = transformY(zone.OffsetY);
 
+                let transformZone = transform(zone);
+                console.log(`Zone ${zone.ZoneName} transformed to ${transformZone.x}, ${transformZone.y}`);
+                let zoneX = transformZone.x;
+                let zoneY = transformZone.y;
                 // Calculate the relative position within the zone (normalized 0-1)
                 const relativeX = marker.x / 65536;
                 const relativeY = marker.y / 65536;
 
                 // Calculate the size of the zone representation
                 const zoneSize = Math.max(60, baseScale * 8);
+                console.log(`Marker ${marker.name} transformed to ${relativeX}, ${relativeY}, zoneSize ${zoneSize}, mapTransform.scale ${mapTransform.scale}, width ${(40 * (mapTransform.scale / 8))}`);
 
                 // Calculate the marker position relative to the zone center
                 // Adjust by half the zone size to position within the zone boundaries
-                const adjustedX = zoneX + (relativeX - 0.5) * zoneSize;
-                const adjustedY = zoneY + (relativeY - 0.5) * zoneSize;
+                const adjustedX = zoneX + (relativeX) * zoneSize;
+                const adjustedY = zoneY + (relativeY) * zoneSize;
 
                 // const width = 100 / (8 / mapTransform.scale);
-                const width = 100 / 8; /// mapTransform.scale;
+                //   const width = 100 / 8; /// mapTransform.scale;
 
+                // const width = (40 * (mapTransform.scale / 8));
+
+                //  const width = 100 / 8;
+                const width = 40;// 100 / 16;
                 // Create a copy of the marker with adjusted coordinates for rendering
                 const adjustedMarker = {
                   ...marker,
                   x: (adjustedX * 65536) / 588, // Convert back to the coordinate system expected by UIMapMarker
                   y: (adjustedY * 65536) / 588,
+                  // width: (40 * (mapTransform.scale / 8))
                 };
 
                 return (
-                  <div className="z-[5000]" key={`realm-overview-${marker.id}`}>
+                  <div className="z-[5000] relative" key={`realm-overview-${marker.id}`}>
                     <UIMapMarker
                       marker={adjustedMarker}
                       setSelectedMarker={() => onSelectMarker(marker)}
@@ -1132,6 +1195,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
               ↺
             </button>
           </div>
+
         </div>
       );
     }
@@ -1145,7 +1209,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
         }}
       >
         {mapMarkersToDraw.map((marker) => (
-          <UIMapMarker 
+          <UIMapMarker
             marker={marker}
             setSelectedMarker={() => onSelectMarker(marker)}
             width={getMarkerWidth(marker)}
@@ -1158,9 +1222,29 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
           height="588"
           className="heatmap-canvas"
         ></canvas>
+
+
       </div>
     );
   };
+
+  const zoneExploreProgress = useMemo(() => {
+    if (!playerInfo?.exploreZones || !playerInfo.exploreZones[playerInfo.zoneId]) {
+      return {
+        percent: "0%",
+        current: 0,
+        max: 0
+      }
+    }
+    const percent = `${(playerInfo.exploreZones[playerInfo.zoneId]?.current / playerInfo.exploreZones[playerInfo.zoneId]?.max * 100).toFixed(0)}%`;
+    const current = playerInfo.exploreZones[playerInfo.zoneId]?.current || 0;
+    const max = playerInfo.exploreZones[playerInfo.zoneId]?.max || 0;
+    return {
+      percent,
+      current,
+      max
+    }
+  }, [playerInfo]);
 
   return (
     <BTUIWindow
@@ -1189,25 +1273,37 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
               className={`border border-black border-opacity-50 rounded-md ${!showQuestsPanel ? "w-full" : ""
                 }`}
             >
-              <div className="flex justify-between items-center px-2 bg-black rounded-t-md">
+              <div className="flex justify-between items-center pr-2 bg-black rounded-t-md">
                 {/*
                 <div className="text-center ysabeauBold text-lg ">Map - {mapMarkersToDraw?.length} markers</div>
                 */}
                 <div className="flex justify-start items-center gap-2">
-                  <button
-                    className="ysabeauBold"
-                    onClick={() => setShowRealmOverview(true)}
-                  >
-                    {getRealmName(playerInfo?.realm ?? 0)}
-                  </button>
-                  <div>&gt;</div>
-                  <button className="f">{currentMap?.name}</button>
+                  {currentMap?.name === "Frontiers" ? (
+                    <button
+                      className="ysabeauBold"
+                      onClick={() => setShowRealmOverview(true)}
+                    >
+                      Frontiers
+                    </button>
+                  ) : (
+                    <>
+
+                      <button
+                        className="ysabeauBold"
+                        onClick={() => setShowRealmOverview(true)}
+                      >
+                        {playerInfo?.regionName}
+                      </button>
+                      <div>&gt;</div>
+                      <button className="f">{currentMap?.name}</button>
+                    </>
+                  )}
                 </div>
                 <div className="flex justify-end items-center gap-2">
                   <button
                     onClick={() => setShowQuestsPanel((prev) => !prev)}
                     className={`flex items-center gap-1 px-2 py-1 text-xs border border-neutral-800 rounded-md transition-colors ${showQuestsPanel
-                      ? "bg-neutral-800 text-gray-300 hover:bg-neutral-700"
+                      ? "bg-neutral-900 text-gray-300 hover:bg-neutral-700"
                       : "bg-black text-yellow-500 hover:bg-neutral-900"
                       }`}
                     title={
@@ -1314,6 +1410,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
             </div>
             {showQuestsPanel &&
               (!selectedQuestId || selectedQuestId <= 0) &&
+              !customRightSide &&
               !selectedMarker && (
                 <div className="bg-neutral-900 h-[570px] border border-black border-opacity-50 rounded-md w-[400px]">
                   <div className="w-full flex justify-between mr-2 mb-2 bg-black rounded-t-md">
@@ -1335,82 +1432,47 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                   </div>
                   <div className="text-left max-h-[580px] overflow-y-auto">
                     {playerInfo?.zoneId === 299 && (
-                      <div className="w-full px-2 py-1">
-                        <div className="frameminimal2 text-[#E7C888] p-2 px-4 pb-4 mb-4 rounded-lg  w-full">
-                          <div className="flex justify-between items-center w-full mb-2 pr-[15px] ">
-                            <div className="text-3xl text-center ysabeauBold text-[#E7C888]">
-                              Participation
-                            </div>
-                            <ParticipationCountdown
-                              currentGameLoopTime={
-                                playerInfo?.currentGameLoopTime || 0
-                              }
-                              thidParticipationNextTick={
-                                playerInfo?.thidParticipationNextTick ||
-                                0
-                              }
-                            />
-                          </div>
+                      <ThidrankiParticipation playerInfo={playerInfo} />
+                    )}
 
-                          <div className="border-2 border-[#5c452e] rounded-md p-1  mb-4">
-                            <div className="relative bg-[#2a2da2a]  rounded-md h-6">
-                              <div
-                                className="redbar h-full rounded-l-md trans"
-                                style={{
-                                  width:
-                                    (playerInfo?.thidParticipationEffort ||
-                                      0) + "%",
-                                }}
-                              ></div>
-                              <div className="absolute inset-0 flex items-center justify-end pr-3 text-2xl ysabeauBold text-[#E7C888] ">
-                                {
-                                  playerInfo?.thidParticipationEffort
-                                }
-                              </div>
-                            </div>
-                          </div>
+                    <button className="flex justify-between items-center bg-black ysabeauBold w-full border border-neutral-800 px-2 py-1 mb-1 text-base flex gap-1 justify-start items-center relative">
+                      <div style={{ width: `${zoneExploreProgress.percent}`, zIndex: 0, background: 'linear-gradient(90deg,rgba(144, 0, 255, 1) 33%, rgba(0, 0, 0, 1) 98%)' }} className="absolute left-0 top-0 w-full h-full bg-purple-5f00 opacity-50"></div>
+                      <div style={{ zIndex: 1 }} className="f left-0 top-0 w-full h-full text-left flex justify-between items-center">
+                        <div>Explore {playerInfo?.zoneName}</div>
 
-                          <div className="space-y-2 ysabeauBold  text-lg pr-[18px]">
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-3">
-                                <div className="icon-sword"></div>
-                                <span className=" textshadow -mt-2 ">
-                                  Killing a Player
-                                </span>
-                              </div>
-                              <span className=" font-semibold">
-                                +20
-                              </span>
-                            </div>
+                        <div className="flex justify-between items-center gap-1">
+                          {zoneExploreProgress.percent}
 
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-3">
-                                <div className="icon-skull"></div>
-                                <span className=" textshadow -mt-2  ml-[3px]">
-                                  Dying in Action
-                                </span>
-                              </div>
-                              <span className=" font-semibold">
-                                +10
-                              </span>
-                            </div>
-
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-3">
-                                <div className="icon-helmet"></div>
-                                <span className=" textshadow -mt-2  -ml-px">
-                                  Killing a Guard
-                                </span>
-                              </div>
-                              <span className="font-semibold">
-                                +5
-                              </span>
-                            </div>
-                          </div>
+                          {/*<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-4">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+                          </svg>*/}
                         </div>
                       </div>
-                    )}
-                    {(questCategories.length === 0 && !isFetching && isFetched) && (<div className="px-4 text-center text-xl py-32 ">There are currently no available quests in your level range!</div>)}
+                    </button>
+
+                    {/*
+                    <button onClick={() => setCustomRightSide("echoes")} className="flex justify-between items-center bg-black ysabeauBold w-full border border-neutral-800 px-2 py-1 mb-1 text-base flex gap-1 justify-start items-center">
+                      Echoes of {playerInfo?.zoneName}
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-4">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+                      </svg>
+
+                    </button>*/}
+
+                    {/*
+                    <button onClick={() => setCustomRightSide("loot")} className="flex justify-between items-center bg-black ysabeauBold w-full border border-neutral-800 px-2 py-1 mb-1 text-base flex gap-1 justify-start items-center">
+                      Loot of {playerInfo?.zoneName}
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-4">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+                      </svg>
+
+                    </button>*/}
+
+
+
+                    {(questCategories.length === 0 && !isFetching && isFetched) && (<div className="px-4 text-center text-xl py-32 ">
+                      {(playerInfo?.level ?? 0) < 5 ? ' You need to reach level 5 to start questing!' : 'There are currently no available quests in your level range!'}
+                    </div>)}
                     {questCategories.map((category) => (
                       <div className="mb-4" key={category.name}>
                         <div
@@ -1549,6 +1611,81 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                       mapMarker={selectedMarker}
                       getInfluence={getInfluence}
                     />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {customRightSide === "echoes" && (
+              <div className="w-[400px]">
+                <div className="flex justify-start items-center gap-2 bg-black rounded-t-md py-2 pr-2">
+                  <button onClick={() => setCustomRightSide("")}>
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      strokeWidth={1.5}
+                      stroke="currentColor"
+                      className="size-6"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M15.75 19.5 8.25 12l7.5-7.5"
+                      />
+                    </svg>
+                  </button>
+                  <div className="leading-none">
+                    <div className=" mb-px ysabeauBold text-base leading-none ">
+                      Echoes of {playerInfo?.zoneName}
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <div>
+                    {echoesOfZone.map((echo) => (
+                      <div key={echo.mobName}>
+                        {echo.mobName}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {customRightSide === "loot" && (
+              <div className="w-[400px]">
+                <div className="flex justify-start items-center gap-2 bg-black rounded-t-md py-2 pr-2">
+                  <button onClick={() => setCustomRightSide("")}>
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      strokeWidth={1.5}
+                      stroke="currentColor"
+                      className="size-6"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M15.75 19.5 8.25 12l7.5-7.5"
+                      />
+                    </svg>
+                  </button>
+                  <div className="leading-none">
+                    <div className=" mb-px ysabeauBold text-base leading-none ">
+                      Loot of {playerInfo?.zoneName}
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <div>
+                    <div> {lootRecommendations.length} </div>
+                    {lootRecommendations.map((rec, index) => (
+                      <div key={index}>
+                        {rec.mobName}
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>
