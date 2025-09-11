@@ -1,9 +1,3 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using System.Text.RegularExpressions;
 using Blackthorn.GS;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -16,6 +10,12 @@ using DOL.GS.Scripts.discord;
 using DOL.GS.ServerProperties;
 using DOL.Language;
 using DOL.Logging;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Text.RegularExpressions;
 using static DOL.GS.IGameStaticItemOwner;
 using static DOL.GS.ServerRules.IServerRules;
 
@@ -1403,12 +1403,23 @@ namespace DOL.GS.ServerRules
             // This has to be done after capping xp, otherwise a very low level player could simply tag any high level mob and hit the cap.
             baseXpReward = (long) (baseXpReward * damagePercent);
 
-            long campBonus = CalculateCampBonus();
-            long groupBonus = CalculateGroupBonus();
-            long guildBonus = CalculateGuildBonus();
-            long bafBonus = CalculateBafBonus();
-            long outpostBonus = CalculateOutpostExperienceBonus(playerToAward, baseXpReward);
-            GainedExperienceEventArgs arguments = new(killedNpc, baseXpReward, campBonus, groupBonus, guildBonus, bafBonus, outpostBonus, true, true, eXPSource.NPC);
+            // No clue if this is actually used
+            long xpBonus = playerToAward.GetModified(eProperty.XpPoints);
+            if (xpBonus != 0)
+                baseXpReward += baseXpReward * xpBonus / 100;
+
+            // RVR vs PVE overall XP rate. SHOULD NOT BE USED ANYWHERE ELSE
+            if (playerToAward.CurrentRegion.IsRvR || playerToAward.CurrentZone.IsRvR)
+                baseXpReward = (long)(baseXpReward * Properties.RvR_XP_RATE);
+            else
+                baseXpReward = (long)(baseXpReward * Properties.XP_RATE);
+
+            long campBonus = CalculateCampBonus(out var campBonusPercent);
+            long groupBonus = CalculateGroupBonus(out var groupBonusPercent);
+            long guildBonus = CalculateGuildBonus(out var guildBonusPercent);
+            long bafBonus = CalculateBafBonus(out var bafBonusPercent);
+            long outpostBonus = CalculateOutpostExperienceBonus(playerToAward, baseXpReward, out var outpostBonusPercent);
+            GainedExperienceEventArgs arguments = new(killedNpc, baseXpReward, campBonus, groupBonus, guildBonus, bafBonus, outpostBonus, true, true, eXPSource.NPC, campBonusPercent, groupBonusPercent, guildBonusPercent, bafBonusPercent, outpostBonusPercent);
             long totalReward = arguments.ExpTotal;
 
             ShowXpStatsToPlayer();
@@ -1551,20 +1562,20 @@ namespace DOL.GS.ServerRules
                 GamePlayer highestLevelPlayer = entityCountTotalDamagePair.HighestLevelPlayer;
 
                 /*
-                    * http://www.camelotherald.com/more/110.shtml
-                    * 
-                    * All group experience is divided evenly amongst group members, if they are in the same level range. What's a level range? One color range.
-                    * If everyone in the group cons yellow to each other (or high blue, or low orange), experience will be shared out exactly evenly, with no leftover points.
-                    * How can you determine a color range? Simple - Level divided by ten plus one. So, to a level 40 player (40/10 + 1), 36-40 is yellow, 31-35 is blue,
-                    * 26-30 is green, and 25-less is gray. But for everyone in the group to get the maximum amount of experience possible, the encounter must be a challenge to
-                    * the group. If the group has two people, the monster must at least be (con) yellow to the highest level member. If the group has four people, the monster
-                    * must at least be orange. If the group has eight, the monster must at least be red.
-                    *
-                    * If "challenge code" has been activated, then the experience is divided roughly like so in a group of two (adjust the colors up if the group is bigger): If
-                    * the monster was blue to the highest level player, each lower level group member will ROUGHLY receive experience as if they soloed a blue monster.
-                    * Ditto for green. As everyone knows, a monster that cons gray to the highest level player will result in no exp for anyone. If the monster was high blue,
-                    * challenge code may not kick in. It could also kick in if the monster is low yellow to the high level player, depending on the group strength of the pair.
-                    */
+                * http://www.camelotherald.com/more/110.shtml
+                * 
+                * All group experience is divided evenly amongst group members, if they are in the same level range. What's a level range? One color range.
+                * If everyone in the group cons yellow to each other (or high blue, or low orange), experience will be shared out exactly evenly, with no leftover points.
+                * How can you determine a color range? Simple - Level divided by ten plus one. So, to a level 40 player (40/10 + 1), 36-40 is yellow, 31-35 is blue,
+                * 26-30 is green, and 25-less is gray. But for everyone in the group to get the maximum amount of experience possible, the encounter must be a challenge to
+                * the group. If the group has two people, the monster must at least be (con) yellow to the highest level member. If the group has four people, the monster
+                * must at least be orange. If the group has eight, the monster must at least be red.
+                *
+                * If "challenge code" has been activated, then the experience is divided roughly like so in a group of two (adjust the colors up if the group is bigger): If
+                * the monster was blue to the highest level player, each lower level group member will ROUGHLY receive experience as if they soloed a blue monster.
+                * Ditto for green. As everyone knows, a monster that cons gray to the highest level player will result in no exp for anyone. If the monster was high blue,
+                * challenge code may not kick in. It could also kick in if the monster is low yellow to the high level player, depending on the group strength of the pair.
+                */
 
                 // [BT] Stuff
                 //ConColor conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestLevelPlayer.GetCharacterConLevel(killedNpc));
@@ -1653,13 +1664,12 @@ namespace DOL.GS.ServerRules
                 return (long) (xpCap * Properties.XP_CAP_PERCENT / 100.0 * killedNpc.ExceedXPCapAmount);
             }
 
-            long CalculateCampBonus()
+            long CalculateCampBonus(out double campBonusPerc)
             {
                 // 1.49 http://news-daoc.goa.com/view_patchnote_archive.php?id_article=2478
                 // "Camp bonuses have been substantially upped in dungeons. Now camp bonuses in dungeons are, on average, 20% higher than outside camp bonuses."
                 // Average outside max camp bonus is somewhere between 50 and 60%.
                 double fullCampBonus = killedNpc.CurrentZone.IsDungeon ? Properties.MAX_DUNGEON_CAMP_BONUS : Properties.MAX_CAMP_BONUS;
-                double campBonusPerc;
 
                 if (GameLoop.GameLoopTime - killedNpc.SpawnTick > 1800000) // Spawn of this NPC was more than 30 minutes ago -> full camp bonus.
                 {
@@ -1672,13 +1682,21 @@ namespace DOL.GS.ServerRules
                 return (long) (baseXpReward * Math.Max(0, campBonusPerc));
             }
 
-            long CalculateGroupBonus()
+
+            long CalculateGroupBonus(out double groupBonusPerc)
             {
                 var groupBonusValues = Properties.GROUP_SIZE_XP_BONUS.Split(',').Select(double.Parse).ToArray();
-                if (playerToAward.Group == null  )
+                groupBonusPerc = 0;
+                if (playerToAward.Group == null)
+                {
+                    groupBonusPerc = groupBonusValues[0];
                     return (long)(baseXpReward * groupBonusValues[0]);
+                }
 
-                if (!groupCountAndDamage.TryGetValue(playerToAward.Group, out EntityCountTotalDamagePair value)) return 0;
+                if (!groupCountAndDamage.TryGetValue(playerToAward.Group, out EntityCountTotalDamagePair value))
+                {
+                    return 0;
+                }
 
                 var uniqueClassCount = playerToAward.Group.GetPlayersInTheGroup()
                     .Select(p => p.CharacterClass.ID)
@@ -1689,25 +1707,31 @@ namespace DOL.GS.ServerRules
                     ? groupBonusValues[playerToAward.Group.MemberCount - 1] 
                     : 0.0;
 
+                groupBonusPerc = uniqueClassCount * Properties.UNIQUE_CLASS_XP_BONUS + groupBase;
+
                 var uniqueBonus = uniqueClassCount * Properties.UNIQUE_CLASS_XP_BONUS * baseXpReward;
                 var countBonus = groupBase * baseXpReward;
                 return (long) (uniqueBonus + countBonus);
             }
 
-            long CalculateGuildBonus()
+            long CalculateGuildBonus(out double guildBonusPerc)
             {
+                guildBonusPerc = 0;
                 if (playerToAward.Guild == null || playerToAward.Guild.BonusType is not Guild.eBonusType.Experience)
                     return 0;
 
-                return (long) (baseXpReward * Properties.GUILD_BUFF_XP * 0.01);
+                guildBonusPerc = Properties.GUILD_BUFF_XP * 0.01;
+                return (long) (baseXpReward * guildBonusPerc);
             }
 
-            long CalculateBafBonus()
+            long CalculateBafBonus(out double bafBonusPerc)
             {
+                bafBonusPerc = 0;
                 if (killedNpc.Brain is not StandardMobBrain brain)
                     return 0;
 
-                return (long) (baseXpReward * brain.BafAddCount * 0.075);
+                bafBonusPerc = brain.BafAddCount * 0.075;
+                return (long) (baseXpReward * bafBonusPerc);
             }
             
             void ShowXpStatsToPlayer()
@@ -2251,7 +2275,7 @@ namespace DOL.GS.ServerRules
             {
                 long experience = (long) (baseXpReward * damagePercent);
                 experience = (long) (baseXpReward * 1.5); // [BT] Experience bonus
-                experience += CalculateOutpostExperienceBonus(playerToAward, baseXpReward);
+                experience += CalculateOutpostExperienceBonus(playerToAward, baseXpReward, out var unused);
 
                 if (experience > 0)
                     playerToAward.GainExperience(eXPSource.Player, experience);
@@ -2304,9 +2328,10 @@ namespace DOL.GS.ServerRules
             }
         }
 
-        private static long CalculateOutpostExperienceBonus(GamePlayer playerToAward, long baseXpReward)
+        private static long CalculateOutpostExperienceBonus(GamePlayer playerToAward, long baseXpReward, out double outpostBonusPerc)
         {
             long outpostBonus = 0;
+            outpostBonusPerc = 0;
 
             //outpost XP
             //1.54 http://www.camelotherald.com/more/567.shtml
@@ -2326,13 +2351,20 @@ namespace DOL.GS.ServerRules
                 else if (GameServer.Instance.Configuration.ServerType is EGameServerType.GST_Normal && keep.Realm == playerToAward.Realm)
                     bonus = 10;
 
+                outpostBonusPerc = bonus * 0.01;
                 outpostBonus = (long) (baseXpReward / 100.0 * bonus);
             }
 
             if (KeepBonusMgr.RealmHasBonus(eKeepBonusType.Experience_5, playerToAward.Realm))
+            {
                 outpostBonus += (long) (baseXpReward / 100.0 * 5);
+                outpostBonusPerc += 0.05;
+            }
             else if (KeepBonusMgr.RealmHasBonus(eKeepBonusType.Experience_3, playerToAward.Realm))
+            {
                 outpostBonus += (long) (baseXpReward / 100.0 * 3);
+                outpostBonusPerc += 0.03;
+            }
 
             return outpostBonus;
         }

@@ -214,7 +214,7 @@ namespace DOL.GS
                 AddGivenBuffBonus4Bonus(eProperty.ArmorFactor, afBuff);
                 OwnerPlayer.Say($"giving {afBuff} AF");*/
 
-                OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.STATS | EffectHelper.PlayerUpdate.ENCUMBERANCE);
+                OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumberance);
             }
         }
 
@@ -244,7 +244,7 @@ namespace DOL.GS
             }*/
 
         //    OwnerPlayer.Out.SendUpdatePlayer(); 
-            OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.STATS | EffectHelper.PlayerUpdate.ENCUMBERANCE); 
+            OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumberance); 
 
         }
 

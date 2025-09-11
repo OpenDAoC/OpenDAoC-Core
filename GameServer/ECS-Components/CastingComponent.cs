@@ -102,10 +102,31 @@ namespace DOL.GS
                     return;
                 }
 
-                if (skill is Spell spell && sequences[bindingNumber].Any(seq => spell.CastTime > 0 && seq.Item1 is Spell s && s.CastTime > 0 && (s.IsHelpful == spell.IsHelpful || s.IsHarmful == spell.IsHarmful)))
+                if (skill is Spell spell)
                 {
-                    player.Out.SendMessage("A spell sequence can contain at most 1 harmful and 1 helpful spell with cast times.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return;
+                    bool found = false;
+
+                    if (spell.SpellType != eSpellType.Resurrect) // don't block res spells
+                    {
+                        foreach (var seq in sequences[bindingNumber])
+                        {
+                            if (spell.CastTime > 0 &&
+                                seq.Item1 is Spell s &&
+                                s.CastTime > 0 &&
+                                s.SpellType != eSpellType.Resurrect && // don't let a res spell block a different helpful spell
+                                (s.IsHelpful == spell.IsHelpful || s.IsHarmful == spell.IsHarmful))
+                            {
+                                found = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (found)
+                    {
+                        player.Out.SendMessage("A spell sequence can contain at most 1 harmful and 1 helpful spell with cast times (other than resurrection spells).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        return;
+                    }
                 }
 
                 sequences[bindingNumber].Add(Tuple.Create(skill, skillLine));

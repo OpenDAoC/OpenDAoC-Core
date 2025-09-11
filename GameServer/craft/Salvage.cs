@@ -1,12 +1,12 @@
+using DOL.Database;
+using DOL.Events;
+using DOL.GS.PacketHandler;
+using DOL.GS.SalvageCalc;
+using DOL.GS.ServerProperties;
+using DOL.Language;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using DOL.Database;
-using DOL.Events;
-using DOL.GS.API;
-using DOL.GS.PacketHandler;
-using DOL.GS.SalvageCalc;
-using DOL.Language;
 
 namespace DOL.GS
 {
@@ -72,114 +72,45 @@ namespace DOL.GS
             // int salvageLevel = CraftingMgr.GetItemCraftLevel(item) / 100;
             // if(salvageLevel > 9) salvageLevel = 9; // max 9
 
-            var whereClause = WhereClause.Empty;
+            var sCalc = new SalvageCalculator();
 
-			// if (item.SalvageYieldID == 0)
-			// {
-			// 	whereClause = DB.Column("ObjectType").IsEqualTo(item.Object_Type).And(DB.Column("SalvageLevel").IsEqualTo(salvageLevel));
-			// }
-			// else
-			// {
-			// 	whereClause = DB.Column("ID").IsEqualTo(item.SalvageYieldID);
-			// }
-			//
-			// if (ServerProperties.Properties.USE_SALVAGE_PER_REALM)
-			// {
-			// 	whereClause = whereClause.And(DB.Column("Realm").IsEqualTo((int)eRealm.None).Or(DB.Column("Realm").IsEqualTo(item.Realm)));
-			// }
-			if (item.SalvageYieldID > 0)
-			{
-				// salvageYield = new SalvageYield();
-				whereClause = DB.Column("ID").IsEqualTo(item.SalvageYieldID);
-				
-				salvageYield = DOLDB<DbSalvageYield>.SelectObject(whereClause);
-				DbItemTemplate material = null;
-   
-				if (salvageYield != null && string.IsNullOrEmpty(salvageYield.MaterialId_nb) == false)
-				{
-					material = GameServer.Database.FindObjectByKey<DbItemTemplate>(salvageYield.MaterialId_nb);
-   
-					if (material == null)
-					{
-						player.Out.SendMessage("Can't find material (" + material.Id_nb + ") needed to salvage this item!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-						log.ErrorFormat("Salvage Error for ID: {0}:  Material not found: {1}", salvageYield.ID, material.Id_nb);
-					}
-				}
-   
-				if (material == null)
-				{
-					if (salvageYield == null && item.SalvageYieldID > 0)
-					{
-						player.Out.SendMessage("This items salvage recipe (" + item.SalvageYieldID + ") not implemented yet.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-						log.ErrorFormat("SalvageYield ID {0} not found for item: {1}", item.SalvageYieldID, item.Name);
-					}
-					else if (salvageYield == null)
-					{
-						player.Out.SendMessage("Salvage recipe not found for this item.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-						log.ErrorFormat("Salvage Lookup Error: ObjectType: {0}, Item: {1}", item.Object_Type, item.Name);
-					}
-					return 0;
-				}
-				// if (salvageYield == null)
-				// {
-				// 	player.Out.SendMessage("Can't find database entry (" + item.SalvageYieldID + ") for salvage ID, bypassing database value!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-				// 	log.ErrorFormat("Salvage Error for salvageYield ID: {0}:  Entry not found, bypassing database entry", item.SalvageYieldID);
-				// 	item.SalvageYieldID = 0;
-				// }
-				if (string.IsNullOrEmpty(salvageYield.MaterialId_nb))
-				{
-					player.Out.SendMessage("MaterialId_nb is null for (" + item.Name + ") salvageYield ID!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-					log.ErrorFormat("Salvage Error for item: {0}:  MaterialId_nb is null", salvageYield.ID);
-					return 0;
-				}
-				material = GameServer.Database.FindObjectByKey<DbItemTemplate>(salvageYield.MaterialId_nb);
-				if (material == null)
-				{
-					player.Out.SendMessage("Can't find material (" + salvageYield.MaterialId_nb + ") needed to salvage this item!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-					log.ErrorFormat("Salvage Error for ID: {0}:  Material not found", salvageYield.ID);
-					return 0;
-				}
-				if (player.Client.Account.PrivLevel != 1)
-				{
-					player.Out.SendDebugMessage("DATABASE: SALVAGEYIELD ID " + salvageYield.ID);
-				}
-			}
-			else
+            var returnSalvage = sCalc.GetSalvage(player, item);
+            if (item.PackageID == "trashloot")
             {
-                var sCalc = new SalvageCalculator();
-				
-				var ReturnSalvage = sCalc.GetSalvage(player, item);
-				if (item.PackageID == "trashloot")
-				{
-					ReturnSalvage = new TrashLootSalvageCalculator().GetSalvage(player, item);
-                }
-				salvageYield = new DbSalvageYield();
-				salvageYield.Count = ReturnSalvage.Count;
-				salvageYield.MaterialId_nb = (string) ReturnSalvage.ID;
+                returnSalvage = new TrashLootSalvageCalculator().GetSalvage(player, item);
             }
+            salvageYield = new DbSalvageYield();
+            salvageYield.Count = returnSalvage.Count;
+            salvageYield.MaterialId_nb = returnSalvage.ID;
 
-			if (salvageYield.MaterialId_nb == string.Empty)
+            if (salvageYield.MaterialId_nb == string.Empty)
 			{
 				player.Out.SendMessage("No material set for this item", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return 0;
 			}
-			
-			//Calculate a penalty based on players secondary crafting skill level
-			salvageYield.Count = salvageYield.Count < 1 ? 0 : GetYieldPenalty(player, item, salvageYield.Count);
 
+            // Calculate a penalty based on players secondary crafting skill level
+            eCraftingSkill skill = CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(item);
+            var tiersBelow = Math.Max((CraftingMgr.GetItemCraftLevel(item) - player.GetCraftingSkillValue(skill)) / 100.0f, 0);
+
+            salvageYield.Count = salvageYield.Count < 1 ? 0 : GetYieldPenalty(player, item, salvageYield.Count, tiersBelow);
+            if (salvageYield.Count < 1)
+            {
+                player.Out.SendMessage($"Your {skill} is so low that you wouldn't get any materials for salvaging {item.Template.Name}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return 0;
+            }
+
+            if (tiersBelow > 0)
+            {
+                player.Out.SendMessage($"Your {skill} is too low to salvage {item.Template.Name} efficiently and so you will obtain fewer materials.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
 
 			player.Stealth(false);
 			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.BeginWork.BeginSalvage", item.Template.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-			if (salvageYield.Count < 1)
-			{
-				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.BeginWork.NoSalvage", item.Template.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return 0;
-			}
-
-
-
-			double ms = (double)salvageYield.Count * 200;
+            // Increase the time it takes to salvage based on how many tiers below the player is from the item they are salvaging
+            // Plus a base time of 200ms per item in the salvage yield
+            double ms = (double)salvageYield.Count * 200 + 1000 * tiersBelow * Properties.CRAFTING_SALVAGE_EXTRA_TIME_SECONDS;
 			if (ms < 1000)
 				ms = 1000;
 
@@ -198,56 +129,31 @@ namespace DOL.GS
 			return 1;
 		}
 		
-		 public static int GetYieldPenalty(GamePlayer player, DbInventoryItem item, int SalvageCount)
+        private static int GetYieldPenalty(GamePlayer player, DbInventoryItem item, int salvageCount, float tiersBelowItemSkill)
         {
-			if (item.PackageID == "trashloot")
-			{
-				return SalvageCount;
-            }
-            int Multiplier = 0;
-            int ReturnCount = SalvageCount;
+            int returnCount = salvageCount;
 
-            string iType = string.Empty;
-
-            // if (item.IsCrafted)
-            // {
-            //     Multiplier = ServerProperties.Properties.SALVAGE_CRAFT_ITEM_MULTIPLIER;
-            //     iType = "SALVAGE_CRAFT_ITEM_MULTIPLIER= %";
-            // }
-            // else
-            // {
-            //     Multiplier = ServerProperties.Properties.SALVAGE_ITEM_MULTIPLIER;
-            //     iType = "SALVAGE_ITEM_MULTIPLIER= %";
-            // }
-
-            //The percentage of material to return if player does not meet the requirments
-            Multiplier = Multiplier < 1 ? 1 : Multiplier;//Not less then 0
-            Multiplier = Multiplier > 99 ? 100 : Multiplier;//Not more then 100
-
-            //Magic items cannot be salvaged so give them cloth value
-            //item.Object_Type = item.Object_Type == 41 ? 32 : item.Object_Type;
-
-			/*
-            int Percent = (int) player.GetCraftingSkillValue(CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(item)) * 100 / CraftingMgr.GetItemCraftLevel(item);
-            Percent = Percent > 99 ? 100 : Percent;*/
-			int Percent = 100;
-
-            if (Percent < Multiplier) //Multiplier will never be below 0%
+            if (tiersBelowItemSkill > 0)
             {
-                ReturnCount = (int)(ReturnCount * Multiplier) / 100 < 1 ? 1 : (ReturnCount * Multiplier / 100);
+                // for every 1 tier below the item skill, reduce the salvage yield by 30%
+                float penalizedAmount = returnCount * (1 - tiersBelowItemSkill * Properties.CRAFTING_SALVAGE_TIER_PENALTY_PERCENT);
+                returnCount = (int)Math.Floor(penalizedAmount);
+                returnCount = Math.Max(returnCount, 0);
+
                 if (player.Client.Account.PrivLevel != 1)
                 {
-                    player.Out.SendDebugMessage("SkillBelow = true " + iType + Multiplier + " PlayerSkill= %" + Percent + " Returning " + ReturnCount + " of " + SalvageCount);
+                    player.Out.SendDebugMessage($"SkillBelow = true - Returning only {returnCount} out of {salvageCount} due to {tiersBelowItemSkill} tiers below item skill and a {Properties.CRAFTING_SALVAGE_TIER_PENALTY_PERCENT}% penalty per lower tier.");
                 }
-                return ReturnCount;
             }
-
-            ReturnCount = (int)(ReturnCount * Percent) / 100 < 1 ? 1 : (ReturnCount * Percent) / 100;
-            if (player.Client.Account.PrivLevel != 1)
+            else
             {
-                player.Out.SendDebugMessage("SkillBelow = false " + iType + Multiplier + " PlayerSkill= %" + Percent + " Returning " + ReturnCount + " of " + SalvageCount);
+                if (player.Client.Account.PrivLevel != 1)
+                {
+                    player.Out.SendDebugMessage($"SkillBelow = false - Returning full amount: {returnCount}" );
+                }
             }
-            return ReturnCount;
+            
+            return returnCount;
         }
 		
 		public static int BeginWorkList(GamePlayer player, IList<DbInventoryItem> itemList)
@@ -380,7 +286,8 @@ namespace DOL.GS
                 
                 // Mark item as deleted in database
                 QualityAssessmentService.MarkItemAsDeleted(itemToSalvage);
-            } else
+            } 
+            else
 			{
 				Console.WriteLine("Removing item from stack " + itemToSalvage.Count);
                 if (!player.Inventory.RemoveCountFromStack(itemToSalvage, 1)) // clean the free of the item to salvage
@@ -508,7 +415,7 @@ namespace DOL.GS
 		/// <param name="player"></param>
 		/// <param name="item"></param>
 		/// <returns></returns>
-		public static bool IsAllowedToBeginWork(GamePlayer player, DbInventoryItem item, bool mute = false)
+		private static bool IsAllowedToBeginWork(GamePlayer player, DbInventoryItem item, bool mute = false)
 		{
             /*
 			if (player.InCombat && !player.IsSitting)
@@ -518,86 +425,89 @@ namespace DOL.GS
 				return false;
 			}*/
 
-            DbSalvageYield salvageYield = null;
+            //DbSalvageYield salvageYield = null;
 
-            var whereClause = WhereClause.Empty;
+           // var whereClause = WhereClause.Empty;
 
 
             if (item.SalvageYieldID > 0)
             {
-                // salvageYield = new SalvageYield();
-                whereClause = DB.Column("ID").IsEqualTo(item.SalvageYieldID);
-
-                salvageYield = DOLDB<DbSalvageYield>.SelectObject(whereClause);
-                DbItemTemplate material = null;
-
-                if (salvageYield != null && string.IsNullOrEmpty(salvageYield.MaterialId_nb) == false)
-                {
-                    material = GameServer.Database.FindObjectByKey<DbItemTemplate>(salvageYield.MaterialId_nb);
-
-                    if (material == null)
-                    {
-                        player.Out.SendMessage("Can't find material (" + material.Id_nb + ") needed to salvage this item!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                        log.ErrorFormat("Salvage Error for ID: {0}:  Material not found: {1}", salvageYield.ID, material.Id_nb);
-                    }
-                }
-
-                if (material == null)
-                {
-                    if (salvageYield == null && item.SalvageYieldID > 0)
-                    {
-                        player.Out.SendMessage("This items salvage recipe (" + item.SalvageYieldID + ") not implemented yet.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                        log.ErrorFormat("SalvageYield ID {0} not found for item: {1}", item.SalvageYieldID, item.Name);
-                    }
-                    else if (salvageYield == null)
-                    {
-                        player.Out.SendMessage("Salvage recipe not found for this item.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                        log.ErrorFormat("Salvage Lookup Error: ObjectType: {0}, Item: {1}", item.Object_Type, item.Name);
-                    }
-                    return false;
-                }
-                if (string.IsNullOrEmpty(salvageYield.MaterialId_nb))
-                {
-                    player.Out.SendMessage("MaterialId_nb is null for (" + item.Name + ") salvageYield ID!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    log.ErrorFormat("Salvage Error for item: {0}:  MaterialId_nb is null", salvageYield.ID);
-                    return false;
-                }
-                material = GameServer.Database.FindObjectByKey<DbItemTemplate>(salvageYield.MaterialId_nb);
-                if (material == null)
-                {
-                    player.Out.SendMessage("Can't find material (" + salvageYield.MaterialId_nb + ") needed to salvage this item!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    log.ErrorFormat("Salvage Error for ID: {0}:  Material not found", salvageYield.ID);
-                    return false;
-                }
-                if (player.Client.Account.PrivLevel != 1)
-                {
-                    player.Out.SendDebugMessage("DATABASE: SALVAGEYIELD ID " + salvageYield.ID);
-                }
-            }
-            else
-            {
-                var sCalc = new SalvageCalculator();
-
-                var ReturnSalvage = sCalc.GetSalvage(player, item);
-                if (item.PackageID == "trashloot")
-                {
-					ReturnSalvage = new TrashLootSalvageCalculator().GetSalvage(player, item);
-                }
-                salvageYield = new DbSalvageYield();
-                salvageYield.Count = ReturnSalvage.Count;
-                salvageYield.MaterialId_nb = (string)ReturnSalvage.ID;
-            }
-
-            if (salvageYield.MaterialId_nb == "")
-            {
-                player.Out.SendMessage("No material set for " + item.Name, eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
+                // salvageYield = new SalvageYield();
+                //whereClause = DB.Column("ID").IsEqualTo(item.SalvageYieldID);
+
+                //salvageYield = DOLDB<DbSalvageYield>.SelectObject(whereClause);
+                //DbItemTemplate material = null;
+
+                //if (salvageYield != null && string.IsNullOrEmpty(salvageYield.MaterialId_nb) == false)
+                //{
+                //    material = GameServer.Database.FindObjectByKey<DbItemTemplate>(salvageYield.MaterialId_nb);
+
+                //    if (material == null)
+                //    {
+                //        player.Out.SendMessage("Can't find material (" + material.Id_nb + ") needed to salvage this item!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                //        log.ErrorFormat("Salvage Error for ID: {0}:  Material not found: {1}", salvageYield.ID, material.Id_nb);
+                //    }
+                //}
+
+                //if (material == null)
+                //{
+                //    if (salvageYield == null && item.SalvageYieldID > 0)
+                //    {
+                //        player.Out.SendMessage("This items salvage recipe (" + item.SalvageYieldID + ") not implemented yet.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                //        log.ErrorFormat("SalvageYield ID {0} not found for item: {1}", item.SalvageYieldID, item.Name);
+                //    }
+                //    else if (salvageYield == null)
+                //    {
+                //        player.Out.SendMessage("Salvage recipe not found for this item.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                //        log.ErrorFormat("Salvage Lookup Error: ObjectType: {0}, Item: {1}", item.Object_Type, item.Name);
+                //    }
+                //    return false;
+                //}
+                //if (string.IsNullOrEmpty(salvageYield.MaterialId_nb))
+                //{
+                //    player.Out.SendMessage("MaterialId_nb is null for (" + item.Name + ") salvageYield ID!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                //    log.ErrorFormat("Salvage Error for item: {0}:  MaterialId_nb is null", salvageYield.ID);
+                //    return false;
+                //}
+                //material = GameServer.Database.FindObjectByKey<DbItemTemplate>(salvageYield.MaterialId_nb);
+                //if (material == null)
+                //{
+                //    player.Out.SendMessage("Can't find material (" + salvageYield.MaterialId_nb + ") needed to salvage this item!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                //    log.ErrorFormat("Salvage Error for ID: {0}:  Material not found", salvageYield.ID);
+                //    return false;
+                //}
+                //if (player.Client.Account.PrivLevel != 1)
+                //{
+                //    player.Out.SendDebugMessage("DATABASE: SALVAGEYIELD ID " + salvageYield.ID);
+                //}
             }
-            salvageYield.Count = salvageYield.Count < 1 ? 0 : GetYieldPenalty(player, item, salvageYield.Count);
-            if (salvageYield.Count < 1)
-            {
-				return false;
-            }
+            //else
+            //{
+				// why do this twice? If we need to use it for actually salvaging, do it then
+     //           var sCalc = new SalvageCalculator();
+
+     //           var ReturnSalvage = sCalc.GetSalvage(player, item);
+     //           if (item.PackageID == "trashloot")
+     //           {
+					//ReturnSalvage = new TrashLootSalvageCalculator().GetSalvage(player, item);
+     //           }
+     //           salvageYield = new DbSalvageYield();
+     //           salvageYield.Count = ReturnSalvage.Count;
+     //           salvageYield.MaterialId_nb = (string)ReturnSalvage.ID;
+           // }
+
+			
+    //        if (salvageYield.MaterialId_nb == "")
+    //        {
+    //            player.Out.SendMessage("No material set for " + item.Name, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+    //            return false;
+    //        }
+    //        salvageYield.Count = salvageYield.Count < 1 ? 0 : GetYieldPenalty(player, item, salvageYield.Count);
+    //        if (salvageYield.Count < 1)
+    //        {
+				//return false;
+    //        }
 
             if (item.IsNotLosingDur || item.IsIndestructible)
 			{
@@ -620,7 +530,7 @@ namespace DOL.GS
 				return false;
 			}
 			
-			if(item.SlotPosition < (int)eInventorySlot.FirstBackpack || item.SlotPosition > (int)eInventorySlot.LastBackpack)
+			if (item.SlotPosition < (int)eInventorySlot.FirstBackpack || item.SlotPosition > (int)eInventorySlot.LastBackpack)
 			{
 				if (!mute)
 					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.IsAllowedToBeginWork.BackpackItems"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -628,7 +538,7 @@ namespace DOL.GS
 			}
 
 			eCraftingSkill skill = CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(item);
-			if(skill == eCraftingSkill.NoCrafting && item.PackageID != "trashloot")
+			if (skill == eCraftingSkill.NoCrafting && item.PackageID != "trashloot")
 			{
 				if (!mute)
 					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.BeginWork.NoSalvage", item.Name + ".  You do not have the required secondary skill"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -642,16 +552,19 @@ namespace DOL.GS
 				return false;
 			}
 
-            /*
-			 * https://linear.app/blackthorn/issue/BLA-365/crafting-salvaging-specification items can now always be salvagd
-			if (player.GetCraftingSkillValue(skill) < (0.75 * CraftingMgr.GetItemCraftLevel(item)) && item.PackageID != "trashloot")
+            // Original logic, commented out for new logic below
+            //if (player.GetCraftingSkillValue(skill) < (0.75 * CraftingMgr.GetItemCraftLevel(item)) && item.PackageID != "trashloot"
+
+            // https://linear.app/blackthorn/issue/BLA-533/
+            // Items 4 or more tiers below the player's crafting skill level will not be salvageable.
+            // Example: level 50 = 1000 - 100 = 900... 900 - 400 = 500, so player must have at least 500 crafting skill to salvage item of level 50
+            if (item.PackageID != "trashloot" && CraftingMgr.GetItemCraftLevel(item) - Properties.CRAFTING_SKILL_DIFFERENCE_TO_SALVAGE > player.GetCraftingSkillValue(skill))
             {
 				if (!mute)
 					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.IsAllowedToBeginWork.NotEnoughSkill", item.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return false;
 			}
-			*/
-
+            
             return true;
 		}
 		

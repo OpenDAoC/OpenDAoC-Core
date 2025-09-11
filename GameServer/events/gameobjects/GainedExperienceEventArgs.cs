@@ -16,9 +16,16 @@ namespace DOL.Events
         public bool AllowMultiply { get; }
         public eXPSource XPSource { get; }
 
+        public double CampBonusPercent { get; }
+        public double GroupBonusPercent { get; }
+        public double GuildBonusPercent { get; }
+        public double BafBonusPercent { get; }
+        public double OutputBonusPercent { get; }
+
         public GameLiving Source { get; }
  
-        public GainedExperienceEventArgs(GameLiving source, long expBase, long expCampBonus, long expGroupBonus, long expGuildBonus, long expBafBonus, long expOutpostBonus, bool sendMessage, bool allowMultiply, eXPSource xpSource)
+        public GainedExperienceEventArgs(GameLiving source, long expBase, long expCampBonus, long expGroupBonus, long expGuildBonus, long expBafBonus, long expOutpostBonus, bool sendMessage, bool allowMultiply, eXPSource xpSource,
+            double campBonusPercent = 0.0, double groupBonusPercent = 0.0, double guildBonusPercent = 0.0, double bafBonusPercent = 0.0, double outpostBonusPercent = 0.0)
         {
             Source = source;
             ExpBase = expBase;
@@ -31,6 +38,11 @@ namespace DOL.Events
             SendMessage = sendMessage;
             AllowMultiply = allowMultiply;
             XPSource = xpSource;
+            CampBonusPercent = campBonusPercent;
+            GroupBonusPercent = groupBonusPercent;
+            GuildBonusPercent = guildBonusPercent;
+            BafBonusPercent = bafBonusPercent;
+            OutputBonusPercent = outpostBonusPercent;
         }
     }
 }

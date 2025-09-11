@@ -192,7 +192,7 @@ namespace DOL.GS
                                 eChatType.CT_SpellExpires, eChatLoc.CL_SystemWindow);
                         }
 
-                        player.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.ICONS);
+                        player.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Icons);
                         return true;
                     }
                 }
