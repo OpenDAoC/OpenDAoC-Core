@@ -1195,9 +1195,10 @@ namespace DOL.GS.Scripts
         
         public static int GetSilverCostForLocation(BTPlayer player, string location)
         {
-            if(IsMainCity(location) || IsPrimaryBorderKeep(location) || IsMainTown(location))
-                return player.Level;
-            
+            if (IsMainCity(location))
+                 return 1; // Capital cities cost 1 silver
+            if (IsPrimaryBorderKeep(location) || IsMainTown(location))
+                 return player.Level;
             return player.Level * 2;
         }
         
