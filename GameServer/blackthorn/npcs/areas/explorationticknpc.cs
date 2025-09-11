@@ -113,6 +113,7 @@ public class ExplorationAreaControllerNPC : NPCArea
                 e.Stop();
                 log.Info($"explore mechanic took {e.ElapsedMilliseconds}ms");
             }
+            player.WebSocket.SendPlayerInfo();
 
         }
     }

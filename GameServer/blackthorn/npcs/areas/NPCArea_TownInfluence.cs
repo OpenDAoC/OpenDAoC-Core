@@ -3,7 +3,9 @@ using DOL.Database;
 using DOL.GS;
 using DOL.GS.API;
 using DOL.GS.PacketHandler;
+using DOL.GS.Quests;
 using DOL.Language;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,6 +17,12 @@ namespace Blackthorn.GS
 {
     public class NPCArea_TownInfluence : NPCArea
     {
+        public static List<NPCArea_TownInfluence> Towns
+        {
+            get;
+            set;
+        } = new List<NPCArea_TownInfluence>();
+
         private string _name;
         
         public override string Name
@@ -48,12 +56,55 @@ namespace Blackthorn.GS
         {
             base.OnAfterAddToWorld();
 
-            foreach (GameNPC npc in this.GetNPCsInRadius(10000))
+            /*
+            bool hasEchoesNpc = false;
+            bool hasLootRecNpc = false;
+
+            var nearbyNpcs = this.GetNPCsInRadius(10000).Where(a => a.Realm != eRealm.None && !a.Flags.HasFlag(eFlags.CANTTARGET) && !a.Flags.HasFlag(eFlags.DONTSHOWNAME)).ToList();
+            if (nearbyNpcs.Count > 2)
+            {
+                log.Info($"{this.Name} has {nearbyNpcs.Count} npcs nearby for town");
+                GameNPC echoesNpc = nearbyNpcs[Util.Random(0, nearbyNpcs.Count - 1)];
+                GameNPC lootRecNPC = nearbyNpcs[Util.Random(0, nearbyNpcs.Count - 1)];
+                for (int i = 1; i <= 10; i++)
+                {
+                    if (echoesNpc.Name != lootRecNPC.Name)
+                    {
+                        break;
+                    }
+                    lootRecNPC = nearbyNpcs[Util.Random(0, nearbyNpcs.Count - 1)];
+                }
+                log.Info($"{this.Name} picked {echoesNpc.Name} for echoes, {lootRecNPC.Name} for loot recs");
+
+                var gameQuests = GameObject.DataQuestCache.ToList();
+                DQRewardQ quest = gameQuests.FirstOrDefault(a => a.Name == $"Echoes of {this.Name}");
+                if (quest == null)
+                {
+                    log.Info($"echoes quest missing for {Name}, creating");
+                    DBRewardQuest dbQuest = new DBRewardQuest()
+                    {
+                        ClassType = $"Blackthorn.GS.Quests.EchoesZoneQuest",
+                        Name = $"Echoes of {this.Name}",
+                        Creator = $"town",
+                        StartTime = DateTime.UtcNow,
+                        StartObject = new Dictionary<string, string>()
+                        {
+                            {"InternalID", echoesNpc.InternalID },
+                        },
+                        Dirty = true,
+                        AllowAdd = true
+                    };
+                    GameServer.Database.AddObject(dbQuest);
+                    GameObject.DataQuestCache.Add(new DQRewardQ(dbQuest, new List<DBRewardQuestStep>()));
+                }
+            }*/
+            var nearbyNpcs = this.GetNPCsInRadius(10000).Where(a => a.Realm != eRealm.None && !a.Flags.HasFlag(eFlags.CANTTARGET) && !a.Flags.HasFlag(eFlags.DONTSHOWNAME)).ToList();
+
+            foreach (GameNPC npc in nearbyNpcs)
             {
                 if (npc.Realm == eRealm.None) continue;
                 if (npc.Flags.HasFlag(eFlags.CANTTARGET)) continue;
                 if (npc.Flags.HasFlag(eFlags.DONTSHOWNAME)) continue;
-
 
                 Trigger trigger = new Trigger(
                     new DBTrigger()
@@ -83,6 +134,11 @@ namespace Blackthorn.GS
         public override bool AddToWorld()
         {
             Flags = GameNPC.eFlags.INVISIBLETOPLAYERS | GameNPC.eFlags.PEACE;  // Set flags to make it invisible to players
+
+            if (!Towns.Contains(this))
+            {
+                Towns.Add(this);
+            }
             return base.AddToWorld();
         }
 

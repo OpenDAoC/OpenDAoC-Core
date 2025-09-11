@@ -1288,6 +1288,7 @@ namespace DOL.GS
         {
             lock (_lockAreas)
             {
+                if (m_Areas == null || area == null) return;
                 if (m_Areas.ContainsKey(area.ID) == false)
                 {
                     return;

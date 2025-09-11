@@ -100,7 +100,7 @@ namespace Blackthorn.GS
                     }
                 } 
                 
-                Debug($"Initialized global used mobs tracking with {s_globalUsedMobNames.Count} mobs");
+                log.Info($"Initialized global used mobs tracking with {s_globalUsedMobNames.Count} mobs");
             }
         }
 

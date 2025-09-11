@@ -443,7 +443,7 @@ namespace DOL.GS.Quests
             get { return ((Current > 0) || Type == GoalType.InteractDeliver || Type == GoalType.InteractFinish) ? goalItem : null; }
             set { goalItem = value; }
         }
-        public bool HideFromJournal
+        public virtual bool HideFromJournal
         {
             get;
             set;

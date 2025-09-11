@@ -154,6 +154,14 @@ namespace Blackthorn.GS
                     zp.RelinkJumpTo();
                 }
                 log.Info($"linked zonepoints together, so they can be used for dungeon finding");
+                log.Info($"Making sure towns are initalised, there are {NPCArea_TownInfluence.Towns.Count} towns");
+                foreach (GameNPC npc in NPCArea_TownInfluence.Towns)
+                {
+                    if (!npc.AfterAddToWorldHook)
+                    {
+                        npc.OnAfterAddToWorld();
+                    }
+                }
                 linkedZonePoints = true;
             }
 
