@@ -415,7 +415,7 @@ namespace DOL.GS
 		/// <param name="player"></param>
 		/// <param name="item"></param>
 		/// <returns></returns>
-		private static bool IsAllowedToBeginWork(GamePlayer player, DbInventoryItem item, bool mute = false)
+		public static bool IsAllowedToBeginWork(GamePlayer player, DbInventoryItem item, bool mute = false)
 		{
             /*
 			if (player.InCombat && !player.IsSitting)
