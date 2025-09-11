@@ -150,13 +150,16 @@ namespace DOL.GS.Commands
 					if (item == null)
 						continue;
 
-					if (qualityInt > 0)
+                    if (!Salvage.IsAllowedToBeginWork(client.Player, item, false))
+                        continue;
+
+                    if (qualityInt > 0)
 					{
 						if (item.Quality <= qualityInt)
 							items.Add(item);
 					}
 					else
-						items.Add(item);
+						items.Add(item); 
 				}
 				
 				if (items.Count > 0)
