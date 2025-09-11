@@ -234,7 +234,9 @@ namespace DOL.GS
                 {
                     Item_Type = slot,
                     Object_Type = (int) armorType,
-                    Level = Level
+                    Level = Level,
+                    Condition = 50000,
+                    MaxCondition = 50000
                 };
 
                 invItem = GenerateItemNameModel(invItem);
@@ -273,7 +275,7 @@ namespace DOL.GS
             }
 
             item.Quality = 100;
-            item.Condition = 100;
+            item.Condition = 50000;
             return item;
         }
 
@@ -299,6 +301,7 @@ namespace DOL.GS
             double armorFactor = Math.Min(item.DPS_AF, (eObjectType) item.Object_Type is eObjectType.Cloth ? characterLevel : armorFactorCap);
             armorFactor += BaseBuffBonusCategory[eProperty.ArmorFactor] / 6.0; // Base AF buff.
             armorFactor *= item.Quality * 0.01 * item.Condition / item.MaxCondition; // Apply condition and quality before the second cap. Maybe incorrect, but it makes base AF buffs a little more useful.
+            Console.WriteLine($"dummy has {armorFactor} adn cap {armorFactorCap}, item.DPS_AF {item.DPS_AF}, cond: {item.Condition}/{item.MaxCondition}");
             armorFactor = Math.Min(armorFactor, armorFactorCap);
             armorFactor += base.GetArmorAF(slot);
             return armorFactor;
