@@ -551,7 +551,7 @@ function Login() {
     const gameDllExists = await exists(`${selectedPath?.toString()}/game1127.dll`);
     if (!gameDllExists) {
 
-      await message(`Please select a valid Open DAoC directory`, 'Blackthorn');
+      await message(`Please select a valid Blackthorn DAoC directory`, 'Blackthorn');
       return
     }
     const conf = {
@@ -849,7 +849,7 @@ function Login() {
         return (
           <div className="text-white flex flex-col items-center">
             <div className="text-lg text-white leading-none mb-4">Settings</div>
-            <div className="w-[400px] text-right text-xs" onClick={() => openShell("https://www.opendaoc.com/docs/client/")}>Download OpenDAoC</div>
+            <div className="w-[400px] text-right text-xs" onClick={() => openShell("https://blackthorn-daoc.com/")}>Download Blackthorn</div>
             <button className="text-left bg-neutral-800 border border-neutral-600 p-2 rounded-md w-[400px]" onClick={openSetGamePath}>
               <div className="flex justify-between items-center">
                 <div>
