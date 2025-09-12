@@ -84,7 +84,7 @@ public class ExplorationAreaControllerNPC : NPCArea
             }
             else if (player.Level <= 50)
             {
-                mult = 10;
+                mult = 5;
             }
 
             long currentLevelExp = player.ExperienceForNextLevel - player.ExperienceForCurrentLevel;
