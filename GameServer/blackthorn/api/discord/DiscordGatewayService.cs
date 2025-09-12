@@ -494,6 +494,22 @@ namespace DOL.GS
                     return;
                 }
 
+                // Check if commands are restricted to a specific channel
+                if (!string.IsNullOrEmpty(Properties.DISCORD_COMMANDS_CHANNEL_ID))
+                {
+                    // If a command channel is specified, only process commands from that channel
+                    if (channelId != Properties.DISCORD_COMMANDS_CHANNEL_ID)
+                    {
+                        // Skip processing if not in the designated command channel
+                        // But still allow link channel and advice channel to work
+                        if (channelId != Properties.DISCORD_LINK_CHANNEL_ID && 
+                            channelId != "1259966168463183893") // advice channel
+                        {
+                            return;
+                        }
+                    }
+                }
+
                 // Get the message content
                 string content = message.Content;
                 if (string.IsNullOrEmpty(content))
@@ -520,23 +536,25 @@ namespace DOL.GS
                     await message.DeleteAsync();
                     return;
                 }
-                /*
-                List<string> gmUserIds = new List<string>()
-                {
-                    "362471676434317314", //empty
-                    "477473523749748761", //zyf
-                    "417646959164391438", //teeehehe
-                    "141717624089346048", //nyn
 
-                }*/
-                if (channelId == "1259966168463183893") //hardcoding because lazy
+                // Handle advice channel (hardcoded for now)
+                if (channelId == "1259966168463183893") // advice channel
                 {
                     foreach (GamePlayer player in ClientService.Instance.GetPlayers())
                     {
                         player.Out.SendMessage($"[ADVICE] {username}: {content}", PacketHandler.eChatType.CT_Advise, PacketHandler.eChatLoc.CL_ChatWindow);
                     }
+                    return; // Don't process as regular commands
                 }
 
+                // Only process commands if we're in the allowed channel
+                if (!string.IsNullOrEmpty(Properties.DISCORD_COMMANDS_CHANNEL_ID) && 
+                    channelId != Properties.DISCORD_COMMANDS_CHANNEL_ID)
+                {
+                    return;
+                }
+
+                // Process Discord commands
                 if (content.Equals("!help", StringComparison.OrdinalIgnoreCase))
                 {
                     var embed = new EmbedBuilder()
@@ -551,7 +569,7 @@ namespace DOL.GS
                         .AddField("**!play**", "Step-by-step instructions to download and play Blackthorn.", false)
                         .AddField("**!online / !serverinfo**", "Shows the number of online players and realm distribution.", false)
                         .AddField("**!player <Name>**", "Shows statistics for the specified player.", false)
-                        .AddField("\u200B", "For further questions, don’t hesitate to ask for help in the #support channel!", false)
+                        .AddField("\u200B", "For further questions, don't hesitate to ask for help in the #support channel!", false)
                         .Build();
 
                     await message.Channel.SendMessageAsync(embed: embed);
@@ -720,7 +738,7 @@ namespace DOL.GS
                         int deathsThisWeek = character.CurrentWeekDeathsPvP;
                         int deathsLastWeek = character.LastWeekDeathsPvP;
                         int deathsThisMonth = character.CurrentMonthDeathsPvP;
-                        int deathsLastMonth= character.LastMonthDeathsPvP;                           
+                        int deathsLastMonth= character.LastMonthDeathsPvP;                          
                         var embed = new EmbedBuilder()
                         .WithTitle($"{character.Name} {lastname}")
                         .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
@@ -733,16 +751,8 @@ namespace DOL.GS
                             $"Realm: {realmName}\n" +
                             $"Realm Rank: {realmRank}\n" +
                             $"Total Realmpoints: {realmpoints}\n" +
-                            //$"Total Deaths: {deathTotal}",
                             $"Last Week RPs: {lastWeekRP}",
                             false)
-                        //.AddField("\u200B", "────────────", false)
-                        //.AddField("Last Week", $"Rps: {lastWeekRP}\nDeaths: {deathsLastWeek}", true)
-                        //.AddField("Last Month", $"Rps: {lastMonthRP}\nDeaths: {deathsLastMonth}", true)
-                        //.AddField("\u200B", "\u200B", true)
-                        //.AddField("This Week", $"Rps: {currentRP}\nDeaths: {deathsThisWeek}", true)
-                        //.AddField("This Month", $"Rps: {currentMonthRP}\nDeaths: {deathsThisMonth}", true)
-                        //.AddField("\u200B", "\u200B", true)
                         .Build();
 
                         await message.Channel.SendMessageAsync(embed: embed);
