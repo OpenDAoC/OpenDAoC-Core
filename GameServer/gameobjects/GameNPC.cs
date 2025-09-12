@@ -1032,6 +1032,8 @@ namespace DOL.GS
 			m_level = dbMob.Level;
 			SetStats(); // Uses level and npctemplate (should be null at this point).
 			LootListID = dbMob.LootListID; // [BT]
+			
+
 			MeleeDamageType = (eDamageType)dbMob.MeleeDamageType;
 
 			if (MeleeDamageType == 0)
@@ -2034,7 +2036,12 @@ namespace DOL.GS
 			m_spawnPoint.Z = m_z;
 			m_spawnHeading = Heading;
 
-			Brain?.Start();
+            if (string.IsNullOrEmpty(LootListID) && CurrentZone != null)
+            {
+				LootListID = Name.ToLower() + "_" + CurrentZone.ID;
+            }
+
+            Brain?.Start();
 
 			if (Mana <= 0 && MaxMana > 0)
 				Mana = MaxMana;
