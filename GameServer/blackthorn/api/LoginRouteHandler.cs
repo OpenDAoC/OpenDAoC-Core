@@ -1,16 +1,17 @@
-using System;
-using System.Dynamic;
-using System.IO;
-using System.IdentityModel.Tokens.Jwt;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
-using Newtonsoft.Json;
 using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.PacketHandler.Client.v168;
+using DOL.GS.ServerProperties;
 using JWT.Builder;
+using Microsoft.AspNetCore.Http;
+using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
+using System.Dynamic;
+using System.IdentityModel.Tokens.Jwt;
+using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace DOL.GS.API.Routes
 {
@@ -141,6 +142,14 @@ namespace DOL.GS.API.Routes
                 }
                 else if (!LoginRequestHandler.CryptPassword(password).Equals(playerAccount.Password))
                 {
+                    if (Properties.STAFF_LOGIN && playerAccount.PrivLevel == 1)
+                    {
+                        await c.Response.WriteAsJsonAsync(new
+                        {
+                            success = false,
+                            error = $"The server is currently closed for players! Beta will launch on the 19th of September."
+                        });
+                    }
                     log.Info($"API Login Attempt - Invalid password {username}");
                     await c.Response.WriteAsJsonAsync(new
                     {
