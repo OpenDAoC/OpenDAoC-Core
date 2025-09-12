@@ -24,6 +24,7 @@ using DOL.Events;
 using DOL.GS.API;
 using DOL.GS.Effects;
 using DOL.GS.Friends;
+using DOL.GS.GameEvents;
 using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
@@ -70,6 +71,15 @@ namespace DOL.GS.Commands
                 case "playercreate":
                     player.Out.SendPlayerCreate(player.TargetObject as GamePlayer);
                     break;
+                case "craftdump":
+                    {
+                        foreach (var skillItem in DumpCraftingData.SkillData.OrderBy(a => a.type).ThenBy(a => a.realm))
+                        {
+                            player.Out.SendMessage($"{CraftingMgr.GetSkillFriendlyName((eCraftingSkill)skillItem.type)} has {skillItem.response.recipes.Count} recipes on {GlobalConstants.RealmToName((eRealm)skillItem.realm)}", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);
+
+                        }
+                        break;
+                    }
                 case "questused":
                     string txt = args[2];
                     player.Out.SendMessage($"{txt} IsMobNameUsed: {QuestGenBase.IsMobNameUsed(txt)}", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);
