@@ -283,7 +283,7 @@ namespace DOL.GS.Scripts
                 case eRealm.Albion:
                     if (unlockSystemEnabled)
                     {
-                        if (btplayer.Level >= 5 && !btplayer.ExploreList.Contains("Camelot") && unLock.TryGetValue("Camelot", out var camelotNPC))
+                        if (btplayer.Level >= 1 && !btplayer.ExploreList.Contains("Camelot") && unLock.TryGetValue("Camelot", out var camelotNPC))
                         {
                             foreach (var npc in camelotNPC)
                             {
@@ -343,7 +343,7 @@ namespace DOL.GS.Scripts
                 case eRealm.Midgard:
                     if (unlockSystemEnabled)
                     {
-                        if (btplayer.Level >= 5 && !btplayer.ExploreList.Contains("Jordheim") &&
+                        if (btplayer.Level >= 1 && !btplayer.ExploreList.Contains("Jordheim") &&
                             unLock.TryGetValue("Jordheim", out var jordheimNPC))
                         {
                             foreach (var npc in jordheimNPC)
@@ -407,7 +407,7 @@ namespace DOL.GS.Scripts
                 case eRealm.Hibernia:
                     if (unlockSystemEnabled)
                     {
-                        if (btplayer.Level >= 5 && !btplayer.ExploreList.Contains("Tir na Nog") &&
+                        if (btplayer.Level >= 1 && !btplayer.ExploreList.Contains("Tir na Nog") &&
                             unLock.TryGetValue("Tir na Nog", out var tirNaNogNPC))
                         {
                             foreach (var npc in tirNaNogNPC)
@@ -1195,9 +1195,10 @@ namespace DOL.GS.Scripts
         
         public static int GetSilverCostForLocation(BTPlayer player, string location)
         {
-            if(IsMainCity(location) || IsPrimaryBorderKeep(location) || IsMainTown(location))
-                return player.Level;
-            
+            if (IsMainCity(location))
+                 return 1; // Capital cities cost 1 silver
+            if (IsPrimaryBorderKeep(location) || IsMainTown(location))
+                 return player.Level;
             return player.Level * 2;
         }
         
