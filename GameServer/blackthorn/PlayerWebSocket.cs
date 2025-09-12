@@ -162,7 +162,7 @@ namespace DOL.GS
         }
         public void SendAllMapObjects()
         {
-            List<BTUIMapMarker> mapMarkers = player.GetMapMarkers();
+            List<BTUIMapMarker> mapMarkers = player.GetMapMarkers().ToList();
             Task.Run( () =>
             {
                 try
