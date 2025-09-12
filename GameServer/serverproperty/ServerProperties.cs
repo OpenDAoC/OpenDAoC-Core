@@ -2835,6 +2835,10 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "discord_webhook_verification_token", "Discord webhook verification token", "")]
         public static string DISCORD_WEBHOOK_VERIFICATION_TOKEN;
 
+        // Server property for Discord Commands Channel ID - restrict commands to specific channel
+        [ServerProperty("blackthorn", "discord_commands_channel_id", "Discord channel ID where commands are allowed (empty = allow in all channels)", "")]
+        public static string DISCORD_COMMANDS_CHANNEL_ID;
+
         #region ENHANCEMENT
         [ServerProperty("enhancement", "util_item_level_factor", "When adding a stat from enhancement, how much util should be considered the max by multiplying this by the item's level.", 0.5)]
         public static double UTIL_ITEM_LEVEL_FACTOR;
