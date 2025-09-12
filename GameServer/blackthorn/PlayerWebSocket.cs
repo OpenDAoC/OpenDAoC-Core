@@ -138,6 +138,7 @@ namespace DOL.GS
         }
         public void SendPlayerInfo()
         {
+            var data = player.GetBTPlayerInfo();
             Task.Run( () =>
             {
                 try
@@ -147,7 +148,7 @@ namespace DOL.GS
                     dynamic msg = new
                     {
                         Type = BTWebSocketMessageType.PlayerInfo,
-                        Data = player.GetBTPlayerInfo()
+                        Data = data
                     };
                     string str = JsonConvert.SerializeObject(msg);
                     _ = BTWebSocketServer.SendTo(token, str);
@@ -161,6 +162,7 @@ namespace DOL.GS
         }
         public void SendAllMapObjects()
         {
+            List<BTUIMapMarker> mapMarkers = player.GetMapMarkers();
             Task.Run( () =>
             {
                 try
@@ -169,7 +171,6 @@ namespace DOL.GS
                     string token = BlackthornWebSocket.GetPlayerToken(player);
                     if (token == null) return;
 
-                    List<BTUIMapMarker> mapMarkers = player.GetMapMarkers();
                     dynamic msg = new
                     {
                         Type = BTWebSocketMessageType.AllMapObjects,
