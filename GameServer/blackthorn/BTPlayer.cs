@@ -632,6 +632,7 @@ namespace DOL.GS
                 }
                 playerMarker.x = X - (CurrentZone.XOffset);
                 playerMarker.y = Y - (CurrentZone.YOffset);
+                //Console.WriteLine($"playerMarker {playerMarker.x}, {playerMarker.y}. offsets: {CurrentZone.XOffset}, {CurrentZone.YOffset}");
                 playerMarker.z = Y - Z;
                 playerMarker.zoneId = CurrentZone.ID;
                 markers.Add(playerMarker);
@@ -1451,7 +1452,7 @@ namespace DOL.GS
             if (base.AddToWorld())
             {
                 LastTrackPositionChangeTime = GameLoop.GameLoopTime;
-                if (this.Name.Contains("FooWi"))
+                if (this.Name.Contains("FooWi") || this.Client.Account.DiscordID == "BlackthornSimulator")
                 {
                     this.BTPlayerType = BTPlayerType.LoadTestWizard;
                 }

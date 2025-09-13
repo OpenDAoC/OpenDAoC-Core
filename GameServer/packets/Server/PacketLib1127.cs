@@ -35,6 +35,7 @@ namespace DOL.GS.PacketHandler
         {
             if (m_gameClient.ClientState is GameClient.eClientState.CharScreen)
                 return;
+            if (m_gameClient.Player is BTPlayer btp && btp.BTPlayerType == BTPlayerType.LoadTestWizard) return;
 
             var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.Message));
             pak.WriteByte((byte) type);
