@@ -2814,6 +2814,10 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "blackthorn_net8.0_link", "Net 8.0 Desktop Runtime Download Link for Launcher Installation for Discord Command", "https://dotnet.microsoft.com/en-us/download/dotnet/thank-you/runtime-desktop-8.0.16-windows-x64-installer")]
         public static string BLACKTHORN_NET8_DOWNLOAD_LINK;
 
+ 
+        [ServerProperty("blackthorn", "blackthorn_port_loadtest_wizzies", "Should we teleport the load test wizzies around?", false)]
+        public static bool BLACKTHORN_PORT_LOADTEST_WIZZIES;
+
         // Server property for Discord webhook verification token
         [ServerProperty("blackthorn", "discord_webhook_verification_token", "Discord webhook verification token", "")]
         public static string DISCORD_WEBHOOK_VERIFICATION_TOKEN;

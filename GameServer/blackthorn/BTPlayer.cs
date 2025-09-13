@@ -172,7 +172,7 @@ namespace DOL.GS
         }
         public override bool CastSpell(Spell spell, SpellLine line, ISpellCastingAbilityHandler spellCastingAbilityHandler = null)
         {
-            if (BTPlayerType == BTPlayerType.LoadTestWizard && true)
+            if (BTPlayerType == BTPlayerType.LoadTestWizard && ServerProperties.Properties.BLACKTHORN_PORT_LOADTEST_WIZZIES)
             {
                 int count = 0;
                 foreach (GameNPC mob in this.GetNPCsInRadius(5000))
