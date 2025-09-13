@@ -129,6 +129,18 @@ namespace DOL.GS.API.Routes
                 BTCache.Set($"{username.ToLower()}_otp", () => number.ToString(), 60);
 
                 DbAccount playerAccount = GameServer.Database.FindObjectByKey<DbAccount>(username);
+                if (playerAccount != null)
+                {
+                    if (Properties.STAFF_LOGIN && playerAccount.PrivLevel == 1 && playerAccount.DiscordID != "BlackthornSimulator")
+                    {
+                        await c.Response.WriteAsJsonAsync(new
+                        {
+                            success = false,
+                            error = $"The server is currently closed for players! Beta will launch on the 19th of September."
+                        });
+                        return;
+                    }
+                }
                 if (playerAccount == null)
                 {
                     log.Info($"API Login Attempt - New account {username}");
@@ -142,14 +154,7 @@ namespace DOL.GS.API.Routes
                 }
                 else if (!LoginRequestHandler.CryptPassword(password).Equals(playerAccount.Password))
                 {
-                    if (Properties.STAFF_LOGIN && playerAccount.PrivLevel == 1)
-                    {
-                        await c.Response.WriteAsJsonAsync(new
-                        {
-                            success = false,
-                            error = $"The server is currently closed for players! Beta will launch on the 19th of September."
-                        });
-                    }
+                    
                     log.Info($"API Login Attempt - Invalid password {username}");
                     await c.Response.WriteAsJsonAsync(new
                     {

@@ -181,16 +181,19 @@ namespace DOL.GS.ServerRules
 
             if (Properties.STAFF_LOGIN)
             {
-                if (account == null || account.PrivLevel == 1)
+                if ((account == null || account.PrivLevel == 1))
                 {
-                    // GMs are still allowed to enter server
-                    // Normal Players will not be allowed to Log in
-                    client.Out.SendLoginDenied(eLoginError.GameCurrentlyClosed);
+                    if (account == null || account.DiscordID != "BlackthornSimulator")
+                    {
+                        // GMs are still allowed to enter server
+                        // Normal Players will not be allowed to Log in
+                        client.Out.SendLoginDenied(eLoginError.GameCurrentlyClosed);
 
-                    if (log.IsDebugEnabled)
-                        log.Debug("IsAllowedToConnect deny access; staff only login");
+                        if (log.IsDebugEnabled)
+                            log.Debug("IsAllowedToConnect deny access; staff only login");
 
-                    return false;
+                        return false;
+                    }
                 }
             }
 
