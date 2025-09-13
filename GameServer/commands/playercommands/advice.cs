@@ -88,11 +88,24 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            // [BT] Everyone.
-            foreach (GamePlayer otherPlayer in ClientService.Instance.GetPlayers())
+            // Check if cross-realm chat is enabled
+            if (Properties.ENABLE_ADVICE_XREALM_CHAT)
             {
-                // Message: [ADVICE {0}] {1}: {2}
-                ChatUtil.SendAdviceMessage(otherPlayer, "Social.SendAdvice.Msg.Channel", GetRealmString(client.Player.Realm), client.Player.Name, msg);
+                // Send to all players
+                foreach (GamePlayer otherPlayer in ClientService.Instance.GetPlayers())
+                {
+                    // Message: [ADVICE {0}] {1}: {2}
+                    ChatUtil.SendAdviceMessage(otherPlayer, "Social.SendAdvice.Msg.Channel", GetRealmString(client.Player.Realm), client.Player.Name, msg);
+                }
+            }
+            else
+            {
+                // Send only to players in the same realm
+                foreach (GamePlayer otherPlayer in ClientService.Instance.GetPlayers(RealmPredicate, client.Player.Realm))
+                {
+                    // Message: [ADVICE {0}] {1}: {2}
+                    ChatUtil.SendAdviceMessage(otherPlayer, "Social.SendAdvice.Msg.Channel", GetRealmString(client.Player.Realm), client.Player.Name, msg);
+                }
             }
 
             if (Properties.DISCORD_ACTIVE)
@@ -104,6 +117,11 @@ namespace DOL.GS.Commands
             static bool Predicate(GamePlayer player, (eRealm realm, bool isGm) args)
             {
                 return player.Advisor && ((player.Realm == args.realm && !player.IsAnonymous) || args.isGm);
+            }
+
+            static bool RealmPredicate(GamePlayer player, eRealm realm)
+            {
+                return player.Realm == realm;
             }
         }
 

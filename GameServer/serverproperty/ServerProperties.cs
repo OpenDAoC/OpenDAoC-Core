@@ -634,13 +634,21 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("server", "exploration_rare_mob_percentile", "Bottom percentile considered rare", 20)]
 		public static int EXPLORATION_RARE_MOB_PERCENTILE;
-		#endregion
+        #endregion
 
-		#region WORLD
-		/// <summary>
-		/// Epic encounters strength: 100 is 100% base strength
-		/// </summary>
-		[ServerProperty("world", "set_difficulty_on_epic_encounters", "Tune encounters taggued <Epic Encounter>. 0 means auto adaptative, others values are % of the initial difficulty (100%=initial difficulty)", 100)]
+        #region CHAT
+        /// <summary>
+        /// Enable Cross-Realm Chat for Advice Channel
+        /// </summary>
+        [ServerProperty("chat", "enable_advice_xrealm_chat", "Enable Cross-Realm Chat for Advice Channel", false)]
+        public static bool ENABLE_ADVICE_XREALM_CHAT;
+        #endregion
+
+        #region WORLD
+        /// <summary>
+        /// Epic encounters strength: 100 is 100% base strength
+        /// </summary>
+        [ServerProperty("world", "set_difficulty_on_epic_encounters", "Tune encounters taggued <Epic Encounter>. 0 means auto adaptative, others values are % of the initial difficulty (100%=initial difficulty)", 100)]
 		public static int SET_DIFFICULTY_ON_EPIC_ENCOUNTERS;
 
 		/// <summary>
