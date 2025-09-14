@@ -239,6 +239,8 @@ namespace DOL.GS.PacketHandler.Client.v168
                     {
 
                         btPlayer.WebSocket.SendPlayerInfo();
+                        // Track capital city visits
+                        TrackCapitalCityVisit(btPlayer);
                     }
 
                 }
@@ -924,6 +926,61 @@ namespace DOL.GS.PacketHandler.Client.v168
             PET_IN_VIEW_IN__DIVING_OUT =    1 << 2,
             DIVING_IN__STEALTHED_OUT =      1 << 1,
             WIREFRAME =                     1
+        }
+
+        /// <summary>
+        /// Track if player has visited their realm's capital city
+        /// </summary>
+        private static void TrackCapitalCityVisit(BTPlayer btPlayer)
+        {
+            // Define the capital city region IDs for each realm
+            ushort capitalRegionId;
+            switch (btPlayer.Realm)
+            {
+                case eRealm.Albion:
+                    capitalRegionId = 10; // City of Camelot
+                    break;
+                case eRealm.Midgard:
+                    capitalRegionId = 101; // Jordheim
+                    break;
+                case eRealm.Hibernia:
+                    capitalRegionId = 201; // Tir Na Nog
+                    break;
+                default:
+                    return; // Unknown realm
+            }
+            
+            // Only track if player is actually in their capital region
+            if (btPlayer.CurrentRegionID != capitalRegionId)
+                return;
+            
+            // Check if already tracked
+            string capitalVisitKey = $"visited_capital_{capitalRegionId}";
+            if (btPlayer.ExploreList.Contains(capitalVisitKey))
+                return;
+            
+            // Add to exploration database and list
+            DBPlayerExplored dbEntity = new DBPlayerExplored()
+            {
+                PlayerID = btPlayer.DBCharacter.ObjectId,
+                EntityID = capitalVisitKey,
+                Type = "capital_visit",
+                Dirty = true
+            };
+            GameServer.Database.AddObject(dbEntity);
+            btPlayer.ExploreList.Add(capitalVisitKey);
+            
+            // Notify player
+            string capitalName = btPlayer.Realm switch
+            {
+                eRealm.Albion => "City of Camelot",
+                eRealm.Midgard => "Jordheim",
+                eRealm.Hibernia => "Tir Na Nog",
+                _ => "the capital city"
+            };
+            
+            btPlayer.Out.SendMessage($"You can now release to {capitalName}!",
+                eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
     }
 }
