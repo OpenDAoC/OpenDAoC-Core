@@ -13,21 +13,21 @@ namespace DOL.GS.Commands
             GameNPC[] npcs = WorldMgr.GetAllRegions().SelectMany(r => r.Objects.OfType<GameNPC>()).ToArray();
             Group group = null;
 
-            foreach (GameClient otherClient in ClientService.Instance.GetClients())
+            foreach (GamePlayer otherPlayer in ClientService.Instance.GetPlayers())
             {
-                if (otherClient.Player == null || otherClient.ClientState is not GameClient.eClientState.Playing)
+                if (otherPlayer == null || otherPlayer is FakePlayer || otherPlayer.Client.ClientState is not GameClient.eClientState.Playing)
                     continue;
 
-                otherClient.Player.Group?.RemoveMember(otherClient.Player);
+                otherPlayer.Group?.RemoveMember(otherPlayer);
 
                 if (group == null || group.MemberCount == 8)
                 {
-                    group = new(otherClient.Player);
-                    group.AddMember(otherClient.Player);
+                    group = new(otherPlayer);
+                    group.AddMember(otherPlayer);
                     GroupMgr.AddGroup(group);
                 }
                 else
-                    group.AddMember(otherClient.Player);
+                    group.AddMember(otherPlayer);
 
                 GameNPC npc = npcs[Util.Random(npcs.Length - 1)];
 
@@ -37,7 +37,7 @@ namespace DOL.GS.Commands
                 int z;
                 ushort heading;
 
-                if (otherClient.Player == group.Leader)
+                if (otherPlayer == group.Leader)
                 {
                     regionId = npc.CurrentRegionID;
                     x = npc.X + Util.Random(-50, 50);
@@ -54,7 +54,7 @@ namespace DOL.GS.Commands
                     heading = group.Leader.Heading;
                 }
 
-                otherClient.Player.MoveTo(regionId, x, y, z, heading);
+                otherPlayer.MoveTo(regionId, x, y, z, heading);
             }
         }
     }
