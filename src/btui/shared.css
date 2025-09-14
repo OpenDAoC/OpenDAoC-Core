@@ -362,6 +362,26 @@ input[type="number"] {
     filter: sepia(150%);
 }
 
+@keyframes flameAnim {
+  0% {
+    filter: brightness(1);
+   
+   }
+  50% {
+    filter: brightness(1.5);
+
+  }
+  100% {
+    filter: brightness(1);
+   }
+}
+
+.flameAnim {
+   
+  animation-name: flameAnim;
+  animation-duration: 1.5s;
+  animation-iteration-count: infinite;
+}
 @keyframes handInAnim {
   0% {
     transform: scale(0.95) translateX(-50%) translateY(-50%);

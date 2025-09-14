@@ -88,11 +88,19 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
                 //     break;
                 case "Journal":
                 case "Map":
+                    break;
+                case "RealmWarMap":
                     url = "/btui/map";
                     type = WindowType.Map;
                     width = 1000;
                     height = 657;
                     dto.WindowName = "Map";
+                    localStorage.setItem(
+                        "Map",
+                        JSON.stringify({
+                            map: "Frontiers",
+                        }),
+                    );
                     break;
                 case "Basic":
                     url = "/btui/basic";

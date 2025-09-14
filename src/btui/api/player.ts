@@ -2,6 +2,7 @@ import { CONFIG } from "../../config";
 import { RealmHonorSkill } from "../../hooks/useGetRealmHonorSkills";
 import { httpGet, httpPost } from "../../http/http";
 import { eCraftingSkill, getDevMode } from "../../util";
+import { InventoryItem } from "../auctionhouse";
 
 export interface EntityInfluence {
     entityName: string;
@@ -22,11 +23,34 @@ export class PlayerInfo {
     thidParticipationNextTick: number = 0;
     inRvr: boolean = false;
     currentGameLoopTime: number = 0;
+    regionName?: string;
+    zoneName?: string;
     heatmap?: {
         x: number;
         y: number;
         color: number;
     }[];
+    exploreZones?: {
+        [zoneId: string]: {
+            current: number;
+            max: number;
+        };
+    };
+}
+export class ZoneEchoMob {
+    mobName!: string;
+    coords: {
+        x: number;
+        y: number;
+    }[] = [];
+}
+export class LootRecommendation {
+    mobName!: string;
+    item!: InventoryItem;
+    coords: {
+        x: number;
+        y: number;
+    }[] = [];
 }
 export const getPlayerInfo = async (): Promise<PlayerInfo> => {
     //console.debug(`[API Plyr]: Fetching Player info`);
@@ -110,5 +134,19 @@ export const getEntityInfluences = async () => {
     let data = await httpGet(
         `http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/player/influence`,
     );
+    return data;
+};
+
+export const getEchoesOfZone = async (zoneId: number) => {
+    let data = await httpPost(`http://${CONFIG.SERVER_IP}:5000/player/echo-mobs-in-zone`, {
+        zoneId,
+    });
+    return data;
+};
+
+export const getLootRecommendations = async (zoneId: number) => {
+    let data = await httpPost(`http://${CONFIG.SERVER_IP}:5000/player/loot-recommendations`, {
+        zoneId,
+    });
     return data;
 };
