@@ -644,6 +644,9 @@ namespace DOL.GS
 				{
 					player.Out.SendPlaySound(eSoundType.Craft, 0x03);
 				}
+
+				// Handle recipe destruction for CraftRecipe items
+				CraftRecipe.OnCraftingSuccess(player);
 			}
 			
 		}
