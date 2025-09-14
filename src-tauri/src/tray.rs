@@ -48,6 +48,12 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
         MAP_WINDOW_NAME => {
             process_window_hide_show(app.clone(), MAP_WINDOW_NAME);
         }
+        REALM_WAR_WINDOW_NAME => {
+            process_window_hide_show(app.clone(), REALM_WAR_WINDOW_NAME);
+        }
+        ENHANCE_WINDOW_NAME => {
+            process_window_hide_show(app.clone(), ENHANCE_WINDOW_NAME);
+        }
         BUG_WINDOW_NAME => {
             process_window_hide_show(app.clone(), BUG_WINDOW_NAME);
         }
@@ -68,17 +74,18 @@ impl Tray {
         let version = app_handle.package_info().version.to_string();
         let mut builder = MenuBuilder::new(app_handle)
             .text(TRAY_SHOW_LAUNCHER, "Show BT Launcher")
-            .text(TRAY_MAP, "Show BT UI MAP")
-            //.text(TRAY_ENHANCE, "Show BT UI Enhance")
+            .text(TRAY_MAP, "Show BT UI Map")
+            .text(TRAY_REALM_WAR_MAP, "Show BT UI Realm War Map")
+            .text(TRAY_ENHANCE, "Show BT UI Enhance")
             .text(TRAY_CRAFTING, "Show BT UI Crafting")
-            .text(TRAY_MARKET, "Show BT UI Market")
-            .text(TRAY_RELOAD, "Reload BT Launcher")
             .text(TRAY_HIDE_ALL, "Hide all windows");
         #[cfg(debug_assertions)]
         {
             builder = builder
                 //.text(TRAY_JOURNAL, "Show BT UI Journal")
                 //.text(TRAY_OPEN_DEVTOOLS_JOURNAL, "Open Devtools (Journal window)")
+                .text(TRAY_MARKET, "Show BT UI Market")
+                .text(TRAY_RELOAD, "Reload BT Launcher")
                 .text(TRAY_OPEN_DEVTOOLS_CRAFTING, "Open Devtools (Craft window)")
                 .text(TRAY_OPEN_DEVTOOLS_MAP, "Open Devtools (Map window)")
                 .text(TRAY_OPEN_DEVTOOLS_MARKET, "Open Devtools (Market window)")
@@ -206,10 +213,26 @@ fn process_window_hide_show(app: AppHandle, window_needed: &str) {
 
             set_current_window(app.state::<CurrentWindow>(), 1);
         }
+        ENHANCE_WINDOW_NAME => {
+            let _ = app.emit(
+                "open-window",
+                "{\"Type\":4,\"Data\":{\"WindowName\":\"Enhance\"}}",
+            );
+
+            set_current_window(app.state::<CurrentWindow>(), 1);
+        }
         MAP_WINDOW_NAME => {
             let _ = app.emit(
                 "open-window",
                 "{\"Type\":4,\"Data\":{\"WindowName\":\"Map\"}}",
+            );
+
+            set_current_window(app.state::<CurrentWindow>(), 2);
+        }
+        REALM_WAR_WINDOW_NAME => {
+            let _ = app.emit(
+                "open-window",
+                "{\"Type\":4,\"Data\":{\"WindowName\":\"RealmWarMap\"}}",
             );
 
             set_current_window(app.state::<CurrentWindow>(), 2);
