@@ -205,6 +205,7 @@ namespace DOL.GS
             // Prevent crafting enhancements by marking as already enhanced
             item.Description = item.Description + " | Cannot Be Upgraded";
             item.IsTradable = true;
+            item.AllowAdd = true;
             
             return item;
         }
