@@ -282,7 +282,7 @@ namespace DOL.GS
             }
             catch (OperationCanceledException)
             {
-                //log.Error($"WebSocket send operation timed out for token: {token}");
+                log.Error($"WebSocket send operation timed out for token: {token}");
                 // Remove the problematic connection due to timeout
                 AllOpenSockets.TryRemove(token, out _);
                 if (_sendSemaphores.TryRemove(token, out var semToDispose))
@@ -294,7 +294,7 @@ namespace DOL.GS
             }
             catch (Exception ex)
             {
-                //log.Error($"Error sending websocket message: {ex.Message}");
+                log.Error($"Error sending websocket message: {ex.Message}");
                 // Remove the problematic connection
                 AllOpenSockets.TryRemove(token, out _);
                 if (_sendSemaphores.TryRemove(token, out var semToDispose))
