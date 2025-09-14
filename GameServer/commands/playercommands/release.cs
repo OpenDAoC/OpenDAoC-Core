@@ -37,7 +37,7 @@ namespace DOL.GS.Commands
                 // Check if player has ever been to their realm's capital city
                 if (!HasVisitedCapitalCity(client.Player))
                 {
-                    client.Out.SendMessage("You can not release to a city you have never visited.",
+                    client.Out.SendMessage("You cannot release to a city you have never visited.",
                         PacketHandler.eChatType.CT_System, PacketHandler.eChatLoc.CL_SystemWindow);
                     return;
                 }
