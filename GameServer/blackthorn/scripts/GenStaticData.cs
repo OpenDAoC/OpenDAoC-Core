@@ -100,7 +100,7 @@ namespace DOL.GS.GameEvents
                     {
                         Console.WriteLine($"Updated weight/price of {brokenItem.Id_nb} after {attempts} attempts");
 
-                        GameServer.Database.ExecuteNonQuery($"update itemtemplate set Weight = {gennedItem.Weight}, Price = {gennedItem.Price}, IsTradable = 1 where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
+                        GameServer.Database.ExecuteNonQuery($"update itemtemplate set Weight = {gennedItem.Weight}, IsTradable = 1 where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
                         //GameServer.Database.SaveObject(brokenItem);
                         fixeditems += 1;
                         break;

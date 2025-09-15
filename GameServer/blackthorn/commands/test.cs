@@ -28,6 +28,7 @@ using DOL.GS.GameEvents;
 using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
+using DOL.GS.Scripts;
 using DOL.GS.Services;
 using Newtonsoft.Json;
 using System;
@@ -53,6 +54,17 @@ namespace DOL.GS.Commands
             BTPlayer player = client.Player as BTPlayer;
             switch (args[1])
             {
+                /*
+                case "priceupdate":
+                    {
+                        player.Out.SendMessage($"grabbingdd", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);
+                        //    List<DbItemTemplate> items = GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("Object_Type").IsEqualTo(11)).ToList();
+
+                        var items = StartDbCache.Items;
+                        player.Out.SendMessage($"Got {items.Count} swords", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);
+                        UpdateItemPrices.StartScript(items);
+                        break;
+                    }*/
                 case "questsdebug":
                     {
                         var validQuests = GameObject.DataQuestCache.ToList();

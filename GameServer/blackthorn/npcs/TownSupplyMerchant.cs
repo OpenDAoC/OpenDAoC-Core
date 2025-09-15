@@ -18,6 +18,7 @@ using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Diagnostics;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Blackthorn.GS
@@ -389,7 +390,7 @@ namespace Blackthorn.GS
             if (TradeItems == null)
             {
                 CreateDynamicMerchantList();
-            }
+            } 
 
             // Initialize filter state if not set
             if (!_playerFilterStates.ContainsKey(player.Name))
@@ -756,11 +757,14 @@ namespace Blackthorn.GS
                         }
 
                         // check if item is in player's level range
+                        
                         if (merchantItem.DbItemTemplate.Level > Level)
                             continue;
+                        
 
                         // Apply custom filters for armor and weapon types
                         DbItemTemplate item = merchantItem.DbItemTemplate;
+                        
                         if (GlobalConstants.IsArmor(item.Object_Type))
                         {
                             eObjectType playerArmorType = LootGeneratorUniqueItem.GetArmorType(player.Realm, (eCharacterClass)player.CharacterClass.ID, player.Level);
@@ -789,9 +793,9 @@ namespace Blackthorn.GS
                                 continue;
                             }
                         }
-
+                        
                         // Apply wearable filter if needed
-                        if (!GameServer.ServerRules.CheckAbilityToUseItem(player, merchantItem.DbItemTemplate))
+                        if (!GameServer.ServerRules.CheckAbilityToUseItem(player, item))
                         {
                             continue; // Skip items the player can't wear
                         }
@@ -818,7 +822,7 @@ namespace Blackthorn.GS
 
                     player.TempProperties.SetProperty(cacheKey, tempTradeItems);
                 }
-
+                
                 // Store the temporary trade items and original items in player's temp properties
                 player.TempProperties.SetProperty("dynamic_merchant_items", tempTradeItems);
                 player.TempProperties.SetProperty("dynamic_merchant_original_items", StockTradeItems);

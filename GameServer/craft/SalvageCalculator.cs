@@ -467,7 +467,7 @@ namespace DOL.GS.SalvageCalc
                 Yield.Tier = overrideTier;
             }
 
-            if (player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
+            if (player?.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
             {
                 player.Debug($"Yield tier {Yield.Tier}");
             }
@@ -506,9 +506,9 @@ namespace DOL.GS.SalvageCalc
                     SubTier = Item.Level > 50 ? 51 : Item.Level - 45;
                     break;
             }
-#endregion
+            #endregion
 
-            eRealm Realm = player.Realm;
+            eRealm Realm = player?.Realm ?? (eRealm)Item.Realm; 
 
             Yield.Level = Item.Level;
 
@@ -2134,9 +2134,9 @@ namespace DOL.GS.SalvageCalc
                         break;
                     default:
                         //DO NOT PUT CODE HERE, THIS IS A FALL THROUGH
-                        if (player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
+                        if (player?.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
                         {
-                            player.Debug($"Setup something for this item type  {ObjectType}  {ItemType}");
+                            player?.Debug($"Setup something for this item type  {ObjectType}  {ItemType}");
                         }
                         break;
                 }
@@ -2171,7 +2171,7 @@ namespace DOL.GS.SalvageCalc
             }
             #endregion
 
-            player.GMDebug($"Yield.Count {Yield.Count} MaterialTYpe {MaterialType} MaterialSize {MaterialSize}");
+            player?.GMDebug($"Yield.Count {Yield.Count} MaterialTYpe {MaterialType} MaterialSize {MaterialSize}");
             bool DropPenalty = false;
             /*
             //Non crafted items do not have the same worth as crafted in metal bars
@@ -2356,14 +2356,6 @@ namespace DOL.GS.SalvageCalc
             if (Yield.Count <= 0 && (GlobalConstants.IsArmor(Item.Object_Type) || GlobalConstants.IsWeapon(Item.Object_Type)))
             {
                 Yield.Count = 1;
-            }
-            if (player is BTPlayer btp)
-            {
-                int rhTier = btp.GetRealmHonorSkillTier(ERealmHonorSkills.Artisan_IncreaseSalvageReturns);
-                if (rhTier > 0)
-                {
-                    Yield.Count += rhTier;
-                }
             }
 
             #region AtlasROGs

@@ -22,13 +22,18 @@ namespace DOL.GS.Scripts
         /// </summary>
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
+        //should prob remove this for live? might use a lot of memory
+        public static List<DbItemTemplate> Items = null;
         [ScriptLoadedEvent]
         public static async void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
             log.Info("Loading db cache");
-            var Items = GameServer.Database.SelectAllObjects<DbItemTemplate>().ToList();
-
+            if (Items == null)
+            {
+                Items = GameServer.Database.SelectAllObjects<DbItemTemplate>().ToList();
+            }
             DumpCraftingData.StartScript(Items);
+            UpdateItemPrices.StartScript(Items);
         }
     }
 }

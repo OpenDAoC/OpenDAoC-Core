@@ -13,10 +13,14 @@ namespace DOL.GS.Commands
             GameNPC[] npcs = WorldMgr.GetAllRegions().SelectMany(r => r.Objects.OfType<GameNPC>()).ToArray();
             Group group = null;
 
+            client.Player.Out.SendMessage($"There are {npcs.Length} npcs!", PacketHandler.eChatType.CT_Skill, PacketHandler.eChatLoc.CL_ChatWindow);
+            int moved = 0;
             foreach (GameClient otherClient in ClientService.Instance.GetClients())
             {
                 if (otherClient.Player == null || otherClient.ClientState is not GameClient.eClientState.Playing)
                     continue;
+
+                if (otherClient.Player != null && otherClient.Player is FakePlayer) continue;
 
                 otherClient.Player.Group?.RemoveMember(otherClient.Player);
 
@@ -55,7 +59,9 @@ namespace DOL.GS.Commands
                 }
 
                 otherClient.Player.MoveTo(regionId, x, y, z, heading);
+                moved += 1;
             }
+            client.Player.Out.SendMessage($"We moved {moved} clients", PacketHandler.eChatType.CT_Skill, PacketHandler.eChatLoc.CL_ChatWindow);
         }
     }
 }

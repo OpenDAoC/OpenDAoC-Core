@@ -50,6 +50,9 @@ namespace DOL.GS
 
         public void SetRecommendedProductPriceInDB()
         {
+            //blackthorn, this is forcibly disabled, we use UpdateItemPrices to update everything instead
+            return;
+
             foreach (var ingredient in ingredients)
             {
                 ingredient.Material.PackageID = "Crafting Material";
