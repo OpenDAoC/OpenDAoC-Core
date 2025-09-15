@@ -24,7 +24,9 @@ interface ClientState {
 }
 export const useClientStore = create<ClientState>((set) => ({
     chosenCraftSkill: eCraftingSkill.BasicCrafting,
-    setChosenCraftSkill: (newVal: eCraftingSkill) => set({ chosenCraftSkill: newVal }),
+    setChosenCraftSkill: (newVal: eCraftingSkill) => {
+        set({ chosenCraftSkill: newVal });
+    },
     config: {},
     setConfig: (config: any) => set({ config }),
     isWindowActive: true,

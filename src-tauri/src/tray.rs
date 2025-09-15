@@ -38,7 +38,7 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                 if (w.label() == "launcher" || l == "launcher") {
                     continue;
                 }
-                w.maximize().unwrap();
+                w.unminimize().unwrap();
             }
             set_current_window(app.state::<CurrentWindow>(), 0);
         }

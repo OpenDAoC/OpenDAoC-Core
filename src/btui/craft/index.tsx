@@ -1,4 +1,4 @@
-import {  useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import "./../shared.css";
 import "./../components/tooltip.css";
 import {
@@ -69,6 +69,10 @@ function Craft({
             journal: string;
         };
     }>();
+    let saved = localStorage.getItem("chosenCraftSkill");
+    if (saved) {
+        setChosenCraftSkill(parseInt(saved));
+    }
 
     useEffect(() => {
         // this hook will get called every time myArr has changed
@@ -77,13 +81,12 @@ function Craft({
     }, [config]);
 
     const fetchCraftRecipes = async (): Promise<CraftRecipesResponse> => {
-
         if (!playerInfo) {
             return {
                 success: false,
                 recipes: [],
                 ingredients: [],
-            }
+            };
         }
         const cacheKey = `craftRecipes_${chosenCraftSkill}_realm${playerInfo?.realm}`;
         if (localStorage.getItem(cacheKey)) {
@@ -108,7 +111,8 @@ function Craft({
             };
         }
         const response: any = await httpPost(
-            `http://${config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
+            `http://${
+                config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
             }:5000/craft/recipes`,
             {
                 type: chosenCraftSkill,
@@ -556,8 +560,17 @@ function Craft({
                             data-tauri-drag-region
                             className="overflow-hidden flex justify-between items-center rounded-t-md p-2 pr-0 sticky top-0"
                         >
-                            <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={(<div className="px-2 py-1 bg-black text-white">Click to refresh your items</div>)}>
-
+                            <Tooltip
+                                overlayClassName="pop-in pointer-events-none"
+                                destroyTooltipOnHide={true}
+                                placement="top"
+                                trigger={["hover"]}
+                                overlay={
+                                    <div className="px-2 py-1 bg-black text-white">
+                                        Click to refresh your items
+                                    </div>
+                                }
+                            >
                                 <div className="text-lg font-bold ysabeauBold">Craft</div>
                             </Tooltip>
                             <div className="flex justify-start items-center">
@@ -597,7 +610,7 @@ function Craft({
                                         <div className="px-1 py-1 text-white ">
                                             {craftSkills.map((skill: any, key) => (
                                                 <MenuItem key={`${key}-${skill.name}`}>
-                                                    {({ }) => (
+                                                    {({}) => (
                                                         <button
                                                             className="w-full mb-2 text-xs text-left hover:text-yellow-500"
                                                             onClick={() =>
@@ -683,11 +696,23 @@ function Craft({
                             data-tauri-drag-region
                             className="flex overflowd-hidden justify-between items-center rounded-t-md p-2 pr-0 sticky top-0"
                         >
-                            <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={(<div className="px-2 py-1 bg-black text-white">Click to refresh your items</div>)}>
-
+                            <Tooltip
+                                overlayClassName="pop-in pointer-events-none"
+                                destroyTooltipOnHide={true}
+                                placement="top"
+                                trigger={["hover"]}
+                                overlay={
+                                    <div className="px-2 py-1 bg-black text-white">
+                                        Click to refresh your items
+                                    </div>
+                                }
+                            >
                                 <div
                                     className="text-lg font-bold ysabeauBold"
-                                    onClick={() => { refetchManualCraftCategories(); refetchInventory() }}
+                                    onClick={() => {
+                                        refetchManualCraftCategories();
+                                        refetchInventory();
+                                    }}
                                 >
                                     Craft
                                 </div>
@@ -729,7 +754,7 @@ function Craft({
                                                 <MenuItem
                                                     key={`${key}-${skill.name}-${skill.value}`}
                                                 >
-                                                    {({ }) => (
+                                                    {({}) => (
                                                         <button
                                                             className="w-full mb-2 text-xs text-left hover:text-yellow-500"
                                                             onClick={() => {

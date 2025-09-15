@@ -1,7 +1,9 @@
 use std::collections::HashMap;
 
 /// Finds the base address and size of a specific module in the target process.
-use windows::Win32::System::Threading::{OpenProcess, PROCESS_QUERY_INFORMATION, PROCESS_VM_READ};
+use windows::Win32::System::Threading::{
+    OpenProcess, PROCESS_ALL_ACCESS, PROCESS_QUERY_INFORMATION, PROCESS_VM_READ,
+};
 // ... other imports are the same
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::{CloseHandle, HANDLE, HMODULE};
@@ -120,13 +122,7 @@ fn get_module_info(process_id: u32, module_name: &str) -> Result<(usize, usize),
 
 /// Scans the target process for a given signature and resolves the pointer address.
 pub fn scan(process_id: u32, signature: &Signature) -> Result<usize, ScannerError> {
-    let handle = unsafe {
-        OpenProcess(
-            PROCESS_VM_READ | PROCESS_QUERY_INFORMATION,
-            false,
-            process_id,
-        )?
-    };
+    let handle = unsafe { OpenProcess(PROCESS_ALL_ACCESS, false, process_id)? };
     let (module_base, module_size) = get_module_info(process_id, &signature.module)?;
 
     // ... (rest of the scanning logic is unchanged, using `handle`) ...
@@ -184,13 +180,7 @@ pub fn scan(process_id: u32, signature: &Signature) -> Result<usize, ScannerErro
 
 /// Scans for a pattern and returns the address of the match itself (for finding functions).
 pub fn scan_for_function(process_id: u32, signature: &Signature) -> Result<usize, ScannerError> {
-    let handle = unsafe {
-        OpenProcess(
-            PROCESS_VM_READ | PROCESS_QUERY_INFORMATION,
-            false,
-            process_id,
-        )?
-    };
+    let handle = unsafe { OpenProcess(PROCESS_ALL_ACCESS, false, process_id)? };
     let (module_base, module_size) = get_module_info(process_id, &signature.module)?;
 
     // ... (rest of the scanning logic is unchanged, using `handle`) ...

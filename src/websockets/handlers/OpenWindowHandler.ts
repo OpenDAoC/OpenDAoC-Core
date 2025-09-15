@@ -143,89 +143,10 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
                     invoke("set_game_focused");
                     return;
                 }
-                // console.debug(`[WindowHandler] label of window: ${win.label}`);
-                // if (dto.WindowName == "Enhance") {
-                //     localStorage.setItem(
-                //         "Tab",
-                //         JSON.stringify({
-                //             tab: "Enhance",
-                //         }),
-                //     );
-                //     if (win.label == "craft") {
-                //         await win.show();
-                //         await win.setAlwaysOnTop(true);
-                //         await win.setFocus();
-                //         await win.setIgnoreCursorEvents(false);
-                //         console.debug(`[WindowHandler] ${win.label} should now be shown returning`);
-                //         return;
-                //     }
-                // } else if (dto.WindowName == "Journal") {
-                //     if (win.label == "map") {
-                //         await win.show();
-                //         await win.setAlwaysOnTop(true);
-                //         await win.setFocus();
-                //         await win.setIgnoreCursorEvents(false);
-                //         console.debug(`[WindowHandler] ${win.label} should now be shown returning`);
-                //         return;
-                //     }
-                // } else if (dto.WindowName === "None") {
-                //     await win.hide();
-                //     await win.setAlwaysOnTop(false);
-                //     await win.setIgnoreCursorEvents(true);
-                //     console.debug(`[WindowHandler] ${dto.WindowName} == None hiding ${win.label}`);
-                // } else if (dto.WindowName.toLowerCase() == win.label) {
-                //     console.debug("[WindowHandler] WINDOW above is already open lets focus it");
-                //     if (dto.WindowName == "Craft") {
-                //         localStorage.setItem(
-                //             "Tab",
-                //             JSON.stringify({
-                //                 tab: "Craft",
-                //             }),
-                //         );
-                //     }
-                //     await win.show();
-                //     await win.setAlwaysOnTop(true);
-                //     await win.setFocus();
-                //     await win.setIgnoreCursorEvents(false);
-                //     console.debug(`[WindowHandler] ${win.label} should now be shown returning`);
-                //     return;
-                // } else {
-                //     console.debug(
-                //         `[WindowHandler] ${win.label} WINDOW above is not the one needed lets close(Hide) it`,
-                //     );
-                //     await win.hide();
-                //     await win.setAlwaysOnTop(false);
-                //     await win.setIgnoreCursorEvents(true);
-                //     console.debug(`[WindowHandler] ${win.label} Window should be hidden`);
-                // }
-                // if (dto.WindowName == "None") {
-                //     return;
-                // }
             }
         } catch (e) {
             console.error(`[WindowHandler] got error checking if window is open: ${e}`);
         }
-
-        //let typeAlreadyOpen: BTWindow | undefined = undefined;
-
-        // for (let window of openWindows) {
-        //     console.debug(
-        //         `window.. ${window.windowName} v ${dto.WindowName}`,
-        //         window.windowName === dto.WindowName,
-        //     );
-        //     if (window.windowName === dto.WindowName) {
-        //         typeAlreadyOpen = window;
-        //         break;
-        //     }
-        // }
-        // if (typeAlreadyOpen) {
-        //     console.debug("Already open", typeAlreadyOpen.windowName);
-        //     typeAlreadyOpen.webViewWindow.emit("force_show", { url: url, windowName: dto.WindowName });
-        //     return;
-        // }
-        // //typeAlreadyOpen stuff isnt working right now: 17:30 firday
-        // console.debug("typeAlreadyOpen", typeAlreadyOpen);
-        // console.debug("dto", dto);
 
         let pos = {
             x: 100,

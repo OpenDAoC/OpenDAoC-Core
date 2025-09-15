@@ -7,7 +7,7 @@ use windows::Win32::{Foundation::CloseHandle, System::Diagnostics::Debug::ReadPr
 
 // Using 'libc' for standard C types
 use libc::c_char;
-use windows::Win32::System::Threading::{OpenProcess, PROCESS_VM_READ};
+use windows::Win32::System::Threading::{OpenProcess, PROCESS_ALL_ACCESS, PROCESS_VM_READ};
 
 // This attribute ensures the Rust struct has the same memory layout as a C struct.
 #[repr(C)]
@@ -186,7 +186,7 @@ impl GamePointers {
 
 /// Reads a struct of type T from a specific memory address.
 pub fn read_struct<T>(process_id: u32, address: usize) -> Result<T, windows::core::Error> {
-    let handle = unsafe { OpenProcess(PROCESS_VM_READ, false, process_id)? };
+    let handle = unsafe { OpenProcess(PROCESS_ALL_ACCESS, false, process_id)? };
     let mut buffer: T = unsafe { std::mem::zeroed() };
     let size = std::mem::size_of::<T>();
     unsafe {

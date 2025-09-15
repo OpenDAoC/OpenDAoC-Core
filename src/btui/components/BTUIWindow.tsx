@@ -5,6 +5,7 @@ import { useListen } from "../../hooks/useListen";
 import { isInExecutable } from "../../http/http";
 import { listen } from "@tauri-apps/api/event";
 import { MessageType } from "../../websockets/MessageType";
+import { saveWindowState, StateFlags } from "@tauri-apps/plugin-window-state";
 
 import * as fs from "@tauri-apps/plugin-fs";
 import { BaseDirectory } from "@tauri-apps/api/path";
@@ -159,7 +160,7 @@ export default function BTUIWindow({
         if (payload.payload.url === window.location.pathname) {
             setIsClosed(false);
             setIsBTUIWindowActive(true);
-            getCurrentWebviewWindow().maximize();
+            getCurrentWebviewWindow().unminimize();
         }
     });
 
@@ -377,7 +378,7 @@ export default function BTUIWindow({
             e.preventDefault();
             //setWindowHasFocus(true)
             await getCurrentWebviewWindow().startDragging();
-
+            saveWindowState(StateFlags.POSITION | StateFlags.SIZE);
             setTimeout(() => {
                 //  setWindowHasFocus(false);
             }, 5000);
