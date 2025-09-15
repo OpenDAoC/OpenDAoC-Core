@@ -7,6 +7,7 @@ namespace DOL.GS
     {
         public GamePlayer Owner { get; }
         public CraftAction CraftAction { get; set; }
+        public object CustomCraftAction { get; set; } // For custom craft actions like CraftingStationAction
 
         public bool CraftState { get; set; }
         public ServiceObjectId ServiceObjectId { get; set; } = new(ServiceObjectType.CraftComponent);
@@ -44,8 +45,14 @@ namespace DOL.GS
         public void Tick()
         {
             CraftAction?.Tick();
+            
+            // Handle custom craft actions
+            if (CustomCraftAction is CraftingStationAction stationAction)
+            {
+                stationAction.Tick();
+            }
 
-            if (CraftAction == null)
+            if (CraftAction == null && CustomCraftAction == null)
                 ServiceObjectStore.Remove(this);
         }
 
