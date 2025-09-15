@@ -13,7 +13,7 @@ namespace DOL.GS
         {
             get
             {
-                return true;
+                return false;
             }
         }
 

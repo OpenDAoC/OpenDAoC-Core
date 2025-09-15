@@ -189,7 +189,7 @@ namespace DOL.GS.Trainer
 
             string _MasterText = $"Hello {player.Name}, would you like to get more information about Crafting and choose your interest?\n\n[Order of Weaponcrafters]\n[Order of Armorcrafters]\n[Order of Tailors]\n[Order of Spellcrafters]\n[Order of Alchemists]\n[Order of Siegecrafters]\n[Order of Fletchers]";
 
-            if (player.Level < 5 && !(this is AlphaTrainer))
+            if (player.Level < 5 && !(this is AlphaTrainer) && BlackthornUtils.IsTest)
             {
                 _MasterText += "\n\nFor this beta period we are also offering players the ability to instantly level to Level 10, do you wish to [proceed]?";
             }
@@ -205,7 +205,7 @@ namespace DOL.GS.Trainer
                 return true;
 
             GamePlayer player = (GamePlayer)source;
-            if (text == "proceed" && !(this is AlphaTrainer))
+            if (text == "proceed" && !(this is AlphaTrainer) && BlackthornUtils.IsTest)
             {
                 if (player.Level >= 10)
                 {

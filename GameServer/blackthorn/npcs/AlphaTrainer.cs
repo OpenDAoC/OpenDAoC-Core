@@ -223,6 +223,8 @@ namespace Blackthorn.GS
             if (source is not BTPlayer player || player.Level == 50)
                 return false;
 
+            if (!BlackthornUtils.IsTest) return false;
+
             var availablePromotions = GetAvailablePromotions(player);
 
             // check if player clicks on a class-link (for example "[1. Armsman]")
@@ -605,6 +607,7 @@ namespace Blackthorn.GS
         {
             if (source == null || item == null) return false;
 
+            if (!BlackthornUtils.IsTest) return false;
             GamePlayer player = source as GamePlayer;
             if (player != null)
             {

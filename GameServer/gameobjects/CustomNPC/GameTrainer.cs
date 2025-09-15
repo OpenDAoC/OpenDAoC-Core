@@ -150,7 +150,7 @@ namespace DOL.GS
 			{
 				player.Out.SendChampionTrainerWindow((int)m_championTrainerType);
             }
-            if (player.Level < 10 && player.CharacterClass.HasAdvancedFromBaseClass())
+            if (player.Level < 10 && player.CharacterClass.HasAdvancedFromBaseClass() && BlackthornUtils.IsTest)
             {
                 player.Out.SendMessage("For this beta period we are also offering players the ability to instantly level to Level 10, do you wish to [proceed]?", eChatType.CT_Say, eChatLoc.CL_PopupWindow);
             }
@@ -182,7 +182,7 @@ namespace DOL.GS
 			
 			if (CanTrain(player))
 			{
-                if (text == "proceed" && this is BaseTrainer == false)
+                if (text == "proceed" && this is BaseTrainer == false && BlackthornUtils.IsTest)
                 {
                     if (player.Level >= 10)
                     {
