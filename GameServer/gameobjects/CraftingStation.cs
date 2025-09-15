@@ -1,5 +1,6 @@
 using System;
 using DOL.GS;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
@@ -92,20 +93,16 @@ namespace DOL.GS
                 }
                 else
                 {
-                    // HP reached 0%, destroy the crafting station
-                    GameLoopService.Instance.Post(static state =>
+                    // HP reached 0%, destroy the crafting station 
+
+                    // Notify nearby players
+                    foreach (GamePlayer player in this.GetPlayersInRadius(1000))
                     {
-                        var station = (CraftingStation)state;
-                        
-                        // Notify nearby players
-                        foreach (GamePlayer player in station.GetPlayersInRadius(1000))
-                        {
-                            player.Out.SendMessage($"The {station.Name} crumbles to dust.", 
-                                eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                        }
-                        
-                        station.Delete();
-                    }, this);
+                        player.Out.SendMessage($"The {this.Name} crumbles to dust.",
+                            eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    }
+
+                    this.Delete();
 
                     return 0; // Stop the timer
                 }
@@ -131,10 +128,6 @@ namespace DOL.GS
             else
                 return "about to collapse";
         }
-
-        public override string GetExamineMessage(GamePlayer player)
-        {
-            return $"You examine the {Name}. It appears to be in {GetConditionDescription()}.";
-        }
+         
     }
 }
