@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
+using DOL.GS.PacketHandler;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 

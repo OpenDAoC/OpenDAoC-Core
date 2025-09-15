@@ -56,7 +56,7 @@ namespace DOL.GS.Commands
 
                 otherPlayer.MoveTo(regionId, x, y, z, heading);
             }
-            client.Player.Out.SendMessage($"We moved {moved} clients", PacketHandler.eChatType.CT_Skill, PacketHandler.eChatLoc.CL_ChatWindow);
+           // client.Player.Out.SendMessage($"We moved {moved} clients", PacketHandler.eChatType.CT_Skill, PacketHandler.eChatLoc.CL_ChatWindow);
         }
     }
 }
