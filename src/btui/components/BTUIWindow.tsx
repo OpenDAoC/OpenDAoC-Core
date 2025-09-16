@@ -115,7 +115,7 @@ export default function BTUIWindow({
                     if (message.payload.Type == MessageType.ClientState) {
                         //close the window when client state changes
                         // Lets not do this lol
-                        //getCurrentWebviewWindow().close();
+                        getCurrentWebviewWindow().destroy();
                         //window.location.reload();
                     }
                     if (onWebsocketMessage) {
@@ -451,7 +451,7 @@ export default function BTUIWindow({
                             /*getCurrentWebviewWindow().close();*/ //setWindowHasFocus(false);
                             const currentWindow = getCurrentWebviewWindow();
                             currentWindow.minimize();
-                            currentWindow.setIgnoreCursorEvents(true);
+                            //currentWindow.setIgnoreCursorEvents(true);
                             invoke("set_game_focused");
                             //setIsClosed(true);
                             console.log("[BTUIWindow] clicked");

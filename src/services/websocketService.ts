@@ -199,6 +199,8 @@ export class WebSocketService {
                     break;
                 default:
                     console.log(`[WS Svc] Unknown message type: ${message.Type}`);
+
+                    emit("btwebsocketmessage", message);
             }
         } else {
             console.log("[WS Svc] Message without type received");

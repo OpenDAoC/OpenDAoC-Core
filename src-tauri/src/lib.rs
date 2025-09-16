@@ -14,22 +14,17 @@ use active_win_pos_rs::get_active_window;
 use clap::{self, Parser};
 use std::{
     env,
-    path::PathBuf,
     sync::{
         atomic::{AtomicBool, AtomicI32, AtomicU32},
         Mutex, OnceLock,
     },
     thread,
-    time::Duration,
 };
-use tauri::{menu::Menu, AppHandle, Emitter, Manager, Wry};
+use tauri::{menu::Menu, AppHandle, Manager, Wry};
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 use tray::Tray;
-use windows::Win32::Foundation::HWND;
 
 use error_chain::error_chain;
-use tokio_tungstenite::{connect_async, tungstenite::protocol::Message};
-use url::Url;
 
 //use pathdiff::diff_paths;
 //use raw_window_handle::{HasRawWindowHandle, RawWindowHandle};
@@ -72,6 +67,8 @@ pub struct CurrentWindow(AtomicI32);
 pub struct KeybindThread(AtomicBool);
 pub struct ChatBoxUsed(AtomicBool);
 
+pub struct ActiveBTUIWindows(Mutex<Vec<String>>);
+
 pub struct DAOCProcessId(AtomicU32);
 
 pub struct MouseEnabled(AtomicBool);
@@ -80,7 +77,6 @@ use crate::constants::{
     BUG_WINDOW_NAME, CRAFTING_WINDOW_NAME, ENHANCE_WINDOW_NAME, HIDE_ALL_NAME, JOURNAL_WINDOW_NAME,
     LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
 };
-use crate::tray::hide_show;
 
 static APP_HANDLE: OnceLock<AppHandle> = OnceLock::new();
 
@@ -213,6 +209,7 @@ pub fn run() {
         .manage(KeybindThread(AtomicBool::new(false)))
         .manage(ChatBoxUsed(AtomicBool::new(false)))
         .manage(DAOCProcessId(AtomicU32::new(0)))
+        .manage(ActiveBTUIWindows(Mutex::new(vec![])))
         .plugin(tauri_plugin_websocket::init());
     #[cfg(desktop)]
     {

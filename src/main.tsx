@@ -5,7 +5,7 @@ import AuctionHouse from "./btui/auctionhouse";
 import LauncherProvider from "./components/LauncherProvider";
 import ErrorBoundary from "./components/ErrorBoundary";
 import RouterErrorBoundary from "./components/RouterErrorBoundary";
-import { error, debug } from "@tauri-apps/plugin-log";
+import { error, debug, trace, info, warn } from "@tauri-apps/plugin-log";
 import "./services/errorReportingService"; // Initialize error reporting service
 import Login from "./Login";
 import { invoke } from "@tauri-apps/api/core";
@@ -24,6 +24,7 @@ import MiniMenu from "./btui/minimenu";
 import MyRefreshTest from "./btui/myrefreshtest";
 import DelveWindow from "./btui/delve-window";
 import { isInExecutable } from "./http/http";
+import { getDevMode } from "./util";
 
 export const getBTToken = async (): Promise<string> => {
     const defaultToken =
@@ -48,11 +49,15 @@ function forwardConsole(
     };
 }
 
-//forwardConsole("log", trace);
-forwardConsole("debug", debug);
-//forwardConsole("info", info);
-//forwardConsole("warn", warn);
-forwardConsole("error", error);
+const showDebugLog = true;
+
+if (getDevMode() || showDebugLog) {
+    forwardConsole("log", trace);
+    forwardConsole("debug", debug);
+    forwardConsole("info", info);
+    forwardConsole("warn", warn);
+    forwardConsole("error", error);
+}
 
 // Moved to LauncherProvider to avoid breaking fast refresh
 const router = createBrowserRouter([

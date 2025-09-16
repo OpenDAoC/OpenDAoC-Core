@@ -55,11 +55,11 @@ function CraftContainer() {
     }, [playerInfo]);
 
     const handlebtwebsocketmessage = (wspayload: any) => {
-        const message = JSON.parse(JSON.parse(wspayload.payload));
+        const message = wspayload.payload;
         console.log(`[Craft Cont] Workaround received new message ${MessageType}`, message);
         if (message.Type == MessageType.ClientState) {
             //close the window when client state changes
-            getCurrentWebviewWindow().close();
+            getCurrentWebviewWindow().destroy();
         } else if (message.Type == MessageType.PlayerInfo) {
             console.log("[Craft Cont] playerInfo updating via handlebt", message.Data);
             setPlayerInfo(message.Data);

@@ -7,7 +7,7 @@ import staticMapMarkers from "../../data/static_map_markers.json";
 import "react-toastify/dist/ReactToastify.css";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import BTUIWindow from "../components/BTUIWindow";
-import {  useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import BoringCheckbox from "../components/BoringCheckbox";
 import { useGetQuests } from "../../hooks/useGetQuests";
 import { MessageType } from "../../websockets/MessageType";
@@ -751,7 +751,7 @@ function Map() {
         isMapMounted ? 5000 : null,
     );
     const handlebtwebsocketmessage = async (wspayload: any) => {
-        const message = JSON.parse(JSON.parse(wspayload.payload));
+        const message = wspayload.payload;
         console.log(`Workaround received new message`, message);
 
         if (message.Type === MessageType.RefetchQuests) {

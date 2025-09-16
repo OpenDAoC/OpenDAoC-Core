@@ -601,11 +601,11 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     }, [playerInfo]); // only compute once on mount
 
     useEffect(() => {
-        let saved = localStorage.getItem("current_map");
-        if (saved) {
-            let parsed: MapZone = JSON.parse(saved);
-            onSelectMap(parsed);
-        }
+        // let saved = localStorage.getItem("current_map");
+        // if (saved) {
+        //     let parsed: MapZone = JSON.parse(saved);
+        //     onSelectMap(parsed);
+        // }
     }, []);
 
     const [overrideMapZone, setOverrideMapZone] = useState<MapZone | undefined>(undefined);
@@ -738,7 +738,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
         setOverrideMapZone(map);
         setShowRealmOverview(false);
         setMapTransform(defaultTransform);
-        localStorage.setItem("current_map", JSON.stringify(map));
+        //localStorage.setItem("current_map", JSON.stringify(map));
     };
 
     const onSelectQuest = (quest: Quest) => {
@@ -791,7 +791,8 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
         isMapMounted ? 5000 : null,
     );
     const handlebtwebsocketmessage = async (wspayload: any) => {
-        const message = JSON.parse(JSON.parse(wspayload.payload));
+        console.debug(`[Map] got btwsmsg of ${JSON.stringify(wspayload)}`);
+        const message = wspayload.payload;
         console.log(`[Map] Workaround received new message`, message);
 
         if (message.Type === MessageType.RefetchQuests) {

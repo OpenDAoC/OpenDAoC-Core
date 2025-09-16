@@ -30,8 +30,8 @@ use crate::{
     },
     tray::hide_show,
     win_help::game_dll::set_foreground_hook,
-    AppState, ChatBoxUsed, CurrentWindow, DAOCProcessId, DownloadProgress, KeybindThread,
-    MouseEnabled, TrayMenu,
+    ActiveBTUIWindows, AppState, ChatBoxUsed, CurrentWindow, DAOCProcessId, DownloadProgress,
+    KeybindThread, MouseEnabled, TrayMenu,
 };
 
 #[cfg(windows)]
@@ -96,6 +96,18 @@ pub fn get_token(state: State<AppState>) -> String {
 pub fn set_token(val: &str, state: State<AppState>) {
     let mut token = state.token.lock().unwrap();
     *token = val.to_string()
+}
+
+#[tauri::command]
+pub fn get_active_windows(state: State<ActiveBTUIWindows>) -> Vec<String> {
+    let token = state.0.lock().unwrap();
+    token.clone()
+}
+
+#[tauri::command]
+pub fn set_active_windows(val: Vec<String>, state: State<ActiveBTUIWindows>) {
+    let mut token = state.0.lock().unwrap();
+    *token = val
 }
 
 #[tauri::command]

@@ -307,6 +307,7 @@ unsafe extern "system" fn event_callback(
     }
     if window_title.contains("BTUI") {
         log::debug!("Got BTUI focus");
+        //hide_show(SHOW_ALL_ACTIVE_NAME, app_handle());
         return;
     } else {
         log::debug!("Got Other focus hide all windows");

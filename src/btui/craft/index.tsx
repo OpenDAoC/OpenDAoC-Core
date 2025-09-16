@@ -69,10 +69,10 @@ function Craft({
             journal: string;
         };
     }>();
-    let saved = localStorage.getItem("chosenCraftSkill");
-    if (saved) {
-        setChosenCraftSkill(parseInt(saved));
-    }
+    // let saved = localStorage.getItem("chosenCraftSkill");
+    // if (saved) {
+    //     setChosenCraftSkill(parseInt(saved));
+    // }
 
     useEffect(() => {
         // this hook will get called every time myArr has changed

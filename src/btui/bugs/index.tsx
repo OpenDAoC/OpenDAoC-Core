@@ -80,7 +80,7 @@ function Bugs() {
             console.log("[Bugs] Getting inventory!");
         } else if (message.payload.Type == MessageType.ClientState) {
             //close the window when client state changes
-            getCurrentWebviewWindow().close();
+            getCurrentWebviewWindow().destroy();
         }
     };
 

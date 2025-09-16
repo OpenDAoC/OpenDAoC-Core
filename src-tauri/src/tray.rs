@@ -11,10 +11,13 @@ use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
 //use crate::commands;
 use crate::{
-    commands::{get_daoc_pid, set_current_window},
+    commands::{
+        get_active_windows, get_current_window, get_daoc_pid, set_active_windows,
+        set_current_window,
+    },
     constants::*,
     win_help::game_dll::set_foreground,
-    CurrentWindow, DAOCProcessId,
+    ActiveBTUIWindows, CurrentWindow, DAOCProcessId,
 };
 
 use crate::TrayMenu;
@@ -26,19 +29,32 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
         HIDE_ALL_NAME => {
             let open_windows = app.webview_windows();
             log::debug!("[Tray] Hiding all windows");
+            let mut active: Vec<String> = vec![];
             for (l, w) in open_windows {
+                if !w.is_minimized().unwrap() {
+                    log::debug!("active window {} minimized", l);
+                    active.push(l);
+                }
                 w.minimize().unwrap();
             }
+            set_active_windows(active, app.state::<ActiveBTUIWindows>());
             set_current_window(app.state::<CurrentWindow>(), 0);
         }
         SHOW_ALL_ACTIVE_NAME => {
             let open_windows = app.webview_windows();
             log::debug!("[Tray] Showing active windows");
+            let active = get_active_windows(app.state::<ActiveBTUIWindows>());
             for (l, w) in open_windows {
                 if (w.label() == "launcher" || l == "launcher") {
                     continue;
                 }
-                w.unminimize().unwrap();
+                for label in &active {
+                    if label == &l {
+                        log::debug!("active window {} unminimized", l);
+                        w.unminimize().unwrap();
+                        break;
+                    }
+                }
             }
             set_current_window(app.state::<CurrentWindow>(), 0);
         }
