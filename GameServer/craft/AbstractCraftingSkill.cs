@@ -1075,7 +1075,7 @@ namespace DOL.GS
 				*/
 				long xp = 0; //removed xp reward for enhancing
                 int totalMaterials = materialItems.Sum(item => item.Count);
-                int materialsNeeded = salvage.Count * 2;
+                int materialsNeeded = salvage.Count;
 
                 preview = new EnhancementPreview()
                 {

@@ -127,19 +127,19 @@ namespace DOL.GS.API.Routes
                 int number = rand.Next(1000, 9999);
 
                 BTCache.Set($"{username.ToLower()}_otp", () => number.ToString(), 60);
-
                 DbAccount playerAccount = GameServer.Database.FindObjectByKey<DbAccount>(username);
+                if (Properties.STAFF_LOGIN && (playerAccount == null || (playerAccount.PrivLevel == 1 && playerAccount.DiscordID != "BlackthornSimulator")))
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = $"The server is currently closed for players! Beta will launch on the 19th of September."
+                    });
+                    return;
+                }
                 if (playerAccount != null)
                 {
-                    if (Properties.STAFF_LOGIN && playerAccount.PrivLevel == 1 && playerAccount.DiscordID != "BlackthornSimulator")
-                    {
-                        await c.Response.WriteAsJsonAsync(new
-                        {
-                            success = false,
-                            error = $"The server is currently closed for players! Beta will launch on the 19th of September."
-                        });
-                        return;
-                    }
+                    
                 }
                 if (playerAccount == null)
                 {
