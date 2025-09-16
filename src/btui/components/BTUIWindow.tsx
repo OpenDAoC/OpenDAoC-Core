@@ -450,7 +450,7 @@ export default function BTUIWindow({
                         try {
                             /*getCurrentWebviewWindow().close();*/ //setWindowHasFocus(false);
                             const currentWindow = getCurrentWebviewWindow();
-                            currentWindow.close();
+                            currentWindow.minimize();
                             currentWindow.setIgnoreCursorEvents(true);
                             invoke("set_game_focused");
                             //setIsClosed(true);

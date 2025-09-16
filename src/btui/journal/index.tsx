@@ -258,7 +258,7 @@ function Journal() {
       <div id="mainBTUI">
         <div className={`pl-[10px] pr-[33px]  select-none pt-[35px] select-none  overflow-y-auto  text-white text-base flex flex-col justify-start items-start gap-4`}>
           <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
-          <button onClick={() => getCurrentWebviewWindow().close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
+          <button onClick={() => getCurrentWebviewWindow().minimize()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
 
           <div className="flex justify-start items-start gap-2 w-full m-1 mt-2 ysabeau">
             <div className="bg-neutral-900 h-[570px] border border-neutral-800 rounded-md w-[300px] p-2">

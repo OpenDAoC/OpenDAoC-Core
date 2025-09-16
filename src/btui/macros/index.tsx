@@ -169,7 +169,7 @@ function Macros() {
                         Macros
                     </div>
                     <button
-                        onClick={() => getCurrentWebviewWindow().close()}
+                        onClick={() => getCurrentWebviewWindow().minimize()}
                         className="absolute right-[0px] top-0 w-[30px] h-[30px]"
                     ></button>
                     <div className="w-full p-4 pt-14 h-full">
