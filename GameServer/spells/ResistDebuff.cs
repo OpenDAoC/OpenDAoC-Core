@@ -43,8 +43,7 @@ namespace DOL.GS.Spells
             if (target is GameNPC npc && npc.Brain is StandardMobBrain brain)
                 brain.AddToAggroList(Caster, 1);
 
-            if (Spell.CastTime > 0)
-                target.StartInterruptTimer(target.SpellInterruptDuration, AttackData.eAttackType.Spell, Caster);
+            target.StartInterruptTimer(target.SpellInterruptDuration, AttackData.eAttackType.Spell, Caster);
         }
 
         public override double CalculateSpellResistChance(GameLiving target)
