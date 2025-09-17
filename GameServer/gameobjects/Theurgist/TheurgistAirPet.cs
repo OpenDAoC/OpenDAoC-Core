@@ -15,13 +15,13 @@
             }
         }
 
-        public override void DisableSkill(Skill skill, int duration)
+        public override void DisableSkill(Skill skill, int duration, long timestamp = 0)
         {
             // Make air pet's instant stun a bit more random.
             if (skill is Spell spell && spell.IsInstantCast)
                 duration += Util.Random((int)(spell.RecastDelay / 2.5));
 
-            base.DisableSkill(skill, duration);
+            base.DisableSkill(skill, duration, timestamp);
         }
 
         // Theurgist air pets have only one spell and use their own logic.

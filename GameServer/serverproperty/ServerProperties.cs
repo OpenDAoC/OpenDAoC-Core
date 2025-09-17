@@ -2837,6 +2837,10 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "discord_commands_channel_id", "Discord channel ID where commands are allowed (empty = allow in all channels)", "")]
         public static string DISCORD_COMMANDS_CHANNEL_ID;
 
+        // The maximum number of minutes it will take an RA to cooldown, even if the player is offline.
+        [ServerProperty("blackthorn", "ra_cooldown_max", "The maximum number of minutes it will take an RA to cooldown, even if the player is offline.", 240)]
+        public static int RA_COOLDOWN_MAX;
+
         #region ENHANCEMENT
         [ServerProperty("enhancement", "util_item_level_factor", "When adding a stat from enhancement, how much util should be considered the max by multiplying this by the item's level.", 0.5)]
         public static double UTIL_ITEM_LEVEL_FACTOR;

@@ -161,7 +161,7 @@ namespace DOL.GS.Commands
 
         public static void OnTrained(GameClient client)
         {
-            client.Player.RefreshSpecDependantSkills(true);
+            var newAbilities = client.Player.RefreshSpecDependantSkills(true);
             client.Out.SendUpdatePoints();
             client.Out.SendUpdatePlayer();
             client.Out.SendCharResistsUpdate();
@@ -176,7 +176,7 @@ namespace DOL.GS.Commands
                 if (btPlayer.Bolstered)
                     btPlayer.RefreshBolsterEffect(false);
 
-                client.Player.UpdateDisabledSkills(); // send disabled skills update for training RAs that are disabled from previous use or other spec
+                client.Player.UpdateDisabledSkills(newAbilities); // send disabled skills update for training RAs that are disabled from previous use or other spec
                 btPlayer.castingComponent.UpdateSequences();
             }
         }

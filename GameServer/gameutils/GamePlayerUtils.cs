@@ -1,8 +1,8 @@
-﻿using System;
+﻿using DOL.Database;
+using DOL.Language;
+using System;
 using System.Collections.Generic;
 using System.Linq;
-using DOL.Database;
-using DOL.Language;
 
 namespace DOL.GS
 {
@@ -170,12 +170,44 @@ namespace DOL.GS
 		/// <summary>
 		/// Updates all disabled skills to player
 		/// </summary>
-		public static void UpdateDisabledSkills(this GamePlayer player)
+		public static void UpdateDisabledSkills(this GamePlayer player, List<Ability> newAbilities = null)
 		{
-			player.Out.SendDisableSkill(player.GetAllUsableSkills().Select(skt => skt.Item1).Where(sk => !(sk is Specialization))
-			         .Union(player.GetAllUsableListSpells().SelectMany(sl => sl.Item2))
-			         .Select(sk => new Tuple<Skill, int>(sk, player.GetSkillDisabledDuration(sk))).ToArray());
-		}
+            // Collect all usable skills (excluding Specialization)
+            List<Skill> skills = new List<Skill>();
+            var allUsableSkills = player.GetAllUsableSkills();
+            foreach (var skt in allUsableSkills)
+            {
+                if (!(skt.Item1 is Specialization))
+                {
+                    skills.Add(skt.Item1);
+                }
+            }
+
+            // Collect all usable list spells
+            var allUsableListSpells = player.GetAllUsableListSpells();
+            foreach (var sl in allUsableListSpells)
+            {
+                foreach (var spell in sl.Item2)
+                {
+                    skills.Add(spell);
+                }
+            }
+
+            List<Tuple<Skill, int>> result = new List<Tuple<Skill, int>>();
+            foreach (var sk in skills)
+            {
+                if (sk is Ability ability && newAbilities != null && newAbilities.Contains(ability))
+                {
+					// resets the duration to what is saved in the db, then adds the current game loop time to it.
+                    player.UpdateDisabledSkillDuration(ability);
+                }
+
+                int duration = player.GetSkillDisabledDuration(sk);
+                result.Add(new Tuple<Skill, int>(sk, duration));
+            }
+
+            player.Out.SendDisableSkill(result);
+        }
 
 		/// <summary>
 		/// Reset all disabled skills to player
