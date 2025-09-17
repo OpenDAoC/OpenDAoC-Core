@@ -483,7 +483,7 @@ function Login() {
                         //         }),
                         //     });
                         // }, 6000);
-                        if (!skipOpenGame && details.username !== "gesh") {
+                        if (!skipOpenGame) {
                             let args = [
                                 path,
                                 serverIp,
