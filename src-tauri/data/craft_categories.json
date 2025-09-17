@@ -1,10 +1,10 @@
 {
-    "skillCategories": [
+  "skillCategories": [
+    {
+      "skill": "Spellcrafting",
+      "realm": "albion",
+      "categories": [
         {
-            "skill": "Spellcrafting",
-            "realm": "albion",
-            "categories": [
-                {
           "name": "Fiery Essence Jewel (Strength Stat)",
           "items": [
             "raw_fiery_essence_jewel",
@@ -796,10 +796,10 @@
             "raw_finesse_fervor_sigil"
           ]
         }
-            ]
-		},
-			{
-			  "skill": "Weaponcrafting",
+      ]
+    },
+    {
+      "skill": "Weaponcrafting",
       "realm": "Albion",
       "categories": [
         {
@@ -1957,9 +1957,9 @@
           ]
         }
       ]
-        },
-		{     
-	 "skill": "Armorcrafting",
+    },
+    {
+      "skill": "Armorcrafting",
       "realm": "Albion",
       "categories": [
         {
@@ -2890,8 +2890,8 @@
           ]
         }
       ]
-		},
-		    {
+    },
+    {
       "skill": "Alchemy",
       "realm": "Albion",
       "categories": [
@@ -3062,6 +3062,15 @@
           ]
         },
         {
+          "name": "magical poison",
+          "items": [
+            "weak_essence_of_lethargy",
+            "weak_essence_of_weariness",
+            "essence_of_lethargy",
+            "essence_of_weariness"
+          ]
+        },
+        {
           "name": "weak elixir(stat buff)",
           "items": [
             "weak_elixir_of_strength",
@@ -3102,8 +3111,7 @@
             "elixir_of_fortitude",
             "elixir_of_might",
             "elixir_of_deftness",
-            "elixir_of_enlightenment",
-            "elixir_of_hardening"
+            "elixir_of_enlightenment"
           ]
         },
         {
@@ -3114,8 +3122,7 @@
             "draught_of_fortitude",
             "draught_of_might",
             "draught_of_deftness",
-            "draught_of_enlightenment",
-            "draught_of_hardening"
+            "draught_of_enlightenment"
           ]
         },
         {
@@ -3126,8 +3133,7 @@
             "barrel_of_fortitude",
             "barrel_of_might",
             "barrel_of_deftness",
-            "barrel_of_enlightenment",
-            "barrel_of_hardening"
+            "barrel_of_enlightenment"
           ]
         },
         {
@@ -3138,8 +3144,7 @@
             "strong_elixir_of_fortitude",
             "strong_elixir_of_might",
             "strong_elixir_of_deftness",
-            "strong_elixir_of_enlightenment",
-            "strong_elixir_of_hardening"
+            "strong_elixir_of_enlightenment"
           ]
         },
         {
@@ -3150,8 +3155,7 @@
             "strong_draught_of_fortitude",
             "strong_draught_of_might",
             "strong_draught_of_deftness",
-            "strong_draught_of_enlightenment",
-            "strong_draught_of_hardening"
+            "strong_draught_of_enlightenment"
           ]
         },
         {
@@ -3162,8 +3166,7 @@
             "strong_barrel_of_fortitude",
             "strong_barrel_of_might",
             "strong_barrel_of_deftness",
-            "strong_barrel_of_enlightenment",
-            "strong_barrel_of_hardening"
+            "strong_barrel_of_enlightenment"
           ]
         },
         {
@@ -3295,6 +3298,9 @@
         {
           "name": "regeneration barrel",
           "items": [
+            "improved_barrel_of_mending",
+            "improved_barrel_of_invigoration",
+            "improved_barrel_of_replenishment",
             "strong_barrel_of_mending",
             "strong_barrel_of_invigoration",
             "strong_barrel_of_replenishment"
@@ -3305,12 +3311,16 @@
           "items": [
             "weak_elixir_of_shard_skin",
             "weak_elixir_of_speed",
+            "weak_elixir_of_hardening",
             "elixir_of_shard_skin",
             "elixir_of_speed",
+            "elixir_of_hardening",
             "improved_elixir_of_shard_skin",
             "improved_elixir_of_speed",
+            "improved_elixir_of_hardening",
             "strong_elixir_of_shard_skin",
-            "strong_elixir_of_speed"
+            "strong_elixir_of_speed",
+            "strong_elixir_of_hardening"
           ]
         },
         {
@@ -3318,19 +3328,27 @@
           "items": [
             "weak_draught_of_shard_skin",
             "weak_draught_of_speed",
+            "weak_draught_of_hardening",
             "draught_of_shard_skin",
             "draught_of_speed",
+            "draught_of_hardening",
             "improved_draught_of_shard_skin",
             "improved_draught_of_speed",
+            "improved_draught_of_hardening",
             "strong_draught_of_shard_skin",
-            "strong_draught_of_speed"
+            "strong_draught_of_speed",
+            "strong_draught_of_hardening"
           ]
         },
         {
           "name": "special barrel",
           "items": [
+            "improved_barrel_of_shard_skin",
+            "improved_barrel_of_speed",
+            "improved_barrel_of_hardening",
             "strong_barrel_of_shard_skin",
-            "strong_barrel_of_speed"
+            "strong_barrel_of_speed",
+            "strong_barrel_of_hardening"
           ]
         },
         {
@@ -3425,8 +3443,9 @@
             "reactive_spirit_arcanium_armor_tincture",
             "reactive_hardening_arcanium_armor_tincture",
             "reactive_matter_eroding_arcanium_armor_tincture",
-            "reactive_celeric_armor_tincture",
-            "reactive_ablative_arcanium_armor_tincture"
+            "reactive_celeric_arcanium_armor_tincture",
+            "reactive_ablative_arcanium_armor_tincture",
+            "reactive_celeric_arcanium_armor_tincture"
           ]
         },
         {
@@ -3602,9 +3621,9 @@
             "stable_regeneration_arcanium_tincture"
           ]
         }
-		]
-			},
-			 {
+      ]
+    },
+    {
       "skill": "Tailoring",
       "realm": "Albion",
       "categories": [
@@ -4585,7 +4604,7 @@
         }
       ]
     },
-	 {
+    {
       "skill": "Fletching",
       "realm": "Albion",
       "categories": [
@@ -5011,7 +5030,7 @@
         }
       ]
     },
-	  {
+    {
       "skill": "Weaponcrafting",
       "realm": "Midgard",
       "categories": [
@@ -6027,7 +6046,7 @@
         }
       ]
     },
-	 {
+    {
       "skill": "Armorcrafting",
       "realm": "Midgard",
       "categories": [
@@ -6727,7 +6746,7 @@
         }
       ]
     },
-	{
+    {
       "skill": "Alchemy",
       "realm": "Midgard",
       "categories": [
@@ -6898,6 +6917,15 @@
           ]
         },
         {
+          "name": "magical poison",
+          "items": [
+            "weak_essence_of_lethargy2",
+            "weak_essence_of_weariness2",
+            "essence_of_lethargy2",
+            "essence_of_weariness2"
+          ]
+        },
+        {
           "name": "weak elixir(stat buff)",
           "items": [
             "weak_elixir_of_strength2",
@@ -6938,8 +6966,7 @@
             "elixir_of_fortitude2",
             "elixir_of_might2",
             "elixir_of_deftness2",
-            "elixir_of_enlightenment2",
-            "elixir_of_hardening2"
+            "elixir_of_enlightenment2"
           ]
         },
         {
@@ -6962,8 +6989,7 @@
             "barrel_of_fortitude2",
             "barrel_of_might2",
             "barrel_of_deftness2",
-            "barrel_of_enlightenment2",
-            "barrel_of_hardening2"
+            "barrel_of_enlightenment2"
           ]
         },
         {
@@ -6974,8 +7000,7 @@
             "strong_elixir_of_fortitude2",
             "strong_elixir_of_might2",
             "strong_elixir_of_deftness2",
-            "strong_elixir_of_enlightenment2",
-            "strong_elixir_of_hardening2"
+            "strong_elixir_of_enlightenment2"
           ]
         },
         {
@@ -6986,8 +7011,7 @@
             "strong_draught_of_fortitude2",
             "strong_draught_of_might2",
             "strong_draught_of_deftness2",
-            "strong_draught_of_enlightenment2",
-            "strong_draught_of_hardening2"
+            "strong_draught_of_enlightenment2"
           ]
         },
         {
@@ -6998,8 +7022,7 @@
             "strong_barrel_of_fortitude2",
             "strong_barrel_of_might2",
             "strong_barrel_of_deftness2",
-            "strong_barrel_of_enlightenment2",
-            "strong_barrel_of_hardening2"
+            "strong_barrel_of_enlightenment2"
           ]
         },
         {
@@ -7131,6 +7154,9 @@
         {
           "name": "regeneration barrel",
           "items": [
+            "improved_barrel_of_mending2",
+            "improved_barrel_of_invigoration2",
+            "improved_barrel_of_replenishment2",
             "strong_barrel_of_mending2",
             "strong_barrel_of_invigoration2",
             "strong_barrel_of_replenishment2"
@@ -7141,12 +7167,16 @@
           "items": [
             "weak_elixir_of_shard_skin2",
             "weak_elixir_of_speed2",
+            "weak_elixir_of_hardening2",
             "elixir_of_shard_skin2",
             "elixir_of_speed2",
+            "elixir_of_hardening2",
             "improved_elixir_of_shard_skin2",
             "improved_elixir_of_speed2",
+            "improved_elixir_of_hardening2",
             "strong_elixir_of_shard_skin2",
-            "strong_elixir_of_speed2"
+            "strong_elixir_of_speed2",
+            "strong_elixir_of_hardening2"
           ]
         },
         {
@@ -7154,19 +7184,27 @@
           "items": [
             "weak_draught_of_shard_skin2",
             "weak_draught_of_speed2",
+            "weak_draught_of_hardening2",
             "draught_of_shard_skin2",
             "draught_of_speed2",
+            "draught_of_hardening2",
             "improved_draught_of_shard_skin2",
             "improved_draught_of_speed2",
+            "improved_draught_of_hardening2",
             "strong_draught_of_shard_skin2",
-            "strong_draught_of_speed2"
+            "strong_draught_of_speed2",
+            "strong_draught_of_hardening2"
           ]
         },
         {
           "name": "special barrel",
           "items": [
+            "improved_barrel_of_shard_skin2",
+            "improved_barrel_of_speed2",
+            "improved_barrel_of_hardening2",
             "strong_barrel_of_shard_skin2",
-            "strong_barrel_of_speed2"
+            "strong_barrel_of_speed2",
+            "strong_barrel_of_hardening2"
           ]
         },
         {
@@ -7262,7 +7300,6 @@
             "reactive_hardening_arcanium_armor_tincture2",
             "reactive_matter_eroding_arcanium_armor_tincture2",
             "reactive_celeric_arcanium_armor_tincture2",
-            "reactive_shard_arcanium_armor_tincture2",
             "reactive_ablative_arcanium_armor_tincture2"
           ]
         },
@@ -7404,6 +7441,7 @@
             "reactive_body_eroding_arcanium_armor_tincture2",
             "reactive_energy_eroding_arcanium_armor_tincture2",
             "reactive_heat_eroding_arcanium_armor_tincture2",
+            "reactive_shard_arcanium_armor_tincture2",
             "reactive_vulcanic_arcanium_armor_tincture2",
             "reactive_retributive_arcanium_armor_tincture2",
             "reactive_healing_arcanium_armor_tincture2"
@@ -7439,7 +7477,7 @@
         }
       ]
     },
-	{
+    {
       "skill": "Tailoring",
       "realm": "Midgard",
       "categories": [
@@ -8006,7 +8044,7 @@
         }
       ]
     },
-	{
+    {
       "skill": "Fletching",
       "realm": "Midgard",
       "categories": [
@@ -8216,7 +8254,7 @@
         }
       ]
     },
-	{
+    {
       "skill": "Spellcrafting",
       "realm": "Midgard",
       "categories": [
@@ -8924,7 +8962,7 @@
         }
       ]
     },
-	 {
+    {
       "skill": "Weaponcrafting",
       "realm": "Hibernia",
       "categories": [
@@ -9847,7 +9885,7 @@
         }
       ]
     },
-	    {
+    {
       "skill": "Armorcrafting",
       "realm": "Hibernia",
       "categories": [
@@ -10547,7 +10585,7 @@
         }
       ]
     },
-	{
+    {
       "skill": "Alchemy",
       "realm": "Hibernia",
       "categories": [
@@ -10718,6 +10756,15 @@
           ]
         },
         {
+          "name": "magical poison",
+          "items": [
+            "weak_essence_of_lethargy3",
+            "weak_essence_of_weariness3",
+            "essence_of_lethargy3",
+            "essence_of_weariness3"
+          ]
+        },
+        {
           "name": "weak elixir(stat buff)",
           "items": [
             "weak_elixir_of_strength3",
@@ -10758,8 +10805,7 @@
             "elixir_of_fortitude3",
             "elixir_of_might3",
             "elixir_of_deftness3",
-            "elixir_of_enlightenment3",
-            "elixir_of_hardening3"
+            "elixir_of_enlightenment3"
           ]
         },
         {
@@ -10770,8 +10816,7 @@
             "draught_of_fortitude3",
             "draught_of_might3",
             "draught_of_deftness3",
-            "draught_of_enlightenment3",
-            "draught_of_hardening3"
+            "draught_of_enlightenment3"
           ]
         },
         {
@@ -10782,8 +10827,7 @@
             "barrel_of_fortitude3",
             "barrel_of_might3",
             "barrel_of_deftness3",
-            "barrel_of_enlightenment3",
-            "barrel_of_hardening3"
+            "barrel_of_enlightenment3"
           ]
         },
         {
@@ -10794,8 +10838,7 @@
             "strong_elixir_of_fortitude3",
             "strong_elixir_of_might3",
             "strong_elixir_of_deftness3",
-            "strong_elixir_of_enlightenment3",
-            "strong_elixir_of_hardening3"
+            "strong_elixir_of_enlightenment3"
           ]
         },
         {
@@ -10806,8 +10849,7 @@
             "strong_draught_of_fortitude3",
             "strong_draught_of_might3",
             "strong_draught_of_deftness3",
-            "strong_draught_of_enlightenment3",
-            "strong_draught_of_hardening3"
+            "strong_draught_of_enlightenment3"
           ]
         },
         {
@@ -10818,8 +10860,7 @@
             "strong_barrel_of_fortitude3",
             "strong_barrel_of_might3",
             "strong_barrel_of_deftness3",
-            "strong_barrel_of_enlightenment3",
-            "strong_barrel_of_hardening3"
+            "strong_barrel_of_enlightenment3"
           ]
         },
         {
@@ -10951,6 +10992,9 @@
         {
           "name": "regeneration barrel",
           "items": [
+            "improved_barrel_of_mending3",
+            "improved_barrel_of_invigoration3",
+            "improved_barrel_of_replenishment3",
             "strong_barrel_of_mending3",
             "strong_barrel_of_invigoration3",
             "strong_barrel_of_replenishment3"
@@ -10961,12 +11005,16 @@
           "items": [
             "weak_elixir_of_shard_skin3",
             "weak_elixir_of_speed3",
+            "weak_elixir_of_hardening3",
             "elixir_of_shard_skin3",
             "elixir_of_speed3",
+            "elixir_of_hardening3",
             "improved_elixir_of_shard_skin3",
             "improved_elixir_of_speed3",
+            "improved_elixir_of_hardening3",
             "strong_elixir_of_shard_skin3",
-            "strong_elixir_of_speed3"
+            "strong_elixir_of_speed3",
+            "strong_elixir_of_hardening3"
           ]
         },
         {
@@ -10974,19 +11022,27 @@
           "items": [
             "weak_draught_of_shard_skin3",
             "weak_draught_of_speed3",
+            "weak_draught_of_hardening3",
             "draught_of_shard_skin3",
             "draught_of_speed3",
+            "draught_of_hardening3",
             "improved_draught_of_shard_skin3",
             "improved_draught_of_speed3",
+            "improved_draught_of_hardening3",
             "strong_draught_of_shard_skin3",
-            "strong_draught_of_speed3"
+            "strong_draught_of_speed3",
+            "strong_draught_of_hardening3"
           ]
         },
         {
           "name": "special barrel",
           "items": [
+            "improved_barrel_of_shard_skin3",
+            "improved_barrel_of_speed3",
+            "improved_barrel_of_hardening3",
             "strong_barrel_of_shard_skin3",
-            "strong_barrel_of_speed3"
+            "strong_barrel_of_speed3",
+            "strong_barrel_of_hardening3"
           ]
         },
         {
@@ -11223,6 +11279,7 @@
             "reactive_body_eroding_arcanium_armor_tincture3",
             "reactive_energy_eroding_arcanium_armor_tincture3",
             "reactive_heat_eroding_arcanium_armor_tincture3",
+            "reactive_shard_arcanium_armor_tincture3",
             "reactive_vulcanic_arcanium_armor_tincture3",
             "reactive_retributive_arcanium_armor_tincture3",
             "reactive_healing_arcanium_armor_tincture3"
@@ -11258,7 +11315,7 @@
         }
       ]
     },
-	 {
+    {
       "skill": "Tailoring",
       "realm": "Hibernia",
       "categories": [
@@ -11851,7 +11908,7 @@
         }
       ]
     },
-	{
+    {
       "skill": "Fletching",
       "realm": "Hibernia",
       "categories": [
@@ -12135,7 +12192,7 @@
         }
       ]
     },
-	{
+    {
       "skill": "Spellcrafting",
       "realm": "Hibernia",
       "categories": [
@@ -12858,7 +12915,6 @@
         }
       ]
     }
-],
-    "renameCategories": []
+  ],
+  "renameCategories": []
 }
-
