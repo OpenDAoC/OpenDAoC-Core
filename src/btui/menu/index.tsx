@@ -50,11 +50,6 @@ function BTMenu() {
               Tome
             </button>
           </Tooltip>
-          <Tooltip overlayClassName='pop-in pointer-events-none bg-black' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={<div className="text-white bg-black">Game Map</div>}>
-            <a href="/btui/gamemap" target="_blank" rel="noopener noreferrer" className='hoverChangeColor border border-neutral-500 rounded-md flex items-center justify-center'>
-              <img src="/client/maps/zone000_2048.jpg" className='w-[32px] h-[32px] rounded-md object-cover' />
-            </a>
-          </Tooltip>
           <Tooltip overlayClassName='pop-in pointer-events-none bg-black' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={<div className="text-white bg-black">Regular Map</div>}>
             <a href="/btui/map" target="_blank" rel="noopener noreferrer" className='hoverChangeColor border border-neutral-500 rounded-md flex items-center justify-center'>
               <img src="/client/maps/zone001_2048.jpg" className='w-[32px] h-[32px] rounded-md object-cover' />

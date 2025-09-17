@@ -19,7 +19,6 @@ import CraftContainer from "./btui/craft/container";
 import Bugs from "./btui/bugs";
 import Chat from "./btui/chat";
 import MyTest from "./btui/mytest";
-import GameMap from "./btui/gamemap";
 import MiniMenu from "./btui/minimenu";
 import MyRefreshTest from "./btui/myrefreshtest";
 import DelveWindow from "./btui/delve-window";
@@ -109,11 +108,6 @@ const router = createBrowserRouter([
     {
         path: "/btui/myrefreshtest",
         element: <MyRefreshTest />,
-        errorElement: <RouterErrorBoundary />,
-    },
-    {
-        path: "/btui/gamemap",
-        element: <GameMap />,
         errorElement: <RouterErrorBoundary />,
     },
     {
