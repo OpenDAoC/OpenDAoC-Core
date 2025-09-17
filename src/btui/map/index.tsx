@@ -2,6 +2,7 @@ import "./../shared.css";
 import "./../components/tooltip.css";
 import { useEntityInfluences } from "../../hooks/useEntityInfluences";
 import regionData from "../../data/region_data.json";
+import zoneData from "../../data/zone_data.json";
 import staticMapMarkers from "../../data/static_map_markers.json";
 
 import "react-toastify/dist/ReactToastify.css";
@@ -13,7 +14,7 @@ import { useGetQuests } from "../../hooks/useGetQuests";
 import { MessageType } from "../../websockets/MessageType";
 import DetailedQuest from "../components/DetailedQuest";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
-import { getConLevel, getRealmName, WindowType } from "../../util";
+import { WindowType } from "../../util";
 import { QuestCategory } from "../journal";
 import { usePlayerInfo } from "../../hooks/usePlayerInfo";
 import { MapZone } from "../../models/MapZone";
@@ -111,7 +112,7 @@ function Map() {
   useEffect(() => {
     refetchEntityInfluences();
   }, []);
- // const [showingFrontiers, setShowingFrontiers] = useLocalStorage("showingFrontiers", false);
+  // const [showingFrontiers, setShowingFrontiers] = useLocalStorage("showingFrontiers", false);
 
   const [selectedQuestId, setSelectedQuestId] = useState<number>(-1);
   const [showRealmOverview, setShowRealmOverview] = useState(false);
@@ -323,15 +324,15 @@ const questCategories_old: QuestCategory[] = [
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     let markers = quests?.flatMap((a) => a.markers) || [];
-    console.log("[Map] heatmap markers for " + currentMap?.name, markers);
+    console.log("[Map] heatmap markers for " + currentMap?.ZoneName, markers);
     markers = markers.filter(
       (a) =>
-        a.zoneId === currentMap?.id &&
+        a.zoneId === currentMap?.ZoneID &&
         a.type === MapMarkerType.QuestStepGoal &&
         a.id === `quest_step_goal_${selectedQuest?.currentStepId}`,
     );
 
-    console.log("[Map] heatmap markers for 22" + currentMap?.name, markers);
+    console.log("[Map] heatmap markers for 22" + currentMap?.ZoneName, markers);
     const points = markers.map((marker) => {
       return {
         x: heatmapWidth * (marker.x / 65536),
@@ -492,106 +493,16 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
 
   const { playerInfo, setPlayerInfo } = usePlayerInfo();
 
+
+  const allZones: MapZone[] = zoneData;
   const realmXZones: MapZone[] = useMemo(() => {
     const zones: MapZone[] = [];
 
-    const addZone = (
-      realm: number,
-      zoneId: number,
-      regionId: number,
-      name: string,
-      minLevel: number,
-    ) => {
-      //const zoneIdStr = zoneId.toString().padStart(3, "0");
-      // const mapPath = `wwwroot/client/maps/zone${zoneIdStr}_2048.jpg`;
+    return allZones.filter(a => a.Realm === playerInfo?.realm)
 
-      let color = "";
-      let con = getConLevel(minLevel, playerInfo?.level || 1);
-      if (con >= 3) {
-        color = "daoc-purple";
-      } else if (con === 2) {
-        color = "daoc-red";
-      } else if (con === 1) {
-        color = "daoc-orange";
-      } else if (con === 0) {
-        color = "daoc-yellow";
-      } else if (con === -1) {
-        color = "daoc-blue";
-      } else if (con === -2) {
-        color = "daoc-green";
-      } else {
-        color = "daoc-gray";
-      }
-      const zone: MapZone = {
-        name,
-        id: zoneId,
-        realm: realm,
-        color,
-        hasMapFile: true, // Simulated value, can be adjusted
-        regionId: regionId,
-      };
 
-      zones.push(zone);
-    };
-    addZone(0, 299, 238, "Frontiers", 1);
-    addZone(0, 299, 238, "Thidranki", 1);
-
-    // Realm 1
-    addZone(1, 9, 239, "Avalon Marsh", 1);
-    addZone(1, 3, 239, "Black Mtns. North", 4);
-    addZone(1, 2, 239, "Black Mtns. South", 1);
-    addZone(1, 0, 239, "Camelot Hills", 1);
-    addZone(1, 8, 239, "Campacorentin Forest", 1);
-    addZone(1, 6, 239, "Cornwall", 12);
-    addZone(1, 4, 239, "Dartmoor", 36);
-    addZone(1, 11, 239, "Forest Sauvage", 13);
-    addZone(1, 15, 239, "Hadrian's Wall", 33);
-    addZone(1, 7, 239, "Llyn Barfog", 18);
-    addZone(1, 10, 239, "Lyonesse", 32);
-    addZone(1, 14, 239, "Pennine Mountains", 37);
-    addZone(1, 1, 239, "Salisbury Plains", 5);
-    addZone(1, 12, 239, "Snowdonia", 24);
-    addZone(1, 26, 239, "Camelot", 1);
-
-    // Realm 2
-    addZone(2, 101, 239, "East Svealand", 1);
-    addZone(2, 103, 239, "Gotar", 1);
-    addZone(2, 113, 239, "Jamtland Mountains", 28);
-    addZone(2, 120, 239, "Jordheim", 1);
-    addZone(2, 116, 239, "Malmohus", 40);
-    addZone(2, 104, 239, "Muspelheim", 20);
-    addZone(2, 105, 239, "Myrkwood Forest", 15);
-    addZone(2, 115, 239, "Odin's Gate", 25);
-    addZone(2, 108, 239, "Raumarik", 43);
-    addZone(2, 106, 239, "Skona Ravine", 40);
-    addZone(2, 111, 239, "Uppland", 21);
-    addZone(2, 100, 239, "Vale of Mularn", 1);
-    addZone(2, 107, 239, "Vanern Swamp", 35);
-    addZone(2, 102, 239, "West Svealand", 10);
-    addZone(2, 112, 239, "Yggdra Forest", 23);
-    addZone(2, 126, 239, "Vendo Caverns", 19);
-    addZone(2, 125, 239, "Spindelhalla", 35);
-    addZone(2, 120, 239, "Jordheim", 19);
-
-    // Realm 3
-    addZone(3, 205, 239, "Bog of Cullen", 21);
-    addZone(3, 212, 239, "Breifine", 41);
-    addZone(3, 203, 239, "Cliffs of Moher", 15);
-    addZone(3, 207, 239, "Connacht", 1);
-    addZone(3, 211, 239, "Cruachan Gorge", 20);
-    addZone(3, 208, 239, "Cursed Forest", 49);
-    addZone(3, 214, 239, "Emain Macha", 1);
-    addZone(3, 200, 239, "Lough Derg", 1);
-    addZone(3, 204, 239, "Lough Gur", 16);
-    addZone(3, 210, 239, "Mount Collory", 21);
-    addZone(3, 202, 239, "Shannon Estuary", 1);
-    addZone(3, 216, 239, "Sheeroe Hills", 39);
-    addZone(3, 201, 239, "Silvermine Mts.", 2);
-    addZone(3, 206, 239, "Valley of Bri Leith", 10);
-    addZone(3, 209, 239, "Tir Na Nog", 10);
-
-    console.log("[Map] Got maps again");
-    return zones;
+    // console.log("[Map] Got maps again");
+    // return zones;
   }, [playerInfo]); // only compute once on mount
   useEffect(() => { }, []);
   const [overrideMapZone, setOverrideMapZone] = useState<MapZone | undefined>(undefined);
@@ -600,11 +511,11 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     if (overrideMapZone) {
       return overrideMapZone;
     }
-    return realmXZones.find((a) => a.id === playerInfo?.zoneId);
+    return realmXZones.find((a) => a.ZoneID === playerInfo?.zoneId);
   }, [overrideMapZone, playerInfo]);
-  
 
-  const showingFrontiers = currentMap?.name === "Frontiers";
+
+  const showingFrontiers = currentMap?.ZoneName === "Overview" && currentMap?.ZoneType === "frontiers";
   const selectedQuest: Quest | undefined = useMemo(() => {
     return quests?.find((a) => a.id === selectedQuestId);
   }, [selectedQuestId, quests]);
@@ -612,7 +523,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
   const staticBTUIMarkers = useMemo(() => {
     const markers: MapMarker[] = [];
     for (const marker of staticMapMarkers) {
-      if (marker.zoneID !== currentMap?.id && !showRealmOverview) continue;
+      if (marker.zoneID !== currentMap?.ZoneID && !showRealmOverview) continue;
       markers.push({
         id: marker.name,
         name: marker.name,
@@ -630,7 +541,9 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
   const mapMarkersToDraw = useMemo(() => {
     if (!quests) return [];
 
-    console.log("[Map] currentMap changed to " + currentMap?.name + " - " + selectedQuestId);
+    if (showRealmOverview) return [];
+
+    console.log("[Map] currentMap changed to " + currentMap?.ZoneName + " - " + selectedQuestId);
 
     let markers: MapMarker[] = [];
 
@@ -640,7 +553,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
       const selectedQuest = quests.find((q) => q.id === selectedQuestId);
       if (selectedQuest) {
         for (let marker of selectedQuest.markers) {
-          if (marker.zoneId !== currentMap?.id && !showRealmOverview) continue;
+          if (marker.zoneId !== currentMap?.ZoneID && !showRealmOverview) continue;
           if (marker.type === MapMarkerType.QuestStepGoal) continue;
           if (marker.type === MapMarkerType.QuestFinish) {
             if (!selectedQuest.isComplete || !selectedQuest.playerHas) continue;
@@ -650,10 +563,10 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
       }
     } else {
       // No quest selected, show all quest markers
-      console.log("Trying to show markers, currently in map " + currentMap?.name);
+      console.log("Trying to show markers, currently in map " + currentMap?.ZoneName);
       for (let quest of quests) {
         for (let marker of quest.markers) {
-          if (marker.zoneId !== currentMap?.id && !showRealmOverview) continue;
+          if (marker.zoneId !== currentMap?.ZoneID && !showRealmOverview) continue;
           if (marker.type === MapMarkerType.QuestStepGoal) continue;
           if (marker.type === MapMarkerType.QuestFinish) {
             if (!quest.isComplete || !quest.playerHas) continue;
@@ -665,7 +578,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
 
     // Add state markers (these are not quest-specific)
     for (const marker of stateMarkers) {
-      if (marker.zoneId !== currentMap?.id && !showRealmOverview) continue;
+      if (marker.zoneId !== currentMap?.ZoneID && (!showRealmOverview && !showingFrontiers)) continue;
       markers.push(marker);
     }
 
@@ -673,10 +586,10 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     markers.push(...staticBTUIMarkers);
     if (allmapobjects) {
       let serverMapMarkers = (allmapobjects as MapMarker[]);
-      if (currentMap?.name === "Frontiers") {
+      if (showingFrontiers) {
         serverMapMarkers = serverMapMarkers;
       } else {
-        serverMapMarkers = serverMapMarkers.filter((a) => a.zoneId === currentMap?.id);
+        serverMapMarkers = serverMapMarkers.filter((a) => a.zoneId === currentMap?.ZoneID);
       }
       markers.push(...serverMapMarkers);
     }
@@ -685,7 +598,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     }
 
     console.log("[Map] mapMarkersToDraw - stateMarkers", stateMarkers);
-    console.log("[Map] mapMarkersToDraw for map " + currentMap?.name, markers);
+    console.log("[Map] mapMarkersToDraw for map " + currentMap?.ZoneName, markers);
     console.log("allmapobjects dd", allmapobjects);
     return markers;
   }, [quests, currentMap, selectedQuestId, stateMarkers, showRealmOverview, customRightSide, allmapobjects, lootRecommendationsMapMarkers]);
@@ -699,13 +612,13 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
       console.error("[Map] No current map found");
       return "";
     }
-    if (!currentMap.hasMapFile) {
-      return "zonemissing_2048";
-    }
-    let zoneIdStr = currentMap.id.toString();
-    if (currentMap.id < 10) {
+    /* if (!currentMap.ZoneType) {
+       return "zonemissing_2048";
+     }*/
+    let zoneIdStr = currentMap.ZoneID.toString();
+    if (currentMap.ZoneID < 10) {
       zoneIdStr = "00" + zoneIdStr;
-    } else if (currentMap.id < 100) {
+    } else if (currentMap.ZoneID < 100) {
       zoneIdStr = "0" + zoneIdStr;
     }
     return `zone${zoneIdStr}_2048`;
@@ -724,11 +637,11 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     setSelectedMarker(undefined);
     setSelectedQuestId(quest.id);
     if (quest.markers?.length > 0) {
-      const playerZoneData = realmXZones.find((a) => a.id === playerInfo?.zoneId);
-      if (quest.markers.some((a) => a.zoneId === playerZoneData?.id)) {
+      const playerZoneData = realmXZones.find((a) => a.ZoneID === playerInfo?.zoneId);
+      if (quest.markers.some((a) => a.zoneId === playerZoneData?.ZoneID)) {
         setOverrideMapZone(playerZoneData);
       } else {
-        const map = realmXZones.find((a) => a.id === quest.markers[0].zoneId);
+        const map = realmXZones.find((a) => a.ZoneID === quest.markers[0].zoneId);
         if (map) {
           setOverrideMapZone(map);
         }
@@ -745,7 +658,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
   };
 
   const playerZones = useMemo(() => {
-    return realmXZones.filter((a) => a.realm === playerInfo?.realm || a.realm === 0);
+    return realmXZones.filter((a) => a.Realm === playerInfo?.realm || a.Realm === 0);
   }, [playerInfo?.realm, realmXZones]);
 
   // Use effect to track component mount state
@@ -933,14 +846,14 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
 
   console.log("mapMarkersToDraw", mapMarkersToDraw);
   const renderMap = () => {
-    if (showRealmOverview || currentMap?.name === "Frontiers") {
+    if (showRealmOverview || showingFrontiers) {
       if (!playerInfo?.realm) {
         return <div>You are realm 0, no map found</div>;
       }
       const playerRegion = regionData[playerInfo.realm.toString() as keyof typeof regionData];
 
       const playerRegionData = playerRegion.Zones;
-      const allZones = Object.values(regionData).flatMap((region) => region.Zones);
+      // const allZones = Object.values(regionData).flatMap((region) => region.Zones);
       for (let key of Object.keys(regionData)) {
         for (let i = 0; i < regionData[key as keyof typeof regionData].Zones.length; i++) {
           const rr: any = regionData[key as keyof typeof regionData].Zones[i];
@@ -948,9 +861,6 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
         }
       }
       const zonesToShow = showingFrontiers ? allZones : playerRegionData;
-      console.log("allZones", allZones.length);
-      console.log(JSON.stringify(playerRegionData));
-      const centerZone = findCentralZone(zonesToShow);
 
       // Calculate the scaling factor to fit all zones within the 588x588 container
       // Find min and max coordinates to determine the bounding box
@@ -994,8 +904,8 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
           // y = y - 100;
         }
         if (showingFrontiers && zone.ZoneName === "Thidranki") {
-          x = x - 900;
-          y = y - 4000;
+          x = x - 700;
+          y = y - 3500;
         }
         return { x, y }
       }
@@ -1035,11 +945,6 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
               let transformZone = transform(zone);
               let x = transformZone.x;
               let y = transformZone.y;
-              console.log(`Zone blocks ${zone.ZoneName} transformed to ${transformZone.x}, ${transformZone.y}   offsets: ${zone.OffsetX}, ${zone.OffsetY}`);
-
-
-
-              const isCenter = zone.ZoneID === centerZone?.ZoneID;
 
               // Format zone ID for image URL the same way getCurrentMapFileName does
               let zoneIdStr = zone.ZoneID.toString();
@@ -1073,12 +978,16 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                     // Only trigger zone selection if the drag distance is small (indicating a click, not a drag)
                     if (dragDistance < 5) {
                       onSelectMap({
-                        id: zone.ZoneID,
-                        regionId: playerRegion.RegionID,
-                        name: zone.ZoneName,
-                        realm: playerInfo?.realm || 0,
-                        hasMapFile: true,
+                        ZoneID: zone.ZoneID,
+                        RegionID: playerRegion.RegionID,
+                        ZoneName: zone.ZoneName,
+                        Realm: playerInfo?.realm || 0,
+                        //hasMapFile: true,
                         color: "#FFFFFF",
+                        IsFrontiers: zone.IsFrontiers || false,
+                        ZoneType: "normal",
+                        OffsetX: zone.OffsetX,
+                        OffsetY: zone.OffsetY,
                       });
                     }
                   }}
@@ -1102,12 +1011,14 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
             {mapMarkersToDraw
               .filter((marker) => {
                 // Find the zone this marker belongs to
-                const zone = playerRegionData.find(
-                  (zone) => zone.ZoneID === marker.zoneId,
+                const zone = allZones.find(
+                  //(zone) => zone.ZoneID === marker.zoneId && (zone.Realm === playerInfo?.realm || zone.Realm === 0),
+                  (zone) => zone.ZoneID === marker.zoneId
                 );
-                if ((showingFrontiers || currentMap?.name === "Frontiers") && !zone?.IsFrontiers) {
+                if ((showingFrontiers || currentMap?.ZoneName === "Frontiers") && !zone?.IsFrontiers) {
                   //return null;
                 }
+    
                 return zone !== undefined; // Only render markers that belong to a zone in this realm
               })
               .map((marker) => {
@@ -1115,12 +1026,13 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                 const zone = allZones.find(
                   (zone) => zone.ZoneID === marker.zoneId,
                 );
-                if (!zone) return null;
+                if (!zone) {
+                  return null;
+                }
 
                 // Calculate the position based on the zone's position in the realm overview
 
                 let transformZone = transform(zone);
-                console.log(`Zone ${zone.ZoneName} transformed to ${transformZone.x}, ${transformZone.y}`);
                 let zoneX = transformZone.x;
                 let zoneY = transformZone.y;
                 // Calculate the relative position within the zone (normalized 0-1)
@@ -1129,8 +1041,6 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
 
                 // Calculate the size of the zone representation
                 const zoneSize = Math.max(60, baseScale * 8);
-                console.log(`Marker ${marker.name} transformed to ${relativeX}, ${relativeY}, zoneSize ${zoneSize}, mapTransform.scale ${mapTransform.scale}, width ${(40 * (mapTransform.scale / 8))}`);
-
                 // Calculate the marker position relative to the zone center
                 // Adjust by half the zone size to position within the zone boundaries
                 const adjustedX = zoneX + (relativeX) * zoneSize;
@@ -1154,6 +1064,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                 return (
                   <div className="z-[5000] relative" key={`realm-overview-${marker.id}`}>
                     <UIMapMarker
+                      currentMap={currentMap}
                       marker={adjustedMarker}
                       setSelectedMarker={() => onSelectMarker(marker)}
                       width={width}
@@ -1210,6 +1121,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
       >
         {mapMarkersToDraw.map((marker) => (
           <UIMapMarker
+            currentMap={currentMap}
             marker={marker}
             setSelectedMarker={() => onSelectMarker(marker)}
             width={getMarkerWidth(marker)}
@@ -1278,7 +1190,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                 <div className="text-center ysabeauBold text-lg ">Map - {mapMarkersToDraw?.length} markers</div>
                 */}
                 <div className="flex justify-start items-center gap-2">
-                  {currentMap?.name === "Frontiers" ? (
+                  {(showingFrontiers) ? (
                     <button
                       className="ysabeauBold"
                       onClick={() => setShowRealmOverview(true)}
@@ -1295,7 +1207,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                         {playerInfo?.regionName}
                       </button>
                       <div>&gt;</div>
-                      <button className="f">{currentMap?.name}</button>
+                      <button className="whitespace-nowrap">{currentMap?.ZoneName}</button>
                     </>
                   )}
                 </div>
@@ -1368,7 +1280,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                         <MenuButton className="min-w-[100px] inline-flex justify-end items-center" >
 
 
-                          <div>{currentMap?.name || "Not set"}</div>
+                          <div className="whitespace-nowrap">{currentMap?.ZoneName || "Not set"}</div>
                           <svg
                             xmlns="http://www.w3.org/2000/svg"
                             fill="none"
@@ -1385,20 +1297,62 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                           </svg>
                         </MenuButton>
                       </div>
-                      <MenuItems className="absolute left-0 mt-2 w-32 origin-top-left divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none">
-                        <div className="px-1 py-1 text-white ">
-                          {playerZones.map((map: MapZone) => (
-                            <MenuItem key={map.name}>
-                              {({ }) => (
-                                <button
-                                  className={`w-full mb-2 text-xs text-left  hover:text-yellow-500`}
-                                  onClick={() => onSelectMap(map)}
-                                >
-                                  {map.name}
-                                </button>
-                              )}
-                            </MenuItem>
-                          ))}
+                      <MenuItems className="absolute left-0 mt-2 w-[400px] h-[320px]  overflow-y-auto origin-top-right divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none">
+                        <div className="px-1 py-1 text-white flex justify-start items-start">
+                          {(() => {
+                            // Group zones by category
+                            const categories = {
+                              'Main Land': playerZones.filter(zone => zone.ZoneType === 'normal' || !zone.ZoneType),
+                              'Frontiers': playerZones.filter(zone => zone.ZoneType === 'frontiers'),
+                              'Capital City': playerZones.filter(zone => zone.ZoneType === 'capital'),
+                              'Dungeons': playerZones.filter(zone => zone.ZoneType === 'dungeon'),
+
+                            };
+
+                            return Object.entries(categories).map(([categoryName, zones]) => {
+                              if (zones.length === 0) return null;
+
+                              return (
+                                <div key={categoryName} className="mb-2 w-[120px]">
+                                  <div className="text-yellow-400 font-semibold text-xs px-1 border-b border-neutral-600 pb-1">
+                                    {categoryName}
+                                  </div>
+                                  {categoryName === 'Frontiers' && (
+                                    <MenuItem>
+                                      {({ }) => (
+                                        <button
+                                          className={`w-full mb-px px-1 text-xs text-left hover:text-yellow-500`}
+                                          onClick={() => onSelectMap({
+                                            ZoneID: 0,
+                                            ZoneName: "Overview",
+                                            Realm: playerInfo?.realm || 0,
+                                            OffsetX: 0,
+                                            OffsetY: 0,
+                                            RegionID: 0,
+                                            ZoneType: "frontiers",
+                                          })}
+                                        >
+                                          Overview
+                                        </button>
+                                      )}
+                                    </MenuItem>
+                                  )}
+                                  {zones.map((map: MapZone) => (
+                                    <MenuItem key={map.ZoneName}>
+                                      {({ }) => (
+                                        <button
+                                          className={`whitespace-nowrap w-full mb-px px-1 text-xs text-left hover:text-yellow-500`}
+                                          onClick={() => onSelectMap(map)}
+                                        >
+                                          {map.ZoneName}
+                                        </button>
+                                      )}
+                                    </MenuItem>
+                                  ))}
+                                </div>
+                              );
+                            });
+                          })()}
                         </div>
                       </MenuItems>
                       {/* </Transition> */}
