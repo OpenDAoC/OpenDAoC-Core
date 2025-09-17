@@ -3515,11 +3515,12 @@ namespace DOL.GS
 			return GameServer.ServerRules.CheckAbilityToUseItem(this, item);
 		}
 
-		/// <summary>
-		/// Table of skills currently disabled
-		/// skill => disabletimeout (ticks) or 0 when endless
-		/// </summary>
-		private readonly Dictionary<KeyValuePair<int, Type>, KeyValuePair<long, Skill>> m_disabledSkills = new Dictionary<KeyValuePair<int, Type>, KeyValuePair<long, Skill>>();
+        /// <summary>
+        /// Table of skills currently disabled
+        /// Key is a pair of skill ID and skill Type
+        /// Value is a tuple of (disable timeout in ms, Skill, timestamp when skill was used)
+        /// </summary>
+        private readonly Dictionary<KeyValuePair<int, Type>, Tuple<long, Skill, long>> m_disabledSkills = new Dictionary<KeyValuePair<int, Type>, Tuple<long, Skill, long>>();
 		private readonly Lock _disabledSkillsLock = new();
 
 		/// <summary>
@@ -3533,9 +3534,9 @@ namespace DOL.GS
 			{
 				KeyValuePair<int, Type> key = new(skill.ID, skill.GetType());
 
-				if (m_disabledSkills.TryGetValue(key, out KeyValuePair<long, Skill> value))
+				if (m_disabledSkills.TryGetValue(key, out Tuple<long, Skill, long> value))
 				{
-					long timeout = value.Key;
+					long timeout = value.Item1;
 					long left = timeout - GameLoop.GameLoopTime;
 
 					if (left <= 0)
@@ -3543,44 +3544,113 @@ namespace DOL.GS
 						left = 0;
 						m_disabledSkills.Remove(key);
 					}
+                    else if (value.Item3 != 0)
+                    {
+                        // If we still have a duration, and there is a timestamp, check if we are past RA_COOLDOWN_MAX minutes since the skill was used
+                        // This allows a player to log off and not have to wait for RA cooldowns when they log back in, but is long enough not to be able to gain any benefit from being in another spec or respeccing.
+                        var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                        if ((now - value.Item3) / 60 >= Properties.RA_COOLDOWN_MAX)
+                        {
+                            left = 0;
+                            m_disabledSkills.Remove(key);
+                        }
+                    }
 
-					return (int) left;
+					return (int)left;
 				}
 			}
 
 			return 0;
 		}
 
-		/// <summary>
-		/// Gets a copy of all disabled skills
-		/// </summary>
-		/// <returns></returns>
-		public virtual ICollection<Skill> GetAllDisabledSkills()
+        public virtual void UpdateDisabledSkillDuration(Ability ability)
+        {
+            lock (_disabledSkillsLock)
+            {
+                KeyValuePair<int, Type> key = new(ability.ID, ability.GetType());
+
+                if (this is GamePlayer player && m_disabledSkills.TryGetValue(key, out Tuple<long, Skill, long> oldValue))
+                {
+                    // We are gaining an ability that was disabled, so we need to restore the duration from the DB
+                    string dbDisabledSkill = player.GetDisabledAbilityString(ability.KeyName);
+                    if (string.IsNullOrEmpty(dbDisabledSkill) == false)
+                    {
+                        string[] values = dbDisabledSkill.Split('|');
+                        bool parsedDuration = int.TryParse(values[1], out int duration);
+                        if (parsedDuration)
+                        {
+                            var newValue = new Tuple<long, Skill, long>(duration + GameLoop.GameLoopTime, oldValue.Item2, oldValue.Item3);
+                            m_disabledSkills[key] = newValue;
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Gets the timestamp when the skill was used (for RA cooldown tracking)
+        /// </summary>
+        /// <param name="skill"></param>
+        /// <returns>The timestamp</returns>
+        public virtual long GetDisabledSkillTimestamp(Skill skill)
+        {
+            lock (_disabledSkillsLock)
+            {
+                KeyValuePair<int, Type> key = new(skill.ID, skill.GetType());
+
+                if (m_disabledSkills.TryGetValue(key, out Tuple<long, Skill, long> value))
+                {
+                    return value.Item3;
+                }
+            }
+
+            return 0;
+        }
+
+        /// <summary>
+        /// Gets a copy of all disabled skills
+        /// </summary>
+        /// <returns></returns>
+        public virtual ICollection<Skill> GetAllDisabledSkills()
 		{
 			lock (_disabledSkillsLock)
 			{
 				List<Skill> skillList = new List<Skill>();
 				
-				foreach(KeyValuePair<long, Skill> disabled in m_disabledSkills.Values)
-					skillList.Add(disabled.Value);
+				foreach(Tuple<long, Skill, long> disabled in m_disabledSkills.Values)
+					skillList.Add(disabled.Item2);
 				
 				return skillList;
 			}
 		}
 
-		/// <summary>
-		/// Grey out some skills on client for specified duration
-		/// </summary>
-		/// <param name="skill">the skill to disable</param>
-		/// <param name="duration">duration of disable in milliseconds</param>
-		public virtual void DisableSkill(Skill skill, int duration)
+        /// <summary>
+        /// Grey out some skills on client for specified duration
+        /// </summary>
+        /// <param name="skill">the skill to disable</param>
+        /// <param name="duration">duration of disable in milliseconds</param>
+        /// <param name="timestamp">Time the skill was used. Used for letting RAs cooldown when players are offline.</param>
+        public virtual void DisableSkill(Skill skill, int duration, long timestamp = 0)
 		{
 			lock (_disabledSkillsLock)
 			{
 				KeyValuePair<int, Type> key = new(skill.ID, skill.GetType());
 
-				if (duration > 0)
-					m_disabledSkills[key] = new KeyValuePair<long, Skill>(GameLoop.GameLoopTime + duration, skill);
+                if (duration > 0)
+                {
+                    var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                    if (timestamp == 0)
+                    {
+                        timestamp = now;
+                    }
+					else if ((now - timestamp) / 60 >= Properties.RA_COOLDOWN_MAX) // skill was used more than RA_COOLDOWN_MAX minutes ago, don't disable it
+                    {
+                        m_disabledSkills.Remove(key);
+                        return;
+                    }
+
+                    m_disabledSkills[key] = new Tuple<long, Skill, long>(GameLoop.GameLoopTime + duration, skill, timestamp);
+                }
 				else
 					m_disabledSkills.Remove(key);
 			}
@@ -3603,7 +3673,7 @@ namespace DOL.GS
 					KeyValuePair<int, Type> key = new(skill.ID, skill.GetType());
 
 					if (duration > 0)
-						m_disabledSkills[key] = new KeyValuePair<long, Skill>(GameLoop.GameLoopTime + duration, skill);
+						m_disabledSkills[key] = new Tuple<long, Skill, long>(GameLoop.GameLoopTime + duration, skill, 0); // no need to track timestamp here, this is used for disabling spells of the same group
 					else
 						m_disabledSkills.Remove(key);
 				}
