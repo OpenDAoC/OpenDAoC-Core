@@ -3174,11 +3174,17 @@ namespace DOL.GS
         {
             bool any = m_realmAbilities.Count > 0;
 
+            // Saving the skills before we drop anything will ensure that any on cooldown RAs have their times saved.
+            // If we wait until after, it will hit the logic around not having the ability and using the db string rather than the in-memory object.
+            SaveSkillsToCharacter();
+
             foreach (Ability ab in m_realmAbilities)
+            {
                 RemoveAbility(ab.KeyName);
+            }
 
             m_realmAbilities.Clear();
-            if (!ServerProperties.Properties.FREE_RESPEC && useRespecPoint)
+            if (!Properties.FREE_RESPEC && useRespecPoint)
                 RespecAmountRealmSkill--;
             
             castingComponent.ClearSequencesOnRespec();
@@ -3785,8 +3791,9 @@ namespace DOL.GS
         /// updates the list of available skills (dependent on caracter specs)
         /// </summary>
         /// <param name="sendMessages">sends "you learn" messages if true</param>
-        public virtual void RefreshSpecDependantSkills(bool sendMessages)
+        public virtual List<Ability> RefreshSpecDependantSkills(bool sendMessages)
         {
+            List<Ability> newAbilities = new();
             // refresh specs
             LoadClassSpecializations(sendMessages);
 
@@ -3799,7 +3806,10 @@ namespace DOL.GS
                     foreach (Ability ab in spec.GetAbilitiesForLiving(this))
                     {
                         if (!HasAbility(ab.KeyName) || GetAbility(ab.KeyName).Level < ab.Level)
+                        {
+                            newAbilities.Add(ab);
                             AddAbility(ab, sendMessages);
+                        }
                     }
 
                     // check for new Styles
@@ -3815,6 +3825,8 @@ namespace DOL.GS
                     }
                 }
             }
+
+            return newAbilities;
         }
 
         /// <summary>
@@ -6657,12 +6669,12 @@ namespace DOL.GS
         /// </summary>
         /// <param name="skill">the skill to disable</param>
         /// <param name="duration">duration of disable in milliseconds</param>
-        public override void DisableSkill(Skill skill, int duration)
+        public override void DisableSkill(Skill skill, int duration, long timestamp = 0)
         {
             if (this.Client.Account.PrivLevel > 1)
                 return;
 
-            base.DisableSkill(skill, duration);
+            base.DisableSkill(skill, duration, timestamp);
             List<Tuple<Skill, int>> disables = new();
             disables.Add(new Tuple<Skill, int>(skill, duration));
             Out.SendDisableSkill(disables);
@@ -10899,28 +10911,40 @@ namespace DOL.GS
 
             foreach (Skill skill in disabledSkills)
             {
-                int duration = GetSkillDisabledDuration(skill);
+                Ability ability = skill as Ability;
+                bool doesNotHaveAbility = ability != null && HasAbility(ability.KeyName) == false;
+                // we have to do this before GetSkillDisabledDuration or it may remove it because the time is 0
+                if (doesNotHaveAbility)
+                {
+                    var existingDbEntry = GetDisabledAbilityString(ability.KeyName);
+                    if (string.IsNullOrEmpty(existingDbEntry) == false)
+                    {
+                        if (disabledAbilities.Length > 0)
+                            disabledAbilities.Append(";");
+
+                        disabledAbilities.Append(existingDbEntry);
+                        continue;
+                    }
+                }
+
+                long duration = (long)GetSkillDisabledDuration(skill);
 
                 if (duration <= 0)
                     continue;
 
-                if (skill is Spell)
+                if (skill is Spell spl)
                 {
-                    Spell spl = (Spell)skill;
-
                     if (disabledSpells.Length > 0)
                         disabledSpells.Append(";");
 
                     disabledSpells.AppendFormat("{0}|{1}", spl.ID, duration);
                 }
-                else if (skill is Ability)
+                else if (ability != null)
                 {
-                    Ability ability = (Ability)skill;
-
                     if (disabledAbilities.Length > 0)
                         disabledAbilities.Append(";");
-
-                    disabledAbilities.AppendFormat("{0}|{1}", ability.KeyName, duration);
+                    
+                    disabledAbilities.AppendFormat("{0}|{1}|{2}", ability.KeyName, duration, GetDisabledSkillTimestamp(skill));
                 }
                 else
                 {
@@ -10955,6 +10979,23 @@ namespace DOL.GS
                 DBCharacter.DisabledSpells = disabledSpells.ToString();
                 DBCharacter.DisabledAbilities = disabledAbilities.ToString();
             }
+        }
+
+        public string GetDisabledAbilityString(string abilityKeyName)
+        {
+            if (DBCharacter == null || string.IsNullOrEmpty(DBCharacter.DisabledAbilities) || string.IsNullOrEmpty(abilityKeyName))
+                return string.Empty;
+
+            foreach (string ability in Util.SplitCSV(DBCharacter.DisabledAbilities))
+            {
+                string[] values = ability.Split('|');
+                if (values.Length >= 3 && values[0].Equals(abilityKeyName, StringComparison.InvariantCultureIgnoreCase))
+                {
+                    return ability;
+                }
+            }
+
+            return string.Empty;
         }
 
         /// <summary>
@@ -11403,16 +11444,29 @@ namespace DOL.GS
                         {
                             string key= values[0];
 
-                            bool parsed = int.TryParse(values[1], out int duration);
-                            if (HasAbility(key) && parsed)
-                                DisableSkill(GetAbility(key), duration);
-                            else if (parsed)
+                            bool parsedDuration = int.TryParse(values[1], out int duration);
+                            bool parsedTimestamp = false;
+                            long timestamp = 0;
+
+                            if (values.Length >= 3)
+                            {
+                                parsedTimestamp = long.TryParse(values[2], out timestamp);
+                            }
+
+                            if (HasAbility(key) && parsedDuration)
+                            {
+                                DisableSkill(GetAbility(key), duration, timestamp);
+                            }
+                            else if (parsedDuration)
                             {
                                 var skill = SkillBase.GetAbility(key, 0);
-                                DisableSkill(skill, duration);
+                                timestamp = parsedTimestamp && timestamp != 0 ? timestamp : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                                DisableSkill(skill, duration, timestamp);
                             }
                             else if (log.IsErrorEnabled)
+                            {
                                 log.Error($"{Name}: error in loading disabled abilities => '{tmpStr}'");
+                            }
                         }
                     }
                 }

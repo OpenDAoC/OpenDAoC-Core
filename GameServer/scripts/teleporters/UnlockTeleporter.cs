@@ -192,8 +192,8 @@ namespace DOL.GS.Scripts
                 "Castle Sauvage" => $"\n[Castle Sauvage] in Cammelot Hills ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Snowdonia Fortress" => $"[Snowdonia Fortress] in Black Mtns. North ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Camelot" => housingUnlocked
-                    ? $"\n[Camelot] our glorious capital ({GetSilverCostForLocation(btplayer, location)}s)"
-                    : $"\n[Camelot] our glorious capital ({GetSilverCostForLocation(btplayer, location)}s),\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
+                    ? $"\n[Camelot] our glorious capital ({GetFormattedCost(btplayer, location)})"
+                    : $"\n[Camelot] our glorious capital ({GetFormattedCost(btplayer, location)}),\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
                 "Cotswold Village" => $"\n[Cotswold Village] in Camelot Hills ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Prydwen Keep" => $"[Prydwen Keep] in Camelot Hills ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Ludlow Village" => $"[Ludlow Village] in Black Mountains South ({GetSilverCostForLocation(btplayer, location)}s)",
@@ -213,8 +213,8 @@ namespace DOL.GS.Scripts
                 "Svasud Faste" => $"\n[Svasud Faste] in Vale of Mularn ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Vindsaul Faste" => $"[Vindsaul Faste] in West Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Jordheim" => housingUnlocked
-                    ? $"\n[Jordheim] our glorious city ({GetSilverCostForLocation(btplayer, location)}s)"
-                    : $"\n[Jordheim] our glorious city ({GetSilverCostForLocation(btplayer, location)}s),\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
+                    ? $"\n[Jordheim] our glorious city ({GetFormattedCost(btplayer, location)})"
+                    : $"\n[Jordheim] our glorious city ({GetFormattedCost(btplayer, location)}),\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
                 "Mularn" => $"\n[Mularn] in Vale of Mularn ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Vasudheim" => $"[Vasudheim] in East Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Fort Atla" => $"[Fort Atla] in Gotar ({GetSilverCostForLocation(btplayer, location)}s)",
@@ -233,8 +233,8 @@ namespace DOL.GS.Scripts
                 "Druim Ligen" => $"\n[Druim Ligen] in Connacht ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Druim Cain" => $"[Druim Cain] in Valley of Bri Leith ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Tir na Nog" => housingUnlocked
-                    ? $"\n[Tir na Nog] our glorious capital ({GetSilverCostForLocation(btplayer, location)}s)"
-                    : $"\n[Tir na Nog] our glorious capital ({GetSilverCostForLocation(btplayer, location)}s),\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
+                    ? $"\n[Tir na Nog] our glorious capital ({GetFormattedCost(btplayer, location)})"
+                    : $"\n[Tir na Nog] our glorious capital ({GetFormattedCost(btplayer, location)}),\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
                 "Mag Mell" => $"\n[Mag Mell] in Lough Derg ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Ardee" => $"[Ardee] in Connacht ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Howth" => $"[Howth] in Silvermine Mountains ({GetSilverCostForLocation(btplayer, location)}s)",
@@ -1192,16 +1192,28 @@ namespace DOL.GS.Scripts
             
             return true;
         }
-        
+
         public static int GetSilverCostForLocation(BTPlayer player, string location)
         {
             if (IsMainCity(location))
-                 return 1; // Capital cities cost 1 silver
+            {
+                // Check if first time teleport has been used
+                string key = $"FirstFreeTeleport_{location}";
+
+                // Check permanent storage first (ExploreList), then temp properties
+                bool hasUsedFirstFree = player.ExploreList.Contains(key) ||
+                                       player.TempProperties.GetProperty<bool>(key, false);
+
+                if (!hasUsedFirstFree)
+                    return 0; // First time is free
+                else
+                    return 1; // Normal price for main cities after first time
+            }
             if (IsPrimaryBorderKeep(location) || IsMainTown(location))
-                 return player.Level;
+                return player.Level;
             return player.Level * 2;
         }
-        
+
         private static bool IsMainCity(string location)
         {
             return location.Equals("Tir na Nog") || location.Equals("Jordheim") || location.Equals("Camelot");
@@ -1245,9 +1257,27 @@ namespace DOL.GS.Scripts
                 portalHandler.StartSpell(player);
                 if (player is BTPlayer btp)
                 {
-                    var teleportPrice = GetSilverCostForLocation(btp, destination.TeleportID);
-                    player.RemoveMoney(teleportPrice * 100);
-                    player.Out.SendMessage($"You have been charged {teleportPrice} silver for the teleport.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    if (IsMainCity(destination.TeleportID))
+                    {
+                        // Check if this is the first time teleporting to this main city
+                        if (!HasUsedFirstFreeTeleport(btp, destination.TeleportID))
+                        {
+                            MarkFirstFreeTeleportUsed(btp, destination.TeleportID);
+                            btp.Out.SendMessage("You used your first free teleport to this main city!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        }
+                        else
+                        {
+                            // Charge normal price for subsequent visits
+                            player.RemoveMoney(100); // 1 silver = 100 copper
+                            player.Out.SendMessage($"You have been charged 1 silver for the teleport.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        }
+                    }
+                    else
+                    {
+                        var teleportPrice = GetSilverCostForLocation(btp, destination.TeleportID);
+                        player.RemoveMoney(teleportPrice * 100);
+                        player.Out.SendMessage($"You have been charged {teleportPrice} silver for the teleport.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    }
                 }
                
                 return;
@@ -1278,6 +1308,64 @@ namespace DOL.GS.Scripts
                     (ushort) destination.Heading);
                 GameServer.ServerRules.OnPlayerTeleport(player, currentLocation, destination);
             }
+        }
+
+        /// <summary>
+        /// Checks if player has used the first free teleport to a main city
+        /// </summary>
+        private bool HasUsedFirstFreeTeleport(BTPlayer player, string cityName)
+        {
+            string key = $"FirstFreeTeleport_{cityName}";
+
+            // Check if it's in the explore list (permanent storage)
+            if (player.ExploreList.Contains(key))
+                return true;
+
+            // Fallback to TempProperties for current session
+            return player.TempProperties.GetProperty<bool>(key, false);
+        }
+
+        /// <summary>
+        /// Marks that the player has used their first free teleport to a main city
+        /// </summary>
+        private void MarkFirstFreeTeleportUsed(BTPlayer player, string cityName)
+        {
+            string key = $"FirstFreeTeleport_{cityName}";
+            
+            // Save to database using the existing unlock system
+            DBPlayerExplored dbEntity = new DBPlayerExplored()
+            {
+                PlayerID = player.DBCharacter.ObjectId,
+                EntityID = key,
+                Type = "first_free_teleport",
+                Date = DateTime.Now,
+                Dirty = true
+            };
+            
+            if (GameServer.Database != null)
+            {
+                GameServer.Database.AddObject(dbEntity);
+                player.ExploreList.Add(key);
+            }
+            
+            // Also set TempProperty for current session
+            player.TempProperties.SetProperty(key, true);
+        }
+
+        /// <summary>
+        /// Returns formatted cost string for display in teleport list
+        /// </summary>
+        private static string GetFormattedCost(BTPlayer player, string location)
+        {
+            var cost = GetSilverCostForLocation(player, location);
+            if (cost == 0 && IsMainCity(location))
+            {
+                string key = $"FirstFreeTeleport_{location}";
+                // Check permanent storage first, then temp properties
+                if (!player.ExploreList.Contains(key) && !player.TempProperties.GetProperty<bool>(key, false))
+                    return "free";
+            }
+            return $"{cost}s";
         }
     }
 }
