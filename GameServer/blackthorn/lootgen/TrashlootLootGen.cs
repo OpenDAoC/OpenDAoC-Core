@@ -1274,15 +1274,7 @@ namespace DOL.GS
                     case 3: //purp
                         chance = 100;
                         break;
-                }
-                if (killer.Level <= 3)
-                {
-                    chance += 50;
-                }
-                else if (killer.Level <= 5)
-                {
-                    chance += 20;
-                }
+                } 
 
                 //Console.WriteLine($"{chance} chance to drop");
                 if (!Util.Chance(chance))
