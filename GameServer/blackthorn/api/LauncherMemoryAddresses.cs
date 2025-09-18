@@ -32,12 +32,12 @@ namespace DOL.GS
                 "0x1B2F7B", // hunter frostalf 
                 "0x1B3042", //bd frostalf 
                 "0x1B3102", //sham frostalf
-                "0x1B30CD" // sham dwaf
+               // "0x1B30CD" // sham dwaf, disabled for now
             };
 
             List<string> classButtons = new List<string>()
             {
-
+                "0x1B2D60", "0x1B2B35"
             };
 
             await c.Response.WriteAsJsonAsync(new
