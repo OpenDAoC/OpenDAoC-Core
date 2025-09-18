@@ -5,6 +5,9 @@ use crate::tray::hide_show;
 use crate::win_help::patcher;
 use crate::{AppState, DAOCProcessId, APP_HANDLE};
 
+use futures_util::future::ok;
+use futures_util::FutureExt;
+use serde::Deserialize;
 use std::collections::HashMap;
 use std::ffi::OsStr;
 use std::io::Error;
@@ -13,6 +16,7 @@ use std::path::Path;
 use std::ptr::null_mut;
 use std::thread;
 use std::time::{Duration, Instant};
+use tauri::async_runtime::block_on;
 use tauri::{AppHandle, State};
 use windows::core::{BOOL, PCWSTR, PWSTR};
 use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM};
@@ -48,6 +52,20 @@ pub struct DaocArgs {
 
     /// (Optional) Realm name.
     pub realm: Option<String>,
+
+    pub char_patch: String,
+    pub button_patch: String,
+}
+
+#[derive(Deserialize)]
+struct MemPatches {
+    patch: Vec<String>,
+}
+
+struct Patch {
+    offset: usize,
+    op: Vec<u8>,
+    description: String,
 }
 
 fn app_handle<'a>() -> &'a AppHandle {
@@ -158,7 +176,9 @@ pub fn start_daoc(
     unsafe { ResumeThread(pi.hThread) };
 
     println!("Applying char patches after game has been resumed.");
-    apply_char_select_patches(pi.dwProcessId);
+    let cloned_pid = pi.dwProcessId.clone();
+
+    apply_char_select_patches(cloned_pid, args.ip, args.char_patch, args.button_patch);
     // 5. Wait for the game to exit and clean up handles
     println!("Game is running. Waiting for exit...");
     unsafe {
@@ -171,7 +191,12 @@ pub fn start_daoc(
     Ok(())
 }
 
-fn apply_char_select_patches(process_id: u32) {
+fn apply_char_select_patches(
+    process_id: u32,
+    ip: String,
+    select_patches: String,
+    button_patches: String,
+) -> Result<()> {
     println!("--- Applying Character Selection Patches ---");
 
     let module_name = "game1127.dll";
@@ -191,29 +216,36 @@ fn apply_char_select_patches(process_id: u32) {
     let mov_zero = vec![0xC7, 0x45, 0xEC, 0x00, 0x00, 0x00, 0x00];
     let mov_esi = vec![0x89, 0x75, 0xEC];
 
-    let patches = vec![
-        (0x1B2612, mov_zero.clone(), "Thane Frostalf"),
-        (0x1B2638, mov_zero.clone(), "Thane Valkyn"),
-        (0x1B28BE, mov_zero.clone(), "Zerker Kobold"),
-        (0x1B2BBA, mov_zero.clone(), "SM Frostalf"),
-        (0x1B2C76, mov_zero.clone(), "RM Frostalf"),
-        (0x1B2DE1, mov_zero.clone(), "Healer Frostalf"),
-        (0x1B2EAE, mov_zero.clone(), "SB Frostalf"),
-        (0x1B2F7B, mov_zero.clone(), "Hunter Frostalf"),
-        (0x1B3042, mov_zero.clone(), "BD Frostalf"),
-        (0x1B3102, mov_zero.clone(), "Sham Frostalf"),
-        (0x1B30CD, mov_esi.clone(), "Sham Dwarf"),
-    ];
+    let char_select_patches: MemPatches = serde_json::from_str(&select_patches)?;
+    let char_button_patches: MemPatches = serde_json::from_str(&button_patches)?;
+    let mut patches: Vec<Patch> = vec![];
+    for patch in char_select_patches.patch {
+        let patch_to_push = Patch {
+            op: mov_zero.clone(),
+            offset: usize::from_str_radix(&patch, 16).unwrap(),
+            description: "".to_string(),
+        };
+        patches.push(patch_to_push);
+    }
+    for patch in char_button_patches.patch {
+        let patch_to_push = Patch {
+            op: mov_zero.clone(),
+            offset: usize::from_str_radix(&patch, 16).unwrap(),
+            description: "".to_string(),
+        };
+        patches.push(patch_to_push);
+    }
 
-    for (offset, bytes, description) in patches {
-        let target_address = base_address + offset;
-        println!("Patching '{}' at 0x{:X}", description, target_address);
-        match patcher::write_memory(process_id, target_address, &bytes) {
+    for patch in patches {
+        let target_address = base_address + patch.offset;
+        println!("Patching '{}' at 0x{:X}", patch.description, target_address);
+        match patcher::write_memory(process_id, target_address, &patch.op) {
             Ok(_) => println!("  ✅ Patch applied successfully."),
             Err(e) => eprintln!("  ❌ Failed to apply patch: {}", e),
         }
     }
     println!("--- Character Selection Patching Complete ---");
+    Ok(());
 }
 
 /// A struct to hold data passed to the EnumWindows callback.
