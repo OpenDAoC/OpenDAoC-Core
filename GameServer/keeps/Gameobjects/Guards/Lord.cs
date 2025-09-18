@@ -1,13 +1,15 @@
-using System;
-using System.Linq;
+using Blackthorn.GS;
+using Discord;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.API;
 using DOL.GS.PacketHandler;
 using DOL.GS.PlayerClass;
 using DOL.GS.ServerProperties;
 using DOL.Language;
-using Blackthorn.GS;
+using System;
+using System.Linq;
 
 namespace DOL.GS.Keeps
 {
@@ -302,6 +304,46 @@ namespace DOL.GS.Keeps
             GameEventMgr.RemoveHandler(this, GameLivingEvent.ReceiveItem, new DOLEventHandler(OnReceiveItem));
             
             return base.RemoveFromWorld();
+        }
+
+        /// <summary>
+        /// From a great distance, damage does not harm lord
+        /// Event handler for when the Keep Lord receives an item from a player
+        /// </summary>
+        /// <param name="source">The source of the damage</param>
+        /// <param name="damageType">The type of the damage</param>
+        /// <param name="damageAmount">The amount of the damage</param>
+        /// <param name="criticalAmount">The critical hit amount of damage</param>
+        public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
+        {
+            int distance;
+            if (Component != null && Component.Keep != null && Component.Keep is GameKeep)
+                distance = 400;
+            else
+                distance = 300;
+
+            // check to make sure pets and pet casters are in range
+            GamePlayer attacker = null;
+            if (source is GamePlayer)
+            {
+                attacker = source as GamePlayer;
+            }
+            else if (source is GameNPC && (source as GameNPC).Brain != null && (source as GameNPC).Brain is IControlledBrain && (((source as GameNPC).Brain as IControlledBrain).Owner) is GamePlayer)
+            {
+                attacker = ((source as GameNPC).Brain as IControlledBrain).Owner as GamePlayer;
+            }
+            if ((attacker != null && IsWithinRadius(attacker, distance) == false) || IsWithinRadius(source, distance) == false)
+            {
+                attacker?.Out.SendMessage(this.Name + " is immune to damage from this range", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    return;
+            }
+            if (attacker != null && Component != null && Component.Keep != null && IsAlive && !GameServer.ServerRules.IsSameRealm(this, attacker, true))
+            {
+                if (Realm == m_lastRealm && m_lastRealm != eRealm.None)
+                    Component.Keep.LastAttackedByEnemyTick = CurrentRegion.Time; // light up the keep/tower
+            }
+          
+            base.TakeDamage(source, damageType, damageAmount, criticalAmount);
         }
 
         /// <summary>
