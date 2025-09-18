@@ -80,6 +80,25 @@ namespace DOL.GS.Commands
                         player.Out.SendMessage($"There are {count} active quests!", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);
                         break;
                     }
+                case "zonemarkers":
+                    {
+                        List<BTUIMapMarker> markers = new List<BTUIMapMarker>();
+                        foreach (GameNPC npc in player.GetNPCsInRadius(80000))
+                        {
+                            markers.Add(new BTUIMapMarker()
+                            {
+                                id = $"npc_{npc.InternalID}",
+                                type = EMapMarkerType.Dot.GetStringValue(),
+                                x = npc.X - (npc.CurrentZone.XOffset),
+                                y = npc.Y - (npc.CurrentZone.YOffset),
+                                z = npc.Z,
+                                zoneId = npc.CurrentZone.ID,
+                            });
+                        }
+                        player.Out.SendMessage($"Sent {markers.Count} markers", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);
+                        player.WebSocket.SendAllMapObjects(markers);
+                        break;
+                    }
                 case "playercreate":
                     player.Out.SendPlayerCreate(player.TargetObject as GamePlayer);
                     break;

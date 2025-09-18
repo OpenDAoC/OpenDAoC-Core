@@ -586,6 +586,7 @@ namespace DOL.GS
                     });*/
                 }
             }
+            markers.AddRange(FrontierPortalService.LocationMapMarkers);
          //   Console.WriteLine($"Marker at {markers[markers.Count - 1].x}, {markers[markers.Count - 1].y}, {markers[markers.Count - 1].z}");
             return markers;
         }

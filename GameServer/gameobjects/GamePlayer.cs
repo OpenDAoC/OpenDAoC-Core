@@ -51,7 +51,7 @@ namespace DOL.GS
         public bool IsSimulatedPlayer
         {
             get
-            {
+            { 
                 return PlayerSimType != ePlayerSimType.NONE;
             }
         }
@@ -4528,6 +4528,11 @@ namespace DOL.GS
         /// Money value of this player
         /// </summary>
         public override long MoneyValue => 3 * prcRestore[Level < prcRestore.Length ? Level : prcRestore.Length - 1];
+
+        public static int GetMoneyValue(int level)
+        {
+            return 3 * prcRestore[level < prcRestore.Length ? level : prcRestore.Length - 1];
+        }
 
         #endregion
 
@@ -10602,7 +10607,8 @@ namespace DOL.GS
 
             if (floorObject is GameStaticItemTimed staticItem &&
                 !staticItem.IsOwner(this) &&
-                (ePrivLevel) Client.Account.PrivLevel <= ePrivLevel.Player)
+                (ePrivLevel) Client.Account.PrivLevel <= ePrivLevel.Player
+                && staticItem.Name != "ethereal orbs")
             {
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.LootDoesntBelongYou"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;

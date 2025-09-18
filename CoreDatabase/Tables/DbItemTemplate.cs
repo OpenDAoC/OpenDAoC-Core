@@ -449,7 +449,26 @@ namespace DOL.Database
 		[DataElement(AllowDbNull = false)]
 		public int Hand
 		{
-			get { return m_hand; }
+			get 
+			{
+				if (Item_Type == 11)
+				{
+					switch (Object_Type)
+					{
+						case 3: //slash
+						case 2: //crush
+						case 4: //thrust
+						case 21: // piercing
+						case 20: // blunt
+						case 19: //blades
+						case 17: //leftaxe
+						case 42: //shield
+                        case 25: //h2h
+                            return 2;
+					}
+				}
+                return m_hand;
+            }
 			set { Dirty = true; m_hand = value; }
 		}
 

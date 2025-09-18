@@ -2194,8 +2194,14 @@ namespace DOL.GS.ServerRules
                     playerToAward.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     baseBpReward += stolenBounty;
                 }
-
-                baseMoneyReward = killedPlayer.MoneyValue / entityCount;
+                if (killer is BTPlayer btp && btp.Bolstered)
+                {
+                    baseMoneyReward = (GamePlayer.GetMoneyValue(Math.Min(35, btp.Level + 5))) / entityCount;
+                }
+                else
+                {
+                    baseMoneyReward = killedPlayer.MoneyValue / entityCount;
+                }
             }
 
             int CalculateRpCap()
