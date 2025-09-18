@@ -53,8 +53,8 @@ pub struct DaocArgs {
     /// (Optional) Realm name.
     pub realm: Option<String>,
 
-    pub char_patch: String,
-    pub button_patch: String,
+    pub char_patch: Vec<String>,
+    pub button_patch: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -178,7 +178,9 @@ pub fn start_daoc(
     println!("Applying char patches after game has been resumed.");
     let cloned_pid = pi.dwProcessId.clone();
 
-    apply_char_select_patches(cloned_pid, args.ip, args.char_patch, args.button_patch);
+    if let Err(e) = apply_char_select_patches(cloned_pid, args.ip, args.char_patch, args.button_patch) {
+        eprintln!("Failed to apply character select patches: {}", e);
+    }
     // 5. Wait for the game to exit and clean up handles
     println!("Game is running. Waiting for exit...");
     unsafe {
@@ -194,9 +196,9 @@ pub fn start_daoc(
 fn apply_char_select_patches(
     process_id: u32,
     ip: String,
-    select_patches: String,
-    button_patches: String,
-) -> Result<()> {
+    select_patches: Vec<String>,
+    button_patches: Vec<String>,
+) -> Result<(), String> {
     println!("--- Applying Character Selection Patches ---");
 
     let module_name = "game1127.dll";
@@ -213,24 +215,38 @@ fn apply_char_select_patches(
         thread::sleep(Duration::from_secs(1));
     }
 
-    let mov_zero = vec![0xC7, 0x45, 0xEC, 0x00, 0x00, 0x00, 0x00];
-    let mov_esi = vec![0x89, 0x75, 0xEC];
+    if base_address == 0 {
+        return Err(format!("Failed to get base address for module '{}' after {} seconds", module_name, timeout.as_secs()));
+    }
 
-    let char_select_patches: MemPatches = serde_json::from_str(&select_patches)?;
-    let char_button_patches: MemPatches = serde_json::from_str(&button_patches)?;
+    let mov_zero = vec![0xC7, 0x45, 0xEC, 0x00, 0x00, 0x00, 0x00];
+    let _mov_esi = vec![0x89, 0x75, 0xEC];
+    let push_5a = vec![0x6A, 0x5A]; // push 5A opcode
+
     let mut patches: Vec<Patch> = vec![];
-    for patch in char_select_patches.patch {
+    
+    for patch in select_patches {
+        println!("Original patch string: '{}'", patch);
+        let hex_str = patch.strip_prefix("0x").unwrap_or(&patch);
+        println!("After strip_prefix: '{}'", hex_str);
+        let offset = usize::from_str_radix(hex_str, 16)
+            .map_err(|e| format!("Failed to parse patch offset '{}': {}", patch, e))?;
+        println!("Parsed offset: 0x{:X}", offset);
         let patch_to_push = Patch {
             op: mov_zero.clone(),
-            offset: usize::from_str_radix(&patch, 16).unwrap(),
+            offset,
             description: "".to_string(),
         };
         patches.push(patch_to_push);
     }
-    for patch in char_button_patches.patch {
+    
+    for patch in button_patches {
+        let hex_str = patch.strip_prefix("0x").unwrap_or(&patch);
+        let offset = usize::from_str_radix(hex_str, 16)
+            .map_err(|e| format!("Failed to parse patch offset '{}': {}", patch, e))?;
         let patch_to_push = Patch {
-            op: mov_zero.clone(),
-            offset: usize::from_str_radix(&patch, 16).unwrap(),
+            op: push_5a.clone(),
+            offset,
             description: "".to_string(),
         };
         patches.push(patch_to_push);
@@ -238,14 +254,14 @@ fn apply_char_select_patches(
 
     for patch in patches {
         let target_address = base_address + patch.offset;
-        println!("Patching '{}' at 0x{:X}", patch.description, target_address);
+        println!("Base address: 0x{:X}, Patch offset: 0x{:X}, Target address: 0x{:X}", base_address, patch.offset, target_address);
         match patcher::write_memory(process_id, target_address, &patch.op) {
             Ok(_) => println!("  ✅ Patch applied successfully."),
             Err(e) => eprintln!("  ❌ Failed to apply patch: {}", e),
         }
     }
     println!("--- Character Selection Patching Complete ---");
-    Ok(());
+    Ok(())
 }
 
 /// A struct to hold data passed to the EnumWindows callback.

@@ -215,10 +215,12 @@ pub fn open_window(win: WebviewWindow, open: String) {
 // }
 
 #[tauri::command]
-pub async fn run_command(window: WebviewWindow, command: String, args: Vec<String>) -> String {
+pub async fn run_command(window: WebviewWindow, command: String, args: Vec<String>, char_select_combos: Vec<String>, class_buttons: Vec<String>) -> String {
     let app = window.app_handle();
     let _ = window.minimize();
     //hide_show(HIDE_ALL_NAME, app);
+    log::debug!("char_select_combos: {:?}", char_select_combos);
+    log::debug!("class_buttons: {:?}", class_buttons);
 
     let mut daoc_args = DaocArgs {
         game_path: args[0].clone(),
@@ -228,6 +230,8 @@ pub async fn run_command(window: WebviewWindow, command: String, args: Vec<Strin
         password: args[3].clone(),
         character: None,
         realm: None,
+        char_patch: char_select_combos,
+        button_patch: class_buttons
     };
 
     if args.len() > 5 {
@@ -739,3 +743,14 @@ pub async fn test_mem_read(win: WebviewWindow) {
 //         }
 //     });
 // }
+
+
+#[tauri::command]
+pub fn get_client_version(game_path: String) -> String {
+    log::debug!("get_client_version"); 
+
+    let version_path = format!("{}\\version.txt", game_path);
+    let version_text = std::fs::read_to_string(&version_path).unwrap();
+    version_text
+
+}

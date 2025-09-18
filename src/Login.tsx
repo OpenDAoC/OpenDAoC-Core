@@ -62,6 +62,7 @@ function Login() {
     const [executablePath, setExecutablePath] = useState<string>("notfound");
     const executableDirectory = useRef<string>("");
     const [, setDebug] = useState<string>("Nothing");
+    const [checkForLauncherUpdatesMessage, setCheckForLauncherUpdatesMessage] = useState<string>("Check for launcher updates");
     useEffect(() => {
         const last_username = localStorage.getItem("last_username") || "";
         async function doStuff() {
@@ -153,6 +154,7 @@ function Login() {
 
             if (update === null) {
                 console.log("No upda  te available");
+                setCheckForLauncherUpdatesMessage("Your launcher is up to date");
                 return;
             } else if (update?.available) {
                 const yes = await ask(
@@ -212,7 +214,7 @@ function Login() {
       });*/
             getCurrentWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
             //  getCurrentWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
-        } catch (err) {}
+        } catch (err) { }
     };
     function delay(ms: number) {
         return new Promise((resolve) => setTimeout(resolve, ms));
@@ -402,6 +404,22 @@ function Login() {
         return descriptions[bindingName as keyof typeof descriptions] || "";
     };
 
+    const getMemEdits = async () => {
+        const response = await fetch(
+            `http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/char-select-mempatches`,
+            {
+                method: "GET"
+            },
+        );
+
+        console.log("getMemEdits", response);
+        let data = await response.json();
+        return {
+            //problem is one of ,"0x1B3102","0x1B30CD"
+            charSelectCombos: data.charSelectCombos,
+            classButtons: data.classButtons,
+        }
+    }
     const { setToken } = useClientStore();
     const login = async (skipOpenGame: boolean = false) => {
         setError("");
@@ -484,6 +502,9 @@ function Login() {
                         //     });
                         // }, 6000);
                         if (!skipOpenGame) {
+
+                            const memEdits = await getMemEdits();
+                            console.log("memEdits", memEdits);
                             let args = [
                                 path,
                                 serverIp,
@@ -499,6 +520,8 @@ function Login() {
                             const ddd = await invoke("run_command", {
                                 command: `connect.exe`,
                                 args,
+                                charSelectCombos: memEdits.charSelectCombos,
+                                classButtons: memEdits.classButtons,
                             });
                             console.log("ddd", ddd);
                         }
@@ -517,9 +540,9 @@ function Login() {
         } catch (e: any) {
             setError(
                 "The gameserver is currently closed for connections " +
-                    e.toString() +
-                    " - " +
-                    lastMsg,
+                e.toString() +
+                " - " +
+                lastMsg,
             );
             console.error("ghmm login issue" + lastMsg, e);
         }
@@ -575,6 +598,7 @@ function Login() {
       setState("ready to login");
     }, 1000);
   };*/
+    const [pathError, setPathError] = useState<string>("");
     const openSetGamePath = async () => {
         const selectedPath = await open({
             directory: true,
@@ -585,7 +609,29 @@ function Login() {
 
         const gameDllExists = await exists(`${selectedPath?.toString()}/game1127.dll`);
         if (!gameDllExists) {
-            await message(`Please select a valid Open DAoC directory`, "Blackthorn");
+            // await message(`Please select a valid Blackthorn directory`, "Blackthorn");
+            setPathError("Please select a valid Blackthorn directory");
+            return;
+        }
+        const clientVersion: number = await invoke("get_client_version", { gamePath: selectedPath?.toString() });
+        console.log("clientVersion", clientVersion);
+
+        const response = await fetch(
+            `http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/minimum-client-version`,
+            {
+                method: "GET",
+            },
+        );
+
+
+        console.log("response", response);
+        let data = await response.json();
+        console.log("data json", data);
+        const minVersion = data.version;
+        if (clientVersion < minVersion) {
+            console.log("clientVersion < minVersion", clientVersion, minVersion);
+            //await message(`Please update your client to the latest version, download it on the main Blackthorn DAoC website`, "Blackthorn");
+            setPathError("Please update your client to the latest version, download it on the Blackthorn DAoC website");
             return;
         }
         const conf = {
@@ -595,6 +641,8 @@ function Login() {
         const oldPath = conf.gamePath;
         setConfig(conf);
         saveConfig(conf);
+        console.log("Done", selectedPath?.toString());
+        setPathError("");
         if (oldPath !== conf.gamePath) {
             //setState("patching")
         }
@@ -637,7 +685,7 @@ function Login() {
                     a();
                 });
             };
-        } catch (err) {}
+        } catch (err) { }
     }, []);
 
     // const currentZoom = useRef<number>(1);
@@ -672,11 +720,11 @@ function Login() {
         >
             {(executablePath.includes("Program Files") ||
                 config?.gamePath?.includes("Program Files")) && (
-                <div className="fixed left-0 top-0 bg-red-500 text-white w-full text-center py-2">
-                    If you are having any issues, please move the launcher & game directory outside
-                    of Program Files.
-                </div>
-            )}
+                    <div className="fixed left-0 top-0 bg-red-500 text-white w-full text-center py-2">
+                        If you are having any issues, please move the launcher & game directory outside
+                        of Program Files.
+                    </div>
+                )}
             <button
                 className="text-sm top-[10px] left-[10px] absolute text-white hover:text-yellow-500 cursor-pointer z-10"
                 onClick={() => setState("settings")}
@@ -689,7 +737,7 @@ function Login() {
                 onClick={checkForUpdates}
                 className="text-white bottom-[10px] left-[10px] absolute rounded-lg mt-2 hover:text-yellow-500 text-sm"
             >
-                Check for launcher updates
+                {checkForLauncherUpdatesMessage}
             </button>
             <div data-tauri-drag-region className="titlebar">
                 <div onClick={minimize} className="titlebar-button" id="titlebar-minimize">
@@ -761,7 +809,7 @@ function Login() {
                 <img src="/blackthorn_banner_final.png" className="w-[500px] mb-12" />
             )}
             {RenderState(state)}
-            <div className="h-8 text-red-500">
+            <div className="h-8 text-red-500 bg-neutral-800 px-2 py-1 rounded-md">
                 <div>{error}</div>
             </div>
             {/*<div className="text-white">
@@ -851,11 +899,10 @@ function Login() {
                                     </div>
                                     <button
                                         onClick={() => startKeyCapture("craft")}
-                                        className={`px-6 py-3 rounded-md text-white min-w-[100px] font-semibold transition-all duration-200 ${
-                                            captureKeyFor === "craft"
-                                                ? "bg-yellow-600 animate-pulse shadow-lg scale-105"
-                                                : "bg-neutral-600 hover:bg-neutral-500 shadow-md hover:shadow-lg"
-                                        }`}
+                                        className={`px-6 py-3 rounded-md text-white min-w-[100px] font-semibold transition-all duration-200 ${captureKeyFor === "craft"
+                                            ? "bg-yellow-600 animate-pulse shadow-lg scale-105"
+                                            : "bg-neutral-600 hover:bg-neutral-500 shadow-md hover:shadow-lg"
+                                            }`}
                                     >
                                         {captureKeyFor === "craft"
                                             ? "Press key..."
@@ -877,11 +924,10 @@ function Login() {
                                     </div>
                                     <button
                                         onClick={() => startKeyCapture("map")}
-                                        className={`px-6 py-3 rounded-md text-white min-w-[100px] font-semibold transition-all duration-200 ${
-                                            captureKeyFor === "map"
-                                                ? "bg-yellow-600 animate-pulse shadow-lg scale-105"
-                                                : "bg-neutral-600 hover:bg-neutral-500 shadow-md hover:shadow-lg"
-                                        }`}
+                                        className={`px-6 py-3 rounded-md text-white min-w-[100px] font-semibold transition-all duration-200 ${captureKeyFor === "map"
+                                            ? "bg-yellow-600 animate-pulse shadow-lg scale-105"
+                                            : "bg-neutral-600 hover:bg-neutral-500 shadow-md hover:shadow-lg"
+                                            }`}
                                     >
                                         {captureKeyFor === "map" ? "Press key..." : keyBindings.map}
                                     </button>
@@ -901,11 +947,10 @@ function Login() {
                                     </div>
                                     <button
                                         onClick={() => startKeyCapture("journal")}
-                                        className={`px-6 py-3 rounded-md text-white min-w-[100px] font-semibold transition-all duration-200 ${
-                                            captureKeyFor === "journal"
-                                                ? "bg-yellow-600 animate-pulse shadow-lg scale-105"
-                                                : "bg-neutral-600 hover:bg-neutral-500 shadow-md hover:shadow-lg"
-                                        }`}
+                                        className={`px-6 py-3 rounded-md text-white min-w-[100px] font-semibold transition-all duration-200 ${captureKeyFor === "journal"
+                                            ? "bg-yellow-600 animate-pulse shadow-lg scale-105"
+                                            : "bg-neutral-600 hover:bg-neutral-500 shadow-md hover:shadow-lg"
+                                            }`}
                                     >
                                         {captureKeyFor === "journal"
                                             ? "Press key..."
@@ -1006,9 +1051,9 @@ function Login() {
                         <div className="text-lg text-white leading-none mb-4">Settings</div>
                         <div
                             className="w-[400px] text-right text-xs"
-                            onClick={() => openShell("https://www.opendaoc.com/docs/client/")}
+                            onClick={() => openShell("https://blackthorn-daoc.com//")}
                         >
-                            Download OpenDAoC
+                            Download Blackthorn
                         </div>
                         <div
                             className="text-left bg-neutral-800 border border-neutral-600 p-2 rounded-md w-[400px] cursor-pointer"
@@ -1028,7 +1073,9 @@ function Login() {
                                 </div>
                             </div>
                         </div>
-
+                        {pathError && (<div className="h-8 text-red-500 bg-neutral-800 px-2 py-1 rounded-md">
+                            <div>{pathError}</div>
+                        </div>)}
                         <DAoCButton
                             className="py-2 my-8 w-64 text-xl"
                             onClick={() => setState("ready to login")}

@@ -48,4 +48,4 @@ export const isInExecutable = () => {
         return false;
     }
 }
-export const isTauri = '__TAURI_INTERNALS__' in window;
+export const isTauri = window && '__TAURI_INTERNALS__' in window;

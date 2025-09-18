@@ -341,7 +341,8 @@ pub fn run() {
             open_window,
             open_bt_ui,
             set_game_focused,
-            test_mem_read
+            test_mem_read,
+            get_client_version
         ]);
     builder
         .build(tauri::generate_context!())
