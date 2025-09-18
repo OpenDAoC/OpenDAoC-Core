@@ -409,7 +409,17 @@ namespace DOL.GS
 				return;
 			}
 
-			long itemValue = OnPlayerAppraise(player, item, true);
+			long itemValue = 0;
+
+			// Determine item value for housing indoor items (Incantation Merchant, Houses, etc.)
+			if (item.PackageID == "PlayerHousing")
+			{
+                itemValue = item.Template.Price;
+            }
+			else
+			{
+                itemValue = OnPlayerAppraise(player, item, true);
+            }
 
 			if (itemValue == 0)
 			{
