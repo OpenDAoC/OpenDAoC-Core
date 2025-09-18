@@ -20,7 +20,7 @@ namespace DOL.GS
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
 
-            List<string> charSelect = new List<string>()
+            List<string> charSelectCombos = new List<string>()
             {
                 "0x1B2612", // thane frostalf
                 "0x1B2638", //thane valkyn
@@ -35,10 +35,15 @@ namespace DOL.GS
                 "0x1B30CD" // sham dwaf
             };
 
+            List<string> classButtons = new List<string>()
+            {
+
+            };
 
             await c.Response.WriteAsJsonAsync(new
-            { 
-                addresses = charSelect,
+            {
+                charSelectCombos = charSelectCombos,
+                classButtons =classButtons
 
             }); 
         }
