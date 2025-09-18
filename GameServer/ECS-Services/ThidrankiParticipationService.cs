@@ -191,7 +191,6 @@ namespace DOL.GS
                     part.TotalEffort += CalculateAwardFromParticipation(0, eParticipationType.GuardDeath);
                     break;
             }
-
             if (part.TotalEffort > 100) part.TotalEffort = 100;
             int gained = part.TotalEffort - before;
             if (gained > 0)

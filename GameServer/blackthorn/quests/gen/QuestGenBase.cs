@@ -882,6 +882,14 @@ namespace Blackthorn.GS
             int questLevel = config.QuestLevel > 0 ? config.QuestLevel : FirstStepTarget.Level;
 
             dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(questLevel) * steps.Count * config.XpStepMultiplier * expMult * config.XpMultiplier);
+            long questMaxXp = (GamePlayer.GetExperienceAmountForLevel(questLevel + 1) - GamePlayer.GetExperienceAmountForLevel(questLevel) / 2);
+            if (dbQuest.RewardXP > questMaxXp)
+            {
+                dbQuest.RewardXP = questMaxXp; //limiting quests to 5 bubs of exp
+            }
+
+
+
             Debug($"RewardXP Debug:\n{MinLevel}-{MaxLevel}\n questLevel:{questLevel}\nstepsCount: {steps.Count},\n expMult: {expMult}\n config.XpMultiplier: {config.XpMultiplier}\n mults: {config.XpStepMultiplier * expMult * config.XpMultiplier} ");
 
             int moneyLvl = questLevel + 1;

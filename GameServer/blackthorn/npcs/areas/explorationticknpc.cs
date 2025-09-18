@@ -55,7 +55,7 @@ public class ExplorationAreaControllerNPC : NPCArea
         if (player.IsRiding || player.IsOnHorse) return;
         base.OnEnterArea(player);
 
-        if (!player.ExploreList.Contains(this.InternalID))
+        if (!player.ExploreList.Contains(this.InternalID) && player.Level >= 2)
         {
             DBPlayerExplored dbEntity = new DBPlayerExplored()
             {

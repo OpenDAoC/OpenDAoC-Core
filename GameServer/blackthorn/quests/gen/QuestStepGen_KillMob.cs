@@ -256,14 +256,14 @@ namespace Blackthorn.GS
                     }
 
 
-                    int count = Util.Random(5, 12);
+                    int count = Util.Random(8, 18);
                     if (potential.Level < 10)
                     {
                         count = Util.Random(3, 5);
                     }
                     if (potential.Level < 20)
                     {
-                        count = Util.Random(4, 6);
+                        count = Util.Random(4, 8);
                     }
                     Debug($"GOT GOT GOT Got mob to kill! {potential.Name}");
                     return new EnemyToKill()

@@ -2,6 +2,7 @@ using Blackthorn.GS;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.API;
 using DOL.GS.Commands;
 using DOL.GS.Housing;
 using DOL.GS.Keeps;
@@ -1380,6 +1381,10 @@ namespace DOL.GS.ServerRules
                 baseXpReward = CalculateNpcExperience();
             }
 
+            if (GameServer.KeepManager.ThidrankiCK?.Realm == playerToAward.Realm)
+            {
+                ThidrankiParticipationService.PlayerKillsMob(playerToAward as BTPlayer); //register participation
+            }
             double damagePercent = CalculateDamagePercent();
             bool modifiedByDamage = damagePercent < 1.0;
 
