@@ -58,7 +58,7 @@ namespace DOL.GS.Scripts.discord
             string playerName = player.Name;
             if (player is BTPlayer btPlayer && btPlayer.AccountSettings != null && !string.IsNullOrEmpty(btPlayer.AccountSettings.DiscordUsername))
             {
-                playerName += $" ({btPlayer.AccountSettings.DiscordUsername})";
+             //   playerName += $" ({btPlayer.AccountSettings.DiscordUsername})";
             }
             
             formattedMessage += playerName + ":** " + message;
