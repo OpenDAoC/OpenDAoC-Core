@@ -78,6 +78,7 @@ namespace DOL.GS
                     foreach (MerchantRow row in allMerchantData)
                     {
                         var item = row.DbItemTemplate;
+                        if (item == null) continue;
                         int page = row.DbMerchantItem.PageNumber;
                         int slot = row.DbMerchantItem.SlotPosition;
 
