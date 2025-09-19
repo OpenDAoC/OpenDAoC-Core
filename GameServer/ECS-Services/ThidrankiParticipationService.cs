@@ -107,9 +107,9 @@ namespace DOL.GS
             GamePlayer participant = part.Participator;
             if (participant == null || part.TotalEffort < 1) return false;
             
-            var awardXP = (int)Math.Round((participant.ExperienceForNextLevel - participant.ExperienceForCurrentLevel) * 0.3 * (1 - participant.Level/100.0));
+            var awardXP = (int)Math.Round((participant.ExperienceForNextLevel - participant.ExperienceForCurrentLevel) * 0.2 * (1 - participant.Level/100.0));
             var awardRP = (int)Math.Round(300 * (participant.LevelToUse/35.0));
-            var awardGold = (int)Math.Round(20 * (participant.LevelToUse / 35.0));
+            var awardGold = (int)Math.Round(5 * (participant.LevelToUse / 35.0));
 
             switch (part.TotalEffort)
             {
