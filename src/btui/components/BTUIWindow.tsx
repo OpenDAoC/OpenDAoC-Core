@@ -161,6 +161,7 @@ export default function BTUIWindow({
             setIsClosed(false);
             setIsBTUIWindowActive(true);
             getCurrentWebviewWindow().unminimize();
+            getCurrentWebviewWindow().setAlwaysOnTop(true);
         }
     });
 
