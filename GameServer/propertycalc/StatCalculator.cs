@@ -85,8 +85,8 @@ namespace DOL.GS.PropertyCalc
             }
 
             // Caps and cap increases. Only players actually have a buff bonus cap, pets don't.
-            int baseBuffBonusCap = (living is GamePlayer) ? (int)(living.Level * 1.25) : short.MaxValue;
-            int specBuffBonusCap = (living is GamePlayer) ? (int)(living.Level * 1.5 * 1.25) : short.MaxValue;
+            int baseBuffBonusCap = (living is GamePlayer) ? (int)(living.LevelToUse * 1.25) : short.MaxValue;
+            int specBuffBonusCap = (living is GamePlayer) ? (int)(living.LevelToUse * 1.5 * 1.25) : short.MaxValue;
 
             baseBuffBonus = Math.Min(baseBuffBonus, baseBuffBonusCap);
             specBuffBonus = Math.Min(specBuffBonus, specBuffBonusCap);
