@@ -48,7 +48,7 @@ function forwardConsole(
     };
 }
 
-const showDebugLog = true;
+const showDebugLog = false;
 
 if (getDevMode() || showDebugLog) {
     forwardConsole("log", trace);
