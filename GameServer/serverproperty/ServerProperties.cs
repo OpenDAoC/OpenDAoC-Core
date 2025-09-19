@@ -2669,6 +2669,12 @@ namespace DOL.GS.ServerProperties
 
         #endregion
 
+        [ServerProperty("blackthorn", "character_select_combos_to_delete", "CHARACTER_SELECT_COMBOS_TO_DELETE", "0x1B2612;0x1B2638;0x1B28BE;0x1B2BBA;0x1B2C76;0x1B2DE1;0x1B2EAE;0x1B2F7B;0x1B3042;0x1B3102;0x1B3B79;0x1B3B8C;0x1B3B9F;0x1B3C62;0x1B3C86;0x1B3D56;0x1B3D68;0x1B3F85;0x1B3F97;0x1B3F85;0x1B4059;0x1B406B;0x1B4272;0x1B43D4;0x1B4495;0x1B4524;0x1B10C7;0x1B10DA;0x1B11C5;0x1B11B2;0x1B1496;0x1B1555;0x1B18EB;0x1B1B3F")]
+        public static string CHARACTER_SELECT_COMBOS_TO_DELETE;
+
+        [ServerProperty("blackthorn", "class_buttons_to_delete", "class_buttons_to_delete","0x1B2D60;0x1B2B35;0x1B2A72;0x1B3E4C;0x1B3EF3;0x1B433E")]
+        public static string CLASS_BUTTONS_TO_DELETE;
+
         [ServerProperty("blackthorn", "redis_url", "Redis url?", "")]
         public static string REDIS_URL;
 

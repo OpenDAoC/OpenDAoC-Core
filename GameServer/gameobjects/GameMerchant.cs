@@ -409,7 +409,17 @@ namespace DOL.GS
 				return;
 			}
 
-			long itemValue = OnPlayerAppraise(player, item, true);
+			long itemValue = 0;
+
+			// Determine item value for housing indoor items (Incantation Merchant, Houses, etc.)
+			if (item.PackageID == "PlayerHousing")
+			{
+                itemValue = item.Template.Price;
+            }
+			else
+			{
+                itemValue = OnPlayerAppraise(player, item, true);
+            }
 
 			if (itemValue == 0)
 			{
@@ -432,7 +442,7 @@ namespace DOL.GS
 				QualityAssessmentService.MarkItemAsDeleted(item);
 				
 				// Check if the item is trashloot and the merchant is in a town
-				if (item.PackageID == "trashloot" && player is BTPlayer btPlayer)
+				if (false && item.PackageID == "trashloot" && player is BTPlayer btPlayer)
 				{
 					// Find the town influence controller for this merchant's location
 					var townController = QuestGenTimer.FindTownInfluenceController(

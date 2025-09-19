@@ -5,6 +5,7 @@ using DOL.Events;
 using DOL.GS.API;
 using DOL.GS.Commands;
 using DOL.GS.Effects;
+using DOL.GS.Housing;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.PropertyCalc;
@@ -586,6 +587,7 @@ namespace DOL.GS
                     });*/
                 }
             }
+            markers.AddRange(FrontierPortalService.LocationMapMarkers);
          //   Console.WriteLine($"Marker at {markers[markers.Count - 1].x}, {markers[markers.Count - 1].y}, {markers[markers.Count - 1].z}");
             return markers;
         }
@@ -1286,6 +1288,8 @@ namespace DOL.GS
         /// <returns>The new influence value</returns>
         public int IncreaseEntityInfluence(string entityName, int amount)
         {
+            return 0;
+
             int currentValue = GetEntityInfluence(entityName);
             int newValue = currentValue + amount;
             SetEntityInfluence(entityName, newValue);
@@ -1501,12 +1505,15 @@ namespace DOL.GS
                     receivedEntryMessage = true;
 
 
-                    string message = $"Welcome to the final Blackthorn Alpha Phase!\nNew things to test:\nCrafted items will now gain levels and quality as they're used, they'll also reward the crafter with skill points!\nKilling a monster for the first time will grant you 3x extra experience.";
+                    /*string message = $"Welcome to the final Blackthorn Alpha Phase!\nNew things to test:\nCrafted items will now gain levels and quality as they're used, they'll also reward the crafter with skill points!\nKilling a monster for the first time will grant you 3x extra experience.";
                     foreach (string msg in message.Split('\n'))
                     {
                         Out.SendMessage(msg, eChatType.CT_BattleGroup, eChatLoc.CL_ChatWindow);
 
-                    } 
+                    } */
+                    string message = $"Welcome to the Blackthorn Beta!";
+
+                    Out.SendMessage(message, eChatType.CT_BattleGroup, eChatLoc.CL_ChatWindow);
                     string accountVersion = Launcher.GetAccountVersion(Client.Account.Name);
 
                     string latestLauncher = LauncherVersionTimer.LauncherVersion;

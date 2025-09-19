@@ -224,10 +224,12 @@ namespace DOL.GS
             }
             catch (WebSocketException ex)
             {
-                log.Error($"WebSocket exception: {ex.Message}");
                 if (ex.InnerException != null)
                 {
-                    log.Error($"WebSocket Inner Exception: {ex.Message}");
+                    log.Info($"WebSocket Exception {ex.Message} - Inner Exception: {ex.Message}");
+                } else {
+                    
+                log.Info($"WebSocket exception: {ex.Message}");
                 }
             }
             catch (Exception ex)
@@ -237,7 +239,7 @@ namespace DOL.GS
             finally
             {
                 // Cleanup will be handled by ProcessWebSocketRequest's finally block
-                log.Info("Exiting WebSocket communication handler");
+               // log.Info("Exiting WebSocket communication handler");
                 CleanupWebSocket(webSocket, currentToken);
             }
         }

@@ -280,7 +280,7 @@ namespace DOL.GS
                 bool inserted = GameServer.Database.AddObject(dbTicket);
                 
                 // Clone the character and their inventory for bug investigation
-                CloneCharacterForBugReport(player, ticketId);
+              //  CloneCharacterForBugReport(player, ticketId);
                 log.Info($"Bug report '{bugReport.title}' inserted into DBTicket table "  + inserted.ToString());
 
             

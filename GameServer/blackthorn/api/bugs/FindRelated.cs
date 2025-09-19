@@ -64,8 +64,6 @@ namespace DOL.GS
                     // Otherwise use whichever one is available
                     searchQuery = !string.IsNullOrEmpty(query.title) ? query.title : query.description;
                 }
-              //  searchQuery = query.description;
-                log.Info($"Search queryeyyyyydfefaefweeee: {searchQuery} title: {query.title}");
                 
                 // Create semantic search query using direct HTTP API
                 // This bypasses the client library limitations
@@ -110,8 +108,6 @@ namespace DOL.GS
                     var response = await httpClient.PostAsync(url, content);
                     var responseBody = await response.Content.ReadAsStringAsync();
                     var coll = await TypesenseService.typesenseClient.RetrieveCollection("bugreports");    
-                    log.Info($"Got collection {coll.Name}");
-                    log.Info($"Typesense API responseeee: {responseBody}");
                     
                     if (response.IsSuccessStatusCode)
                     {

@@ -96,5 +96,13 @@ namespace Blackthorn.GS
 
         [StringValue("Dungeon")]
         Dungeon = 9,
+
+
+        [StringValue("Dot")]
+        Dot = 10,
+
+
+        [StringValue("PortCamp")]
+        PortCamp = 11,
     }
 }

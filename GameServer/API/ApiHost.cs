@@ -633,7 +633,7 @@ namespace DOL.GS.API
             this.isTradable = item.IsTradable;
             this.isTrash = item.PackageID.Contains("trashloot");
 
-            DbItemData itemData = GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb);
+            DbItemData itemData = item.ItemData;
             if (itemData != null)
             {
                 this.enhancedBy = itemData.EnhancedBy;
@@ -644,7 +644,10 @@ namespace DOL.GS.API
                 this.enhancePointsNeeded = QualityAssessmentService.GetItemThresholds(itemData.ItemLevelPreEnhancement).pointsNeeded;
 
             }
-            this.enhancePointsNeeded = QualityAssessmentService.GetItemThresholds(item.Level).pointsNeeded;
+            else
+            {
+                this.enhancePointsNeeded = QualityAssessmentService.GetItemThresholds(item.Level).pointsNeeded;
+            }
 
 
             // this.secondsSinceList = (ulong)DateTime.Now.Subtract(DateTime.UnixEpoch).TotalSeconds;

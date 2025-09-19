@@ -60,6 +60,8 @@ namespace DOL.GS.Keeps
 		AbstractGameKeep GetBGPK(GamePlayer player);
 		ICollection<AbstractGameKeep> GetFrontierKeeps();
 		ICollection<AbstractGameKeep> GetKeepsOfRegion(ushort region);
+
+		AbstractGameKeep ThidrankiCK { get; }
 		ICollection<AbstractGameKeep> GetPortalKeepsOfRegion(ushort region);
 
         ICollection<AbstractGameKeep> GetKeepsCloseToSpot(ushort regionid, int x, int y, int z, int radius);

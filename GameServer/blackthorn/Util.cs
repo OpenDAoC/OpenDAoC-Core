@@ -380,6 +380,11 @@ namespace DOL.GS
         private readonly Dictionary<string, GameLoopStopwatch> _stopwatches;
         private bool _disposed = false;
         private long _minMsToPrint = 0;
+        public string ExtraData
+        {
+            get;
+            set;
+        }
         public PerformanceMeasurer(string operationName, long minMsToPrint)
         {
             _operationName = operationName;
@@ -445,6 +450,10 @@ namespace DOL.GS
 
             var sb = new StringBuilder();
             sb.AppendLine($"[PerformanceNew] {_operationName} measurements:");
+            if (!string.IsNullOrEmpty(ExtraData))
+            {
+                sb.AppendLine($"ExtraData: {ExtraData}");
+            }
 
             foreach (var kvp in _stopwatches)
             {

@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
+using Blackthorn.GS;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 
@@ -22,12 +24,60 @@ namespace DOL.GS
         public static bool HibPrimaryActive = true;
         public static bool HibSecondaryActive = true;
         
+        public static readonly GameLocation MidPrimaryLocation = new ("Midgard Primary Portal Area", 240, 658190, 634791, 8618, 1870);
+        public static readonly GameLocation MidSecondaryLocation = new ("Midgard Secondary Portal Area", 240, 718557 , 667638, 8501  , 1608 );
+
+        public static readonly GameLocation AlbPrimaryLocation = new ("Albion Primary Portal Area", 239, 622106 , 349930 , 6239 , 1618 );
+        public static readonly GameLocation AlbSecondaryLocation = new ("Albion Secondary Portal Area", 239, 612691 , 409739, 6577 , 1361 ); 
+
+        public static readonly GameLocation HibPrimaryLocation =  new ("Hibernia Primary Portal Area", 241 ,426765 , 348149 , 6748 , 2597 );
+        public static readonly GameLocation HibSecondaryLocation = new ("Hibernia Secondary Portal Area", 241 ,386292  , 385905  , 5799 , 2339 );
+
+        public static List<GameLocation> AllLocations = new List<GameLocation> { MidPrimaryLocation, MidSecondaryLocation, AlbPrimaryLocation, AlbSecondaryLocation, HibPrimaryLocation, HibSecondaryLocation };
+
+        static Lock mapMarkersLock = new Lock();
+        static List<BTUIMapMarker> m_LocationMapMarkers = null;
+        public static List<BTUIMapMarker> LocationMapMarkers
+        {
+            get
+            {
+                if (m_LocationMapMarkers == null)
+                {
+                    lock (mapMarkersLock)
+                    {
+                        m_LocationMapMarkers = new List<BTUIMapMarker>();
+                        foreach (var location in AllLocations)
+                        {
+                            var zone = WorldMgr.GetRegion(location.RegionID).GetZone(location.X, location.Y);
+                            if (zone == null)
+                            {
+                                log.Error($"LocationMapMarkers - missing zone for {location.Name}, {location.X}");
+                                continue;
+                            }
+                            m_LocationMapMarkers.Add(new BTUIMapMarker()
+                            {
+                                id = location.Name,
+                                name = location.Name,
+                                x = location.X - zone.XOffset,
+                                y=  location.Y - zone.YOffset,
+                                z = location.Z,
+                                type = EMapMarkerType.PortCamp.GetStringValue(),
+                                zoneId = zone.ID
+                            });
+                        }
+                    }
+                }
+                return m_LocationMapMarkers;
+            }
+        }
+        /* old locations
         public static readonly GameLocation MidPrimaryLocation = new ("Midgard Primary Portal Area", 240, 654504, 623124, 7764, 1529);
         public static readonly GameLocation AlbPrimaryLocation = new ("Albion Primary Portal Area", 239, 604013, 353126, 5040, 2746);
         public static readonly GameLocation HibPrimaryLocation =  new ("Hibernia Primary Portal Area", 241 ,426159, 341332, 2406, 2509);
         public static readonly GameLocation MidSecondaryLocation = new ("Midgard Secondary Portal Area", 240, 722015, 637425 , 6011 , 758);
         public static readonly GameLocation AlbSecondaryLocation = new ("Albion Secondary Portal Area", 239, 600667, 417122, 5072, 2175); 
         public static readonly GameLocation HibSecondaryLocation = new ("Hibernia Secondary Portal Area", 241 ,385623 , 365220 , 3608, 3632);
+        */
         
         public static long NextTick => lastPortalCheckTick + Properties.FRONTIER_PORTAL_CHECK_INTERVAL * 60000;
 

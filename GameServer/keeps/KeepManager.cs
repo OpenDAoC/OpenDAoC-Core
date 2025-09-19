@@ -296,6 +296,11 @@ namespace DOL.GS.Keeps
         public virtual void RegisterKeep(int keepID, AbstractGameKeep keep)
         {
             m_keepList.Add(keepID, keep);
+
+			if (keepID == 129)
+			{
+				m_thidrankiKeep = keep;
+			}
             log.Info("Registered Keep: " + keep.Name);
         }
 
@@ -412,7 +417,17 @@ namespace DOL.GS.Keeps
             return GetFrontierKeepsInternal();
         }
 
-        
+		AbstractGameKeep m_thidrankiKeep = null;
+        public AbstractGameKeep ThidrankiCK
+        {
+			get
+			{
+				return m_thidrankiKeep;
+			}
+        }
+
+
+
         private ICollection<AbstractGameKeep> GetFrontierKeepsInternal()
         {
             List<AbstractGameKeep> keepList = new List<AbstractGameKeep>();

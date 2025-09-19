@@ -2,6 +2,7 @@ using Blackthorn.GS;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.API;
 using DOL.GS.Commands;
 using DOL.GS.Housing;
 using DOL.GS.Keeps;
@@ -1380,6 +1381,10 @@ namespace DOL.GS.ServerRules
                 baseXpReward = CalculateNpcExperience();
             }
 
+            if (GameServer.KeepManager.ThidrankiCK?.Realm == playerToAward.Realm)
+            {
+                ThidrankiParticipationService.PlayerKillsMob(playerToAward as BTPlayer); //register participation
+            }
             double damagePercent = CalculateDamagePercent();
             bool modifiedByDamage = damagePercent < 1.0;
 
@@ -1401,10 +1406,13 @@ namespace DOL.GS.ServerRules
                 baseXpReward += baseXpReward * xpBonus / 100;
 
             // RVR vs PVE overall XP rate. SHOULD NOT BE USED ANYWHERE ELSE
-            if (playerToAward.CurrentRegion.IsRvR || playerToAward.CurrentZone.IsRvR)
-                baseXpReward = (long)(baseXpReward * Properties.RvR_XP_RATE);
-            else
-                baseXpReward = (long)(baseXpReward * Properties.XP_RATE);
+            if (playerToAward.Level > 4)
+            {
+                if (playerToAward.CurrentRegion.IsRvR || playerToAward.CurrentZone.IsRvR)
+                    baseXpReward = (long)(baseXpReward * Properties.RvR_XP_RATE);
+                else
+                    baseXpReward = (long)(baseXpReward * Properties.XP_RATE);
+            }
 
             long campBonus = CalculateCampBonus(out var campBonusPercent);
             long groupBonus = CalculateGroupBonus(out var groupBonusPercent);
@@ -2194,8 +2202,14 @@ namespace DOL.GS.ServerRules
                     playerToAward.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     baseBpReward += stolenBounty;
                 }
-
-                baseMoneyReward = killedPlayer.MoneyValue / entityCount;
+                if (killer is BTPlayer btp && btp.Bolstered)
+                {
+                    baseMoneyReward = (GamePlayer.GetMoneyValue(Math.Min(35, btp.Level + 5))) / entityCount;
+                }
+                else
+                {
+                    baseMoneyReward = killedPlayer.MoneyValue / entityCount;
+                }
             }
 
             int CalculateRpCap()
