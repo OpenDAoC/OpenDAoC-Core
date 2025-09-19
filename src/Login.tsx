@@ -472,7 +472,7 @@ function Login() {
                         lastMsg = "connected to websocket";
                     } catch (error) {
                         console.error("Failed to connect to websocket:", error);
-                        setError("Failed to connect to game server");
+                        setError("Failed to connect to game server. Run the launcher as administrator.");
                         return;
                     }
 
