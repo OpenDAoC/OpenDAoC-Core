@@ -199,6 +199,8 @@ namespace DOL.GS.Commands
          
         public static void Create(GameLiving living)
         {
+            return;
+
             DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>("geshi");
             Console.WriteLine(account.Name);
             // DbCoreCharacter character = GameServer.Database.FindObjectByKey<DbCoreCharacter>("bc551aef-5c8b-4cd1-8400-5d2a79724271");
