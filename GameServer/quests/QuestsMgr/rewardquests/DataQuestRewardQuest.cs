@@ -606,7 +606,8 @@ namespace DOL.GS.Quests
         {
             if ((EQuestType)m_questType == EQuestType.DynamicTimed && m_endTime.Year == 1)
             {
-                m_endTime = DateTime.UtcNow.AddHours(8);
+                //m_endTime = DateTime.UtcNow.AddHours(8);
+                m_endTime = DateTime.UtcNow.AddHours(7 * 24); //for beta release, lets do a week
                 if (m_dataQuest != null)
                 {
                     m_dataQuest.EndTime = m_endTime;

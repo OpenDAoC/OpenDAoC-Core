@@ -747,6 +747,7 @@ namespace Blackthorn.GS
             }
 
             // Add town influence
+            /*
             foreach (var step in steps)
             {
                 var townInfluence = QuestGenTimer.FindTownInfluenceController(QuestGiver.CurrentRegionID, QuestGiver.X, QuestGiver.Y, QuestGiver.Z);
@@ -797,7 +798,7 @@ namespace Blackthorn.GS
                         });
                     }
                 }
-            }
+            }*/
 
             DbZone questGiverZone = GetZone(QuestGiver.CurrentRegionID, QuestGiver.X, QuestGiver.Y);
             if (questGiverZone == null)
@@ -882,7 +883,7 @@ namespace Blackthorn.GS
             int questLevel = config.QuestLevel > 0 ? config.QuestLevel : FirstStepTarget.Level;
 
             dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(questLevel) * steps.Count * config.XpStepMultiplier * expMult * config.XpMultiplier);
-            long questMaxXp = (GamePlayer.GetExperienceAmountForLevel(questLevel + 1) - GamePlayer.GetExperienceAmountForLevel(questLevel) / 2);
+            long questMaxXp = (GamePlayer.GetExperienceAmountForLevel(questLevel + 1) - GamePlayer.GetExperienceAmountForLevel(questLevel)) / 2;
             if (dbQuest.RewardXP > questMaxXp)
             {
                 dbQuest.RewardXP = questMaxXp; //limiting quests to 5 bubs of exp

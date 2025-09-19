@@ -1287,6 +1287,8 @@ namespace DOL.GS
         /// <returns>The new influence value</returns>
         public int IncreaseEntityInfluence(string entityName, int amount)
         {
+            return 0;
+
             int currentValue = GetEntityInfluence(entityName);
             int newValue = currentValue + amount;
             SetEntityInfluence(entityName, newValue);

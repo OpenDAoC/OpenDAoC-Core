@@ -442,7 +442,7 @@ namespace DOL.GS
 				QualityAssessmentService.MarkItemAsDeleted(item);
 				
 				// Check if the item is trashloot and the merchant is in a town
-				if (item.PackageID == "trashloot" && player is BTPlayer btPlayer)
+				if (false && item.PackageID == "trashloot" && player is BTPlayer btPlayer)
 				{
 					// Find the town influence controller for this merchant's location
 					var townController = QuestGenTimer.FindTownInfluenceController(

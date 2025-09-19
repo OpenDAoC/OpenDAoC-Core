@@ -100,6 +100,7 @@ namespace Blackthorn.GS
             }*/
             var nearbyNpcs = this.GetNPCsInRadius(10000).Where(a => a.Realm != eRealm.None && !a.Flags.HasFlag(eFlags.CANTTARGET) && !a.Flags.HasFlag(eFlags.DONTSHOWNAME)).ToList();
 
+            /*
             foreach (GameNPC npc in nearbyNpcs)
             {
                 if (npc.Realm == eRealm.None) continue;
@@ -126,7 +127,7 @@ namespace Blackthorn.GS
                 );
                 trigger.Load();
                 TriggerManager.AddTrigger(trigger);
-            }
+            }*/
         }
 
         public override string DisplayMessage => $"Town Influence: {Name}";
