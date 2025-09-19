@@ -645,11 +645,12 @@ namespace DOL.GS
                 if (content.Equals("!connect", StringComparison.OrdinalIgnoreCase))
                 {
                     string connectLink = Properties.BLACKTHORN_CONNECT_LINK;
+                    string dlLink =$"https://blackthorn-daoc.com/download";
                     var embed = new EmbedBuilder()
                         .WithTitle("Blackthorn -- How to Connect")
                         .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
                         .WithColor(Color.LightOrange)
-                        .AddField("\u200B", $"Begin your adventure on the Blackthorn DAoC server with the connection guide below:\n[How to Connect]({connectLink})", false)
+                        .AddField("\u200B", $"Begin your adventure on the Blackthorn DAoC server with the connection guide below:\n[How to Connect]({dlLink})", false)
                         .AddField("\u200B", $"The realm awaits—step forward and make your mark!", false)
                         .Build();
 
@@ -664,24 +665,23 @@ namespace DOL.GS
                     string launcherDlLink = Properties.BLACKTHORN_LAUNCHERDOWNLOAD_LINK;
                     string netEightDlLink = Properties.BLACKTHORN_NET8_DOWNLOAD_LINK;
 
+                    string dlLink =$"https://blackthorn-daoc.com/download";
+
                     var embed = new EmbedBuilder()
                         .WithTitle("Blackthorn – How to Play")
                         .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1393516617832595527/1393522507688050811/7037293.png?ex=68737a78&is=687228f8&hm=9962a2490bf2bfd5ebb6f3416c438cbb5af17c1644708695772ab6c145f48e21&")
                         .WithColor(Color.DarkTeal)
                         .AddField("Getting Started", 
-                            $"1. Download the Blackthorn DAoC client from [this link]({megaDlLink}) or [this alternative]({mediaDlLink}). \n" +
+                            $"1. Download the Blackthorn DAoC client from [this link]({dlLink}). \n" +
                             $"   **Important:** Install the game to a folder like `C:\\Games` (or `D:`, `E:`, etc.), **not** to `C:\\Program Files` or `C:\\Program Files (x86)`.", 
                             false)
                         .AddField("\u200B", 
-                            $"2. Download the Blackthorn Launcher from [here]({launcherDlLink}).\n" +
-                            $"   Install it, open `BlackthornLauncher.exe`, and select your `btdaoc` folder.", 
+                            $"2. Unzip it.\n" +
+                            $"   Open `BlackthornLauncher.exe`, and select your `Blackthorn DAoC` folder.", 
                             false)
                         .AddField("\u200B", 
                             $"3. Enter your account details and click **Login** to connect.\n" +
                             $"   If this is your first account, simply enter your desired credentials and log in.", 
-                            false)
-                        .AddField("Required Software", 
-                            $"Please ensure you have the [.NET Desktop Runtime 8.0.16]({netEightDlLink}) installed.", 
                             false)
                         .Build();
 
