@@ -180,6 +180,7 @@ namespace DOL.GS.Quests.Albion
                 GameServer.Database.AddObject(waxSealedNote);
             }
 
+/*
             GameEventMgr.AddHandler(GamePlayerEvent.AcceptQuest, new DOLEventHandler(SubscribeQuest));
             GameEventMgr.AddHandler(GamePlayerEvent.DeclineQuest, new DOLEventHandler(SubscribeQuest));
             GameEventMgr.AddHandler(_stewardWillie, GameLivingEvent.Interact, new DOLEventHandler(TalkToStewardWillie));
@@ -188,7 +189,7 @@ namespace DOL.GS.Quests.Albion
             GameEventMgr.AddHandler(_masterTor, GameLivingEvent.WhisperReceive, new DOLEventHandler(TalkToMasterTor));
 
             _masterTor.AddQuestToGive(typeof(ImmediateResolutionVB));
-
+*/
             if (log.IsInfoEnabled)
                 log.Info("Quest \"" + questTitle + "\" initialized");
         }        
