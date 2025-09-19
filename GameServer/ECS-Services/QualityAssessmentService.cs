@@ -303,6 +303,8 @@ namespace DOL.GS
         /// </summary>
         private static void AwardTownReputation(BTPlayer player, DbInventoryItem item, DbItemData itemData)
         {
+            return; // disabled until we finish the implemntation
+
             if (player == null)
                 return;
 
