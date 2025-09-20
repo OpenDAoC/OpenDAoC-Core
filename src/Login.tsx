@@ -424,6 +424,26 @@ function Login() {
     const login = async (skipOpenGame: boolean = false) => {
         setError("");
 
+        if (details.username?.includes("@")) {
+
+            setError("Enter username and password. No @ symbols allowed.");
+            return;
+        }
+        if (details.username?.includes(" ")) {
+
+            setError("Enter username and password. No spaces allowed");
+            return;
+        }
+        // Only allow a-z, 0-9, !, and ? in username and password
+        const allowedPattern = /^[a-z0-9!?]+$/i;
+        if (
+            !allowedPattern.test(details.username) ||
+            !allowedPattern.test(details.password)
+        ) {
+            setError("Only letters (a-z), numbers (0-9), ! and ? are allowed in username and password.");
+            return;
+        }
+        
         if (!details.username || !details.password) {
             setError("Enter username and password");
             return;
