@@ -1,4 +1,5 @@
 using System;
+using DOL.AI.Brain;
 using DOL.Events;
 using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
@@ -91,7 +92,7 @@ namespace DOL.GS.Spells
                 }
             }
             
-            if (Caster is BTPlayer p && p.Bolstered) {
+            if (Caster is BTPlayer p && p.Bolstered && target is GameNPC n && n.Brain is StandardMobBrain) {
                 duration = Math.Min(30000, duration);
             }
 

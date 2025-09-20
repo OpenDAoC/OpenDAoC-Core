@@ -1,8 +1,9 @@
+using DOL.GS.API;
+using DOL.GS.PacketHandler;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
@@ -11,12 +12,12 @@ namespace DOL.GS
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private static long lastAwardTick = 0;
 
-        private const int PLAYER_KILL_CONTRIBUTION = 20;
+        private const int PLAYER_KILL_CONTRIBUTION = 10;
         private const int LORD_KILL_CONTRIBUTION = 50;
-        private const int GUARD_KILL_CONTRIBUTION = 5;
+        private const int GUARD_KILL_CONTRIBUTION = 3;
         private const int MOB_KILL_CONTRIBUTION = 2;
 
-        private const int DIE_TO_PLAYER_CONTRIBUTION = 10;
+        private const int DIE_TO_PLAYER_CONTRIBUTION = 50;
         private const int DIE_TO_GUARD_CONTRIBUTION = 3;
 
        // private const long TICK_INTERVAL = 300000; // 5 minutes = 300000 ms
@@ -106,10 +107,11 @@ namespace DOL.GS
         {
             GamePlayer participant = part.Participator;
             if (participant == null || part.TotalEffort < 1) return false;
-            
-            var awardXP = (int)Math.Round((participant.ExperienceForNextLevel - participant.ExperienceForCurrentLevel) * 0.3 * (1 - participant.Level/100.0));
+
+            var awardXP = GameServer.ServerRules.GetExperienceForLiving(participant.Level) * 5;
+
             var awardRP = (int)Math.Round(300 * (participant.LevelToUse/35.0));
-            var awardGold = (int)Math.Round(20 * (participant.LevelToUse / 35.0));
+            var awardGold = (int)Math.Round(1 * (participant.LevelToUse / 35.0));
 
             switch (part.TotalEffort)
             {

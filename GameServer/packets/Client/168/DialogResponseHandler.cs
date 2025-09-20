@@ -18,6 +18,7 @@ namespace DOL.GS.PacketHandler.Client.v168
             GamePlayer player = client.Player;
             using (var measure = BTUtils.MeasurePerformance($"DialogResponseHandler_{messageType.ToString()}", 30))
             {
+                measure.ExtraData += $"data1:{data1},data2:{data2},data3:{data3},response:{response}";
                 switch (messageType)
                 {
                     case eDialogCode.CustomDialog:

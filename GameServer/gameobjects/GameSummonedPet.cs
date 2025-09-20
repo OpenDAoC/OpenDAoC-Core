@@ -38,12 +38,21 @@ namespace DOL.GS
             if (SummonSpellDamage >= 0)
                 newLevel = (byte) SummonSpellDamage;
             else if (Owner is not GameSummonedPet)
-                newLevel = (byte) ((Owner?.Level ?? 0) * SummonSpellDamage * -0.01);
+                newLevel = (byte) ((Owner?.LevelToUse ?? 0) * SummonSpellDamage * -0.01);
             else if (RootOwner is GameLiving summoner)
-                newLevel = (byte) (summoner?.Level * SummonSpellDamage * -0.01);
+                newLevel = (byte) (summoner?.LevelToUse * SummonSpellDamage * -0.01);
 
-            if (SummonSpellValue > 0  && newLevel > SummonSpellValue)
-                newLevel = (byte) SummonSpellValue;
+            if (SummonSpellValue > 0 && newLevel > SummonSpellValue)
+            {
+                if ((Owner is GamePlayer player && player.Bolstered) || (Owner is CommanderPet cp && cp.Owner is GamePlayer bdPetOwner && bdPetOwner.Bolstered))
+                {
+
+                }
+                else
+                {
+                    newLevel = (byte) SummonSpellValue;
+                }
+            }
 
             if (newLevel < 1)
                 newLevel = 1;

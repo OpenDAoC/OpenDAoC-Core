@@ -101,11 +101,17 @@ namespace DOL.GS
                 else if (merchantItem.ItemTemplateID.Contains("#") || merchantItem.ItemTemplateID.StartsWith("Unique_")) //uniqueitem
                 {
                     item = GameServer.Database.FindObjectByKey<DbItemUnique>(merchantItem.ItemTemplateID);
-                    MerchantItems.Add(new MerchantRow()
-                    {
-                        DbMerchantItem = merchantItem,
-                        DbItemTemplate = item
-                    });
+					if (item != null)
+					{
+						MerchantItems.Add(new MerchantRow()
+						{
+							DbMerchantItem = merchantItem,
+							DbItemTemplate = item
+						});
+					} else
+					{
+						log.Error($"LoadMerchantData - missing item to add - {merchantItem.ItemTemplateID}");
+					}
                 }
 
             }

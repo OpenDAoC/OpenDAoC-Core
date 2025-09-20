@@ -93,7 +93,7 @@ namespace DOL.GS
                 }
 
                 var sequences = player.castingComponent.CastSequences;
-                if (sequences[bindingNumber] == null)
+                if (sequences.ContainsKey(bindingNumber) == false)
                     sequences[bindingNumber] = new List<Tuple<Skill, Skill>>();
 
                 if (sequences[bindingNumber].Any(seq => seq.Item1 == skill && seq.Item2 == skillLine))

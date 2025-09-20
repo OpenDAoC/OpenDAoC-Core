@@ -1,4 +1,5 @@
 using Blackthorn.GS;
+using Discord;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
@@ -344,7 +345,7 @@ namespace DOL.GS.Quests
         //
         public DQRewardQ(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, DQRewardQ baseQuest)
         {
-            if (!baseQuest.TriggersLoaded || true)
+            if (!baseQuest.TriggersLoaded)
             {
                 baseQuest.LoadTriggers();
             }
@@ -607,13 +608,14 @@ namespace DOL.GS.Quests
             if ((EQuestType)m_questType == EQuestType.DynamicTimed && m_endTime.Year == 1)
             {
                 //m_endTime = DateTime.UtcNow.AddHours(8);
-                m_endTime = DateTime.UtcNow.AddHours(7 * 24); //for beta release, lets do a week
+                int hoursToAdd = 7 * 24;
+                m_endTime = DateTime.UtcNow.AddHours(hoursToAdd); //for beta release, lets do a week
                 if (m_dataQuest != null)
                 {
                     m_dataQuest.EndTime = m_endTime;
                     m_dataQuest.AllowAdd = true;
                     GameServer.Database.SaveObject(m_dataQuest);
-                    GameServer.Database.ExecuteNonQuery($"update rewardquest set EndTime = DATE_ADD(NOW(), INTERVAL 8 HOUR) where ID = {m_questID}");
+                    GameServer.Database.ExecuteNonQuery($"update rewardquest set EndTime = DATE_ADD(NOW(), INTERVAL {hoursToAdd} HOUR) where ID = {m_questID}");
                 }
             }
             base.OnQuestAssigned(player);
@@ -623,6 +625,8 @@ namespace DOL.GS.Quests
 
         public void LoadTriggers()
         {
+            if (WorldMgr.GetAllNPCs().Count == 0) return;
+            this.TriggersLoaded = true;
             foreach (DQRQuestGoal goal in Goals)
             {
                 goal.Triggers = new List<Trigger>();
@@ -1767,7 +1771,7 @@ namespace DOL.GS.Quests
 
                     int questIndex = rewardArgs.QuestID;
                     
-                    if (giver.DQRewardQList.Count < questIndex)
+                    if (questIndex < 0 || giver.DQRewardQList.Count < questIndex)
                     {
                         log.Error($"questIndex is {questIndex} but giver only has {giver.DQRewardQList.Count} quests, player can not accept quest");
                         return;
@@ -1883,38 +1887,41 @@ namespace DOL.GS.Quests
                         log.Error($"questIndex is {questIndex} but giver only has {giver.DQRewardQList.Count} quests, player can not accept quest");
                         return;
                     }
-                    DQRewardQ quest = giver.DQRewardQList[questIndex]; 
+                    DQRewardQ quest = giver.DQRewardQList[questIndex];
                     if (quest.CheckQuestQualification(giver, player))
                     {
-                        DbCharacterXRewardQuest charQuest = GetCharacterQuest(player, quest.ID, true);
-                        List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
-                        var dq = QuestManager.GetDQRewardQ(player as BTPlayer, quest, quest.GetType().FullName, charQuest);
-                        dq.Step = 1;
-                        player.AddQuest(dq);
-                           
-                        if (giver is GameNPC)
+                        using (var measure = BTUtils.MeasurePerformance($"AcceptQuest", 30))
                         {
-                            var npc = giver as GameNPC;
-                            player.Out.SendNPCsQuestEffect(npc, npc.GetQuestIndicator(player));
-                        }
-                        player.Out.SendSoundEffect(7, 0, 0, 0, 0, 0);
-                        if (dq.Name != "Treasure Chest")
-                        {
-                            string msg = !string.IsNullOrEmpty(dq.MessageOnReceive) ? dq.MessageOnReceive : "You have acquired the quest: " + dq.Name;
-                            player.Out.SendMessage(msg, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
-                            if (!string.IsNullOrWhiteSpace(dq.AcceptText))
+                            DbCharacterXRewardQuest charQuest = GetCharacterQuest(player, quest.ID, true);
+                            List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
+                            var dq = QuestManager.GetDQRewardQ(player as BTPlayer, quest, quest.GetType().FullName, charQuest);
+                            dq.Step = 1;
+                            player.AddQuest(dq);
+
+                            if (giver is GameNPC)
                             {
-                                var formatMsg = dq.AcceptText.Replace(@"\n", "\n");
-                                var finalMsg = Util.SplitCSV(formatMsg, true);
-
-                                player.Out.SendCustomTextWindow(giver.Name + " says", finalMsg);
+                                var npc = giver as GameNPC;
+                                player.Out.SendNPCsQuestEffect(npc, npc.GetQuestIndicator(player));
                             }
-                        }
-                        player.Out.SendQuestListUpdate();
+                            player.Out.SendSoundEffect(7, 0, 0, 0, 0, 0);
+                            if (dq.Name != "Treasure Chest")
+                            {
+                                string msg = !string.IsNullOrEmpty(dq.MessageOnReceive) ? dq.MessageOnReceive : "You have acquired the quest: " + dq.Name;
+                                player.Out.SendMessage(msg, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                                if (!string.IsNullOrWhiteSpace(dq.AcceptText))
+                                {
+                                    var formatMsg = dq.AcceptText.Replace(@"\n", "\n");
+                                    var finalMsg = Util.SplitCSV(formatMsg, true);
 
-                        if (player is BTPlayer btp)
-                        {
-                            btp.OnQuestsChanged();
+                                    player.Out.SendCustomTextWindow(giver.Name + " says", finalMsg);
+                                }
+                            }
+                            player.Out.SendQuestListUpdate();
+
+                            if (player is BTPlayer btp)
+                            {
+                                btp.OnQuestsChanged();
+                            }
                         }
                     }
 

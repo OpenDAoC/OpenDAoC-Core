@@ -65,6 +65,15 @@ namespace DOL.GS.Commands
                         UpdateItemPrices.StartScript(items);
                         break;
                     }*/
+
+                case "exptest":
+                    {
+                        int count = int.Parse(args[2]);
+
+                        long yellowMobExperienceValue = GameServer.ServerRules.GetExperienceForLiving(player.Level);
+                        player.GainExperience(eXPSource.Other, yellowMobExperienceValue * count, false);
+                        break;
+                    }
                 case "questsdebug":
                     {
                         var validQuests = GameObject.DataQuestCache.ToList();

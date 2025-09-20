@@ -1526,10 +1526,7 @@ namespace DOL.GS.ServerRules
                     if(playerToAward.Group != null)
                     {
                         var splitValue = bountyPoints / playerToAward.Group.MemberCount;
-                        foreach (var groupMember in playerToAward.Group.GetPlayersInTheGroup())
-                        {
-                            groupMember.GainBountyPoints(splitValue);
-                        }
+                        playerToAward.GainBountyPoints(splitValue);
                     }
                     else
                         playerToAward.GainBountyPoints(bountyPoints);
@@ -1583,9 +1580,16 @@ namespace DOL.GS.ServerRules
 
                 // [BT] Stuff
                 //ConColor conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestLevelPlayer.GetCharacterConLevel(killedNpc));
-                var highestConLvl = ConLevels.GetCharacterConLevel(highestLevelPlayer.LevelToUse, killedNpc.LevelToUse);
-                double lvlFromCon = ConLevels.GetLevelFromCharacterConLevel(playerToAward.Level, highestConLvl);
-                ConColor conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestConLvl);
+
+
+                ConColor conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestLevelPlayer.GetCharacterConLevel(killedNpc));
+                if (highestLevelPlayer.Bolstered)
+                {
+                    var highestConLvl = ConLevels.GetCharacterConLevel(highestLevelPlayer.LevelToUse, killedNpc.LevelToUse);
+                    double lvlFromCon = ConLevels.GetLevelFromCharacterConLevel(playerToAward.Level, highestConLvl);
+                    conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestConLvl);
+                }
+
 
                 if (conColorForHighestLevelPlayerInGroup is ConColor.GREY)
                     return 0;
@@ -1616,7 +1620,7 @@ namespace DOL.GS.ServerRules
                 // If it's below yellow, loop downwards; if it's above yellow, loop upwards; if it's yellow, use our own level.
                 // We have to check every level starting from the player's. This isn't very efficient but there shouldn't be too many iterations.
                 int level = 0;
-
+                    
                 if (conColorForHighestLevelPlayerInGroup < ConColor.YELLOW)
                 {
                     // Downwards loop. Return the first level found.

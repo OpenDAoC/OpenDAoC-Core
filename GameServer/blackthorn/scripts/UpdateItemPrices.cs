@@ -31,6 +31,8 @@ namespace DOL.GS.GameEvents
         {
             log.Info("running UpdateItemPrices script");
 
+            return;
+
             // Get all crafted items from database to check if items are craftable
             var allLootTemplates = GameServer.Database.SelectAllObjects<DbLootTemplate>().ToList();
             var allCraftedItems = GameServer.Database.SelectAllObjects<DbCraftedItem>().ToList();
