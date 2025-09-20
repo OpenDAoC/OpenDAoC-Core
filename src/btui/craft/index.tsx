@@ -27,6 +27,7 @@ import { InventoryItem } from "../auctionhouse";
 import { useQuery } from "@tanstack/react-query";
 import DAoCGold from "../components/DAoCGold";
 import { useClientStore } from "../../store/clientStore";
+import craftCategories from "../../data/craft_categories.json";
 
 /*
 async function customizeTauriWindow() {
@@ -161,8 +162,7 @@ function Craft({
     const { data: manualCraftCategories, refetch: refetchManualCraftCategories } = useQuery({
         queryKey: [`manualCraftCategories`],
         queryFn: async () => {
-            const c: ManualCraftCategories = await readJsonFile("data/craft_categories.json");
-            return c;
+            return craftCategories;
         },
         enabled: !!playerInfo,
         staleTime: 120000,
@@ -788,8 +788,8 @@ function Craft({
                         </div>
                         <div className="h-[370px] w-full overflow-y-auto text-left">
                             <input
-                                onFocus={() => setWindowHasFocus(true)}
-                                onBlur={() => setWindowHasFocus(false)}
+                                //onFocus={() => setWindowHasFocus(true)}
+                                //onBlur={() => setWindowHasFocus(false)}
                                 className="px-2 mx-2 my-1 w-[370px] bg-neutral-800 focus:outline-none"
                                 placeholder="Search for an item"
                                 onChange={(e) => onSearchChange(e)}
@@ -1033,8 +1033,8 @@ function Craft({
                                 </svg>
                             </button>
                             <input
-                                onFocus={() => setWindowHasFocus(true)}
-                                onBlur={() => setWindowHasFocus(false)}
+                                //onFocus={() => setWindowHasFocus(true)}
+                                //onBlur={() => setWindowHasFocus(false)}
                                 onChange={(e) => setCountToCraft(e.target.valueAsNumber)}
                                 value={countToCraft}
                                 type="number"
