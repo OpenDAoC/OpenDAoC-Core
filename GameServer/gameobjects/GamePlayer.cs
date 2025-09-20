@@ -20,6 +20,7 @@ using DOL.GS.Spells;
 using DOL.GS.Styles;
 using DOL.GS.Utils;
 using DOL.Language;
+using DOL.Logging;
 using JNogueira.Discord.Webhook.Client;
 using System;
 using System.Collections;
@@ -39,7 +40,7 @@ namespace DOL.GS
     /// </summary>
     public class GamePlayer : GameLiving, IGameStaticItemOwner, IPooledList<GamePlayer>
     {
-        private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         private const int SECONDS_TO_QUIT_ON_LINKDEATH = 30; 
         public ePlayerSimType PlayerSimType
@@ -96,6 +97,7 @@ namespace DOL.GS
 
         public double SpecLock { get; set; }
         public long NextWorldUpdate { get; set; }
+        public Lock AwardLock { get; private set; } = new(); // Used by `AbstractServerRules` exclusively.
 
         public ECSGameTimer PredatorTimeoutTimer
         {
@@ -9593,7 +9595,12 @@ namespace DOL.GS
         {
             get
             {
-                double result = Strength;
+                // Patch 1.62
+                // Strength (and strength only) debuffs and disease spells should no longer reduce a player's encumbrance below their unbuffed maximum.
+                // Debuffers were using the fact that you could reduce an enemy to 0 movement speed as an effective one minute total snare with no counter,
+                // which was not the intention of strength debuff spells.
+
+                double result = Math.Max(GetModified(eProperty.Strength), GetModifiedBase(eProperty.Strength));
                 RAPropertyEnhancer lifter = GetAbility<AtlasOF_LifterAbility>();
 
                 if (lifter != null)

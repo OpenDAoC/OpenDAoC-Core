@@ -1128,7 +1128,11 @@ namespace DOL.GS.ServerRules
             {
                 measure?.Start("playerCountAndDamage_inner1");
                 GamePlayer player = pair.Key;
-                AwardPlayerOnNpcKill(player, totalDamage, killedNpc, playerCountAndDamage, groupCountAndDamage, battlegroupCountAndDamage);
+
+                lock (player.AwardLock)
+                {
+                    AwardPlayerOnNpcKill(player, totalDamage, killedNpc, playerCountAndDamage, groupCountAndDamage, battlegroupCountAndDamage);
+                }
 
                 measure?.End("playerCountAndDamage_inner1");
                 measure?.Start("playerCountAndDamage_inner2");
@@ -1949,7 +1953,14 @@ namespace DOL.GS.ServerRules
             
             // Let `AwardExperience` fetch players that are in a group but didn't attack the target, and decide how things should be shared.
             foreach (var pair in playerCountAndDamage)
-                AwardPlayerOnPlayerKill(pair.Key, killer, totalDamage, killedPlayer, playerCountAndDamage, groupCountAndDamage, out isWorthAnything, stolenBountyDividend);
+            {
+                GamePlayer player = pair.Key;
+
+                lock (player.AwardLock)
+                {
+                    AwardPlayerOnPlayerKill(pair.Key, killer, totalDamage, killedPlayer, playerCountAndDamage, groupCountAndDamage, out isWorthAnything, stolenBountyDividend);
+                }
+            }
 
             ProcessKilledPlayerStats();
 
