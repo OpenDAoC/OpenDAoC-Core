@@ -1201,12 +1201,12 @@ namespace DOL.GS
 				return new EnhancementError(eEnhancementError.CanNotBeEnhanced);
             }
 
-
+			/*
             // Check for appropriate crafting station
             if (!CheckForEnhancementTools(player, item))
             {
 				return new EnhancementError(eEnhancementError.NoCraftingStation);
-            }
+            }*/
 			 
             // Check skill requirements - player must be within 200 points of required skill
             int itemCraftSkillLevel = item.Level * 20;
@@ -1309,7 +1309,7 @@ namespace DOL.GS
             // Calculate materials needed (2x salvage value)
             var salvageCalc = new DOL.GS.SalvageCalc.SalvageCalculator();
             var salvageReturn = salvageCalc.GetSalvage(enhancerPlayer, weapon, true);
-            int materialsNeeded = salvageReturn.Count * 2;
+            int materialsNeeded = salvageReturn.Count;
 
             // Find appropriate materials in player's inventory
             var materialsInInventory = enhancerPlayer.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
