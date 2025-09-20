@@ -571,7 +571,10 @@ function Craft({
                                     </div>
                                 }
                             >
-                                <div className="text-lg font-bold ysabeauBold">Craft</div>
+                                <div className="text-lg font-bold ysabeauBold" onClick={() => {
+                                    refetchManualCraftCategories();
+                                    refetchInventory();
+                                }}>Craft</div>
                             </Tooltip>
                             <div className="flex justify-start items-center">
                                 <Menu as="div" className="relative inline-block text-left">
