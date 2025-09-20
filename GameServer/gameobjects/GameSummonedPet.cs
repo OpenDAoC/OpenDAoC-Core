@@ -89,16 +89,17 @@ namespace DOL.GS
 			else if (RootOwner is GameLiving summoner)
 				newLevel = (byte)(summoner?.LevelToUse * SummonSpellDamage * -0.01);
 
+
 			if (SummonSpellValue > 0 && newLevel > SummonSpellValue)
 			{
-				if (Owner is GamePlayer player && player.Bolstered)
+				if ((Owner is GamePlayer player && player.Bolstered) || (Owner is CommanderPet cp && cp.Owner is GamePlayer bdPetOwner && bdPetOwner.Bolstered))
 				{
 
 				}
 				else
 				{
 					newLevel = (byte)SummonSpellValue;
-				}
+                }
 			}
 
 			if (newLevel < 1)
@@ -108,7 +109,7 @@ namespace DOL.GS
 				return false;
 
 			Level = newLevel;
-			return true;
+            return true;
 		}
 
 		#region Spells
