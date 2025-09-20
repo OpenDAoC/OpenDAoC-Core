@@ -116,14 +116,17 @@ Update databasename.itemtemplate set Extension = 3 where Id_nb like "%superior_w
  */
 
 
-using System;
-using System.Text.RegularExpressions;
-
+using Discord;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.API;
+using DOL.GS.GameEvents;
 using DOL.GS.ServerProperties;
 using log4net;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace DOL.GS.SalvageCalc
 {
@@ -411,54 +414,129 @@ namespace DOL.GS.SalvageCalc
             #endregion
         }
 
-
-        public SalvageReturn GetSalvage(GamePlayer player, DbInventoryItem Item, bool ignorePlayerSkill = false, int overrideTier = -1)
+        public static int TryGetCraftedItemTier(GamePlayer player, DbInventoryItem Item, out List<(DbItemTemplate item, int count)> ingredients)
         {
-            SalvageReturn Yield = new SalvageReturn();
-
-            //Set some default return values for the returning function
-            Yield.ID = string.Empty;
-            Yield.Count = 0;
-
-            int ObjectType = Item.Object_Type;
-            string Description = Item.Description;
-            int ItemType = Item.Item_Type;
-            int Extension = (int)Item.SalvageExtension;
-
-            int Difference = 0; 
-
-            if (Item.Object_Type == 0 && Item.Item_Type == 40)
+            string itemID = Item.Id_nb;
+            if (!string.IsNullOrEmpty(Item.UTemplate_Id))
             {
-                return new SalvageReturn()
-                {
-                    Count = 0,
-                    MaterialType = 0,
-                    Material = ""
-                };
+                itemID = Item.UTemplate_Id;
             }
+            if (itemID.Contains("#"))
+            {
+                itemID = itemID.Split("#")[0];
+            }
+            //very rudimentary. we're just trying to get the Tier from any of the ingredients if its a crafted item
+            if (DumpCraftingData.IngredientIdXIngredients.ContainsKey(itemID))
+            {
+                var ingreds = DumpCraftingData.IngredientIdXIngredients[itemID];
+                ingredients = ingreds; 
+                 
+               foreach (var ingredient in ingreds)
+               {
+                   //no realm check here either.. maybe we should add, but should work without
+                   for (int i = 0; i < ClothSalvageList.Length; i++)
+                   {
+                       if (ingredient.item.Id_nb == ClothSalvageList[i])
+                       {
+                           return i;
+                       }
+                   }
+                   for (int i = 0; i < LeatherSalvageList.Length; i++)
+                   {
+                       if (ingredient.item.Id_nb == LeatherSalvageList[i])
+                       {
+                           return i;
+                       }
+                    }
+                    for (int i = 0; i < WoodSalvageList.Length; i++)
+                    {
+                        if (ingredient.item.Id_nb == WoodSalvageList[i])
+                        {
+                            return i;
+                        }
+                    }
+                    for (int i = 0; i < MetalSalvageList.Length; i++)
+                    {
+                        if (ingredient.item.Id_nb == MetalSalvageList[i])
+                        {
+                            return i;
+                        }
+                    }
+                    for (int i = 0; i < JewelSalvageList.Length; i++)
+                    {
+                        if (ingredient.item.Id_nb == JewelSalvageList[i])
+                        {
+                            return i;
+                        }
+                    } 
 
-            /*  Use Extension 0 - 3 for crafted armor
-             *  Extension 0 = Lower Class
-             *  Extension 1 = Middle Class
-             *  Extension 2 = Upper Class
-             *  Extension 3 = High Class        
-            */
+                }
 
-            //Determine Item Level
-            //For weapons (DPS - 1.2) / .3 = level.
-            //For cloth, AF = level.    
-            //For other armors, AF/2 = level.
+           }
+           else
+           { 
+           }
+            ingredients = new List<(DbItemTemplate item, int count)>();
+           return -1;
+       }
+
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        public SalvageReturn GetSalvage(GamePlayer player, DbInventoryItem Item, bool ignorePlayerSkill = false, int overrideTier = -1)
+       {
+           SalvageReturn Yield = new SalvageReturn();
+
+           //Set some default return values for the returning function
+           Yield.ID = string.Empty;
+           Yield.Count = 0;
+
+           int ObjectType = Item.Object_Type;
+           string Description = Item.Description;
+           int ItemType = Item.Item_Type;
+           int Extension = (int)Item.SalvageExtension;
+
+           int Difference = 0; 
+
+           if (Item.Object_Type == 0 && Item.Item_Type == 40)
+           {
+               return new SalvageReturn()
+               {
+                   Count = 0,
+                   MaterialType = 0,
+                   Material = ""
+               };
+           }
+
+           /*  Use Extension 0 - 3 for crafted armor
+            *  Extension 0 = Lower Class
+            *  Extension 1 = Middle Class
+            *  Extension 2 = Upper Class
+            *  Extension 3 = High Class        
+           */
+
+                //Determine Item Level
+                //For weapons (DPS - 1.2) / .3 = level.
+                //For cloth, AF = level.    
+                //For other armors, AF/2 = level.
 
 
-            int MaterialType = 0;
+                int MaterialType = 0;
             int SubTier = 0;
             int MaterialSize = 0; //Small, Medium, Large 1, 2, 3
-
+            long sumCraftIngredsPrice = 0;
             if (overrideTier == -1)
             {
                 // https://linear.app/blackthorn/issue/BLA-533/
                 // Return regular tier, not a different material based on secondary crafting skill level.
                 Yield.Tier = Item.Level / 5;
+
+                List< (DbItemTemplate item, int count)> craftIngreds;
+                var craftedItemTier = TryGetCraftedItemTier(player, Item, out craftIngreds);
+                sumCraftIngredsPrice = craftIngreds.Sum(a => a.item.Price * a.count);
+              
+                if (craftedItemTier >= 0)
+                {
+                    Yield.Tier = craftedItemTier;
+                }
                 // Just encase the level of an item is set greater then 51
                 Yield.Tier = Yield.Tier > 9 ? 9 : Yield.Tier;
             } 
@@ -2363,8 +2441,26 @@ namespace DOL.GS.SalvageCalc
             {
                 Yield.Count = 2;
             }
-                
+
             #endregion
+
+
+            //sumCraftIngredsPrice is the sum of the crafted ingredient material Price, before the sellback is applied (50%)
+            DbItemTemplate yieldItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(Yield.ID);
+            long yieldPrice = yieldItem.Price * Yield.Count;
+           // Console.WriteLine($"yieldItem.Price > sumCraftIngredsPrice, {yieldPrice}, {sumCraftIngredsPrice}"); 
+            if (sumCraftIngredsPrice > 0 && yieldPrice > sumCraftIngredsPrice)
+            {
+                //Console.WriteLine($"{yieldItem.Name} has a higher price than the sum craft ingredient price");
+                log.Error($"SalvageCalc: {Yield.ID} from salvaging {Item.Name} has a higher price from selling the materials than from the craft ingredients!");
+                return new SalvageReturn()
+                {
+                    Count = 0,
+                    MaterialType = 0,
+                    Material = ""
+                };
+            }
+
             return Yield;
         }
 
