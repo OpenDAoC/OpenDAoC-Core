@@ -729,9 +729,9 @@ namespace Blackthorn.GS
                         eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
                     return;
                 }
-                string cacheKey = $"dynamic_merchant_items_{InternalID}";
+                string cacheKey = $"dynamic_merchant_items_{InternalID}_{player.Level}";
                 StockTrackingMerchantTradeItems tempTradeItems = player.TempProperties.GetProperty<StockTrackingMerchantTradeItems>(cacheKey);
-                if (tempTradeItems == null)
+                if (tempTradeItems == null || tempTradeItems.GetAllMerchantData().Count == 0)
                 {
 
                     // Build new MerchantTradeItems for this player
@@ -740,6 +740,7 @@ namespace Blackthorn.GS
                     // Get all items from the stock trade items
                     var allMerchantData = StockTradeItems.GetAllMerchantData();
                     int tempSlot = 0;
+                    int added = 0;
                     // Add items to the temporary trade items list
                     foreach (var merchantItemGrp in allMerchantData.OrderBy(a => a.DbItemTemplate.Object_Type).ThenBy(a => a.DbItemTemplate.Level).ThenBy(a => a.DbItemTemplate.Item_Type).GroupBy(a => new { page = a.DbMerchantItem.PageNumber, slot = a.DbMerchantItem.SlotPosition }))
                     {
@@ -817,10 +818,14 @@ namespace Blackthorn.GS
                                 AllowAdd = false
                             }
                         });
+                        added++;
                         tempSlot++;
                     }
 
-                    player.TempProperties.SetProperty(cacheKey, tempTradeItems);
+                    if (added > 0)
+                    {
+                        player.TempProperties.SetProperty(cacheKey, tempTradeItems);
+                    }
                 }
                 
                 // Store the temporary trade items and original items in player's temp properties
