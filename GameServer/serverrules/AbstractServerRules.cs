@@ -1522,7 +1522,7 @@ namespace DOL.GS.ServerRules
                     if(playerToAward.Group != null)
                     {
                         var splitValue = bountyPoints / playerToAward.Group.MemberCount;
-                        playerToAward.GainBountyPoints(bountyPoints);
+                        playerToAward.GainBountyPoints(splitValue);
                     }
                     else
                         playerToAward.GainBountyPoints(bountyPoints);

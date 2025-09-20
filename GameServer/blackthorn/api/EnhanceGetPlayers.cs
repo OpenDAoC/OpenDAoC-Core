@@ -125,7 +125,12 @@ namespace DOL.GS
             base(item)
         {
             eCraftingSkill primaryCraftSkillVal = CraftingMgr.GetCraftingSkill(item);
+            if (primaryCraftSkillVal == eCraftingSkill.NoCrafting)
+                return;
+
             AbstractCraftingSkill primaryCraftSkill = CraftingMgr.getSkillbyEnum(primaryCraftSkillVal);
+            if (primaryCraftSkill == null)
+                return;
               
             // Get item data for detailed enhancement information
             var itemData = item.ItemData;
@@ -167,8 +172,6 @@ namespace DOL.GS
                 secondaryEnhancementSpellcraftPreview = spellCraft.PreviewEnhancement(player, new GameInventoryItem(item), true, true);
                 secondaryEnhancementAlchemyPreview = alchemy.PreviewEnhancement(player, new GameInventoryItem(item), true, true); 
             }
-
-
         }
     }
     
