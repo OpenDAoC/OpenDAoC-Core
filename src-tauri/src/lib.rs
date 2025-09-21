@@ -10,7 +10,7 @@ mod win_help;
 #[cfg(unix)]
 mod nix_help;
 
-use active_win_pos_rs::get_active_window;
+
 use clap::{self, Parser};
 use std::{
     env,
@@ -341,7 +341,6 @@ pub fn run() {
             open_window,
             open_bt_ui,
             set_game_focused,
-            test_mem_read,
             get_client_version
         ]);
     builder
@@ -398,29 +397,29 @@ pub fn run() {
         });
 }
 
-fn get_game_window_active() -> bool {
-    match get_active_window() {
-        Ok(active_window) => {
-            log::debug!(
-                "[Commands] active window title: [{}] App Name: [{}]",
-                active_window.title,
-                active_window.app_name
-            );
-            active_window.title.as_str().contains("Dark Age of Camelot")
-        }
-        Err(()) => {
-            log::error!("error occurred while getting the active window");
-            false
-        }
-    }
-}
+// fn get_game_window_active() -> bool {
+//     match get_active_window() {
+//         Ok(active_window) => {
+//             log::debug!(
+//                 "[Commands] active window title: [{}] App Name: [{}]",
+//                 active_window.title,
+//                 active_window.app_name
+//             );
+//             active_window.title.as_str().contains("Dark Age of Camelot")
+//         }
+//         Err(()) => {
+//             log::error!("error occurred while getting the active window");
+//             false
+//         }
+//     }
+// }
 
-fn get_btui_window_active() -> bool {
-    match get_active_window() {
-        Ok(active_window) => active_window.title.as_str().contains("BTUI"),
-        Err(()) => {
-            log::error!("error occurred while getting the active window");
-            false
-        }
-    }
-}
+// fn get_btui_window_active() -> bool {
+//     match get_active_window() {
+//         Ok(active_window) => active_window.title.as_str().contains("BTUI"),
+//         Err(()) => {
+//             log::error!("error occurred while getting the active window");
+//             false
+//         }
+//     }
+// }

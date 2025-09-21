@@ -16,7 +16,6 @@ use std::{
 };
 use tauri::{ipc::Channel, menu::Menu, AppHandle, Emitter, Manager, State, WebviewWindow, Wry};
 
-use active_win_pos_rs::get_active_window;
 
 use inputbot::KeybdKey::*;
 use tokio;
@@ -29,7 +28,6 @@ use crate::{
         JOURNAL_WINDOW_NAME, LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
     },
     tray::hide_show,
-    win_help::game_dll::set_foreground_hook,
     ActiveBTUIWindows, AppState, ChatBoxUsed, CurrentWindow, DAOCProcessId, DownloadProgress,
     KeybindThread, MouseEnabled, TrayMenu,
 };
@@ -37,9 +35,17 @@ use crate::{
 #[cfg(windows)]
 use crate::win_help::{
     game,
-    game_dll::{set_foreground, start_daoc, DaocArgs},
+    game_dll::{set_foreground_hook,set_foreground, start_daoc, DaocArgs, },
     game_state,
 };
+
+#[cfg(unix)]
+use crate::nix_help::{
+
+    game_dll::{start_daoc, DaocArgs},
+    window_listener::{set_foreground, set_foreground_hook},
+};
+
 
 #[tauri::command]
 pub async fn write_text_file(window: WebviewWindow, game_path: String, _content: String) {
@@ -650,6 +656,8 @@ pub fn set_game_focused(state: State<DAOCProcessId>) {
     }
 }
 
+
+#[cfg(windows)]
 #[tauri::command]
 pub async fn test_mem_read(win: WebviewWindow) {
     let app = win.app_handle();

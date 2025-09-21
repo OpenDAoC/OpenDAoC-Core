@@ -16,9 +16,19 @@ use crate::{
         set_current_window,
     },
     constants::*,
-    win_help::game_dll::set_foreground,
     ActiveBTUIWindows, CurrentWindow, DAOCProcessId,
 };
+
+#[cfg(windows)]
+use crate::win_help::{
+    game_dll::{set_foreground},
+};
+
+#[cfg(unix)]
+use crate::nix_help::{   
+    window_listener::{set_foreground},
+};
+
 
 use crate::TrayMenu;
 
