@@ -46,7 +46,7 @@ namespace DOL.GS
             GameLoopService.Instance.Post(static async state =>
             {
                 var (context, player, taskCompletionSource, objectIds) = state;
-                var items = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).Where(a => a.OwnerID != null && a.OwnerID == player.OwnerID && objectIds.Contains(a.ObjectId)).ToList();
+                var items = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).Where(a => a.OwnerID != null && a.OwnerID == player.InternalID && objectIds.Contains(a.ObjectId)).ToList();
                 player.SalvageItemList(items);
 
                 await context.Response.WriteAsJsonAsync(new
