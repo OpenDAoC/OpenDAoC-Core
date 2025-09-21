@@ -140,12 +140,12 @@ namespace DOL.GS
             }
         }
 
-        public virtual bool RequestCastSpell(Spell spell, SpellLine spellLine, ISpellCastingAbilityHandler spellCastingAbilityHandler = null, GameLiving target = null)
+        public virtual bool RequestCastSpell(Spell spell, SpellLine spellLine, ISpellCastingAbilityHandler spellCastingAbilityHandler = null, GameLiving target = null, bool isCastSequenceSpell = false)
         {
-            return RequestCastSpellInternal(spell, spellLine, spellCastingAbilityHandler, target);
+            return RequestCastSpellInternal(spell, spellLine, spellCastingAbilityHandler, target, null, isCastSequenceSpell);
         }
 
-        protected bool RequestCastSpellInternal(Spell spell, SpellLine spellLine, ISpellCastingAbilityHandler spellCastingAbilityHandler = null, GameLiving target = null, GamePlayer losChecker = null)
+        protected bool RequestCastSpellInternal(Spell spell, SpellLine spellLine, ISpellCastingAbilityHandler spellCastingAbilityHandler = null, GameLiving target = null, GamePlayer losChecker = null, bool isCastSequenceSpell = false)
         {
             if (Owner.IsIncapacitated)
                 Owner.Notify(GameLivingEvent.CastFailed, this, new CastFailedEventArgs(null, CastFailedEventArgs.Reasons.CrowdControlled));
@@ -192,7 +192,7 @@ namespace DOL.GS
                 if (!_castSpellRequestPool.TryDequeue(out CastSpellRequest request))
                     request = new();
 
-                request.Init(this, spell, spellLine, spellCastingAbilityHandler, target, losChecker);
+                request.Init(this, spell, spellLine, spellCastingAbilityHandler, target, losChecker, isCastSequenceSpell);
                 _startSkillRequests.Enqueue(request);
             }
 
@@ -340,7 +340,7 @@ namespace DOL.GS
 
             if (_currentSequence[0].Item1 is Spell spell && _currentSequence[0].Item2 is SpellLine line)
             {
-                RequestCastSpell(spell, line);
+                RequestCastSpell(spell, line, null, null, true);
             }
             else if (_currentSequence[0].Item1 is Ability ability)
             {
@@ -380,11 +380,14 @@ namespace DOL.GS
 
         public virtual void OnSpellCast(Spell spell) { }
 
-        public void OnSpellHandlerCleanUp(Spell currentSpell)
+        public void OnSpellHandlerCleanUp(Spell currentSpell, bool isCastSequenceSpell)
         {
             if (Owner is GamePlayer)
             {
-                if(IsUsingSequence) FinishCurrentSequenceCast();
+                // Telchar: Added IsCastSequenceSpell check otherwise you could spam lots of instant stuff at once and non-sequence spells would remove the next sequence spells.
+                if (isCastSequenceSpell && IsUsingSequence)
+                    FinishCurrentSequenceCast();
+
                 if (currentSpell.CastTime > 0)
                 {
                     if (QueuedSpellHandler != null)
@@ -856,8 +859,9 @@ namespace DOL.GS
             public ISpellCastingAbilityHandler SpellCastingAbilityHandler { get; private set; }
             public GameLiving Target { get; private set; }
             public GamePlayer LosChecker { get; private set; } // Only used by NPCs.
+            public bool IsCastSequenceSpell = false;
 
-            public void Init(CastingComponent castingComponent, Spell spell, SpellLine spellLine, ISpellCastingAbilityHandler spellCastingAbilityHandler, GameLiving target, GamePlayer losChecker)
+            public void Init(CastingComponent castingComponent, Spell spell, SpellLine spellLine, ISpellCastingAbilityHandler spellCastingAbilityHandler, GameLiving target, GamePlayer losChecker, bool isCastSequenceSpell = false)
             {
                 Init(castingComponent);
                 Spell = spell;
@@ -865,6 +869,7 @@ namespace DOL.GS
                 SpellCastingAbilityHandler = spellCastingAbilityHandler;
                 Target = target;
                 LosChecker = losChecker;
+                IsCastSequenceSpell = isCastSequenceSpell;
             }
 
             public override void ResetAndReturn()
@@ -874,6 +879,7 @@ namespace DOL.GS
                 SpellCastingAbilityHandler = null;
                 Target = null;
                 LosChecker = null;
+                IsCastSequenceSpell = false;
                 CastingComponent.ReturnToPool(this);
                 base.ResetAndReturn();
             }
@@ -946,6 +952,7 @@ namespace DOL.GS
                     spellHandler.Target = Target;
                     spellHandler.LosChecker = LosChecker;
                     spellHandler.Ability = SpellCastingAbilityHandler;
+                    spellHandler.IsCastSequenceSpell = IsCastSequenceSpell;
                     return spellHandler;
                 }
 
@@ -1017,7 +1024,7 @@ namespace DOL.GS
                 else
                     Ability.Execute(player);
                 
-                if (player.castingComponent.IsUsingSequence)
+                if (player.castingComponent.IsUsingSequence) // Telchar: I haven't hit this when testing the problem where non-sequence spells firing would remove the next sequence spell, but this may need a similar protection in the future.
                     player.castingComponent.FinishCurrentSequenceCast();
             }
         }
