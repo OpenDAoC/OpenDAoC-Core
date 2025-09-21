@@ -9,8 +9,6 @@ import {
     getCraftSkillName,
     getItemImageUrl2,
     getRealmName,
-    readJsonFile,
-    setWindowHasFocus,
 } from "../../util";
 import DAoCButton from "../components/DAoCButton";
 
@@ -162,7 +160,7 @@ function Craft({
     const { data: manualCraftCategories, refetch: refetchManualCraftCategories } = useQuery({
         queryKey: [`manualCraftCategories`],
         queryFn: async () => {
-            return craftCategories;
+            return craftCategories as ManualCraftCategories; //replace with dto soon
         },
         enabled: !!playerInfo,
         staleTime: 120000,
@@ -268,7 +266,7 @@ function Craft({
         const fullChosenCraftSkill = craftSkills.find((a) => a.value === chosenCraftSkill);
         console.log("[Craft] josht fullChosenCraftSkill", fullChosenCraftSkill);
         const skillCategory = manualCraftCategories?.skillCategories?.find(
-            (a) =>
+            (a: any) =>
                 a.skill.toLowerCase() === fullChosenCraftSkill?.name.toLowerCase() &&
                 a.realm.toLowerCase() === playerRealmStr.toLowerCase(),
         );
@@ -291,7 +289,7 @@ function Craft({
 
             let overrided = false;
             if (manualCraftCategories?.skillCategories && skillCategory) {
-                const exists = skillCategory?.categories?.find((a) =>
+                const exists = skillCategory?.categories?.find((a: any) =>
                     a.items.includes(craftItem.id_nb),
                 );
                 if (exists) {
@@ -301,14 +299,14 @@ function Craft({
             }
             if (!overrided) {
                 const overrideName = manualCraftCategories?.renameCategories?.find(
-                    (a) => a.from.toLowerCase() === categoryName.toLowerCase(),
+                    (a: any) => a.from.toLowerCase() === categoryName.toLowerCase(),
                 );
                 if (overrideName) {
                     categoryName = overrideName.to;
                 }
             }
             let category = categories.find(
-                (a) => a.name.toLowerCase() === categoryName.toLowerCase(),
+                (a: any) => a.name.toLowerCase() === categoryName.toLowerCase(),
             );
             if (!category) {
                 category = {
