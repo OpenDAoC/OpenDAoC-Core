@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
@@ -9,6 +5,10 @@ using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.GS.Spells;
 using DOL.Language;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
 using static DOL.GS.GameObject;
 
 namespace DOL.GS
@@ -303,17 +303,41 @@ namespace DOL.GS
                 InterruptCasting(false);
 
             SuccessfullyHardcastedSequenceSpell = false;
-            
-            // Items that are not spells are treated as having a cast time of 0 and are ordered before spells with a cast time.
-            _currentSequence = CastSequences[sequenceNumber]
-                .OrderBy(seq => seq.Item1 is Spell spell && spell.CastTime > 0 ? 1 : 0)
-                .ToList();
-            
+
+            _currentSequence.Clear();
+            var sequence = CastSequences[sequenceNumber];
+            if (sequence != null)
+            {
+                // Items that are not spells are treated as having a cast time of 0 and are ordered before spells with a cast time.
+                // Separate into two lists based on CastTime condition
+                List<Tuple<Skill, Skill>> withCastTime = new List<Tuple<Skill, Skill>>();
+                List<Tuple<Skill, Skill>> withoutCastTime = new List<Tuple<Skill, Skill>>();
+
+                foreach (var seq in sequence)
+                {
+                    if (seq != null)
+                    {
+                        Skill firstSkill = seq.Item1;
+                        if (firstSkill != null && firstSkill is Spell spell && spell.CastTime > 0)
+                            withCastTime.Add(seq);
+                        else
+                            withoutCastTime.Add(seq);
+                    }
+                }
+
+                // no cast time first, then with cast time
+                _currentSequence.AddRange(withoutCastTime);
+                _currentSequence.AddRange(withCastTime);
+            }
+
             HandleNextSequence();
         }
 
         private void HandleNextSequence()
         {
+            if (_currentSequence.Count == 0)
+                return;
+
             if (_currentSequence[0].Item1 is Spell spell && _currentSequence[0].Item2 is SpellLine line)
             {
                 RequestCastSpell(spell, line);
