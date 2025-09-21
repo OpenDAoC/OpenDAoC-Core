@@ -672,9 +672,9 @@ namespace DOL.GS
                                     if (quest.CurrentGoal?.ID == questStepID)
                                     {
                                         quest.AdvanceQuestStep(null);
-                                        log.Info(
+                                        /*log.Info(
                                             $"Trigger {DBTrigger.ObjectId} advanced quest step for {player.Name}"
-                                        );
+                                        );*/
                                     }
                                 }
                             }
