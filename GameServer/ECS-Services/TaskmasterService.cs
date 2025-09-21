@@ -53,6 +53,10 @@ namespace DOL.GS
         private static readonly long _timestampCleanupInterval = 5 * 60 * 1000; // Cleanup every 5 minutes
         private const long TIMESTAMP_EXPIRY_MS = 15 * 60 * 1000; // 15 minutes
 
+        // Player participation cleanup
+        private static long _lastParticipationCleanup;
+        private static readonly long _participationCleanupInterval = 10 * 60 * 1000; // Cleanup every 2 minutes
+
         // Passive Rewards
         private static readonly ConcurrentDictionary<GamePlayer, int> _completedTaskPlayers = new ConcurrentDictionary<GamePlayer, int>();
 
@@ -88,6 +92,13 @@ namespace DOL.GS
                     {
                         HandleStealthDetection();
                     }
+                }
+
+                // Participation cleanup tick
+                if (_lastParticipationCleanup + _participationCleanupInterval <= currentTime)
+                {
+                    _lastParticipationCleanup = currentTime;
+                    CleanupNonParticipatingPlayers();
                 }
             } catch (Exception ex)
             {
@@ -387,7 +398,13 @@ namespace DOL.GS
             }
             IsTaskmasterActive = false;
             CancelAllTasks("The Taskmaster has departed. Your task has been cancelled.");
-            log.Info("Taskmaster has been despawned.");
+
+            // Clear all collections when taskmaster despawns
+            _lastIntelTimestamp.Clear();
+            _lastStealthWarningTimestamp.Clear();
+            _completedTaskPlayers.Clear();
+
+            log.Info("Taskmaster has been despawned and all player data cleared.");
         }
 
         public static void CreatePlayerTask(BTPlayer player)
@@ -608,6 +625,64 @@ namespace DOL.GS
                 5 => 1,
                 _ => 0    // No passive reward after 6 until they complete another task
             };
+        }
+
+        /// <summary>
+        /// Removes players from collections who are no longer participating in the taskmaster system.
+        /// This includes players who are offline, have no active task, and would receive 0 passive rewards.
+        /// </summary>
+        private static void CleanupNonParticipatingPlayers()
+        {
+            int removedPlayers = 0;
+
+            // Clean up completed task players who no longer participate
+            // Clean up completed task players who no longer participate
+            foreach (var (player, participationCount) in _completedTaskPlayers.ToList())
+            {
+                if (player is not BTPlayer btPlayer || 
+                    !btPlayer.Client.IsPlaying || 
+                    GetDiminishingReward(participationCount) <= 0 || 
+                    btPlayer.FrontierParticipant == null)
+                {
+                    _completedTaskPlayers.TryRemove(player, out _);
+                    removedPlayers++;
+                }
+            }
+
+            // Collect active player names with ongoing tasks
+            var activePlayerNames = _playerTasks.Values
+                .Where(task => task.Player != null && !task.IsCompleted)
+                .Select(task => task.Player.Name)
+                .ToHashSet();
+
+            // Clean up intel timestamps for inactive players
+            foreach (var playerName in _lastIntelTimestamp.Keys.ToList())
+            {
+                if (!activePlayerNames.Contains(playerName))
+                {
+                    _lastIntelTimestamp.TryRemove(playerName, out _);
+                    removedPlayers++;
+                }
+            }
+
+            // Clean up stealth warning timestamps for offline or non-frontier players
+            foreach (var playerName in _lastStealthWarningTimestamp.Keys.ToList())
+            {
+                if (!_playerTasks.Values.Any(task =>
+                        task.Player?.Name == playerName &&
+                        task.Player is BTPlayer btPlayer &&
+                        btPlayer.Client.IsPlaying &&
+                        btPlayer.CurrentRegionID is >= 239 and <= 241))
+                {
+                    _lastStealthWarningTimestamp.TryRemove(playerName, out _);
+                    removedPlayers++;
+                }
+            }
+
+            if (removedPlayers > 0)
+            {
+                log.Debug($"TaskmasterService cleanup removed {removedPlayers} non-participating player references");
+            }
         }
     }
 }
