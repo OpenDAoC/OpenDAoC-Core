@@ -18,7 +18,7 @@ namespace DOL.GS
             _npcOwner = npcOwner;
         }
 
-        public override bool RequestCastSpell(Spell spell, SpellLine spellLine, ISpellCastingAbilityHandler spellCastingAbilityHandler = null, GameLiving target = null)
+        public override bool RequestCastSpell(Spell spell, SpellLine spellLine, ISpellCastingAbilityHandler spellCastingAbilityHandler = null, GameLiving target = null, bool isCastSequenceSpell = false)
         {
             // `spellCastingAbilityHandler` is unused for NPCs.
 

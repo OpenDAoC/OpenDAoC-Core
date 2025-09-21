@@ -17,7 +17,7 @@ namespace DOL.GS
         private const int GUARD_KILL_CONTRIBUTION = 3;
         private const int MOB_KILL_CONTRIBUTION = 2;
 
-        private const int DIE_TO_PLAYER_CONTRIBUTION = 50;
+        private const int DIE_TO_PLAYER_CONTRIBUTION = 35;
         private const int DIE_TO_GUARD_CONTRIBUTION = 3;
 
        // private const long TICK_INTERVAL = 300000; // 5 minutes = 300000 ms
@@ -108,9 +108,9 @@ namespace DOL.GS
             GamePlayer participant = part.Participator;
             if (participant == null || part.TotalEffort < 1) return false;
 
-            var awardXP = GameServer.ServerRules.GetExperienceForLiving(participant.Level) * 5;
+            var awardXP = GameServer.ServerRules.GetExperienceForLiving(participant.Level) * 2;
 
-            var awardRP = (int)Math.Round(300 * (participant.LevelToUse/35.0));
+            var awardRP = (int)Math.Round(150 * (participant.LevelToUse/35.0));
             var awardGold = (int)Math.Round(1 * (participant.LevelToUse / 35.0));
 
             switch (part.TotalEffort)

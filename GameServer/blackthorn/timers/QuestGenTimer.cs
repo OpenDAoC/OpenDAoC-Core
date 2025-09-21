@@ -34,8 +34,10 @@ namespace Blackthorn.GS
         {
             //new LevelRange(1, 2),
             //new LevelRange(3, 4),
-            new LevelRange(5, 6),
-            new LevelRange(7, 8),
+            new LevelRange(5, 5),
+            new LevelRange(6, 6),
+            new LevelRange(7, 7),
+            new LevelRange(8, 9),
             new LevelRange(9, 10),
             new LevelRange(11, 12),
             new LevelRange(13, 15),
@@ -232,7 +234,11 @@ namespace Blackthorn.GS
             bool finish = false;
 
 
-            const int maxQuestsPerRange = 2;
+            int maxQuestsPerRange(LevelRange range) 
+            {
+                if (range.Min < 20) return 2;
+                return 4;
+            }
             //should probably make sure we're adding to this as we're making new quests
             Dictionary<int, List<DBRewardQuest>> questsByZone = GetZoneQuestsDict(allDbQuests);
 
@@ -292,7 +298,7 @@ namespace Blackthorn.GS
                     attempts += 1;
                     if (addedQuests >= maxToGen)
                     {
-                        log.Info($"Generated enough quests, skipping rest");
+                        log.Info($"Generated enough quests, skipping re st");
                         break;
                     }
                     Debug($"Levelrange {levelrange.Min}-{levelrange.Max} for {questGenZone.Name}");
@@ -304,10 +310,10 @@ namespace Blackthorn.GS
                     {
                         foreach (var quest in levelRangeQuests)
                         {
-                            log.Info($"Over the top: {questGenZone.Name} {quest.Name}, {quest.StartTime}");
+                          //  log.Info($"Over the top: {questGenZone.Name} {quest.Name}, {quest.StartTime}");
                         }
                     }
-                    if (levelRangeQuests.Count >= maxQuestsPerRange && player == null) continue;
+                    if (levelRangeQuests.Count >= maxQuestsPerRange(levelrange) && player == null) continue;
 
                     //  Debug($"FAILED-IN-A-ROW {questGenZone.Name} {levelrange.Min}-{levelrange.Max} {failsInArow} times");
 

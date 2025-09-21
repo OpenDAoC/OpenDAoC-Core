@@ -501,7 +501,8 @@ namespace DOL.AI.Brain
         protected virtual bool ShouldBeIgnoredFromAggroList(GameLiving living)
         {
             // We're keeping shades in the aggro list so that mobs attack them after their pet dies, so they need to be filtered out here.
-            return living.effectListComponent.ContainsEffectForEffectType(eEffect.Shade);
+            // Ignore stealthed players
+            return living.effectListComponent.ContainsEffectForEffectType(eEffect.Stealth) || living.effectListComponent.ContainsEffectForEffectType(eEffect.Shade);
         }
 
         protected virtual GameLiving CleanUpAggroListAndGetHighestModifiedThreat()
@@ -665,9 +666,9 @@ namespace DOL.AI.Brain
         private bool _canBaf = true;
 
         public int BafAddCount { get; private set; } // Used for experience bonus. Reset anytime `CanBaf` is modified.
-        protected static ushort BAF_MIN_RADIUS => 2000; // BaF radius for a solo player (assuming solo players are allowed to trigger BaF).
-        protected static ushort BAF_EXTRA_RADIUS_PER_OTHER_PLAYER => 0; // Caps at 8 players.
-        protected static double BAF_RADIUS_DUNGEON_MODIFIER => 1;
+        protected static ushort BAF_MIN_RADIUS => 450; // BaF radius for a solo player (assuming solo players are allowed to trigger BaF).
+        protected static ushort BAF_EXTRA_RADIUS_PER_OTHER_PLAYER => 150; // Caps at 8 players.
+        protected static double BAF_RADIUS_DUNGEON_MODIFIER => 0.5;
 
         public virtual bool CanBaf
         {

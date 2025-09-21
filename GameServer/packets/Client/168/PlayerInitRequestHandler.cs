@@ -21,7 +21,6 @@ namespace DOL.GS.PacketHandler.Client.v168
 
         public void HandlePacket(GameClient client, GSPacketIn packet)
         {
-            Stopwatch watch = Stopwatch.StartNew();
             GamePlayer player = client.Player;
             player.Out.SendUpdatePoints();
             player.TargetObject = null;
@@ -37,10 +36,6 @@ namespace DOL.GS.PacketHandler.Client.v168
             bool checkInstanceLogin = false;
             bool updateTempProperties = false;
 
-
-            watch.Stop();
-            Log.Info($"[Performance] PlayerInit stage 1 took {watch.ElapsedMilliseconds}ms");
-            watch.Restart();
             // If player is entering the game on this PlayerInit.
             if (!player.EnteredGame)
             {
@@ -134,9 +129,6 @@ namespace DOL.GS.PacketHandler.Client.v168
                     }
                 }
             }
-
-            watch.Stop();
-            Log.Info($"[Performance] PlayerInit stage 2 took {watch.ElapsedMilliseconds}ms");
             static void ShowPatchNotes(GamePlayer player)
             {
                 if (player.Client.HasSeenPatchNotes)

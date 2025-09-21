@@ -194,13 +194,14 @@ namespace DOL.GS
                     }
                 }
 
-                // Does not work, it at least is not sent correctly to client in PacketLib175
-                // Do you need to make it count as a buff bonus or item bonus?
-                //for (eProperty resist = eProperty.Resist_First; resist <= eProperty.Resist_Last; resist++)
-                //{
-                //    OwnerPlayer.AbilityBonus[resist] += 10;
-                //    AddGivenAbilityBonus(resist, 10);
-                //}
+                int maxResist = OwnerPlayer.LevelToUse / 2;
+                for (eProperty resist = eProperty.Resist_First; resist <= eProperty.Resist_Last; resist++)
+                {
+                    int diff = maxResist - OwnerPlayer.ItemBonus[resist];
+                    
+                    OwnerPlayer.AbilityBonus[resist] += maxResist;
+                    AddGivenAbilityBonus(resist, maxResist);
+                }
 
                 /*
                 int afBuff = (OwnerPlayer.LevelToUse - OwnerPlayer.Level) * 6;
@@ -214,7 +215,7 @@ namespace DOL.GS
                 AddGivenBuffBonus4Bonus(eProperty.ArmorFactor, afBuff);
                 OwnerPlayer.Say($"giving {afBuff} AF");*/
 
-                OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumberance);
+                OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumberance | EffectHelper.PlayerUpdate.Resists);
             }
         }
 

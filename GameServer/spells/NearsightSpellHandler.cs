@@ -28,7 +28,7 @@ namespace DOL.GS.Spells
 			{
 				if (p.Bolstered)
 				{
-					baseDur = Math.Min(30, baseDur);
+					baseDur = Math.Min(30000, baseDur);
 				}
 			}
 			return baseDur;

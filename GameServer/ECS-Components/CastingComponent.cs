@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
@@ -9,6 +5,10 @@ using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.GS.Spells;
 using DOL.Language;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
 using static DOL.GS.GameObject;
 
 namespace DOL.GS
@@ -140,12 +140,12 @@ namespace DOL.GS
             }
         }
 
-        public virtual bool RequestCastSpell(Spell spell, SpellLine spellLine, ISpellCastingAbilityHandler spellCastingAbilityHandler = null, GameLiving target = null)
+        public virtual bool RequestCastSpell(Spell spell, SpellLine spellLine, ISpellCastingAbilityHandler spellCastingAbilityHandler = null, GameLiving target = null, bool isCastSequenceSpell = false)
         {
-            return RequestCastSpellInternal(spell, spellLine, spellCastingAbilityHandler, target);
+            return RequestCastSpellInternal(spell, spellLine, spellCastingAbilityHandler, target, null, isCastSequenceSpell);
         }
 
-        protected bool RequestCastSpellInternal(Spell spell, SpellLine spellLine, ISpellCastingAbilityHandler spellCastingAbilityHandler = null, GameLiving target = null, GamePlayer losChecker = null)
+        protected bool RequestCastSpellInternal(Spell spell, SpellLine spellLine, ISpellCastingAbilityHandler spellCastingAbilityHandler = null, GameLiving target = null, GamePlayer losChecker = null, bool isCastSequenceSpell = false)
         {
             if (Owner.IsIncapacitated)
                 Owner.Notify(GameLivingEvent.CastFailed, this, new CastFailedEventArgs(null, CastFailedEventArgs.Reasons.CrowdControlled));
@@ -192,7 +192,7 @@ namespace DOL.GS
                 if (!_castSpellRequestPool.TryDequeue(out CastSpellRequest request))
                     request = new();
 
-                request.Init(this, spell, spellLine, spellCastingAbilityHandler, target, losChecker);
+                request.Init(this, spell, spellLine, spellCastingAbilityHandler, target, losChecker, isCastSequenceSpell);
                 _startSkillRequests.Enqueue(request);
             }
 
@@ -303,20 +303,44 @@ namespace DOL.GS
                 InterruptCasting(false);
 
             SuccessfullyHardcastedSequenceSpell = false;
-            
-            // Items that are not spells are treated as having a cast time of 0 and are ordered before spells with a cast time.
-            _currentSequence = CastSequences[sequenceNumber]
-                .OrderBy(seq => seq.Item1 is Spell spell && spell.CastTime > 0 ? 1 : 0)
-                .ToList();
-            
+
+            _currentSequence.Clear();
+            var sequence = CastSequences[sequenceNumber];
+            if (sequence != null)
+            {
+                // Items that are not spells are treated as having a cast time of 0 and are ordered before spells with a cast time.
+                // Separate into two lists based on CastTime condition
+                List<Tuple<Skill, Skill>> withCastTime = new List<Tuple<Skill, Skill>>();
+                List<Tuple<Skill, Skill>> withoutCastTime = new List<Tuple<Skill, Skill>>();
+
+                foreach (var seq in sequence)
+                {
+                    if (seq != null)
+                    {
+                        Skill firstSkill = seq.Item1;
+                        if (firstSkill != null && firstSkill is Spell spell && spell.CastTime > 0)
+                            withCastTime.Add(seq);
+                        else
+                            withoutCastTime.Add(seq);
+                    }
+                }
+
+                // no cast time first, then with cast time
+                _currentSequence.AddRange(withoutCastTime);
+                _currentSequence.AddRange(withCastTime);
+            }
+
             HandleNextSequence();
         }
 
         private void HandleNextSequence()
         {
+            if (_currentSequence.Count == 0)
+                return;
+
             if (_currentSequence[0].Item1 is Spell spell && _currentSequence[0].Item2 is SpellLine line)
             {
-                RequestCastSpell(spell, line);
+                RequestCastSpell(spell, line, null, null, true);
             }
             else if (_currentSequence[0].Item1 is Ability ability)
             {
@@ -356,11 +380,14 @@ namespace DOL.GS
 
         public virtual void OnSpellCast(Spell spell) { }
 
-        public void OnSpellHandlerCleanUp(Spell currentSpell)
+        public void OnSpellHandlerCleanUp(Spell currentSpell, bool isCastSequenceSpell)
         {
             if (Owner is GamePlayer)
             {
-                if(IsUsingSequence) FinishCurrentSequenceCast();
+                // Telchar: Added IsCastSequenceSpell check otherwise you could spam lots of instant stuff at once and non-sequence spells would remove the next sequence spells.
+                if (isCastSequenceSpell && IsUsingSequence)
+                    FinishCurrentSequenceCast();
+
                 if (currentSpell.CastTime > 0)
                 {
                     if (QueuedSpellHandler != null)
@@ -832,8 +859,9 @@ namespace DOL.GS
             public ISpellCastingAbilityHandler SpellCastingAbilityHandler { get; private set; }
             public GameLiving Target { get; private set; }
             public GamePlayer LosChecker { get; private set; } // Only used by NPCs.
+            public bool IsCastSequenceSpell = false;
 
-            public void Init(CastingComponent castingComponent, Spell spell, SpellLine spellLine, ISpellCastingAbilityHandler spellCastingAbilityHandler, GameLiving target, GamePlayer losChecker)
+            public void Init(CastingComponent castingComponent, Spell spell, SpellLine spellLine, ISpellCastingAbilityHandler spellCastingAbilityHandler, GameLiving target, GamePlayer losChecker, bool isCastSequenceSpell = false)
             {
                 Init(castingComponent);
                 Spell = spell;
@@ -841,6 +869,7 @@ namespace DOL.GS
                 SpellCastingAbilityHandler = spellCastingAbilityHandler;
                 Target = target;
                 LosChecker = losChecker;
+                IsCastSequenceSpell = isCastSequenceSpell;
             }
 
             public override void ResetAndReturn()
@@ -850,6 +879,7 @@ namespace DOL.GS
                 SpellCastingAbilityHandler = null;
                 Target = null;
                 LosChecker = null;
+                IsCastSequenceSpell = false;
                 CastingComponent.ReturnToPool(this);
                 base.ResetAndReturn();
             }
@@ -922,6 +952,7 @@ namespace DOL.GS
                     spellHandler.Target = Target;
                     spellHandler.LosChecker = LosChecker;
                     spellHandler.Ability = SpellCastingAbilityHandler;
+                    spellHandler.IsCastSequenceSpell = IsCastSequenceSpell;
                     return spellHandler;
                 }
 
@@ -993,7 +1024,7 @@ namespace DOL.GS
                 else
                     Ability.Execute(player);
                 
-                if (player.castingComponent.IsUsingSequence)
+                if (player.castingComponent.IsUsingSequence) // Telchar: I haven't hit this when testing the problem where non-sequence spells firing would remove the next sequence spell, but this may need a similar protection in the future.
                     player.castingComponent.FinishCurrentSequenceCast();
             }
         }

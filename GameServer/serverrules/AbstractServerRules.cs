@@ -1385,7 +1385,7 @@ namespace DOL.GS.ServerRules
                 baseXpReward = CalculateNpcExperience();
             }
 
-            if (GameServer.KeepManager.ThidrankiCK?.Realm == playerToAward.Realm)
+            if (playerToAward.CurrentZone is {IsBG: true} && GameServer.KeepManager.ThidrankiCK?.Realm == playerToAward.Realm)
             {
                 ThidrankiParticipationService.PlayerKillsMob(playerToAward as BTPlayer); //register participation
             }

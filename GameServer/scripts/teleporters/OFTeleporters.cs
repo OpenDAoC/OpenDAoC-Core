@@ -748,9 +748,37 @@ namespace DOL.GS.Scripts
             {
                 nextSpellMessage = $"Hello Adventurer, our secondary portal ceremony starts in {(minutesToSecondPortSpell > 0 ? $"{minutesToSecondPortSpell} minutes " : "")}{secondsToSecondPortSpell} seconds.";
             }
-
+            
+            string reinforcementText = "";
+                
+            switch (player.Realm)
+            {
+                case eRealm.Albion:
+                    reinforcementText = FrontierPortalService.AlbPrimaryActive
+                        ? "Hadrian's Wall (Primary)"
+                        : FrontierPortalService.AlbSecondaryActive
+                            ? "Pennine Mountains (Secondary)"
+                            : "Unavailable";
+                    break;
+                case eRealm.Midgard:
+                    reinforcementText = FrontierPortalService.MidPrimaryActive
+                        ? "Odin's Gate (Primary)"
+                        : FrontierPortalService.MidSecondaryActive
+                            ? "Jamtland Mountains (Secondary)"
+                            : "Unavailable";
+                    break;
+                case eRealm.Hibernia:
+                    reinforcementText = FrontierPortalService.HibPrimaryActive
+                        ? "Emain Macha (Primary)"
+                        : FrontierPortalService.HibSecondaryActive
+                            ? "Breifine (Secondary)"
+                            : "Unavailable";
+                    break;
+            }
+            
             // Display message in the player's combat log
             player.Out.SendMessage(nextSpellMessage, eChatType.CT_System, eChatLoc.CL_ChatWindow);
+            player.Out.SendMessage($"Our current home reinforcement location is: {reinforcementText}", eChatType.CT_System, eChatLoc.CL_ChatWindow);
             return true;
         }
     }
