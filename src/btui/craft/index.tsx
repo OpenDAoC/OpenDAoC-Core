@@ -9,8 +9,6 @@ import {
     getCraftSkillName,
     getItemImageUrl2,
     getRealmName,
-    readJsonFile,
-    setWindowHasFocus,
 } from "../../util";
 import DAoCButton from "../components/DAoCButton";
 
@@ -162,7 +160,7 @@ function Craft({
     const { data: manualCraftCategories, refetch: refetchManualCraftCategories } = useQuery({
         queryKey: [`manualCraftCategories`],
         queryFn: async () => {
-            return craftCategories;
+            return craftCategories as ManualCraftCategories;
         },
         enabled: !!playerInfo,
         staleTime: 120000,
@@ -300,8 +298,8 @@ function Craft({
                 }
             }
             if (!overrided) {
-                const overrideName = manualCraftCategories?.renameCategories?.find(
-                    (a) => a.from.toLowerCase() === categoryName.toLowerCase(),
+                const overrideName: any = manualCraftCategories?.renameCategories?.find(
+                    (a: any) => a.from.toLowerCase() === categoryName.toLowerCase(),
                 );
                 if (overrideName) {
                     categoryName = overrideName.to;

@@ -8,6 +8,7 @@ export interface Config {
     gamePath: string;
     lastPatchVersion?: string;
     devMode: boolean;
+    autoLogin: boolean;
     keyBindings?: {
         craft: string;
         map: string;

@@ -61,6 +61,7 @@
         "core:webview:allow-webview-show",
         "core:webview:allow-webview-close",
         "core:webview:allow-set-webview-zoom",
+        "core:path:default",
         {
             "identifier": "fs:scope",
             "allow": [
@@ -72,6 +73,9 @@
                 },
                 {
                     "path": "$RESOURCE/data/*"
+                },
+                {
+                    "path": "**"
                 }
             ]
         },
@@ -125,6 +129,11 @@
         "updater:allow-check",
         "updater:allow-download-and-install",
         "log:default",
-        "log:default"
+        "log:default",
+        "fs:default",
+        "fs:allow-desktop-read-recursive",
+        "fs:allow-desktop-meta-recursive",
+        "fs:allow-resource-read-recursive",
+        "fs:allow-resource-meta-recursive"
     ]
 }

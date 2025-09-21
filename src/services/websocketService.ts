@@ -35,6 +35,7 @@ export class WebSocketService {
     config: Config = {
         devMode: false,
         gamePath: "",
+        autoLogin: false,
     };
 
     constructor() {}

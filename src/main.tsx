@@ -48,14 +48,14 @@ function forwardConsole(
     };
 }
 
-const showDebugLog = false;
-
-if (getDevMode() || showDebugLog) {
-    forwardConsole("log", trace);
-    forwardConsole("debug", debug);
-    forwardConsole("info", info);
-    forwardConsole("warn", warn);
-    forwardConsole("error", error);
+if (getDevMode()) {
+    if (isInExecutable()) {
+        forwardConsole("log", trace);
+        forwardConsole("debug", debug);
+        forwardConsole("info", info);
+        forwardConsole("warn", warn);
+        forwardConsole("error", error);
+    }
 }
 
 // Moved to LauncherProvider to avoid breaking fast refresh

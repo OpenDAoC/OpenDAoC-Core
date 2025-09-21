@@ -215,7 +215,13 @@ pub fn open_window(win: WebviewWindow, open: String) {
 // }
 
 #[tauri::command]
-pub async fn run_command(window: WebviewWindow, command: String, args: Vec<String>, char_select_combos: Vec<String>, class_buttons: Vec<String>) -> String {
+pub async fn run_command(
+    window: WebviewWindow,
+    command: String,
+    args: Vec<String>,
+    char_select_combos: Vec<String>,
+    class_buttons: Vec<String>,
+) -> String {
     let app = window.app_handle();
     let _ = window.minimize();
     //hide_show(HIDE_ALL_NAME, app);
@@ -231,7 +237,7 @@ pub async fn run_command(window: WebviewWindow, command: String, args: Vec<Strin
         character: None,
         realm: None,
         char_patch: char_select_combos,
-        button_patch: class_buttons
+        button_patch: class_buttons,
     };
 
     if args.len() > 5 {
@@ -245,33 +251,33 @@ pub async fn run_command(window: WebviewWindow, command: String, args: Vec<Strin
     let daoc =
         start_daoc(daoc_args, app.state::<DAOCProcessId>()).map_err(|e| log::error!("{:#?}", e));
 
-    let cwd = env::current_dir().unwrap();
-    println!("Current working directory: {}", cwd.display());
+    // let cwd = env::current_dir().unwrap();
+    // println!("Current working directory: {}", cwd.display());
 
-    let current_dir = env::current_dir().unwrap();
-    let exe_path = env::current_exe().unwrap();
-    let exe_dir = exe_path.parent().unwrap();
-    let relative = diff_paths(&exe_dir, &current_dir).unwrap();
+    // let current_dir = env::current_dir().unwrap();
+    // let exe_path = env::current_exe().unwrap();
+    // let exe_dir = exe_path.parent().unwrap();
+    // let relative = diff_paths(&exe_dir, &current_dir).unwrap();
 
-    println!("command: {}", command);
+    // println!("command: {}", command);
 
-    println!(
-        "Relative path from current_dir to executable: {}",
-        relative.display()
-    );
+    // println!(
+    //     "Relative path from current_dir to executable: {}",
+    //     relative.display()
+    // );
 
     /*  let full_command_path: PathBuf = relative.join(&command);
         println!("Full command path: {}", full_command_path.display());
     */
-    if args.is_empty() {
-        println!(
-            "args is emptyyyyy: {}",
-            relative.to_string_lossy().to_string()
-        );
-        // args.push(relative.to_string_lossy().to_string());
-    } else {
-        println!("not empty");
-    }
+    // if args.is_empty() {
+    //     println!(
+    //         "args is emptyyyyy: {}",
+    //         relative.to_string_lossy().to_string()
+    //     );
+    //     // args.push(relative.to_string_lossy().to_string());
+    // } else {
+    //     println!("not empty");
+    // }
 
     // let output = Command::new(&command)
     //     .args(&args)
@@ -279,7 +285,8 @@ pub async fn run_command(window: WebviewWindow, command: String, args: Vec<Strin
     //     .map_err(|e| e.to_string());
     // println!("run_command: {:#?}", output);
 
-    log::debug!("[Commands] Done");
+    log::debug!("[Commands] Game exited");
+    set_daoc_pid(app.state::<DAOCProcessId>(), 0);
     hide_show(LAUNCHER_WINDOW_NAME, app);
     "Done".to_string()
 }
@@ -744,13 +751,15 @@ pub async fn test_mem_read(win: WebviewWindow) {
 //     });
 // }
 
-
 #[tauri::command]
 pub fn get_client_version(game_path: String) -> String {
-    log::debug!("get_client_version"); 
+    log::debug!("get_client_version");
 
     let version_path = format!("{}\\version.txt", game_path);
-    let version_text = std::fs::read_to_string(&version_path).unwrap();
-    version_text
-
+    if std::fs::exists(&version_path).unwrap() {
+        let version_text = std::fs::read_to_string(&version_path).unwrap();
+        version_text
+    } else {
+        "0".to_string()
+    }
 }
