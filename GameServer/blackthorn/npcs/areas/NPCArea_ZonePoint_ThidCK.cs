@@ -19,6 +19,12 @@ namespace Blackthorn.GS
         public override int RespawnInterval { get => 11; set => base.RespawnInterval = value; }
         public override void OnEnterArea(BTPlayer player)
         {
+            if (player.InCombat)
+            {
+
+                player.Out.SendMessage($"This portal rejects your negative energy.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                return;
+            }
             if (GameServer.KeepManager.ThidrankiCK?.Realm != player.Realm)
             {
                 player.Out.SendMessage($"This portal is too magical for you...", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
