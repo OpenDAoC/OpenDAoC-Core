@@ -741,7 +741,9 @@ namespace Blackthorn.GS
                     var allMerchantData = StockTradeItems.GetAllMerchantData();
                     int tempSlot = 0;
                     int added = 0;
+                    //Console.WriteLine($"Got {allMerchantData.Count} merchantitems");
                     // Add items to the temporary trade items list
+                    List<string> addedItemIDs = new List<string>();
                     foreach (var merchantItemGrp in allMerchantData.OrderBy(a => a.DbItemTemplate.Object_Type).ThenBy(a => a.DbItemTemplate.Level).ThenBy(a => a.DbItemTemplate.Item_Type).GroupBy(a => new { page = a.DbMerchantItem.PageNumber, slot = a.DbMerchantItem.SlotPosition }))
                     {
                         MerchantRow merchantItem = merchantItemGrp.FirstOrDefault(a => a.DbMerchantItem.StockCount > 0);
@@ -818,8 +820,41 @@ namespace Blackthorn.GS
                                 AllowAdd = false
                             }
                         });
+                        addedItemIDs.Add(merchantItem.DbItemTemplate.Id_nb);
                         added++;
                         tempSlot++;
+                    }
+                    if (added < 50)
+                    {
+                        foreach (var merchantItemGrp in allMerchantData.OrderBy(a => a.DbItemTemplate.Object_Type).ThenBy(a => a.DbItemTemplate.Level).ThenBy(a => a.DbItemTemplate.Item_Type).GroupBy(a => new { page = a.DbMerchantItem.PageNumber, slot = a.DbMerchantItem.SlotPosition }))
+                        {
+                            MerchantRow merchantItem = merchantItemGrp.FirstOrDefault(a => a.DbMerchantItem.StockCount > 0);
+                            if (merchantItem == null)
+                            {
+                                merchantItem = merchantItemGrp.FirstOrDefault();
+                            }
+                            // Calculate page and slot from tempSlot position
+                            int page = tempSlot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
+                            int slot = tempSlot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
+
+
+                            // Add to temporary trade items
+                            tempTradeItems.AddTradeItem(new MerchantRow()
+                            {
+                                DbItemTemplate = merchantItem.DbItemTemplate,
+                                DbMerchantItem = new DbMerchantItem()
+                                {
+                                    PageNumber = page,
+                                    SlotPosition = slot,
+                                    StockCount = merchantItem.DbMerchantItem.StockCount,
+                                    AllowAdd = false
+                                }
+                            });
+                            addedItemIDs.Add(merchantItem.DbItemTemplate.Id_nb);
+                            added++;
+                            tempSlot++;
+                            if (added > 100) break;
+                        }
                     }
 
                     if (added > 0)
