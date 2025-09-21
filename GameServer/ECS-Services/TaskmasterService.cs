@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -48,7 +49,7 @@ namespace DOL.GS
         private const long STEALTH_CHECK_INTERVAL_MS = 3 * 1000; // Check every 3 seconds for more responsive updates
 
         // Passive Rewards
-        private static readonly List<string> _completedTaskPlayers = new List<string>();
+        private static readonly ConcurrentBag<string> _completedTaskPlayers = new ConcurrentBag<string>();
 
         public static TaskmasterService Instance { get; }
 
@@ -423,10 +424,14 @@ namespace DOL.GS
                 
                 if(btPlayer == null || !btPlayer.Client.IsPlaying || btPlayer.Realm != player.Realm) continue;
                 
-                // Not in the same group
-                if(playerGroup != null && playerGroup.IsInTheGroup(otherPlayer)) continue;
-
-                if (btPlayer.FrontierParticipant != null)
+                //groups get fractional benefit
+                if (playerGroup != null && playerGroup.IsInTheGroup(otherPlayer))
+                {
+                    int contributionGained = 25 / playerGroup.MemberCount;
+                    btPlayer.FrontierParticipant.TotalEffort = Math.Min(100, btPlayer.FrontierParticipant.TotalEffort + contributionGained);
+                    btPlayer.Out.SendMessage($"Your realm's continued efforts have granted you {contributionGained} contribution points.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+                else if (btPlayer.FrontierParticipant != null)
                 {
                     int contributionGained = 25;
                     btPlayer.FrontierParticipant.TotalEffort = Math.Min(100, btPlayer.FrontierParticipant.TotalEffort + contributionGained);
