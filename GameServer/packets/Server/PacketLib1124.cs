@@ -816,18 +816,6 @@ namespace DOL.GS.PacketHandler
 					{
 						validGoals.Add(currentGoal);
 					}
-                    if (currentGoal == null && rquest.Goals != null && rquest.Goals.Count > 0)
-                    {
-                        Console.WriteLine($"CurrentGoal is null with quests.. uhh {rquest.QuestPlayer.ObjectID} - {rquest.ID}");
-
-                    } else
-					{
-						//Console.WriteLine($"CurrentGoal id {currentGoal.DBStepID} index:{currentGoal.GoalIndex}");
-						foreach (var step in rquest.Goals)
-						{
-							Console.WriteLine($"	Step {step.ID} - index: {step.GoalIndex}");
-						}
-					}
 
                     pak.WriteShort(0x00); // unknown
                     pak.WriteByte((byte)validGoals.Count);

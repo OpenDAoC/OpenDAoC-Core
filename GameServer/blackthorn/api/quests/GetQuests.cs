@@ -467,13 +467,6 @@ namespace DOL.GS
             Markers = quest.Markers.ToList();
             if (quest.CurrentGoal?.MapMarkers != null)
             {
-                if (quest.Name == "Nature's Reckoning")
-                {
-                    Console.WriteLine($"Fallen embers has {quest.CurrentGoal.MapMarkers.Count} mapmarkers");
-                    Console.WriteLine($"Fallen embers has {quest.CurrentGoal.MapMarkers.Count} mapmarkers");
-                    Console.WriteLine($"Fallen embers has {quest.CurrentGoal.MapMarkers.Count} mapmarkers");
-                    Console.WriteLine($"Fallen embers has {quest.CurrentGoal.MapMarkers.Count} mapmarkers");
-                }
                 Markers.AddRange(quest.CurrentGoal.MapMarkers);
 
             }

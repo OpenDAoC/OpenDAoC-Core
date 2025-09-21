@@ -443,7 +443,7 @@ namespace DOL.GS
             if (log.IsDebugEnabled)
             {
               //  log.Debug($"eventArgs {Newtonsoft.Json.JsonConvert.SerializeObject(eventArgs)}");
-                log.Debug($"TryTrigger for {DBTrigger.ObjectId} - {DBTrigger.CustomActionPredicate} - actionPredicateValid: {actionPredicateValid}, playerPredicateValid: {playerPredicateValid}");
+                //log.Debug($"TryTrigger for {DBTrigger.ObjectId} - {DBTrigger.CustomActionPredicate} - actionPredicateValid: {actionPredicateValid}, playerPredicateValid: {playerPredicateValid}");
                 
             }
             //Console.WriteLine($"Do action valid: {actionPredicateValid}");
