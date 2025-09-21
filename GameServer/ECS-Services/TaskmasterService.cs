@@ -17,7 +17,7 @@ namespace DOL.GS
         public static bool IsTaskmasterActive { get; private set; }
         public static Taskmaster_BT ActiveTaskmasterBt { get; private set; }
 
-        private static readonly Dictionary<string, PlayerTask> _playerTasks = new Dictionary<string, PlayerTask>();
+        private static readonly ConcurrentDictionary<GamePlayer, PlayerTask> _playerTasks = new ConcurrentDictionary<GamePlayer, PlayerTask>();
         
         private static long _lastTick;
         private static readonly long _tickInterval = 30 * 1000; // 30 seconds for more responsive intel
@@ -37,16 +37,21 @@ namespace DOL.GS
         }
 
         // Area Intel
-        private static readonly Dictionary<string, long> _lastIntelTimestamp = new Dictionary<string, long>();
+        private static readonly ConcurrentDictionary<string, long> _lastIntelTimestamp = new ConcurrentDictionary<string, long>();
         private const int INTEL_RADIUS = 5000;
         private const long INTEL_FREQUENCY_MS = 60 * 1000; // 1 minute
 
         // Stealth Detection
-        private static readonly Dictionary<string, long> _lastStealthWarningTimestamp = new Dictionary<string, long>();
+        private static readonly ConcurrentDictionary<string, long> _lastStealthWarningTimestamp = new ConcurrentDictionary<string, long>();
         private const int STEALTH_DETECTION_RADIUS = 500; // Players can see stealthed players within this radius
         private const int STEALTH_WARNING_RADIUS = 1500; // Stealthed players get warnings within this radius
         private const long STEALTH_WARNING_FREQUENCY_MS = 30 * 1000; // 30 seconds between warnings
         private const long STEALTH_CHECK_INTERVAL_MS = 3 * 1000; // Check every 3 seconds for more responsive updates
+
+        // Timestamp cleanup
+        private static long _lastTimestampCleanup;
+        private static readonly long _timestampCleanupInterval = 5 * 60 * 1000; // Cleanup every 5 minutes
+        private const long TIMESTAMP_EXPIRY_MS = 15 * 60 * 1000; // 15 minutes
 
         // Passive Rewards
         private static readonly ConcurrentDictionary<GamePlayer, int> _completedTaskPlayers = new ConcurrentDictionary<GamePlayer, int>();
@@ -388,23 +393,23 @@ namespace DOL.GS
         public static void CreatePlayerTask(BTPlayer player)
         {
             if (!IsTaskmasterActive) return;
-            if (_playerTasks.ContainsKey(player.Name)) return;
+            if (_playerTasks.ContainsKey(player)) return;
 
             TaskGroupSize groupSize = GetGroupSize(player);
             PlayerTask newTask = new PlayerTask(player, ActiveTaskmasterBt.Realm, groupSize);
-            _playerTasks[player.Name] = newTask;
+            _playerTasks[player] = newTask;
             player.Out.SendMessage($"A new task has been assigned. You must earn {PlayerTask.MaxPoints} points.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         public static PlayerTask GetPlayerTask(GamePlayer player)
         {
-            _playerTasks.TryGetValue(player.Name, out var task);
+            _playerTasks.TryGetValue(player, out var task);
             return task;
         }
 
         public static void CompletePlayerTask(BTPlayer player, Taskmaster_BT npc)
         {
-             if (!_playerTasks.TryGetValue(player.Name, out var task) || !task.IsCompleted) return;
+             if (!_playerTasks.TryGetValue(player, out var task) || !task.IsCompleted) return;
 
             // Main reward: 200% of a full participation reward
             long awardXP = (long)Math.Round((player.ExperienceForNextLevel - player.ExperienceForCurrentLevel) * 0.05 * (1 - player.Level/100.0) * 2.0);
@@ -421,7 +426,7 @@ namespace DOL.GS
             {
                 if (completedPlayer is not BTPlayer btPlayer) continue;
 
-                if(!btPlayer.Client.IsPlaying || btPlayer.Realm != player.Realm) continue;
+                if(!btPlayer.Client.IsPlaying || btPlayer.Realm != player.Realm || btPlayer.FrontierParticipant == null) continue;
                 
                 //groups get fractional benefit
                 if (playerGroup != null && playerGroup.IsInTheGroup(completedPlayer))
@@ -455,12 +460,12 @@ namespace DOL.GS
             _completedTaskPlayers[player] = 0;
 
             // Remove the task
-            _playerTasks.Remove(player.Name);
+            _playerTasks.Remove(player, out var playerTask);
         }
         
         public static void CancelPlayerTask(BTPlayer player)
         {
-            if (_playerTasks.Remove(player.Name))
+            if (_playerTasks.Remove(player, out var playerTask))
             {
                 player.Out.SendMessage("Your current task has been cancelled.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
@@ -486,7 +491,7 @@ namespace DOL.GS
             
             foreach(var p in playersToCredit)
             {
-                 if (_playerTasks.TryGetValue(p.Name, out var task) && !task.IsCompleted)
+                 if (_playerTasks.TryGetValue(p, out var task) && !task.IsCompleted)
                  {
                     int killerGroupSize = killer.Group?.MemberCount ?? 1;
                     int victimGroupSize = victim.Group?.MemberCount ?? 1;
@@ -504,7 +509,7 @@ namespace DOL.GS
 
             foreach(var p in playersToCredit)
             {
-                 if (_playerTasks.TryGetValue(p.Name, out var task) && !task.IsCompleted)
+                 if (_playerTasks.TryGetValue(p, out var task) && !task.IsCompleted)
                  {
                     string killType = "";
                     if (npc is GuardLord) killType = "KeepLord";
@@ -596,11 +601,11 @@ namespace DOL.GS
             return participationCount switch
             {
                 0 => 25,  // First bonus after completing their own task
-                1 => 12,  
-                2 => 6,   
-                3 => 3,   
-                4 => 2,   
-                5 => 1,   
+                1 => 12,
+                2 => 6,
+                3 => 3,
+                4 => 2,
+                5 => 1,
                 _ => 0    // No passive reward after 6 until they complete another task
             };
         }
