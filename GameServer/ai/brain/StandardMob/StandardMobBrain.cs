@@ -501,7 +501,8 @@ namespace DOL.AI.Brain
         protected virtual bool ShouldBeIgnoredFromAggroList(GameLiving living)
         {
             // We're keeping shades in the aggro list so that mobs attack them after their pet dies, so they need to be filtered out here.
-            return living.effectListComponent.ContainsEffectForEffectType(eEffect.Shade);
+            // Ignore stealthed players
+            return living.effectListComponent.ContainsEffectForEffectType(eEffect.Stealth) || living.effectListComponent.ContainsEffectForEffectType(eEffect.Shade);
         }
 
         protected virtual GameLiving CleanUpAggroListAndGetHighestModifiedThreat()

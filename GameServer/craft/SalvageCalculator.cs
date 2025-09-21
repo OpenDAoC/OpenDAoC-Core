@@ -425,60 +425,55 @@ namespace DOL.GS.SalvageCalc
             {
                 itemID = itemID.Split("#")[0];
             }
-            //very rudimentary. we're just trying to get the Tier from any of the ingredients if its a crafted item
+
             if (DumpCraftingData.IngredientIdXIngredients.ContainsKey(itemID))
             {
                 var ingreds = DumpCraftingData.IngredientIdXIngredients[itemID];
-                ingredients = ingreds; 
-                 
-               foreach (var ingredient in ingreds)
-               {
-                   //no realm check here either.. maybe we should add, but should work without
-                   for (int i = 0; i < ClothSalvageList.Length; i++)
-                   {
-                       if (ingredient.item.Id_nb == ClothSalvageList[i])
-                       {
-                           return i;
-                       }
-                   }
-                   for (int i = 0; i < LeatherSalvageList.Length; i++)
-                   {
-                       if (ingredient.item.Id_nb == LeatherSalvageList[i])
-                       {
-                           return i;
-                       }
+                ingredients = ingreds;
+
+                foreach (var ingredient in ingreds)
+                {
+                    for (int i = 0; i < ClothSalvageList.Length; i++)
+                    {
+                        if (ingredient.item.Id_nb == ClothSalvageList[i])
+                        {
+                            return i % 10; 
+                        }
+                    }
+                    for (int i = 0; i < LeatherSalvageList.Length; i++)
+                    {
+                        if (ingredient.item.Id_nb == LeatherSalvageList[i])
+                        {
+                            return i % 10;
+                        }
                     }
                     for (int i = 0; i < WoodSalvageList.Length; i++)
                     {
                         if (ingredient.item.Id_nb == WoodSalvageList[i])
                         {
-                            return i;
+                            return i % 10;
                         }
                     }
                     for (int i = 0; i < MetalSalvageList.Length; i++)
                     {
                         if (ingredient.item.Id_nb == MetalSalvageList[i])
                         {
-                            return i;
+                            return i % 10;
                         }
                     }
                     for (int i = 0; i < JewelSalvageList.Length; i++)
                     {
                         if (ingredient.item.Id_nb == JewelSalvageList[i])
                         {
-                            return i;
+                            return i % 10; 
                         }
-                    } 
-
+                    }
                 }
+            }
 
-           }
-           else
-           { 
-           }
             ingredients = new List<(DbItemTemplate item, int count)>();
-           return -1;
-       }
+            return -1;
+        }
 
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         public SalvageReturn GetSalvage(GamePlayer player, DbInventoryItem Item, bool ignorePlayerSkill = false, int overrideTier = -1)
@@ -549,7 +544,7 @@ namespace DOL.GS.SalvageCalc
             {
                 player.Debug($"Yield tier {Yield.Tier}");
             }
-
+           
             #region //Determine the Sub Tier
             switch (Yield.Tier)
             {

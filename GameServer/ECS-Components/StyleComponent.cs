@@ -138,17 +138,28 @@ namespace DOL.GS
 
         protected string GenerateAutomaticBackupStylesJSON()
         {
-            var entries = _automaticBackupStylesMap
-                .Select(kvp => new StyleMapEntry
+            if (_automaticBackupStylesMap != null)
+            {
+                List<StyleMapEntry> entries = new List<StyleMapEntry>();
+                foreach (var kvp in _automaticBackupStylesMap)
                 {
-                    Type = kvp.Key.Item1,
-                    Slot = kvp.Key.Item2,
-                    DW = kvp.Key.Item3,
-                    ID = kvp.Value.ID
-                })
-                .ToList();
+                    if (kvp.Value != null)
+                    {
+                        entries.Add(new StyleMapEntry
+                        {
+                            Type = kvp.Key.Item1,
+                            Slot = kvp.Key.Item2,
+                            DW = kvp.Key.Item3,
+                            ID = kvp.Value.ID
+                        });
+                    }
+                }
 
-            return JsonSerializer.Serialize(entries);
+                if (entries.Any())
+                    return JsonSerializer.Serialize(entries);
+            }
+
+            return string.Empty;
         }
 
         protected void PopulateAutomaticBackupStylesMap(string json)

@@ -54,15 +54,15 @@ namespace DOL.GS.Commands
                 }
                 case "set":
                 {
-                    if(args.Length < 3 || !int.TryParse(args[2], out int bindingTarget) || bindingTarget < 1)
+                    if (args.Length < 3 || !int.TryParse(args[2], out int bindingTarget) || bindingTarget < 1)
                     {
                         DisplaySyntax(client);
                         return;
                     }
+
+                    client.Player.castingComponent.CastSequences[bindingTarget] = new List<Tuple<Skill, Skill>>();
                     client.Player.castingComponent.AwaitingSequenceInput = true;
                     client.Player.castingComponent.SequenceBindingNumber = bindingTarget;
-                    
-                    client.Player.castingComponent.CastSequences[bindingTarget] = new List<Tuple<Skill,Skill>>();
 
                     client.Out.SendMessage($"The next three spells you cast will be bound as a sequence. To finish binding a sequence early type '/castsequence finish'", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
 
@@ -70,7 +70,7 @@ namespace DOL.GS.Commands
                 }
                 case "clear":
                 {
-                    if(args.Length < 3 || !int.TryParse(args[2], out int bindingTarget) || bindingTarget < 1)
+                    if (args.Length < 3 || !int.TryParse(args[2], out int bindingTarget) || bindingTarget < 1)
                     {
                         DisplaySyntax(client);
                         return;

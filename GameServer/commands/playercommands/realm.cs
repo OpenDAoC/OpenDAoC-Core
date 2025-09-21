@@ -204,7 +204,7 @@ namespace DOL.GS.Commands
                             break;
                     }
     
-                    realmInfo.Add($"The Taskmaster is currently serving {GlobalConstants.RealmToName(TaskmasterService.ActiveTaskmasterBt.Realm)} in {location}.");
+                    realmInfo.Add($"The Taskmaster is currently in {GlobalConstants.RealmToName(TaskmasterService.ActiveTaskmasterBt.Realm)} seeking adventurers in {location}.");
                     realmInfo.Add("Speak with the Taskmaster to receive a task for bonus rewards!");
                 }
                 else
