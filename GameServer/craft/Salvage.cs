@@ -4,6 +4,7 @@ using DOL.GS.PacketHandler;
 using DOL.GS.SalvageCalc;
 using DOL.GS.ServerProperties;
 using DOL.Language;
+using NLog.Targets;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -382,7 +383,8 @@ namespace DOL.GS
 			else
 			{
 				player.Say($"this item has no skillz");
-			}
+            }
+            player.Out.SendUpdateCraftingSkills();
 
             player.Inventory.CommitChanges();
 			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.Proceed.GetBackMaterial", materialCount, rawMaterial.Name, itemToSalvage.Name), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -419,6 +421,8 @@ namespace DOL.GS
 		/// <returns></returns>
 		public static bool IsAllowedToBeginWork(GamePlayer player, DbInventoryItem item, bool mute = false)
 		{
+			if (item is BlackthornPattern) return false;
+
             /*
 			if (player.InCombat && !player.IsSitting)
 			{
@@ -518,10 +522,10 @@ namespace DOL.GS
             salvageYield.Count = salvageYield.Count < 1 ? 0 : GetYieldPenalty(player, item, salvageYield.Count, tiersBelow);
             if (salvageYield.Count < 1)
             {
-                player.Out.SendMessage($"Your {skill} is so low that you wouldn't get any materials for salvaging {item.Template.Name}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return false;
+               // player.Out.SendMessage($"Your {skill} is so low that you wouldn't get any materials for salvaging {item.Template.Name}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				//return false;
             }
-
+				
 
             return true;
 		}

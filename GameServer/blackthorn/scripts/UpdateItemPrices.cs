@@ -30,8 +30,7 @@ namespace DOL.GS.GameEvents
         public static void StartScript(List<DbItemTemplate> allItems)
         {
             log.Info("running UpdateItemPrices script");
-
-            return;
+             
 
             // Get all crafted items from database to check if items are craftable
             var allLootTemplates = GameServer.Database.SelectAllObjects<DbLootTemplate>().ToList();
@@ -69,6 +68,7 @@ namespace DOL.GS.GameEvents
             }
             var itemLookup = allItems.ToDictionary(i => i.Id_nb.ToLower(), i => i);
             int attempts = 0;
+            bool enableDebug = true;
             foreach (var item in allItems)//.Take(10030))
             {
                 //if (item.Level < 48) continue;
@@ -102,8 +102,11 @@ namespace DOL.GS.GameEvents
                 //If it doesn't drop from a mob, and isnt a crafted item, skip.
                 if (!dropsFromMobs && !craftedItems.ContainsKey(idNb))
                 {
-                    //log.Info($"MERCHANT ONLY? {item.Name}");
-                    continue;
+                    if (enableDebug)
+                    {
+                      //  log.Info($"MERCHANT ONLY? {item.Name}");
+                    }
+                   // continue;
                 }
                 attempts += 1;
                 //if (attempts > 300) break;
@@ -159,8 +162,10 @@ namespace DOL.GS.GameEvents
                         // Update the item price if it's different
                         if (item.Price != newPrice)
                         {
-                            //log.Info($"Updated {item.Name} via {priceCalcType} calc from {Money.GetShortString(item.Price)} to {Money.GetShortString(newPrice)} ({item.Id_nb}, realm {item.Realm}, level {item.Level})");
-
+                            if (enableDebug)
+                            {
+                                log.Info($"Updated {item.Name} via {priceCalcType} calc from {Money.GetShortString(item.Price)} to {Money.GetShortString(newPrice)} ({item.Id_nb}, realm {item.Realm}, level {item.Level})");
+                            }
                             item.Dirty = true;
                             item.AllowUpdate = true;
                             item.Price = newPrice;

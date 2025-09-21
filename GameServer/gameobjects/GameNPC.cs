@@ -3367,6 +3367,10 @@ namespace DOL.GS
 
 
                 int spawnSeconds = this.CurrentZone.IsDungeon ? 360 : 330;
+				if (CurrentRegionID == 238)
+				{
+					spawnSeconds *= 2;
+				}
 				spawnSeconds = spawnSeconds - (nearbyPlayers * 30);
 				if (spawnSeconds < 180) spawnSeconds = 180;
 

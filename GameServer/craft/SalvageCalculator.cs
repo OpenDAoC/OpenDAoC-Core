@@ -2455,16 +2455,6 @@ namespace DOL.GS.SalvageCalc
                     Material = ""
                 };
             }
-            if ((yieldPrice * 2) > Item.Price)
-            {
-                log.Error($"SalvageCalc: {Yield.ID} from salvaging {Item.Name} has a higher price from selling the materials than from selling the item. yieldPrice ({yieldPrice * 2}), ItemPrice {Item.Price}");
-                return new SalvageReturn()
-                {
-                    Count = 0,
-                    MaterialType = 0,
-                    Material = ""
-                };
-            }
 
             return Yield;
         }
