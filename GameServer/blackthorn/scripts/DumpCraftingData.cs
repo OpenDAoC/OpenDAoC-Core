@@ -18,6 +18,7 @@ using System.Linq;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Xml.Linq;
 using static DOL.GS.API.ApiHost;
@@ -57,6 +58,7 @@ namespace DOL.GS.GameEvents
 
         public static ConcurrentDictionary<string, List<(DbItemTemplate item, int count)>> IngredientIdXIngredients = new ConcurrentDictionary<string, List<(DbItemTemplate item, int count)>>();
 
+        static Lock scriptLock = new Lock();
         public static void StartScript(List<DbItemTemplate> allItemssfdsd)
         {
             log.Info("Generating static data");
@@ -92,14 +94,14 @@ namespace DOL.GS.GameEvents
             }
 
             log.Info($"Getting cooked items");
-            Parallel.ForEach(allCraftedItems.GroupBy(a => a.CraftingSkillType), (craftTypeGroup) =>
+            foreach (var craftTypeGroup in allCraftedItems.GroupBy(a => a.CraftingSkillType)) 
             { 
                 List<CraftItem> cookedCraftItems = new List<CraftItem>();
                 List<CraftIngredient> typeIngredients = new List<CraftIngredient>();
                 foreach (var dbCraftItem in craftTypeGroup.ToList())
                 {
                     //   if (dbCraftItem.CraftedItemID != "6775") continue;
-                    DbItemTemplate item = allItems.FirstOrDefault(a => a.Id_nb == dbCraftItem.Id_nb);
+                    DbItemTemplate item = allItems.Find(a => a.Id_nb == dbCraftItem.Id_nb);
                     if (item == null)
                     {
                         // log.Error($"Couldn't find {dbCraftItem.Id_nb}!!!");
@@ -121,7 +123,7 @@ namespace DOL.GS.GameEvents
 
                     };
                     var ingredientsCraftedXItems = allCraftedXItems.Where(a => a.CraftedItemId_nb == dbCraftItem.Id_nb);
-                    List<(DbItemTemplate item, int count)> ingredientItems = new List<(DbItemTemplate item, int count)>();
+                    List<(DbItemTemplate item, int count)> loopIngredientItems = new List<(DbItemTemplate item, int count)>();
                     foreach (var ingredient in ingredientsCraftedXItems)
                     {
                         DbItemTemplate ingredientItem = allItems.FirstOrDefault(a => a.Id_nb == ingredient.IngredientId_nb);
@@ -152,12 +154,12 @@ namespace DOL.GS.GameEvents
                             count = ingredient.Count,
                             id_nb = ingredient.IngredientId_nb,
                         });
-                        ingredientItems.Add((ingredientItem, ingredient.Count));
+                        loopIngredientItems.Add((ingredientItem, ingredient.Count));
                     }
                     if (!IngredientIdXIngredients.ContainsKey(dbCraftItem.Id_nb))
                     {
 
-                        IngredientIdXIngredients.TryAdd(dbCraftItem.Id_nb, ingredientItems);
+                        IngredientIdXIngredients.TryAdd(dbCraftItem.Id_nb, loopIngredientItems);
                     } 
 
                     cookedCraftItems.Add(craftItem);
@@ -219,8 +221,7 @@ namespace DOL.GS.GameEvents
 
                 }
 
-
-            });
+            }
             
 
 
