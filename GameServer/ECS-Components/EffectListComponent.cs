@@ -344,8 +344,7 @@ namespace DOL.GS
             foreach (ECSGameEffect effect in GetEffects())
             {
                 // [BT] Check AllowWhileDead.
-                if (!effects[i].AllowWhileDead)
-
+                if (!effect.AllowWhileDead)
                     effect.Stop();
             }
         }
