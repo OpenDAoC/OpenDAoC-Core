@@ -762,7 +762,6 @@ namespace DOL.GS
             }
             if (e.Name == GamePlayerEvent.SalvageItem.Name)
             {
-                Console.WriteLine($"salvaged an item");
 
                 //var rArgs = (sa)args;
                 //todo: only add this quest (to enhance) if they have enough mats + primary craft

@@ -527,8 +527,8 @@ namespace DOL.GS
             salvageYield.Count = salvageYield.Count < 1 ? 0 : GetYieldPenalty(player, item, salvageYield.Count, tiersBelow);
             if (salvageYield.Count < 1)
             {
-               // player.Out.SendMessage($"Your {skill} is so low that you wouldn't get any materials for salvaging {item.Template.Name}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				//return false;
+               	player.Out.SendMessage($"Your {skill} is so low that you wouldn't get any materials for salvaging {item.Template.Name}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return false;
             }
 				
 

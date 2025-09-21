@@ -101,7 +101,6 @@ namespace DOL.GS
             {
                 charSelectCombos = ServerProperties.Properties.CHARACTER_SELECT_COMBOS_TO_DELETE.Split(";").ToList();
                 classButtons = ServerProperties.Properties.CLASS_BUTTONS_TO_DELETE.Split(";").ToList();
-                log.Info($"Got mem patches from serverprops");
             } 
             catch (Exception ex)
             {

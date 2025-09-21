@@ -125,7 +125,7 @@ namespace DOL.GS.Services
                     length = Math.Min(length, maxLength.Value);
                 }
 
-                log.Debug($"Added item to Redis list '{key}'. New length: {length}");
+                //log.Debug($"Added item to Redis list '{key}'. New length: {length}");
                 return length;
             }
             catch (Exception ex)
@@ -171,7 +171,7 @@ namespace DOL.GS.Services
                     length = Math.Min(length, maxLength.Value);
                 }
 
-                log.Debug($"Added item to Redis list '{key}'. New length: {length}");
+                //log.Debug($"Added item to Redis list '{key}'. New length: {length}");
                 return length;
             }
             catch (Exception ex)

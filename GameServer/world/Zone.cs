@@ -198,6 +198,7 @@ namespace DOL.GS
                     case 251://murdaigean
                     case 252://thidranki
                     case 253://abermenai
+                    case 299://old thidranki bt
                         return true;
                     default:
                         return false;

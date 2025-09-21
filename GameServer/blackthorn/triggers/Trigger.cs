@@ -443,7 +443,7 @@ namespace DOL.GS
             if (log.IsDebugEnabled)
             {
               //  log.Debug($"eventArgs {Newtonsoft.Json.JsonConvert.SerializeObject(eventArgs)}");
-                log.Debug($"TryTrigger for {DBTrigger.ObjectId} - {DBTrigger.CustomActionPredicate} - actionPredicateValid: {actionPredicateValid}, playerPredicateValid: {playerPredicateValid}");
+                //log.Debug($"TryTrigger for {DBTrigger.ObjectId} - {DBTrigger.CustomActionPredicate} - actionPredicateValid: {actionPredicateValid}, playerPredicateValid: {playerPredicateValid}");
                 
             }
             //Console.WriteLine($"Do action valid: {actionPredicateValid}");
@@ -672,9 +672,9 @@ namespace DOL.GS
                                     if (quest.CurrentGoal?.ID == questStepID)
                                     {
                                         quest.AdvanceQuestStep(null);
-                                        log.Info(
+                                        /*log.Info(
                                             $"Trigger {DBTrigger.ObjectId} advanced quest step for {player.Name}"
-                                        );
+                                        );*/
                                     }
                                 }
                             }

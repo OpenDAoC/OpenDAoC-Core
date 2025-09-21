@@ -442,7 +442,7 @@ namespace DOL.GS.Quests
 
                 // QuestFinishers = Givers.ToList();
                 /*bool customFinishSystem = Goals.SelectMany(a => a.Triggers).ToList().Exists(A => A.PlayerAction == EPlayerAction.InteractWithNPC && A.TriggerResults.Exists(b => b.ResultType == ETriggerResult.FinishQuestAtNPC));
-                Console.WriteLine($"customFinishSystem {this.Name} {customFinishSystem}");
+             
                 if (!customFinishSystem)
                 {
                     //Quests without a FinishQuestAtNPC trigger action will just all finish @ the startobjects
@@ -457,10 +457,8 @@ namespace DOL.GS.Quests
                         if (passedTriggers.Any())
                         {
                             QuestFinishers.Add(giver);
-                            Console.WriteLine($"")
                         }
                     }
-                    Console.WriteLine($"QuestFinishers {QuestFinishers.Count}");
                 }*/
             }
 
@@ -662,7 +660,6 @@ namespace DOL.GS.Quests
                             }
                             else
                             {
-                                Console.WriteLine($"{trigger.DBTrigger.Target} has {npcs.ToList().Count} npcs");
                                 List<BTUIMapMarker> npcMarkers = npcs.Where(a => a.CurrentZone != null).Select(npc => new BTUIMapMarker()
                                 {
                                     id = $"quest_step_goal_{goal.ID}",
@@ -734,7 +731,6 @@ namespace DOL.GS.Quests
                     goal.ZoneID = step.ZoneID;
                     goal.Current = 0;
                     goal.Target = step.RepeatNo;
-                   // Console.WriteLine($"Added goal to {this.Name} with {goal.Current}/{goal.Target}, db repeat is {step.RepeatNo}");
 
                     m_goals.Add(goal);
 
@@ -1734,9 +1730,6 @@ namespace DOL.GS.Quests
                         {
 
                         }
-                    } else
-                    {
-                        Console.WriteLine($"Something here is null");
                     }
 
                     return;
@@ -2017,7 +2010,6 @@ namespace DOL.GS.Quests
                     }
                     if (m_rewardType != 0 && !string.IsNullOrEmpty(m_reward))
                     {
-                        Console.WriteLine($"Custom reward!!");
                         switch (m_rewardType)
                         {
                             case (int)eQuestRewardType.Macro:
@@ -2028,16 +2020,12 @@ namespace DOL.GS.Quests
                                 } else
                                 {
                                     ((BTPlayer)m_questPlayer).AddMacroTemplate(template);
-                                    Console.WriteLine($"Added macro");
                                     screenMsgsToShow.Add($"You have unlocked the '{template.Name}' macro!");
                                     m_questPlayer.SendSystemMessage($"The '{template.Name}' macro is now available in your spell book.");
 
                                 }
                                 break;
                         }
-                    } else
-                    {
-                        Console.WriteLine($"No custom reward for dbquest");
                     }
                 }
                 else
@@ -2113,7 +2101,6 @@ namespace DOL.GS.Quests
 
             if (m_startQuestOnFinish > 0)
             {
-                Console.WriteLine($"Giving quest {m_startQuestOnFinish}");
                 BTPlayer bPlayer = m_questPlayer as BTPlayer;
                 bPlayer.GiveQuest(m_startQuestOnFinish);
             }
@@ -2137,11 +2124,9 @@ namespace DOL.GS.Quests
         {
             try
             {
-                Console.WriteLine("CheckOfferQuest");
                 // Can we offer this quest to the player?
                 if (CheckQuestQualification(obj, player))
                 {
-                    Console.WriteLine("canoffer");
                     // Send offer quest dialog
                     var offerGiver = obj as GameObject;
                     if (offerGiver != null)
@@ -2149,10 +2134,7 @@ namespace DOL.GS.Quests
                         TryTurnTo(obj, player);
                         player.Out.SendQuestOfferWindow(offerGiver, player, this);
                     }
-                } else
-                {
-                    Console.WriteLine("can not offer");
-                }
+                } 
             }
             catch (Exception ex)
             {

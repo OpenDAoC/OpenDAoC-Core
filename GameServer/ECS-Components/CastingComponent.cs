@@ -577,6 +577,7 @@ namespace DOL.GS
                 eSkillPage.Spells => SkillBase.GetSpellByID(skillId),
                 eSkillPage.Abilities => SkillBase.GetAbility(skillId),
                 eSkillPage.RealmAbilities => SkillBase.GetAbility(skillId),
+                eSkillPage.Songs => SkillBase.GetSpellByID(skillId)
             };
         } 
         
@@ -772,38 +773,31 @@ namespace DOL.GS
                                     if (spellsOfSameGroup.Count > 1)
                                         spellsOfSameGroup = spellsOfSameGroup.OrderByDescending(s => s.Level).ToList();
 
-                                    if (spell.SharedTimerGroup == 0) // replace with the highest level of the same type
+                                    bool found = false;
+                                    foreach (var potentialReplacementSpell in spellsOfSameGroup)
                                     {
-                                        if (spellsOfSameGroup.Any())
+                                        // We start at then highest level, trying to find a replacement that isn't the same spell
+                                        // It needs to be the same group though, as SpellType is too broad.
+                                        if (potentialReplacementSpell.ID != spell.ID && potentialReplacementSpell.Group == spell.Group && potentialReplacementSpell.SharedTimerGroup == spell.SharedTimerGroup)
                                         {
-                                            if (spellsOfSameGroup[0].ID != spell.ID) // prevent replacing with the same spell
-                                            {
-                                                var newTuple = Tuple.Create((Skill)spellsOfSameGroup[0], sequenceTuple.Item2);
-                                                tuplesToReplace.Add(i, newTuple);
-                                            }
+                                            var newTuple = Tuple.Create((Skill)potentialReplacementSpell, sequenceTuple.Item2);
+                                            tuplesToReplace.Add(i, newTuple);
+                                            found = true;
+                                            break;
                                         }
-                                        else
+
+                                        // If we hit our spell, then we couldn't find a replacement, but our spell is valid still because it's in this list.
+                                        if (potentialReplacementSpell.ID == spell.ID)
                                         {
-                                            // couldn't replace, remove
-                                            removeSequence = true;
+                                            found = true;
+                                            break;
                                         }
                                     }
-                                    else // need to replace with the highest level of the same SharedTimerGroup, in situations like Skald that can use 2 different DDs but the same spec line
+
+                                    if (found == false)
                                     {
-                                        var highestLevelSpell = spellsOfSameGroup.FirstOrDefault(s => s.SharedTimerGroup == spell.SharedTimerGroup);
-                                        if (highestLevelSpell != null)
-                                        {
-                                            if (highestLevelSpell.ID != spell.ID) // prevent replacing with the same spell
-                                            {
-                                                var newTuple = Tuple.Create((Skill)highestLevelSpell, sequenceTuple.Item2);
-                                                tuplesToReplace.Add(i, newTuple);
-                                            }
-                                        }
-                                        else
-                                        {
-                                            // couldn't replace, remove
-                                            removeSequence = true;
-                                        }
+                                        // couldn't replace, remove
+                                        removeSequence = true;
                                     }
                                 }
                                 else

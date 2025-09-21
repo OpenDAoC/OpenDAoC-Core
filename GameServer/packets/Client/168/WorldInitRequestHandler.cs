@@ -18,7 +18,6 @@ namespace DOL.GS.PacketHandler.Client.v168
             if (client.Player is BTPlayer)
             {
                 client.Out.SendLoginGranted();
-                log.Info($"SendLoginGranted to player for active spec");
             }
             // Only load the player if we're coming from the char screen. This will also update the internal cache of the player's skills.
             bool loadPlayer = client.Account.Characters != null && client.ClientState is GameClient.eClientState.CharScreen;
