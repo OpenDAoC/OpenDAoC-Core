@@ -421,6 +421,11 @@ namespace DOL.GS
 		/// <returns></returns>
 		public static bool IsAllowedToBeginWork(GamePlayer player, DbInventoryItem item, bool mute = false)
 		{
+			if (!ServerProperties.Properties.SALVAGE_ENABLED)
+			{
+				player.Out.SendMessage($"Salvaging is temporarily disabled!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+				return false;
+			}
 			if (item is BlackthornPattern) return false;
 
             /*

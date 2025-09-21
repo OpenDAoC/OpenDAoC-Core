@@ -29,6 +29,8 @@ namespace DOL.GS.GameEvents
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         public static void StartScript(List<DbItemTemplate> allItems)
         {
+            return;
+
             log.Info("running UpdateItemPrices script");
              
 
@@ -48,7 +50,11 @@ namespace DOL.GS.GameEvents
             }
             // Get all craft ingredients for calculating craft costs
             var allCraftedXItems = GameServer.Database.SelectAllObjects<DbCraftedXItem>().ToList();
-            
+
+            List<string> packageIdIgnoreList = new List<string>()
+            {
+                "darknessfallsmerchants"
+            };
             // Create a dictionary for fast lookup of ingredients by crafted item ID
             var ingredientLookup = allCraftedXItems
                 .GroupBy(x => x.CraftedItemId_nb.ToLower())
@@ -73,8 +79,9 @@ namespace DOL.GS.GameEvents
             {
                 //if (item.Level < 48) continue;
                 //if (item.Object_Type != (int)eObjectType.Sword) continue;
-                //if (!item.Name.Contains("Spined Axe")) continue;
+                if (!item.Name.Contains("villa")) continue;
 
+                if (packageIdIgnoreList.Contains(item.PackageID)) continue;
 
                 string idNb = item.Id_nb.ToLower();
                 DbCraftedXItem material = null;
@@ -158,7 +165,10 @@ namespace DOL.GS.GameEvents
                         {
                             //log.Info($"Price0 Setting {item.Name} to price 0");
                         }
-
+                        if (enableDebug)
+                        {
+                            log.Info($"Updated {item.Name} via {priceCalcType} calc from {Money.GetShortString(item.Price)} to {Money.GetShortString(newPrice)} ({item.Id_nb}, realm {item.Realm}, level {item.Level})");
+                        }
                         // Update the item price if it's different
                         if (item.Price != newPrice)
                         {
