@@ -120,6 +120,11 @@ namespace DOL.GS.Commands
                         }
                         break;
                     }
+                case "craftrefresh":
+                    {
+                        DumpCraftingData.StartScript(null);
+                        break;
+                    }
                 case "questused":
                     string txt = args[2];
                     player.Out.SendMessage($"{txt} IsMobNameUsed: {QuestGenBase.IsMobNameUsed(txt)}", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);

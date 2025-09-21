@@ -28,12 +28,8 @@ namespace DOL.GS.PacketHandler
 			if (m_gameClient.Player == null)
 				return;
 
-			Stopwatch watch = Stopwatch.StartNew();
 			// Get Skills as "Usable Skills" which are in network order ! (with forced update)
 			List<Tuple<Skill, Skill>> usableSkills = m_gameClient.Player.GetAllUsableSkills(updateInternalCache);
-			watch.Stop();
-			log.Info($"GetAllUsableSkills took {watch.ElapsedMilliseconds}ms for {m_gameClient.Player?.Name}");
-			watch.Restart();
 
 			bool sent = false; // set to true once we can't send packet anymore !
 			int index = 0; // index of our position in the list !
@@ -199,8 +195,6 @@ namespace DOL.GS.PacketHandler
 				SendForceTooltipUpdate(usableSkills.Select(t => t.Item1));
 
 			
-			watch.Stop();
-			log.Info($"GetAllUsableSkills (the rest) took {watch.ElapsedMilliseconds}ms for {m_gameClient.Player?.Name}");
 		}
 
 		/// <summary>

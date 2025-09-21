@@ -45,7 +45,6 @@ namespace DOL.GS
             }
 
             player.LastTrackPositionChangeTime = GameLoop.GameLoopTime;
-            Console.WriteLine($"LastTrackPositionChangeTime updated!");
             await c.Response.WriteAsJsonAsync(new
             {
                 success = true,
