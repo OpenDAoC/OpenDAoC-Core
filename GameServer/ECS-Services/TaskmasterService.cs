@@ -49,7 +49,7 @@ namespace DOL.GS
         private const long STEALTH_CHECK_INTERVAL_MS = 3 * 1000; // Check every 3 seconds for more responsive updates
 
         // Passive Rewards
-        private static readonly ConcurrentBag<string> _completedTaskPlayers = new ConcurrentBag<string>();
+        private static readonly ConcurrentDictionary<GamePlayer, int> _completedTaskPlayers = new ConcurrentDictionary<GamePlayer, int>();
 
         public static TaskmasterService Instance { get; }
 
@@ -415,33 +415,44 @@ namespace DOL.GS
 
             player.Out.SendMessage($"For completing your task, you are awarded with bonus experience and {awardRP} Realm Points!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             
-            // Passive reward for other players
+            // Passive reward for other players with diminishing returns
             var playerGroup = player.Group;
-            foreach (var completedPlayerName in _completedTaskPlayers)
+            foreach (var (completedPlayer, participationCount) in _completedTaskPlayers.ToList())
             {
-                var otherPlayer = WorldMgr.GetObjectsByName(completedPlayerName, typeof(GamePlayer)).FirstOrDefault() as GamePlayer;
-                if (otherPlayer is not BTPlayer btPlayer) continue;
-                
-                if(btPlayer == null || !btPlayer.Client.IsPlaying || btPlayer.Realm != player.Realm) continue;
+                if (completedPlayer is not BTPlayer btPlayer) continue;
+
+                if(!btPlayer.Client.IsPlaying || btPlayer.Realm != player.Realm) continue;
                 
                 //groups get fractional benefit
-                if (playerGroup != null && playerGroup.IsInTheGroup(otherPlayer))
+                if (playerGroup != null && playerGroup.IsInTheGroup(completedPlayer))
                 {
                     int contributionGained = 25 / playerGroup.MemberCount;
-                    btPlayer.FrontierParticipant.TotalEffort = Math.Min(100, btPlayer.FrontierParticipant.TotalEffort + contributionGained);
-                    btPlayer.Out.SendMessage($"Your realm's continued efforts have granted you {contributionGained} contribution points.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    if (contributionGained > 0)
+                    {
+                        btPlayer.FrontierParticipant.TotalEffort = Math.Min(100, btPlayer.FrontierParticipant.TotalEffort + contributionGained);
+                        btPlayer.Out.SendMessage($"Your group's continued efforts have granted you {contributionGained} contribution points.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    }
                 }
                 else if (btPlayer.FrontierParticipant != null)
                 {
-                    int contributionGained = 25;
-                    btPlayer.FrontierParticipant.TotalEffort = Math.Min(100, btPlayer.FrontierParticipant.TotalEffort + contributionGained);
-                    btPlayer.Out.SendMessage($"Your realm's continued efforts have granted you {contributionGained} contribution points.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    // Skip if they've reached the maximum participation count and would get 0 reward
+                    int baseReward = GetDiminishingReward(participationCount);
+                    if (baseReward == 0)
+                    {
+                        _completedTaskPlayers.TryRemove(completedPlayer, out _);
+                        continue;
+                    }
+                    
+                    btPlayer.FrontierParticipant.TotalEffort = Math.Min(100, btPlayer.FrontierParticipant.TotalEffort + baseReward);
+                    btPlayer.Out.SendMessage($"Your realm's continued efforts have granted you {baseReward} contribution points.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                    // Increment their participation count for next time
+                    _completedTaskPlayers[completedPlayer] = participationCount + 1;
                 }
             }
 
-            // Add current player to the list of completed players
-            if (!_completedTaskPlayers.Contains(player.Name))
-                _completedTaskPlayers.Add(player.Name);
+            // Add current player to the list of completed players (reset to 0 participation count)
+            _completedTaskPlayers[player] = 0;
 
             // Remove the task
             _playerTasks.Remove(player.Name);
@@ -578,6 +589,20 @@ namespace DOL.GS
             if (count <= 3) return TaskGroupSize.Small;
             if (count <= 5) return TaskGroupSize.Medium;
             return TaskGroupSize.Large;
+        }
+
+        private static int GetDiminishingReward(int participationCount)
+        {
+            return participationCount switch
+            {
+                0 => 25,  // First bonus after completing their own task
+                1 => 12,  
+                2 => 6,   
+                3 => 3,   
+                4 => 2,   
+                5 => 1,   
+                _ => 0    // No passive reward after 6 until they complete another task
+            };
         }
     }
 }
