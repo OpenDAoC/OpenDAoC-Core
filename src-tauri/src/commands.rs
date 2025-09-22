@@ -16,7 +16,6 @@ use std::{
 };
 use tauri::{ipc::Channel, menu::Menu, AppHandle, Emitter, Manager, State, WebviewWindow, Wry};
 
-
 use inputbot::KeybdKey::*;
 use tokio;
 
@@ -28,6 +27,7 @@ use crate::{
         JOURNAL_WINDOW_NAME, LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
     },
     tray::hide_show,
+    win_help::hwid::get_cpu_id,
     ActiveBTUIWindows, AppState, ChatBoxUsed, CurrentWindow, DAOCProcessId, DownloadProgress,
     KeybindThread, MouseEnabled, TrayMenu,
 };
@@ -35,17 +35,15 @@ use crate::{
 #[cfg(windows)]
 use crate::win_help::{
     game,
-    game_dll::{set_foreground_hook,set_foreground, start_daoc, DaocArgs, },
+    game_dll::{set_foreground, set_foreground_hook, start_daoc, DaocArgs},
     game_state,
 };
 
 #[cfg(unix)]
 use crate::nix_help::{
-
     game_dll::{start_daoc, DaocArgs},
     window_listener::{set_foreground, set_foreground_hook},
 };
-
 
 #[tauri::command]
 pub async fn write_text_file(window: WebviewWindow, game_path: String, _content: String) {
@@ -656,7 +654,6 @@ pub fn set_game_focused(state: State<DAOCProcessId>) {
     }
 }
 
-
 #[cfg(windows)]
 #[tauri::command]
 pub async fn test_mem_read(win: WebviewWindow) {
@@ -762,7 +759,7 @@ pub async fn test_mem_read(win: WebviewWindow) {
 #[tauri::command]
 pub fn get_client_version(game_path: String) -> String {
     log::debug!("get_client_version");
-
+    get_hwid();
     let version_path = format!("{}\\version.txt", game_path);
     if std::fs::exists(&version_path).unwrap() {
         let version_text = std::fs::read_to_string(&version_path).unwrap();
@@ -770,4 +767,12 @@ pub fn get_client_version(game_path: String) -> String {
     } else {
         "0".to_string()
     }
+}
+
+use sysinfo::{Components, Disks, Networks, System};
+#[tauri::command]
+pub fn get_hwid() -> String {
+    let cpu = get_cpu_id();
+
+    "Done".into()
 }

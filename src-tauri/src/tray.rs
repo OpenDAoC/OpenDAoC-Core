@@ -37,7 +37,6 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
 
             let mut active: Vec<String> = vec![];
             for (l, w) in open_windows {
-                thread::sleep(Duration::from_millis(500));
                 if !w.is_minimized().unwrap() {
                     log::debug!("active window {} minimized", l);
                     active.push(l);
