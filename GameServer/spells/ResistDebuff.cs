@@ -41,9 +41,7 @@ namespace DOL.GS.Spells
         {
             base.ApplyEffectOnTarget(target);
 
-            if (target is GameNPC npc && npc.Brain is StandardMobBrain brain)
-                brain.AddToAggroList(Caster, 1);
-
+            // [BT] No cast time check
             target.StartInterruptTimer(target.SpellInterruptDuration, AttackData.eAttackType.Spell, Caster);
         }
 
