@@ -510,7 +510,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     if (overrideMapZone) {
       return overrideMapZone;
     }
-    return realmXZones.find((a) => a.ZoneID === playerInfo?.zoneId);
+    return allZones.find((a) => a.ZoneID === playerInfo?.zoneId);
   }, [overrideMapZone, playerInfo]);
 
 
