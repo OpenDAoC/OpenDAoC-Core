@@ -106,10 +106,10 @@ namespace DOL.AI.Brain
         {
             foreach (GamePlayer player in Body.GetPlayersInRadius((ushort) AggroRange))
             {
-                if (!CanAggroTarget(player))
+                if (player.IsStealthed || player.Steed != null)
                     continue;
 
-                if (player.IsStealthed || player.Steed != null)
+                if (!CanAggroTarget(player))
                     continue;
 
                 if (player.effectListComponent.ContainsEffectForEffectType(eEffect.Shade))
