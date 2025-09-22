@@ -295,7 +295,7 @@ pub async fn run_command(
     //     .map_err(|e| e.to_string());
     // println!("run_command: {:#?}", output);
 
-    log::debug!("[Commands] Game exited");
+    log::info!("[Commands] Game exited");
     set_daoc_pid(app.state::<DAOCProcessId>(), 0);
     hide_show(LAUNCHER_WINDOW_NAME, &app);
     "Done".to_string()

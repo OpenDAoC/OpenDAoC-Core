@@ -84,6 +84,7 @@ export default function BTUIWindow({
 
             try {
                 getCurrentWebviewWindow().onCloseRequested(async (_event: any) => {
+                    _event.preventDefault();
                     const pos = await getCurrentWebviewWindow().outerPosition();
                     const scaleFactor = await (await getCurrentWebviewWindow()).scaleFactor();
                     pos.x = pos.x / scaleFactor;

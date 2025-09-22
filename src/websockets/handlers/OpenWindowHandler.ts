@@ -209,8 +209,9 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
         //     webViewWindow: d,
         //     windowName: dto.WindowName,
         // });
-        d.onCloseRequested(() => {
+        d.onCloseRequested((event) => {
             console.log("close requested", dto.WindowName);
+            event.preventDefault();
             //  openWindows.splice(openWindows.indexOf(d), 1);
             //openWindows = openWindows.filter((a) => a.windowName !== dto.WindowName);
         });

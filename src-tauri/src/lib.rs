@@ -409,7 +409,7 @@ pub fn run() {
                             log::debug!("{} is not active", label);
                         }
                     }
-                    api.prevent_close();
+
                     win.minimize().unwrap();
                 }
                 if label == MARKET_WINDOW_NAME {
@@ -428,7 +428,6 @@ pub fn run() {
                             log::debug!("{} is not active", label);
                         }
                     }
-                    api.prevent_close();
                     win.minimize().unwrap();
                 }
                 if label == BUG_WINDOW_NAME {
@@ -447,7 +446,6 @@ pub fn run() {
                             log::debug!("{} is not active", label);
                         }
                     }
-                    api.prevent_close();
                     win.minimize().unwrap();
                 }
                 if label == MAP_WINDOW_NAME {
@@ -466,7 +464,6 @@ pub fn run() {
                             log::debug!("{} is not active", label);
                         }
                     }
-                    api.prevent_close();
                     win.minimize().unwrap();
                 }
 
