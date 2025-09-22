@@ -293,6 +293,7 @@ namespace DOL.GS
               { "zircon", 3 }*/
         };
 
+        //no longer used
         public static List<SalvageInfoData> SalvageInfo = new List<SalvageInfoData>()
         {
             new SalvageInfoData(51, 3, 6, "arcanite_metal_bars", 2, "Spell_Marked_Osnadurtha_Wreath"),
@@ -1274,7 +1275,9 @@ namespace DOL.GS
                     case 3: //purp
                         chance = 100;
                         break;
-                } 
+                }
+
+                if (killer.Level > 40) chance = chance / 2;
 
                 //Console.WriteLine($"{chance} chance to drop");
                 if (!Util.Chance(chance))

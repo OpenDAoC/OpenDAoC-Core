@@ -12893,7 +12893,7 @@ namespace DOL.GS
                         m_craftingSkills.Add(skill, 1);
                     }
                     m_craftingSkills[skill] = count + m_craftingSkills[skill];
-                    if (Client.Account.Name != "gesh") {
+                    if (Client.Account.Name != "geshdd") {
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainCraftingSkill.GainSkill", count, craftingSkill.Name, m_craftingSkills[skill]), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                     }
                     int currentSkillLevel = GetCraftingSkillValue(skill);
