@@ -5027,108 +5027,22 @@ namespace DOL.GS
                 Out.SendDialogBox(eDialogCode.SimpleWarning, 0, 0, 0, 0, eDialogType.Ok, true, LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnLevelUp.FreeLevelEligible"));
             }
 
-            if (Level == 20)
+            if (Level % 5 == 0 && Client.Account.PrivLevel == 1)
             {
-                // Creates a TimeXLevel to track the levelling time to 20
-                if (Client.Account.PrivLevel == 1)
-                {
-                    TimeSpan playedTime = TimeSpan.FromSeconds(this.PlayedTime);
-                    DbTimeXLevel MaxLevelTime = new DbTimeXLevel();
-                    MaxLevelTime.Character_ID = this.ObjectId;
-                    MaxLevelTime.Character_Name = this.Name;
-                    MaxLevelTime.Character_Realm = realm;
-                    MaxLevelTime.Character_Class = ((eCharacterClass)this.CharacterClass.ID).ToString();
-                    MaxLevelTime.Character_Level = this.Level;
-                    MaxLevelTime.Hardcore = isHardcore;
-                    MaxLevelTime.TimeToLevel = playedTime.Days + "d " + playedTime.Hours + "h " + playedTime.Minutes + "m ";
-                    MaxLevelTime.SecondsToLevel = PlayedTime;
-                    MaxLevelTime.HoursToLevel = PlayedTime / 60 / 60;
-                    GameServer.Database.AddObject(MaxLevelTime);
-                }
+                TimeSpan playedTime = TimeSpan.FromSeconds(this.PlayedTime);
+                DbTimeXLevel MaxLevelTime = new DbTimeXLevel();
+                MaxLevelTime.Character_ID = this.ObjectId;
+                MaxLevelTime.Character_Name = this.Name;
+                MaxLevelTime.Character_Realm = realm;
+                MaxLevelTime.Character_Class = ((eCharacterClass)this.CharacterClass.ID).ToString();
+                MaxLevelTime.Character_Level = this.Level;
+                MaxLevelTime.Hardcore = isHardcore;
+                MaxLevelTime.TimeToLevel = playedTime.Days + "d " + playedTime.Hours + "h " + playedTime.Minutes + "m ";
+                MaxLevelTime.SecondsToLevel = PlayedTime;
+                MaxLevelTime.HoursToLevel = PlayedTime / 60 / 60;
+                GameServer.Database.AddObject(MaxLevelTime);
             }
 
-            if (Level == 30)
-            {
-                // Creates a TimeXLevel to track the levelling time to 30
-                if (Client.Account.PrivLevel == 1)
-                {
-                    TimeSpan playedTime = TimeSpan.FromSeconds(this.PlayedTime);
-                    DbTimeXLevel MaxLevelTime = new DbTimeXLevel();
-                    MaxLevelTime.Character_ID = this.ObjectId;
-                    MaxLevelTime.Character_Name = this.Name;
-                    MaxLevelTime.Character_Realm = realm;
-                    MaxLevelTime.Character_Class = ((eCharacterClass)this.CharacterClass.ID).ToString();
-                    MaxLevelTime.Character_Level = this.Level;
-                    MaxLevelTime.Hardcore = isHardcore;
-                    MaxLevelTime.TimeToLevel = playedTime.Days + "d " + playedTime.Hours + "h " + playedTime.Minutes + "m ";
-                    MaxLevelTime.SecondsToLevel = PlayedTime;
-                    MaxLevelTime.HoursToLevel = PlayedTime / 60 / 60;
-                    GameServer.Database.AddObject(MaxLevelTime);
-                }
-            }
-
-            if (Level == 40)
-            {
-                // Creates a TimeXLevel to track the levelling time to 40
-                if (Client.Account.PrivLevel == 1)
-                {
-                    TimeSpan playedTime = TimeSpan.FromSeconds(this.PlayedTime);
-                    DbTimeXLevel MaxLevelTime = new DbTimeXLevel();
-                    MaxLevelTime.Character_ID = this.ObjectId;
-                    MaxLevelTime.Character_Name = this.Name;
-                    MaxLevelTime.Character_Realm = realm;
-                    MaxLevelTime.Character_Class = ((eCharacterClass)this.CharacterClass.ID).ToString();
-                    MaxLevelTime.Character_Level = this.Level;
-                    MaxLevelTime.Hardcore = isHardcore;
-                    MaxLevelTime.TimeToLevel = playedTime.Days + "d " + playedTime.Hours + "h " + playedTime.Minutes + "m ";
-                    MaxLevelTime.SecondsToLevel = PlayedTime;
-                    MaxLevelTime.HoursToLevel = PlayedTime / 60 / 60;
-                    GameServer.Database.AddObject(MaxLevelTime);
-                }
-            }
-
-            if (Level == 45)
-            {
-                // Creates a TimeXLevel to track the levelling time to 45
-                if (Client.Account.PrivLevel == 1)
-                {
-                    TimeSpan playedTime = TimeSpan.FromSeconds(this.PlayedTime);
-                    DbTimeXLevel MaxLevelTime = new DbTimeXLevel();
-                    MaxLevelTime.Character_ID = this.ObjectId;
-                    MaxLevelTime.Character_Name = this.Name;
-                    MaxLevelTime.Character_Realm = realm;
-                    MaxLevelTime.Character_Class = ((eCharacterClass)this.CharacterClass.ID).ToString();
-                    MaxLevelTime.Character_Level = this.Level;
-                    MaxLevelTime.Hardcore = isHardcore;
-                    MaxLevelTime.TimeToLevel = playedTime.Days + "d " + playedTime.Hours + "h " + playedTime.Minutes + "m ";
-                    MaxLevelTime.SecondsToLevel = PlayedTime;
-                    MaxLevelTime.HoursToLevel = PlayedTime / 60 / 60;
-                    GameServer.Database.AddObject(MaxLevelTime);
-                }
-            }
-
-            if (Level == 50)
-            {
-
-                // Creates a TimeXLevel to track the levelling time to 50
-
-                if (Client.Account.PrivLevel == 1)
-                {
-                    TimeSpan playedTime = TimeSpan.FromSeconds(this.PlayedTime);
-                    DbTimeXLevel MaxLevelTime = new DbTimeXLevel();
-                    MaxLevelTime.Character_ID = this.ObjectId;
-                    MaxLevelTime.Character_Name = this.Name;
-                    MaxLevelTime.Character_Realm = realm;
-                    MaxLevelTime.Character_Class = ((eCharacterClass)this.CharacterClass.ID).ToString();
-                    MaxLevelTime.Character_Level = this.Level;
-                    MaxLevelTime.Hardcore = isHardcore;
-                    MaxLevelTime.TimeToLevel = playedTime.Days + "d " + playedTime.Hours + "h " + playedTime.Minutes + "m ";
-                    MaxLevelTime.SecondsToLevel = PlayedTime;
-                    MaxLevelTime.HoursToLevel = PlayedTime / 60 / 60;
-                    GameServer.Database.AddObject(MaxLevelTime);
-                }
-
-            }
 
             if (Level == MaxLevel)
             {
