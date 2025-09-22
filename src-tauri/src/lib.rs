@@ -392,6 +392,7 @@ pub fn run() {
                 //     let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
                 //     win.hide().unwrap();
                 // }
+
                 if label == CRAFTING_WINDOW_NAME {
                     let win = app.get_webview_window(label.as_str()).unwrap();
                     let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
@@ -408,7 +409,7 @@ pub fn run() {
                             log::debug!("{} is not active", label);
                         }
                     }
-
+                    api.prevent_close();
                     win.minimize().unwrap();
                 }
                 if label == MARKET_WINDOW_NAME {
@@ -427,6 +428,7 @@ pub fn run() {
                             log::debug!("{} is not active", label);
                         }
                     }
+                    api.prevent_close();
                     win.minimize().unwrap();
                 }
                 if label == BUG_WINDOW_NAME {
@@ -445,6 +447,7 @@ pub fn run() {
                             log::debug!("{} is not active", label);
                         }
                     }
+                    api.prevent_close();
                     win.minimize().unwrap();
                 }
                 if label == MAP_WINDOW_NAME {
@@ -463,6 +466,7 @@ pub fn run() {
                             log::debug!("{} is not active", label);
                         }
                     }
+                    api.prevent_close();
                     win.minimize().unwrap();
                 }
 
