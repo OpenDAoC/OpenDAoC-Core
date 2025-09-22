@@ -4,22 +4,28 @@ use crate::constants::{HIDE_ALL_NAME, SHOW_ALL_ACTIVE_NAME};
 use crate::tray::hide_show;
 use crate::win_help::patcher;
 use crate::{AppState, DAOCProcessId, APP_HANDLE};
+use anyhow::anyhow;
+
+use anyhow::{Error, Result};
 
 use futures_util::future::ok;
 use futures_util::FutureExt;
 use serde::Deserialize;
 use std::collections::HashMap;
-use std::ffi::OsStr;
-use std::io::Error;
+use std::ffi::{c_void, OsStr};
+
 use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
 use std::ptr::null_mut;
 use std::thread;
 use std::time::{Duration, Instant};
 use tauri::async_runtime::block_on;
-use tauri::{AppHandle, State};
-use windows::core::{BOOL, PCWSTR, PWSTR};
+use tauri::{AppHandle, Manager, State};
+use windows::core::{w, BOOL, HSTRING, PCWSTR, PWSTR};
 use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM};
+use windows::Win32::Storage::FileSystem::{
+    GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW, VS_FIXEDFILEINFO,
+};
 use windows::Win32::System::Threading::{
     CreateProcessW, ResumeThread, WaitForSingleObject, PROCESS_CREATION_FLAGS, PROCESS_INFORMATION,
     STARTUPINFOW,
@@ -105,7 +111,7 @@ pub fn start_daoc(
         .collect();
 
     // 2. Create the process in a suspended state
-    println!("🚀 Starting game process...");
+    log::info!("🚀 Starting game process...");
     unsafe {
         CreateProcessW(
             PCWSTR::null(),
@@ -120,7 +126,7 @@ pub fn start_daoc(
             &mut pi,
         )?;
     }
-    println!(
+    log::debug!(
         "Process created with ID: {}. Applying patches...",
         pi.dwProcessId
     );
@@ -172,23 +178,25 @@ pub fn start_daoc(
     }
 
     // 4. Resume the main thread to start the game
-    println!("Resuming process...");
+    log::debug!("Resuming process...");
     unsafe { ResumeThread(pi.hThread) };
 
-    println!("Applying char patches after game has been resumed.");
+    log::debug!("Applying char patches after game has been resumed.");
     let cloned_pid = pi.dwProcessId.clone();
 
-    if let Err(e) = apply_char_select_patches(cloned_pid, args.ip, args.char_patch, args.button_patch) {
-        eprintln!("Failed to apply character select patches: {}", e);
+    if let Err(e) =
+        apply_char_select_patches(cloned_pid, args.ip, args.char_patch, args.button_patch)
+    {
+        log::error!("Failed to apply character select patches: {}", e);
     }
     // 5. Wait for the game to exit and clean up handles
-    println!("Game is running. Waiting for exit...");
+    log::info!("Game is running. Waiting for exit...");
     unsafe {
         WaitForSingleObject(pi.hProcess, u32::MAX);
         CloseHandle(pi.hProcess);
         CloseHandle(pi.hThread);
     }
-    println!("Game has exited. Goodbye!");
+    log::debug!("Game has exited. Goodbye!");
 
     Ok(())
 }
@@ -199,7 +207,7 @@ fn apply_char_select_patches(
     select_patches: Vec<String>,
     button_patches: Vec<String>,
 ) -> Result<(), String> {
-    println!("--- Applying Character Selection Patches ---");
+    log::debug!("--- Applying Character Selection Patches ---");
 
     let module_name = "game1127.dll";
     let start_time = Instant::now();
@@ -211,12 +219,16 @@ fn apply_char_select_patches(
             base_address = addr;
             break;
         }
-        println!("Waiting for module '{}' to load...", module_name);
+        log::debug!("Waiting for module '{}' to load...", module_name);
         thread::sleep(Duration::from_secs(1));
     }
 
     if base_address == 0 {
-        return Err(format!("Failed to get base address for module '{}' after {} seconds", module_name, timeout.as_secs()));
+        return Err(format!(
+            "Failed to get base address for module '{}' after {} seconds",
+            module_name,
+            timeout.as_secs()
+        ));
     }
 
     let mov_zero = vec![0xC7, 0x45, 0xEC, 0x00, 0x00, 0x00, 0x00];
@@ -224,14 +236,14 @@ fn apply_char_select_patches(
     let push_5a = vec![0x6A, 0x5A]; // push 5A opcode
 
     let mut patches: Vec<Patch> = vec![];
-    
+
     for patch in select_patches {
-        println!("Original patch string: '{}'", patch);
+        log::debug!("Original patch string: '{}'", patch);
         let hex_str = patch.strip_prefix("0x").unwrap_or(&patch);
-        println!("After strip_prefix: '{}'", hex_str);
+        log::debug!("After strip_prefix: '{}'", hex_str);
         let offset = usize::from_str_radix(hex_str, 16)
             .map_err(|e| format!("Failed to parse patch offset '{}': {}", patch, e))?;
-        println!("Parsed offset: 0x{:X}", offset);
+        log::debug!("Parsed offset: 0x{:X}", offset);
         let patch_to_push = Patch {
             op: mov_zero.clone(),
             offset,
@@ -239,7 +251,7 @@ fn apply_char_select_patches(
         };
         patches.push(patch_to_push);
     }
-    
+
     for patch in button_patches {
         let hex_str = patch.strip_prefix("0x").unwrap_or(&patch);
         let offset = usize::from_str_radix(hex_str, 16)
@@ -254,13 +266,18 @@ fn apply_char_select_patches(
 
     for patch in patches {
         let target_address = base_address + patch.offset;
-        println!("Base address: 0x{:X}, Patch offset: 0x{:X}, Target address: 0x{:X}", base_address, patch.offset, target_address);
+        log::debug!(
+            "Base address: 0x{:X}, Patch offset: 0x{:X}, Target address: 0x{:X}",
+            base_address,
+            patch.offset,
+            target_address
+        );
         match patcher::write_memory(process_id, target_address, &patch.op) {
-            Ok(_) => println!("  ✅ Patch applied successfully."),
-            Err(e) => eprintln!("  ❌ Failed to apply patch: {}", e),
+            Ok(_) => log::debug!("  ✅ Patch applied successfully."),
+            Err(e) => log::error!("  ❌ Failed to apply patch: {}", e),
         }
     }
-    println!("--- Character Selection Patching Complete ---");
+    log::debug!("--- Character Selection Patching Complete ---");
     Ok(())
 }
 
@@ -289,6 +306,9 @@ extern "system" fn enum_window_callback(hwnd: HWND, lparam: LPARAM) -> BOOL {
 
 /// Finds the main window for a given process ID and sets it as the foreground window.
 pub fn set_foreground(process_id: u32) {
+    if process_id == 0 {
+        return;
+    }
     let mut enum_data = EnumData {
         process_id,
         window_handle: None,
@@ -305,14 +325,14 @@ pub fn set_foreground(process_id: u32) {
 
     // If we found a handle, try to set it to the foreground
     if let Some(hwnd) = enum_data.window_handle {
-        println!("Found game window with handle: {:?}", hwnd);
+        log::debug!("Found game window with handle: {:?}", hwnd);
         if !unsafe { SetForegroundWindow(hwnd) }.as_bool() {
-            eprintln!("⚠️ Could not set foreground window. This can happen if another application has focus.");
+            log::error!("⚠️ Could not set foreground window. This can happen if another application has focus.");
         } else {
-            println!("✅ Game window set to foreground.");
+            log::debug!("✅ Game window set to foreground.");
         }
     } else {
-        eprintln!(
+        log::error!(
             "⚠️ Could not find a visible window for process ID {}.",
             process_id
         );
@@ -322,7 +342,7 @@ pub fn set_foreground(process_id: u32) {
 /// This is the callback function that will be executed on the event.
 /// It now also retrieves and prints the title of the new foreground window.
 unsafe extern "system" fn event_callback(
-    _h_win_event_hook: HWINEVENTHOOK,
+    h_win_event_hook: HWINEVENTHOOK,
     _event: u32,
     hwnd: HWND,
     _id_object: i32,
@@ -330,6 +350,12 @@ unsafe extern "system" fn event_callback(
     _id_event_thread: u32,
     _dwms_event_time: u32,
 ) {
+    let pid = get_daoc_pid(app_handle().state::<DAOCProcessId>());
+    log::debug!("Current pid is {}", pid);
+    if pid == 0 {
+        log::debug!("DAOC has exited lets disable hook");
+        UnhookWinEvent(h_win_event_hook);
+    }
     // Create a buffer to hold the window title.
     // Windows API uses wide characters (u16), so we create a Vec<u16>.
     // We pre-allocate a reasonable size. 512 characters should be plenty.
@@ -362,9 +388,10 @@ unsafe extern "system" fn event_callback(
         hide_show(HIDE_ALL_NAME, app_handle());
     }
     // Print the handle and the retrieved title of the new foreground window.
-    println!(
+    log::debug!(
         "Foreground window changed to: HWND({:?}) - Title: {}",
-        hwnd.0, window_title
+        hwnd.0,
+        window_title
     );
 }
 
@@ -386,17 +413,74 @@ pub fn set_foreground_hook() {
             panic!("Failed to set event hook");
         }
 
-        println!("Listening for foreground window changes... (Press Ctrl+C to exit)");
+        log::debug!("Listening for foreground window changes... (Press Ctrl+C to exit)");
 
         // A message loop is necessary for the hook to receive events.
         let mut msg = MSG::default();
+
         // GetMessageW returns BOOL, which can be checked with .as_bool()
+
         while GetMessageW(&mut msg, None, 0, 0).as_bool() {
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
-
+        log::debug!("Stopping Listen for foreground window changes");
         // Unhook when the application exits (e.g., when the message loop terminates).
         UnhookWinEvent(hook);
+    }
+}
+
+pub fn get_dll_version(path: String) -> anyhow::Result<String, Error> {
+    let file_path = &HSTRING::from(path);
+    let version_size = unsafe { GetFileVersionInfoSizeW(file_path, None) };
+    if version_size == 0 {
+        return Err(anyhow!("Could not obtain file version size."));
+    }
+
+    let mut version_data = vec![0u8; version_size as usize];
+
+    unsafe {
+        GetFileVersionInfoW(
+            file_path,
+            Some(0), // This handle is ignored, must be 0
+            version_size,
+            version_data.as_mut_ptr() as *mut c_void,
+        )?;
+    }
+
+    // 5. Query for the root version block to get the fixed file info.
+    let mut buffer: *mut c_void = std::ptr::null_mut();
+    let mut size = 0;
+
+    unsafe {
+        VerQueryValueW(
+            version_data.as_ptr() as *const c_void,
+            w!("\\"),
+            &mut buffer,
+            &mut size,
+        )
+        .unwrap();
+    };
+
+    if size > 0 {
+        // Cast the buffer to the VS_FIXEDFILEINFO struct.
+        let ver_info = unsafe { &*(buffer as *const VS_FIXEDFILEINFO) };
+
+        // Check the signature to ensure the data is valid.
+        if ver_info.dwSignature == 0xFEEF04BD {
+            let major = (ver_info.dwFileVersionMS >> 16) & 0xFFFF;
+            let minor = ver_info.dwFileVersionMS & 0xFFFF;
+            let patch = (ver_info.dwFileVersionLS >> 16) & 0xFFFF;
+            let build = ver_info.dwFileVersionLS & 0xFFFF;
+
+            log::debug!("File Version: {}.{}.{}.{}", major, minor, patch, build);
+            Ok(format!("{}.{}.{}.{}", major, minor, patch, build))
+        } else {
+            log::debug!("Invalid version signature.");
+            Err(anyhow!("Invalid version signature."))
+        }
+    } else {
+        log::debug!("Could not find version information block.");
+        Err(anyhow!("Could not find version information block."))
     }
 }

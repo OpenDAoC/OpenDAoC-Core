@@ -18,6 +18,9 @@ import { ask } from "@tauri-apps/plugin-dialog";
 import { websocketService } from "./services/websocketService";
 import { Config, KeyBindings } from "./models/config";
 import { getDevMode } from "./util";
+
+import * as path from "@tauri-apps/api/path";
+
 const isdev = true;
 
 type LoginState =
@@ -42,6 +45,7 @@ function Login() {
     const [config, setConfig] = useState<Config>({
         gamePath: "",
         devMode: false,
+        autoLogin: false,
     });
 
     const [keyBindings, setKeyBindings] = useState<KeyBindings>({
@@ -58,7 +62,8 @@ function Login() {
 
     const [captureKeyFor, setCaptureKeyFor] = useState<string | null>(null);
 
-    const [version, setVersion] = useState<string>("Error getting version");
+    const [version, setVersion] = useState<string>("Error getting launcher version");
+    const [cVersion, setCVersion] = useState<string>("Error getting client version");
     const [executablePath, setExecutablePath] = useState<string>("notfound");
     const executableDirectory = useRef<string>("");
     const [, setDebug] = useState<string>("Nothing");
@@ -73,6 +78,7 @@ function Login() {
                 password: "",
             });
             const appVersion = await getVersion();
+
             setVersion(appVersion);
             if (!(await exists(`data`, { baseDir: BaseDirectory.Resource }))) {
                 await mkdir(`data`, { baseDir: BaseDirectory.Resource });
@@ -94,21 +100,26 @@ function Login() {
             if (!doesExist) {
                 console.info("No config file creating default");
                 await saveConfig({
-                    gamePath: ".",
+                    gamePath: await path.join("."),
                     keyBindings: {
                         craft: "C",
                         map: "M",
                         journal: "J",
                     },
                     devMode: last_username.includes("_dev"),
+                    autoLogin: false,
                 });
             }
+
             setExecutablePath(executableDirPath);
             const contents = await readTextFile("config.json", {
                 baseDir: BaseDirectory.Resource,
             });
-            console.log("reading config", contents);
+            console.log("[Login] reading config", contents);
             const conf: Config = JSON.parse(contents);
+            const dllGood = await getExeExists(await path.join(conf.gamePath));
+            await getClientVersion(conf.gamePath);
+            console.debug(`[Login] checked exe path and dllGood is ${dllGood}`);
             setConfig(conf);
 
             // Load key bindings from config or use defaults
@@ -121,9 +132,11 @@ function Login() {
             if (false && (!conf.lastPatchVersion || conf.lastPatchVersion !== appVersion)) {
                 //alert(`${conf.lastPatchVersion} !== ${appVersion}`);
                 setState("patching");
-            } else if (conf.gamePath) {
+            } else if (dllGood) {
                 setState("ready to login");
                 //setState("patching")
+            } else {
+                setPathError("Please select a valid Blackthorn directory");
             }
         }
         doStuff();
@@ -218,9 +231,11 @@ function Login() {
             //  getCurrentWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
         } catch (err) {}
     };
+
     function delay(ms: number) {
         return new Promise((resolve) => setTimeout(resolve, ms));
     }
+
     useEffect(() => {
         async function dstuff() {
             await delay(1);
@@ -282,9 +297,13 @@ function Login() {
             setState("ready to login");
         }
     });
+
     useEffect(() => {
         if (CONFIG.SERVER_IP === "localhost") {
             login(true);
+        }
+
+        if (config.autoLogin) {
         }
 
         // Cleanup websocket connection on unmount
@@ -496,7 +515,9 @@ function Login() {
                         lastMsg = "connected to websocket";
                     } catch (error) {
                         console.error("Failed to connect to websocket:", error);
-                        setError("Failed to connect to game server. Run the launcher as administrator.");
+                        setError(
+                            "Failed to connect to game server. Run the launcher as administrator.",
+                        );
                         return;
                     }
 
@@ -504,7 +525,7 @@ function Login() {
 
                     setState("logged in");
                     lastMsg = "opening daoc";
-                    let path = config.gamePath + "\\game1127.dll";
+                    let gamePath = await path.join(config.gamePath, "game1127.dll");
                     let serverIp = config.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP;
                     console.log("running");
                     //if (details.username === "gesh") return;
@@ -529,7 +550,7 @@ function Login() {
                             const memEdits = await getMemEdits();
                             console.debug("memEdits", memEdits);
                             let args = [
-                                path,
+                                gamePath,
                                 serverIp,
                                 details.username.replace("_dev", ""),
                                 data.otp ? data.otp.toString() : details.password,
@@ -547,6 +568,7 @@ function Login() {
                                 classButtons: memEdits.classButtons,
                             });
                             console.log("ddd", ddd);
+                            setState("ready to login");
                         }
                     } catch (e) {
                         setDebug(`Can't run command ${e}`);
@@ -621,50 +643,83 @@ function Login() {
       setState("ready to login");
     }, 1000);
   };*/
+
+    const getExeExists = async (selectedPath: string) => {
+        console.debug(`[Login] checking "${selectedPath}" for game1127.dll`);
+        let gameDllExists = false;
+        let gamePath = "";
+        if (selectedPath) {
+            gamePath = await path.join(selectedPath, "game1127.dll");
+            console.debug("[Login] selected game path ", gamePath);
+            gameDllExists = await exists(gamePath.toString());
+            console.debug(`[Login] gamedll exists ${gameDllExists}`);
+        }
+        return gameDllExists;
+    };
+
+    const getClientVersion = async (selectedPath: string) => {
+        console.debug(`[Login] Getting client version at "${selectedPath}"`);
+        setCVersion("0");
+        if (selectedPath) {
+            const clientVersion: number = await invoke("get_client_version", {
+                gamePath: await path.join(selectedPath),
+            });
+            console.log("clientVersion", clientVersion);
+
+            const response = await fetch(
+                `http://${
+                    getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
+                }:5000/minimum-client-version`,
+                {
+                    method: "GET",
+                },
+            );
+            console.debug("[Login] response", JSON.stringify(response));
+            let data = await response.json();
+            console.debug("[Login] data json", JSON.stringify(data));
+            const minVersion = data.version;
+            setCVersion(clientVersion.toString());
+            if (clientVersion < minVersion) {
+                console.log("[Login] clientVersion < minVersion", clientVersion, minVersion);
+                //await message(`Please update your client to the latest version, download it on the main Blackthorn DAoC website`, "Blackthorn");
+                setPathError(
+                    "Please update your client to the latest version, download it on the Blackthorn DAoC website. If may have selected an invalid Blackthorn Client Directory",
+                );
+                return false;
+            }
+            return true;
+        } else {
+            setCVersion("0");
+            return false;
+        }
+    };
+
     const [pathError, setPathError] = useState<string>("");
+
     const openSetGamePath = async () => {
+        console.debug("[Login] open set game path");
         const selectedPath = await open({
             directory: true,
             multiple: false,
-            defaultPath:
-                config.gamePath || "C:\\Program Files (x86)\\Electronic Arts\\Dark Age of Camelot",
+            defaultPath: config.gamePath || (await path.join(".")),
         });
 
-        const gameDllExists = await exists(`${selectedPath?.toString()}/game1127.dll`);
-        if (!gameDllExists) {
+        if (selectedPath && (await !getExeExists(selectedPath))) {
             // await message(`Please select a valid Blackthorn directory`, "Blackthorn");
             setPathError("Please select a valid Blackthorn directory");
             return;
         }
-        const clientVersion: number = await invoke("get_client_version", {
-            gamePath: selectedPath?.toString(),
-        });
-        console.log("clientVersion", clientVersion);
 
-        const response = await fetch(
-            `http://${
-                getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
-            }:5000/minimum-client-version`,
-            {
-                method: "GET",
-            },
-        );
-
-        console.log("response", response);
-        let data = await response.json();
-        console.log("data json", data);
-        const minVersion = data.version;
-        if (clientVersion < minVersion) {
-            console.log("clientVersion < minVersion", clientVersion, minVersion);
-            //await message(`Please update your client to the latest version, download it on the main Blackthorn DAoC website`, "Blackthorn");
+        if (selectedPath && (await !getClientVersion(selectedPath))) {
             setPathError(
-                "Please update your client to the latest version, download it on the Blackthorn DAoC website",
+                "Please select a valid Blackthorn directory with the latest client version",
             );
             return;
         }
+
         const conf = {
             ...config,
-            gamePath: selectedPath?.toString() || "",
+            gamePath: selectedPath ? await path.join(selectedPath) : "",
         };
         const oldPath = conf.gamePath;
         setConfig(conf);
@@ -675,6 +730,7 @@ function Login() {
             //setState("patching")
         }
     };
+
     const saveConfig = (conf: Config) => {
         let txt = JSON.stringify(conf);
         console.log("Config saved", conf);
@@ -760,7 +816,12 @@ function Login() {
                 Settings
             </button>
 
-            <div className="text-sm bottom-[10px] right-[10px] absolute text-white">v{version}</div>
+            <div className="text-sm bottom-[22px] right-[10px] absolute text-white">
+                BT Launcher v{version}
+            </div>
+            <div className="text-sm bottom-[10px] right-[10px] absolute text-white">
+                BT Client v{cVersion}
+            </div>
             <button
                 onClick={checkForUpdates}
                 className="text-white bottom-[10px] left-[10px] absolute rounded-lg mt-2 hover:text-yellow-500 text-sm"
@@ -873,7 +934,7 @@ function Login() {
                             value={details.username}
                             onChange={(e) => setUsername(e.target.value)}
                             onKeyDown={handleKeyDown}
-                            className="border border-black hover:border-none hover:outline-none rounded-sm px-2 py-2 mb-2 bg-neutral-900 text-white w-96"
+                            className="border border-black rounded-sm px-2 py-2 mb-2 bg-neutral-900 text-white w-96"
                             placeholder="Account Name"
                         />
                         <input

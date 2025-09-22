@@ -160,7 +160,7 @@ function Craft({
     const { data: manualCraftCategories, refetch: refetchManualCraftCategories } = useQuery({
         queryKey: [`manualCraftCategories`],
         queryFn: async () => {
-            return craftCategories as ManualCraftCategories; //replace with dto soon
+            return craftCategories as ManualCraftCategories;
         },
         enabled: !!playerInfo,
         staleTime: 120000,
