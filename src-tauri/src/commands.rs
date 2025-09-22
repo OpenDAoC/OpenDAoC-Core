@@ -227,7 +227,7 @@ pub async fn run_command(
     class_buttons: Vec<String>,
 ) -> String {
     let app = window.app_handle();
-    let _ = window.minimize();
+    let _ = window.clone().minimize();
     //hide_show(HIDE_ALL_NAME, app);
     log::debug!("char_select_combos: {:?}", char_select_combos);
     log::debug!("class_buttons: {:?}", class_buttons);
@@ -248,12 +248,18 @@ pub async fn run_command(
         daoc_args.character = Some(args[4].clone());
         daoc_args.realm = Some(args[5].clone());
     }
-    thread::spawn(|| {
+    let daoc_state = app.state::<DAOCProcessId>();
+    let app_clone = app.clone();
+    thread::spawn(move || {
+        let mut daoc_pid = get_daoc_pid(app_clone.state::<DAOCProcessId>());
+        while (daoc_pid == 0) {
+            thread::sleep(Duration::from_millis(500));
+            daoc_pid = get_daoc_pid(app_clone.state::<DAOCProcessId>());
+        }
         set_foreground_hook();
     });
 
-    let daoc =
-        start_daoc(daoc_args, app.state::<DAOCProcessId>()).map_err(|e| log::error!("{:#?}", e));
+    let daoc = start_daoc(daoc_args, daoc_state).map_err(|e| log::error!("{:#?}", e));
 
     // let cwd = env::current_dir().unwrap();
     // println!("Current working directory: {}", cwd.display());
@@ -291,7 +297,7 @@ pub async fn run_command(
 
     log::debug!("[Commands] Game exited");
     set_daoc_pid(app.state::<DAOCProcessId>(), 0);
-    hide_show(LAUNCHER_WINDOW_NAME, app);
+    hide_show(LAUNCHER_WINDOW_NAME, &app);
     "Done".to_string()
 }
 
