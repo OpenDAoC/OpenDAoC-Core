@@ -165,12 +165,6 @@ pub fn run() {
         .level_for("tokio_tungstenite", log::LevelFilter::Off)
         .level_for("tungstenite", log::LevelFilter::Off)
         .level_for("reqwest", log::LevelFilter::Off)
-        .target(tauri_plugin_log::Target::new(
-            tauri_plugin_log::TargetKind::Folder {
-                path: std::path::PathBuf::from("./logs"),
-                file_name: Some("btui".to_string()),
-            },
-        ))
         .timezone_strategy(tauri_plugin_log::TimezoneStrategy::UseLocal)
         .format(|out, message, record| {
             out.finish(format_args!(
@@ -195,6 +189,13 @@ pub fn run() {
             match parent {
                 Some(par_path) => {
                     let config_string = fs::read_to_string(Path::join(&par_path, "config.json"));
+
+                    log_builder = log_builder.target(tauri_plugin_log::Target::new(
+                        tauri_plugin_log::TargetKind::Folder {
+                            path: Path::join(&par_path, "logs"),
+                            file_name: Some("btui".to_string()),
+                        },
+                    ));
                     match config_string {
                         Ok(conf) => {
                             println!("config file read: {}", conf);
