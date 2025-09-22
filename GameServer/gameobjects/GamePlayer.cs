@@ -7610,7 +7610,7 @@ namespace DOL.GS
                 return;
             }
 
-            existingEffect.Duration = Math.Min(spellDuration + existingEffect.Duration, Properties.POTION_STACKING_DURATION_CAP); // 30 minute cap
+            existingEffect.Duration = Math.Min(spellDuration + existingEffect.GetRemainingTimeForClient(), Properties.POTION_STACKING_DURATION_CAP); // 30 minute cap
             existingEffect.ExpireTick = existingEffect.Duration + GameLoop.GameLoopTime;
             effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Icons);
             if (existingEffect.SpellHandler is SpellHandler spellHandler)
