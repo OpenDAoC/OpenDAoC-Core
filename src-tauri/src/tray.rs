@@ -60,7 +60,6 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                     }
                 }
             }
-            let mut active: Vec<String> = vec![];
             set_current_window(app.state::<CurrentWindow>(), 0);
         }
         CRAFTING_WINDOW_NAME => {

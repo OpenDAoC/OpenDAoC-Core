@@ -111,7 +111,7 @@ pub fn start_daoc(
         .collect();
 
     // 2. Create the process in a suspended state
-    log::info!("🚀 Starting game process...");
+    log::info!("🛡️ Starting DAOC...");
     unsafe {
         CreateProcessW(
             PCWSTR::null(),
@@ -173,8 +173,8 @@ pub fn start_daoc(
     };
 
     match patcher::apply(pi.hProcess, &mut disable_encryption) {
-        Ok(addr) => println!("✅ Patch 'DisableEncryption' applied at 0x{:X}", addr),
-        Err(e) => eprintln!("❌ Failed to apply patch: {:?}", e),
+        Ok(addr) => log::debug!("✅ Patch 'DisableEncryption' applied at 0x{:X}", addr),
+        Err(e) => log::error!("❌ Failed to apply patch: {:?}", e),
     }
 
     // 4. Resume the main thread to start the game
@@ -190,13 +190,13 @@ pub fn start_daoc(
         log::error!("Failed to apply character select patches: {}", e);
     }
     // 5. Wait for the game to exit and clean up handles
-    log::info!("Game is running. Waiting for exit...");
+    log::info!("DAOC is running. Waiting for exit...");
     unsafe {
         WaitForSingleObject(pi.hProcess, u32::MAX);
         CloseHandle(pi.hProcess);
         CloseHandle(pi.hThread);
     }
-    log::debug!("Game has exited. Goodbye!");
+    log::debug!("DAOC has exited. Goodbye!");
 
     Ok(())
 }
