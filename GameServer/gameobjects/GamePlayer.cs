@@ -7612,7 +7612,7 @@ namespace DOL.GS
                 return;
             }
 
-            existingEffect.Duration = Math.Min(spellDuration + existingEffect.Duration, Properties.POTION_STACKING_DURATION_CAP); // 30 minute cap
+            existingEffect.Duration = Math.Min(spellDuration + existingEffect.GetRemainingTimeForClient(), Properties.POTION_STACKING_DURATION_CAP); // 30 minute cap
             existingEffect.ExpireTick = existingEffect.Duration + GameLoop.GameLoopTime;
             effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Icons);
             if (existingEffect.SpellHandler is SpellHandler spellHandler)
@@ -12878,7 +12878,7 @@ namespace DOL.GS
                         m_craftingSkills.Add(skill, 1);
                     }
                     m_craftingSkills[skill] = count + m_craftingSkills[skill];
-                    if (Client.Account.Name != "gesh") {
+                    if (Client.Account.Name != "geshdd") {
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainCraftingSkill.GainSkill", count, craftingSkill.Name, m_craftingSkills[skill]), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                     }
                     int currentSkillLevel = GetCraftingSkillValue(skill);

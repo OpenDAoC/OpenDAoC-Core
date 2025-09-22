@@ -335,15 +335,16 @@ namespace DOL.GS.Commands
                 output.Add(string.Format("\n (Connecting:  {0} | CharScreen:  {1} | EnterWorld:  {2} | Playing:  {3} | GMs:  {4})",
                     connecting, enterworld, charscreen, playing, gms));
             }
-            
+
+            var onlineTotal = total - leaving - entering;
             if (showRealms == true)
             {
                 output.Add(string.Format("\nAlbion:  {4} ({5}%)\n  Melee:  {0} | Caster:  {1} \n  Support:  {2} | Stealther:  {3}",
-                    albTanks, albCasters, albSupport, albStealthers, albTotal, (int)(albTotal * 100 / total)));
+                    albTanks, albCasters, albSupport, albStealthers, albTotal, (int)(albTotal * 100 / onlineTotal)));
                 output.Add(string.Format("\nMidgard:  {4} ({5}%)\n  Melee:  {0} | Caster:  {1} \n  Support:  {2} | Stealther:  {3}",
-                    midTanks, midCasters, midSupport, midStealthers, midTotal, (int)(midTotal * 100 / total)));
+                    midTanks, midCasters, midSupport, midStealthers, midTotal, (int)(midTotal * 100 / onlineTotal)));
                 output.Add(string.Format("\nHibernia:  {4} ({5}%)\n  Melee:  {0} | Caster:  {1} \n  Support:  {2} | Stealther:  {3}",
-                    hibTanks, hibCasters, hibSupport, hibStealthers, hibTotal, (int)(hibTotal * 100 / total)));
+                    hibTanks, hibCasters, hibSupport, hibStealthers, hibTotal, (int)(hibTotal * 100 / onlineTotal)));
             }
             
             Zone zone = null;

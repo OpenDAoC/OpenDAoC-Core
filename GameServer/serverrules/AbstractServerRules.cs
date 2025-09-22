@@ -1583,11 +1583,16 @@ namespace DOL.GS.ServerRules
 
 
                 ConColor conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestLevelPlayer.GetCharacterConLevel(killedNpc));
+
+                long mobExperienceValue = killedNpc.ExperienceValue;
+
                 if (highestLevelPlayer.Bolstered)
                 {
                     var highestConLvl = ConLevels.GetCharacterConLevel(highestLevelPlayer.LevelToUse, killedNpc.LevelToUse);
-                    double lvlFromCon = ConLevels.GetLevelFromCharacterConLevel(playerToAward.Level, highestConLvl);
+                    int lvlFromCon = ConLevels.GetLevelFromCharacterConLevel(playerToAward.Level, highestConLvl);
                     conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestConLvl);
+
+                    mobExperienceValue = GameServer.ServerRules.GetExperienceForLiving(lvlFromCon);
                 }
 
 
@@ -1609,12 +1614,12 @@ namespace DOL.GS.ServerRules
 
                 // If the con color for the highest level player in the group is above the threshold for "challenge code" to be activated.
                 if (conColorForHighestLevelPlayerInGroup >= conColorThreshold)
-                    return (long) Math.Ceiling((double) killedNpc.ExperienceValue / memberCount);
+                    return (long)Math.Ceiling((double)mobExperienceValue / memberCount);
 
                 // If we're checking the highest level player, or if the npc is of the same or higher con level for us.
                 // We shouldn't try to treat the NPC as if it was of a different con color if it's already of that color to us (this could raise or lower the experience).
                 if (highestLevelPlayer == playerToAward || ConLevels.GetConColor(playerToAward.GetCharacterConLevel(killedNpc)) <= conColorForHighestLevelPlayerInGroup)
-                    return (long) Math.Ceiling((double) killedNpc.ExperienceValue / memberCount);
+                    return (long)Math.Ceiling((double)mobExperienceValue / memberCount);
 
                 // Find an adequate NPC level so that its con color for the player being handled matches the con color of the highest level player in the group.
                 // If it's below yellow, loop downwards; if it's above yellow, loop upwards; if it's yellow, use our own level.
@@ -1654,6 +1659,25 @@ namespace DOL.GS.ServerRules
                 if (playerToAward.XPLogState is eXPLogState.Verbose)
                     playerToAward.Out.SendMessage($"Base XP set to match the one of a level {level} NPC", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
+                if (playerToAward.Bolstered)
+                {
+                    //We really shouldn't go lower than here when bolstered, I don't think we will - i';m returning 1 xp just incase.
+                    string logMsg = $"AwardPlayerOnNPCKill bolstered returning 1 experience; fix me highestLevelPlayer: {highestLevelPlayer.Name} level {highestLevelPlayer.Level}\n";
+                    if (playerToAward.Group == null)
+                    {
+                        logMsg += $"noGroup, realPlayer {playerToAward.Level} conColorForHighest{conColorForHighestLevelPlayerInGroup}";
+                    } else
+                    {
+                        logMsg += $"groupMembers {playerToAward.Group.MemberCount}, conColorForHighest{conColorForHighestLevelPlayerInGroup}\n";
+                        foreach (var member in playerToAward.Group.GetMembersInTheGroup())
+                        {
+                            logMsg += $"{member.Name} level {member.Level}";
+                        }
+
+                    }
+                    log.Info(logMsg);
+                    return 1;
+                }
                 // If level is still 0 here, something might have gone wrong or the player's level is very low.
                 return (long) Math.Ceiling((double) killedNpc.GetExperienceValueForLevel(level) / memberCount);
             }
@@ -2295,7 +2319,6 @@ namespace DOL.GS.ServerRules
             void RewardExperience()
             {
                 long experience = (long) (baseXpReward * damagePercent);
-                experience = (long) (baseXpReward * 1.5); // [BT] Experience bonus
                 experience += CalculateOutpostExperienceBonus(playerToAward, baseXpReward, out var unused);
 
                 if (experience > 0)

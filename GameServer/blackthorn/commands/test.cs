@@ -29,6 +29,7 @@ using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
 using DOL.GS.Scripts;
+using DOL.GS.ServerProperties;
 using DOL.GS.Services;
 using Newtonsoft.Json;
 using System;
@@ -72,6 +73,32 @@ namespace DOL.GS.Commands
 
                         long yellowMobExperienceValue = GameServer.ServerRules.GetExperienceForLiving(player.Level);
                         player.GainExperience(eXPSource.Other, yellowMobExperienceValue * count, false);
+                        break;
+                    }
+                case "thidxp":
+                    {
+                        int lvl = int.Parse(args[2]);
+                        long exp = player.GetExperienceValueForLevel(lvl);
+
+                        long xpCap = GameServer.ServerRules.GetExperienceForLiving(20);
+                        long calcXpCap = (long)(xpCap * Properties.XP_CAP_PERCENT / 100.0 * 1.0);
+                        player.Out.SendMessage($"exp {exp:N0}, xpCap {calcXpCap:N0}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+
+                        long mobExperienceValue = GameServer.ServerRules.GetExperienceForLiving(lvl);
+
+                        if (true)
+                        {
+                            var highestConLvl = ConLevels.GetCharacterConLevel(35, 35);
+                            int lvlFromCon = ConLevels.GetLevelFromCharacterConLevel(player.Level, highestConLvl);
+                            var conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestConLvl);
+
+                            mobExperienceValue = GameServer.ServerRules.GetExperienceForLiving(lvlFromCon);
+                            long reward = (long)Math.Ceiling((double)mobExperienceValue / 3);
+                            player.Out.SendMessage($"REWARD: {reward:N0}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                            player.Out.SendMessage($" ", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        }
+
+
                         break;
                     }
                 case "questsdebug":

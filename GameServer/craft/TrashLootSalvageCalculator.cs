@@ -378,7 +378,8 @@ namespace DOL.GS.SalvageCalc
            // Console.WriteLine("Using calc");
             SalvageCalculator calc = new SalvageCalculator();
             var  normalCalc = calc.GetSalvage(Player, item, false, tier);
-            normalCalc.Count = normalCalc.Count / 2;
+            normalCalc.Count = normalCalc.Count / 3;
+            if (normalCalc.Count > 1) normalCalc.Count = 1;
             return normalCalc;
             /*
             //int tier = (int)Math.Floor((double)secondarySkill / 100) + 1;
