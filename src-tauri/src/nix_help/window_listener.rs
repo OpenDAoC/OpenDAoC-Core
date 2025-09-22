@@ -1,12 +1,15 @@
 //! src/nix_help/window_listener.rs
 use x11rb::connection::Connection;
-use x11rb::protocol::xproto::{self, ConnectionExt, EventMask, Window};
+use x11rb::protocol::xproto::{self, ConnectionExt, EventMask, Window, AtomEnum};
 use x11rb::rust_connection::RustConnection;
+use nix::unistd::Pid;
 
+use crate::constants::{HIDE_ALL_NAME, SHOW_ALL_ACTIVE_NAME};
 use crate::nix_help::game_dll::app_handle;
+use crate::tray::hide_show;
 
 /// Starts an event loop that listens for active window changes and prints the title.
-pub fn start_listening() -> Result<(), Box<dyn std::error::Error>> {
+pub fn set_foreground_hook() -> Result<(), Box<dyn std::error::Error>> {
     let (conn, screen_num) = x11rb::connect(None)?;
     let screen = &conn.setup().roots[screen_num];
     let root_window = screen.root;
@@ -47,10 +50,10 @@ pub fn start_listening() -> Result<(), Box<dyn std::error::Error>> {
                         // --- Implement your logic here ---
                         if title.contains("Dark Age of Camelot") {
                             println!("  -> Game has focus!");
-                            // hide_show(SHOW_ALL_ACTIVE_NAME, app_handle());
+                            hide_show(SHOW_ALL_ACTIVE_NAME, app_handle());
                         } else {
                             println!("  -> Another application has focus.");
-                            // hide_show(HIDE_ALL_NAME, app_handle());
+                            hide_show(HIDE_ALL_NAME, app_handle());
                         }
                     }
                 }
@@ -87,40 +90,16 @@ fn get_window_title(
         .get_property(false, window, name_atom, utf8_atom, 0, u32::MAX)?
         .reply()?;
     if !reply.value.is_empty() {
-        Ok(Some(|| {
-            let title = String::from_utf8(reply.value)?;
-            if window_title.contains("Dark Age of Camelot") {
-                log::debug!("Got game focus");
-                hide_show(SHOW_ALL_ACTIVE_NAME, app_handle());
-                return;
-            }
-            if window_title.contains("BTUI") {
-                log::debug!("Got BTUI focus");
-                //hide_show(SHOW_ALL_ACTIVE_NAME, app_handle());
-                return;
-            } else {
-                log::debug!("Got Other focus hide all windows");
-                hide_show(HIDE_ALL_NAME, app_handle());
-            }
-            // Print the handle and the retrieved title of the new foreground window.
-            println!(
-                "Foreground window changed to: HWND({:?}) - Title: {}",
-                hwnd.0, window_title
-            );
-        }))
+        Ok(Some(String::from_utf8(reply.value)?))
     } else {
         Ok(None)
     }
 }
 
-//! src/window_handler_linux.rs
-use nix::unistd::Pid;
-use x11rb::connection::Connection;
-use x11rb::protocol::xproto::{self, AtomEnum, ConnectionExt, EventMask, Window};
-use x11rb::rust_connection::RustConnection;
-
 /// Finds a window by its PID and requests that the window manager make it the active (foreground) window.
-pub fn set_foreground(pid: Pid) -> Result<(), Box<dyn std::error::Error>> {
+pub fn set_foreground(game_pid: u32) -> Result<(), Box<dyn std::error::Error>> {
+
+    let pid = Pid::from_raw(game_pid as i32);
     let (conn, screen_num) = x11rb::connect(None)?;
     let screen = &conn.setup().roots[screen_num];
     let root = screen.root;
@@ -147,7 +126,7 @@ pub fn set_foreground(pid: Pid) -> Result<(), Box<dyn std::error::Error>> {
 }
 
 /// Helper function to find the first window associated with a given PID.
-fn find_window_by_pid(
+pub fn find_window_by_pid(
     conn: &RustConnection,
     root: Window,
     target_pid: Pid,

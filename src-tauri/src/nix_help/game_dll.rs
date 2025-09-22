@@ -1,13 +1,18 @@
 //! src/nix_help/game_dll.rs
+use crate::commands::set_daoc_pid;
 use crate::nix_help::patcher;
+use crate::{DAOCProcessId, APP_HANDLE};
 
-use clap::Parser;
+use clap::builder::OsStr;
 use nix::sys::signal::{kill, Signal};
 use nix::unistd::Pid;
+use tauri::{AppHandle, State};
 use std::collections::HashMap;
 use std::process::{Command, Stdio};
+use std::ptr::{null, null_mut};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
+use sysinfo::System;
 
 pub struct DaocArgs {
     /// Full path to the game1127.dll file.
@@ -29,17 +34,20 @@ pub struct DaocArgs {
 
     /// (Optional) Realm name.
     pub realm: Option<String>,
+
+       pub char_patch: Vec<String>,
+    pub button_patch: Vec<String>,
 }
 
 pub fn app_handle<'a>() -> &'a AppHandle {
     APP_HANDLE.get().unwrap()
 }
 
-fn start_daoc(args: DaocArgs, daoc_state: State<DAOCProcessId>) {
+pub fn start_daoc(args: DaocArgs, daoc_state: State<DAOCProcessId>) -> Result<(), Box<dyn std::error::Error>>{
     let game_module_name = "game1127.dll";
 
     // 1. Start the game process with Wine
-    let mut game_process = Command::new("wine")
+    let mut game_process = Command::new("umu-run")
         .arg(&args.game_path)
         .arg(&args.ip)
         .arg(args.port.to_string())
@@ -53,11 +61,25 @@ fn start_daoc(args: DaocArgs, daoc_state: State<DAOCProcessId>) {
         .spawn()
         .expect("Failed to start game process with Wine.");
 
-    let game_pid = Pid::from_raw(game_process.id() as i32);
-    println!("[Launcher] Game started with Linux PID: {}", game_pid);
-    set_daoc_pid(daoc_state, game_pid);
-    thread::sleep(Duration::from_millis(2000)); // Give Wine time to load the module
+    let umu_pid = Pid::from_raw(game_process.id() as i32);
+    println!("[Launcher] Umu started with Linux PID: {}", umu_pid);
+    
+    
+    thread::sleep(Duration::from_secs(2)); // Give Wine time to load the module
+    
+    let mut game_pid = umu_pid;
+    let mut sys = System::new_all();
+    sys.refresh_all();
+    
+    for p in sys.processes_by_exact_name(&OsStr::from("game1127.dll")) {
+        log::debug!("{}:{}", p.pid(), p.name().display());
+         game_pid = Pid::from_raw(p.pid().as_u32() as i32);
+    }
 
+    
+
+
+    set_daoc_pid(daoc_state, game_process.id());
     // 2. Suspend the game process
     println!("[Launcher] Suspending game process...");
     kill(game_pid, Signal::SIGSTOP).expect("Failed to suspend process.");
@@ -109,7 +131,7 @@ fn start_daoc(args: DaocArgs, daoc_state: State<DAOCProcessId>) {
     println!("[Launcher] Resuming game process...");
     kill(game_pid, Signal::SIGCONT).expect("Failed to resume process.");
 
-    apply_char_select_patches(game_pid);
+    //apply_char_select_patches(game_pid);
 
     // 5. Wait for the game to exit
     println!("[Launcher] Game is running. Waiting for it to exit...");
@@ -117,6 +139,9 @@ fn start_daoc(args: DaocArgs, daoc_state: State<DAOCProcessId>) {
         .wait()
         .expect("Failed to wait for game process.");
     println!("[Launcher] Game has exited.");
+
+    Ok(())
+
 }
 
 fn apply_char_select_patches(pid: Pid) {
@@ -150,8 +175,8 @@ fn apply_char_select_patches(pid: Pid) {
         module_name, base_address
     );
 
-    let mov_zero = vec![0xC7, 0x45, 0xF2, 0x00, 0x00, 0x00, 0x00];
-    let mov_esi = vec![0x89, 0x75, 0xEC];
+    let mov_zero: [u8; 7] = [0xC7, 0x45, 0xF2, 0x00, 0x00, 0x00, 0x00];
+    let mov_esi: [u8; 3] = [0x89, 0x75, 0xEC];
 
     let patches = vec![
         (0x1B2612, mov_zero.clone(), "Thane Frostalf"),
@@ -164,13 +189,13 @@ fn apply_char_select_patches(pid: Pid) {
         (0x1B2F7B, mov_zero.clone(), "Hunter Frostalf"),
         (0x1B3042, mov_zero.clone(), "BD Frostalf"),
         (0x1B3102, mov_zero.clone(), "Sham Frostalf"),
-        (0x1B30CD, mov_esi.clone(), "Sham Dwarf"),
+        //(0x1B30CD, mov_esi.clone(), "Sham Dwarf"),
     ];
 
-    for (offset, bytes, description) in patches {
+    for (offset, mut bytes, description) in patches {
         let target_address = base_address + offset;
         println!("Patching '{}' at 0x{:X}", description, target_address);
-        match patcher::write_memory(pid, target_address, &bytes) {
+        match patcher::write_memory(pid, target_address, &mut bytes) {
             Ok(_) => println!("  ✅ Patch applied successfully."),
             Err(e) => eprintln!("  ❌ Failed to apply patch: {:?}", e),
         }

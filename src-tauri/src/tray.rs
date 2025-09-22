@@ -1,4 +1,4 @@
-use std::{ptr::null_mut, sync::Mutex};
+use std::{ptr::null_mut, sync::Mutex, time::Duration};
 
 use tauri::{
     menu::{Menu, MenuBuilder, MenuEvent},
@@ -16,9 +16,14 @@ use crate::{
         set_current_window,
     },
     constants::*,
-    win_help::game_dll::set_foreground,
     ActiveBTUIWindows, CurrentWindow, DAOCProcessId,
 };
+
+#[cfg(windows)]
+use crate::win_help::game_dll::set_foreground;
+
+#[cfg(unix)]
+use crate::nix_help::window_listener::set_foreground;
 
 use crate::TrayMenu;
 
@@ -29,8 +34,10 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
         HIDE_ALL_NAME => {
             let open_windows = app.webview_windows();
             log::debug!("[Tray] Hiding all windows");
+
             let mut active: Vec<String> = vec![];
             for (l, w) in open_windows {
+                thread::sleep(Duration::from_millis(500));
                 if !w.is_minimized().unwrap() {
                     log::debug!("active window {} minimized", l);
                     active.push(l);
@@ -43,6 +50,7 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
         SHOW_ALL_ACTIVE_NAME => {
             let open_windows = app.webview_windows();
             log::debug!("[Tray] Showing active windows");
+
             let active = get_active_windows(app.state::<ActiveBTUIWindows>());
             for (l, w) in open_windows {
                 if (w.label() == "launcher" || l == "launcher") {

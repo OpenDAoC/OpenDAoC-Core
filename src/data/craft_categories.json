@@ -1,10 +1,10 @@
 {
-    "skillCategories": [
+  "skillCategories": [
+    {
+      "skill": "Spellcrafting",
+      "realm": "Albion",
+      "categories": [
         {
-            "skill": "Spellcrafting",
-            "realm": "albion",
-            "categories": [
-                {
           "name": "Fiery Essence Jewel (Strength Stat)",
           "items": [
             "raw_fiery_essence_jewel",
@@ -796,10 +796,334 @@
             "raw_finesse_fervor_sigil"
           ]
         }
-            ]
-		},
-			{
-			  "skill": "Weaponcrafting",
+      ]
+    },
+	{
+  "skill": "Metalworking",
+  "realm": "Albion",
+  "categories": [
+    {
+      "name": "bracket",
+      "items": [
+        "bronze_bracket",
+        "iron_bracket",
+        "steel_bracket",
+        "alloy_bracket",
+        "fine_alloy_bracket",
+        "mithril_bracket",
+        "adamantium_bracket",
+        "asterite_bracket",
+        "netherium_bracket",
+        "arcanium_bracket"
+      ]
+    },
+    {
+      "name": "hinge",
+      "items": [
+        "bronze_hinge",
+        "iron_hinge",
+        "steel_hinge",
+        "alloy_hinge",
+        "fine_alloy_hinge",
+        "mithril_hinge",
+        "adamantium_hinge",
+        "asterite_hinge",
+        "netherium_hinge",
+        "arcanium_hinge"
+      ]
+    },
+    {
+      "name": "wrought jewelry box",
+      "items": [
+        "bronze_wrought_jewelry_box",
+        "iron_wrought_jewelry_box",
+        "steel_wrought_jewelry_box",
+        "alloy_wrought_jewelry_box",
+        "fine_alloy_wrought_jewelry_box",
+        "mithril_wrought_jewelry_box",
+        "adamantium_wrought_jewelry_box",
+        "asterite_wrought_jewelry_box",
+        "netherium_wrought_jewelry_box",
+        "arcanium_wrought_jewelry_box"
+      ]
+    },
+    {
+      "name": "small lantern",
+      "items": [
+        "bronze_small_lantern",
+        "iron_small_lantern",
+        "steel_small_lantern",
+        "alloy_small_lantern",
+        "fine_alloy_small_lantern",
+        "mithril_small_lantern",
+        "adamantium_small_lantern",
+        "asterite_small_lantern",
+        "netherium_small_lantern",
+        "arcanium_small_lantern"
+      ]
+    },
+    {
+      "name": "gem-studded jewelry box",
+      "items": [
+        "bronze_gem-studded_jewelry_box",
+        "iron_gem-studded_jewelry_box",
+        "steel_gem-studded_jewelry_box",
+        "alloy_gem-studded_jewelry_box",
+        "fine_alloy_gem-studded_jewelry_box",
+        "mithril_gem-studded_jewelry_box",
+        "adamantium_gem-studded_jewelry_box",
+        "asterite_gem-studded_jewelry_box",
+        "netherium_gem-studded_jewelry_box",
+        "arcanium_gem-studded_jewelry_box"
+      ]
+    }
+  ]
+},
+{
+  "skill": "Leatherworking",
+  "realm": "Albion",
+  "categories": [
+    {
+      "name": "bridle",
+      "items": [
+        "rawhide_bridle",
+        "tanned_bridle",
+        "cured_bridle",
+        "hard_bridle",
+        "rigid_bridle",
+        "embossed_bridle",
+        "imbued_bridle",
+        "runed_bridle",
+        "eldritch_bridle",
+        "tempered_bridle"
+      ]
+    },
+    {
+      "name": "riding crop",
+      "items": [
+        "rawhide_riding_crop",
+        "tanned_riding_crop",
+        "cured_riding_crop",
+        "hard_riding_crop",
+        "rigid_riding_crop",
+        "embossed_riding_crop",
+        "imbued_riding_crop",
+        "runed_riding_crop",
+        "eldritch_riding_crop",
+        "tempered_riding_crop"
+      ]
+    },
+    {
+      "name": "scabbard",
+      "items": [
+        "rawhide_scabbard",
+        "tanned_scabbard",
+        "cured_scabbard",
+        "hard_scabbard",
+        "rigid_scabbard",
+        "embossed_scabbard",
+        "imbued_scabbard",
+        "runed_scabbard",
+        "eldritch_scabbard",
+        "tempered_scabbard"
+      ]
+    },
+    {
+      "name": "saddlebag",
+      "items": [
+        "rawhide_saddlebag",
+        "tanned_saddlebag",
+        "cured_saddlebag",
+        "hard_saddlebag",
+        "rigid_saddlebag",
+        "embossed_saddlebag",
+        "imbued_saddlebag",
+        "runed_saddlebag",
+        "eldritch_saddlebag",
+        "tempered_saddlebag"
+      ]
+    },
+    {
+      "name": "leather pouch",
+      "items": [
+        "rawhide_leather_pouch",
+        "tanned_leather_pouch",
+        "cured_leather_pouch",
+        "hard_leather_pouch",
+        "rigid_leather_pouch",
+        "embossed_leather_pouch",
+        "imbued_leather_pouch",
+        "runed_leather_pouch",
+        "eldritch_leather_pouch",
+        "tempered_leather_pouch"
+      ]
+    }
+  ]
+},
+{
+  "skill": "Clothworking",
+  "realm": "Albion",
+  "categories": [
+    {
+      "name": "doll",
+      "items": [
+        "woolen_doll",
+        "linen_doll",
+        "brocade_doll",
+        "silk_doll",
+        "gossamer_doll",
+        "sylvan_doll",
+        "seamist_doll",
+        "nightshade_doll",
+        "wyvernskin_doll",
+        "silksteel_doll"
+      ]
+    },
+    {
+      "name": "puppet",
+      "items": [
+        "woolen_puppet",
+        "linen_puppet",
+        "brocade_puppet",
+        "silk_puppet",
+        "gossamer_puppet",
+        "sylvan_puppet",
+        "seamist_puppet",
+        "nightshade_puppet",
+        "wyvernskin_puppet",
+        "silksteel_puppet"
+      ]
+    },
+    {
+      "name": "scarf",
+      "items": [
+        "woolen_scarf",
+        "linen_scarf",
+        "brocade_scarf",
+        "silk_scarf",
+        "gossamer_scarf",
+        "sylvan_scarf",
+        "seamist_scarf",
+        "nightshade_scarf",
+        "wyvernskin_scarf",
+        "silksteel_scarf"
+      ]
+    },
+    {
+      "name": "bedroll pillow",
+      "items": [
+        "woolen_bedroll_pillow",
+        "linen_bedroll_pillow",
+        "brocade_bedroll_pillow",
+        "silk_bedroll_pillow",
+        "gossamer_bedroll_pillow",
+        "sylvan_bedroll_pillow",
+        "seamist_bedroll_pillow",
+        "nightshade_bedroll_pillow",
+        "wyvernskin_bedroll_pillow",
+        "silksteel_bedroll_pillow"
+      ]
+    },
+    {
+      "name": "ruffled scarf",
+      "items": [
+        "woolen_ruffled_scarf",
+        "linen_ruffled_scarf",
+        "brocade_ruffled_scarf",
+        "silk_ruffled_scarf",
+        "gossamer_ruffled_scarf",
+        "sylvan_ruffled_scarf",
+        "seamist_ruffled_scarf",
+        "nightshade_ruffled_scarf",
+        "wyvernskin_ruffled_scarf",
+        "silksteel_ruffled_scarf"
+      ]
+    }
+  ]
+},
+{
+  "skill": "Woodworking",
+  "realm": "Albion",
+  "categories": [
+    {
+      "name": "breadboard",
+      "items": [
+        "rowan_breadboard",
+        "elm_breadboard",
+        "oaken_breadboard",
+        "ironwood_breadboard",
+        "heartwood_breadboard",
+        "runewood_breadboard",
+        "stonewood_breadboard",
+        "ebonwood_breadboard",
+        "dyrwood_breadboard",
+        "duskwood_breadboard"
+      ]
+    },
+    {
+      "name": "curio box",
+      "items": [
+        "rowan_curio_box",
+        "elm_curio_box",
+        "oaken_curio_box",
+        "ironwood_curio_box",
+        "heartwood_curio_box",
+        "runewood_curio_box",
+        "stonewood_curio_box",
+        "ebonwood_curio_box",
+        "dyrwood_curio_box",
+        "duskwood_curio_box"
+      ]
+    },
+    {
+      "name": "whistle",
+      "items": [
+        "rowan_whistle",
+        "elm_whistle",
+        "oaken_whistle",
+        "ironwood_whistle",
+        "heartwood_whistle",
+        "runewood_whistle",
+        "stonewood_whistle",
+        "ebonwood_whistle",
+        "dyrwood_whistle",
+        "duskwood_whistle"
+      ]
+    },
+    {
+      "name": "toy sword",
+      "items": [
+        "rowan_toy_sword",
+        "elm_toy_sword",
+        "oaken_toy_sword",
+        "ironwood_toy_sword",
+        "heartwood_toy_sword",
+        "runewood_toy_sword",
+        "stonewood_toy_sword",
+        "ebonwood_toy_sword",
+        "dyrwood_toy_sword",
+        "duskwood_toy_sword"
+      ]
+    },
+    {
+      "name": "carved souvenir box",
+      "items": [
+        "rowan_carved_souvenir_box",
+        "elm_carved_souvenir_box",
+        "oaken_carved_souvenir_box",
+        "ironwood_carved_souvenir_box",
+        "heartwood_carved_souvenir_box",
+        "runewood_carved_souvenir_box",
+        "stonewood_carved_souvenir_box",
+        "ebonwood_carved_souvenir_box",
+        "dyrwood_carved_souvenir_box",
+        "duskwood_carved_souvenir_box"
+      ]
+    }
+  ]
+},
+{
+      "skill": "Weaponcrafting",
       "realm": "Albion",
       "categories": [
         {
@@ -1957,9 +2281,9 @@
           ]
         }
       ]
-        },
-		{     
-	 "skill": "Armorcrafting",
+    },
+    {
+      "skill": "Armorcrafting",
       "realm": "Albion",
       "categories": [
         {
@@ -2890,8 +3214,8 @@
           ]
         }
       ]
-		},
-		    {
+    },
+    {
       "skill": "Alchemy",
       "realm": "Albion",
       "categories": [
@@ -3061,15 +3385,15 @@
             "lifebane"
           ]
         },
-		{
+        {
           "name": "magical poison",
           "items": [
             "weak_essence_of_lethargy",
-			"weak_essence_of_weariness",
-			"essence_of_lethargy",
-			"essence_of_weariness"
-			]
-		},
+            "weak_essence_of_weariness",
+            "essence_of_lethargy",
+            "essence_of_weariness"
+          ]
+        },
         {
           "name": "weak elixir(stat buff)",
           "items": [
@@ -3298,9 +3622,9 @@
         {
           "name": "regeneration barrel",
           "items": [
-			"improved_barrel_of_mending",
-			"improved_barrel_of_invigoration",
-			"improved_barrel_of_replenishment",
+            "improved_barrel_of_mending",
+            "improved_barrel_of_invigoration",
+            "improved_barrel_of_replenishment",
             "strong_barrel_of_mending",
             "strong_barrel_of_invigoration",
             "strong_barrel_of_replenishment"
@@ -3311,16 +3635,16 @@
           "items": [
             "weak_elixir_of_shard_skin",
             "weak_elixir_of_speed",
-			"weak_elixir_of_hardening",
+            "weak_elixir_of_hardening",
             "elixir_of_shard_skin",
             "elixir_of_speed",
-			"elixir_of_hardening",
+            "elixir_of_hardening",
             "improved_elixir_of_shard_skin",
             "improved_elixir_of_speed",
-			"improved_elixir_of_hardening",
+            "improved_elixir_of_hardening",
             "strong_elixir_of_shard_skin",
             "strong_elixir_of_speed",
-			"strong_elixir_of_hardening"
+            "strong_elixir_of_hardening"
           ]
         },
         {
@@ -3328,27 +3652,27 @@
           "items": [
             "weak_draught_of_shard_skin",
             "weak_draught_of_speed",
-			"weak_draught_of_hardening",
+            "weak_draught_of_hardening",
             "draught_of_shard_skin",
             "draught_of_speed",
-			"draught_of_hardening",
+            "draught_of_hardening",
             "improved_draught_of_shard_skin",
             "improved_draught_of_speed",
-			"improved_draught_of_hardening",
+            "improved_draught_of_hardening",
             "strong_draught_of_shard_skin",
             "strong_draught_of_speed",
-			"strong_draught_of_hardening"
+            "strong_draught_of_hardening"
           ]
         },
         {
           "name": "special barrel",
           "items": [
-			"improved_barrel_of_shard_skin",
-		    "improved_barrel_of_speed",
-		    "improved_barrel_of_hardening",
+            "improved_barrel_of_shard_skin",
+            "improved_barrel_of_speed",
+            "improved_barrel_of_hardening",
             "strong_barrel_of_shard_skin",
             "strong_barrel_of_speed",
-			"strong_barrel_of_hardening"
+            "strong_barrel_of_hardening"
           ]
         },
         {
@@ -3445,7 +3769,7 @@
             "reactive_matter_eroding_arcanium_armor_tincture",
             "reactive_celeric_arcanium_armor_tincture",
             "reactive_ablative_arcanium_armor_tincture",
-			"reactive_celeric_arcanium_armor_tincture"
+            "reactive_celeric_arcanium_armor_tincture"
           ]
         },
         {
@@ -3621,9 +3945,9 @@
             "stable_regeneration_arcanium_tincture"
           ]
         }
-		]
-			},
-			 {
+      ]
+    },
+    {
       "skill": "Tailoring",
       "realm": "Albion",
       "categories": [
@@ -4604,7 +4928,7 @@
         }
       ]
     },
-	 {
+    {
       "skill": "Fletching",
       "realm": "Albion",
       "categories": [
@@ -5031,6 +5355,1038 @@
       ]
     },
 	  {
+      "skill": "Spellcrafting",
+      "realm": "Midgard",
+      "categories": [
+        {
+          "name": "Fiery Essence Jewel (Strength Stat)",
+          "items": [
+            "raw_fiery_essence_jewel2",
+            "uncut_fiery_essence_jewel2",
+            "rough_fiery_essence_jewel2",
+            "flawed_fiery_essence_jewel2",
+            "imperfect_fiery_essence_jewel2",
+            "polished_fiery_essence_jewel2",
+            "faceted_fiery_essence_jewel2",
+            "precious_fiery_essence_jewel2",
+            "flawless_fiery_essence_jewel2",
+            "perfect_fiery_essence_jewel2"
+          ]
+        },
+        {
+          "name": "Earthen Essence Jewel (Constitution Stat)",
+          "items": [
+            "raw_earthen_essence_jewel2",
+            "uncut_earthen_essence_jewel2",
+            "rough_earthen_essence_jewel2",
+            "flawed_earthen_essence_jewel2",
+            "imperfect_earthen_essence_jewel2",
+            "polished_earthen_essence_jewel2",
+            "faceted_earthen_essence_jewel2",
+            "precious_earthen_essence_jewel2",
+            "flawless_earthen_essence_jewel2",
+            "perfect_earthen_essence_jewel2"
+          ]
+        },
+        {
+          "name": "Vapor Essence Jewel (Dexterity Stat)",
+          "items": [
+            "raw_vapor_essence_jewel2",
+            "uncut_vapor_essence_jewel2",
+            "rough_vapor_essence_jewel2",
+            "flawed_vapor_essence_jewel2",
+            "imperfect_vapor_essence_jewel2",
+            "polished_vapor_essence_jewel2",
+            "faceted_vapor_essence_jewel2",
+            "precious_vapor_essence_jewel2",
+            "flawless_vapor_essence_jewel2",
+            "perfect_vapor_essence_jewel2"
+          ]
+        },
+        {
+          "name": "Airy Essence Jewel (Quickness Stat)",
+          "items": [
+            "raw_airy_essence_jewel2",
+            "uncut_airy_essence_jewel2",
+            "rough_airy_essence_jewel2",
+            "flawed_airy_essence_jewel2",
+            "imperfect_airy_essence_jewel2",
+            "polished_airy_essence_jewel2",
+            "faceted_airy_essence_jewel2",
+            "precious_airy_essence_jewel2",
+            "flawless_airy_essence_jewel2",
+            "perfect_airy_essence_jewel2"
+          ]
+        },
+        {
+          "name": "Watery Essence Jewel (Piety Stat)",
+          "items": [
+            "raw_watery_essence_jewel2",
+            "uncut_watery_essence_jewel2",
+            "rough_watery_essence_jewel2",
+            "flawed_watery_essence_jewel2",
+            "imperfect_watery_essence_jewel2",
+            "polished_watery_essence_jewel2",
+            "faceted_watery_essence_jewel2",
+            "precious_watery_essence_jewel2",
+            "flawless_watery_essence_jewel2",
+            "perfect_watery_essence_jewel2"
+          ]
+        },
+        {
+          "name": "Heated Essence Jewel (Empathy Stat)",
+          "items": [
+            "raw_heated_essence_jewel2",
+            "uncut_heated_essence_jewel2",
+            "rough_heated_essence_jewel2",
+            "flawed_heated_essence_jewel2",
+            "imperfect_heated_essence_jewel2",
+            "polished_heated_essence_jewel2",
+            "faceted_heated_essence_jewel2",
+            "precious_heated_essence_jewel2",
+            "flawless_heated_essence_jewel2",
+            "perfect_heated_essence_jewel2"
+          ]
+        },
+        {
+          "name": "Dusty Essence Jewel (Intelligence Stat)",
+          "items": [
+            "raw_dusty_essence_jewel2",
+            "uncut_dusty_essence_jewel2",
+            "rough_dusty_essence_jewel2",
+            "flawed_dusty_essence_jewel2",
+            "imperfect_dusty_essence_jewel2",
+            "polished_dusty_essence_jewel2",
+            "faceted_dusty_essence_jewel2",
+            "precious_dusty_essence_jewel2",
+            "flawless_dusty_essence_jewel2",
+            "perfect_dusty_essence_jewel2"
+          ]
+        },
+        {
+          "name": "Icy Essence Jewel (Charisma Stat)",
+          "items": [
+            "raw_icy_essence_jewel2",
+            "uncut_icy_essence_jewel2",
+            "rough_icy_essence_jewel2",
+            "flawed_icy_essence_jewel2",
+            "imperfect_icy_essence_jewel2",
+            "polished_icy_essence_jewel2",
+            "faceted_icy_essence_jewel2",
+            "precious_icy_essence_jewel2",
+            "flawless_icy_essence_jewel2",
+            "perfect_icy_essence_jewel2"
+          ]
+        },
+        {
+          "name": "Blood Essence Jewel (Hitpoints Stat)",
+          "items": [
+            "raw_blood_essence_jewel2",
+            "uncut_blood_essence_jewel2",
+            "rough_blood_essence_jewel2",
+            "flawed_blood_essence_jewel2",
+            "imperfect_blood_essence_jewel2",
+            "polished_blood_essence_jewel2",
+            "faceted_blood_essence_jewel2",
+            "precious_blood_essence_jewel2",
+            "flawless_blood_essence_jewel2",
+            "perfect_blood_essence_jewel2"
+          ]
+        },
+        {
+          "name": "Mystical Essence Jewel (Power Stat)",
+          "items": [
+            "raw_mystical_essence_jewel2",
+            "uncut_mystical_essence_jewel2",
+            "rough_mystical_essence_jewel2",
+            "flawed_mystical_essence_jewel2",
+            "imperfect_mystical_essence_jewel2",
+            "polished_mystical_essence_jewel2",
+            "faceted_mystical_essence_jewel2",
+            "precious_mystical_essence_jewel2",
+            "flawless_mystical_essence_jewel2",
+            "perfect_mystical_essence_jewel2"
+          ]
+        },
+        {
+          "name": "Earthen Shielding Jewel (Matter Resist)",
+          "items": [
+            "raw_earthen_shielding_jewel2",
+            "uncut_earthen_shielding_jewel2",
+            "rough_earthen_shielding_jewel2",
+            "flawed_earthen_shielding_jewel2",
+            "imperfect_earthen_shielding_jewel2",
+            "polished_earthen_shielding_jewel2",
+            "faceted_earthen_shielding_jewel2",
+            "precious_earthen_shielding_jewel2",
+            "flawless_earthen_shielding_jewel2",
+            "perfect_earthen_shielding_jewel2"
+          ]
+        },
+        {
+          "name": "Icy Shielding Jewel (Cold Resist)",
+          "items": [
+            "raw_icy_shielding_jewel2",
+            "uncut_icy_shielding_jewel2",
+            "rough_icy_shielding_jewel2",
+            "flawed_icy_shielding_jewel2",
+            "imperfect_icy_shielding_jewel2",
+            "polished_icy_shielding_jewel2",
+            "faceted_icy_shielding_jewel2",
+            "precious_icy_shielding_jewel2",
+            "flawless_icy_shielding_jewel2",
+            "perfect_icy_shielding_jewel2"
+          ]
+        },
+        {
+          "name": "Heated Shielding Jewel (Heat Resist)",
+          "items": [
+            "raw_heated_shielding_jewel2",
+            "uncut_heated_shielding_jewel2",
+            "rough_heated_shielding_jewel2",
+            "flawed_heated_shielding_jewel2",
+            "imperfect_heated_shielding_jewel2",
+            "polished_heated_shielding_jewel2",
+            "faceted_heated_shielding_jewel2",
+            "precious_heated_shielding_jewel2",
+            "flawless_heated_shielding_jewel2",
+            "perfect_heated_shielding_jewel2"
+          ]
+        },
+        {
+          "name": "Light Shielding Jewel (Energy Resist)",
+          "items": [
+            "raw_light_shielding_jewel2",
+            "uncut_light_shielding_jewel2",
+            "rough_light_shielding_jewel2",
+            "flawed_light_shielding_jewel2",
+            "imperfect_light_shielding_jewel2",
+            "polished_light_shielding_jewel2",
+            "faceted_light_shielding_jewel2",
+            "precious_light_shielding_jewel2",
+            "flawless_light_shielding_jewel2",
+            "perfect_light_shielding_jewel2"
+          ]
+        },
+        {
+          "name": "Airy Shielding Jewel (Thrust Resist)",
+          "items": [
+            "raw_airy_shielding_jewel2",
+            "uncut_airy_shielding_jewel2",
+            "rough_airy_shielding_jewel2",
+            "flawed_airy_shielding_jewel2",
+            "imperfect_airy_shielding_jewel2",
+            "polished_airy_shielding_jewel2",
+            "faceted_airy_shielding_jewel2",
+            "precious_airy_shielding_jewel2",
+            "flawless_airy_shielding_jewel2",
+            "perfect_airy_shielding_jewel2"
+          ]
+        },
+        {
+          "name": "Vapor Shielding Jewel (Spirit Resist)",
+          "items": [
+            "raw_vapor_shielding_jewel2",
+            "uncut_vapor_shielding_jewel2",
+            "rough_vapor_shielding_jewel2",
+            "flawed_vapor_shielding_jewel2",
+            "imperfect_vapor_shielding_jewel2",
+            "polished_vapor_shielding_jewel2",
+            "faceted_vapor_shielding_jewel2",
+            "precious_vapor_shielding_jewel2",
+            "flawless_vapor_shielding_jewel2",
+            "perfect_vapor_shielding_jewel2"
+          ]
+        },
+        {
+          "name": "Dusty Shielding Jewel (Body Resist)",
+          "items": [
+            "raw_dusty_shielding_jewel2",
+            "uncut_dusty_shielding_jewel2",
+            "rough_dusty_shielding_jewel2",
+            "flawed_dusty_shielding_jewel2",
+            "imperfect_dusty_shielding_jewel2",
+            "polished_dusty_shielding_jewel2",
+            "faceted_dusty_shielding_jewel2",
+            "precious_dusty_shielding_jewel2",
+            "flawless_dusty_shielding_jewel2",
+            "perfect_dusty_shielding_jewel2"
+          ]
+        },
+        {
+          "name": "Fiery Shielding Jewel (Crush Resist)",
+          "items": [
+            "raw_fiery_shielding_jewel2",
+            "uncut_fiery_shielding_jewel2",
+            "rough_fiery_shielding_jewel2",
+            "flawed_fiery_shielding_jewel2",
+            "imperfect_fiery_shielding_jewel2",
+            "polished_fiery_shielding_jewel2",
+            "faceted_fiery_shielding_jewel2",
+            "precious_fiery_shielding_jewel2",
+            "flawless_fiery_shielding_jewel2",
+            "perfect_fiery_shielding_jewel2"
+          ]
+        },
+        {
+          "name": "Watery Shielding Jewel (Slash Resist)",
+          "items": [
+            "raw_watery_shielding_jewel2",
+            "uncut_watery_shielding_jewel2",
+            "rough_watery_shielding_jewel2",
+            "flawed_watery_shielding_jewel2",
+            "imperfect_watery_shielding_jewel2",
+            "polished_watery_shielding_jewel2",
+            "faceted_watery_shielding_jewel2",
+            "precious_watery_shielding_jewel2",
+            "flawless_watery_shielding_jewel2",
+            "perfect_watery_shielding_jewel2"
+          ]
+        },
+        {
+          "name": "Vapor Battle Jewel (Parry Skill)",
+          "items": [
+            "raw_vapor_battle_jewel2",
+            "uncut_vapor_battle_jewel2",
+            "rough_vapor_battle_jewel2",
+            "flawed_vapor_battle_jewel2",
+            "imperfect_vapor_battle_jewel2",
+            "polished_vapor_battle_jewel2",
+            "faceted_vapor_battle_jewel2",
+            "precious_vapor_battle_jewel2",
+            "flawless_vapor_battle_jewel2",
+            "perfect_vapor_battle_jewel2"
+          ]
+        },
+        {
+          "name": "Fiery Battle Jewel (Shield Skill)",
+          "items": [
+            "raw_fiery_battle_jewel2",
+            "uncut_fiery_battle_jewel2",
+            "rough_fiery_battle_jewel2",
+            "flawed_fiery_battle_jewel2",
+            "imperfect_fiery_battle_jewel2",
+            "polished_fiery_battle_jewel2",
+            "faceted_fiery_battle_jewel2",
+            "precious_fiery_battle_jewel2",
+            "flawless_fiery_battle_jewel2",
+            "perfect_fiery_battle_jewel2"
+          ]
+        },
+        {
+          "name": "Earthen Battle Jewel (Staff Skill)",
+          "items": [
+            "raw_earthen_battle_jewel2",
+            "uncut_earthen_battle_jewel2",
+            "rough_earthen_battle_jewel2",
+            "flawed_earthen_battle_jewel2",
+            "imperfect_earthen_battle_jewel2",
+            "polished_earthen_battle_jewel2",
+            "faceted_earthen_battle_jewel2",
+            "precious_earthen_battle_jewel2",
+            "flawless_earthen_battle_jewel2",
+            "perfect_earthen_battle_jewel2"
+          ]
+        },
+        {
+          "name": "Airy Battle Jewel (Stealth Skill)",
+          "items": [
+            "raw_airy_battle_jewel2",
+            "uncut_airy_battle_jewel2",
+            "rough_airy_battle_jewel2",
+            "flawed_airy_battle_jewel2",
+            "imperfect_airy_battle_jewel2",
+            "polished_airy_battle_jewel2",
+            "faceted_airy_battle_jewel2",
+            "precious_airy_battle_jewel2",
+            "flawless_airy_battle_jewel2",
+            "perfect_airy_battle_jewel2"
+          ]
+        },
+        {
+          "name": "Dusty Battle Jewel (Envenom Skill)",
+          "items": [
+            "raw_dusty_battle_jewel2",
+            "uncut_dusty_battle_jewel2",
+            "rough_dusty_battle_jewel2",
+            "flawed_dusty_battle_jewel2",
+            "imperfect_dusty_battle_jewel2",
+            "polished_dusty_battle_jewel2",
+            "faceted_dusty_battle_jewel2",
+            "precious_dusty_battle_jewel2",
+            "flawless_dusty_battle_jewel2",
+            "perfect_dusty_battle_jewel2"
+          ]
+        },
+        {
+          "name": "Heated Battle Jewel (Critical Strike Skill)",
+          "items": [
+            "raw_heated_battle_jewel2",
+            "uncut_heated_battle_jewel2",
+            "rough_heated_battle_jewel2",
+            "flawed_heated_battle_jewel2",
+            "imperfect_heated_battle_jewel2",
+            "polished_heated_battle_jewel2",
+            "faceted_heated_battle_jewel2",
+            "precious_heated_battle_jewel2",
+            "flawless_heated_battle_jewel2",
+            "perfect_heated_battle_jewel2"
+          ]
+        },
+        {
+          "name": "Watery War Rune (Sword Skill)",
+          "items": [
+            "raw_watery_war_rune2",
+            "uncut_watery_war_rune2",
+            "rough_watery_war_rune2",
+            "flawed_watery_war_rune2",
+            "imperfect_watery_war_rune2",
+            "polished_watery_war_rune2",
+            "faceted_watery_war_rune2",
+            "precious_watery_war_rune2",
+            "flawless_watery_war_rune2",
+            "perfect_watery_war_rune2"
+          ]
+        },
+        {
+          "name": "Fiery War Rune (Hammer Skill)",
+          "items": [
+            "raw_fiery_war_rune2",
+            "uncut_fiery_war_rune2",
+            "rough_fiery_war_rune2",
+            "flawed_fiery_war_rune2",
+            "imperfect_fiery_war_rune2",
+            "polished_fiery_war_rune2",
+            "faceted_fiery_war_rune2",
+            "precious_fiery_war_rune2",
+            "flawless_fiery_war_rune2",
+            "perfect_fiery_war_rune2"
+          ]
+        },
+        {
+          "name": "Earthen War Rune (Axe Skill)",
+          "items": [
+            "raw_earthen_war_rune2",
+            "uncut_earthen_war_rune2",
+            "rough_earthen_war_rune2",
+            "flawed_earthen_war_rune2",
+            "imperfect_earthen_war_rune2",
+            "polished_earthen_war_rune2",
+            "faceted_earthen_war_rune2",
+            "precious_earthen_war_rune2",
+            "flawless_earthen_war_rune2",
+            "perfect_earthen_war_rune2"
+          ]
+        },
+        {
+          "name": "Heated War Rune (Spear Skill)",
+          "items": [
+            "raw_heated_war_rune2",
+            "uncut_heated_war_rune2",
+            "rough_heated_war_rune2",
+            "flawed_heated_war_rune2",
+            "imperfect_heated_war_rune2",
+            "polished_heated_war_rune2",
+            "faceted_heated_war_rune2",
+            "precious_heated_war_rune2",
+            "flawless_heated_war_rune2",
+            "perfect_heated_war_rune2"
+          ]
+        },
+        {
+          "name": "Airy War Rune (Composite Bow Skill)",
+          "items": [
+            "raw_airy_war_rune2",
+            "uncut_airy_war_rune2",
+            "rough_airy_war_rune2",
+            "flawed_airy_war_rune2",
+            "imperfect_airy_war_rune2",
+            "polished_airy_war_rune2",
+            "faceted_airy_war_rune2",
+            "precious_airy_war_rune2",
+            "flawless_airy_war_rune2",
+            "perfect_airy_war_rune2"
+          ]
+        },
+        {
+          "name": "Vapor War Rune (Thrown Weapons Skill)",
+          "items": [
+            "raw_vapor_war_rune2",
+            "uncut_vapor_war_rune2",
+            "rough_vapor_war_rune2",
+            "flawed_vapor_war_rune2",
+            "imperfect_vapor_war_rune2",
+            "polished_vapor_war_rune2",
+            "faceted_vapor_war_rune2",
+            "precious_vapor_war_rune2",
+            "flawless_vapor_war_rune2",
+            "perfect_vapor_war_rune2"
+          ]
+        },
+        {
+          "name": "Icy War Rune (Left Axe Skill)",
+          "items": [
+            "raw_icy_war_rune2",
+            "uncut_icy_war_rune2",
+            "rough_icy_war_rune2",
+            "flawed_icy_war_rune2",
+            "imperfect_icy_war_rune2",
+            "polished_icy_war_rune2",
+            "faceted_icy_war_rune2",
+            "precious_icy_war_rune2",
+            "flawless_icy_war_rune2",
+            "perfect_icy_war_rune2"
+          ]
+        },
+        {
+          "name": "Earthen Primal Rune (Beastcraft Skill)",
+          "items": [
+            "raw_earthen_primal_rune2",
+            "uncut_earthen_primal_rune2",
+            "rough_earthen_primal_rune2",
+            "flawed_earthen_primal_rune2",
+            "imperfect_earthen_primal_rune2",
+            "polished_earthen_primal_rune2",
+            "faceted_earthen_primal_rune2",
+            "precious_earthen_primal_rune2",
+            "flawless_earthen_primal_rune2",
+            "perfect_earthen_primal_rune2"
+          ]
+        },
+        {
+          "name": "Airy Primal Rune (Battlesongs Skill)",
+          "items": [
+            "raw_airy_primal_rune2",
+            "uncut_airy_primal_rune2",
+            "rough_airy_primal_rune2",
+            "flawed_airy_primal_rune2",
+            "imperfect_airy_primal_rune2",
+            "polished_airy_primal_rune2",
+            "faceted_airy_primal_rune2",
+            "precious_airy_primal_rune2",
+            "flawless_airy_primal_rune2",
+            "perfect_airy_primal_rune2"
+          ]
+        },
+        {
+          "name": "Fiery Primal Rune (Stormcalling Skill)",
+          "items": [
+            "raw_fiery_primal_rune2",
+            "uncut_fiery_primal_rune2",
+            "rough_fiery_primal_rune2",
+            "flawed_fiery_primal_rune2",
+            "imperfect_fiery_primal_rune2",
+            "polished_fiery_primal_rune2",
+            "faceted_fiery_primal_rune2",
+            "precious_fiery_primal_rune2",
+            "flawless_fiery_primal_rune2",
+            "perfect_fiery_primal_rune2"
+          ]
+        },
+        {
+          "name": "Icy Chaos Rune (Darkness Skill)",
+          "items": [
+            "raw_icy_chaos_rune2",
+            "uncut_icy_chaos_rune2",
+            "rough_icy_chaos_rune2",
+            "flawed_icy_chaos_rune2",
+            "imperfect_icy_chaos_rune2",
+            "polished_icy_chaos_rune2",
+            "faceted_icy_chaos_rune2",
+            "precious_icy_chaos_rune2",
+            "flawless_icy_chaos_rune2",
+            "perfect_icy_chaos_rune2"
+          ]
+        },
+        {
+          "name": "Dusty Chaos Rune (Suppression Skill)",
+          "items": [
+            "raw_dusty_chaos_rune2",
+            "uncut_dusty_chaos_rune2",
+            "rough_dusty_chaos_rune2",
+            "flawed_dusty_chaos_rune2",
+            "imperfect_dusty_chaos_rune2",
+            "polished_dusty_chaos_rune2",
+            "faceted_dusty_chaos_rune2",
+            "precious_dusty_chaos_rune2",
+            "flawless_dusty_chaos_rune2",
+            "perfect_dusty_chaos_rune2"
+          ]
+        },
+        {
+          "name": "Heated Chaos Rune (Runecarving Skill)",
+          "items": [
+            "raw_heated_chaos_rune2",
+            "uncut_heated_chaos_rune2",
+            "rough_heated_chaos_rune2",
+            "flawed_heated_chaos_rune2",
+            "imperfect_heated_chaos_rune2",
+            "polished_heated_chaos_rune2",
+            "faceted_heated_chaos_rune2",
+            "precious_heated_chaos_rune2",
+            "flawless_heated_chaos_rune2",
+            "perfect_heated_chaos_rune2"
+          ]
+        },
+        {
+          "name": "Vapor Chaos Rune (Summoning Skill)",
+          "items": [
+            "raw_vapor_chaos_rune2",
+            "uncut_vapor_chaos_rune2",
+            "rough_vapor_chaos_rune2",
+            "flawed_vapor_chaos_rune2",
+            "imperfect_vapor_chaos_rune2",
+            "polished_vapor_chaos_rune2",
+            "faceted_vapor_chaos_rune2",
+            "precious_vapor_chaos_rune2",
+            "flawless_vapor_chaos_rune2",
+            "perfect_vapor_chaos_rune2"
+          ]
+        },
+        {
+          "name": "Watery Chaos Rune (Mending Skill)",
+          "items": [
+            "raw_watery_chaos_rune2",
+            "uncut_watery_chaos_rune2",
+            "rough_watery_chaos_rune2",
+            "flawed_watery_chaos_rune2",
+            "imperfect_watery_chaos_rune2",
+            "polished_watery_chaos_rune2",
+            "faceted_watery_chaos_rune2",
+            "precious_watery_chaos_rune2",
+            "flawless_watery_chaos_rune2",
+            "perfect_watery_chaos_rune2"
+          ]
+        },
+        {
+          "name": "Airy Chaos Rune (Augmentation Skill)",
+          "items": [
+            "raw_airy_chaos_rune2",
+            "uncut_airy_chaos_rune2",
+            "rough_airy_chaos_rune2",
+            "flawed_airy_chaos_rune2",
+            "imperfect_airy_chaos_rune2",
+            "polished_airy_chaos_rune2",
+            "faceted_airy_chaos_rune2",
+            "precious_airy_chaos_rune2",
+            "flawless_airy_chaos_rune2",
+            "perfect_airy_chaos_rune2"
+          ]
+        },
+        {
+          "name": "Fiery Chaos Rune (Subterranean Cave Magic Skill)",
+          "items": [
+            "raw_fiery_chaos_rune2",
+            "uncut_fiery_chaos_rune2",
+            "rough_fiery_chaos_rune2",
+            "flawed_fiery_chaos_rune2",
+            "imperfect_fiery_chaos_rune2",
+            "polished_fiery_chaos_rune2",
+            "faceted_fiery_chaos_rune2",
+            "precious_fiery_chaos_rune2",
+            "flawless_fiery_chaos_rune2",
+            "perfect_fiery_chaos_rune2"
+          ]
+        },
+        {
+          "name": "Earthen Chaos Rune (Pacification Skill)",
+          "items": [
+            "raw_earthen_chaos_rune2",
+            "uncut_earthen_chaos_rune2",
+            "rough_earthen_chaos_rune2",
+            "flawed_earthen_chaos_rune2",
+            "imperfect_earthen_chaos_rune2",
+            "polished_earthen_chaos_rune2",
+            "faceted_earthen_chaos_rune2",
+            "precious_earthen_chaos_rune2",
+            "flawless_earthen_chaos_rune2",
+            "perfect_earthen_chaos_rune2"
+          ]
+        },
+        {
+          "name": "Lightning Charged War Rune (Hand to Hand Skill)",
+          "items": [
+            "raw_lightning_charged_war_rune2",
+            "uncut_lightning_charged_war_rune2",
+            "rough_lightning_charged_war_rune2",
+            "flawed_lightning_charged_war_rune2",
+            "imperfect_lightning_charged_war_rune2",
+            "polished_lightning_charged_war_rune2",
+            "faceted_lightning_charged_war_rune2",
+            "precious_lightning_charged_war_rune2",
+            "flawless_lightning_charged_war_rune2",
+            "perfect_lightning_charged_war_rune2"
+          ]
+        },
+        {
+          "name": "Ashen Primal Rune (Bone Army Skill)",
+          "items": [
+            "raw_ashen_primal_rune2",
+            "uncut_ashen_primal_rune2",
+            "rough_ashen_primal_rune2",
+            "flawed_ashen_primal_rune2",
+            "imperfect_ashen_primal_rune2",
+            "polished_ashen_primal_rune2",
+            "faceted_ashen_primal_rune2",
+            "precious_ashen_primal_rune2",
+            "flawless_ashen_primal_rune2",
+            "perfect_ashen_primal_rune2"
+          ]
+        },
+        {
+          "name": "Brilliant Rune (ALL Spell Line Focus)",
+          "items": [
+            "raw_brilliant_rune2",
+            "uncut_brilliant_rune2",
+            "rough_brilliant_rune2",
+            "flawed_brilliant_rune2",
+            "imperfect_brilliant_rune2",
+            "polished_brilliant_rune2",
+            "faceted_brilliant_rune2",
+            "precious_brilliant_rune2",
+            "flawless_brilliant_rune2",
+            "perfect_brilliant_rune2"
+          ]
+        },
+        {
+          "name": "Finesse War Rune (ALL Primary Melee Skills)",
+          "items": [
+            "raw_finesse_war_rune2"
+          ]
+        },
+        {
+          "name": "Finesse Primal Rune (ALL Magic Skills)",
+          "items": [
+            "raw_finesse_primal_rune2"
+          ]
+        }
+      ]
+    },
+	{
+  "skill": "Metalworking",
+  "realm": "Midgard",
+  "categories": [
+    {
+      "name": "bracket",
+      "items": [
+        "bronze_bracket2",
+        "iron_bracket2",
+        "steel_bracket2",
+        "alloy_bracket2",
+        "fine_alloy_bracket2",
+        "mithril_bracket2",
+        "adamantium_bracket2",
+        "asterite_bracket2",
+        "netherium_bracket2",
+        "arcanium_bracket2"
+      ]
+    },
+    {
+      "name": "hinge",
+      "items": [
+        "bronze_hinge2",
+        "iron_hinge2",
+        "steel_hinge2",
+        "alloy_hinge2",
+        "fine_alloy_hinge2",
+        "mithril_hinge2",
+        "adamantium_hinge2",
+        "asterite_hinge2",
+        "netherium_hinge2",
+        "arcanium_hinge2"
+      ]
+    },
+    {
+      "name": "wrought jewelry box",
+      "items": [
+        "bronze_wrought_jewelry_box2",
+        "iron_wrought_jewelry_box2",
+        "steel_wrought_jewelry_box2",
+        "alloy_wrought_jewelry_box2",
+        "fine_alloy_wrought_jewelry_box2",
+        "mithril_wrought_jewelry_box2",
+        "adamantium_wrought_jewelry_box2",
+        "asterite_wrought_jewelry_box2",
+        "netherium_wrought_jewelry_box2",
+        "arcanium_wrought_jewelry_box2"
+      ]
+    },
+    {
+      "name": "small lantern",
+      "items": [
+        "bronze_small_lantern2",
+        "iron_small_lantern2",
+        "steel_small_lantern2",
+        "alloy_small_lantern2",
+        "fine_alloy_small_lantern2",
+        "mithril_small_lantern2",
+        "adamantium_small_lantern2",
+        "asterite_small_lantern2",
+        "netherium_small_lantern2",
+        "arcanium_small_lantern2"
+      ]
+    },
+    {
+      "name": "gem-studded jewelry box",
+      "items": [
+        "bronze_gem-studded_jewelry_box2",
+        "iron_gem-studded_jewelry_box2",
+        "steel_gem-studded_jewelry_box2",
+        "alloy_gem-studded_jewelry_box2",
+        "fine_alloy_gem-studded_jewelry_box2",
+        "mithril_gem-studded_jewelry_box2",
+        "adamantium_gem-studded_jewelry_box2",
+        "asterite_gem-studded_jewelry_box2",
+        "netherium_gem-studded_jewelry_box2",
+        "arcanium_gem-studded_jewelry_box2"
+      ]
+    }
+  ]
+},
+{
+  "skill": "Leatherworking",
+  "realm": "Midgard",
+  "categories": [
+    {
+      "name": "bridle",
+      "items": [
+        "rawhide_bridle2",
+        "tanned_bridle2",
+        "cured_bridle2",
+        "hard_bridle2",
+        "rigid_bridle2",
+        "embossed_bridle2",
+        "imbued_bridle2",
+        "runed_bridle2",
+        "eldritch_bridle2",
+        "tempered_bridle2"
+      ]
+    },
+    {
+      "name": "riding crop",
+      "items": [
+        "rawhide_riding_crop2",
+        "tanned_riding_crop2",
+        "cured_riding_crop2",
+        "hard_riding_crop2",
+        "rigid_riding_crop2",
+        "embossed_riding_crop2",
+        "imbued_riding_crop2",
+        "runed_riding_crop2",
+        "eldritch_riding_crop2",
+        "tempered_riding_crop2"
+      ]
+    },
+    {
+      "name": "scabbard",
+      "items": [
+        "rawhide_scabbard2",
+        "tanned_scabbard2",
+        "cured_scabbard2",
+        "hard_scabbard2",
+        "rigid_scabbard2",
+        "embossed_scabbard2",
+        "imbued_scabbard2",
+        "runed_scabbard2",
+        "eldritch_scabbard2",
+        "tempered_scabbard2"
+      ]
+    },
+    {
+      "name": "saddlebag",
+      "items": [
+        "rawhide_saddlebag2",
+        "tanned_saddlebag2",
+        "cured_saddlebag2",
+        "hard_saddlebag2",
+        "rigid_saddlebag2",
+        "embossed_saddlebag2",
+        "imbued_saddlebag2",
+        "runed_saddlebag2",
+        "eldritch_saddlebag2",
+        "tempered_saddlebag2"
+      ]
+    },
+    {
+      "name": "leather pouch",
+      "items": [
+        "rawhide_leather_pouch2",
+        "tanned_leather_pouch2",
+        "cured_leather_pouch2",
+        "hard_leather_pouch2",
+        "rigid_leather_pouch2",
+        "embossed_leather_pouch2",
+        "imbued_leather_pouch2",
+        "runed_leather_pouch2",
+        "eldritch_leather_pouch2",
+        "tempered_leather_pouch2"
+      ]
+    }
+  ]
+},
+{
+  "skill": "Clothworking",
+  "realm": "Midgard",
+  "categories": [
+    {
+      "name": "doll",
+      "items": [
+        "woolen_doll2",
+        "linen_doll2",
+        "brocade_doll2",
+        "silk_doll2",
+        "gossamer_doll2",
+        "sylvan_doll2",
+        "seamist_doll2",
+        "nightshade_doll2",
+        "wyvernskin_doll2",
+        "silksteel_doll2"
+      ]
+    },
+    {
+      "name": "puppet",
+      "items": [
+        "woolen_puppet2",
+        "linen_puppet2",
+        "brocade_puppet2",
+        "silk_puppet2",
+        "gossamer_puppet2",
+        "sylvan_puppet2",
+        "seamist_puppet2",
+        "nightshade_puppet2",
+        "wyvernskin_puppet2",
+        "silksteel_puppet2"
+      ]
+    },
+    {
+      "name": "scarf",
+      "items": [
+        "woolen_scarf2",
+        "linen_scarf2",
+        "brocade_scarf2",
+        "silk_scarf2",
+        "gossamer_scarf2",
+        "sylvan_scarf2",
+        "seamist_scarf2",
+        "nightshade_scarf2",
+        "wyvernskin_scarf2",
+        "silksteel_scarf2"
+      ]
+    },
+    {
+      "name": "bedroll pillow",
+      "items": [
+        "woolen_bedroll_pillow2",
+        "linen_bedroll_pillow2",
+        "brocade_bedroll_pillow2",
+        "silk_bedroll_pillow2",
+        "gossamer_bedroll_pillow2",
+        "sylvan_bedroll_pillow2",
+        "seamist_bedroll_pillow2",
+        "nightshade_bedroll_pillow2",
+        "wyvernskin_bedroll_pillow2",
+        "silksteel_bedroll_pillow2"
+      ]
+    },
+    {
+      "name": "ruffled scarf",
+      "items": [
+        "woolen_ruffled_scarf2",
+        "linen_ruffled_scarf2",
+        "brocade_ruffled_scarf2",
+        "silk_ruffled_scarf2",
+        "gossamer_ruffled_scarf2",
+        "sylvan_ruffled_scarf2",
+        "seamist_ruffled_scarf2",
+        "nightshade_ruffled_scarf2",
+        "wyvernskin_ruffled_scarf2",
+        "silksteel_ruffled_scarf2"
+      ]
+    }
+  ]
+},
+{
+  "skill": "Woodworking",
+  "realm": "Midgard",
+  "categories": [
+    {
+      "name": "breadboard",
+      "items": [
+        "rowan_breadboard2",
+        "elm_breadboard2",
+        "oaken_breadboard2",
+        "ironwood_breadboard2",
+        "heartwood_breadboard2",
+        "runewood_breadboard2",
+        "stonewood_breadboard2",
+        "ebonwood_breadboard2",
+        "dyrwood_breadboard2",
+        "duskwood_breadboard2"
+      ]
+    },
+    {
+      "name": "curio box",
+      "items": [
+        "rowan_curio_box2",
+        "elm_curio_box2",
+        "oaken_curio_box2",
+        "ironwood_curio_box2",
+        "heartwood_curio_box2",
+        "runewood_curio_box2",
+        "stonewood_curio_box2",
+        "ebonwood_curio_box2",
+        "dyrwood_curio_box2",
+        "duskwood_curio_box2"
+      ]
+    },
+    {
+      "name": "whistle",
+      "items": [
+        "rowan_whistle2",
+        "elm_whistle2",
+        "oaken_whistle2",
+        "ironwood_whistle2",
+        "heartwood_whistle2",
+        "runewood_whistle2",
+        "stonewood_whistle2",
+        "ebonwood_whistle2",
+        "dyrwood_whistle2",
+        "duskwood_whistle2"
+      ]
+    },
+    {
+      "name": "toy sword",
+      "items": [
+        "rowan_toy_sword2",
+        "elm_toy_sword2",
+        "oaken_toy_sword2",
+        "ironwood_toy_sword2",
+        "heartwood_toy_sword2",
+        "runewood_toy_sword2",
+        "stonewood_toy_sword2",
+        "ebonwood_toy_sword2",
+        "dyrwood_toy_sword2",
+        "duskwood_toy_sword2"
+      ]
+    },
+    {
+      "name": "carved souvenir box",
+      "items": [
+        "rowan_carved_souvenir_box2",
+        "elm_carved_souvenir_box2",
+        "oaken_carved_souvenir_box2",
+        "ironwood_carved_souvenir_box2",
+        "heartwood_carved_souvenir_box2",
+        "runewood_carved_souvenir_box2",
+        "stonewood_carved_souvenir_box2",
+        "ebonwood_carved_souvenir_box2",
+        "dyrwood_carved_souvenir_box2",
+        "duskwood_carved_souvenir_box2"
+      ]
+    }
+  ]
+},
+    {
       "skill": "Weaponcrafting",
       "realm": "Midgard",
       "categories": [
@@ -6046,7 +7402,7 @@
         }
       ]
     },
-	 {
+    {
       "skill": "Armorcrafting",
       "realm": "Midgard",
       "categories": [
@@ -6746,7 +8102,7 @@
         }
       ]
     },
-	{
+    {
       "skill": "Alchemy",
       "realm": "Midgard",
       "categories": [
@@ -6916,15 +8272,15 @@
             "lifebane2"
           ]
         },
-			{
+        {
           "name": "magical poison",
           "items": [
             "weak_essence_of_lethargy2",
-			"weak_essence_of_weariness2",
-			"essence_of_lethargy2",
-			"essence_of_weariness2"
-			]
-		},
+            "weak_essence_of_weariness2",
+            "essence_of_lethargy2",
+            "essence_of_weariness2"
+          ]
+        },
         {
           "name": "weak elixir(stat buff)",
           "items": [
@@ -7154,9 +8510,9 @@
         {
           "name": "regeneration barrel",
           "items": [
-		  "improved_barrel_of_mending2",
-		  "improved_barrel_of_invigoration2",
-		  "improved_barrel_of_replenishment2",
+            "improved_barrel_of_mending2",
+            "improved_barrel_of_invigoration2",
+            "improved_barrel_of_replenishment2",
             "strong_barrel_of_mending2",
             "strong_barrel_of_invigoration2",
             "strong_barrel_of_replenishment2"
@@ -7167,17 +8523,16 @@
           "items": [
             "weak_elixir_of_shard_skin2",
             "weak_elixir_of_speed2",
-			"weak_elixir_of_hardening2",
+            "weak_elixir_of_hardening2",
             "elixir_of_shard_skin2",
             "elixir_of_speed2",
-			 "elixir_of_hardening2",
+            "elixir_of_hardening2",
             "improved_elixir_of_shard_skin2",
             "improved_elixir_of_speed2",
-			"improved_elixir_of_hardening2",
+            "improved_elixir_of_hardening2",
             "strong_elixir_of_shard_skin2",
             "strong_elixir_of_speed2",
-			"strong_elixir_of_hardening2"
-			
+            "strong_elixir_of_hardening2"
           ]
         },
         {
@@ -7185,27 +8540,27 @@
           "items": [
             "weak_draught_of_shard_skin2",
             "weak_draught_of_speed2",
-			"weak_draught_of_hardening2",
+            "weak_draught_of_hardening2",
             "draught_of_shard_skin2",
             "draught_of_speed2",
-			"draught_of_hardening2",
+            "draught_of_hardening2",
             "improved_draught_of_shard_skin2",
             "improved_draught_of_speed2",
-			"improved_draught_of_hardening2",
+            "improved_draught_of_hardening2",
             "strong_draught_of_shard_skin2",
             "strong_draught_of_speed2",
-			"strong_draught_of_hardening2"
+            "strong_draught_of_hardening2"
           ]
         },
         {
           "name": "special barrel",
           "items": [
-		  "improved_barrel_of_shard_skin2",
-		  "improved_barrel_of_speed2",
-		  "improved_barrel_of_hardening2",
+            "improved_barrel_of_shard_skin2",
+            "improved_barrel_of_speed2",
+            "improved_barrel_of_hardening2",
             "strong_barrel_of_shard_skin2",
             "strong_barrel_of_speed2",
-			"strong_barrel_of_hardening2"
+            "strong_barrel_of_hardening2"
           ]
         },
         {
@@ -7442,7 +8797,7 @@
             "reactive_body_eroding_arcanium_armor_tincture2",
             "reactive_energy_eroding_arcanium_armor_tincture2",
             "reactive_heat_eroding_arcanium_armor_tincture2",
-			"reactive_shard_arcanium_armor_tincture2",
+            "reactive_shard_arcanium_armor_tincture2",
             "reactive_vulcanic_arcanium_armor_tincture2",
             "reactive_retributive_arcanium_armor_tincture2",
             "reactive_healing_arcanium_armor_tincture2"
@@ -7478,7 +8833,7 @@
         }
       ]
     },
-	{
+    {
       "skill": "Tailoring",
       "realm": "Midgard",
       "categories": [
@@ -8045,7 +9400,7 @@
         }
       ]
     },
-	{
+    {
       "skill": "Fletching",
       "realm": "Midgard",
       "categories": [
@@ -8257,713 +9612,1052 @@
     },
 	{
       "skill": "Spellcrafting",
-      "realm": "Midgard",
+      "realm": "Hibernia",
       "categories": [
         {
           "name": "Fiery Essence Jewel (Strength Stat)",
           "items": [
-            "raw_fiery_essence_jewel2",
-            "uncut_fiery_essence_jewel2",
-            "rough_fiery_essence_jewel2",
-            "flawed_fiery_essence_jewel2",
-            "imperfect_fiery_essence_jewel2",
-            "polished_fiery_essence_jewel2",
-            "faceted_fiery_essence_jewel2",
-            "precious_fiery_essence_jewel2",
-            "flawless_fiery_essence_jewel2",
-            "perfect_fiery_essence_jewel2"
+            "raw_fiery_essence_jewel3",
+            "uncut_fiery_essence_jewel3",
+            "rough_fiery_essence_jewel3",
+            "flawed_fiery_essence_jewel3",
+            "imperfect_fiery_essence_jewel3",
+            "polished_fiery_essence_jewel3",
+            "faceted_fiery_essence_jewel3",
+            "precious_fiery_essence_jewel3",
+            "flawless_fiery_essence_jewel3",
+            "perfect_fiery_essence_jewel3"
           ]
         },
         {
           "name": "Earthen Essence Jewel (Constitution Stat)",
           "items": [
-            "raw_earthen_essence_jewel2",
-            "uncut_earthen_essence_jewel2",
-            "rough_earthen_essence_jewel2",
-            "flawed_earthen_essence_jewel2",
-            "imperfect_earthen_essence_jewel2",
-            "polished_earthen_essence_jewel2",
-            "faceted_earthen_essence_jewel2",
-            "precious_earthen_essence_jewel2",
-            "flawless_earthen_essence_jewel2",
-            "perfect_earthen_essence_jewel2"
+            "raw_earthen_essence_jewel3",
+            "uncut_earthen_essence_jewel3",
+            "rough_earthen_essence_jewel3",
+            "flawed_earthen_essence_jewel3",
+            "imperfect_earthen_essence_jewel3",
+            "polished_earthen_essence_jewel3",
+            "faceted_earthen_essence_jewel3",
+            "precious_earthen_essence_jewel3",
+            "flawless_earthen_essence_jewel3",
+            "perfect_earthen_essence_jewel3"
           ]
         },
         {
           "name": "Vapor Essence Jewel (Dexterity Stat)",
           "items": [
-            "raw_vapor_essence_jewel2",
-            "uncut_vapor_essence_jewel2",
-            "rough_vapor_essence_jewel2",
-            "flawed_vapor_essence_jewel2",
-            "imperfect_vapor_essence_jewel2",
-            "polished_vapor_essence_jewel2",
-            "faceted_vapor_essence_jewel2",
-            "precious_vapor_essence_jewel2",
-            "flawless_vapor_essence_jewel2",
-            "perfect_vapor_essence_jewel2"
+            "raw_vapor_essence_jewel3",
+            "uncut_vapor_essence_jewel3",
+            "rough_vapor_essence_jewel3",
+            "flawed_vapor_essence_jewel3",
+            "imperfect_vapor_essence_jewel3",
+            "polished_vapor_essence_jewel3",
+            "faceted_vapor_essence_jewel3",
+            "precious_vapor_essence_jewel3",
+            "flawless_vapor_essence_jewel3",
+            "perfect_vapor_essence_jewel3"
           ]
         },
         {
           "name": "Airy Essence Jewel (Quickness Stat)",
           "items": [
-            "raw_airy_essence_jewel2",
-            "uncut_airy_essence_jewel2",
-            "rough_airy_essence_jewel2",
-            "flawed_airy_essence_jewel2",
-            "imperfect_airy_essence_jewel2",
-            "polished_airy_essence_jewel2",
-            "faceted_airy_essence_jewel2",
-            "precious_airy_essence_jewel2",
-            "flawless_airy_essence_jewel2",
-            "perfect_airy_essence_jewel2"
+            "raw_airy_essence_jewel3",
+            "uncut_airy_essence_jewel3",
+            "rough_airy_essence_jewel3",
+            "flawed_airy_essence_jewel3",
+            "imperfect_airy_essence_jewel3",
+            "polished_airy_essence_jewel3",
+            "faceted_airy_essence_jewel3",
+            "precious_airy_essence_jewel3",
+            "flawless_airy_essence_jewel3",
+            "perfect_airy_essence_jewel3"
           ]
         },
         {
           "name": "Watery Essence Jewel (Piety Stat)",
           "items": [
-            "raw_watery_essence_jewel2",
-            "uncut_watery_essence_jewel2",
-            "rough_watery_essence_jewel2",
-            "flawed_watery_essence_jewel2",
-            "imperfect_watery_essence_jewel2",
-            "polished_watery_essence_jewel2",
-            "faceted_watery_essence_jewel2",
-            "precious_watery_essence_jewel2",
-            "flawless_watery_essence_jewel2",
-            "perfect_watery_essence_jewel2"
+            "raw_watery_essence_jewel3",
+            "uncut_watery_essence_jewel3",
+            "rough_watery_essence_jewel3",
+            "flawed_watery_essence_jewel3",
+            "imperfect_watery_essence_jewel3",
+            "polished_watery_essence_jewel3",
+            "faceted_watery_essence_jewel3",
+            "precious_watery_essence_jewel3",
+            "flawless_watery_essence_jewel3",
+            "perfect_watery_essence_jewel3"
           ]
         },
         {
           "name": "Heated Essence Jewel (Empathy Stat)",
           "items": [
-            "raw_heated_essence_jewel2",
-            "uncut_heated_essence_jewel2",
-            "rough_heated_essence_jewel2",
-            "flawed_heated_essence_jewel2",
-            "imperfect_heated_essence_jewel2",
-            "polished_heated_essence_jewel2",
-            "faceted_heated_essence_jewel2",
-            "precious_heated_essence_jewel2",
-            "flawless_heated_essence_jewel2",
-            "perfect_heated_essence_jewel2"
+            "raw_heated_essence_jewel3",
+            "uncut_heated_essence_jewel3",
+            "rough_heated_essence_jewel3",
+            "flawed_heated_essence_jewel3",
+            "imperfect_heated_essence_jewel3",
+            "polished_heated_essence_jewel3",
+            "faceted_heated_essence_jewel3",
+            "precious_heated_essence_jewel3",
+            "flawless_heated_essence_jewel3",
+            "perfect_heated_essence_jewel3"
           ]
         },
         {
           "name": "Dusty Essence Jewel (Intelligence Stat)",
           "items": [
-            "raw_dusty_essence_jewel2",
-            "uncut_dusty_essence_jewel2",
-            "rough_dusty_essence_jewel2",
-            "flawed_dusty_essence_jewel2",
-            "imperfect_dusty_essence_jewel2",
-            "polished_dusty_essence_jewel2",
-            "faceted_dusty_essence_jewel2",
-            "precious_dusty_essence_jewel2",
-            "flawless_dusty_essence_jewel2",
-            "perfect_dusty_essence_jewel2"
+            "raw_dusty_essence_jewel3",
+            "uncut_dusty_essence_jewel3",
+            "rough_dusty_essence_jewel3",
+            "flawed_dusty_essence_jewel3",
+            "imperfect_dusty_essence_jewel3",
+            "polished_dusty_essence_jewel3",
+            "faceted_dusty_essence_jewel3",
+            "precious_dusty_essence_jewel3",
+            "flawless_dusty_essence_jewel3",
+            "perfect_dusty_essence_jewel3"
           ]
         },
         {
           "name": "Icy Essence Jewel (Charisma Stat)",
           "items": [
-            "raw_icy_essence_jewel2",
-            "uncut_icy_essence_jewel2",
-            "rough_icy_essence_jewel2",
-            "flawed_icy_essence_jewel2",
-            "imperfect_icy_essence_jewel2",
-            "polished_icy_essence_jewel2",
-            "faceted_icy_essence_jewel2",
-            "precious_icy_essence_jewel2",
-            "flawless_icy_essence_jewel2",
-            "perfect_icy_essence_jewel2"
+            "raw_icy_essence_jewel3",
+            "uncut_icy_essence_jewel3",
+            "rough_icy_essence_jewel3",
+            "flawed_icy_essence_jewel3",
+            "imperfect_icy_essence_jewel3",
+            "polished_icy_essence_jewel3",
+            "faceted_icy_essence_jewel3",
+            "precious_icy_essence_jewel3",
+            "flawless_icy_essence_jewel3",
+            "perfect_icy_essence_jewel3"
           ]
         },
         {
           "name": "Blood Essence Jewel (Hitpoints Stat)",
           "items": [
-            "raw_blood_essence_jewel2",
-            "uncut_blood_essence_jewel2",
-            "rough_blood_essence_jewel2",
-            "flawed_blood_essence_jewel2",
-            "imperfect_blood_essence_jewel2",
-            "polished_blood_essence_jewel2",
-            "faceted_blood_essence_jewel2",
-            "precious_blood_essence_jewel2",
-            "flawless_blood_essence_jewel2",
-            "perfect_blood_essence_jewel2"
+            "raw_blood_essence_jewel3",
+            "uncut_blood_essence_jewel3",
+            "rough_blood_essence_jewel3",
+            "flawed_blood_essence_jewel3",
+            "imperfect_blood_essence_jewel3",
+            "polished_blood_essence_jewel3",
+            "faceted_blood_essence_jewel3",
+            "precious_blood_essence_jewel3",
+            "flawless_blood_essence_jewel3",
+            "perfect_blood_essence_jewel3"
           ]
         },
         {
           "name": "Mystical Essence Jewel (Power Stat)",
           "items": [
-            "raw_mystical_essence_jewel2",
-            "uncut_mystical_essence_jewel2",
-            "rough_mystical_essence_jewel2",
-            "flawed_mystical_essence_jewel2",
-            "imperfect_mystical_essence_jewel2",
-            "polished_mystical_essence_jewel2",
-            "faceted_mystical_essence_jewel2",
-            "precious_mystical_essence_jewel2",
-            "flawless_mystical_essence_jewel2",
-            "perfect_mystical_essence_jewel2"
+            "raw_mystical_essence_jewel3",
+            "uncut_mystical_essence_jewel3",
+            "rough_mystical_essence_jewel3",
+            "flawed_mystical_essence_jewel3",
+            "imperfect_mystical_essence_jewel3",
+            "polished_mystical_essence_jewel3",
+            "faceted_mystical_essence_jewel3",
+            "precious_mystical_essence_jewel3",
+            "flawless_mystical_essence_jewel3",
+            "perfect_mystical_essence_jewel3"
           ]
         },
         {
           "name": "Earthen Shielding Jewel (Matter Resist)",
           "items": [
-            "raw_earthen_shielding_jewel2",
-            "uncut_earthen_shielding_jewel2",
-            "rough_earthen_shielding_jewel2",
-            "flawed_earthen_shielding_jewel2",
-            "imperfect_earthen_shielding_jewel2",
-            "polished_earthen_shielding_jewel2",
-            "faceted_earthen_shielding_jewel2",
-            "precious_earthen_shielding_jewel2",
-            "flawless_earthen_shielding_jewel2",
-            "perfect_earthen_shielding_jewel2"
+            "raw_earthen_shielding_jewel3",
+            "uncut_earthen_shielding_jewel3",
+            "rough_earthen_shielding_jewel3",
+            "flawed_earthen_shielding_jewel3",
+            "imperfect_earthen_shielding_jewel3",
+            "polished_earthen_shielding_jewel3",
+            "faceted_earthen_shielding_jewel3",
+            "precious_earthen_shielding_jewel3",
+            "flawless_earthen_shielding_jewel3",
+            "perfect_earthen_shielding_jewel3"
           ]
         },
         {
           "name": "Icy Shielding Jewel (Cold Resist)",
           "items": [
-            "raw_icy_shielding_jewel2",
-            "uncut_icy_shielding_jewel2",
-            "rough_icy_shielding_jewel2",
-            "flawed_icy_shielding_jewel2",
-            "imperfect_icy_shielding_jewel2",
-            "polished_icy_shielding_jewel2",
-            "faceted_icy_shielding_jewel2",
-            "precious_icy_shielding_jewel2",
-            "flawless_icy_shielding_jewel2",
-            "perfect_icy_shielding_jewel2"
+            "raw_icy_shielding_jewel3",
+            "uncut_icy_shielding_jewel3",
+            "rough_icy_shielding_jewel3",
+            "flawed_icy_shielding_jewel3",
+            "imperfect_icy_shielding_jewel3",
+            "polished_icy_shielding_jewel3",
+            "faceted_icy_shielding_jewel3",
+            "precious_icy_shielding_jewel3",
+            "flawless_icy_shielding_jewel3",
+            "perfect_icy_shielding_jewel3"
           ]
         },
         {
           "name": "Heated Shielding Jewel (Heat Resist)",
           "items": [
-            "raw_heated_shielding_jewel2",
-            "uncut_heated_shielding_jewel2",
-            "rough_heated_shielding_jewel2",
-            "flawed_heated_shielding_jewel2",
-            "imperfect_heated_shielding_jewel2",
-            "polished_heated_shielding_jewel2",
-            "faceted_heated_shielding_jewel2",
-            "precious_heated_shielding_jewel2",
-            "flawless_heated_shielding_jewel2",
-            "perfect_heated_shielding_jewel2"
+            "raw_heated_shielding_jewel3",
+            "uncut_heated_shielding_jewel3",
+            "rough_heated_shielding_jewel3",
+            "flawed_heated_shielding_jewel3",
+            "imperfect_heated_shielding_jewel3",
+            "polished_heated_shielding_jewel3",
+            "faceted_heated_shielding_jewel3",
+            "precious_heated_shielding_jewel3",
+            "flawless_heated_shielding_jewel3",
+            "perfect_heated_shielding_jewel3"
           ]
         },
         {
           "name": "Light Shielding Jewel (Energy Resist)",
           "items": [
-            "raw_light_shielding_jewel2",
-            "uncut_light_shielding_jewel2",
-            "rough_light_shielding_jewel2",
-            "flawed_light_shielding_jewel2",
-            "imperfect_light_shielding_jewel2",
-            "polished_light_shielding_jewel2",
-            "faceted_light_shielding_jewel2",
-            "precious_light_shielding_jewel2",
-            "flawless_light_shielding_jewel2",
-            "perfect_light_shielding_jewel2"
+            "raw_light_shielding_jewel3",
+            "uncut_light_shielding_jewel3",
+            "rough_light_shielding_jewel3",
+            "flawed_light_shielding_jewel3",
+            "imperfect_light_shielding_jewel3",
+            "polished_light_shielding_jewel3",
+            "faceted_light_shielding_jewel3",
+            "precious_light_shielding_jewel3",
+            "flawless_light_shielding_jewel3",
+            "perfect_light_shielding_jewel3"
           ]
         },
         {
           "name": "Airy Shielding Jewel (Thrust Resist)",
           "items": [
-            "raw_airy_shielding_jewel2",
-            "uncut_airy_shielding_jewel2",
-            "rough_airy_shielding_jewel2",
-            "flawed_airy_shielding_jewel2",
-            "imperfect_airy_shielding_jewel2",
-            "polished_airy_shielding_jewel2",
-            "faceted_airy_shielding_jewel2",
-            "precious_airy_shielding_jewel2",
-            "flawless_airy_shielding_jewel2",
-            "perfect_airy_shielding_jewel2"
+            "raw_airy_shielding_jewel3",
+            "uncut_airy_shielding_jewel3",
+            "rough_airy_shielding_jewel3",
+            "flawed_airy_shielding_jewel3",
+            "imperfect_airy_shielding_jewel3",
+            "polished_airy_shielding_jewel3",
+            "faceted_airy_shielding_jewel3",
+            "precious_airy_shielding_jewel3",
+            "flawless_airy_shielding_jewel3",
+            "perfect_airy_shielding_jewel3"
           ]
         },
         {
           "name": "Vapor Shielding Jewel (Spirit Resist)",
           "items": [
-            "raw_vapor_shielding_jewel2",
-            "uncut_vapor_shielding_jewel2",
-            "rough_vapor_shielding_jewel2",
-            "flawed_vapor_shielding_jewel2",
-            "imperfect_vapor_shielding_jewel2",
-            "polished_vapor_shielding_jewel2",
-            "faceted_vapor_shielding_jewel2",
-            "precious_vapor_shielding_jewel2",
-            "flawless_vapor_shielding_jewel2",
-            "perfect_vapor_shielding_jewel2"
+            "raw_vapor_shielding_jewel3",
+            "uncut_vapor_shielding_jewel3",
+            "rough_vapor_shielding_jewel3",
+            "flawed_vapor_shielding_jewel3",
+            "imperfect_vapor_shielding_jewel3",
+            "polished_vapor_shielding_jewel3",
+            "faceted_vapor_shielding_jewel3",
+            "precious_vapor_shielding_jewel3",
+            "flawless_vapor_shielding_jewel3",
+            "perfect_vapor_shielding_jewel3"
           ]
         },
         {
           "name": "Dusty Shielding Jewel (Body Resist)",
           "items": [
-            "raw_dusty_shielding_jewel2",
-            "uncut_dusty_shielding_jewel2",
-            "rough_dusty_shielding_jewel2",
-            "flawed_dusty_shielding_jewel2",
-            "imperfect_dusty_shielding_jewel2",
-            "polished_dusty_shielding_jewel2",
-            "faceted_dusty_shielding_jewel2",
-            "precious_dusty_shielding_jewel2",
-            "flawless_dusty_shielding_jewel2",
-            "perfect_dusty_shielding_jewel2"
+            "raw_dusty_shielding_jewel3",
+            "uncut_dusty_shielding_jewel3",
+            "rough_dusty_shielding_jewel3",
+            "flawed_dusty_shielding_jewel3",
+            "imperfect_dusty_shielding_jewel3",
+            "polished_dusty_shielding_jewel3",
+            "faceted_dusty_shielding_jewel3",
+            "precious_dusty_shielding_jewel3",
+            "flawless_dusty_shielding_jewel3",
+            "perfect_dusty_shielding_jewel3"
           ]
         },
         {
           "name": "Fiery Shielding Jewel (Crush Resist)",
           "items": [
-            "raw_fiery_shielding_jewel2",
-            "uncut_fiery_shielding_jewel2",
-            "rough_fiery_shielding_jewel2",
-            "flawed_fiery_shielding_jewel2",
-            "imperfect_fiery_shielding_jewel2",
-            "polished_fiery_shielding_jewel2",
-            "faceted_fiery_shielding_jewel2",
-            "precious_fiery_shielding_jewel2",
-            "flawless_fiery_shielding_jewel2",
-            "perfect_fiery_shielding_jewel2"
+            "raw_fiery_shielding_jewel3",
+            "uncut_fiery_shielding_jewel3",
+            "rough_fiery_shielding_jewel3",
+            "flawed_fiery_shielding_jewel3",
+            "imperfect_fiery_shielding_jewel3",
+            "polished_fiery_shielding_jewel3",
+            "faceted_fiery_shielding_jewel3",
+            "precious_fiery_shielding_jewel3",
+            "flawless_fiery_shielding_jewel3",
+            "perfect_fiery_shielding_jewel3"
           ]
         },
         {
           "name": "Watery Shielding Jewel (Slash Resist)",
           "items": [
-            "raw_watery_shielding_jewel2",
-            "uncut_watery_shielding_jewel2",
-            "rough_watery_shielding_jewel2",
-            "flawed_watery_shielding_jewel2",
-            "imperfect_watery_shielding_jewel2",
-            "polished_watery_shielding_jewel2",
-            "faceted_watery_shielding_jewel2",
-            "precious_watery_shielding_jewel2",
-            "flawless_watery_shielding_jewel2",
-            "perfect_watery_shielding_jewel2"
+            "raw_watery_shielding_jewel3",
+            "uncut_watery_shielding_jewel3",
+            "rough_watery_shielding_jewel3",
+            "flawed_watery_shielding_jewel3",
+            "imperfect_watery_shielding_jewel3",
+            "polished_watery_shielding_jewel3",
+            "faceted_watery_shielding_jewel3",
+            "precious_watery_shielding_jewel3",
+            "flawless_watery_shielding_jewel3",
+            "perfect_watery_shielding_jewel3"
           ]
         },
         {
           "name": "Vapor Battle Jewel (Parry Skill)",
           "items": [
-            "raw_vapor_battle_jewel2",
-            "uncut_vapor_battle_jewel2",
-            "rough_vapor_battle_jewel2",
-            "flawed_vapor_battle_jewel2",
-            "imperfect_vapor_battle_jewel2",
-            "polished_vapor_battle_jewel2",
-            "faceted_vapor_battle_jewel2",
-            "precious_vapor_battle_jewel2",
-            "flawless_vapor_battle_jewel2",
-            "perfect_vapor_battle_jewel2"
+            "raw_vapor_battle_jewel3",
+            "uncut_vapor_battle_jewel3",
+            "rough_vapor_battle_jewel3",
+            "flawed_vapor_battle_jewel3",
+            "imperfect_vapor_battle_jewel3",
+            "polished_vapor_battle_jewel3",
+            "faceted_vapor_battle_jewel3",
+            "precious_vapor_battle_jewel3",
+            "flawless_vapor_battle_jewel3",
+            "perfect_vapor_battle_jewel3"
           ]
         },
         {
           "name": "Fiery Battle Jewel (Shield Skill)",
           "items": [
-            "raw_fiery_battle_jewel2",
-            "uncut_fiery_battle_jewel2",
-            "rough_fiery_battle_jewel2",
-            "flawed_fiery_battle_jewel2",
-            "imperfect_fiery_battle_jewel2",
-            "polished_fiery_battle_jewel2",
-            "faceted_fiery_battle_jewel2",
-            "precious_fiery_battle_jewel2",
-            "flawless_fiery_battle_jewel2",
-            "perfect_fiery_battle_jewel2"
+            "raw_fiery_battle_jewel3",
+            "uncut_fiery_battle_jewel3",
+            "rough_fiery_battle_jewel3",
+            "flawed_fiery_battle_jewel3",
+            "imperfect_fiery_battle_jewel3",
+            "polished_fiery_battle_jewel3",
+            "faceted_fiery_battle_jewel3",
+            "precious_fiery_battle_jewel3",
+            "flawless_fiery_battle_jewel3",
+            "perfect_fiery_battle_jewel3"
           ]
         },
         {
           "name": "Earthen Battle Jewel (Staff Skill)",
           "items": [
-            "raw_earthen_battle_jewel2",
-            "uncut_earthen_battle_jewel2",
-            "rough_earthen_battle_jewel2",
-            "flawed_earthen_battle_jewel2",
-            "imperfect_earthen_battle_jewel2",
-            "polished_earthen_battle_jewel2",
-            "faceted_earthen_battle_jewel2",
-            "precious_earthen_battle_jewel2",
-            "flawless_earthen_battle_jewel2",
-            "perfect_earthen_battle_jewel2"
+            "raw_earthen_battle_jewel3",
+            "uncut_earthen_battle_jewel3",
+            "rough_earthen_battle_jewel3",
+            "flawed_earthen_battle_jewel3",
+            "imperfect_earthen_battle_jewel3",
+            "polished_earthen_battle_jewel3",
+            "faceted_earthen_battle_jewel3",
+            "precious_earthen_battle_jewel3",
+            "flawless_earthen_battle_jewel3",
+            "perfect_earthen_battle_jewel3"
           ]
         },
         {
           "name": "Airy Battle Jewel (Stealth Skill)",
           "items": [
-            "raw_airy_battle_jewel2",
-            "uncut_airy_battle_jewel2",
-            "rough_airy_battle_jewel2",
-            "flawed_airy_battle_jewel2",
-            "imperfect_airy_battle_jewel2",
-            "polished_airy_battle_jewel2",
-            "faceted_airy_battle_jewel2",
-            "precious_airy_battle_jewel2",
-            "flawless_airy_battle_jewel2",
-            "perfect_airy_battle_jewel2"
+            "raw_airy_battle_jewel3",
+            "uncut_airy_battle_jewel3",
+            "rough_airy_battle_jewel3",
+            "flawed_airy_battle_jewel3",
+            "imperfect_airy_battle_jewel3",
+            "polished_airy_battle_jewel3",
+            "faceted_airy_battle_jewel3",
+            "precious_airy_battle_jewel3",
+            "flawless_airy_battle_jewel3",
+            "perfect_airy_battle_jewel3"
           ]
         },
         {
           "name": "Dusty Battle Jewel (Envenom Skill)",
           "items": [
-            "raw_dusty_battle_jewel2",
-            "uncut_dusty_battle_jewel2",
-            "rough_dusty_battle_jewel2",
-            "flawed_dusty_battle_jewel2",
-            "imperfect_dusty_battle_jewel2",
-            "polished_dusty_battle_jewel2",
-            "faceted_dusty_battle_jewel2",
-            "precious_dusty_battle_jewel2",
-            "flawless_dusty_battle_jewel2",
-            "perfect_dusty_battle_jewel2"
+            "raw_dusty_battle_jewel3",
+            "uncut_dusty_battle_jewel3",
+            "rough_dusty_battle_jewel3",
+            "flawed_dusty_battle_jewel3",
+            "imperfect_dusty_battle_jewel3",
+            "polished_dusty_battle_jewel3",
+            "faceted_dusty_battle_jewel3",
+            "precious_dusty_battle_jewel3",
+            "flawless_dusty_battle_jewel3",
+            "perfect_dusty_battle_jewel3"
           ]
         },
         {
           "name": "Heated Battle Jewel (Critical Strike Skill)",
           "items": [
-            "raw_heated_battle_jewel2",
-            "uncut_heated_battle_jewel2",
-            "rough_heated_battle_jewel2",
-            "flawed_heated_battle_jewel2",
-            "imperfect_heated_battle_jewel2",
-            "polished_heated_battle_jewel2",
-            "faceted_heated_battle_jewel2",
-            "precious_heated_battle_jewel2",
-            "flawless_heated_battle_jewel2",
-            "perfect_heated_battle_jewel2"
+            "raw_heated_battle_jewel3",
+            "uncut_heated_battle_jewel3",
+            "rough_heated_battle_jewel3",
+            "flawed_heated_battle_jewel3",
+            "imperfect_heated_battle_jewel3",
+            "polished_heated_battle_jewel3",
+            "faceted_heated_battle_jewel3",
+            "precious_heated_battle_jewel3",
+            "flawless_heated_battle_jewel3",
+            "perfect_heated_battle_jewel3"
           ]
         },
         {
-          "name": "Watery War Rune (Sword Skill)",
+          "name": "Watery War Spell Stone (Blades Skill)",
           "items": [
-            "raw_watery_war_rune2",
-            "uncut_watery_war_rune2",
-            "rough_watery_war_rune2",
-            "flawed_watery_war_rune2",
-            "imperfect_watery_war_rune2",
-            "polished_watery_war_rune2",
-            "faceted_watery_war_rune2",
-            "precious_watery_war_rune2",
-            "flawless_watery_war_rune2",
-            "perfect_watery_war_rune2"
+            "raw_watery_war_spell_stone3",
+            "uncut_watery_war_spell_stone3",
+            "rough_watery_war_spell_stone3",
+            "flawed_watery_war_spell_stone3",
+            "imperfect_watery_war_spell_stone3",
+            "polished_watery_war_spell_stone3",
+            "faceted_watery_war_spell_stone3",
+            "precious_watery_war_spell_stone3",
+            "flawless_watery_war_spell_stone3",
+            "perfect_watery_war_spell_stone3"
           ]
         },
         {
-          "name": "Fiery War Rune (Hammer Skill)",
+          "name": "Fiery War Spell Stone (Blunt Skill)",
           "items": [
-            "raw_fiery_war_rune2",
-            "uncut_fiery_war_rune2",
-            "rough_fiery_war_rune2",
-            "flawed_fiery_war_rune2",
-            "imperfect_fiery_war_rune2",
-            "polished_fiery_war_rune2",
-            "faceted_fiery_war_rune2",
-            "precious_fiery_war_rune2",
-            "flawless_fiery_war_rune2",
-            "perfect_fiery_war_rune2"
+            "raw_fiery_war_spell_stone3",
+            "uncut_fiery_war_spell_stone3",
+            "rough_fiery_war_spell_stone3",
+            "flawed_fiery_war_spell_stone3",
+            "imperfect_fiery_war_spell_stone3",
+            "polished_fiery_war_spell_stone3",
+            "faceted_fiery_war_spell_stone3",
+            "precious_fiery_war_spell_stone3",
+            "flawless_fiery_war_spell_stone3",
+            "perfect_fiery_war_spell_stone3"
           ]
         },
         {
-          "name": "Earthen War Rune (Axe Skill)",
+          "name": "Dusty War Spell Stone (Piercing Skill)",
           "items": [
-            "raw_earthen_war_rune2",
-            "uncut_earthen_war_rune2",
-            "rough_earthen_war_rune2",
-            "flawed_earthen_war_rune2",
-            "imperfect_earthen_war_rune2",
-            "polished_earthen_war_rune2",
-            "faceted_earthen_war_rune2",
-            "precious_earthen_war_rune2",
-            "flawless_earthen_war_rune2",
-            "perfect_earthen_war_rune2"
+            "raw_dusty_war_spell_stone3",
+            "uncut_dusty_war_spell_stone3",
+            "rough_dusty_war_spell_stone3",
+            "flawed_dusty_war_spell_stone3",
+            "imperfect_dusty_war_spell_stone3",
+            "polished_dusty_war_spell_stone3",
+            "faceted_dusty_war_spell_stone3",
+            "precious_dusty_war_spell_stone3",
+            "flawless_dusty_war_spell_stone3",
+            "perfect_dusty_war_spell_stone3"
           ]
         },
         {
-          "name": "Heated War Rune (Spear Skill)",
+          "name": "Heated War Spell Stone (Large Weapon Skill)",
           "items": [
-            "raw_heated_war_rune2",
-            "uncut_heated_war_rune2",
-            "rough_heated_war_rune2",
-            "flawed_heated_war_rune2",
-            "imperfect_heated_war_rune2",
-            "polished_heated_war_rune2",
-            "faceted_heated_war_rune2",
-            "precious_heated_war_rune2",
-            "flawless_heated_war_rune2",
-            "perfect_heated_war_rune2"
+            "raw_heated_war_spell_stone3",
+            "uncut_heated_war_spell_stone3",
+            "rough_heated_war_spell_stone3",
+            "flawed_heated_war_spell_stone3",
+            "imperfect_heated_war_spell_stone3",
+            "polished_heated_war_spell_stone3",
+            "faceted_heated_war_spell_stone3",
+            "precious_heated_war_spell_stone3",
+            "flawless_heated_war_spell_stone3",
+            "perfect_heated_war_spell_stone3"
           ]
         },
         {
-          "name": "Airy War Rune (Composite Bow Skill)",
+          "name": "Earthen War Spell Stone (Celtic Spear Skill)",
           "items": [
-            "raw_airy_war_rune2",
-            "uncut_airy_war_rune2",
-            "rough_airy_war_rune2",
-            "flawed_airy_war_rune2",
-            "imperfect_airy_war_rune2",
-            "polished_airy_war_rune2",
-            "faceted_airy_war_rune2",
-            "precious_airy_war_rune2",
-            "flawless_airy_war_rune2",
-            "perfect_airy_war_rune2"
+            "raw_earthen_war_spell_stone3",
+            "uncut_earthen_war_spell_stone3",
+            "rough_earthen_war_spell_stone3",
+            "flawed_earthen_war_spell_stone3",
+            "imperfect_earthen_war_spell_stone3",
+            "polished_earthen_war_spell_stone3",
+            "faceted_earthen_war_spell_stone3",
+            "precious_earthen_war_spell_stone3",
+            "flawless_earthen_war_spell_stone3",
+            "perfect_earthen_war_spell_stone3"
           ]
         },
         {
-          "name": "Vapor War Rune (Thrown Weapons Skill)",
+          "name": "Icy War Spell Stone (Celtic Dual Skill)",
           "items": [
-            "raw_vapor_war_rune2",
-            "uncut_vapor_war_rune2",
-            "rough_vapor_war_rune2",
-            "flawed_vapor_war_rune2",
-            "imperfect_vapor_war_rune2",
-            "polished_vapor_war_rune2",
-            "faceted_vapor_war_rune2",
-            "precious_vapor_war_rune2",
-            "flawless_vapor_war_rune2",
-            "perfect_vapor_war_rune2"
+            "raw_icy_war_spell_stone3",
+            "uncut_icy_war_spell_stone3",
+            "rough_icy_war_spell_stone3",
+            "flawed_icy_war_spell_stone3",
+            "imperfect_icy_war_spell_stone3",
+            "polished_icy_war_spell_stone3",
+            "faceted_icy_war_spell_stone3",
+            "precious_icy_war_spell_stone3",
+            "flawless_icy_war_spell_stone3",
+            "perfect_icy_war_spell_stone3"
           ]
         },
         {
-          "name": "Icy War Rune (Left Axe Skill)",
+          "name": "Airy War Spell Stone (Recurve Bow Skill)",
           "items": [
-            "raw_icy_war_rune2",
-            "uncut_icy_war_rune2",
-            "rough_icy_war_rune2",
-            "flawed_icy_war_rune2",
-            "imperfect_icy_war_rune2",
-            "polished_icy_war_rune2",
-            "faceted_icy_war_rune2",
-            "precious_icy_war_rune2",
-            "flawless_icy_war_rune2",
-            "perfect_icy_war_rune2"
+            "raw_airy_war_spell_stone3",
+            "uncut_airy_war_spell_stone3",
+            "rough_airy_war_spell_stone3",
+            "flawed_airy_war_spell_stone3",
+            "imperfect_airy_war_spell_stone3",
+            "polished_airy_war_spell_stone3",
+            "faceted_airy_war_spell_stone3",
+            "precious_airy_war_spell_stone3",
+            "flawless_airy_war_spell_stone3",
+            "perfect_airy_war_spell_stone3"
           ]
         },
         {
-          "name": "Earthen Primal Rune (Beastcraft Skill)",
+          "name": "Fiery Nature Spell Stone (Nurture Skill)",
           "items": [
-            "raw_earthen_primal_rune2",
-            "uncut_earthen_primal_rune2",
-            "rough_earthen_primal_rune2",
-            "flawed_earthen_primal_rune2",
-            "imperfect_earthen_primal_rune2",
-            "polished_earthen_primal_rune2",
-            "faceted_earthen_primal_rune2",
-            "precious_earthen_primal_rune2",
-            "flawless_earthen_primal_rune2",
-            "perfect_earthen_primal_rune2"
+            "raw_fiery_nature_spell_stone3",
+            "uncut_fiery_nature_spell_stone3",
+            "rough_fiery_nature_spell_stone3",
+            "flawed_fiery_nature_spell_stone3",
+            "imperfect_fiery_nature_spell_stone3",
+            "polished_fiery_nature_spell_stone3",
+            "faceted_fiery_nature_spell_stone3",
+            "precious_fiery_nature_spell_stone3",
+            "flawless_fiery_nature_spell_stone3",
+            "perfect_fiery_nature_spell_stone3"
           ]
         },
         {
-          "name": "Airy Primal Rune (Battlesongs Skill)",
+          "name": "Watery Nature Spell Stone (Regrowth Skill)",
           "items": [
-            "raw_airy_primal_rune2",
-            "uncut_airy_primal_rune2",
-            "rough_airy_primal_rune2",
-            "flawed_airy_primal_rune2",
-            "imperfect_airy_primal_rune2",
-            "polished_airy_primal_rune2",
-            "faceted_airy_primal_rune2",
-            "precious_airy_primal_rune2",
-            "flawless_airy_primal_rune2",
-            "perfect_airy_primal_rune2"
+            "raw_watery_nature_spell_stone3",
+            "uncut_watery_nature_spell_stone3",
+            "rough_watery_nature_spell_stone3",
+            "flawed_watery_nature_spell_stone3",
+            "imperfect_watery_nature_spell_stone3",
+            "polished_watery_nature_spell_stone3",
+            "faceted_watery_nature_spell_stone3",
+            "precious_watery_nature_spell_stone3",
+            "flawless_watery_nature_spell_stone3",
+            "perfect_watery_nature_spell_stone3"
           ]
         },
         {
-          "name": "Fiery Primal Rune (Stormcalling Skill)",
+          "name": "Earthen Nature Spell Stone (Nature Skill)",
           "items": [
-            "raw_fiery_primal_rune2",
-            "uncut_fiery_primal_rune2",
-            "rough_fiery_primal_rune2",
-            "flawed_fiery_primal_rune2",
-            "imperfect_fiery_primal_rune2",
-            "polished_fiery_primal_rune2",
-            "faceted_fiery_primal_rune2",
-            "precious_fiery_primal_rune2",
-            "flawless_fiery_primal_rune2",
-            "perfect_fiery_primal_rune2"
+            "raw_earthen_nature_spell_stone3",
+            "uncut_earthen_nature_spell_stone3",
+            "rough_earthen_nature_spell_stone3",
+            "flawed_earthen_nature_spell_stone3",
+            "imperfect_earthen_nature_spell_stone3",
+            "polished_earthen_nature_spell_stone3",
+            "faceted_earthen_nature_spell_stone3",
+            "precious_earthen_nature_spell_stone3",
+            "flawless_earthen_nature_spell_stone3",
+            "perfect_earthen_nature_spell_stone3"
           ]
         },
         {
-          "name": "Icy Chaos Rune (Darkness Skill)",
+          "name": "Airy Nature Spell Stone (Music Skill)",
           "items": [
-            "raw_icy_chaos_rune2",
-            "uncut_icy_chaos_rune2",
-            "rough_icy_chaos_rune2",
-            "flawed_icy_chaos_rune2",
-            "imperfect_icy_chaos_rune2",
-            "polished_icy_chaos_rune2",
-            "faceted_icy_chaos_rune2",
-            "precious_icy_chaos_rune2",
-            "flawless_icy_chaos_rune2",
-            "perfect_icy_chaos_rune2"
+            "raw_airy_nature_spell_stone3",
+            "uncut_airy_nature_spell_stone3",
+            "rough_airy_nature_spell_stone3",
+            "flawed_airy_nature_spell_stone3",
+            "imperfect_airy_nature_spell_stone3",
+            "polished_airy_nature_spell_stone3",
+            "faceted_airy_nature_spell_stone3",
+            "precious_airy_nature_spell_stone3",
+            "flawless_airy_nature_spell_stone3",
+            "perfect_airy_nature_spell_stone3"
           ]
         },
         {
-          "name": "Dusty Chaos Rune (Suppression Skill)",
+          "name": "Airy Arcane Spell Stone (Valor Skill)",
           "items": [
-            "raw_dusty_chaos_rune2",
-            "uncut_dusty_chaos_rune2",
-            "rough_dusty_chaos_rune2",
-            "flawed_dusty_chaos_rune2",
-            "imperfect_dusty_chaos_rune2",
-            "polished_dusty_chaos_rune2",
-            "faceted_dusty_chaos_rune2",
-            "precious_dusty_chaos_rune2",
-            "flawless_dusty_chaos_rune2",
-            "perfect_dusty_chaos_rune2"
+            "raw_airy_arcane_spell_stone3",
+            "uncut_airy_arcane_spell_stone3",
+            "rough_airy_arcane_spell_stone3",
+            "flawed_airy_arcane_spell_stone3",
+            "imperfect_airy_arcane_spell_stone3",
+            "polished_airy_arcane_spell_stone3",
+            "faceted_airy_arcane_spell_stone3",
+            "precious_airy_arcane_spell_stone3",
+            "flawless_airy_arcane_spell_stone3",
+            "perfect_airy_arcane_spell_stone3"
           ]
         },
         {
-          "name": "Heated Chaos Rune (Runecarving Skill)",
+          "name": "Fiery Arcane Spell Stone (Light Magic Skill)",
           "items": [
-            "raw_heated_chaos_rune2",
-            "uncut_heated_chaos_rune2",
-            "rough_heated_chaos_rune2",
-            "flawed_heated_chaos_rune2",
-            "imperfect_heated_chaos_rune2",
-            "polished_heated_chaos_rune2",
-            "faceted_heated_chaos_rune2",
-            "precious_heated_chaos_rune2",
-            "flawless_heated_chaos_rune2",
-            "perfect_heated_chaos_rune2"
+            "raw_fiery_arcane_spell_stone3",
+            "uncut_fiery_arcane_spell_stone3",
+            "rough_fiery_arcane_spell_stone3",
+            "flawed_fiery_arcane_spell_stone3",
+            "imperfect_fiery_arcane_spell_stone3",
+            "polished_fiery_arcane_spell_stone3",
+            "faceted_fiery_arcane_spell_stone3",
+            "precious_fiery_arcane_spell_stone3",
+            "flawless_fiery_arcane_spell_stone3",
+            "perfect_fiery_arcane_spell_stone3"
           ]
         },
         {
-          "name": "Vapor Chaos Rune (Summoning Skill)",
+          "name": "Watery Arcane Spell Stone (Mana Magic Skill)",
           "items": [
-            "raw_vapor_chaos_rune2",
-            "uncut_vapor_chaos_rune2",
-            "rough_vapor_chaos_rune2",
-            "flawed_vapor_chaos_rune2",
-            "imperfect_vapor_chaos_rune2",
-            "polished_vapor_chaos_rune2",
-            "faceted_vapor_chaos_rune2",
-            "precious_vapor_chaos_rune2",
-            "flawless_vapor_chaos_rune2",
-            "perfect_vapor_chaos_rune2"
+            "raw_watery_arcane_spell_stone3",
+            "uncut_watery_arcane_spell_stone3",
+            "rough_watery_arcane_spell_stone3",
+            "flawed_watery_arcane_spell_stone3",
+            "imperfect_watery_arcane_spell_stone3",
+            "polished_watery_arcane_spell_stone3",
+            "faceted_watery_arcane_spell_stone3",
+            "precious_watery_arcane_spell_stone3",
+            "flawless_watery_arcane_spell_stone3",
+            "perfect_watery_arcane_spell_stone3"
           ]
         },
         {
-          "name": "Watery Chaos Rune (Mending Skill)",
+          "name": "Vapor Arcane Spell Stone (Enchantment Skill)",
           "items": [
-            "raw_watery_chaos_rune2",
-            "uncut_watery_chaos_rune2",
-            "rough_watery_chaos_rune2",
-            "flawed_watery_chaos_rune2",
-            "imperfect_watery_chaos_rune2",
-            "polished_watery_chaos_rune2",
-            "faceted_watery_chaos_rune2",
-            "precious_watery_chaos_rune2",
-            "flawless_watery_chaos_rune2",
-            "perfect_watery_chaos_rune2"
+            "raw_vapor_arcane_spell_stone3",
+            "uncut_vapor_arcane_spell_stone3",
+            "rough_vapor_arcane_spell_stone3",
+            "flawed_vapor_arcane_spell_stone3",
+            "imperfect_vapor_arcane_spell_stone3",
+            "polished_vapor_arcane_spell_stone3",
+            "faceted_vapor_arcane_spell_stone3",
+            "precious_vapor_arcane_spell_stone3",
+            "flawless_vapor_arcane_spell_stone3",
+            "perfect_vapor_arcane_spell_stone3"
           ]
         },
         {
-          "name": "Airy Chaos Rune (Augmentation Skill)",
+          "name": "Icy Arcane Spell Stone (Void Magic Skill)",
           "items": [
-            "raw_airy_chaos_rune2",
-            "uncut_airy_chaos_rune2",
-            "rough_airy_chaos_rune2",
-            "flawed_airy_chaos_rune2",
-            "imperfect_airy_chaos_rune2",
-            "polished_airy_chaos_rune2",
-            "faceted_airy_chaos_rune2",
-            "precious_airy_chaos_rune2",
-            "flawless_airy_chaos_rune2",
-            "perfect_airy_chaos_rune2"
+            "raw_icy_arcane_spell_stone3",
+            "uncut_icy_arcane_spell_stone3",
+            "rough_icy_arcane_spell_stone3",
+            "flawed_icy_arcane_spell_stone3",
+            "imperfect_icy_arcane_spell_stone3",
+            "polished_icy_arcane_spell_stone3",
+            "faceted_icy_arcane_spell_stone3",
+            "precious_icy_arcane_spell_stone3",
+            "flawless_icy_arcane_spell_stone3",
+            "perfect_icy_arcane_spell_stone3"
           ]
         },
         {
-          "name": "Fiery Chaos Rune (Subterranean Cave Magic Skill)",
+          "name": "Earthen Arcane Spell Stone (Mentalism Skill)",
           "items": [
-            "raw_fiery_chaos_rune2",
-            "uncut_fiery_chaos_rune2",
-            "rough_fiery_chaos_rune2",
-            "flawed_fiery_chaos_rune2",
-            "imperfect_fiery_chaos_rune2",
-            "polished_fiery_chaos_rune2",
-            "faceted_fiery_chaos_rune2",
-            "precious_fiery_chaos_rune2",
-            "flawless_fiery_chaos_rune2",
-            "perfect_fiery_chaos_rune2"
+            "raw_earthen_arcane_spell_stone3",
+            "uncut_earthen_arcane_spell_stone3",
+            "rough_earthen_arcane_spell_stone3",
+            "flawed_earthen_arcane_spell_stone3",
+            "imperfect_earthen_arcane_spell_stone3",
+            "polished_earthen_arcane_spell_stone3",
+            "faceted_earthen_arcane_spell_stone3",
+            "precious_earthen_arcane_spell_stone3",
+            "flawless_earthen_arcane_spell_stone3",
+            "perfect_earthen_arcane_spell_stone3"
           ]
         },
         {
-          "name": "Earthen Chaos Rune (Pacification Skill)",
+          "name": "Light War Spell Stone (Scythe Skill)",
           "items": [
-            "raw_earthen_chaos_rune2",
-            "uncut_earthen_chaos_rune2",
-            "rough_earthen_chaos_rune2",
-            "flawed_earthen_chaos_rune2",
-            "imperfect_earthen_chaos_rune2",
-            "polished_earthen_chaos_rune2",
-            "faceted_earthen_chaos_rune2",
-            "precious_earthen_chaos_rune2",
-            "flawless_earthen_chaos_rune2",
-            "perfect_earthen_chaos_rune2"
+            "raw_light_war_spell_stone3",
+            "uncut_light_war_spell_stone3",
+            "rough_light_war_spell_stone3",
+            "flawed_light_war_spell_stone3",
+            "imperfect_light_war_spell_stone3",
+            "polished_light_war_spell_stone3",
+            "faceted_light_war_spell_stone3",
+            "precious_light_war_spell_stone3",
+            "flawless_light_war_spell_stone3",
+            "perfect_light_war_spell_stone3"
           ]
         },
         {
-          "name": "Lightning Charged War Rune (Hand to Hand Skill)",
+          "name": "Steaming Nature Spell Stone (Arboreal Path Skill)",
           "items": [
-            "raw_lightning_charged_war_rune2",
-            "uncut_lightning_charged_war_rune2",
-            "rough_lightning_charged_war_rune2",
-            "flawed_lightning_charged_war_rune2",
-            "imperfect_lightning_charged_war_rune2",
-            "polished_lightning_charged_war_rune2",
-            "faceted_lightning_charged_war_rune2",
-            "precious_lightning_charged_war_rune2",
-            "flawless_lightning_charged_war_rune2",
-            "perfect_lightning_charged_war_rune2"
+            "raw_steaming_nature_spell_stone3",
+            "uncut_steaming_nature_spell_stone3",
+            "rough_steaming_nature_spell_stone3",
+            "flawed_steaming_nature_spell_stone3",
+            "imperfect_steaming_nature_spell_stone3",
+            "polished_steaming_nature_spell_stone3",
+            "faceted_steaming_nature_spell_stone3",
+            "precious_steaming_nature_spell_stone3",
+            "flawless_steaming_nature_spell_stone3",
+            "perfect_steaming_nature_spell_stone3"
           ]
         },
         {
-          "name": "Ashen Primal Rune (Bone Army Skill)",
+          "name": "Oozing Nature Spell Stone (Creeping Path Skill)",
           "items": [
-            "raw_ashen_primal_rune2",
-            "uncut_ashen_primal_rune2",
-            "rough_ashen_primal_rune2",
-            "flawed_ashen_primal_rune2",
-            "imperfect_ashen_primal_rune2",
-            "polished_ashen_primal_rune2",
-            "faceted_ashen_primal_rune2",
-            "precious_ashen_primal_rune2",
-            "flawless_ashen_primal_rune2",
-            "perfect_ashen_primal_rune2"
+            "raw_oozing_nature_spell_stone3",
+            "uncut_oozing_nature_spell_stone3",
+            "rough_oozing_nature_spell_stone3",
+            "flawed_oozing_nature_spell_stone3",
+            "imperfect_oozing_nature_spell_stone3",
+            "polished_oozing_nature_spell_stone3",
+            "faceted_oozing_nature_spell_stone3",
+            "precious_oozing_nature_spell_stone3",
+            "flawless_oozing_nature_spell_stone3",
+            "perfect_oozing_nature_spell_stone3"
           ]
         },
         {
-          "name": "Brilliant Rune (ALL Spell Line Focus)",
+          "name": "Mineral Encrusted Nature Spell Stone (Verdant Path Skill)",
           "items": [
-            "raw_brilliant_rune2",
-            "uncut_brilliant_rune2",
-            "rough_brilliant_rune2",
-            "flawed_brilliant_rune2",
-            "imperfect_brilliant_rune2",
-            "polished_brilliant_rune2",
-            "faceted_brilliant_rune2",
-            "precious_brilliant_rune2",
-            "flawless_brilliant_rune2",
-            "perfect_brilliant_rune2"
+            "raw_mineral_encrusted_nature_spell_stone3",
+            "uncut_mineral_encrusted_nature_spell_stone3",
+            "rough_mineral_encrusted_nature_spell_stone3",
+            "flawed_mineral_encrusted_nature_spell_stone3",
+            "imperfect_mineral_encrusted_nature_spell_stone3",
+            "polished_mineral_encrusted_nature_spell_stone3",
+            "faceted_mineral_encrusted_nature_spell_stone3",
+            "precious_mineral_encrusted_nature_spell_stone3",
+            "flawless_mineral_encrusted_nature_spell_stone3",
+            "perfect_mineral_encrusted_nature_spell_stone3"
           ]
         },
         {
-          "name": "Finesse War Rune (ALL Primary Melee Skills)",
+          "name": "Brilliant Spell Stone (ALL Spell Line Focus)",
           "items": [
-            "raw_finesse_war_rune2"
+            "raw_brilliant_spell_stone3",
+            "uncut_brilliant_spell_stone3",
+            "rough_brilliant_spell_stone3",
+            "flawed_brilliant_spell_stone3",
+            "imperfect_brilliant_spell_stone3",
+            "polished_brilliant_spell_stone3",
+            "faceted_brilliant_spell_stone3",
+            "precious_brilliant_spell_stone3",
+            "flawless_brilliant_spell_stone3",
+            "perfect_brilliant_spell_stone3"
           ]
         },
         {
-          "name": "Finesse Primal Rune (ALL Magic Skills)",
+          "name": "Finesse War Spell Stone (ALL Primary Melee Skills)",
           "items": [
-            "raw_finesse_primal_rune2"
+            "raw_finesse_war_spell_stone3"
+          ]
+        },
+        {
+          "name": "Finesse Nature Spell Stone (ALL Magic Skills)",
+          "items": [
+            "raw_finesse_nature_spell_stone3"
           ]
         }
       ]
     },
-	 {
+	{
+  "skill": "Metalworking",
+  "realm": "Hibernia",
+  "categories": [
+    {
+      "name": "bracket",
+      "items": [
+        "copper_bracket3",
+        "ferrite_bracket3",
+        "quartz_bracket3",
+        "dolomite_bracket3",
+        "cobalt_bracket3",
+        "carbide_bracket3",
+        "sapphire_bracket3",
+        "diamond_bracket3",
+        "netherite_bracket3",
+        "arcanite_bracket3"
+      ]
+    },
+    {
+      "name": "hinge",
+      "items": [
+        "copper_hinge3",
+        "ferrite_hinge3",
+        "quartz_hinge3",
+        "dolomite_hinge3",
+        "cobalt_hinge3",
+        "carbide_hinge3",
+        "sapphire_hinge3",
+        "diamond_hinge3",
+        "netherite_hinge3",
+        "arcanite_hinge3"
+      ]
+    },
+    {
+      "name": "wrought jewelry box",
+      "items": [
+        "copper_wrought_jewelry_box3",
+        "ferrite_wrought_jewelry_box3",
+        "quartz_wrought_jewelry_box3",
+        "dolomite_wrought_jewelry_box3",
+        "cobalt_wrought_jewelry_box3",
+        "carbide_wrought_jewelry_box3",
+        "sapphire_wrought_jewelry_box3",
+        "diamond_wrought_jewelry_box3",
+        "netherite_wrought_jewelry_box3",
+        "arcanite_wrought_jewelry_box3"
+      ]
+    },
+    {
+      "name": "small lantern",
+      "items": [
+        "copper_small_lantern3",
+        "ferrite_small_lantern3",
+        "quartz_small_lantern3",
+        "dolomite_small_lantern3",
+        "cobalt_small_lantern3",
+        "carbide_small_lantern3",
+        "sapphire_small_lantern3",
+        "diamond_small_lantern3",
+        "netherite_small_lantern3",
+        "arcanite_small_lantern3"
+      ]
+    },
+    {
+      "name": "gem-studded jewelry box",
+      "items": [
+        "copper_gem-studded_jewelry_box3",
+        "ferrite_gem-studded_jewelry_box3",
+        "quartz_gem-studded_jewelry_box3",
+        "dolomite_gem-studded_jewelry_box3",
+        "cobalt_gem-studded_jewelry_box3",
+        "carbide_gem-studded_jewelry_box3",
+        "sapphire_gem-studded_jewelry_box3",
+        "diamond_gem-studded_jewelry_box3",
+        "netherite_gem-studded_jewelry_box3",
+        "arcanite_gem-studded_jewelry_box3"
+      ]
+    }
+  ]
+},
+{
+  "skill": "Leatherworking",
+  "realm": "Hibernia",
+  "categories": [
+    {
+      "name": "bridle",
+      "items": [
+        "rawhide_bridle3",
+        "tanned_bridle3",
+        "cured_bridle3",
+        "hard_bridle3",
+        "rigid_bridle3",
+        "embossed_bridle3",
+        "imbued_bridle3",
+        "runed_bridle3",
+        "eldritch_bridle3",
+        "tempered_bridle3"
+      ]
+    },
+    {
+      "name": "riding crop",
+      "items": [
+        "rawhide_riding_crop3",
+        "tanned_riding_crop3",
+        "cured_riding_crop3",
+        "hard_riding_crop3",
+        "rigid_riding_crop3",
+        "embossed_riding_crop3",
+        "imbued_riding_crop3",
+        "runed_riding_crop3",
+        "eldritch_riding_crop3",
+        "tempered_riding_crop3"
+      ]
+    },
+    {
+      "name": "scabbard",
+      "items": [
+        "rawhide_scabbard3",
+        "tanned_scabbard3",
+        "cured_scabbard3",
+        "hard_scabbard3",
+        "rigid_scabbard3",
+        "embossed_scabbard3",
+        "imbued_scabbard3",
+        "runed_scabbard3",
+        "eldritch_scabbard3",
+        "tempered_scabbard3"
+      ]
+    },
+    {
+      "name": "saddlebag",
+      "items": [
+        "rawhide_saddlebag3",
+        "tanned_saddlebag3",
+        "cured_saddlebag3",
+        "hard_saddlebag3",
+        "rigid_saddlebag3",
+        "embossed_saddlebag3",
+        "imbued_saddlebag3",
+        "runed_saddlebag3",
+        "eldritch_saddlebag3",
+        "tempered_saddlebag3"
+      ]
+    },
+    {
+      "name": "leather pouch",
+      "items": [
+        "rawhide_leather_pouch3",
+        "tanned_leather_pouch3",
+        "cured_leather_pouch3",
+        "hard_leather_pouch3",
+        "rigid_leather_pouch3",
+        "embossed_leather_pouch3",
+        "imbued_leather_pouch3",
+        "runed_leather_pouch3",
+        "eldritch_leather_pouch3",
+        "tempered_leather_pouch3"
+      ]
+    }
+  ]
+},
+{
+  "skill": "Clothworking",
+  "realm": "Hibernia",
+  "categories": [
+    {
+      "name": "doll",
+      "items": [
+        "woolen_doll3",
+        "linen_doll3",
+        "brocade_doll3",
+        "silk_doll3",
+        "gossamer_doll3",
+        "sylvan_doll3",
+        "seamist_doll3",
+        "nightshade_doll3",
+        "wyvernskin_doll3",
+        "silksteel_doll3"
+      ]
+    },
+    {
+      "name": "puppet",
+      "items": [
+        "woolen_puppet3",
+        "linen_puppet3",
+        "brocade_puppet3",
+        "silk_puppet3",
+        "gossamer_puppet3",
+        "sylvan_puppet3",
+        "seamist_puppet3",
+        "nightshade_puppet3",
+        "wyvernskin_puppet3",
+        "silksteel_puppet3"
+      ]
+    },
+    {
+      "name": "scarf",
+      "items": [
+        "woolen_scarf3",
+        "linen_scarf3",
+        "brocade_scarf3",
+        "silk_scarf3",
+        "gossamer_scarf3",
+        "sylvan_scarf3",
+        "seamist_scarf3",
+        "nightshade_scarf3",
+        "wyvernskin_scarf3",
+        "silksteel_scarf3"
+      ]
+    },
+    {
+      "name": "bedroll pillow",
+      "items": [
+        "woolen_bedroll_pillow3",
+        "linen_bedroll_pillow3",
+        "brocade_bedroll_pillow3",
+        "silk_bedroll_pillow3",
+        "gossamer_bedroll_pillow3",
+        "sylvan_bedroll_pillow3",
+        "seamist_bedroll_pillow3",
+        "nightshade_bedroll_pillow3",
+        "wyvernskin_bedroll_pillow3",
+        "silksteel_bedroll_pillow3"
+      ]
+    },
+    {
+      "name": "ruffled scarf",
+      "items": [
+        "woolen_ruffled_scarf3",
+        "linen_ruffled_scarf3",
+        "brocade_ruffled_scarf3",
+        "silk_ruffled_scarf3",
+        "gossamer_ruffled_scarf3",
+        "sylvan_ruffled_scarf3",
+        "seamist_ruffled_scarf3",
+        "nightshade_ruffled_scarf3",
+        "wyvernskin_ruffled_scarf3",
+        "silksteel_ruffled_scarf3"
+      ]
+    }
+  ]
+},
+{
+  "skill": "Woodworking",
+  "realm": "Hibernia",
+  "categories": [
+    {
+      "name": "breadboard",
+      "items": [
+        "rowan_breadboard3",
+        "elm_breadboard3",
+        "oaken_breadboard3",
+        "ironwood_breadboard3",
+        "heartwood_breadboard3",
+        "runewood_breadboard3",
+        "stonewood_breadboard3",
+        "ebonwood_breadboard3",
+        "dyrwood_breadboard3",
+        "duskwood_breadboard3"
+      ]
+    },
+    {
+      "name": "curio box",
+      "items": [
+        "rowan_curio_box3",
+        "elm_curio_box3",
+        "oaken_curio_box3",
+        "ironwood_curio_box3",
+        "heartwood_curio_box3",
+        "runewood_curio_box3",
+        "stonewood_curio_box3",
+        "ebonwood_curio_box3",
+        "dyrwood_curio_box3",
+        "duskwood_curio_box3"
+      ]
+    },
+    {
+      "name": "whistle",
+      "items": [
+        "rowan_whistle3",
+        "elm_whistle3",
+        "oaken_whistle3",
+        "ironwood_whistle3",
+        "heartwood_whistle3",
+        "runewood_whistle3",
+        "stonewood_whistle3",
+        "ebonwood_whistle3",
+        "dyrwood_whistle3",
+        "duskwood_whistle3"
+      ]
+    },
+    {
+      "name": "toy sword",
+      "items": [
+        "rowan_toy_sword3",
+        "elm_toy_sword3",
+        "oaken_toy_sword3",
+        "ironwood_toy_sword3",
+        "heartwood_toy_sword3",
+        "runewood_toy_sword3",
+        "stonewood_toy_sword3",
+        "ebonwood_toy_sword3",
+        "dyrwood_toy_sword3",
+        "duskwood_toy_sword3"
+      ]
+    },
+    {
+      "name": "carved souvenir box",
+      "items": [
+        "rowan_carved_souvenir_box3",
+        "elm_carved_souvenir_box3",
+        "oaken_carved_souvenir_box3",
+        "ironwood_carved_souvenir_box3",
+        "heartwood_carved_souvenir_box3",
+        "runewood_carved_souvenir_box3",
+        "stonewood_carved_souvenir_box3",
+        "ebonwood_carved_souvenir_box3",
+        "dyrwood_carved_souvenir_box3",
+        "duskwood_carved_souvenir_box3"
+      ]
+    }
+  ]
+},
+    {
       "skill": "Weaponcrafting",
       "realm": "Hibernia",
       "categories": [
@@ -9886,7 +11580,7 @@
         }
       ]
     },
-	    {
+    {
       "skill": "Armorcrafting",
       "realm": "Hibernia",
       "categories": [
@@ -10586,7 +12280,7 @@
         }
       ]
     },
-	{
+    {
       "skill": "Alchemy",
       "realm": "Hibernia",
       "categories": [
@@ -10756,15 +12450,15 @@
             "lifebane3"
           ]
         },
-			{
+        {
           "name": "magical poison",
           "items": [
             "weak_essence_of_lethargy3",
-			"weak_essence_of_weariness3",
-			"essence_of_lethargy3",
-			"essence_of_weariness3"
-			]
-		},
+            "weak_essence_of_weariness3",
+            "essence_of_lethargy3",
+            "essence_of_weariness3"
+          ]
+        },
         {
           "name": "weak elixir(stat buff)",
           "items": [
@@ -10993,10 +12687,10 @@
         {
           "name": "regeneration barrel",
           "items": [
-		    "improved_barrel_of_mending3",
-		    "improved_barrel_of_invigoration3",
-		    "improved_barrel_of_replenishment3",
-		    "strong_barrel_of_mending3",
+            "improved_barrel_of_mending3",
+            "improved_barrel_of_invigoration3",
+            "improved_barrel_of_replenishment3",
+            "strong_barrel_of_mending3",
             "strong_barrel_of_invigoration3",
             "strong_barrel_of_replenishment3"
           ]
@@ -11006,16 +12700,16 @@
           "items": [
             "weak_elixir_of_shard_skin3",
             "weak_elixir_of_speed3",
-			"weak_elixir_of_hardening3",
+            "weak_elixir_of_hardening3",
             "elixir_of_shard_skin3",
             "elixir_of_speed3",
-			"elixir_of_hardening3",
+            "elixir_of_hardening3",
             "improved_elixir_of_shard_skin3",
             "improved_elixir_of_speed3",
-			"improved_elixir_of_hardening3",
+            "improved_elixir_of_hardening3",
             "strong_elixir_of_shard_skin3",
             "strong_elixir_of_speed3",
-			"strong_elixir_of_hardening3"
+            "strong_elixir_of_hardening3"
           ]
         },
         {
@@ -11023,27 +12717,27 @@
           "items": [
             "weak_draught_of_shard_skin3",
             "weak_draught_of_speed3",
-			"weak_draught_of_hardening3",
+            "weak_draught_of_hardening3",
             "draught_of_shard_skin3",
             "draught_of_speed3",
-			"draught_of_hardening3",
+            "draught_of_hardening3",
             "improved_draught_of_shard_skin3",
             "improved_draught_of_speed3",
-			"improved_draught_of_hardening3",
+            "improved_draught_of_hardening3",
             "strong_draught_of_shard_skin3",
             "strong_draught_of_speed3",
-			"strong_draught_of_hardening3"
+            "strong_draught_of_hardening3"
           ]
         },
         {
           "name": "special barrel",
           "items": [
-		  "improved_barrel_of_shard_skin3",
-		  "improved_barrel_of_speed3",
-		  "improved_barrel_of_hardening3",
+            "improved_barrel_of_shard_skin3",
+            "improved_barrel_of_speed3",
+            "improved_barrel_of_hardening3",
             "strong_barrel_of_shard_skin3",
             "strong_barrel_of_speed3",
-			"strong_barrel_of_hardening3"
+            "strong_barrel_of_hardening3"
           ]
         },
         {
@@ -11280,7 +12974,7 @@
             "reactive_body_eroding_arcanium_armor_tincture3",
             "reactive_energy_eroding_arcanium_armor_tincture3",
             "reactive_heat_eroding_arcanium_armor_tincture3",
-			"reactive_shard_arcanium_armor_tincture3",
+            "reactive_shard_arcanium_armor_tincture3",
             "reactive_vulcanic_arcanium_armor_tincture3",
             "reactive_retributive_arcanium_armor_tincture3",
             "reactive_healing_arcanium_armor_tincture3"
@@ -11316,7 +13010,7 @@
         }
       ]
     },
-	 {
+    {
       "skill": "Tailoring",
       "realm": "Hibernia",
       "categories": [
@@ -11909,7 +13603,7 @@
         }
       ]
     },
-	{
+    {
       "skill": "Fletching",
       "realm": "Hibernia",
       "categories": [
@@ -12192,731 +13886,8 @@
           ]
         }
       ]
-    },
-	{
-      "skill": "Spellcrafting",
-      "realm": "Hibernia",
-      "categories": [
-        {
-          "name": "Fiery Essence Jewel (Strength Stat)",
-          "items": [
-            "raw_fiery_essence_jewel3",
-            "uncut_fiery_essence_jewel3",
-            "rough_fiery_essence_jewel3",
-            "flawed_fiery_essence_jewel3",
-            "imperfect_fiery_essence_jewel3",
-            "polished_fiery_essence_jewel3",
-            "faceted_fiery_essence_jewel3",
-            "precious_fiery_essence_jewel3",
-            "flawless_fiery_essence_jewel3",
-            "perfect_fiery_essence_jewel3"
-          ]
-        },
-        {
-          "name": "Earthen Essence Jewel (Constitution Stat)",
-          "items": [
-            "raw_earthen_essence_jewel3",
-            "uncut_earthen_essence_jewel3",
-            "rough_earthen_essence_jewel3",
-            "flawed_earthen_essence_jewel3",
-            "imperfect_earthen_essence_jewel3",
-            "polished_earthen_essence_jewel3",
-            "faceted_earthen_essence_jewel3",
-            "precious_earthen_essence_jewel3",
-            "flawless_earthen_essence_jewel3",
-            "perfect_earthen_essence_jewel3"
-          ]
-        },
-        {
-          "name": "Vapor Essence Jewel (Dexterity Stat)",
-          "items": [
-            "raw_vapor_essence_jewel3",
-            "uncut_vapor_essence_jewel3",
-            "rough_vapor_essence_jewel3",
-            "flawed_vapor_essence_jewel3",
-            "imperfect_vapor_essence_jewel3",
-            "polished_vapor_essence_jewel3",
-            "faceted_vapor_essence_jewel3",
-            "precious_vapor_essence_jewel3",
-            "flawless_vapor_essence_jewel3",
-            "perfect_vapor_essence_jewel3"
-          ]
-        },
-        {
-          "name": "Airy Essence Jewel (Quickness Stat)",
-          "items": [
-            "raw_airy_essence_jewel3",
-            "uncut_airy_essence_jewel3",
-            "rough_airy_essence_jewel3",
-            "flawed_airy_essence_jewel3",
-            "imperfect_airy_essence_jewel3",
-            "polished_airy_essence_jewel3",
-            "faceted_airy_essence_jewel3",
-            "precious_airy_essence_jewel3",
-            "flawless_airy_essence_jewel3",
-            "perfect_airy_essence_jewel3"
-          ]
-        },
-        {
-          "name": "Watery Essence Jewel (Piety Stat)",
-          "items": [
-            "raw_watery_essence_jewel3",
-            "uncut_watery_essence_jewel3",
-            "rough_watery_essence_jewel3",
-            "flawed_watery_essence_jewel3",
-            "imperfect_watery_essence_jewel3",
-            "polished_watery_essence_jewel3",
-            "faceted_watery_essence_jewel3",
-            "precious_watery_essence_jewel3",
-            "flawless_watery_essence_jewel3",
-            "perfect_watery_essence_jewel3"
-          ]
-        },
-        {
-          "name": "Heated Essence Jewel (Empathy Stat)",
-          "items": [
-            "raw_heated_essence_jewel3",
-            "uncut_heated_essence_jewel3",
-            "rough_heated_essence_jewel3",
-            "flawed_heated_essence_jewel3",
-            "imperfect_heated_essence_jewel3",
-            "polished_heated_essence_jewel3",
-            "faceted_heated_essence_jewel3",
-            "precious_heated_essence_jewel3",
-            "flawless_heated_essence_jewel3",
-            "perfect_heated_essence_jewel3"
-          ]
-        },
-        {
-          "name": "Dusty Essence Jewel (Intelligence Stat)",
-          "items": [
-            "raw_dusty_essence_jewel3",
-            "uncut_dusty_essence_jewel3",
-            "rough_dusty_essence_jewel3",
-            "flawed_dusty_essence_jewel3",
-            "imperfect_dusty_essence_jewel3",
-            "polished_dusty_essence_jewel3",
-            "faceted_dusty_essence_jewel3",
-            "precious_dusty_essence_jewel3",
-            "flawless_dusty_essence_jewel3",
-            "perfect_dusty_essence_jewel3"
-          ]
-        },
-        {
-          "name": "Icy Essence Jewel (Charisma Stat)",
-          "items": [
-            "raw_icy_essence_jewel3",
-            "uncut_icy_essence_jewel3",
-            "rough_icy_essence_jewel3",
-            "flawed_icy_essence_jewel3",
-            "imperfect_icy_essence_jewel3",
-            "polished_icy_essence_jewel3",
-            "faceted_icy_essence_jewel3",
-            "precious_icy_essence_jewel3",
-            "flawless_icy_essence_jewel3",
-            "perfect_icy_essence_jewel3"
-          ]
-        },
-        {
-          "name": "Blood Essence Jewel (Hitpoints Stat)",
-          "items": [
-            "raw_blood_essence_jewel3",
-            "uncut_blood_essence_jewel3",
-            "rough_blood_essence_jewel3",
-            "flawed_blood_essence_jewel3",
-            "imperfect_blood_essence_jewel3",
-            "polished_blood_essence_jewel3",
-            "faceted_blood_essence_jewel3",
-            "precious_blood_essence_jewel3",
-            "flawless_blood_essence_jewel3",
-            "perfect_blood_essence_jewel3"
-          ]
-        },
-        {
-          "name": "Mystical Essence Jewel (Power Stat)",
-          "items": [
-            "raw_mystical_essence_jewel3",
-            "uncut_mystical_essence_jewel3",
-            "rough_mystical_essence_jewel3",
-            "flawed_mystical_essence_jewel3",
-            "imperfect_mystical_essence_jewel3",
-            "polished_mystical_essence_jewel3",
-            "faceted_mystical_essence_jewel3",
-            "precious_mystical_essence_jewel3",
-            "flawless_mystical_essence_jewel3",
-            "perfect_mystical_essence_jewel3"
-          ]
-        },
-        {
-          "name": "Earthen Shielding Jewel (Matter Resist)",
-          "items": [
-            "raw_earthen_shielding_jewel3",
-            "uncut_earthen_shielding_jewel3",
-            "rough_earthen_shielding_jewel3",
-            "flawed_earthen_shielding_jewel3",
-            "imperfect_earthen_shielding_jewel3",
-            "polished_earthen_shielding_jewel3",
-            "faceted_earthen_shielding_jewel3",
-            "precious_earthen_shielding_jewel3",
-            "flawless_earthen_shielding_jewel3",
-            "perfect_earthen_shielding_jewel3"
-          ]
-        },
-        {
-          "name": "Icy Shielding Jewel (Cold Resist)",
-          "items": [
-            "raw_icy_shielding_jewel3",
-            "uncut_icy_shielding_jewel3",
-            "rough_icy_shielding_jewel3",
-            "flawed_icy_shielding_jewel3",
-            "imperfect_icy_shielding_jewel3",
-            "polished_icy_shielding_jewel3",
-            "faceted_icy_shielding_jewel3",
-            "precious_icy_shielding_jewel3",
-            "flawless_icy_shielding_jewel3",
-            "perfect_icy_shielding_jewel3"
-          ]
-        },
-        {
-          "name": "Heated Shielding Jewel (Heat Resist)",
-          "items": [
-            "raw_heated_shielding_jewel3",
-            "uncut_heated_shielding_jewel3",
-            "rough_heated_shielding_jewel3",
-            "flawed_heated_shielding_jewel3",
-            "imperfect_heated_shielding_jewel3",
-            "polished_heated_shielding_jewel3",
-            "faceted_heated_shielding_jewel3",
-            "precious_heated_shielding_jewel3",
-            "flawless_heated_shielding_jewel3",
-            "perfect_heated_shielding_jewel3"
-          ]
-        },
-        {
-          "name": "Light Shielding Jewel (Energy Resist)",
-          "items": [
-            "raw_light_shielding_jewel3",
-            "uncut_light_shielding_jewel3",
-            "rough_light_shielding_jewel3",
-            "flawed_light_shielding_jewel3",
-            "imperfect_light_shielding_jewel3",
-            "polished_light_shielding_jewel3",
-            "faceted_light_shielding_jewel3",
-            "precious_light_shielding_jewel3",
-            "flawless_light_shielding_jewel3",
-            "perfect_light_shielding_jewel3"
-          ]
-        },
-        {
-          "name": "Airy Shielding Jewel (Thrust Resist)",
-          "items": [
-            "raw_airy_shielding_jewel3",
-            "uncut_airy_shielding_jewel3",
-            "rough_airy_shielding_jewel3",
-            "flawed_airy_shielding_jewel3",
-            "imperfect_airy_shielding_jewel3",
-            "polished_airy_shielding_jewel3",
-            "faceted_airy_shielding_jewel3",
-            "precious_airy_shielding_jewel3",
-            "flawless_airy_shielding_jewel3",
-            "perfect_airy_shielding_jewel3"
-          ]
-        },
-        {
-          "name": "Vapor Shielding Jewel (Spirit Resist)",
-          "items": [
-            "raw_vapor_shielding_jewel3",
-            "uncut_vapor_shielding_jewel3",
-            "rough_vapor_shielding_jewel3",
-            "flawed_vapor_shielding_jewel3",
-            "imperfect_vapor_shielding_jewel3",
-            "polished_vapor_shielding_jewel3",
-            "faceted_vapor_shielding_jewel3",
-            "precious_vapor_shielding_jewel3",
-            "flawless_vapor_shielding_jewel3",
-            "perfect_vapor_shielding_jewel3"
-          ]
-        },
-        {
-          "name": "Dusty Shielding Jewel (Body Resist)",
-          "items": [
-            "raw_dusty_shielding_jewel3",
-            "uncut_dusty_shielding_jewel3",
-            "rough_dusty_shielding_jewel3",
-            "flawed_dusty_shielding_jewel3",
-            "imperfect_dusty_shielding_jewel3",
-            "polished_dusty_shielding_jewel3",
-            "faceted_dusty_shielding_jewel3",
-            "precious_dusty_shielding_jewel3",
-            "flawless_dusty_shielding_jewel3",
-            "perfect_dusty_shielding_jewel3"
-          ]
-        },
-        {
-          "name": "Fiery Shielding Jewel (Crush Resist)",
-          "items": [
-            "raw_fiery_shielding_jewel3",
-            "uncut_fiery_shielding_jewel3",
-            "rough_fiery_shielding_jewel3",
-            "flawed_fiery_shielding_jewel3",
-            "imperfect_fiery_shielding_jewel3",
-            "polished_fiery_shielding_jewel3",
-            "faceted_fiery_shielding_jewel3",
-            "precious_fiery_shielding_jewel3",
-            "flawless_fiery_shielding_jewel3",
-            "perfect_fiery_shielding_jewel3"
-          ]
-        },
-        {
-          "name": "Watery Shielding Jewel (Slash Resist)",
-          "items": [
-            "raw_watery_shielding_jewel3",
-            "uncut_watery_shielding_jewel3",
-            "rough_watery_shielding_jewel3",
-            "flawed_watery_shielding_jewel3",
-            "imperfect_watery_shielding_jewel3",
-            "polished_watery_shielding_jewel3",
-            "faceted_watery_shielding_jewel3",
-            "precious_watery_shielding_jewel3",
-            "flawless_watery_shielding_jewel3",
-            "perfect_watery_shielding_jewel3"
-          ]
-        },
-        {
-          "name": "Vapor Battle Jewel (Parry Skill)",
-          "items": [
-            "raw_vapor_battle_jewel3",
-            "uncut_vapor_battle_jewel3",
-            "rough_vapor_battle_jewel3",
-            "flawed_vapor_battle_jewel3",
-            "imperfect_vapor_battle_jewel3",
-            "polished_vapor_battle_jewel3",
-            "faceted_vapor_battle_jewel3",
-            "precious_vapor_battle_jewel3",
-            "flawless_vapor_battle_jewel3",
-            "perfect_vapor_battle_jewel3"
-          ]
-        },
-        {
-          "name": "Fiery Battle Jewel (Shield Skill)",
-          "items": [
-            "raw_fiery_battle_jewel3",
-            "uncut_fiery_battle_jewel3",
-            "rough_fiery_battle_jewel3",
-            "flawed_fiery_battle_jewel3",
-            "imperfect_fiery_battle_jewel3",
-            "polished_fiery_battle_jewel3",
-            "faceted_fiery_battle_jewel3",
-            "precious_fiery_battle_jewel3",
-            "flawless_fiery_battle_jewel3",
-            "perfect_fiery_battle_jewel3"
-          ]
-        },
-        {
-          "name": "Earthen Battle Jewel (Staff Skill)",
-          "items": [
-            "raw_earthen_battle_jewel3",
-            "uncut_earthen_battle_jewel3",
-            "rough_earthen_battle_jewel3",
-            "flawed_earthen_battle_jewel3",
-            "imperfect_earthen_battle_jewel3",
-            "polished_earthen_battle_jewel3",
-            "faceted_earthen_battle_jewel3",
-            "precious_earthen_battle_jewel3",
-            "flawless_earthen_battle_jewel3",
-            "perfect_earthen_battle_jewel3"
-          ]
-        },
-        {
-          "name": "Airy Battle Jewel (Stealth Skill)",
-          "items": [
-            "raw_airy_battle_jewel3",
-            "uncut_airy_battle_jewel3",
-            "rough_airy_battle_jewel3",
-            "flawed_airy_battle_jewel3",
-            "imperfect_airy_battle_jewel3",
-            "polished_airy_battle_jewel3",
-            "faceted_airy_battle_jewel3",
-            "precious_airy_battle_jewel3",
-            "flawless_airy_battle_jewel3",
-            "perfect_airy_battle_jewel3"
-          ]
-        },
-        {
-          "name": "Dusty Battle Jewel (Envenom Skill)",
-          "items": [
-            "raw_dusty_battle_jewel3",
-            "uncut_dusty_battle_jewel3",
-            "rough_dusty_battle_jewel3",
-            "flawed_dusty_battle_jewel3",
-            "imperfect_dusty_battle_jewel3",
-            "polished_dusty_battle_jewel3",
-            "faceted_dusty_battle_jewel3",
-            "precious_dusty_battle_jewel3",
-            "flawless_dusty_battle_jewel3",
-            "perfect_dusty_battle_jewel3"
-          ]
-        },
-        {
-          "name": "Heated Battle Jewel (Critical Strike Skill)",
-          "items": [
-            "raw_heated_battle_jewel3",
-            "uncut_heated_battle_jewel3",
-            "rough_heated_battle_jewel3",
-            "flawed_heated_battle_jewel3",
-            "imperfect_heated_battle_jewel3",
-            "polished_heated_battle_jewel3",
-            "faceted_heated_battle_jewel3",
-            "precious_heated_battle_jewel3",
-            "flawless_heated_battle_jewel3",
-            "perfect_heated_battle_jewel3"
-          ]
-        },
-        {
-          "name": "Watery War Spell Stone (Blades Skill)",
-          "items": [
-            "raw_watery_war_spell_stone3",
-            "uncut_watery_war_spell_stone3",
-            "rough_watery_war_spell_stone3",
-            "flawed_watery_war_spell_stone3",
-            "imperfect_watery_war_spell_stone3",
-            "polished_watery_war_spell_stone3",
-            "faceted_watery_war_spell_stone3",
-            "precious_watery_war_spell_stone3",
-            "flawless_watery_war_spell_stone3",
-            "perfect_watery_war_spell_stone3"
-          ]
-        },
-        {
-          "name": "Fiery War Spell Stone (Blunt Skill)",
-          "items": [
-            "raw_fiery_war_spell_stone3",
-            "uncut_fiery_war_spell_stone3",
-            "rough_fiery_war_spell_stone3",
-            "flawed_fiery_war_spell_stone3",
-            "imperfect_fiery_war_spell_stone3",
-            "polished_fiery_war_spell_stone3",
-            "faceted_fiery_war_spell_stone3",
-            "precious_fiery_war_spell_stone3",
-            "flawless_fiery_war_spell_stone3",
-            "perfect_fiery_war_spell_stone3"
-          ]
-        },
-        {
-          "name": "Dusty War Spell Stone (Piercing Skill)",
-          "items": [
-            "raw_dusty_war_spell_stone3",
-            "uncut_dusty_war_spell_stone3",
-            "rough_dusty_war_spell_stone3",
-            "flawed_dusty_war_spell_stone3",
-            "imperfect_dusty_war_spell_stone3",
-            "polished_dusty_war_spell_stone3",
-            "faceted_dusty_war_spell_stone3",
-            "precious_dusty_war_spell_stone3",
-            "flawless_dusty_war_spell_stone3",
-            "perfect_dusty_war_spell_stone3"
-          ]
-        },
-        {
-          "name": "Heated War Spell Stone (Large Weapon Skill)",
-          "items": [
-            "raw_heated_war_spell_stone3",
-            "uncut_heated_war_spell_stone3",
-            "rough_heated_war_spell_stone3",
-            "flawed_heated_war_spell_stone3",
-            "imperfect_heated_war_spell_stone3",
-            "polished_heated_war_spell_stone3",
-            "faceted_heated_war_spell_stone3",
-            "precious_heated_war_spell_stone3",
-            "flawless_heated_war_spell_stone3",
-            "perfect_heated_war_spell_stone3"
-          ]
-        },
-        {
-          "name": "Earthen War Spell Stone (Celtic Spear Skill)",
-          "items": [
-            "raw_earthen_war_spell_stone3",
-            "uncut_earthen_war_spell_stone3",
-            "rough_earthen_war_spell_stone3",
-            "flawed_earthen_war_spell_stone3",
-            "imperfect_earthen_war_spell_stone3",
-            "polished_earthen_war_spell_stone3",
-            "faceted_earthen_war_spell_stone3",
-            "precious_earthen_war_spell_stone3",
-            "flawless_earthen_war_spell_stone3",
-            "perfect_earthen_war_spell_stone3"
-          ]
-        },
-        {
-          "name": "Icy War Spell Stone (Celtic Dual Skill)",
-          "items": [
-            "raw_icy_war_spell_stone3",
-            "uncut_icy_war_spell_stone3",
-            "rough_icy_war_spell_stone3",
-            "flawed_icy_war_spell_stone3",
-            "imperfect_icy_war_spell_stone3",
-            "polished_icy_war_spell_stone3",
-            "faceted_icy_war_spell_stone3",
-            "precious_icy_war_spell_stone3",
-            "flawless_icy_war_spell_stone3",
-            "perfect_icy_war_spell_stone3"
-          ]
-        },
-        {
-          "name": "Airy War Spell Stone (Recurve Bow Skill)",
-          "items": [
-            "raw_airy_war_spell_stone3",
-            "uncut_airy_war_spell_stone3",
-            "rough_airy_war_spell_stone3",
-            "flawed_airy_war_spell_stone3",
-            "imperfect_airy_war_spell_stone3",
-            "polished_airy_war_spell_stone3",
-            "faceted_airy_war_spell_stone3",
-            "precious_airy_war_spell_stone3",
-            "flawless_airy_war_spell_stone3",
-            "perfect_airy_war_spell_stone3"
-          ]
-        },
-        {
-          "name": "Fiery Nature Spell Stone (Nurture Skill)",
-          "items": [
-            "raw_fiery_nature_spell_stone3",
-            "uncut_fiery_nature_spell_stone3",
-            "rough_fiery_nature_spell_stone3",
-            "flawed_fiery_nature_spell_stone3",
-            "imperfect_fiery_nature_spell_stone3",
-            "polished_fiery_nature_spell_stone3",
-            "faceted_fiery_nature_spell_stone3",
-            "precious_fiery_nature_spell_stone3",
-            "flawless_fiery_nature_spell_stone3",
-            "perfect_fiery_nature_spell_stone3"
-          ]
-        },
-        {
-          "name": "Watery Nature Spell Stone (Regrowth Skill)",
-          "items": [
-            "raw_watery_nature_spell_stone3",
-            "uncut_watery_nature_spell_stone3",
-            "rough_watery_nature_spell_stone3",
-            "flawed_watery_nature_spell_stone3",
-            "imperfect_watery_nature_spell_stone3",
-            "polished_watery_nature_spell_stone3",
-            "faceted_watery_nature_spell_stone3",
-            "precious_watery_nature_spell_stone3",
-            "flawless_watery_nature_spell_stone3",
-            "perfect_watery_nature_spell_stone3"
-          ]
-        },
-        {
-          "name": "Earthen Nature Spell Stone (Nature Skill)",
-          "items": [
-            "raw_earthen_nature_spell_stone3",
-            "uncut_earthen_nature_spell_stone3",
-            "rough_earthen_nature_spell_stone3",
-            "flawed_earthen_nature_spell_stone3",
-            "imperfect_earthen_nature_spell_stone3",
-            "polished_earthen_nature_spell_stone3",
-            "faceted_earthen_nature_spell_stone3",
-            "precious_earthen_nature_spell_stone3",
-            "flawless_earthen_nature_spell_stone3",
-            "perfect_earthen_nature_spell_stone3"
-          ]
-        },
-        {
-          "name": "Airy Nature Spell Stone (Music Skill)",
-          "items": [
-            "raw_airy_nature_spell_stone3",
-            "uncut_airy_nature_spell_stone3",
-            "rough_airy_nature_spell_stone3",
-            "flawed_airy_nature_spell_stone3",
-            "imperfect_airy_nature_spell_stone3",
-            "polished_airy_nature_spell_stone3",
-            "faceted_airy_nature_spell_stone3",
-            "precious_airy_nature_spell_stone3",
-            "flawless_airy_nature_spell_stone3",
-            "perfect_airy_nature_spell_stone3"
-          ]
-        },
-        {
-          "name": "Airy Arcane Spell Stone (Valor Skill)",
-          "items": [
-            "raw_airy_arcane_spell_stone3",
-            "uncut_airy_arcane_spell_stone3",
-            "rough_airy_arcane_spell_stone3",
-            "flawed_airy_arcane_spell_stone3",
-            "imperfect_airy_arcane_spell_stone3",
-            "polished_airy_arcane_spell_stone3",
-            "faceted_airy_arcane_spell_stone3",
-            "precious_airy_arcane_spell_stone3",
-            "flawless_airy_arcane_spell_stone3",
-            "perfect_airy_arcane_spell_stone3"
-          ]
-        },
-        {
-          "name": "Fiery Arcane Spell Stone (Light Magic Skill)",
-          "items": [
-            "raw_fiery_arcane_spell_stone3",
-            "uncut_fiery_arcane_spell_stone3",
-            "rough_fiery_arcane_spell_stone3",
-            "flawed_fiery_arcane_spell_stone3",
-            "imperfect_fiery_arcane_spell_stone3",
-            "polished_fiery_arcane_spell_stone3",
-            "faceted_fiery_arcane_spell_stone3",
-            "precious_fiery_arcane_spell_stone3",
-            "flawless_fiery_arcane_spell_stone3",
-            "perfect_fiery_arcane_spell_stone3"
-          ]
-        },
-        {
-          "name": "Watery Arcane Spell Stone (Mana Magic Skill)",
-          "items": [
-            "raw_watery_arcane_spell_stone3",
-            "uncut_watery_arcane_spell_stone3",
-            "rough_watery_arcane_spell_stone3",
-            "flawed_watery_arcane_spell_stone3",
-            "imperfect_watery_arcane_spell_stone3",
-            "polished_watery_arcane_spell_stone3",
-            "faceted_watery_arcane_spell_stone3",
-            "precious_watery_arcane_spell_stone3",
-            "flawless_watery_arcane_spell_stone3",
-            "perfect_watery_arcane_spell_stone3"
-          ]
-        },
-        {
-          "name": "Vapor Arcane Spell Stone (Enchantment Skill)",
-          "items": [
-            "raw_vapor_arcane_spell_stone3",
-            "uncut_vapor_arcane_spell_stone3",
-            "rough_vapor_arcane_spell_stone3",
-            "flawed_vapor_arcane_spell_stone3",
-            "imperfect_vapor_arcane_spell_stone3",
-            "polished_vapor_arcane_spell_stone3",
-            "faceted_vapor_arcane_spell_stone3",
-            "precious_vapor_arcane_spell_stone3",
-            "flawless_vapor_arcane_spell_stone3",
-            "perfect_vapor_arcane_spell_stone3"
-          ]
-        },
-        {
-          "name": "Icy Arcane Spell Stone (Void Magic Skill)",
-          "items": [
-            "raw_icy_arcane_spell_stone3",
-            "uncut_icy_arcane_spell_stone3",
-            "rough_icy_arcane_spell_stone3",
-            "flawed_icy_arcane_spell_stone3",
-            "imperfect_icy_arcane_spell_stone3",
-            "polished_icy_arcane_spell_stone3",
-            "faceted_icy_arcane_spell_stone3",
-            "precious_icy_arcane_spell_stone3",
-            "flawless_icy_arcane_spell_stone3",
-            "perfect_icy_arcane_spell_stone3"
-          ]
-        },
-        {
-          "name": "Earthen Arcane Spell Stone (Mentalism Skill)",
-          "items": [
-            "raw_earthen_arcane_spell_stone3",
-            "uncut_earthen_arcane_spell_stone3",
-            "rough_earthen_arcane_spell_stone3",
-            "flawed_earthen_arcane_spell_stone3",
-            "imperfect_earthen_arcane_spell_stone3",
-            "polished_earthen_arcane_spell_stone3",
-            "faceted_earthen_arcane_spell_stone3",
-            "precious_earthen_arcane_spell_stone3",
-            "flawless_earthen_arcane_spell_stone3",
-            "perfect_earthen_arcane_spell_stone3"
-          ]
-        },
-        {
-          "name": "Light War Spell Stone (Scythe Skill)",
-          "items": [
-            "raw_light_war_spell_stone3",
-            "uncut_light_war_spell_stone3",
-            "rough_light_war_spell_stone3",
-            "flawed_light_war_spell_stone3",
-            "imperfect_light_war_spell_stone3",
-            "polished_light_war_spell_stone3",
-            "faceted_light_war_spell_stone3",
-            "precious_light_war_spell_stone3",
-            "flawless_light_war_spell_stone3",
-            "perfect_light_war_spell_stone3"
-          ]
-        },
-        {
-          "name": "Steaming Nature Spell Stone (Arboreal Path Skill)",
-          "items": [
-            "raw_steaming_nature_spell_stone3",
-            "uncut_steaming_nature_spell_stone3",
-            "rough_steaming_nature_spell_stone3",
-            "flawed_steaming_nature_spell_stone3",
-            "imperfect_steaming_nature_spell_stone3",
-            "polished_steaming_nature_spell_stone3",
-            "faceted_steaming_nature_spell_stone3",
-            "precious_steaming_nature_spell_stone3",
-            "flawless_steaming_nature_spell_stone3",
-            "perfect_steaming_nature_spell_stone3"
-          ]
-        },
-        {
-          "name": "Oozing Nature Spell Stone (Creeping Path Skill)",
-          "items": [
-            "raw_oozing_nature_spell_stone3",
-            "uncut_oozing_nature_spell_stone3",
-            "rough_oozing_nature_spell_stone3",
-            "flawed_oozing_nature_spell_stone3",
-            "imperfect_oozing_nature_spell_stone3",
-            "polished_oozing_nature_spell_stone3",
-            "faceted_oozing_nature_spell_stone3",
-            "precious_oozing_nature_spell_stone3",
-            "flawless_oozing_nature_spell_stone3",
-            "perfect_oozing_nature_spell_stone3"
-          ]
-        },
-        {
-          "name": "Mineral Encrusted Nature Spell Stone (Verdant Path Skill)",
-          "items": [
-            "raw_mineral_encrusted_nature_spell_stone3",
-            "uncut_mineral_encrusted_nature_spell_stone3",
-            "rough_mineral_encrusted_nature_spell_stone3",
-            "flawed_mineral_encrusted_nature_spell_stone3",
-            "imperfect_mineral_encrusted_nature_spell_stone3",
-            "polished_mineral_encrusted_nature_spell_stone3",
-            "faceted_mineral_encrusted_nature_spell_stone3",
-            "precious_mineral_encrusted_nature_spell_stone3",
-            "flawless_mineral_encrusted_nature_spell_stone3",
-            "perfect_mineral_encrusted_nature_spell_stone3"
-          ]
-        },
-        {
-          "name": "Brilliant Spell Stone (ALL Spell Line Focus)",
-          "items": [
-            "raw_brilliant_spell_stone3",
-            "uncut_brilliant_spell_stone3",
-            "rough_brilliant_spell_stone3",
-            "flawed_brilliant_spell_stone3",
-            "imperfect_brilliant_spell_stone3",
-            "polished_brilliant_spell_stone3",
-            "faceted_brilliant_spell_stone3",
-            "precious_brilliant_spell_stone3",
-            "flawless_brilliant_spell_stone3",
-            "perfect_brilliant_spell_stone3"
-          ]
-        },
-        {
-          "name": "Finesse War Spell Stone (ALL Primary Melee Skills)",
-          "items": [
-            "raw_finesse_war_spell_stone3"
-          ]
-        },
-        {
-          "name": "Finesse Nature Spell Stone (ALL Magic Skills)",
-          "items": [
-            "raw_finesse_nature_spell_stone3"
-          ]
-        }
-      ]
     }
-],
-    "renameCategories": []
+    
+  ],
+  "renameCategories": []
 }
-
