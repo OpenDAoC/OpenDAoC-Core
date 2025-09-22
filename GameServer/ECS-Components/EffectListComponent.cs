@@ -341,19 +341,11 @@ namespace DOL.GS
 
         public void CancelAll()
         {
-            lock (_effectsLock)
+            foreach (ECSGameEffect effect in GetEffects())
             {
-                foreach (var pair in _effects)
-                {
-                    List<ECSGameEffect> effects = pair.Value;
-
-                    for (int i = effects.Count - 1; i >= 0; i--)
-                    {
-                        // [BT] Check AllowWhileDead.
-                        if (!effects[i].AllowWhileDead)
-                            effects[i].Stop();
-                    }
-                }
+                // [BT] Check AllowWhileDead.
+                if (!effect.AllowWhileDead)
+                    effect.Stop();
             }
         }
 
