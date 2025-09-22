@@ -758,8 +758,8 @@ pub async fn test_mem_read(win: WebviewWindow) {
 
 #[tauri::command]
 pub fn get_client_version(game_path: String) -> String {
-    log::debug!("get_client_version");
-    get_hwid();
+    log::debug!("[Commands] getting client version");
+    //get_hwid();
     let version_path = format!("{}\\version.txt", game_path);
     if std::fs::exists(&version_path).unwrap() {
         let version_text = std::fs::read_to_string(&version_path).unwrap();
@@ -772,6 +772,7 @@ pub fn get_client_version(game_path: String) -> String {
 use sysinfo::{Components, Disks, Networks, System};
 #[tauri::command]
 pub fn get_hwid() -> String {
+    log::debug!("[Commands] Getting HWID");
     let cpu = get_cpu_id();
 
     "Done".into()

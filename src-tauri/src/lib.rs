@@ -10,10 +10,12 @@ mod win_help;
 #[cfg(unix)]
 mod nix_help;
 
-
 use clap::{self, Parser};
+use serde::{Deserialize, Serialize};
 use std::{
-    env,
+    env, fs,
+    io::Read,
+    path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, AtomicI32, AtomicU32},
         Mutex, OnceLock,
@@ -26,39 +28,7 @@ use tray::Tray;
 
 use error_chain::error_chain;
 
-//use pathdiff::diff_paths;
-//use raw_window_handle::{HasRawWindowHandle, RawWindowHandle};
-//use serde_json::json;
-//use std::ffi::CString;
-//use std::fs;
-//use std::fs::File;
-//use std::io::copy;
-//use std::io::{self, Write};
-//use std::path::PathBuf;
-//use std::ptr::null_mut;
-//use std::{ffi::c_void, mem::size_of, ptr};
-//use tauri::{self, AppHandle, Emitter};
-//use tempfile::Builder;
-
-// #[cfg(windows)]
-// use windows::Win32::UI::Controls::{
-//     WTA_NONCLIENT, WTNCA_NODRAWICON, WTNCA_NOMIRRORHELP, WTNCA_NOSYSMENU,
-// };
-// #[cfg(windows)]
-// use windows::{
-//     Win32::Foundation::{LPARAM, LRESULT, WPARAM},
-//     Win32::UI::WindowsAndMessaging::{
-//         GetWindowLongPtrW, GetWindowLongW, SetWindowLongPtrA, SetWindowLongPtrW, GWL_EXSTYLE,
-//         SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOCOPYBITS, SWP_NOOWNERZORDER, SWP_NOSENDCHANGING,
-//         SWP_NOZORDER, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TRANSPARENT,
-//     },
-// };
-
-// use zip::ZipArchive;
-// use zip_extensions::*;
-// extern crate user32;
-
-use inputbot::{KeySequence, KeybdKey::*};
+use inputbot::KeybdKey;
 
 //use crate::windows_api::WindowsApi;
 
@@ -104,6 +74,21 @@ struct DownloadProgress {
 struct WinThemeAttribute {
     flag: u32,
     mask: u32,
+}
+
+// #[derive(Deserialize)]
+// struct KeyBinds {
+//     craft: KeybdKey,
+//     map: KeybdKey,
+//     journal: KeybdKey,
+// }
+
+#[derive(Serialize, Deserialize, Debug)]
+struct Config {
+    gamePath: String,
+    devMode: bool,
+    autoLogin: bool,
+    //keybinds: KeyBinds,
 }
 
 // Learn more about Tauri commands at https://tauri.app/v1/guides/features/command
@@ -175,27 +160,74 @@ pub fn run() {
     let flags = StateFlags::POSITION | StateFlags::SIZE;
     let window_state_plugin = tauri_plugin_window_state::Builder::default().with_state_flags(flags);
 
+    let mut log_builder = tauri_plugin_log::Builder::new()
+        .level_for("tokio", log::LevelFilter::Off)
+        .level_for("tokio_tungstenite", log::LevelFilter::Off)
+        .level_for("tungstenite", log::LevelFilter::Off)
+        .level_for("reqwest", log::LevelFilter::Off)
+        .target(tauri_plugin_log::Target::new(
+            tauri_plugin_log::TargetKind::Folder {
+                path: std::path::PathBuf::from("./logs"),
+                file_name: Some("btui".to_string()),
+            },
+        ))
+        .timezone_strategy(tauri_plugin_log::TimezoneStrategy::UseLocal)
+        .format(|out, message, record| {
+            out.finish(format_args!(
+                "[{} | {}] {}",
+                record.level(),
+                record.target(),
+                message
+            ))
+        });
+
+    let mut config = Config {
+        gamePath: "".to_string(),
+        devMode: false,
+        autoLogin: false,
+    };
+
+    let exe = env::current_exe();
+    match exe {
+        Ok(e_path) => {
+            println!("CWD: {}", e_path.display());
+            let parent = e_path.parent();
+            match parent {
+                Some(par_path) => {
+                    let config_string = fs::read_to_string(Path::join(&par_path, "config.json"));
+                    match config_string {
+                        Ok(conf) => {
+                            println!("config file read: {}", conf);
+                            config = serde_json::from_str(&conf).unwrap()
+                        }
+                        Err(e) => {
+                            println!("No config file found");
+                        }
+                    }
+                }
+                None => {}
+            }
+        }
+        Err(e) => {
+            println!("Failed to get current working directory")
+        }
+    }
+
+    if config.devMode {
+        log_builder = log_builder.level(log::LevelFilter::Debug);
+    } else {
+        log_builder = log_builder.level(log::LevelFilter::Info);
+    }
+
     let mut builder = tauri::Builder::default()
-        .plugin(tauri_plugin_log::Builder::new().build())
+        //.plugin(tauri_plugin_log::Builder::new().build())
         .plugin(tauri_plugin_window_state::Builder::new().build())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
-        .plugin(
-            tauri_plugin_log::Builder::new()
-                .level_for("tokio", log::LevelFilter::Off)
-                .level_for("tokio_tungstenite", log::LevelFilter::Off)
-                .level_for("tungstenite", log::LevelFilter::Off)
-                .level_for("reqwest", log::LevelFilter::Off)
-                .target(tauri_plugin_log::Target::new(
-                    tauri_plugin_log::TargetKind::LogDir {
-                        file_name: Some("logs".to_string()),
-                    },
-                ))
-                .build(),
-        )
+        .plugin(log_builder.build())
         .manage(AppState {
             count: Mutex::new(0),
             token: Mutex::new("".to_string()),
@@ -226,7 +258,7 @@ pub fn run() {
     builder = builder
         .setup(|app| {
             log::info!("app setup!");
-
+            //get_hwid();
             let craft = app.get_webview_window(CRAFTING_WINDOW_NAME).unwrap();
             let map = app.get_webview_window(MAP_WINDOW_NAME).unwrap();
             let bug = app.get_webview_window(BUG_WINDOW_NAME).unwrap();

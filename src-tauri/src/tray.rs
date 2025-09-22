@@ -11,10 +11,7 @@ use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
 //use crate::commands;
 use crate::{
-    commands::{
-        get_active_windows, get_current_window, get_daoc_pid, set_active_windows,
-        set_current_window,
-    },
+    commands::{get_active_windows, get_daoc_pid, set_active_windows, set_current_window},
     constants::*,
     ActiveBTUIWindows, CurrentWindow, DAOCProcessId,
 };
@@ -63,6 +60,7 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                     }
                 }
             }
+            let mut active: Vec<String> = vec![];
             set_current_window(app.state::<CurrentWindow>(), 0);
         }
         CRAFTING_WINDOW_NAME => {
