@@ -319,9 +319,9 @@ namespace DOL.GS
             if (existingEffect != null)
                 existingEffect.Stop();
 
-            // Apply new downlevel effect
+            // Apply new downlevel effect with PvE autogroup flag
             player.DownLevelTo = (byte) targetLevel;
-            var effect = new DownLevelECSEffect(new ECSGameEffectInitParams(player, 0, 1, null));
+            var effect = new DownLevelECSEffect(new ECSGameEffectInitParams(player, 0, 1, null), isPvEAutoGroupEffect: true);
             effect.Start();
 
             // Send message explaining the downlevel effect
