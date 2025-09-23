@@ -8,7 +8,7 @@ namespace DOL.GS.Commands
         "&autogroup",
         ePrivLevel.Player,
         "Manage your autogroup settings and queue",
-        "/autogroup queue | leave | help | leader [on|off] | stealth [on|off] | lowerlevel [on|off] | size [small|full]")]
+        "/autogroup queue [rvr|pve] | leave | help | leader [on|off] | stealth [on|off] | lowerlevel [on|off] | size [small|full]")]
     public class AutogroupCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         const string customKey = "autogroup_leader";
@@ -21,28 +21,56 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            if (client.Player.Level < 35)
-            {
-                client.Out.SendMessage("You must be level 35 or higher to use the autogroup system.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return;
-            }
-
             switch (args[1].ToLower())
             {
                 case "queue":
+                    // Require explicit group type specification
+                    if (args.Length < 3)
+                    {
+                        client.Out.SendMessage("You must specify a queue type. Use: /autogroup queue rvr or /autogroup queue pve", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        return;
+                    }
+
+                    eAutoGroupType groupType;
+                    switch (args[2].ToLower())
+                    {
+                        case "rvr":
+                            groupType = eAutoGroupType.RvR;
+                            break;
+                        case "pve":
+                            groupType = eAutoGroupType.PvE;
+                            break;
+                        default:
+                            client.Out.SendMessage("Invalid group type. Use: /autogroup queue rvr or /autogroup queue pve", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                    }
+
+                    // Validate eligibility for the chosen type
+                    if (groupType == eAutoGroupType.RvR && client.Player.Level < 10)
+                    {
+                        client.Out.SendMessage("You must be level 10 or higher to use RvR autogroup.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        return;
+                    }
+                    
+                    if (groupType == eAutoGroupType.RvR && client.Player.Level < 35)
+                    {
+                        client.Out.SendMessage("You must be level 35 or higher to use the autogroup system.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        return;
+                    }
+
                     if(client.Player.Group != null)
                     {
                         if (client.Player.Group is AutoGroup)
                         {
                             client.Out.SendMessage("You are already in an autogroup.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                            return;    
+                            return;
                         }
                         else
                         {
                             if(client.Player.Group.Leader == client.Player)
                             {
-                                client.Out.SendMessage("Queueing group as looking for more members.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                AutoGroupService.QueueGroup(client.Player.Group);
+                                client.Out.SendMessage($"Queueing group as looking for more members in {groupType} queue.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                AutoGroupService.QueueGroup(client.Player.Group, groupType);
                             }else
                             {
                                 client.Out.SendMessage("You must be the group leader to enroll your group in the autogroup queue.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -50,7 +78,7 @@ namespace DOL.GS.Commands
                             }
                         }
                     }
-                    AutoGroupService.QueuePlayer(client.Player);
+                    AutoGroupService.QueuePlayer(client.Player, groupType);
                     break;
 
                 case "leader":
@@ -90,13 +118,13 @@ namespace DOL.GS.Commands
         {
             client.Out.SendMessage("Usage: /autogroup <command>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             client.Out.SendMessage("Commands:", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            client.Out.SendMessage("/autogroup queue - Join the autogroup queue.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            client.Out.SendMessage("/autogroup queue [rvr|pve] - Join the autogroup queue for RvR or PvE.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             client.Out.SendMessage("/autogroup leave - Leave the autogroup queue.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             client.Out.SendMessage("/autogroup help - Show this help message.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             client.Out.SendMessage("Autogroup Leader Only:", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             client.Out.SendMessage("/autogroup leader [on|off] - Opt in or out of being an autogroup leader.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            client.Out.SendMessage("/autogroup stealth [on|off] - Toggle whether the autogroup should fill with stealth classes.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            client.Out.SendMessage("/autogroup lowerlevel [on|off] - Toggle whether the autogroup should allow players between level 35 and 49.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            client.Out.SendMessage("/autogroup stealth [on|off] - (RvR only) Toggle whether the autogroup should fill with stealth classes.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            client.Out.SendMessage("/autogroup lowerlevel [on|off] - (RvR only) Toggle whether the autogroup should allow players between level 35 and 49.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             client.Out.SendMessage("/autogroup size [small|full] - Set the maximum size of the autogroup to 4 (small) or 8 (full).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
         
