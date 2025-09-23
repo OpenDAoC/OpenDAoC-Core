@@ -292,7 +292,7 @@ namespace DOL.GS
             OwnerPlayer.Out.SendUpdatePlayer();
             OwnerPlayer.DownLevelTo = 0;
             OwnerPlayer.PlayerObjectCache.Clear();
-            OwnerPlayer.Out.SendMessage($"Your level has been returned to normal", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+            OwnerPlayer.Out.SendMessage($"Your level has been restored to {OwnerPlayer.Level}. Your stats and abilities have returned to normal.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
         }
 
