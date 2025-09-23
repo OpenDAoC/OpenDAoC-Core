@@ -405,8 +405,8 @@ namespace DOL.GS
         {
              if (!_playerTasks.TryGetValue(player.Name, out var task) || !task.IsCompleted) return;
 
-            // Main reward: 200% of a full participation reward
-            long awardXP = (long)Math.Round((player.ExperienceForNextLevel - player.ExperienceForCurrentLevel) * 0.05 * (1 - player.Level/100.0) * 2.0);
+            // Main reward: XP equivalent to killing yellow con mobs (same level as player)
+            long awardXP = GameServer.ServerRules.GetExperienceForLiving(player.Level) * ServerProperties.Properties.TASKMASTER_XP_MOB_COUNT;
             long awardRP = ServerProperties.Properties.FRONTIER_PARTICIPATION_RP_REWARD * 2;
             
             if(awardXP > 0) player.GainExperience(eXPSource.Task, awardXP, false);
