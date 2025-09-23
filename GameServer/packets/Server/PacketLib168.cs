@@ -1,7 +1,11 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net;
+using System.Reflection;
 using DOL.AI.Brain;
 using DOL.Database;
-using DOL.GS.API;
-using DOL.GS.Behaviour;
 using DOL.GS.Effects;
 using DOL.GS.Housing;
 using DOL.GS.Keeps;
@@ -12,12 +16,6 @@ using DOL.GS.ServerProperties;
 using DOL.GS.Styles;
 using DOL.Language;
 using DOL.Network;
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net;
-using System.Reflection;
 
 namespace DOL.GS.PacketHandler
 {
@@ -1365,6 +1363,8 @@ namespace DOL.GS.PacketHandler
 				pak.WriteByte(0x00);
 				SendTCP(pak);
 			}
+
+			m_gameClient.Player.TempProperties.SetProperty(Client.v168.DialogResponseHandler.GROUP_INVITE_KEY, invitingPlayer.Name);
 		}
 
 		public virtual void SendGuildInviteCommand(GamePlayer invitingPlayer, string inviteMessage)
@@ -1382,6 +1382,8 @@ namespace DOL.GS.PacketHandler
 				pak.WriteByte(0x00);
 				SendTCP(pak);
 			}
+
+			m_gameClient.Player.TempProperties.SetProperty(Client.v168.DialogResponseHandler.GUILD_INVITE_KEY, invitingPlayer.Name);
 		}
         private const ushort MAX_STORY_LENGTH = 1000;
         public virtual void SendGuildLeaveCommand(GamePlayer invitingPlayer, string inviteMessage)
