@@ -955,15 +955,18 @@ namespace DOL.GS
             return Regex.Replace(serializedSpec, pattern, "1");
         }
 
-        protected override bool RespecAllLines()
+        protected override bool RespecAllLines(bool resetSpecs = false)
         {
             bool ok = base.RespecAllLines();
 
             foreach (DBSpec spec in Specs)
             {
-                spec.SerializedSpecs = DBCharacter.SerializedSpecs;
-                spec.SerializedRealmAbilities = DBCharacter.SerializedRealmAbilities;
-                spec.Dirty = true;
+                if (spec.Active || resetSpecs)
+                {
+                    spec.SerializedSpecs = DBCharacter.SerializedSpecs;
+                    spec.SerializedRealmAbilities = DBCharacter.SerializedRealmAbilities;
+                    spec.Dirty = true;
+                }
             }
 
             return ok;

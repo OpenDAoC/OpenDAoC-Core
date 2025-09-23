@@ -1605,9 +1605,7 @@ namespace DOL.GS.ServerRules
                 ConColor conColorThreshold;
 
                 // Thresholds according to the comment above. We use the same one for battlegroups.
-                if (memberCount >= 8)
-                    conColorThreshold = ConColor.RED;
-                else if (memberCount >= 4)
+                if (memberCount >= 4)
                     conColorThreshold = ConColor.ORANGE;
                 else
                     conColorThreshold = ConColor.YELLOW;
@@ -3252,3 +3250,4 @@ namespace DOL.GS.ServerRules
         }
     }
 }
+

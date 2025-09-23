@@ -3106,7 +3106,7 @@ namespace DOL.GS
             byte originalLevel = Level;
             Level = 1;
             Experience = 0;
-            RespecAllLines();
+            RespecAllLines(true);
             RespecRealm();
 
             if (Level < originalLevel && originalLevel > 5)
@@ -3133,7 +3133,7 @@ namespace DOL.GS
 
         public virtual bool RespecAll()
         {
-            if(RespecAllLines())
+            if (RespecAllLines())
             {
                 // Wipe skills and styles.
                 RespecAmountAllSkill--; // Decriment players respecs available.
@@ -3193,7 +3193,7 @@ namespace DOL.GS
             return any;
         }
 
-        protected virtual bool RespecAllLines()
+        protected virtual bool RespecAllLines(bool resetSpecs = false)
         {
             bool ok = false;
             IList<Specialization> specList = GetSpecList().Where(e => e.Trainable).ToList();
@@ -11115,7 +11115,7 @@ namespace DOL.GS
                 if (Client.Account.PrivLevel == 1)
                 {
                     log.WarnFormat("Spec points total for player {0} incorrect: {1} instead of {2}.", Name, usedpoints, allpoints+usedpoints);
-                    RespecAllLines();
+                    RespecAllLines(true);
                     return allpoints+usedpoints;
                 }
             }
