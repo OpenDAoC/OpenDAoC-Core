@@ -402,73 +402,24 @@ pub fn run() {
                     let win = app.get_webview_window(label.as_str()).unwrap();
                     let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
                     win.set_always_on_top(false).unwrap();
-                    let state = app.state::<ActiveBTUIWindows>();
-                    let mut active = get_active_windows(state.clone());
-                    let index = active.iter().position(|x| *x == label);
-                    match index {
-                        Some(i) => {
-                            active.remove(i);
-                            set_active_windows(active, state);
-                        }
-                        None => {
-                            log::debug!("{} is not active", label);
-                        }
-                    }
-
                     win.minimize().unwrap();
                 }
                 if label == MARKET_WINDOW_NAME {
                     let win = app.get_webview_window(label.as_str()).unwrap();
                     let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
                     win.set_always_on_top(false).unwrap();
-                    let state = app.state::<ActiveBTUIWindows>();
-                    let mut active = get_active_windows(state.clone());
-                    let index = active.iter().position(|x| *x == label);
-                    match index {
-                        Some(i) => {
-                            active.remove(i);
-                            set_active_windows(active, state);
-                        }
-                        None => {
-                            log::debug!("{} is not active", label);
-                        }
-                    }
                     win.minimize().unwrap();
                 }
                 if label == BUG_WINDOW_NAME {
                     let win = app.get_webview_window(label.as_str()).unwrap();
                     let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
                     win.set_always_on_top(false).unwrap();
-                    let state = app.state::<ActiveBTUIWindows>();
-                    let mut active = get_active_windows(state.clone());
-                    let index = active.iter().position(|x| *x == label);
-                    match index {
-                        Some(i) => {
-                            active.remove(i);
-                            set_active_windows(active, state);
-                        }
-                        None => {
-                            log::debug!("{} is not active", label);
-                        }
-                    }
                     win.minimize().unwrap();
                 }
                 if label == MAP_WINDOW_NAME {
                     let win = app.get_webview_window(label.as_str()).unwrap();
                     let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
                     win.set_always_on_top(false).unwrap();
-                    let state = app.state::<ActiveBTUIWindows>();
-                    let mut active = get_active_windows(state.clone());
-                    let index = active.iter().position(|x| *x == label);
-                    match index {
-                        Some(i) => {
-                            active.remove(i);
-                            set_active_windows(active, state);
-                        }
-                        None => {
-                            log::debug!("{} is not active", label);
-                        }
-                    }
                     win.minimize().unwrap();
                 }
 
