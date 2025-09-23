@@ -6,25 +6,33 @@ using DOL.GS.ServerProperties;
 
 namespace DOL.GS
 {
+    public enum eAutoGroupType
+    {
+        RvR,
+        PvE
+    }
     public class AutoGroup : Group
     {
         public bool WantsStealthers = false;
         public bool WantsLowbies = false;
         public int DesiredGroupSize = 8;
         public bool WantsAutofill = false;
+        public eAutoGroupType GroupType = eAutoGroupType.RvR;
 
-        public AutoGroup(GamePlayer leader) : base(leader)
+        public AutoGroup(GamePlayer leader, eAutoGroupType groupType = eAutoGroupType.RvR) : base(leader)
         {
-            if(leader.Level < 50)
+            GroupType = groupType;
+            if(groupType == eAutoGroupType.RvR && leader.Level < 50)
                 WantsLowbies = true;
             if(AutoGroupService.StealthClassIDs.Contains(leader.CharacterClass.ID))
                 WantsStealthers = true;
             WantsAutofill = true;
         }
 
-        public AutoGroup(GameLiving leader) : base(leader)
+        public AutoGroup(GameLiving leader, eAutoGroupType groupType = eAutoGroupType.RvR) : base(leader)
         {
-            if(leader.Level < 50)
+            GroupType = groupType;
+            if(groupType == eAutoGroupType.RvR && leader.Level < 50)
                 WantsLowbies = true;
             if(leader is GamePlayer p && AutoGroupService.StealthClassIDs.Contains(p.CharacterClass.ID))
                 WantsStealthers = true;
@@ -46,6 +54,67 @@ namespace DOL.GS
         public bool NeedsStealth()
         {
             return WantsStealthers && GetPlayersInTheGroup().Count(member => AutoGroupService.StealthClassIDs.Contains(member.CharacterClass.ID)) < 2;
+        }
+
+        public bool IsEligibleForGroup(GamePlayer player)
+        {
+            if (GroupType == eAutoGroupType.RvR)
+            {
+                return IsEligibleForRvR(player);
+            }
+            else
+            {
+                return IsEligibleForPvE(player);
+            }
+        }
+
+        private bool IsEligibleForRvR(GamePlayer player)
+        {
+            // Check if player is below level 10
+            if (player.Level < 10)
+                return false;
+
+            // Check if player is level 34 and under + has bolster buff OR level 35
+            bool isThidranki = (player.Level <= 34 && HasBolsterBuff(player)) || player.Level == 35;
+            bool isHighLevel = player.Level >= 36;
+
+            // For Thidranki groups (leader level 35 or under with bolster)
+            if (Leader != null && isThidranki)
+            {
+                return true;
+            }
+
+            // For high-level groups (leader level 36+)
+            if (Leader != null && Leader.Level >= 36)
+            {
+                if (!isHighLevel)
+                    return false;
+
+                // Use existing flags for stealther and underlevel matching
+                if (!WantsLowbies && player.Level < 50)
+                    return false;
+
+                return true;
+            }
+
+            return false;
+        }
+
+        private bool IsEligibleForPvE(GamePlayer player)
+        {
+            if (Leader == null)
+                return false;
+
+            // Group lower limit is leader's level minus 5
+            int minLevel = Math.Max(1, Leader.Level - 5);
+
+            return player.Level >= minLevel;
+        }
+
+        private bool HasBolsterBuff(GamePlayer player)
+        {
+            // Check if player has the Thidranki bolster buff
+            return EffectListService.GetEffectOnTarget(player, eEffect.BGBolster) != null;
         }
     }
 }
