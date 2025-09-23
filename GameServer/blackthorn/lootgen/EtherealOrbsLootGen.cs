@@ -80,7 +80,20 @@ namespace DOL.GS
                 if (!Util.Chance(chance))
                     return loot;
 
-                DbItemTemplate item = Orbs.OrderBy(a => System.Guid.NewGuid().ToString()).FirstOrDefault();
+                // Weighted random selection for orb type
+                int roll = Util.Random(1, 100);
+                string type;
+                if (roll <= 60)
+                    type = "armor";
+                else if (roll <= 90)
+                    type = "weaponry";
+                else
+                    type = "jewelry";
+                
+                // Filter orbs by type and pick a random one
+                var filteredOrbs = Orbs.Where(o => o.Id_nb.Contains($"{type}")).ToList();
+                DbItemTemplate item = filteredOrbs.OrderBy(_ => Guid.NewGuid()).FirstOrDefault();
+                
                 loot.AddFixed(item, 1);
             }
             catch
