@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
@@ -5,10 +9,6 @@ using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.GS.Spells;
 using DOL.Language;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
 using static DOL.GS.GameObject;
 
 namespace DOL.GS
@@ -140,12 +140,24 @@ namespace DOL.GS
             }
         }
 
-        public virtual bool RequestCastSpell(Spell spell, SpellLine spellLine, ISpellCastingAbilityHandler spellCastingAbilityHandler = null, GameLiving target = null, bool isCastSequenceSpell = false)
+        public bool RequestCastSpell(
+            Spell spell,
+            SpellLine spellLine,
+            ISpellCastingAbilityHandler spellCastingAbilityHandler = null,
+            GameLiving target = null,
+            bool checkLos = true,
+            bool isCastSequenceSpell = false)
         {
-            return RequestCastSpellInternal(spell, spellLine, spellCastingAbilityHandler, target, null, isCastSequenceSpell);
+            return RequestCastSpellInternal(spell, spellLine, spellCastingAbilityHandler, target, checkLos ? GetLosChecker(target) : null, isCastSequenceSpell);
         }
 
-        protected bool RequestCastSpellInternal(Spell spell, SpellLine spellLine, ISpellCastingAbilityHandler spellCastingAbilityHandler = null, GameLiving target = null, GamePlayer losChecker = null, bool isCastSequenceSpell = false)
+        protected virtual bool RequestCastSpellInternal(
+            Spell spell,
+            SpellLine spellLine,
+            ISpellCastingAbilityHandler spellCastingAbilityHandler,
+            GameLiving target,
+            GamePlayer losChecker,
+            bool isCastSequenceSpell = false)
         {
             if (Owner.IsIncapacitated)
                 Owner.Notify(GameLivingEvent.CastFailed, this, new CastFailedEventArgs(null, CastFailedEventArgs.Reasons.CrowdControlled));
@@ -197,6 +209,11 @@ namespace DOL.GS
 
             ServiceObjectStore.Add(this);
             return true;
+        }
+
+        protected virtual GamePlayer GetLosChecker(GameLiving target)
+        {
+            return null;
         }
 
         public void FinishSequenceBinding()

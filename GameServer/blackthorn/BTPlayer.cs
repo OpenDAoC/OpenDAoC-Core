@@ -171,7 +171,8 @@ namespace DOL.GS
             WebSocket.SendRefetchQuests();
             return res;
         }
-        public override bool CastSpell(Spell spell, SpellLine line, ISpellCastingAbilityHandler spellCastingAbilityHandler = null)
+
+        public override bool CastSpell(Spell spell, SpellLine line, ISpellCastingAbilityHandler spellCastingAbilityHandler = null, bool checkLos = true)
         {
             if (BTPlayerType == BTPlayerType.LoadTestWizard && ServerProperties.Properties.BLACKTHORN_PORT_LOADTEST_WIZZIES)
             {
