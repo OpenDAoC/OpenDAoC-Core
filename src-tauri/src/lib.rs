@@ -199,7 +199,12 @@ pub fn run() {
                     match config_string {
                         Ok(conf) => {
                             println!("config file read: {}", conf);
-                            config = serde_json::from_str(&conf).unwrap()
+
+                            let parsed = serde_json::from_str(&conf);
+                            match parsed {
+                                Ok(cnf) => config = cnf,
+                                Err(e) => log::error!("Config read error {}", e),
+                            }
                         }
                         Err(e) => {
                             println!("No config file found");
