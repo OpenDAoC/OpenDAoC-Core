@@ -81,7 +81,8 @@ namespace DOL.GS.RealmAbilities
 
             if (player.CharacterClass.ID == (int)eCharacterClass.Necromancer)
             {
-                NecromancerPet necroPet = (NecromancerPet)player.ControlledBrain.Body;
+
+                NecromancerPet necroPet = player.ControlledBrain?.Body as NecromancerPet;
 
                 if (necroPet != null)
                 {
