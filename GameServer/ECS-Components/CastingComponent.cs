@@ -356,7 +356,7 @@ namespace DOL.GS
 
             if (_currentSequence[0].Item1 is Spell spell && _currentSequence[0].Item2 is SpellLine line)
             {
-                RequestCastSpell(spell, line, null, null, true);
+                RequestCastSpell(spell, line, null, null, true, true);
             }
             else if (_currentSequence[0].Item1 is Ability ability)
             {
