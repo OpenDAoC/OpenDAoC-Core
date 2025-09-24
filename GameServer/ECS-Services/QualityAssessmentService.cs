@@ -1250,7 +1250,7 @@ namespace DOL.GS
                 itemData.Deleted = true;
                 GameServer.Database.SaveObject(itemData);
                 
-                log.Info($"Item {item.Name} (ID: {item.Id_nb}) marked as deleted in database");
+               // log.Info($"Item {item.Name} (ID: {item.Id_nb}) marked as deleted in database");
             }
         }
     }
