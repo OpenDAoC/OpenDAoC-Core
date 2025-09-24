@@ -665,6 +665,10 @@ namespace DOL.GS
         { 
             if (TriggerManager.Triggers == null) return false;
 
+            if (measure == null)
+            {
+                measure = new PerformanceMeasurer($"OnDoAction_{action.GetStringValue()}", 30);
+            }
             measure?.Start($"StaticFunctionsAndQuests");
             TriggerManager.TryStaticFunctions(action, this, eventArgs);
              
