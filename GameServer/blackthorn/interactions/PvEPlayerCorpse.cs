@@ -37,9 +37,10 @@ namespace Blackthorn.GS
             corpse.Model = 2262;
             corpse.Heading = oldGrave.Heading;
             corpse.CurrentRegionID = oldGrave.CurrentRegionID;
-            corpse.SaveIntoDatabase();
             corpse.AddToWorld();
-             
+            corpse.LoadedFromScript = false;
+            corpse.SaveIntoDatabase();
+
 
         }
 

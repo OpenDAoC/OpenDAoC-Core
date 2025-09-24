@@ -1815,6 +1815,8 @@ namespace DOL.GS
 
                     GameGravestone gravestone = new GameGravestone(this, lostExp);
                     gravestone.AddToWorld();
+                    gravestone.LoadedFromScript = false;
+                    gravestone.SaveIntoDatabase();
                     character.GravestoneRegion = gravestone.CurrentRegionID;
                     character.HasGravestone = true;
                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Release.GraveErected"), eChatType.CT_YouDied, eChatLoc.CL_SystemWindow);
