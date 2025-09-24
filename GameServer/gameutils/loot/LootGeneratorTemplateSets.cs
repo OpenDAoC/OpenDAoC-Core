@@ -580,6 +580,10 @@ namespace DOL.GS
                                 loot.DropCount = 1;
                             }
                         }
+                        if (mob.Level > 60)
+                        {
+                            loot.DropCount = 1;
+                        }
                         int chance = GetItemDropChance(null, mob, killer);
                         if (!Util.Chance(chance))
                         {
