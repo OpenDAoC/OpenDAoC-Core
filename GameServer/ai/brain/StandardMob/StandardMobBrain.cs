@@ -402,14 +402,23 @@ namespace DOL.AI.Brain
                 if (!AggroList.ContainsKey(pet))
                     AggroList.TryAdd(pet, new(0));
 
-                if (pet.ControlledNpcList == null)
+                IControlledBrain[] controlledBrains = pet.ControlledNpcList;
+
+                if (controlledBrains == null)
                     return;
 
-                foreach (IControlledBrain subpetBrain in pet.ControlledNpcList)
+                foreach (IControlledBrain subPetBrain in controlledBrains)
                 {
-                    if (subpetBrain?.Body == null) continue;
-                    if (!AggroList.ContainsKey(subpetBrain?.Body))
-                        AggroList.TryAdd(subpetBrain?.Body, new(0));
+                    if (subPetBrain == null)
+                        continue;
+
+                    GameNPC subPet = subPetBrain.Body;
+
+                    if (subPet == null)
+                        continue;
+
+                    if (!AggroList.ContainsKey(subPet))
+                        AggroList.TryAdd(subPet, new(0));
                 }
             }
 
