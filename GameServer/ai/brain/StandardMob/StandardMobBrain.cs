@@ -76,7 +76,7 @@ namespace DOL.AI.Brain
             {
                 Body.OnAfterAddToWorld();
             } 
-            if (this.Body.CurrentZone != null && (MobDeathTrackingService.IsRareMob(this.Body.CurrentZone.ID, Body.Name)))
+            if (this.Body.CurrentZone != null && this.Body.Realm == 0 && (MobDeathTrackingService.IsRareMob(this.Body.CurrentZone.ID, Body.Name)))
             {
                 foreach (GamePlayer player in this.Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
                 {
@@ -405,10 +405,11 @@ namespace DOL.AI.Brain
                 if (pet.ControlledNpcList == null)
                     return;
 
-                foreach (GameNPC subpet in pet.ControlledNpcList)
+                foreach (IControlledBrain subpetBrain in pet.ControlledNpcList)
                 {
-                    if (!AggroList.ContainsKey(subpet))
-                        AggroList.TryAdd(subpet, new(0));
+                    if (subpetBrain?.Body == null) continue;
+                    if (!AggroList.ContainsKey(subpetBrain?.Body))
+                        AggroList.TryAdd(subpetBrain?.Body, new(0));
                 }
             }
 
