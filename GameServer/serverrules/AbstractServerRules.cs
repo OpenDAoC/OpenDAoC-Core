@@ -1815,7 +1815,7 @@ namespace DOL.GS.ServerRules
             List<WorldInventoryItem> worldLootDrops = new List<WorldInventoryItem>();
 
             performance?.Start($"getloot");
-            var lll = LootMgr.GetLoot(killedNpc, killer);
+            //var lll = LootMgr.GetLoot(killedNpc, killer);
             performance?.End($"getloot");
 
             foreach (DbItemTemplate itemTemplate in LootMgr.GetLoot(killedNpc, killer, performance))

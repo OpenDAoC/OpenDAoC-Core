@@ -441,7 +441,7 @@ namespace DOL.GS
 				}
             }
             measurer?.End($"generator.GetLoot");
-
+			/*
             var chests = mob.GetItemsInRadius(2000);
 			//Console.WriteLine($"{chests.Count} chests");
 			foreach (var chest in chests)
@@ -450,7 +450,7 @@ namespace DOL.GS
 				{
 					//allLoot.Add(lootChest.keyItem); 
                 }
-            }
+            }*/
 			measurer?.Start($"GetLoot exlpore1"); 
             if (oldSystemLootLists.Count == 0) 
             {
