@@ -1381,7 +1381,7 @@ namespace DOL.GS.ServerRules
                 baseXpReward = CalculateNpcExperience();
             }
 
-            if (playerToAward.CurrentZone is {IsBG: true} && GameServer.KeepManager.ThidrankiCK?.Realm == playerToAward.Realm)
+            if (playerToAward.CurrentZone is {IsBG: true})
             {
                 ThidrankiParticipationService.PlayerKillsMob(playerToAward as BTPlayer); //register participation
             }
@@ -1601,9 +1601,7 @@ namespace DOL.GS.ServerRules
                 ConColor conColorThreshold;
 
                 // Thresholds according to the comment above. We use the same one for battlegroups.
-                if (memberCount >= 8)
-                    conColorThreshold = ConColor.RED;
-                else if (memberCount >= 4)
+                if (memberCount >= 4)
                     conColorThreshold = ConColor.ORANGE;
                 else
                     conColorThreshold = ConColor.YELLOW;
@@ -3210,3 +3208,4 @@ namespace DOL.GS.ServerRules
         }
     }
 }
+

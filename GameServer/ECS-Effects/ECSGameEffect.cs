@@ -116,7 +116,7 @@ namespace DOL.GS
             }
         }
 
-        public bool Stop(bool playerCanceled = false)
+        public virtual bool Stop(bool playerCanceled = false)
         {
             if (!CanBeStopped)
                 return false;

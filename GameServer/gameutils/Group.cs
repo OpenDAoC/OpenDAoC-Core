@@ -239,6 +239,16 @@ namespace DOL.GS
 
                             continue;
                         }
+                        case eEffect.DownLevel:
+                        {
+                            // Remove downlevel effect applied by PvE autogroups when leaving
+                            if (this is AutoGroup autogroup && autogroup.GroupType == eAutoGroupType.PvE)
+                            {
+                                _ = abilityEffect.Stop();
+                            }
+
+                            continue;
+                        }
                     }
                 }
 

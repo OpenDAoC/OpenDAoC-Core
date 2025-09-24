@@ -172,9 +172,8 @@ namespace DOL.GS
                     player.BolsterSpellMap.TryGetValue(spell.ID, out bolsteredSpell);
                     Spell spellToCast = new Spell(bolsteredSpell, bolsteredSpell.SpellType);
                     spellToCast.Name = spell.Name;
-                    //spellToCast.Power = spell.Power;
-                    //spellToCast.Level = spell.Level;
                     spellToCast.ID = spell.ID;
+                    spellToCast.CastTime = spell.CastTime;
                     spell = spellToCast;
                 }
                 else

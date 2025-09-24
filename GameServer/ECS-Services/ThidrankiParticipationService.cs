@@ -183,7 +183,13 @@ namespace DOL.GS
                     part.GuardKills++;
                     break;
                 case eParticipationType.Mob:
-                    part.TotalEffort += CalculateAwardFromParticipation(part.MobKills, partType);
+                    var mobAward = CalculateAwardFromParticipation(part.MobKills, partType);
+                    
+                    if (GameServer.KeepManager.ThidrankiCK?.Realm == part.Participator.Realm)
+                        part.TotalEffort += mobAward;
+                    else
+                        part.TotalEffort += mobAward / 2;
+                    
                     part.MobKills++;
                     break;
                 case eParticipationType.PlayerDeath:

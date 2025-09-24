@@ -97,15 +97,18 @@ namespace DOL.GS
             return m_groups.Keys;
         }
         
-        public static AutoGroup ConvertToAutoGroup(Group group)
+        public static AutoGroup ConvertToAutoGroup(Group group, eAutoGroupType groupType = eAutoGroupType.RvR)
         {
-            if (group is AutoGroup)
-                return group as AutoGroup;
-            
-            AutoGroup autoGroup = new AutoGroup(group.LivingLeader);
+            if (group is AutoGroup autoGroupExisting)
+            {
+                autoGroupExisting.GroupType = groupType;
+                return autoGroupExisting;
+            }
+
+            AutoGroup autoGroup = new AutoGroup(group.LivingLeader, groupType);
             foreach (GamePlayer member in group.GetPlayersInTheGroup())
             {
-                if(member.Level < 50)
+                if(groupType == eAutoGroupType.RvR && member.Level < 50)
                     autoGroup.WantsLowbies = true;
                 if(AutoGroupService.StealthClassIDs.Contains(member.CharacterClass.ID))
                     autoGroup.WantsStealthers = true;

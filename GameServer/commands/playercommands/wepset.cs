@@ -22,7 +22,7 @@ namespace DOL.GS.Commands
 
         public void OnCommand(GameClient client, string[] args)
         {
-            if (IsSpammingCommand(client.Player, "wepset"))
+            if (IsSpammingCommand(client.Player, "wepset", WEAPON_SWITCH_DELAY))
                 return;
 
             GamePlayer player = client.Player;

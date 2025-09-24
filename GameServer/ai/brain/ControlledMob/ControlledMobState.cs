@@ -118,13 +118,13 @@ namespace DOL.AI.Brain
                 brain.CheckProximityAggro();
 
             // this was added in 1.88 : https://camelotherald.fandom.com/wiki/Patch_Notes:_Version_1.88
-            
+
             // Stop hunting player entering in stealth
-            //hunter pets are exempt from this and will continue chasing
-            if (brain.Body.TargetObject is GamePlayer p)
+            // Hunter pets are exempt from this and will continue chasing
+            if (brain.Body.TargetObject is GamePlayer p && brain.Body.IsAttacking && p.IsStealthed && (brain.Owner is not GamePlayer pl || pl.CharacterClass.ID != (int)eCharacterClass.Hunter))
             {
-                if (brain.Body.IsAttacking && p.IsStealthed && (brain.Owner is not GamePlayer pl || pl.CharacterClass.ID != (int)eCharacterClass.Hunter))
-                    brain.FSM.SetCurrentState(eFSMStateType.IDLE);
+                brain.OrderedAttackTarget = null;
+                brain.FSM.SetCurrentState(eFSMStateType.IDLE);
             }
 
             bool hasTarget = brain.HasAggro || brain.OrderedAttackTarget != null;

@@ -854,6 +854,11 @@ namespace DOL.GS
                         m_player.Out.SendMessage($"{item.GetName(0, true)} can't go there!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return false;
                     }
+                    else if ((eObjectType)item.Object_Type is eObjectType.LeftAxe && m_player.CharacterClass.ID == (int)eCharacterClass.Savage)
+                    {
+                        m_player.Out.SendMessage($"{item.GetName(0, true)} can't go there!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        return false;
+                    }
                     else if (!m_player.HasAbilityToUseItem(item.Template))
                     {
                         m_player.Out.SendMessage("You have no skill in using this weapon type!", eChatType.CT_System, eChatLoc.CL_SystemWindow);

@@ -917,28 +917,31 @@ namespace DOL.GS
             {
                 foreach (DbInventoryItem item in this.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
                 {
-                    if (item.Id_nb.Contains("ethereal_orb_")) //lazy but screw it 
+                    if (item.Id_nb.Contains("ethereal_orb_")) //lazy but screw it
                     {
-                        this.Out.SendMessage($"Your {item.Name} has fallen out of your inventory!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-
-                        this.Inventory.RemoveItem(item);
-
-
-                        WorldInventoryItem loot = new WorldInventoryItem(item);
-                        loot.X = X;
-                        loot.Y = Y;
-                        loot.Z = Z;
-                        loot.Heading = Heading;
-                        loot.CurrentRegion = CurrentRegion;
-                        loot.Name = $"ethereal orbs";
-                        (loot as WorldInventoryItem).Item.IsCrafted = false;
-                        (loot as WorldInventoryItem).Item.Creator = Name;
-                        if (((WorldInventoryItem)loot).Item.PackSize > 1 && ((WorldInventoryItem)loot).Item.MaxCount >= ((WorldInventoryItem)loot).Item.PackSize)
+                        // 50% chance to drop each orb
+                        if (Util.Chance(50))
                         {
-                            ((WorldInventoryItem)loot).Item.Count = ((WorldInventoryItem)loot).Item.PackSize;
-                        }
-                        loot.AddToWorld();
+                            this.Out.SendMessage($"Your {item.Name} has fallen out of your inventory!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
 
+                            this.Inventory.RemoveItem(item);
+
+
+                            WorldInventoryItem loot = new WorldInventoryItem(item);
+                            loot.X = X;
+                            loot.Y = Y;
+                            loot.Z = Z;
+                            loot.Heading = Heading;
+                            loot.CurrentRegion = CurrentRegion;
+                            loot.Name = $"ethereal orbs";
+                            (loot as WorldInventoryItem).Item.IsCrafted = false;
+                            (loot as WorldInventoryItem).Item.Creator = Name;
+                            if (((WorldInventoryItem)loot).Item.PackSize > 1 && ((WorldInventoryItem)loot).Item.MaxCount >= ((WorldInventoryItem)loot).Item.PackSize)
+                            {
+                                ((WorldInventoryItem)loot).Item.Count = ((WorldInventoryItem)loot).Item.PackSize;
+                            }
+                            loot.AddToWorld();
+                        }
                     }
                 }
             }
@@ -959,15 +962,18 @@ namespace DOL.GS
             return Regex.Replace(serializedSpec, pattern, "1");
         }
 
-        protected override bool RespecAllLines()
+        protected override bool RespecAllLines(bool resetSpecs = false)
         {
             bool ok = base.RespecAllLines();
 
             foreach (DBSpec spec in Specs)
             {
-                spec.SerializedSpecs = DBCharacter.SerializedSpecs;
-                spec.SerializedRealmAbilities = DBCharacter.SerializedRealmAbilities;
-                spec.Dirty = true;
+                if (spec.Active || resetSpecs)
+                {
+                    spec.SerializedSpecs = DBCharacter.SerializedSpecs;
+                    spec.SerializedRealmAbilities = DBCharacter.SerializedRealmAbilities;
+                    spec.Dirty = true;
+                }
             }
 
             return ok;

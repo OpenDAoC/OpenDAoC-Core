@@ -3104,7 +3104,7 @@ namespace DOL.GS
             byte originalLevel = Level;
             Level = 1;
             Experience = 0;
-            RespecAllLines();
+            RespecAllLines(true);
             RespecRealm();
 
             if (Level < originalLevel && originalLevel > 5)
@@ -3131,7 +3131,7 @@ namespace DOL.GS
 
         public virtual bool RespecAll()
         {
-            if(RespecAllLines())
+            if (RespecAllLines())
             {
                 // Wipe skills and styles.
                 RespecAmountAllSkill--; // Decriment players respecs available.
@@ -3191,7 +3191,7 @@ namespace DOL.GS
             return any;
         }
 
-        protected virtual bool RespecAllLines()
+        protected virtual bool RespecAllLines(bool resetSpecs = false)
         {
             bool ok = false;
             IList<Specialization> specList = GetSpecList().Where(e => e.Trainable).ToList();
@@ -7524,7 +7524,7 @@ namespace DOL.GS
                 return;
             }
 
-            existingEffect.Duration = Math.Min(spellDuration + existingEffect.Duration, Properties.POTION_STACKING_DURATION_CAP); // 30 minute cap
+            existingEffect.Duration = Math.Min(spellDuration + existingEffect.GetRemainingTimeForClient(), Properties.POTION_STACKING_DURATION_CAP); // 30 minute cap
             existingEffect.ExpireTick = existingEffect.Duration + GameLoop.GameLoopTime;
             effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Icons);
             if (existingEffect.SpellHandler is SpellHandler spellHandler)
@@ -8614,6 +8614,10 @@ namespace DOL.GS
         /// <returns>true if move succeeded, false if failed</returns>
         public override bool MoveTo(ushort regionID, int x, int y, int z, ushort heading)
         {
+            
+            Salvage.StopWork(this);
+            this.craftComponent?.StopCraft();
+
             // If we are jumping somewhere away from our house not using house.Exit, we need to make the server know we have left the house.
             if ((CurrentHouse != null || InHouse) && CurrentHouse.RegionID != regionID)
             {
@@ -11044,7 +11048,7 @@ namespace DOL.GS
                 if (Client.Account.PrivLevel == 1)
                 {
                     log.WarnFormat("Spec points total for player {0} incorrect: {1} instead of {2}.", Name, usedpoints, allpoints+usedpoints);
-                    RespecAllLines();
+                    RespecAllLines(true);
                     return allpoints+usedpoints;
                 }
             }
