@@ -189,9 +189,9 @@ namespace DOL.GS.Services
             }
             
             // Zone not in cache means not enough data, allow drops
-            return true;
+            return false;
         }
-        
+
         /// <summary>
         /// Get rare mobs for a specific zone (for admin commands)
         /// </summary>
