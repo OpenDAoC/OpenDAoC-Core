@@ -58,79 +58,85 @@ namespace DOL.GS
                 return;
             }
 
-            ushort radius = 500;
             /*
             int rhTier = player.GetRealmHonorSkillTier(ERealmHonorSkills.Artisan_CraftBuyIngredients);
             if (rhTier > 0)
             {
                 radius = 10000;
             }*/
-            foreach (GameNPC npc in player.GetNPCsInRadius(radius).ToList())
-            {
-                if (npc is GameMerchant merchant)
-                {
-                    if (merchant.TradeItems == null)
-                    {
-                        Console.WriteLine(merchant.Name + " Merchant has no trade items available.");
-                        continue; // Skip this merchant if no trade items
-                    }
-                    var allMerchantData = merchant.TradeItems.GetAllMerchantData();
-                    foreach (MerchantRow row in allMerchantData)
-                    {
-                        var item = row.DbItemTemplate;
-                        if (item == null) continue;
-                        int page = row.DbMerchantItem.PageNumber;
-                        int slot = row.DbMerchantItem.SlotPosition;
 
-                        foreach (var ingredient in dto.ingredients)
+
+            GameLoopService.Instance.Post(static async state =>
+            {
+                ushort radius = 500;
+                var (context, player, taskCompletionSource, dto) = state;
+                foreach (GameNPC npc in player.GetNPCsInRadius(radius).ToList())
+                {
+                    if (npc is GameMerchant merchant)
+                    {
+                        if (merchant.TradeItems == null)
                         {
-                            if (item.Id_nb.ToLower() != ingredient.id_nb.ToLower()) continue;
-                            Console.WriteLine($"Ingredient {ingredient.id_nb} - count {ingredient.count}");
-                            if (ingredient.count <= 0)
+                            continue; // Skip this merchant if no trade items
+                        }
+                        var allMerchantData = merchant.TradeItems.GetAllMerchantData();
+                        foreach (MerchantRow row in allMerchantData)
+                        {
+                            var item = row.DbItemTemplate;
+                            if (item == null) continue;
+                            int page = row.DbMerchantItem.PageNumber;
+                            int slot = row.DbMerchantItem.SlotPosition;
+
+                            foreach (var ingredient in dto.ingredients)
                             {
-                                continue;
-                            }
-                            long totalValue = ingredient.count * item.Price;
-                            if (player.GetCurrentMoney() < totalValue)
-                            {
-                                await c.Response.WriteAsJsonAsync(new
+                                if (item.Id_nb.ToLower() != ingredient.id_nb.ToLower()) continue;
+                                if (ingredient.count <= 0)
                                 {
-                                    error = $"You don't have enough money."
-                                });
-                                return;
-                            }
-                            if (player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack) == eInventorySlot.Invalid)
-                            {
-                                await c.Response.WriteAsJsonAsync(new
+                                    continue;
+                                }
+                                long totalValue = ingredient.count * item.Price;
+                                if (player.GetCurrentMoney() < totalValue)
                                 {
-                                    error = $"Your inventory is full."
-                                });
-                                return;
-                            }
-                            if (merchant.OnPlayerBuy(player, slot, page, ingredient.count, true))
-                            {
-                                Console.WriteLine($"Bought!");
-                                ingredient.count = 0;
+                                    await context.Response.WriteAsJsonAsync(new
+                                    {
+                                        error = $"You don't have enough money."
+                                    });
+                                    return;
+                                }
+                                if (player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack) == eInventorySlot.Invalid)
+                                {
+                                    await context.Response.WriteAsJsonAsync(new
+                                    {
+                                        error = $"Your inventory is full."
+                                    });
+                                    return;
+                                }
+                                if (merchant.OnPlayerBuy(player, slot, page, ingredient.count, true))
+                                {
+                                    ingredient.count = 0;
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            var notBought = dto.ingredients.Where(a => a.count >= 1).FirstOrDefault();
-            if (notBought != null)
-            {
-                await c.Response.WriteAsJsonAsync(new
+                var notBought = dto.ingredients.Where(a => a.count >= 1).FirstOrDefault();
+                if (notBought != null)
                 {
-                    error = $"You are too far away from a merchant which sells the ingredients."
-                });
-                return;
-            }
+                    await context.Response.WriteAsJsonAsync(new
+                    {
+                        error = $"You are too far away from a merchant which sells the ingredients."
+                    });
+                    return;
+                }
 
-            await c.Response.WriteAsJsonAsync(new
-            {
-                success = true,
-            });
+                await context.Response.WriteAsJsonAsync(new
+                {
+                    success = true,
+                });
+            }, (context: c, player, taskCompletionSource, dto));
+
+
+            await taskCompletionSource.Task;
         }
     }
     public class BuyCraftIngredientsDto
