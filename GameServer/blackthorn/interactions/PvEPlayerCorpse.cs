@@ -38,9 +38,10 @@ namespace Blackthorn.GS
             corpse.Model = 2262;
             corpse.Heading = oldGrave.Heading;
             corpse.CurrentRegionID = oldGrave.CurrentRegionID;
-            corpse.SaveIntoDatabase();
             corpse.AddToWorld();
-             
+            corpse.LoadedFromScript = false;
+            corpse.SaveIntoDatabase();
+
 
         }
 
@@ -108,7 +109,7 @@ namespace Blackthorn.GS
             player.Out.SendTimerWindow($"Examining the corpse", 5);
 
             bool msgBeenSent = false;
-            ushort aggroRange = player.CurrentZone.IsDungeon ? (ushort)500: (ushort)1500;
+            ushort aggroRange = player.CurrentZone.IsDungeon ? (ushort)500: (ushort)1000;
             string remainsPlayerName = Name.Replace("'s remains", "");
             foreach (GameNPC enemy in player.GetNPCsInRadius(aggroRange))
             {

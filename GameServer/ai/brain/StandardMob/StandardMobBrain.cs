@@ -7,6 +7,7 @@ using DOL.Database;
 using DOL.GS;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
+using DOL.GS.Services;
 using DOL.GS.SkillHandler;
 using DOL.GS.Spells;
 using DOL.Language;
@@ -66,10 +67,50 @@ namespace DOL.AI.Brain
         }
 
         #region AI
-
+        
         public override void Think()
         {
             FSM.Think();
+            //empty, 24th September 2025. I'm signing this, because this is cheap code, yell at me. Slap me. Spit on me.
+            if (!Body.AfterAddToWorldHook)
+            {
+                Body.OnAfterAddToWorld();
+            } 
+            if (this.Body.CurrentZone != null && this.Body.Realm == 0 && (MobDeathTrackingService.IsRareMob(this.Body.CurrentZone.ID, Body.Name)))
+            {
+                foreach (GamePlayer player in this.Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                {
+                    var tempPropKey = $"echoshout_{Body.Name}";
+                    long lastShoutKey = player.TempProperties.GetProperty<long>(tempPropKey);
+                    if (lastShoutKey == 0 || GameLoop.GetRealTime() - lastShoutKey > 1000 * 60 * 5) 
+                    {
+                        int messageIndex = Util.Random(1, 4);
+                        string msg = "";
+                        switch (messageIndex)
+                        {
+                            case 1:
+                                msg = $"{Body.Name}'s thirst for blood echoes around {Body.CurrentZone.Description}.";
+                                break;
+                            case 2:
+                                msg = $"The {Body.Name} lurks unseen, its presence weighing on {Body.CurrentZone.Description}.";
+                                break;
+                            case 3:
+                                msg = $"The {Body.Name} stirs, its hunger spreading fear across {Body.CurrentZone.Description}.";
+                                break;
+                            case 4:
+                                msg = $"{Body.CurrentZone.Description} quivers with the restless stirrings of the {Body.Name}.";
+                                break;
+                        }
+                        if (Body.IsNamed)
+                        {
+                            //cheap fix
+                            msg = msg.Replace("the ", "");
+                        }
+                        player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
+                        player.TempProperties.SetProperty(tempPropKey, GameLoop.GetRealTime());
+                    }
+                }
+            }
         }
 
         public virtual bool CheckProximityAggro()

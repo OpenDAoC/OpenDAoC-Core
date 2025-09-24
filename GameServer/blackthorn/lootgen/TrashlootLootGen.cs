@@ -1277,7 +1277,7 @@ namespace DOL.GS
                         break;
                 }
 
-                if (killer.Level > 40) chance = chance / 2;
+                if (killer.Level > 35) chance = chance / 2;
 
                 //Console.WriteLine($"{chance} chance to drop");
                 if (!Util.Chance(chance))

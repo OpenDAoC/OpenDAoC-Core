@@ -100,6 +100,11 @@ namespace DOL.GS.PacketHandler.Client.v168
                             // If the player has a ranged weapon active, and nothing in their right hand slot, go into that.
                             toClientSlot = eInventorySlot.RightHandWeapon;
                         }
+                        else if (itemBeingMoved.Object_Type == (int)eObjectType.LeftAxe && client.Player.CharacterClass.ID == (int)eCharacterClass.Savage)
+                        {
+                            // put left axes into the right hand of savages
+                            toClientSlot = eInventorySlot.RightHandWeapon;
+                        }
                     }
                     // else, it will stay as left hand weapon, either filling an empty left hand slot or replacing the previous left hand weapon.
                 }

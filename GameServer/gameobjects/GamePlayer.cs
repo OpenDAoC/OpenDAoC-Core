@@ -1817,6 +1817,8 @@ namespace DOL.GS
 
                     GameGravestone gravestone = new GameGravestone(this, lostExp);
                     gravestone.AddToWorld();
+                    gravestone.LoadedFromScript = false;
+                    gravestone.SaveIntoDatabase();
                     character.GravestoneRegion = gravestone.CurrentRegionID;
                     character.HasGravestone = true;
                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Release.GraveErected"), eChatType.CT_YouDied, eChatLoc.CL_SystemWindow);
@@ -5029,108 +5031,22 @@ namespace DOL.GS
                 Out.SendDialogBox(eDialogCode.SimpleWarning, 0, 0, 0, 0, eDialogType.Ok, true, LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnLevelUp.FreeLevelEligible"));
             }
 
-            if (Level == 20)
+            if (Level % 5 == 0 && Client.Account.PrivLevel == 1)
             {
-                // Creates a TimeXLevel to track the levelling time to 20
-                if (Client.Account.PrivLevel == 1)
-                {
-                    TimeSpan playedTime = TimeSpan.FromSeconds(this.PlayedTime);
-                    DbTimeXLevel MaxLevelTime = new DbTimeXLevel();
-                    MaxLevelTime.Character_ID = this.ObjectId;
-                    MaxLevelTime.Character_Name = this.Name;
-                    MaxLevelTime.Character_Realm = realm;
-                    MaxLevelTime.Character_Class = ((eCharacterClass)this.CharacterClass.ID).ToString();
-                    MaxLevelTime.Character_Level = this.Level;
-                    MaxLevelTime.Hardcore = isHardcore;
-                    MaxLevelTime.TimeToLevel = playedTime.Days + "d " + playedTime.Hours + "h " + playedTime.Minutes + "m ";
-                    MaxLevelTime.SecondsToLevel = PlayedTime;
-                    MaxLevelTime.HoursToLevel = PlayedTime / 60 / 60;
-                    GameServer.Database.AddObject(MaxLevelTime);
-                }
+                TimeSpan playedTime = TimeSpan.FromSeconds(this.PlayedTime);
+                DbTimeXLevel MaxLevelTime = new DbTimeXLevel();
+                MaxLevelTime.Character_ID = this.ObjectId;
+                MaxLevelTime.Character_Name = this.Name;
+                MaxLevelTime.Character_Realm = realm;
+                MaxLevelTime.Character_Class = ((eCharacterClass)this.CharacterClass.ID).ToString();
+                MaxLevelTime.Character_Level = this.Level;
+                MaxLevelTime.Hardcore = isHardcore;
+                MaxLevelTime.TimeToLevel = playedTime.Days + "d " + playedTime.Hours + "h " + playedTime.Minutes + "m ";
+                MaxLevelTime.SecondsToLevel = PlayedTime;
+                MaxLevelTime.HoursToLevel = PlayedTime / 60 / 60;
+                GameServer.Database.AddObject(MaxLevelTime);
             }
 
-            if (Level == 30)
-            {
-                // Creates a TimeXLevel to track the levelling time to 30
-                if (Client.Account.PrivLevel == 1)
-                {
-                    TimeSpan playedTime = TimeSpan.FromSeconds(this.PlayedTime);
-                    DbTimeXLevel MaxLevelTime = new DbTimeXLevel();
-                    MaxLevelTime.Character_ID = this.ObjectId;
-                    MaxLevelTime.Character_Name = this.Name;
-                    MaxLevelTime.Character_Realm = realm;
-                    MaxLevelTime.Character_Class = ((eCharacterClass)this.CharacterClass.ID).ToString();
-                    MaxLevelTime.Character_Level = this.Level;
-                    MaxLevelTime.Hardcore = isHardcore;
-                    MaxLevelTime.TimeToLevel = playedTime.Days + "d " + playedTime.Hours + "h " + playedTime.Minutes + "m ";
-                    MaxLevelTime.SecondsToLevel = PlayedTime;
-                    MaxLevelTime.HoursToLevel = PlayedTime / 60 / 60;
-                    GameServer.Database.AddObject(MaxLevelTime);
-                }
-            }
-
-            if (Level == 40)
-            {
-                // Creates a TimeXLevel to track the levelling time to 40
-                if (Client.Account.PrivLevel == 1)
-                {
-                    TimeSpan playedTime = TimeSpan.FromSeconds(this.PlayedTime);
-                    DbTimeXLevel MaxLevelTime = new DbTimeXLevel();
-                    MaxLevelTime.Character_ID = this.ObjectId;
-                    MaxLevelTime.Character_Name = this.Name;
-                    MaxLevelTime.Character_Realm = realm;
-                    MaxLevelTime.Character_Class = ((eCharacterClass)this.CharacterClass.ID).ToString();
-                    MaxLevelTime.Character_Level = this.Level;
-                    MaxLevelTime.Hardcore = isHardcore;
-                    MaxLevelTime.TimeToLevel = playedTime.Days + "d " + playedTime.Hours + "h " + playedTime.Minutes + "m ";
-                    MaxLevelTime.SecondsToLevel = PlayedTime;
-                    MaxLevelTime.HoursToLevel = PlayedTime / 60 / 60;
-                    GameServer.Database.AddObject(MaxLevelTime);
-                }
-            }
-
-            if (Level == 45)
-            {
-                // Creates a TimeXLevel to track the levelling time to 45
-                if (Client.Account.PrivLevel == 1)
-                {
-                    TimeSpan playedTime = TimeSpan.FromSeconds(this.PlayedTime);
-                    DbTimeXLevel MaxLevelTime = new DbTimeXLevel();
-                    MaxLevelTime.Character_ID = this.ObjectId;
-                    MaxLevelTime.Character_Name = this.Name;
-                    MaxLevelTime.Character_Realm = realm;
-                    MaxLevelTime.Character_Class = ((eCharacterClass)this.CharacterClass.ID).ToString();
-                    MaxLevelTime.Character_Level = this.Level;
-                    MaxLevelTime.Hardcore = isHardcore;
-                    MaxLevelTime.TimeToLevel = playedTime.Days + "d " + playedTime.Hours + "h " + playedTime.Minutes + "m ";
-                    MaxLevelTime.SecondsToLevel = PlayedTime;
-                    MaxLevelTime.HoursToLevel = PlayedTime / 60 / 60;
-                    GameServer.Database.AddObject(MaxLevelTime);
-                }
-            }
-
-            if (Level == 50)
-            {
-
-                // Creates a TimeXLevel to track the levelling time to 50
-
-                if (Client.Account.PrivLevel == 1)
-                {
-                    TimeSpan playedTime = TimeSpan.FromSeconds(this.PlayedTime);
-                    DbTimeXLevel MaxLevelTime = new DbTimeXLevel();
-                    MaxLevelTime.Character_ID = this.ObjectId;
-                    MaxLevelTime.Character_Name = this.Name;
-                    MaxLevelTime.Character_Realm = realm;
-                    MaxLevelTime.Character_Class = ((eCharacterClass)this.CharacterClass.ID).ToString();
-                    MaxLevelTime.Character_Level = this.Level;
-                    MaxLevelTime.Hardcore = isHardcore;
-                    MaxLevelTime.TimeToLevel = playedTime.Days + "d " + playedTime.Hours + "h " + playedTime.Minutes + "m ";
-                    MaxLevelTime.SecondsToLevel = PlayedTime;
-                    MaxLevelTime.HoursToLevel = PlayedTime / 60 / 60;
-                    GameServer.Database.AddObject(MaxLevelTime);
-                }
-
-            }
 
             if (Level == MaxLevel)
             {
@@ -8702,6 +8618,10 @@ namespace DOL.GS
         /// <returns>true if move succeeded, false if failed</returns>
         public override bool MoveTo(ushort regionID, int x, int y, int z, ushort heading)
         {
+            
+            Salvage.StopWork(this);
+            this.craftComponent?.StopCraft();
+
             // If we are jumping somewhere away from our house not using house.Exit, we need to make the server know we have left the house.
             if ((CurrentHouse != null || InHouse) && CurrentHouse.RegionID != regionID)
             {

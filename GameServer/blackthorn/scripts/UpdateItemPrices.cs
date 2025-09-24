@@ -29,7 +29,7 @@ namespace DOL.GS.GameEvents
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         public static void StartScript(List<DbItemTemplate> allItems)
         {
-            return;
+            //return;
 
             log.Info("running UpdateItemPrices script");
              
@@ -79,7 +79,14 @@ namespace DOL.GS.GameEvents
             {
                 //if (item.Level < 48) continue;
                 //if (item.Object_Type != (int)eObjectType.Sword) continue;
-                if (!item.Name.Contains("villa")) continue;
+                // if (!item.Name.Contains("villa")) continue;
+
+                bool typeValid = false;
+                if (GlobalConstants.IsArmor(item.Object_Type) || GlobalConstants.IsWeapon(item.Object_Type) || item.Object_Type == (int)eObjectType.Magical)
+                {
+                    typeValid = true;
+                }
+                if (!typeValid) continue;
 
                 if (packageIdIgnoreList.Contains(item.PackageID)) continue;
 

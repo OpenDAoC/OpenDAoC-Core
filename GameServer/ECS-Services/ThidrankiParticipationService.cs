@@ -108,7 +108,7 @@ namespace DOL.GS
             GamePlayer participant = part.Participator;
             if (participant == null || part.TotalEffort < 1) return false;
 
-            var awardXP = GameServer.ServerRules.GetExperienceForLiving(participant.Level) * 2;
+            var awardXP = GameServer.ServerRules.GetExperienceForLiving(participant.Level) * 10;
 
             var awardRP = (int)Math.Round(150 * (participant.LevelToUse/35.0));
             var awardGold = (int)Math.Round(1 * (participant.LevelToUse / 35.0));
@@ -183,7 +183,13 @@ namespace DOL.GS
                     part.GuardKills++;
                     break;
                 case eParticipationType.Mob:
-                    part.TotalEffort += CalculateAwardFromParticipation(part.MobKills, partType);
+                    var mobAward = CalculateAwardFromParticipation(part.MobKills, partType);
+                    
+                    if (GameServer.KeepManager.ThidrankiCK?.Realm == part.Participator.Realm)
+                        part.TotalEffort += mobAward;
+                    else
+                        part.TotalEffort += mobAward / 2;
+                    
                     part.MobKills++;
                     break;
                 case eParticipationType.PlayerDeath:

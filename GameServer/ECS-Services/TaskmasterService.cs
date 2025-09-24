@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -16,7 +17,7 @@ namespace DOL.GS
         public static bool IsTaskmasterActive { get; private set; }
         public static Taskmaster_BT ActiveTaskmasterBt { get; private set; }
 
-        private static readonly Dictionary<string, PlayerTask> _playerTasks = new Dictionary<string, PlayerTask>();
+        private static readonly ConcurrentDictionary<GamePlayer, PlayerTask> _playerTasks = new ConcurrentDictionary<GamePlayer, PlayerTask>();
         
         private static long _lastTick;
         private static readonly long _tickInterval = 30 * 1000; // 30 seconds for more responsive intel
@@ -36,19 +37,28 @@ namespace DOL.GS
         }
 
         // Area Intel
-        private static readonly Dictionary<string, long> _lastIntelTimestamp = new Dictionary<string, long>();
+        private static readonly ConcurrentDictionary<string, long> _lastIntelTimestamp = new ConcurrentDictionary<string, long>();
         private const int INTEL_RADIUS = 5000;
         private const long INTEL_FREQUENCY_MS = 60 * 1000; // 1 minute
 
         // Stealth Detection
-        private static readonly Dictionary<string, long> _lastStealthWarningTimestamp = new Dictionary<string, long>();
+        private static readonly ConcurrentDictionary<string, long> _lastStealthWarningTimestamp = new ConcurrentDictionary<string, long>();
         private const int STEALTH_DETECTION_RADIUS = 500; // Players can see stealthed players within this radius
         private const int STEALTH_WARNING_RADIUS = 1500; // Stealthed players get warnings within this radius
         private const long STEALTH_WARNING_FREQUENCY_MS = 30 * 1000; // 30 seconds between warnings
         private const long STEALTH_CHECK_INTERVAL_MS = 3 * 1000; // Check every 3 seconds for more responsive updates
 
+        // Timestamp cleanup
+        private static long _lastTimestampCleanup;
+        private static readonly long _timestampCleanupInterval = 5 * 60 * 1000; // Cleanup every 5 minutes
+        private const long TIMESTAMP_EXPIRY_MS = 15 * 60 * 1000; // 15 minutes
+
+        // Player participation cleanup
+        private static long _lastParticipationCleanup;
+        private static readonly long _participationCleanupInterval = 10 * 60 * 1000; // Cleanup every 2 minutes
+
         // Passive Rewards
-        private static readonly List<string> _completedTaskPlayers = new List<string>();
+        private static readonly ConcurrentDictionary<GamePlayer, int> _completedTaskPlayers = new ConcurrentDictionary<GamePlayer, int>();
 
         public static TaskmasterService Instance { get; }
 
@@ -82,6 +92,13 @@ namespace DOL.GS
                     {
                         HandleStealthDetection();
                     }
+                }
+
+                // Participation cleanup tick
+                if (_lastParticipationCleanup + _participationCleanupInterval <= currentTime)
+                {
+                    _lastParticipationCleanup = currentTime;
+                    CleanupNonParticipatingPlayers();
                 }
             } catch (Exception ex)
             {
@@ -381,32 +398,38 @@ namespace DOL.GS
             }
             IsTaskmasterActive = false;
             CancelAllTasks("The Taskmaster has departed. Your task has been cancelled.");
-            log.Info("Taskmaster has been despawned.");
+
+            // Clear all collections when taskmaster despawns
+            _lastIntelTimestamp.Clear();
+            _lastStealthWarningTimestamp.Clear();
+            _completedTaskPlayers.Clear();
+
+            log.Info("Taskmaster has been despawned and all player data cleared.");
         }
 
         public static void CreatePlayerTask(BTPlayer player)
         {
             if (!IsTaskmasterActive) return;
-            if (_playerTasks.ContainsKey(player.Name)) return;
+            if (_playerTasks.ContainsKey(player)) return;
 
             TaskGroupSize groupSize = GetGroupSize(player);
             PlayerTask newTask = new PlayerTask(player, ActiveTaskmasterBt.Realm, groupSize);
-            _playerTasks[player.Name] = newTask;
+            _playerTasks[player] = newTask;
             player.Out.SendMessage($"A new task has been assigned. You must earn {PlayerTask.MaxPoints} points.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         public static PlayerTask GetPlayerTask(GamePlayer player)
         {
-            _playerTasks.TryGetValue(player.Name, out var task);
+            _playerTasks.TryGetValue(player, out var task);
             return task;
         }
 
         public static void CompletePlayerTask(BTPlayer player, Taskmaster_BT npc)
         {
-             if (!_playerTasks.TryGetValue(player.Name, out var task) || !task.IsCompleted) return;
+             if (!_playerTasks.TryGetValue(player, out var task) || !task.IsCompleted) return;
 
-            // Main reward: 200% of a full participation reward
-            long awardXP = (long)Math.Round((player.ExperienceForNextLevel - player.ExperienceForCurrentLevel) * 0.05 * (1 - player.Level/100.0) * 2.0);
+            // Main reward: XP equivalent to killing yellow con mobs (same level as player)
+            long awardXP = GameServer.ServerRules.GetExperienceForLiving(player.Level) * ServerProperties.Properties.TASKMASTER_XP_MOB_COUNT;
             long awardRP = ServerProperties.Properties.FRONTIER_PARTICIPATION_RP_REWARD * 2;
             
             if(awardXP > 0) player.GainExperience(eXPSource.Task, awardXP, false);
@@ -414,37 +437,52 @@ namespace DOL.GS
 
             player.Out.SendMessage($"For completing your task, you are awarded with bonus experience and {awardRP} Realm Points!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             
-            // Passive reward for other players
+            // Passive reward for other players with diminishing returns
             var playerGroup = player.Group;
-            foreach (var completedPlayerName in _completedTaskPlayers)
+            foreach (var (completedPlayer, participationCount) in _completedTaskPlayers.ToList())
             {
-                var otherPlayer = WorldMgr.GetObjectsByName(completedPlayerName, typeof(GamePlayer)).FirstOrDefault() as GamePlayer;
-                if (otherPlayer is not BTPlayer btPlayer) continue;
-                
-                if(btPlayer == null || !btPlayer.Client.IsPlaying || btPlayer.Realm != player.Realm) continue;
-                
-                // Not in the same group
-                if(playerGroup != null && playerGroup.IsInTheGroup(otherPlayer)) continue;
+                if (completedPlayer is not BTPlayer btPlayer) continue;
 
-                if (btPlayer.FrontierParticipant != null)
+                if(!btPlayer.Client.IsPlaying || btPlayer.Realm != player.Realm || btPlayer.FrontierParticipant == null) continue;
+                
+                //groups get fractional benefit
+                if (playerGroup != null && playerGroup.IsInTheGroup(completedPlayer))
                 {
-                    int contributionGained = 25;
-                    btPlayer.FrontierParticipant.TotalEffort = Math.Min(100, btPlayer.FrontierParticipant.TotalEffort + contributionGained);
-                    btPlayer.Out.SendMessage($"Your realm's continued efforts have granted you {contributionGained} contribution points.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    int contributionGained = 25 / playerGroup.MemberCount;
+                    if (contributionGained > 0)
+                    {
+                        btPlayer.FrontierParticipant.TotalEffort = Math.Min(100, btPlayer.FrontierParticipant.TotalEffort + contributionGained);
+                        btPlayer.Out.SendMessage($"Your group's continued efforts have granted you {contributionGained} contribution points.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    }
+                }
+                else if (btPlayer.FrontierParticipant != null)
+                {
+                    // Skip if they've reached the maximum participation count and would get 0 reward
+                    int baseReward = GetDiminishingReward(participationCount);
+                    if (baseReward == 0)
+                    {
+                        _completedTaskPlayers.TryRemove(completedPlayer, out _);
+                        continue;
+                    }
+                    
+                    btPlayer.FrontierParticipant.TotalEffort = Math.Min(100, btPlayer.FrontierParticipant.TotalEffort + baseReward);
+                    btPlayer.Out.SendMessage($"Your realm's continued efforts have granted you {baseReward} contribution points.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                    // Increment their participation count for next time
+                    _completedTaskPlayers[completedPlayer] = participationCount + 1;
                 }
             }
 
-            // Add current player to the list of completed players
-            if (!_completedTaskPlayers.Contains(player.Name))
-                _completedTaskPlayers.Add(player.Name);
+            // Add current player to the list of completed players (reset to 0 participation count)
+            _completedTaskPlayers[player] = 0;
 
             // Remove the task
-            _playerTasks.Remove(player.Name);
+            _playerTasks.Remove(player, out var playerTask);
         }
         
         public static void CancelPlayerTask(BTPlayer player)
         {
-            if (_playerTasks.Remove(player.Name))
+            if (_playerTasks.Remove(player, out var playerTask))
             {
                 player.Out.SendMessage("Your current task has been cancelled.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
@@ -470,7 +508,7 @@ namespace DOL.GS
             
             foreach(var p in playersToCredit)
             {
-                 if (_playerTasks.TryGetValue(p.Name, out var task) && !task.IsCompleted)
+                 if (_playerTasks.TryGetValue(p, out var task) && !task.IsCompleted)
                  {
                     int killerGroupSize = killer.Group?.MemberCount ?? 1;
                     int victimGroupSize = victim.Group?.MemberCount ?? 1;
@@ -488,7 +526,7 @@ namespace DOL.GS
 
             foreach(var p in playersToCredit)
             {
-                 if (_playerTasks.TryGetValue(p.Name, out var task) && !task.IsCompleted)
+                 if (_playerTasks.TryGetValue(p, out var task) && !task.IsCompleted)
                  {
                     string killType = "";
                     if (npc is GuardLord) killType = "KeepLord";
@@ -573,6 +611,78 @@ namespace DOL.GS
             if (count <= 3) return TaskGroupSize.Small;
             if (count <= 5) return TaskGroupSize.Medium;
             return TaskGroupSize.Large;
+        }
+
+        private static int GetDiminishingReward(int participationCount)
+        {
+            return participationCount switch
+            {
+                0 => 25,  // First bonus after completing their own task
+                1 => 12,
+                2 => 6,
+                3 => 3,
+                4 => 2,
+                5 => 1,
+                _ => 0    // No passive reward after 6 until they complete another task
+            };
+        }
+
+        /// <summary>
+        /// Removes players from collections who are no longer participating in the taskmaster system.
+        /// This includes players who are offline, have no active task, and would receive 0 passive rewards.
+        /// </summary>
+        private static void CleanupNonParticipatingPlayers()
+        {
+            int removedPlayers = 0;
+
+            // Clean up completed task players who no longer participate
+            // Clean up completed task players who no longer participate
+            foreach (var (player, participationCount) in _completedTaskPlayers.ToList())
+            {
+                if (player is not BTPlayer btPlayer || 
+                    !btPlayer.Client.IsPlaying || 
+                    GetDiminishingReward(participationCount) <= 0 || 
+                    btPlayer.FrontierParticipant == null)
+                {
+                    _completedTaskPlayers.TryRemove(player, out _);
+                    removedPlayers++;
+                }
+            }
+
+            // Collect active player names with ongoing tasks
+            var activePlayerNames = _playerTasks.Values
+                .Where(task => task.Player != null && !task.IsCompleted)
+                .Select(task => task.Player.Name)
+                .ToHashSet();
+
+            // Clean up intel timestamps for inactive players
+            foreach (var playerName in _lastIntelTimestamp.Keys.ToList())
+            {
+                if (!activePlayerNames.Contains(playerName))
+                {
+                    _lastIntelTimestamp.TryRemove(playerName, out _);
+                    removedPlayers++;
+                }
+            }
+
+            // Clean up stealth warning timestamps for offline or non-frontier players
+            foreach (var playerName in _lastStealthWarningTimestamp.Keys.ToList())
+            {
+                if (!_playerTasks.Values.Any(task =>
+                        task.Player?.Name == playerName &&
+                        task.Player is BTPlayer btPlayer &&
+                        btPlayer.Client.IsPlaying &&
+                        btPlayer.CurrentRegionID is >= 239 and <= 241))
+                {
+                    _lastStealthWarningTimestamp.TryRemove(playerName, out _);
+                    removedPlayers++;
+                }
+            }
+
+            if (removedPlayers > 0)
+            {
+                log.Debug($"TaskmasterService cleanup removed {removedPlayers} non-participating player references");
+            }
         }
     }
 }

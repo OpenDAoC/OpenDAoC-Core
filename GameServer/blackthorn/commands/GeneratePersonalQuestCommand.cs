@@ -13,7 +13,7 @@ namespace Blackthorn.Commands
     [CmdAttribute(
         "&generatepersonalquest",
         new string[] { "&genpquest", "&personalquest" },
-        ePrivLevel.Player,
+        ePrivLevel.Admin,
         "Generate a personalized quest based on your level and class",
         "/generatepersonalquest - Generate a Medium difficulty quest for yourself\n" +
         "/generatepersonalquest [difficulty] - Generate a quest for yourself (easy/medium/hard/nightmare)\n" +

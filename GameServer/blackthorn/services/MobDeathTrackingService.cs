@@ -35,9 +35,9 @@ namespace DOL.GS.Services
         private static long _lastMidnightCheckTick = 0;
         
         // Intervals in milliseconds
-        private const int PERSISTENCE_INTERVAL_MS = 30 * 60 * 1000; // 30 minutes
-        private const int CACHE_REFRESH_INTERVAL_MS = 15 * 60 * 1000; // 15 minutes
-        private const int MIDNIGHT_CHECK_INTERVAL_MS = 60 * 1000; // 1 minute
+        private const int PERSISTENCE_INTERVAL_MS = 30 * 60 * 1000; // 60 * 1000 = minutes
+        private const int CACHE_REFRESH_INTERVAL_MS = 5 * 60 * 1000; 
+        private const int MIDNIGHT_CHECK_INTERVAL_MS = 60 * 1000;
 
         private class DailyBucket
         {
@@ -189,9 +189,9 @@ namespace DOL.GS.Services
             }
             
             // Zone not in cache means not enough data, allow drops
-            return true;
+            return false;
         }
-        
+
         /// <summary>
         /// Get rare mobs for a specific zone (for admin commands)
         /// </summary>

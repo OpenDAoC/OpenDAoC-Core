@@ -19,7 +19,7 @@ namespace DOL.GS
         public static List<int> StealthClassIDs = [3, 4, 9, 23, 25, 49, 50];
         public static List<int> SupportClassIDs = [48, 6, 47, 10, 26, 28, 46];
         
-        private static Dictionary<GamePlayer, bool> PlayerQueue = new(); //bool represents if player is willing to lead or not
+        private static Dictionary<GamePlayer, (bool isLeader, eAutoGroupType groupType)> PlayerQueue = new(); // isLeader and groupType
         private static Dictionary<GamePlayer, long> PlayerMessagingCooldown = new();
         
         private static string LeaderWaitMessage = "You are currently flagged as a willing group leader. Please wait for a group to form around you.";
@@ -59,13 +59,20 @@ namespace DOL.GS
                             var supportPlayer = PlayerQueue.FirstOrDefault(x =>
                                 x.Key.Realm == autogroup.Leader.Realm
                                 && x.Key.Group == null
-                                && SupportClassIDs.Contains(x.Key.CharacterClass.ID) 
-                                && (autogroup.WantsLowbies ? x.Key.Level >= 35 && x.Key.Level <= 50 : x.Key.Level == 50));
+                                && x.Value.groupType == autogroup.GroupType
+                                && autogroup.IsEligibleForGroup(x.Key)
+                                && SupportClassIDs.Contains(x.Key.CharacterClass.ID));
                             if (supportPlayer.Key != null)
                             {
                                 autogroup.AddMember(supportPlayer.Key);
                                 addedSomeone = true;
                                 PlayerQueue.Remove(supportPlayer.Key);
+
+                                // Apply downleveling for PvE groups
+                                if (autogroup.GroupType == eAutoGroupType.PvE && supportPlayer.Key.Level > autogroup.Leader.Level)
+                                {
+                                    ApplyDownlevelingEffect(supportPlayer.Key, autogroup.Leader.Level);
+                                }
                             }
                         }
 
@@ -73,15 +80,22 @@ namespace DOL.GS
                         if (!addedSomeone && autogroup.NeedsSpeed())
                         {
                             var speedPlayer = PlayerQueue.FirstOrDefault(x =>
-                                x.Key.Realm == autogroup.Leader.Realm 
+                                x.Key.Realm == autogroup.Leader.Realm
                                 && x.Key.Group == null
-                                && PrimarySpeedClassIDs.Contains(x.Key.CharacterClass.ID) 
-                                && (autogroup.WantsLowbies ? x.Key.Level >= 35 && x.Key.Level <= 50 : x.Key.Level == 50));
+                                && x.Value.groupType == autogroup.GroupType
+                                && autogroup.IsEligibleForGroup(x.Key)
+                                && PrimarySpeedClassIDs.Contains(x.Key.CharacterClass.ID));
                             if (speedPlayer.Key != null)
                             {
                                 autogroup.AddMember(speedPlayer.Key);
                                 addedSomeone = true;
                                 PlayerQueue.Remove(speedPlayer.Key);
+
+                                // Apply downleveling for PvE groups
+                                if (autogroup.GroupType == eAutoGroupType.PvE && speedPlayer.Key.Level > autogroup.Leader.Level)
+                                {
+                                    ApplyDownlevelingEffect(speedPlayer.Key, autogroup.Leader.Level);
+                                }
                             }
                         }
 
@@ -89,15 +103,22 @@ namespace DOL.GS
                         if (!addedSomeone && autogroup.NeedsSpeed() && !autogroup.GetPlayersInTheGroup().Any(x => SecondarySpeedClassIDs.Contains(x.CharacterClass.ID)))
                         {
                             var speedPlayer = PlayerQueue.FirstOrDefault(x =>
-                                x.Key.Realm == autogroup.Leader.Realm 
+                                x.Key.Realm == autogroup.Leader.Realm
                                 && x.Key.Group == null
-                                && SecondarySpeedClassIDs.Contains(x.Key.CharacterClass.ID) 
-                                && (autogroup.WantsLowbies ? x.Key.Level >= 35 && x.Key.Level <= 50 : x.Key.Level == 50));
+                                && x.Value.groupType == autogroup.GroupType
+                                && autogroup.IsEligibleForGroup(x.Key)
+                                && SecondarySpeedClassIDs.Contains(x.Key.CharacterClass.ID));
                             if (speedPlayer.Key != null)
                             {
                                 autogroup.AddMember(speedPlayer.Key);
                                 addedSomeone = true;
                                 PlayerQueue.Remove(speedPlayer.Key);
+
+                                // Apply downleveling for PvE groups
+                                if (autogroup.GroupType == eAutoGroupType.PvE && speedPlayer.Key.Level > autogroup.Leader.Level)
+                                {
+                                    ApplyDownlevelingEffect(speedPlayer.Key, autogroup.Leader.Level);
+                                }
                             }
                         }
 
@@ -111,16 +132,23 @@ namespace DOL.GS
                             if (!groupAlmostFull)
                             {
                                 var player = PlayerQueue.FirstOrDefault(x =>
-                                    x.Key.Realm == autogroup.Leader.Realm 
+                                    x.Key.Realm == autogroup.Leader.Realm
                                     && x.Key.Group == null
-                                    && ((autogroup.WantsStealthers && autogroup.NeedsStealth()) || !StealthClassIDs.Contains(x.Key.CharacterClass.ID)) 
-                                    && (autogroup.WantsLowbies ? x.Key.Level >= 35 && x.Key.Level <= 50 : x.Key.Level == 50)
+                                    && x.Value.groupType == autogroup.GroupType
+                                    && autogroup.IsEligibleForGroup(x.Key)
+                                    && ((autogroup.WantsStealthers && autogroup.NeedsStealth()) || !StealthClassIDs.Contains(x.Key.CharacterClass.ID))
                                 );
 
                                 if (player.Key != null)
                                 {
                                     autogroup.AddMember(player.Key);
                                     PlayerQueue.Remove(player.Key);
+
+                                    // Apply downleveling for PvE groups
+                                    if (autogroup.GroupType == eAutoGroupType.PvE && player.Key.Level > autogroup.Leader.Level)
+                                    {
+                                        ApplyDownlevelingEffect(player.Key, autogroup.Leader.Level);
+                                    }
                                 }
                             }
                         }
@@ -131,7 +159,7 @@ namespace DOL.GS
                         {
                             autogroup.RemoveMember(player);
                             if (!PlayerQueue.ContainsKey(player))
-                                PlayerQueue.Add(player, false);
+                                PlayerQueue.Add(player, (false, autogroup.GroupType));
 
                             GroupMgr.RemoveGroup(autogroup);
                             player.Out.SendMessage($"There was an error during autogroup formation. You have been removed from the group and readded to the queue. Please file a bug report in discord with details on what happened.", eChatType.CT_YouDied, eChatLoc.CL_SystemWindow);
@@ -144,29 +172,40 @@ namespace DOL.GS
 
                 if (autoGroups.All(group => group.GetPlayersInTheGroup().Count >= group.DesiredGroupSize - 2) || autoGroups.Count == 0)
                 {
-                    //find someone willing to be a leader
-                    if (PlayerQueue.ContainsValue(true) && PlayerQueue.Count > 1)
+                    //find someone willing to be a leader for each group type
+                    foreach (eAutoGroupType groupType in Enum.GetValues<eAutoGroupType>())
                     {
-                        try
+                        if (PlayerQueue.Any(x => x.Value.isLeader && x.Value.groupType == groupType) &&
+                            PlayerQueue.Count(x => x.Value.groupType == groupType) > 1)
                         {
-                            var leader = PlayerQueue.FirstOrDefault(x => x.Value && x.Key.Group == null);
-                            var secondMember = PlayerQueue.FirstOrDefault(x => x.Key.Realm == leader.Key.Realm && !x.Value && x.Key.Group == null);
-                            if (leader.Key == null || secondMember.Key == null) return;
-                            var group = new AutoGroup(leader.Key);
-                            group.AddMember(leader.Key);
-                            group.AddMember(secondMember.Key);
-                            GroupMgr.AddGroup(group);
-                            PlayerQueue.Remove(leader.Key);
-                            PlayerQueue.Remove(secondMember.Key);
-                        }
-                        catch (Exception e)
-                        {
-                            log.Error($"Error during autogroup creation. {e}");
+                            try
+                            {
+                                var leader = PlayerQueue.FirstOrDefault(x => x.Value.isLeader && x.Value.groupType == groupType && x.Key.Group == null);
+                                var secondMember = PlayerQueue.FirstOrDefault(x => x.Key.Realm == leader.Key.Realm && !x.Value.isLeader && x.Value.groupType == groupType && x.Key.Group == null);
+                                if (leader.Key == null || secondMember.Key == null) continue;
+
+                                var group = new AutoGroup(leader.Key, groupType);
+                                group.AddMember(leader.Key);
+                                group.AddMember(secondMember.Key);
+                                GroupMgr.AddGroup(group);
+                                PlayerQueue.Remove(leader.Key);
+                                PlayerQueue.Remove(secondMember.Key);
+
+                                // Apply downleveling for PvE groups
+                                if (groupType == eAutoGroupType.PvE && secondMember.Key.Level > leader.Key.Level)
+                                {
+                                    ApplyDownlevelingEffect(secondMember.Key, leader.Key.Level);
+                                }
+                            }
+                            catch (Exception e)
+                            {
+                                log.Error($"Error during autogroup creation. {e}");
+                            }
                         }
                     }
-                    else
-                    {
-                        foreach (var pair in PlayerQueue)
+
+                    // Send messages to players in queue if no groups can be formed
+                    foreach (var pair in PlayerQueue.Where(x => x.Key.Group == null))
                         {
                             try
                             {
@@ -174,16 +213,16 @@ namespace DOL.GS
 
                                 if (!PlayerMessagingCooldown.ContainsKey(player))
                                 {
-                                    if(PlayerQueue[player]) player.Client.Out.SendMessage(LeaderWaitMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    if(PlayerQueue[player].isLeader) player.Client.Out.SendMessage(LeaderWaitMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                     else player.Client.Out.SendMessage(LeadershipEncouragementMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                    
+
                                     PlayerMessagingCooldown.Add(player, GameLoop.GameLoopTime);
                                 }
                                 else if (PlayerMessagingCooldown[player] + (ServerProperties.Properties.AUTOGROUP_FORMATION_INTERVAL * 5000) <= GameLoop.GameLoopTime)
                                 {
-                                    if(PlayerQueue[player]) player.Client.Out.SendMessage(LeaderWaitMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    if(PlayerQueue[player].isLeader) player.Client.Out.SendMessage(LeaderWaitMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                     else player.Client.Out.SendMessage(LeadershipEncouragementMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                    
+
                                     PlayerMessagingCooldown[player] = GameLoop.GameLoopTime;
                                 }
                             }
@@ -193,7 +232,6 @@ namespace DOL.GS
                                 GameServiceUtils.HandleServiceException(e, ServiceName, pair.Key.Client, pair.Key);
                             }
                         }
-                    }
                 }
             }
             
@@ -210,7 +248,7 @@ namespace DOL.GS
 
         private static readonly Lock QueueLock = new ();
 
-        public static void QueuePlayer(GamePlayer player)
+        public static void QueuePlayer(GamePlayer player, eAutoGroupType groupType = eAutoGroupType.RvR)
         {
             if (player == null) return;
 
@@ -234,8 +272,8 @@ namespace DOL.GS
                     GameServer.Database.AddObject(leaderChoice);
                 }
 
-                PlayerQueue.Add(player, leaderChoice.Value == "1");
-                player.Out.SendMessage($"You have been added to the autogroup queue.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                PlayerQueue.Add(player, (leaderChoice.Value == "1", groupType));
+                player.Out.SendMessage($"You have been added to the {groupType} autogroup queue.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 if (leaderChoice.Value == "1") player.Out.SendMessage($"You are currently being considered for a group leader.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
         }
@@ -250,22 +288,52 @@ namespace DOL.GS
         public static void UpdateLeaderChoice(GamePlayer player, bool isLeader)
         {
             if(player == null || !PlayerQueue.ContainsKey(player)) return;
-            PlayerQueue[player] = isLeader;
+            var (_, groupType) = PlayerQueue[player];
+            PlayerQueue[player] = (isLeader, groupType);
             player.Out.SendMessage($"You have updated your autogroup leader candidacy to {isLeader}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
-        public static void QueueGroup(Group group)
+        public static void QueueGroup(Group group, eAutoGroupType groupType = eAutoGroupType.RvR)
         {
             if(group is not AutoGroup)
-                group = GroupMgr.ConvertToAutoGroup(group);
-            ((AutoGroup) group).WantsAutofill = true;
-            group.Leader.Out.SendMessage($"You have added your group to the autogroup queue.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                group = GroupMgr.ConvertToAutoGroup(group, groupType);
+            var autoGroup = (AutoGroup)group;
+            autoGroup.WantsAutofill = true;
+            autoGroup.GroupType = groupType;
+            group.Leader.Out.SendMessage($"You have added your group to the {groupType} autogroup queue.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
         
         public static void DequeueGroup(AutoGroup group)
         {
             group.WantsAutofill = false;
             group.Leader.Out.SendMessage($"You have removed your group from the autogroup queue.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        private static void ApplyDownlevelingEffect(GamePlayer player, int targetLevel)
+        {
+            if (player.Level <= targetLevel)
+                return;
+
+            // Remove any existing downlevel effect first
+            var existingEffect = EffectListService.GetEffectOnTarget(player, eEffect.DownLevel);
+            if (existingEffect != null)
+                existingEffect.Stop();
+
+            // Apply new downlevel effect with PvE autogroup flag
+            player.DownLevelTo = (byte) targetLevel;
+            var effect = new DownLevelECSEffect(new ECSGameEffectInitParams(player, 0, 1, null), isPvEAutoGroupEffect: true);
+            effect.Start();
+
+            // Send message explaining the downlevel effect
+            player.Out.SendMessage($"You have been downleveled from level {player.Level} to level {targetLevel} to match your PvE group leader.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage("Your stats and abilities have been adjusted. This effect will be removed when you leave the group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        private static void RemoveDownlevelingEffect(GamePlayer player)
+        {
+            var effect = EffectListService.GetEffectOnTarget(player, eEffect.DownLevel);
+            if (effect != null)
+                effect.Stop();
         }
     }
 }

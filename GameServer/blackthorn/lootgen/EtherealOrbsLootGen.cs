@@ -58,29 +58,42 @@ namespace DOL.GS
                 switch (killedcon)
                 {
                     case -2: //green
-                        chance = 4; // was 7
+                        chance = 7; 
                         break;
                     case -1: //blue
-                        chance = 8; // was 15
+                        chance = 11; 
                         break;
                     case 0: //yellow
-                        chance = 10;
+                        chance = 13;
                         break;
                     case 1: //orange
-                        chance = 12;
-                        break;
-                    case 2: //red
                         chance = 15;
                         break;
+                    case 2: //red
+                        chance = 18;
+                        break;
                     case 3: //purp
-                        chance = 20;
+                        chance = 23;
                         break;
                 }
 
                 if (!Util.Chance(chance))
                     return loot;
 
-                DbItemTemplate item = Orbs.OrderBy(a => System.Guid.NewGuid().ToString()).FirstOrDefault();
+                // Weighted random selection for orb type
+                int roll = Util.Random(1, 100);
+                string type;
+                if (roll <= 60)
+                    type = "armor";
+                else if (roll <= 90)
+                    type = "weaponry";
+                else
+                    type = "jewelry";
+                
+                // Filter orbs by type and pick a random one
+                var filteredOrbs = Orbs.Where(o => o.Id_nb.Contains($"{type}")).ToList();
+                DbItemTemplate item = filteredOrbs.OrderBy(_ => Guid.NewGuid()).FirstOrDefault();
+                
                 loot.AddFixed(item, 1);
             }
             catch

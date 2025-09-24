@@ -2669,7 +2669,10 @@ namespace DOL.GS.ServerProperties
 
         #endregion
 
-        [ServerProperty("blackthorn", "salvage_enabled", "is salvaging enabled?", false)]
+        [ServerProperty("blackthorn", "enable_salvage_price_fallback", "is salvage price fallback enabled?", true)]
+        public static bool ENABLE_SALVAGE_PRICE_FALLBACK;
+
+        [ServerProperty("blackthorn", "salvage_enabled", "is salvaging enabled?", true)]
         public static bool SALVAGE_ENABLED;
 
 
@@ -2720,6 +2723,9 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("blackthorn", "frontier_participation_cleanup_interval", "Interval (in minutes) for cleaning up inactive participants", 5)]
         public static int  FRONTIER_PARTICPANT_CLEANUP_INTERVAL;
+
+        [ServerProperty("blackthorn", "taskmaster_xp_mob_count", "Number of yellow con mobs worth of XP awarded for completing a taskmaster task", 15)]
+        public static int TASKMASTER_XP_MOB_COUNT;
         
         [ServerProperty("blackthorn", "autogroup_formation_interval", "How long (in seconds) between attempts to place players waiting for an automatic group", 10)]
         public static int AUTOGROUP_FORMATION_INTERVAL;
