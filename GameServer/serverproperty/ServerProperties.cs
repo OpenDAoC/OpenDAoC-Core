@@ -2669,7 +2669,10 @@ namespace DOL.GS.ServerProperties
 
         #endregion
 
-        [ServerProperty("blackthorn", "salvage_enabled", "is salvaging enabled?", false)]
+        [ServerProperty("blackthorn", "enable_salvage_price_fallback", "is salvage price fallback enabled?", true)]
+        public static bool ENABLE_SALVAGE_PRICE_FALLBACK;
+
+        [ServerProperty("blackthorn", "salvage_enabled", "is salvaging enabled?", true)]
         public static bool SALVAGE_ENABLED;
 
 
