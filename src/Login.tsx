@@ -16,12 +16,32 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { check } from "@tauri-apps/plugin-updater";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { websocketService } from "./services/websocketService";
-import { Config, KeyBindings } from "./models/config";
-import { getDevMode } from "./util";
+import { Config, KeyBindings, LogFilter } from "./models/config";
 
 import * as path from "@tauri-apps/api/path";
+import { isInExecutable } from "./http/http";
+import { trace, debug, info, warn } from "@tauri-apps/plugin-log";
+import { error as err } from "@tauri-apps/plugin-log";
+import { getDevMode } from "./util";
 
 const isdev = true;
+
+async function forwardConsole(
+    fnName: "log" | "debug" | "info" | "warn" | "error",
+    logger: (message: string, ...args: any) => Promise<void>,
+) {
+    const original = console[fnName];
+    console[fnName] = (message, ...args) => {
+        if (message) {
+            original(message, ...args);
+        } else {
+            original(...args);
+        }
+        if (isInExecutable()) {
+            logger(`${message} ${args.join("\n")}`);
+        }
+    };
+}
 
 type LoginState =
     | ""
@@ -34,6 +54,14 @@ type LoginState =
     | "keybindings";
 
 function Login() {
+    if (isInExecutable()) {
+        forwardConsole("log", trace);
+        forwardConsole("debug", debug);
+        forwardConsole("info", info);
+        forwardConsole("warn", warn);
+        forwardConsole("error", err);
+    }
+
     const [details, setDetails] = useState<{
         username: string;
         password: string;
@@ -44,8 +72,18 @@ function Login() {
 
     const [config, setConfig] = useState<Config>({
         gamePath: "",
-        devMode: false,
-        autoLogin: false,
+        devOptions: {
+            logLevel: LogFilter.Info,
+            localServer: false,
+        },
+        loginOptions: {
+            autoLogin: false,
+        },
+        keyBindings: {
+            craft: "C",
+            map: "M",
+            journal: "J",
+        },
     });
 
     const [keyBindings, setKeyBindings] = useState<KeyBindings>({
@@ -57,7 +95,7 @@ function Login() {
     useEffect(() => {
         // this hook will get called every time myArr has changed
         // perform some action every time myArr is updated
-        console.debug("Updated State", config);
+        console.debug("Updated State", JSON.stringify(config));
     }, [config]);
 
     const [captureKeyFor, setCaptureKeyFor] = useState<string | null>(null);
@@ -70,6 +108,8 @@ function Login() {
     const [checkForLauncherUpdatesMessage, setCheckForLauncherUpdatesMessage] = useState<string>(
         "Check for launcher updates",
     );
+
+
     useEffect(() => {
         const last_username = localStorage.getItem("last_username") || "";
         async function doStuff() {
@@ -101,13 +141,18 @@ function Login() {
                 console.info("No config file creating default");
                 await saveConfig({
                     gamePath: await path.join("."),
+                    devOptions: {
+                        logLevel: LogFilter.Info,
+                        localServer: false,
+                    },
+                    loginOptions: {
+                        autoLogin: false,
+                    },
                     keyBindings: {
                         craft: "C",
                         map: "M",
                         journal: "J",
                     },
-                    devMode: last_username.includes("_dev"),
-                    autoLogin: false,
                 });
             }
 
@@ -120,14 +165,29 @@ function Login() {
             const dllGood = await getExeExists(await path.join(conf.gamePath));
             await getClientVersion(conf.gamePath);
             console.debug(`[Login] checked exe path and dllGood is ${dllGood}`);
-            setConfig(conf);
+            const hwinfo: string = await invoke("get_hwid");
+            setHWID(hwinfo);
+            if (!conf.devOptions) {
+                conf.devOptions = {
+                    logLevel: LogFilter.Info,
+                    localServer: false,
+                };
+                conf.loginOptions = {
+                    autoLogin: false,
+                };
+                conf.keyBindings = {
+                    craft: "C",
+                    map: "M",
+                    journal: "J",
+                };
+                await saveConfig(conf);
+            }
 
+            setConfig(conf);
             // Load key bindings from config or use defaults
             if (conf.keyBindings) {
                 setKeyBindings(conf.keyBindings);
             }
-
-            config.devMode = last_username.includes("_dev");
 
             if (false && (!conf.lastPatchVersion || conf.lastPatchVersion !== appVersion)) {
                 //alert(`${conf.lastPatchVersion} !== ${appVersion}`);
@@ -145,14 +205,17 @@ function Login() {
 
     const [state, setState] = useState<LoginState>("settings");
 
+    const [hwid, setHWID] = useState<string>("");
+
     const [error, setError] = useState<string>("");
     const setUsername = (username: string) => {
         setDetails({
             ...details,
             username,
         });
-        config.devMode = username.includes("_dev");
+        config.devOptions.localServer = username.includes("_dev");
         saveConfig(config);
+        setConfig(config);
     };
 
     const setPassword = (password: string) => {
@@ -303,7 +366,7 @@ function Login() {
             login(true);
         }
 
-        if (config.autoLogin) {
+        if (config.loginOptions.autoLogin) {
         }
 
         // Cleanup websocket connection on unmount
@@ -501,6 +564,7 @@ function Login() {
             } else {
                 const token = data.token;
                 setToken(token);
+                console.debug(`got token ${token}`);
                 lastMsg = "Setting token";
                 await invoke("set_token", { val: token });
                 lastMsg = "Got token";
@@ -523,7 +587,9 @@ function Login() {
                     setState("logged in");
                     lastMsg = "opening daoc";
                     let gamePath = await path.join(config.gamePath, "game1127.dll");
-                    let serverIp = config.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP;
+                    let serverIp = config.devOptions.localServer
+                        ? CONFIG.DEV_SERVER_IP
+                        : CONFIG.SERVER_IP;
                     console.log("running");
                     //if (details.username === "gesh") return;
                     try {

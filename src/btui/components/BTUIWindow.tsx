@@ -154,14 +154,14 @@ export default function BTUIWindow({
     useListen("activeWindow", handleIsGameActive);
 
     useListen("force_show", (payload: any) => {
-        console.log("[BTUIWindow] FORCE SHOW", payload);
-        console.log("[BTUIWindow] document.title", document.title);
-        console.log("[BTUIWindow] path", window.location.pathname);
+        console.debug("[BTUIWindow] FORCE SHOW", payload);
+        console.debug("[BTUIWindow] document.title", document.title);
+        console.debug("[BTUIWindow] path", window.location.pathname);
 
         if (payload.payload.url === window.location.pathname) {
             setIsClosed(false);
             setIsBTUIWindowActive(true);
-            getCurrentWebviewWindow().unminimize();
+            getCurrentWebviewWindow().show();
             getCurrentWebviewWindow().setAlwaysOnTop(true);
         }
     });

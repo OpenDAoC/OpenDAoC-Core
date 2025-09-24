@@ -27,7 +27,6 @@ use crate::{
         LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
     },
     tray::hide_show,
-    win_help::hwid::get_cpu_id,
     ActiveBTUIWindows, AppState, ChatBoxUsed, Config, ConfigState, CurrentWindow, DAOCProcessId,
     DownloadProgress, KeybindThread, MouseEnabled, TrayMenu,
 };
@@ -37,6 +36,7 @@ use crate::win_help::{
     game,
     game_dll::{start_daoc, DaocArgs},
     game_state,
+    hwid::get_hwid_id,
     window_listener::{set_foreground, set_foreground_hook},
 };
 
@@ -766,11 +766,11 @@ pub fn get_client_version(game_path: String) -> String {
     }
 }
 
-use sysinfo::{Components, Disks, Networks, System};
 #[tauri::command]
 pub fn get_hwid() -> String {
     log::debug!("[Commands] Getting HWID");
-    let cpu = get_cpu_id();
-
-    "Done".into()
+    match get_hwid_id() {
+        Ok(hwid) => hwid,
+        Err(e) => "No HWID".to_string(),
+    }
 }

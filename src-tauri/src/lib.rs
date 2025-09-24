@@ -84,7 +84,7 @@ struct WinThemeAttribute {
     mask: u32,
 }
 
-#[derive(Serialize, Deserialize, Clone)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 struct KeyBinds {
     craft: KeybdKey,
@@ -93,14 +93,14 @@ struct KeyBinds {
 }
 
 // Config options saved in launcher directory
-#[derive(Serialize, Deserialize, Clone)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 struct DevOptions {
     log_level: String,
     local_server: bool,
 }
 
-#[derive(Serialize, Deserialize, Clone)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 struct LoginOptions {
     token: Option<String>,
@@ -109,12 +109,12 @@ struct LoginOptions {
     realm: Option<i8>,
 }
 
-#[derive(Serialize, Deserialize, Clone)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 struct Config {
     game_path: String,
     dev_options: DevOptions,
-    keybinds: KeyBinds,
+    key_bindings: KeyBinds,
     login_options: LoginOptions,
 }
 
@@ -140,6 +140,9 @@ struct Args {
     character: Option<String>,
     realm: Option<String>,
 }
+
+//#[cfg(windows)]
+//use win_help::hwid::get_hwid_id;
 
 /*
 active window: ActiveWindow {
@@ -208,7 +211,7 @@ pub fn run() {
             log_level: "INFO".to_string(),
             local_server: false,
         },
-        keybinds: KeyBinds {
+        key_bindings: KeyBinds {
             craft: KeybdKey::CKey,
             journal: KeybdKey::JKey,
             map: KeybdKey::MKey,
@@ -242,8 +245,11 @@ pub fn run() {
 
                             let parsed = serde_json::from_str(&conf);
                             match parsed {
-                                Ok(cnf) => config = cnf,
-                                Err(e) => log::error!("Config read error {}", e),
+                                Ok(cnf) => {
+                                    println!("Got config parsed {:#?}", cnf);
+                                    config = cnf
+                                }
+                                Err(e) => println!("Config read error {}", e),
                             }
                         }
                         Err(e) => {
@@ -258,6 +264,11 @@ pub fn run() {
             println!("Failed to get current working directory")
         }
     }
+
+    println!(
+        "[Setup] Setting app log level {}",
+        config.dev_options.log_level
+    );
     let level = LevelFilter::from_str(&config.dev_options.log_level).unwrap();
 
     log_builder = log_builder.level(level);
@@ -327,7 +338,7 @@ pub fn run() {
 
             let config = get_config(app_clone2.state::<ConfigState>());
             // Temp disable keybinds
-            config.keybinds.journal.bind(move || {
+            config.key_bindings.journal.bind(move || {
                 let state = app_clone1.state::<ChatBoxUsed>();
                 let app_state = app_clone1.state::<AppState>();
 
@@ -404,6 +415,13 @@ pub fn run() {
             //     log::debug!("[Setup] Started input handler");
             //     inputbot::handle_input_events(false);
             // });
+
+            // match get_hwid_id() {
+            //     Ok(hwid) => log::debug!("{}", hwid),
+            //     Err(err) => {
+            //         log::error!("{}", err);
+            //     }
+            // }
             log::info!("app setup complete!");
             Ok(())
         })
@@ -420,7 +438,8 @@ pub fn run() {
             set_mouse_enabled,
             open_window,
             set_game_focused,
-            get_client_version
+            get_client_version,
+            get_hwid
         ]);
     builder
         .build(tauri::generate_context!())
