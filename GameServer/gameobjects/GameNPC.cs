@@ -2280,41 +2280,20 @@ namespace DOL.GS
 			return true;
 		}
 
-		/// <summary>
-		/// Move an NPC within the same region without removing from world
-		/// </summary>
-		/// <param name="regionID"></param>
-		/// <param name="x"></param>
-		/// <param name="y"></param>
-		/// <param name="z"></param>
-		/// <param name="heading"></param>
-		/// <param name="forceMove">Move regardless of combat check</param>
-		/// <returns>true if npc was moved</returns>
 		public virtual bool MoveInRegion(ushort regionID, int x, int y, int z, ushort heading, bool forceMove)
 		{
-			if (m_ObjectState != eObjectState.Active)
+			if (m_ObjectState is not eObjectState.Active || regionID != CurrentRegionID)
 				return false;
 
-			if (regionID != CurrentRegionID)
+			if (!forceMove && InCombat)
 				return false;
 
-			if (forceMove == false)
-			{
-				if (InCombat)
-					return false;
+			Region region = WorldMgr.GetRegion(regionID);
 
-				// Only move pet if it's following the owner.
-				if (Brain is ControlledMobBrain controlledBrain && controlledBrain.WalkState != eWalkState.Follow)
-					return false;
-			}
-
-			Region rgn = WorldMgr.GetRegion(regionID);
-
-			if (rgn == null || rgn.GetZone(x, y) == null)
+			if (region == null || region.GetZone(x, y) == null)
 				return false;
 
 			Notify(GameObjectEvent.MoveTo, this, new MoveToEventArgs(regionID, x, y, z, heading));
-
 			List<GamePlayer> playersInRadius = GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE);
 
 			m_x = x;
@@ -2329,6 +2308,20 @@ namespace DOL.GS
 			// New position.
 			movementComponent.ForceUpdatePosition();
 			ClientService.CreateObjectForPlayers(this);
+
+			// Handle sub pets.
+			if (ControlledNpcList == null)
+				return true;
+
+			foreach (IControlledBrain controlledBrain in ControlledNpcList)
+			{
+				if (controlledBrain != null && controlledBrain.Body != null)
+				{
+					GameNPC subPet = controlledBrain.Body;
+					subPet.MoveInRegion(CurrentRegionID, m_x, m_y, m_z, Heading, true);
+				}
+			}
+
 			return true;
 		}
 
@@ -3559,59 +3552,6 @@ namespace DOL.GS
 
 		public virtual bool CanDropLoot => true;
 
-		/// <summary>
-		/// The enemy is healed, so we add to the xp gainers list
-		/// </summary>
-		/// <param name="enemy"></param>
-		/// <param name="healSource"></param>
-		/// <param name="changeType"></param>
-		/// <param name="healAmount"></param>
-		public override void EnemyHealed(GameLiving enemy, GameObject healSource, eHealthChangeType changeType, int healAmount)
-		{
-			base.EnemyHealed(enemy, healSource, changeType, healAmount);
-
-			if (changeType != eHealthChangeType.Spell)
-				return;
-			if (enemy == healSource)
-				return;
-			if (!IsAlive)
-				return;
-
-			GameLiving healSourceLiving = healSource as GameLiving;
-
-			if (healSourceLiving == null)
-				return;
-
-			Group attackerGroup = healSourceLiving.Group;
-			if (attackerGroup != null)
-			{
-				// collect "helping" group players in range
-				var xpGainers = attackerGroup.GetMembersInTheGroup()
-					.Where(l => this.IsWithinRadius(l, WorldMgr.MAX_EXPFORKILL_DISTANCE) && l.IsAlive && l.ObjectState == eObjectState.Active).ToArray();
-
-				float damageAmount = (float)healAmount / xpGainers.Length;
-
-				foreach (GameLiving living in xpGainers)
-				{
-					// add players in range for exp to exp gainers
-					this.AddXPGainer(living, damageAmount);
-				}
-			}
-			else
-			{
-				this.AddXPGainer(healSourceLiving, healAmount);
-			}
-
-			if (healSource is GamePlayer || (healSource is GameNPC healSourceNpc && (healSourceNpc.Flags & eFlags.PEACE) == 0))
-			{
-				// first check to see if the healer is in our aggrolist so we don't go attacking anyone who heals
-				if (Brain is StandardMobBrain mobBrain && mobBrain.GetBaseAggroAmount(healSourceLiving) > 0)
-					mobBrain.AddToAggroList(healSourceLiving, healAmount);
-			}
-
-			//DealDamage needs to be called after addxpgainer!
-		}
-
 		public override long LastAttackTickPvE
 		{
 			set
@@ -3791,15 +3731,18 @@ namespace DOL.GS
 			}
 		}
 
-		public virtual void ScaleSpell(Spell spell, int casterLevel, double baseLineLevel)
+		public Spell GetScaledSpell(Spell spell)
 		{
-			if (spell == null || Level < 1 || spell.ScaledToNpcLevel)
-				return;
+			if (spell == null || Level < 1)
+				return spell;
 
-			if (casterLevel < 1)
-				casterLevel = Level;
+			double scalingFactor = GetSpellScalingFactor();
 
-			double scalingFactor = casterLevel / baseLineLevel;
+			if (scalingFactor == 1.0)
+				return spell;
+
+			// Always copy the spell. We don't want to modify the real one.
+			spell = spell.Copy();
 
 			switch (spell.SpellType)
 			{
@@ -3812,8 +3755,7 @@ namespace DOL.GS
 				case eSpellType.DamageSpeedDecrease:
 				case eSpellType.StyleBleeding:
 				{
-					spell.Damage *= scalingFactor;
-					spell.ScaledToNpcLevel = true;
+					spell.Damage = Math.Round(spell.Damage * scalingFactor, 2);
 					break;
 				}
 				// Scale Value.
@@ -3850,8 +3792,7 @@ namespace DOL.GS
 				case eSpellType.SpeedDecrease:
 				case eSpellType.SavageCombatSpeedBuff:
 				{
-					spell.Value *= scalingFactor;
-					spell.ScaledToNpcLevel = true;
+					spell.Value = Math.Round(spell.Value * scalingFactor, 2);
 					break;
 				}
 				// Scale Duration.
@@ -3863,7 +3804,6 @@ namespace DOL.GS
 				case eSpellType.StyleSpeedDecrease:
 				{
 					spell.Duration = (int) Math.Ceiling(spell.Duration * scalingFactor);
-					spell.ScaledToNpcLevel = true;
 					break;
 				}
 				// Scale Damage and Value.
@@ -3874,19 +3814,31 @@ namespace DOL.GS
 					// For pet level 1-23, the debuff is now 10%.
 					// For pet level 24-43, the debuff is now 20%.
 					// For pet level 44-50, the debuff is now 30%.
-					spell.Value *= scalingFactor;
-					spell.Damage *= scalingFactor;
+					spell.Value = Math.Round(spell.Value * scalingFactor, 2);
+					spell.Damage = Math.Round(spell.Damage * scalingFactor, 2);
 					spell.Duration = (int) Math.Ceiling(spell.Duration * scalingFactor);
-					spell.ScaledToNpcLevel = true;
 					break;
 				}
 				case eSpellType.StyleTaunt:
 				case eSpellType.CurePoison:
 				case eSpellType.CureDisease:
-					break;
+					return spell;
 				default:
-					break;
+				{
+					if (log.IsWarnEnabled)
+						log.Warn($"Unhandled spell in {nameof(GetScaledSpell)}: {spell}");
+
+					return spell;
+				}
 			}
+
+			spell.IsDynamic = true;
+			return spell;
+		}
+
+		public virtual double GetSpellScalingFactor()
+		{
+			return Level / 50.0;
 		}
 
 		/// <summary>
@@ -3894,44 +3846,7 @@ namespace DOL.GS
 		/// </summary>
 		public virtual bool CastSpell(Spell spell, SpellLine line, bool checkLos)
 		{
-			bool casted;
-
-			// Don't check for LoS if the spell has no range.
-			if (checkLos && spell.Range > 0)
-				casted = CastSpell(spell, line);
-			else
-			{
-				Spell spellToCast;
-
-				if (line.KeyName == GlobalSpellsLines.Mob_Spells)
-				{
-					// NPC spells will get the level equal to their caster
-					spellToCast = (Spell)spell.Clone();
-					spellToCast.Level = Level;
-				}
-				else
-					spellToCast = spell;
-
-				casted = base.CastSpell(spellToCast, line);
-			}
-
-			return casted;
-		}
-
-		public override bool CastSpell(Spell spell, SpellLine line, ISpellCastingAbilityHandler spellCastingAbilityHandler = null)
-		{
-			Spell spellToCast;
-
-			if (line.KeyName is GlobalSpellsLines.Mob_Spells)
-			{
-				// NPC spells will get the level equal to their caster
-				spellToCast = (Spell) spell.Clone();
-				spellToCast.Level = Level;
-			}
-			else
-				spellToCast = spell;
-
-			return base.CastSpell(spellToCast, line, spellCastingAbilityHandler);
+			return base.CastSpell(spell, line, null, checkLos);
 		}
 
 		public virtual void OnCastSpellLosCheckFail(GameObject target)

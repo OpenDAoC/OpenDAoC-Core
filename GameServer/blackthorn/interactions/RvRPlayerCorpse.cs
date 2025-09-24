@@ -377,7 +377,7 @@ namespace Blackthorn.GS
         {
             if (player.TargetObject != null && IsAlive)
             {
-                CastSpell(CursedPlague, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), player);
+                castingComponent.RequestCastSpell(CursedPlague, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), null, player, false);
             }
             return 0;
         }

@@ -211,14 +211,6 @@ namespace DOL.GS
 			return new GameSummonedPet(template);
 		}
 
-		/// <summary>
-		/// A new pet has been summoned, do we do anything?
-		/// </summary>
-		/// <param name="pet"></param>
-		public virtual void OnPetSummoned(GameSummonedPet pet)
-		{
-		}
-
 		public virtual long LastAttackTickPvE { get; set; }
 		public virtual long LastAttackTickPvP { get; set; }
 		public virtual long LastAttackedByEnemyTickPvE { get; set; }
@@ -1979,18 +1971,6 @@ namespace DOL.GS
 		}
 
 		/// <summary>
-		/// Called when an enemy of ours is healed during combat
-		/// </summary>
-		/// <param name="enemy">the enemy</param>
-		/// <param name="healSource">the healer</param>
-		/// <param name="changeType">the healtype</param>
-		/// <param name="healAmount">the healamount</param>
-		public virtual void EnemyHealed(GameLiving enemy, GameObject healSource, eHealthChangeType changeType, int healAmount)
-		{
-			Notify(GameLivingEvent.EnemyHealed, this, new EnemyHealedEventArgs(enemy, healSource, changeType, healAmount));
-		}
-
-		/// <summary>
 		/// Called when this living dies
 		/// </summary>
 		public virtual void Die(GameObject killer)
@@ -2465,23 +2445,25 @@ namespace DOL.GS
 			eProperty.Resist_Matter,
 			eProperty.Resist_Spirit
 		};
+
 		/// <summary>
 		/// gets the resistance value by damage type, refer to eDamageType for constants
 		/// </summary>
 		/// <param name="damageType"></param>
 		/// <returns></returns>
-		public virtual eProperty GetResistTypeForDamage(eDamageType damageType)
+		public static eProperty GetResistTypeForDamage(eDamageType damageType)
 		{
-			if ((int)damageType < m_damageTypeToResistBonusConversion.Length)
-			{
+			if ((int) damageType < m_damageTypeToResistBonusConversion.Length)
 				return m_damageTypeToResistBonusConversion[(int)damageType];
-			}
 			else
 			{
-				log.ErrorFormat("No resist found for damage type {0} on living {1}!", (int)damageType, Name);
+				if (log.IsErrorEnabled)
+					log.ErrorFormat($"No resist found for damage type {damageType}");
+
 				return 0;
 			}
 		}
+
 		/// <summary>
 		/// gets the resistance value by damage types
 		/// </summary>
@@ -3811,16 +3793,9 @@ namespace DOL.GS
 			castingComponent.InterruptCasting(IsMoving);
 		}
 
-		public virtual bool CastSpell(Spell spell, SpellLine line, ISpellCastingAbilityHandler spellCastingAbilityHandler = null)
+		public virtual bool CastSpell(Spell spell, SpellLine line, ISpellCastingAbilityHandler spellCastingAbilityHandler = null, bool checkLos = true)
 		{
-			return castingComponent.RequestCastSpell(spell, line, spellCastingAbilityHandler, TargetObject as GameLiving);
-		}
-
-		// Should only be used when the target of the spell is different than the currently selected one.
-		// Which can happen during LoS checks, since we're not waiting for the check to complete to perform other actions.
-		protected bool CastSpell(Spell spell, SpellLine line, GameLiving target, ISpellCastingAbilityHandler spellCastingAbilityHandle = null)
-		{
-			return castingComponent.RequestCastSpell(spell, line, spellCastingAbilityHandle, target);
+			return castingComponent.RequestCastSpell(spell, line, spellCastingAbilityHandler, TargetObject as GameLiving, checkLos);
 		}
 
 		public virtual bool CastSpell(ISpellCastingAbilityHandler ab)

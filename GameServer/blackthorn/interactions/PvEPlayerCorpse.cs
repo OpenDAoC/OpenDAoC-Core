@@ -1,15 +1,16 @@
-﻿using DOL.AI.Brain;
+﻿using System;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Reflection;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS;
 using DOL.GS.API;
 using DOL.GS.PacketHandler;
+using DOL.GS.SkillHandler;
 using log4net.Layout;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using System;
-using System.Collections.Generic;
-using System.Numerics;
-using System.Reflection;
 
 namespace Blackthorn.GS
 {
@@ -398,7 +399,7 @@ namespace Blackthorn.GS
         {
             if (player.TargetObject != null && IsAlive)
             {
-                CastSpell(ZombieDisease, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), player);
+                castingComponent.RequestCastSpell(ZombieDisease, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), null, player, false);
             }
 
             return 0;

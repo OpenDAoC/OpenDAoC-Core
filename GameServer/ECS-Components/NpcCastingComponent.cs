@@ -18,24 +18,33 @@ namespace DOL.GS
             _npcOwner = npcOwner;
         }
 
-        public override bool RequestCastSpell(Spell spell, SpellLine spellLine, ISpellCastingAbilityHandler spellCastingAbilityHandler = null, GameLiving target = null, bool isCastSequenceSpell = false)
+        protected override bool RequestCastSpellInternal(
+            Spell spell,
+            SpellLine spellLine,
+            ISpellCastingAbilityHandler spellCastingAbilityHandler,
+            GameLiving target,
+            GamePlayer losChecker,
+            bool isCastSequenceSpell = false)
         {
-            // `spellCastingAbilityHandler` is unused for NPCs.
+            if (losChecker == null || spell.Range == 0)
+                return base.RequestCastSpellInternal(spell, spellLine, spellCastingAbilityHandler, target, losChecker);
 
-            Spell spellToCast;
+            SpellWaitingForLosCheck spellWaitingForLosCheck = new(spell, spellLine);
 
-            if (spellLine.KeyName is GlobalSpellsLines.Mob_Spells)
+            lock (_spellsWaitingForLosCheckLock)
             {
-                // NPC spells will get the level equal to their caster
-                spellToCast = (Spell) spell.Clone();
-                spellToCast.Level = _npcOwner.Level;
+                if (_spellsWaitingForLosCheck.TryGetValue(target, out var list))
+                    list.Add(spellWaitingForLosCheck);
+                else
+                    _spellsWaitingForLosCheck[target] = [spellWaitingForLosCheck];
             }
-            else
-                spellToCast = spell;
 
-            if (target == _npcOwner || target == null)
-                return RequestCastSpellInternal(spellToCast, spellLine, null, target);
+            losChecker.Out.SendCheckLos(_npcOwner, target, CastSpellLosCheckReply);
+            return true; // Consider the NPC is casting while waiting for the reply to prevent it from moving.
+        }
 
+        protected override GamePlayer GetLosChecker(GameLiving target)
+        {
             GamePlayer losChecker = target as GamePlayer;
 
             if (losChecker == null && _npcOwner.Brain is IControlledBrain controlledBrain)
@@ -49,21 +58,7 @@ namespace DOL.GS
                     losChecker = playersInRadius[Util.Random(playersInRadius.Count - 1)];
             }
 
-            if (losChecker == null)
-                return RequestCastSpellInternal(spellToCast, spellLine, null, target);
-
-            SpellWaitingForLosCheck spellWaitingForLosCheck = new(spellToCast, spellLine);
-
-            lock (_spellsWaitingForLosCheckLock)
-            {
-                if (_spellsWaitingForLosCheck.TryGetValue(target, out var list))
-                    list.Add(spellWaitingForLosCheck);
-                else
-                    _spellsWaitingForLosCheck[target] = [spellWaitingForLosCheck];
-            }
-
-            losChecker.Out.SendCheckLos(_npcOwner, target, CastSpellLosCheckReply);
-            return true; // Consider the NPC is casting while waiting for the reply to prevent it from moving.
+            return losChecker;
         }
 
         public override void OnSpellCast(Spell spell)
@@ -114,15 +109,19 @@ namespace DOL.GS
 
                 bool success = response is LosCheckResponse.True;
 
-                foreach (SpellWaitingForLosCheck spellWaitingForLosCheck in list)
+                // Only if this is still the correct target.
+                if (target == _npcOwner.TargetObject)
                 {
-                    Spell spell = spellWaitingForLosCheck.Spell;
-                    SpellLine spellLine = spellWaitingForLosCheck.SpellLine;
+                    foreach (SpellWaitingForLosCheck spellWaitingForLosCheck in list)
+                    {
+                        Spell spell = spellWaitingForLosCheck.Spell;
+                        SpellLine spellLine = spellWaitingForLosCheck.SpellLine;
 
-                    if (success && spellLine != null && spell != null)
-                        RequestCastSpellInternal(spell, spellLine, null, target as GameLiving, losChecker);
-                    else
-                        _npcOwner.OnCastSpellLosCheckFail(target);
+                        if (success && spellLine != null && spell != null)
+                            base.RequestCastSpellInternal(spell, spellLine, null, target as GameLiving, losChecker);
+                        else
+                            _npcOwner.OnCastSpellLosCheckFail(target);
+                    }
                 }
 
                 list.Clear();

@@ -8,6 +8,11 @@ namespace DOL.GS.Spells
     [SpellHandler(eSpellType.Heal)]
     public class HealSpellHandler : SpellHandler
     {
+        public override string ShortDescription =>
+            Spell.Value > 0 ?
+            $"Heals the target for {Spell.Value} hit points." :
+            $"Heals the target for {Math.Abs(Spell.Value)}% hit points.";
+
         public HealSpellHandler(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) { }
 
         public override bool StartSpell(GameLiving target)
@@ -194,8 +199,9 @@ namespace DOL.GS.Spells
                         CausesCombat = false
                     };
 
+                    // Reduced aggro generation from heals. Just for balance reasons. May not be live-accurate at all.
                     if (npc.Brain is StandardMobBrain mobBrain)
-                        mobBrain.AddToAggroList(Caster, ad.Damage);
+                        mobBrain.AddToAggroList(Caster, (long) (ad.Damage * 0.5));
 
                     npc.AddXPGainer(Caster, ad.Damage);
                 }

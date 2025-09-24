@@ -701,10 +701,6 @@ namespace DOL.Database
                             {
                                 cmd.CommandText = SQLCommand;
                                 FillSQLParameter(parameter, cmd.Parameters);
-                                if (!DISABLE_PREPARED_STATEMENTS)
-                                {
-                                    cmd.Prepare();
-                                }
 
                                 using (var reader = cmd.ExecuteReader())
                                 {
@@ -778,10 +774,6 @@ namespace DOL.Database
                         {
                             cmd.CommandText = selectFromExpression + whereClause.ParameterizedText;
                             FillSQLParameter(whereClause.Parameters, cmd.Parameters);
-                            if (!DISABLE_PREPARED_STATEMENTS)
-                            {
-                                cmd.Prepare();
-                            }
 
                             using ( var reader = cmd.ExecuteReader())
                             {
@@ -929,10 +921,6 @@ namespace DOL.Database
                             foreach (var parameter in parameters.Skip(current))
                             {
                                 FillSQLParameter(parameter, cmd.Parameters);
-                                if (!DISABLE_PREPARED_STATEMENTS)
-                                {
-                                    cmd.Prepare();
-                                }
 
                                 var result = -1;
                                 try

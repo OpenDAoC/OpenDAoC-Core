@@ -19,17 +19,5 @@ namespace DOL.GS
             get;
             set;
         }
-        public override void Delve(List<string> delve)
-        {
-            delve = new List<string>();
-            delve.Add($"Using this macro will execute the following commands:\n");
-            if (Macro != null && Macro.Command != null)
-            {
-                foreach (string cmd in Macro.Command.Split('\n'))
-                {
-                    delve.Add(cmd + "\n");
-                }
-            }
-        }
     }
 }
