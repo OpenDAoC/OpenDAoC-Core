@@ -76,7 +76,7 @@ namespace DOL.AI.Brain
             {
                 Body.OnAfterAddToWorld();
             } 
-            if (this.Body.CurrentZone != null && (MobDeathTrackingService.IsRareMob(this.Body.CurrentZone.ID, Body.Name) || true))
+            if (this.Body.CurrentZone != null && (MobDeathTrackingService.IsRareMob(this.Body.CurrentZone.ID, Body.Name)))
             {
                 foreach (GamePlayer player in this.Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
                 {
