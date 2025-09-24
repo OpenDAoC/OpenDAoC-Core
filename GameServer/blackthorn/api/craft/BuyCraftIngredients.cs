@@ -133,6 +133,7 @@ namespace DOL.GS
                 {
                     success = true,
                 });
+                taskCompletionSource.SetResult();
             }, (context: c, player, taskCompletionSource, dto));
 
 
