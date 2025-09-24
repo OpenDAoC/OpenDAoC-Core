@@ -2443,7 +2443,7 @@ namespace DOL.GS.SalvageCalc
             //sumCraftIngredsPrice is the sum of the crafted ingredient material Price, before the sellback is applied (50%)
             DbItemTemplate yieldItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(Yield.ID);
             long yieldPrice = yieldItem.Price * Yield.Count;
-            if (sumCraftIngredsPrice > 0 && yieldPrice > sumCraftIngredsPrice)
+            if (player != null && sumCraftIngredsPrice > 0 && yieldPrice > sumCraftIngredsPrice)
             {
                 //Console.WriteLine($"{yieldItem.Name} has a higher price than the sum craft ingredient price");
                 log.Error($"SalvageCalc: {Yield.ID} from salvaging {Item.Name} has a higher price from selling the materials than from the craft ingredients! ");
@@ -2454,7 +2454,7 @@ namespace DOL.GS.SalvageCalc
                     Material = ""
                 };
             }
-            if (yieldPrice > Item.Price && ServerProperties.Properties.ENABLE_SALVAGE_PRICE_FALLBACK)
+            if (player != null && yieldPrice > Item.Price && ServerProperties.Properties.ENABLE_SALVAGE_PRICE_FALLBACK)
             {
                 //Console.WriteLine($"{yieldItem.Name} has a higher price than the sum craft ingredient price");
                 log.Error($"SalvageCalc: {Yield.ID} from salvaging {Item.Name} has a higher price from selling the materials than from the item price!");
