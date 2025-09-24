@@ -110,7 +110,18 @@ namespace DOL.GS
         private static void DecayParticipation(FrontierParticipant part)
         {
             if (part.TotalEffort == 100) part.TotalEffort += 50; //add bonus award for being max participation
-            part.TotalEffort /= 2;
+            if (part.Participator != null && !part.Participator.CurrentZone.IsRvR)
+            {
+                part.TotalEffort /= 4;
+            }
+            else
+            {
+                part.TotalEffort /= 2;
+            }
+            if (part.TotalEffort < 3)
+            {
+                part.TotalEffort = 0;
+            }
             part.ResetKills();
         }
 
