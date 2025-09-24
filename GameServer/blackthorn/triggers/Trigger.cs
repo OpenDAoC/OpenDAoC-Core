@@ -168,7 +168,7 @@ namespace DOL.GS
             if (targetNameMatch.Success)
             {
                 string expectedName = targetNameMatch.Groups[1].Value;
-                log.Debug($"Using static predicate for Target.Name == \"{expectedName}\"");
+                //og.Debug($"Using static predicate for Target.Name == \"{expectedName}\"");
                 return CreateTargetNamePredicate(this, expectedName);
             }
 
@@ -177,7 +177,7 @@ namespace DOL.GS
             if (sourceNameMatch.Success)
             {
                 string expectedName = sourceNameMatch.Groups[1].Value;
-                log.Debug($"Using static predicate for Source.Name == \"{expectedName}\"");
+                //log.Debug($"Using static predicate for Source.Name == \"{expectedName}\"");
                 return CreateSourceNamePredicate(this, expectedName);
             }
 
@@ -186,7 +186,7 @@ namespace DOL.GS
             if (itemIdMatch.Success)
             {
                 string expectedId = itemIdMatch.Groups[1].Value;
-                log.Debug($"Using static predicate for Item.Id_nb == \"{expectedId}\"");
+                //log.Debug($"Using static predicate for Item.Id_nb == \"{expectedId}\"");
                 return CreateItemIdPredicate(this, expectedId);
             }
 
@@ -306,7 +306,7 @@ namespace DOL.GS
                     
                     if (ActionPredicate != null)
                     {
-                        log.Debug($"Using optimized static predicate for trigger {DBTrigger.ObjectId}");
+                        //($"Using optimized static predicate for trigger {DBTrigger.ObjectId}");
                         LoadedPredicate = true;
                         return;
                     }
@@ -456,7 +456,7 @@ namespace DOL.GS
                     {
                         if (log.IsDebugEnabled)
                         {
-                            log.Debug($"Trigger {DBTrigger.ObjectId} failed chance check ({DBTrigger.Chance}%)");
+                           // log.Debug($"Trigger {DBTrigger.ObjectId} failed chance check ({DBTrigger.Chance}%)");
                         }
                         return false;
                     }
@@ -901,7 +901,7 @@ namespace DOL.GS
                                 
                                 if (log.IsDebugEnabled)
                                 {
-                                    log.Debug($"[Trigger] {DBTrigger.ObjectId} set cooldown for {cooldownSeconds} seconds (expires at {CooldownExpiresAt})");
+                                    //log.Debug($"[Trigger] {DBTrigger.ObjectId} set cooldown for {cooldownSeconds} seconds (expires at {CooldownExpiresAt})");
                                 }
                             }
                             catch (Exception e)
