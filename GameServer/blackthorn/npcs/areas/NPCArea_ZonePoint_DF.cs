@@ -26,7 +26,7 @@ namespace Blackthorn.GS
                 player.Out.SendMessage($"Your realm does not own enough keeps.{alternative}", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
                 return;
             }
-            if (GameServer.KeepManager.ThidrankiCK?.Realm != player.Realm)
+            if (!IsAllowedToJump(this, player))
             {
                 player.Out.SendMessage($"This portal is too magical for you...", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
                 return;
