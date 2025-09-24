@@ -437,5 +437,6 @@ namespace DOL.GS
         BuffCommand, // [BT] Buff command
         Macro,
         ExtraCraftPoints, // [BT] Extra craft points spell
+        SpeedGem,
     }
 }
