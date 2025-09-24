@@ -20,10 +20,9 @@ namespace Blackthorn.GS
         public override int RespawnInterval { get => 11; set => base.RespawnInterval = value; }
         public override void OnEnterArea(BTPlayer player)
         {
-            DOL.GS.ServerProperties.Properties.ALLOW_ALL_REALMS_DF
             if (player.InCombat)
             {
-                string alternative = player.Level >= 10 && player.Level <= 35 && GameServer.KeepManager.ThidrankiCK?.Realm == player.Realm ? "\nHowever, your realm owns Thidranki CK, a portal on top of the keep will zone you to Thidranki!";
+                string alternative = player.Level >= 10 && player.Level <= 35 && GameServer.KeepManager.ThidrankiCK?.Realm == player.Realm ? "\nHowever, your realm owns Thidranki CK, a portal on top of the keep will zone you to Thidranki!" : "";
                 player.Out.SendMessage($"Your realm does not own enough keeps.{alternative}", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
                 return;
             }
