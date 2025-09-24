@@ -51,12 +51,6 @@ namespace DOL.GS.Commands
                         client.Out.SendMessage("You must be level 10 or higher to use RvR autogroup.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return;
                     }
-                    
-                    if (groupType == eAutoGroupType.RvR && client.Player.Level < 35)
-                    {
-                        client.Out.SendMessage("You must be level 35 or higher to use the autogroup system.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                        return;
-                    }
 
                     if(client.Player.Group != null)
                     {
