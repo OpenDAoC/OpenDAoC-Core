@@ -131,7 +131,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                             continue;
                         }
 
-                        if (!ra.CheckRequirement(client.Player, ra.Level))
+                        if (!ra.CheckRequirement(client.Player, (int)pair.Value))
                         {
                             client.Out.SendMessage("You do not have required pre-requisites to train " + ra.Name + " now. Come back later.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                             continue;
