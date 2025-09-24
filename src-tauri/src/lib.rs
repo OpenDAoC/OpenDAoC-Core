@@ -11,11 +11,14 @@ mod win_help;
 mod nix_help;
 
 use clap::{self, Parser};
+use log::LevelFilter;
 use serde::{Deserialize, Serialize};
 use std::{
     env, fs,
     io::Read,
     path::{Path, PathBuf},
+    ptr::null,
+    str::FromStr,
     sync::{
         atomic::{AtomicBool, AtomicI32, AtomicU32},
         Mutex, OnceLock,
@@ -29,6 +32,7 @@ use tray::Tray;
 use error_chain::error_chain;
 
 use inputbot::KeybdKey;
+use inputbot::KeybdKey::*;
 
 //use crate::windows_api::WindowsApi;
 
@@ -42,11 +46,14 @@ pub struct ActiveBTUIWindows(Mutex<Vec<String>>);
 pub struct DAOCProcessId(AtomicU32);
 
 pub struct MouseEnabled(AtomicBool);
-use crate::commands::*;
+
+pub struct ConfigState(Mutex<Config>);
+
 use crate::constants::{
     BUG_WINDOW_NAME, CRAFTING_WINDOW_NAME, ENHANCE_WINDOW_NAME, HIDE_ALL_NAME, JOURNAL_WINDOW_NAME,
     LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
 };
+use crate::{commands::*, tray::hide_show};
 
 static APP_HANDLE: OnceLock<AppHandle> = OnceLock::new();
 
@@ -66,6 +73,7 @@ struct AppState {
     bt_window_has_focus: Mutex<bool>,
     daoc_window_has_focus: Mutex<bool>,
 }
+
 // the payload type must implement `Serialize` and `Clone`.
 #[derive(Clone, serde::Serialize)]
 struct DownloadProgress {
@@ -76,19 +84,38 @@ struct WinThemeAttribute {
     mask: u32,
 }
 
-// #[derive(Deserialize)]
-// struct KeyBinds {
-//     craft: KeybdKey,
-//     map: KeybdKey,
-//     journal: KeybdKey,
-// }
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct KeyBinds {
+    craft: KeybdKey,
+    map: KeybdKey,
+    journal: KeybdKey,
+}
 
-#[derive(Serialize, Deserialize, Debug)]
+// Config options saved in launcher directory
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct DevOptions {
+    log_level: String,
+    local_server: bool,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct LoginOptions {
+    token: Option<String>,
+    auto_login: bool,
+    character: Option<String>,
+    realm: Option<i8>,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
 struct Config {
-    gamePath: String,
-    devMode: bool,
-    autoLogin: bool,
-    //keybinds: KeyBinds,
+    game_path: String,
+    dev_options: DevOptions,
+    keybinds: KeyBinds,
+    login_options: LoginOptions,
 }
 
 // Learn more about Tauri commands at https://tauri.app/v1/guides/features/command
@@ -176,9 +203,22 @@ pub fn run() {
         });
 
     let mut config = Config {
-        gamePath: "".to_string(),
-        devMode: false,
-        autoLogin: false,
+        game_path: "".to_string(),
+        dev_options: DevOptions {
+            log_level: "INFO".to_string(),
+            local_server: false,
+        },
+        keybinds: KeyBinds {
+            craft: KeybdKey::CKey,
+            journal: KeybdKey::JKey,
+            map: KeybdKey::MKey,
+        },
+        login_options: LoginOptions {
+            auto_login: false,
+            token: None,
+            character: None,
+            realm: None,
+        },
     };
 
     let exe = env::current_exe();
@@ -218,12 +258,9 @@ pub fn run() {
             println!("Failed to get current working directory")
         }
     }
+    let level = LevelFilter::from_str(&config.dev_options.log_level).unwrap();
 
-    if config.devMode {
-        log_builder = log_builder.level(log::LevelFilter::Debug);
-    } else {
-        log_builder = log_builder.level(log::LevelFilter::Info);
-    }
+    log_builder = log_builder.level(level);
 
     let mut builder = tauri::Builder::default()
         //.plugin(tauri_plugin_log::Builder::new().build())
@@ -248,6 +285,7 @@ pub fn run() {
         .manage(ChatBoxUsed(AtomicBool::new(false)))
         .manage(DAOCProcessId(AtomicU32::new(0)))
         .manage(ActiveBTUIWindows(Mutex::new(vec![])))
+        .manage(ConfigState(Mutex::new(config)))
         .plugin(tauri_plugin_websocket::init());
     #[cfg(desktop)]
     {
@@ -286,20 +324,25 @@ pub fn run() {
             let app_clone6 = app.handle().clone();
 
             APP_HANDLE.set(app_clone1.app_handle().to_owned()).unwrap();
-            // Temp disable keybinds
-            // JKey.bind(move || {
-            //     let state = app_clone1.state::<ChatBoxUsed>();
 
-            //     let using_chat = get_chatbox_used(state.clone());
-            //     log::debug!(
-            //         "[Setup] J pressed using chat: {}, daoc focused: {}",
-            //         using_chat,
-            //         get_game_window_active()
-            //     );
-            //     if !using_chat && get_game_window_active() || get_btui_window_active() {
-            //         hide_show(MAP_WINDOW_NAME, &app_clone1);
-            //     }
-            // });
+            let config = get_config(app_clone2.state::<ConfigState>());
+            // Temp disable keybinds
+            config.keybinds.journal.bind(move || {
+                let state = app_clone1.state::<ChatBoxUsed>();
+                let app_state = app_clone1.state::<AppState>();
+
+                let using_chat = get_chatbox_used(state.clone());
+                let daoc_active = get_daoc_active(app_state.clone());
+                let btui_active = get_btui_active(app_state.clone());
+                log::debug!(
+                    "[Setup] J pressed using chat: {}, daoc focused: {}",
+                    using_chat,
+                    daoc_active
+                );
+                if !using_chat && daoc_active || btui_active {
+                    hide_show(MAP_WINDOW_NAME, &app_clone1);
+                }
+            });
 
             // CKey.bind(move || {
             //     let state = app_clone2.state::<ChatBoxUsed>();
@@ -357,10 +400,10 @@ pub fn run() {
             //     }
             // });
 
-            thread::spawn(move || {
-                log::debug!("[Setup] Started input handler");
-                inputbot::handle_input_events(false);
-            });
+            // thread::spawn(move || {
+            //     log::debug!("[Setup] Started input handler");
+            //     inputbot::handle_input_events(false);
+            // });
             log::info!("app setup complete!");
             Ok(())
         })
@@ -368,7 +411,6 @@ pub fn run() {
             greet,
             get_token,
             set_token,
-            set_btwindow_has_focus,
             write_text_file,
             get_exe_path,
             run_command,
@@ -377,7 +419,6 @@ pub fn run() {
             get_mouse_enabled,
             set_mouse_enabled,
             open_window,
-            open_bt_ui,
             set_game_focused,
             get_client_version
         ]);
@@ -402,25 +443,25 @@ pub fn run() {
                     let win = app.get_webview_window(label.as_str()).unwrap();
                     let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
                     win.set_always_on_top(false).unwrap();
-                    win.minimize().unwrap();
+                    win.hide().unwrap();
                 }
                 if label == MARKET_WINDOW_NAME {
                     let win = app.get_webview_window(label.as_str()).unwrap();
                     let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
                     win.set_always_on_top(false).unwrap();
-                    win.minimize().unwrap();
+                    win.hide().unwrap();
                 }
                 if label == BUG_WINDOW_NAME {
                     let win = app.get_webview_window(label.as_str()).unwrap();
                     let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
                     win.set_always_on_top(false).unwrap();
-                    win.minimize().unwrap();
+                    win.hide().unwrap();
                 }
                 if label == MAP_WINDOW_NAME {
                     let win = app.get_webview_window(label.as_str()).unwrap();
                     let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
                     win.set_always_on_top(false).unwrap();
-                    win.minimize().unwrap();
+                    win.hide().unwrap();
                 }
 
                 if label == LAUNCHER_WINDOW_NAME {

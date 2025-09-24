@@ -17,7 +17,7 @@ use crate::{
 };
 
 #[cfg(windows)]
-use crate::win_help::game_dll::set_foreground;
+use crate::win_help::window_listener::set_foreground;
 
 #[cfg(unix)]
 use crate::nix_help::window_listener::set_foreground;
@@ -34,11 +34,15 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
 
             let mut active: Vec<String> = vec![];
             for (l, w) in open_windows {
-                if !w.is_minimized().unwrap() {
+                if !w.is_visible().unwrap() {
                     log::debug!("active window {} minimized", l);
-                    active.push(l);
+                    active.push(l.clone());
                 }
-                w.minimize().unwrap();
+                if (w.label() == "launcher" || l == "launcher") {
+                    w.minimize().unwrap();
+                    continue;
+                }
+                w.hide().unwrap();
             }
             set_active_windows(active, app.state::<ActiveBTUIWindows>());
             set_current_window(app.state::<CurrentWindow>(), 0);
@@ -55,7 +59,7 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                 for label in &active {
                     if label == &l {
                         log::debug!("active window {} unminimized", l);
-                        w.unminimize().unwrap();
+                        w.show().unwrap();
                         break;
                     }
                 }

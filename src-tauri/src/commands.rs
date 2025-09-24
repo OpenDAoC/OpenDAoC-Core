@@ -23,20 +23,21 @@ use tokio;
 
 use crate::{
     constants::{
-        BUG_WINDOW_NAME, CRAFTING_WINDOW_NAME, ENHANCE_WINDOW_NAME, HIDE_ALL_NAME,
-        JOURNAL_WINDOW_NAME, LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
+        BUG_WINDOW_NAME, CRAFTING_WINDOW_NAME, HIDE_ALL_NAME, JOURNAL_WINDOW_NAME,
+        LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
     },
     tray::hide_show,
     win_help::hwid::get_cpu_id,
-    ActiveBTUIWindows, AppState, ChatBoxUsed, CurrentWindow, DAOCProcessId, DownloadProgress,
-    KeybindThread, MouseEnabled, TrayMenu,
+    ActiveBTUIWindows, AppState, ChatBoxUsed, Config, ConfigState, CurrentWindow, DAOCProcessId,
+    DownloadProgress, KeybindThread, MouseEnabled, TrayMenu,
 };
 
 #[cfg(windows)]
 use crate::win_help::{
     game,
-    game_dll::{set_foreground, set_foreground_hook, start_daoc, DaocArgs},
+    game_dll::{start_daoc, DaocArgs},
     game_state,
+    window_listener::{set_foreground, set_foreground_hook},
 };
 
 #[cfg(unix)]
@@ -103,6 +104,29 @@ pub fn set_token(val: &str, state: State<AppState>) {
 }
 
 #[tauri::command]
+pub fn get_daoc_active(state: State<AppState>) -> bool {
+    let active = state.daoc_window_has_focus.lock().unwrap();
+    active.clone()
+}
+
+#[tauri::command]
+pub fn set_daoc_active(val: &bool, state: State<AppState>) {
+    let mut active = state.daoc_window_has_focus.lock().unwrap();
+    *active = *val
+}
+
+#[tauri::command]
+pub fn get_btui_active(state: State<AppState>) -> bool {
+    let active = state.bt_window_has_focus.lock().unwrap();
+    active.clone()
+}
+
+#[tauri::command]
+pub fn set_btui_active(val: &bool, state: State<AppState>) {
+    let mut active = state.bt_window_has_focus.lock().unwrap();
+    *active = *val
+}
+#[tauri::command]
 pub fn get_active_windows(state: State<ActiveBTUIWindows>) -> Vec<String> {
     let token = state.0.lock().unwrap();
     token.clone()
@@ -115,48 +139,15 @@ pub fn set_active_windows(val: Vec<String>, state: State<ActiveBTUIWindows>) {
 }
 
 #[tauri::command]
-pub fn open_bt_ui(app: AppHandle) {
-    log::debug!("[Commands] Opening ui windows");
-
-    let craft = tauri::WebviewWindowBuilder::new(
-        &app,
-        CRAFTING_WINDOW_NAME,
-        tauri::WebviewUrl::App("/btui/craft".into()),
-    )
-    .build()
-    .unwrap();
-    log::debug!("[Commands] Crafting ui opened");
-    let map = tauri::WebviewWindowBuilder::new(
-        &app,
-        MAP_WINDOW_NAME,
-        tauri::WebviewUrl::App("/btui/map".into()),
-    )
-    .build()
-    .unwrap();
-    log::debug!("[Commands] map ui opened");
-    // let journal = tauri::WebviewWindowBuilder::new(
-    //     &app,
-    //     JOURNAL_WINDOW_NAME,
-    //     tauri::WebviewUrl::App("/btui/journal".into()),
-    // )
-    // .build()
-    // .unwrap();
-    //log::debug!("[Commands] journal ui opened");
-    let market = tauri::WebviewWindowBuilder::new(
-        &app,
-        MARKET_WINDOW_NAME,
-        tauri::WebviewUrl::App("/btui/auctionhouse".into()),
-    )
-    .build()
-    .unwrap();
-    log::debug!("[Commands] market ui opened");
+pub fn get_config(state: State<ConfigState>) -> Config {
+    let config = state.0.lock().unwrap();
+    config.clone()
 }
 
 #[tauri::command]
-pub fn set_btwindow_has_focus(val: bool, state: State<AppState>) {
-    let mut window_has_focus = state.bt_window_has_focus.lock().unwrap();
-    *window_has_focus = val;
-    println!("updated window_has_focus to: {}", window_has_focus);
+pub fn set_config(val: &Config, state: State<ConfigState>) {
+    let mut config = state.0.lock().unwrap();
+    *config = val.clone();
 }
 
 #[tauri::command]
