@@ -125,7 +125,13 @@ namespace DOL.GS.PacketHandler.Client.v168
                         }
 
                         // [BT] Stuff
-                        if (!ra.CheckRequirement(client.Player, ra.Level))
+                        if (!ra.CheckRequirement(client.Player))
+                        {
+                            client.Out.SendMessage("You are not high enough level to train " + ra.Name + " now. Come back later.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            continue;
+                        }
+
+                        if (!ra.CheckRequirement(client.Player, (int)pair.Value))
                         {
                             client.Out.SendMessage("You do not have required pre-requisites to train " + ra.Name + " now. Come back later.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                             continue;

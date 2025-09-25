@@ -108,7 +108,7 @@ namespace DOL.GS
             GamePlayer participant = part.Participator;
             if (participant == null || part.TotalEffort < 1) return false;
 
-            var awardXP = GameServer.ServerRules.GetExperienceForLiving(participant.Level) * 10;
+            var awardXP = GameServer.ServerRules.GetExperienceForLiving(participant.Level) * 5;
 
             var awardRP = (int)Math.Round(150 * (participant.LevelToUse/35.0));
             var awardGold = (int)Math.Round(1 * (participant.LevelToUse / 35.0));

@@ -15,8 +15,8 @@ namespace DOL.GS
 
         // Array of pulse spell groups allowed to exist with others.
         // Used to allow players to have more than one pulse spell refreshing itself automatically.
-        // [BT] Allow pulsing charm spells to run with other pulsing charms (1151 = minstrel, 4211 = mentalist).
-        private static readonly int[] PulseSpellGroupsIgnoringOtherPulseSpells = [1151, 4211];
+        // [BT] Allow pulsing charm spells to run with other pulsing charms (1151 = minstrel, 4211 = mentalist, 1081 = paladin).
+        private static readonly int[] PulseSpellGroupsIgnoringOtherPulseSpells = [1151, 4211, 1081]; 
 
         // Active effects.
         private readonly Dictionary<eEffect, List<ECSGameEffect>> _effects = new();  // Dictionary of effects by their type.

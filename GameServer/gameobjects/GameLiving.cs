@@ -1842,11 +1842,12 @@ namespace DOL.GS
 			// [BT] No idea.
 			if (isAttacker && effectListComponent.ContainsEffectForEffectType(eEffect.SpeedOfSound))
 			{
-				var sosEffect = effectListComponent.GetSpellEffects(eEffect.SpeedOfSound);
-
-				if (sosEffect.Count > 0)
-					sosEffect.FirstOrDefault().Stop();
-			}
+				var sosEffect = effectListComponent.GetAbilityEffects(eEffect.SpeedOfSound);
+                foreach (var sos in sosEffect)
+                {
+                    sos.Stop();
+                }
+            }
 
 			// Cancel movement speed buffs on the owner of a controlled mob that is attacking.
 			if (isAttacker && this is GameNPC npc && npc.Brain is ControlledMobBrain npcBrain)
