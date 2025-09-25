@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import "./Login.css";
 import { LogicalSize } from "@tauri-apps/api/window";
 
@@ -104,31 +104,30 @@ function Login() {
     const [cVersion, setCVersion] = useState<string>("Error getting client version");
     const [executablePath, setExecutablePath] = useState<string>("notfound");
     const executableDirectory = useRef<string>("");
-    const [, setDebug] = useState<string>("Nothing");
+    const [app_debug, setDebug] = useState<string>("Nothing");
     const [checkForLauncherUpdatesMessage, setCheckForLauncherUpdatesMessage] = useState<string>(
         "Check for launcher updates",
     );
 
-
-    useEffect(() => {
+    async function doStuff() {
         const last_username = localStorage.getItem("last_username") || "";
-        async function doStuff() {
-            setDetails({
-                username: last_username,
-                password: "",
-            });
-            const appVersion = await getVersion();
+        const dets = {
+            username: last_username,
+            password: "",
+        };
+        setDetails((d) => (d = dets));
+        const appVersion = await getVersion();
 
-            setVersion(appVersion);
-            if (!(await exists(`data`, { baseDir: BaseDirectory.Resource }))) {
-                await mkdir(`data`, { baseDir: BaseDirectory.Resource });
-            }
+        setVersion((ver) => (ver = appVersion));
+        if (!(await exists(`data`, { baseDir: BaseDirectory.Resource }))) {
+            await mkdir(`data`, { baseDir: BaseDirectory.Resource });
+        }
 
-            const executableDirPath: string = await invoke("get_exe_path");
-            console.log("executable", executableDirPath);
-            executableDirectory.current = executableDirPath.replace("BlackthornLauncher.exe", "");
+        const executableDirPath: string = await invoke("get_exe_path");
+        console.log("executable", executableDirPath);
+        executableDirectory.current = executableDirPath.replace("BlackthornLauncher.exe", "");
 
-            /*
+        /*
             await invoke('dotnet_request', {
               request: JSON.stringify({ controller: 'home', action: 'updateExePath', data: executableDirPath.replace("\BlackthornLauncher.exe", "") })
             })
@@ -136,69 +135,75 @@ function Login() {
               request: JSON.stringify({ controller: 'home', action: 'startPatcher', data: appVersion })
             })*/
 
-            const doesExist = await exists("config.json", { baseDir: BaseDirectory.Resource });
-            if (!doesExist) {
-                console.info("No config file creating default");
-                await saveConfig({
-                    gamePath: await path.join("."),
-                    devOptions: {
-                        logLevel: LogFilter.Info,
-                        localServer: false,
-                    },
-                    loginOptions: {
-                        autoLogin: false,
-                    },
-                    keyBindings: {
-                        craft: "C",
-                        map: "M",
-                        journal: "J",
-                    },
-                });
-            }
-
-            setExecutablePath(executableDirPath);
-            const contents = await readTextFile("config.json", {
-                baseDir: BaseDirectory.Resource,
-            });
-            console.log("[Login] reading config", contents);
-            const conf: Config = JSON.parse(contents);
-            const dllGood = await getExeExists(await path.join(conf.gamePath));
-            await getClientVersion(conf.gamePath);
-            console.debug(`[Login] checked exe path and dllGood is ${dllGood}`);
-            const hwinfo: string = await invoke("get_hwid");
-            setHWID(hwinfo);
-            if (!conf.devOptions) {
-                conf.devOptions = {
+        const doesExist = await exists("config.json", { baseDir: BaseDirectory.Resource });
+        if (!doesExist) {
+            console.info("No config file creating default");
+            await saveConfig({
+                gamePath: await path.join("."),
+                devOptions: {
                     logLevel: LogFilter.Info,
                     localServer: false,
-                };
-                conf.loginOptions = {
+                },
+                loginOptions: {
                     autoLogin: false,
-                };
-                conf.keyBindings = {
+                },
+                keyBindings: {
                     craft: "C",
                     map: "M",
                     journal: "J",
-                };
-                await saveConfig(conf);
-            }
-
-            setConfig(conf);
-            // Load key bindings from config or use defaults
-            if (conf.keyBindings) {
-                setKeyBindings(conf.keyBindings);
-            }
-
-            if (false && (!conf.lastPatchVersion || conf.lastPatchVersion !== appVersion)) {
-                //alert(`${conf.lastPatchVersion} !== ${appVersion}`);
-                setState("patching");
-            } else if (dllGood) {
-                setState("ready to login");
-                //setState("patching")
-            } else {
-                setPathError("Please select a valid Blackthorn directory");
-            }
+                },
+            });
         }
+
+        setExecutablePath((exePath) => (exePath = executableDirPath));
+        const contents = await readTextFile("config.json", {
+            baseDir: BaseDirectory.Resource,
+        });
+        console.log("[Login] reading config", contents);
+        const conf: Config = JSON.parse(contents);
+        const dllGood = await getExeExists(await path.join(conf.gamePath));
+        await getClientVersion(conf.gamePath);
+        console.debug(`[Login] checked exe path and dllGood is ${dllGood}`);
+        const hwinfo: string = await invoke("get_hwid", {
+            key: "FJgulCunBZyIKCQ6IdzoZXH2yZjhcBMJ",
+        });
+
+        console.debug("[Login] HWID: ", hwinfo);
+        setHWID((hwid) => (hwid = hwinfo));
+        if (!conf.devOptions) {
+            conf.devOptions = {
+                logLevel: LogFilter.Info,
+                localServer: false,
+            };
+            conf.loginOptions = {
+                autoLogin: false,
+            };
+            conf.keyBindings = {
+                craft: "C",
+                map: "M",
+                journal: "J",
+            };
+            await saveConfig(conf);
+        }
+
+        setConfig((cnf) => (cnf = conf));
+        // Load key bindings from config or use defaults
+        if (conf.keyBindings) {
+            setKeyBindings((k) => (k = conf.keyBindings));
+        }
+
+        if (false && (!conf.lastPatchVersion || conf.lastPatchVersion !== appVersion)) {
+            //alert(`${conf.lastPatchVersion} !== ${appVersion}`);
+            setState((state) => (state = "patching"));
+        } else if (dllGood) {
+            setState((state) => (state = "ready to login"));
+            //setState("patching")
+        } else {
+            setPathError((pathErr) => (pathErr = "Please select a valid Blackthorn directory"));
+        }
+    }
+
+    useEffect(() => {
         doStuff();
         checkForUpdates();
     }, []);
@@ -231,8 +236,8 @@ function Login() {
             let onUserClick = true;
 
             if (update === null) {
-                console.log("No upda  te available");
-                setCheckForLauncherUpdatesMessage("Your launcher is up to date");
+                console.log("No update available");
+                setCheckForLauncherUpdatesMessage((m) => (m = "Your launcher is up to date"));
                 return;
             } else if (update?.available) {
                 const yes = await ask(
@@ -507,6 +512,7 @@ function Login() {
         };
     };
     const { setToken } = useClientStore();
+
     const login = async (skipOpenGame: boolean = false) => {
         setError("");
 
@@ -544,6 +550,7 @@ function Login() {
                         username: details.username.replace("_dev", ""),
                         password: details.password,
                         version,
+
                         //   creatingCharacter: true
                     }),
                 },
@@ -722,7 +729,7 @@ function Login() {
 
     const getClientVersion = async (selectedPath: string) => {
         console.debug(`[Login] Getting client version at "${selectedPath}"`);
-        setCVersion("0");
+        setCVersion((c) => (c = "0"));
         if (selectedPath) {
             const clientVersion: number = await invoke("get_client_version", {
                 gamePath: await path.join(selectedPath),
@@ -737,22 +744,23 @@ function Login() {
                     method: "GET",
                 },
             );
-            console.debug("[Login] response", JSON.stringify(response));
             let data = await response.json();
             console.debug("[Login] data json", JSON.stringify(data));
             const minVersion = data.version;
-            setCVersion(clientVersion.toString());
+            setCVersion((c) => (c = clientVersion.toString()));
             if (clientVersion < minVersion) {
                 console.log("[Login] clientVersion < minVersion", clientVersion, minVersion);
                 //await message(`Please update your client to the latest version, download it on the main Blackthorn DAoC website`, "Blackthorn");
                 setPathError(
-                    "Please update your client to the latest version, download it on the Blackthorn DAoC website. If may have selected an invalid Blackthorn Client Directory",
+                    (p) =>
+                        (p =
+                            "Please update your client to the latest version, download it on the Blackthorn DAoC website. If may have selected an invalid Blackthorn Client Directory"),
                 );
                 return false;
             }
             return true;
         } else {
-            setCVersion("0");
+            setCVersion((c) => (c = "0"));
             return false;
         }
     };
@@ -769,13 +777,15 @@ function Login() {
 
         if (selectedPath && (await !getExeExists(selectedPath))) {
             // await message(`Please select a valid Blackthorn directory`, "Blackthorn");
-            setPathError("Please select a valid Blackthorn directory");
+            setPathError((p) => (p = "Please select a valid Blackthorn directory"));
             return;
         }
 
         if (selectedPath && (await !getClientVersion(selectedPath))) {
             setPathError(
-                "Please select a valid Blackthorn directory with the latest client version",
+                (p) =>
+                    (p =
+                        "Please select a valid Blackthorn directory with the latest client version"),
             );
             return;
         }
@@ -785,10 +795,10 @@ function Login() {
             gamePath: selectedPath ? await path.join(selectedPath) : "",
         };
         const oldPath = conf.gamePath;
-        setConfig(conf);
+        setConfig((c) => (c = conf));
         saveConfig(conf);
         console.log("Done", selectedPath?.toString());
-        setPathError("");
+        setPathError((c) => (c = ""));
         if (oldPath !== conf.gamePath) {
             //setState("patching")
         }

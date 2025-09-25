@@ -767,9 +767,9 @@ pub fn get_client_version(game_path: String) -> String {
 }
 
 #[tauri::command]
-pub fn get_hwid() -> String {
-    log::debug!("[Commands] Getting HWID");
-    match get_hwid_id() {
+pub fn get_hwid(key: String) -> String {
+    log::debug!("[Commands] Getting HWID using key {}", key);
+    match get_hwid_id(key) {
         Ok(hwid) => hwid,
         Err(e) => "No HWID".to_string(),
     }

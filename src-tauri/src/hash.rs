@@ -2,7 +2,7 @@ use std::{fs::File, io::Read, path::Path};
 
 use anyhow::Result;
 
-fn hash_text(text: &str) -> Result<String> {
+pub fn hash_text(text: &str) -> Result<String> {
     let mut hasher = blake3::Hasher::new();
 
     hasher.update(&text.as_bytes());
@@ -10,7 +10,15 @@ fn hash_text(text: &str) -> Result<String> {
     Ok(hasher.finalize().to_hex().to_string())
 }
 
-fn hash_file(path: &Path) -> Result<String> {
+pub fn keyed_hash_text(key: &[u8; 32], text: &str) -> Result<String> {
+    let mut hasher = blake3::Hasher::new_keyed(key);
+
+    hasher.update(&text.as_bytes());
+
+    Ok(hasher.finalize().to_hex().to_string())
+}
+
+pub fn hash_file(path: &Path) -> Result<String> {
     let mut file = File::open(path)?;
     let mut hasher = blake3::Hasher::new();
     let mut buffer = [0; 8192];

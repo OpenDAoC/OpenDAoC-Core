@@ -36,7 +36,7 @@ export interface Config {
     lastPatchVersion?: string;
     devOptions: DevOptions;
     loginOptions: LoginOptions;
-    keyBindings?: {
+    keyBindings: {
         craft: string;
         map: string;
         journal: string;
