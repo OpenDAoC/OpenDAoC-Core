@@ -1621,11 +1621,14 @@ namespace DOL.GS
                 settings.ExplorationExpThisLevel = 0;
                 settings.ExplorationItemExpThisLevel = 0;
                 settings.Dirty = true;
-            } else
+            }
+            else
             {
                 Console.WriteLine($"This shouldn't be happening");
                 //Out.SendMessage($"Something went wrong regarding leveling up", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
             }
+
+            castingComponent?.UpdateSequences();
 
             foreach (GameNPC npc in GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
