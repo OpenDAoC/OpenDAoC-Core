@@ -51,7 +51,7 @@ namespace DOL.GS.API.Routes
                 {
 
                 }
-                const int MINIMUM_VERSION = 45;
+                const int MINIMUM_VERSION = 82;
                 if (string.IsNullOrEmpty(version))
                 {
                     version = "0.0.0";
@@ -119,7 +119,7 @@ namespace DOL.GS.API.Routes
                      .AddClaim("version", version)
                      .Encode();
 
-                Launcher.UpdateAccountVersion(username, version);
+                Launcher.UpdateAccountVersion(username, numberVersion);
 
                 BlackthornWebSocket.AccountTokens.AddOrUpdate(username.ToLower(), token, (key, oldValue) => token);
 
