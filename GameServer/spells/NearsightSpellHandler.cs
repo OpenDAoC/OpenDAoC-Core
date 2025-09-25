@@ -1,8 +1,9 @@
-using System;
-using System.Collections.Generic;
 using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
 using DOL.Language;
+using System;
+using System.Collections.Generic;
 
 namespace DOL.GS.Spells
 {
@@ -24,13 +25,10 @@ namespace DOL.GS.Spells
         protected override int CalculateEffectDuration(GameLiving target)
         {
             int baseDur = base.CalculateEffectDuration(target);
-			if (target is BTPlayer p)
+			if (target is BTPlayer p && p.BolsterType == EBolsterType.Thidranki)
 			{
-				if (p.Bolstered)
-				{
-					baseDur = Math.Min(30000, baseDur);
-				}
-			}
+                baseDur = Math.Min(Properties.THID_MAX_CC_DURATION, baseDur);
+            }
 			return baseDur;
         }
         public override void ApplyEffectOnTarget(GameLiving target)

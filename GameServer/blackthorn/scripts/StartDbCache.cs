@@ -28,12 +28,12 @@ namespace DOL.GS.Scripts
         public static async void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
             log.Info("Loading db cache");
-            //if (Items == null)
-            //{
-            //    Items = GameServer.Database.SelectAllObjects<DbItemTemplate>().ToList();
-            //}
-            //DumpCraftingData.StartScript(Items);
-            //UpdateItemPrices.StartScript(Items);
+            if (Items == null)
+            {
+                Items = GameServer.Database.SelectAllObjects<DbItemTemplate>().ToList();
+            }
+            DumpCraftingData.StartScript(Items);
+            UpdateItemPrices.StartScript(Items);
         }
     }
 }

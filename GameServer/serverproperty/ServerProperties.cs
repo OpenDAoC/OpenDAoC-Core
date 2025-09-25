@@ -2669,6 +2669,9 @@ namespace DOL.GS.ServerProperties
 
         #endregion
 
+        [ServerProperty("blackthorn", "thid_max_cc_duration", "Max CC duration in Thidranki in milliseconds", 30000)]
+        public static int THID_MAX_CC_DURATION;
+
         [ServerProperty("blackthorn", "enable_salvage_price_fallback", "is salvage price fallback enabled?", true)]
         public static bool ENABLE_SALVAGE_PRICE_FALLBACK;
 

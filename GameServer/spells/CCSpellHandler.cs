@@ -3,6 +3,7 @@ using DOL.AI.Brain;
 using DOL.Events;
 using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS.Spells
 {
@@ -91,9 +92,12 @@ namespace DOL.GS.Spells
                     duration += duration * (hitChance - 100) * 0.01;
                 }
             }
-            
-            if (Caster is BTPlayer p && p.Bolstered && target is GameNPC n && n.Brain is StandardMobBrain) {
-                duration = Math.Min(30000, duration);
+
+            if (Caster is BTPlayer p && p.BolsterType == EBolsterType.Thidranki)
+            {
+                // not sure if this brain check is there for a reason, like to exclude guards, but if we want it to only affect pets then probably ControlledMobBrain is what should be used
+                if (target is GamePlayer || target is GameNPC n && n.Brain is StandardMobBrain)
+                    duration = Math.Min(Properties.THID_MAX_CC_DURATION, duration);
             }
 
             return (int)duration;
