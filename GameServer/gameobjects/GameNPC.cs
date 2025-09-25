@@ -4274,6 +4274,8 @@ namespace DOL.GS
 		/// <returns></returns>
 		public virtual bool IsFriend(GameNPC npc)
 		{
+			if (Model == npc.Model) return true;
+
 			if (Faction == null || npc.Faction == null)
 				return false;
 
