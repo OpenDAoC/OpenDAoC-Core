@@ -13,7 +13,7 @@ namespace Blackthorn.GS
     public class LauncherVersionTimer
     {
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
-        public static string LauncherVersion = "unset";
+        public static int LauncherVersion = 0;
 
         static LauncherVersionTimer()
         {

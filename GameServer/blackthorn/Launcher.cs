@@ -12,30 +12,33 @@ namespace DOL.GS
 {
     public class Launcher
     {
-        public static ConcurrentDictionary<string, string> AccountXVersion = new ConcurrentDictionary<string, string>();
+        public static ConcurrentDictionary<string, int> AccountXVersion = new ConcurrentDictionary<string, int>();
 
         private static IMemoryCache _cache;
 
-        public static void UpdateAccountVersion(string account, string version)
+        public static void UpdateAccountVersion(string account, int version)
         {
             AccountXVersion.AddOrUpdate(account, version,(key, oldVal) => version);
         }
-        public static string GetAccountVersion(string account)
+        public static int GetAccountVersion(string account)
         {
-            AccountXVersion.TryGetValue(account, out string version);
+            AccountXVersion.TryGetValue(account, out int version);
             return version;
         }
         private static HttpClient _httpClient = new HttpClient();
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
-        public static async Task<string> GetLatestLauncherVersion()
+        public static async Task<int> GetLatestLauncherVersion()
         {
+            //temporary hardcoding 0.8.4 (84)
+            return 84;
+
             if (_cache == null)
             {
                 _cache = new MemoryCache(new MemoryCacheOptions());
             }
-            string version = _cache.Get<string>("LAUNCHER_VERSION");
-            if (string.IsNullOrEmpty(version))
+            int version = _cache.Get<int>("LAUNCHER_VERSION");
+            if (version == 0)
             {
                 try
                 {
@@ -48,7 +51,10 @@ namespace DOL.GS
                     try
                     {
                         dynamic obj = Newtonsoft.Json.JsonConvert.DeserializeObject<dynamic>(result);
-                        version = obj.version;
+                        string versionStr = obj.version;
+
+                        int numberVersion = int.Parse(versionStr.Replace("0.", "").Replace(".", ""));
+                        version = numberVersion;
                         _cache.Set("LAUNCHER_VERSION", version, TimeSpan.FromMinutes(15));
                     }
                     catch (Exception e)

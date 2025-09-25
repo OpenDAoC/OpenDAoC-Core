@@ -1524,16 +1524,16 @@ namespace DOL.GS
                     string message = $"Welcome to the Blackthorn Beta!";
 
                     Out.SendMessage(message, eChatType.CT_BattleGroup, eChatLoc.CL_ChatWindow);
-                    string accountVersion = Launcher.GetAccountVersion(Client.Account.Name);
+                    int accountVersion = Launcher.GetAccountVersion(Client.Account.Name);
 
-                    string latestLauncher = LauncherVersionTimer.LauncherVersion;
+                    int latestLauncher = LauncherVersionTimer.LauncherVersion;
                   //  Out.SendMessage($"Latest launcher version: {latestLauncher}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
 
-                    if (latestLauncher != accountVersion)
+                    if (latestLauncher > accountVersion)
                     {
-                        Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version ({latestLauncher}). You are currently using ({accountVersion})", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                        Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version ({latestLauncher}). You are currently using ({accountVersion})", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                        Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version ({latestLauncher}). You are currently using ({accountVersion})", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version ({latestLauncher}). You are currently using version ({accountVersion})", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version ({latestLauncher}). You are currently using version ({accountVersion})", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version ({latestLauncher}). You are currently using version ({accountVersion})", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     }
                     //Out.SendMessage($"Launcher Version: {accountVersion}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 }
