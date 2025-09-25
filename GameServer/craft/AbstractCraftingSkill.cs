@@ -1217,7 +1217,7 @@ namespace DOL.GS
 			}
 
             // Player needs to be within 200 points of the required skill
-            if (playerCraftSkillLevel < (itemCraftSkillLevel - 200))
+            if (playerCraftSkillLevel < (itemCraftSkillLevel - 300))
             {
                 if (!silent)
                 {

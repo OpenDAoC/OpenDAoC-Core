@@ -411,7 +411,9 @@ namespace DOL.GS
                 {
                     player.Out.SendMessage($"Your {item.Name} quality has improved! ({currentQuality}% -> {item.Quality}%)", 
                         eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                        
+
+                    player.Out.SendMessage($"Your {item.Name} quality has improved! ({currentQuality}% -> {item.Quality}%)",
+                        eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                     // Update metadata with new quality
                     var metadata = GetItemMetadata(item);
                     UpdateItemMetadata(item, metadata);
@@ -421,6 +423,8 @@ namespace DOL.GS
                     {
                         player.Out.SendMessage($"Your {item.Name} has achieved masterpiece quality!", 
                             eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                        player.Out.SendMessage($"Your {item.Name} has achieved masterpiece quality!",
+                            eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                         player.Out.SendPlaySound(eSoundType.Craft, 0x04);
                     }
                 }
@@ -636,6 +640,8 @@ namespace DOL.GS
             player.Out.SendMessage($"{enhancementType} quality assessment of {item.Name} completed! Enhancement effects have been applied and you have received various rewards.", 
                 eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
+            player.Out.SendMessage($"{enhancementType} quality assessment of {item.Name} completed! Enhancement effects have been applied and you have received various rewards.",
+                eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
             log.Info($"Player {player.Name} completed {enhancementType.ToLower()} quality assessment for {item.Name}");
         }
 
@@ -644,11 +650,11 @@ namespace DOL.GS
         /// </summary>
         private static void AwardCompletionXP(BTPlayer player, DbInventoryItem item, DbItemData itemData)
         {
-            // Calculate XP equivalent to 1 yellow mob (con level 0)
-            long xpReward = GameServer.ServerRules.GetExperienceForLiving(player.Level);
             
-            if (xpReward <= 0)
-                return;
+            long GetCompletionXp(int level)
+            {
+                return  GameServer.ServerRules.GetExperienceForLiving(level);
+            }
 
             // Collect unique players to reward
             var playersToReward = new HashSet<string>();
@@ -670,6 +676,8 @@ namespace DOL.GS
                 var targetPlayer = FindPlayerByName(playerName);
                 if (targetPlayer != null)
                 {
+                    // Calculate XP equivalent to 1 yellow mob (con level 0)
+                    long xpReward = GetCompletionXp(targetPlayer.Level);
                     // Player is online
                     targetPlayer.GainExperience(eXPSource.NPC, xpReward);
                     
@@ -684,6 +692,7 @@ namespace DOL.GS
                     var character = GameServer.Database.SelectObject<DbCoreCharacter>(DB.Column("Name").IsEqualTo(playerName));
                     if (character != null)
                     {
+                        long xpReward = GetCompletionXp(character.Level);
                         string message = GetCompletionMessage(playerName, player.Name, itemData.CraftedBy, itemData.EnhancedBy, xpReward, item.Name);
                         var loginReward = new DbCharacterLoginReward
                         {
@@ -1010,6 +1019,10 @@ namespace DOL.GS
                         eChatType.CT_Important, 
                         eChatLoc.CL_SystemWindow);
 
+                    enhancer.Out.SendMessage(
+                        $"Your {roleText} item {item.Name} has earned you {skillPoints} {enhancementTypeName} skill points from quality assessment!",
+                        eChatType.CT_ScreenCenter,
+                        eChatLoc.CL_SystemWindow);
                     log.Info($"Player {enhancer.Name} awarded {skillPoints} crafting skill points from quality assessment of {enhancementStage} item {item.Name} (Enhancement: {enhancementType})");
                 }
                 else
@@ -1067,6 +1080,10 @@ namespace DOL.GS
                     crafter.Out.SendMessage(
                         $"Your crafted item {item.Name} has earned you {skillPoints} {enhancementTypeName} skill points from quality assessment!", 
                         eChatType.CT_Important, 
+                        eChatLoc.CL_SystemWindow);
+                    crafter.Out.SendMessage(
+                        $"Your crafted item {item.Name} has earned you {skillPoints} {enhancementTypeName} skill points from quality assessment!",
+                        eChatType.CT_ScreenCenter,
                         eChatLoc.CL_SystemWindow);
 
                     log.Info($"Player {crafter.Name} awarded {skillPoints} crafting skill points from quality assessment of crafted item {item.Name} (Enhancement: {enhancementType})");
