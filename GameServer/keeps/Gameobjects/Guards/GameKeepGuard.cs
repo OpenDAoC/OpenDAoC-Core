@@ -97,6 +97,8 @@ namespace DOL.GS.Keeps
             }
         }
 
+        public override int RespawnInterval { get => base.RespawnInterval * 2; set => base.RespawnInterval = value; }
+
         /// <summary>
         /// We do this because if we set level when a guard is waiting to respawn,
         /// the guard will never respawn because the guard is given full health and
