@@ -58,6 +58,7 @@ namespace DOL.GS
                 //    return eEffect.Celerity;
                 case eSpellType.SpeedOfTheRealm:
                 case eSpellType.SpeedEnhancement:
+                case eSpellType.SpeedGem:
                     return eEffect.MovementSpeedBuff;
                 case eSpellType.HealOverTime:
                     return eEffect.HealOverTime;
@@ -213,7 +214,9 @@ namespace DOL.GS
                 case eSpellType.SavageDPSBuff:
                 case eSpellType.SavageEnduranceHeal:
                 case eSpellType.SavageEvadeBuff:
+                case eSpellType.SavageStyleEvadeBuff:
                 case eSpellType.SavageParryBuff:
+                case eSpellType.SavageStyleParryBuff:
                 case eSpellType.SavageSlashResistanceBuff:
                 case eSpellType.SavageThrustResistanceBuff:
                     return eEffect.SavageBuff;
