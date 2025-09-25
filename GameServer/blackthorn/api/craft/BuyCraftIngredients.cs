@@ -100,6 +100,7 @@ namespace DOL.GS
                                     {
                                         error = $"You don't have enough money."
                                     });
+                                    taskCompletionSource.SetResult();
                                     return;
                                 }
                                 if (player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack) == eInventorySlot.Invalid)
@@ -108,6 +109,7 @@ namespace DOL.GS
                                     {
                                         error = $"Your inventory is full."
                                     });
+                                    taskCompletionSource.SetResult();
                                     return;
                                 }
                                 if (merchant.OnPlayerBuy(player, slot, page, ingredient.count, true))
@@ -126,6 +128,7 @@ namespace DOL.GS
                     {
                         error = $"You are too far away from a merchant which sells the ingredients."
                     });
+                    taskCompletionSource.SetResult();
                     return;
                 }
 
