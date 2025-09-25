@@ -104,7 +104,7 @@ namespace DOL.AI.Brain
                         if (Body.IsNamed)
                         {
                             //cheap fix
-                            msg = msg.Replace("the ", "");
+                            msg = msg.Replace("the ", "").Replace("The ", "");
                         }
                         player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
                         player.TempProperties.SetProperty(tempPropKey, GameLoop.GetRealTime());
