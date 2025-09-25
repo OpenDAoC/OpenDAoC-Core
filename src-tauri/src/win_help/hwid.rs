@@ -16,7 +16,7 @@ pub fn get_hwid_id() -> Result<String> {
     let cpu_res: Vec<HashMap<String, Variant>> =
         wmi_con.raw_query("Select * From Win32_processor").unwrap();
     for cpu in cpu_res {
-        log::debug!("cpuid: {:#?}", cpu.get("ProcessorId"));
+        log::debug!("cpuid: {:#?}", cpu.get("ProcessorId").unwrap());
     }
 
     //RAM Part number
