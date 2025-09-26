@@ -23,7 +23,6 @@ import MiniMenu from "./btui/minimenu";
 import MyRefreshTest from "./btui/myrefreshtest";
 import DelveWindow from "./btui/delve-window";
 import { isInExecutable } from "./http/http";
-import { getDevMode } from "./util";
 
 export const getBTToken = async (): Promise<string> => {
     const defaultToken =
@@ -34,29 +33,6 @@ export const getBTToken = async (): Promise<string> => {
         return defaultToken;
     }
 };
-
-function forwardConsole(
-    fnName: "log" | "debug" | "info" | "warn" | "error",
-    logger: (message: string, ...args: any) => Promise<void>,
-) {
-    const original = console[fnName];
-    console[fnName] = (message, ...args) => {
-        original(message, ...args);
-        if (isInExecutable()) {
-            logger(`${message}: ${args.join("\n")}`);
-        }
-    };
-}
-
-if (getDevMode()) {
-    if (isInExecutable()) {
-        forwardConsole("log", trace);
-        forwardConsole("debug", debug);
-        forwardConsole("info", info);
-        forwardConsole("warn", warn);
-        forwardConsole("error", error);
-    }
-}
 
 // Moved to LauncherProvider to avoid breaking fast refresh
 const router = createBrowserRouter([

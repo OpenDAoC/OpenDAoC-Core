@@ -365,7 +365,7 @@ function DelveWindow() {
                         className="absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move"
                     ></button>
                     <button
-                        onClick={() => getCurrentWebviewWindow().minimize()}
+                        onClick={() => getCurrentWebviewWindow().hide()}
                         className="absolute right-[0px] top-0 w-[30px] h-[30px]"
                     ></button>
 
