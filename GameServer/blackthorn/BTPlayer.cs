@@ -1,21 +1,18 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using Blackthorn.GS;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
-using DOL.GS.API;
 using DOL.GS.Commands;
 using DOL.GS.Effects;
-using DOL.GS.Housing;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.PropertyCalc;
 using DOL.GS.Quests;
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
-using System.Text.RegularExpressions;
-using System.Threading.Tasks;
 using static DOL.GS.GetEntityInfluence;
 
 namespace DOL.GS
@@ -659,7 +656,7 @@ namespace DOL.GS
         public event EventHandler<EnemyKilledEventArgs> OnEnemyKilled;
         public event EventHandler<LevelUpEventArgs> OnLevelUpEvent;*/
 
-        public List<int> CurrentQuestStepIDs { get; set; } = new();
+        public HashSet<int> CurrentQuestStepIDs { get; set; } = new();
         public List<DQRewardQ> CurrentQuests { get; set; } = new();
 
         public bool OnDoAction(EPlayerAction action, EventArgs eventArgs, PerformanceMeasurer measure = null)
@@ -707,34 +704,40 @@ namespace DOL.GS
             }
 
             measure?.End($"StaticFunctionsAndQuests");
-            Stopwatch watch = Stopwatch.StartNew();
-            measure?.Start($"GetTriggers");
-            List<Trigger> triggers = TriggerManager.GetTriggers(ETriggerOwnerType.AllPlayers, action).ToList();
-            triggers.AddRange(TriggerManager.GetTriggers(ETriggerOwnerType.QuestStep, action).Where(a => CurrentQuestStepIDs.Contains(a.OwnerIDInt)));
-            measure?.End($"GetTriggers");
-            //log.Info($"{action.GetStringValue()} - ondoaction {triggers.Count} triggers CurrentQuestStepIDs:{string.Join(',',CurrentQuestStepIDs)}-----");
+
             bool anyTriggered = false;
-            foreach (Trigger trigger in triggers)
+
+            measure?.Start($"AllPlayers");
+
+            if (TriggerManager.TryGetTriggers(ETriggerOwnerType.AllPlayers, action, out var temp))
             {
-                measure?.Start($"trigger_{trigger.DBTrigger?.ObjectId}");
-                bool result = trigger.TryTrigger(this, eventArgs); 
-                if (result)
-                {
-                    anyTriggered = true;
-                }
-                measure?.End($"trigger_{trigger.DBTrigger?.ObjectId}");
+                foreach (Trigger trigger in  temp)
+                    anyTriggered |= TryTriggerTrigger(trigger, eventArgs, measure);
             }
-            watch.Stop();
-            if (watch.ElapsedMilliseconds > 30)
+
+            measure?.End($"AllPlayers");
+            measure?.Start($"QuestStep");
+
+            if (TriggerManager.TryGetTriggers(ETriggerOwnerType.QuestStep, action, out temp))
             {
-                log.Info($"[Performance] OnDoAction took a long time ({watch.ElapsedMilliseconds}ms) for {Name} - action {action.GetStringValue()} - {triggers.Count} triggers");
-                if (triggers.Count < 5)
+                foreach (Trigger trigger in temp)
                 {
-                    log.Info($"[Performance] long trigger ids: {string.Join(';', triggers.Select(a => a.DBTrigger.ObjectId))}");
+                    if (CurrentQuestStepIDs.Contains(trigger.OwnerIDInt))
+                        anyTriggered |= TryTriggerTrigger(trigger, eventArgs, measure);
                 }
             }
 
+            measure?.Start($"QuestStep");
+
             return anyTriggered;
+        }
+
+        public bool TryTriggerTrigger(Trigger trigger, EventArgs eventArgs, PerformanceMeasurer measure)
+        {
+            measure?.Start($"trigger_{trigger.DBTrigger?.ObjectId}");
+            bool result = trigger.TryTrigger(this, eventArgs);
+            measure?.End($"trigger_{trigger.DBTrigger?.ObjectId}");
+            return result;
         }
 
         public override void UseSlot(int slot, int type)
@@ -890,7 +893,7 @@ namespace DOL.GS
         public void OnQuestsChanged()
         {
            // this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ).SelectMany(a => (a as DQRewardQ).Goals.Select(a => a.DBStepID)).ToList();
-            this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ q && q.CurrentGoal != null && q.CurrentGoal.Current < q.CurrentGoal.Target).Select(a => (a as DQRewardQ).CurrentGoal.ID).ToList();
+            this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ q && q.CurrentGoal != null && q.CurrentGoal.Current < q.CurrentGoal.Target).Select(a => (a as DQRewardQ).CurrentGoal.ID).ToHashSet();
             CurrentQuests = QuestList.Keys.Where(a => a is DQRewardQ q).Select(a => a as DQRewardQ).ToList();
            // Triggers = TriggerManager.GetTriggers(ETriggerOwnerType.AllPlayers, action).ToList();
 

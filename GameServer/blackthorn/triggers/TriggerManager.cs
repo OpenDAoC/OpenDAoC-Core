@@ -1,17 +1,12 @@
-using BlackthornLauncher;
-using DOL.Database;
-using DOL.Events;
-using DOL.GS;
-using DOL.Logging;
-using Google.Api;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
-using System.Security.Principal;
-using System.Text; 
+using DOL.Database;
+using DOL.Events;
+using DOL.GS;
 
 namespace Blackthorn.GS
 {
@@ -74,12 +69,20 @@ namespace Blackthorn.GS
             { EPlayerAction.PlayerDeath, typeof(PlayerDeathEventArgs) },
         };
 
-        public static List<Trigger> GetTriggers(ETriggerOwnerType ownerType, EPlayerAction actionType)
+        public static bool TryGetTriggers(ETriggerOwnerType ownerType, EPlayerAction actionType, out List<Trigger> triggers)
         {
-            if (!Triggers.ContainsKey(ownerType)) return new List<Trigger>();
-            if (!Triggers[ownerType].ContainsKey(actionType)) return new List<Trigger>();
-            return Triggers[ownerType][actionType];
+            triggers = null;
+
+            if (!Triggers.TryGetValue(ownerType, out var dict))
+                return false;
+
+            if (!dict.TryGetValue(actionType, out var list))
+                return false;
+
+            triggers = list;
+            return true;
         }
+
         static List<(EPlayerAction, MethodInfo)> PlayerDoActionFunctions = new List<(EPlayerAction, MethodInfo)>();
 
         public static bool TryStaticFunctions(EPlayerAction action, GameLiving living, EventArgs args)
