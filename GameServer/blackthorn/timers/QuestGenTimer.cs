@@ -100,7 +100,7 @@ namespace Blackthorn.GS
             new QuestGenZone(104, "Muspelheim", 20, 30),
             new QuestGenZone(105, "Myrkwood Forest", 1, 35),
             new QuestGenZone(108, "Raumarik", 43, 61),
-            new QuestGenZone(106, "West Skona", 29, 44),
+            new QuestGenZone(106, "West Skona", 22, 44),
             new QuestGenZone(102, "West Svealand", 10, 20),
             new QuestGenZone(112, "Yggdra Forest", 23, 49),
             new QuestGenZone(100, "Vale of Mularn", 1, 15),
@@ -236,8 +236,8 @@ namespace Blackthorn.GS
 
             int maxQuestsPerRange(LevelRange range) 
             {
-                if (range.Min < 20) return 2;
-                return 4;
+                if (range.Min < 20) return 4;
+                return 2;
             }
             //should probably make sure we're adding to this as we're making new quests
             Dictionary<int, List<DBRewardQuest>> questsByZone = GetZoneQuestsDict(allDbQuests);
@@ -261,9 +261,9 @@ namespace Blackthorn.GS
                 {
                     log.Info($"Finished questgenzones looop, break");
                     break;
-                }
+                } 
 
-                //if (questGenZone.ZoneID != 103) continue;
+                if (questGenZone.ZoneID != 105) continue;
 
                 List<DBRewardQuest> zoneQuests = questsByZone.ContainsKey(questGenZone.ZoneID) ? questsByZone[questGenZone.ZoneID] : new List<DBRewardQuest>();
                 int zoneQuestCount = zoneQuests.Count;
