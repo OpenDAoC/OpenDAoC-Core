@@ -1563,12 +1563,19 @@ namespace DOL.GS
                 if (!this.HasPlayerKilledMob(arguments.Source.Name))
                 {
                     this.AddPlayerKilledMob(arguments.Source.Name);
-                    long experienceValue = arguments.ExpTotal * 1;
-                    if (npc.IsNamed)
-                    {
-                        experienceValue = arguments.ExpTotal * 4;
+                    long expMult = 1;
+                    if (npc.IsNamed) {
+                        expMult = 4;
                     }
+                    if (npc.Level >= 35) {
+                        expMult *= 2;
+                    }
+
+                    
+                    long experienceValue = arguments.ExpTotal * expMult;
+ 
                     Out.SendMessage($"You gain an extra {experienceValue:N0} XP for killing this monster for the first time!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"You gain an extra {experienceValue:N0} XP for killing this monster for the first time!", eChatType.CT_ScreenCenter, eChatLoc.CL_ChatWindow);
 
                     //   GainExperience(eXPSource.Other, experienceValue, false,
                     GainExperience(new(arguments.Source, experienceValue, 0, 0, 0, 0, 0, false, false, eXPSource.Other));
