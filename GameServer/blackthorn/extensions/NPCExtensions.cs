@@ -17,7 +17,7 @@ namespace DOL.GS
             if (eventArgs is InteractWithEventArgs interactArgs)
                 player = interactArgs.Source as BTPlayer;
 
-            if (!TriggerManager.TryGetTriggers(ETriggerOwnerType.NPC, action, out var temp))
+            if (TriggerManager.TryGetTriggers(ETriggerOwnerType.NPC, action, out var temp))
             {
                 foreach (Trigger trigger in temp)
                 {
