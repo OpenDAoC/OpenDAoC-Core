@@ -137,13 +137,13 @@ namespace DOL.GS
         /// <summary>
         /// Handles mob kill events to track XP for quality assessment
         /// </summary>
-        public static void HandleMobKill(BTPlayer player, GameNPC killedNpc)
+        public static void HandleMobKill(BTPlayer player, GameLiving killedLiving)
         {
-            if (player == null || killedNpc == null)
+            if (player == null || killedLiving == null)
                 return;
 
             // Only track XP for green mobs and higher (con level -2 and above)
-            int conLevel = player.GetCharacterConLevel(killedNpc);
+            int conLevel = player.GetCharacterConLevel(killedLiving);
             if (conLevel < -2)
                 return;
 
@@ -154,14 +154,31 @@ namespace DOL.GS
                 return;
 
             // Calculate XP value based on mob color and experience value
-            double xpValue = CalculateQualityAssessmentXP(player, killedNpc);
+            double xpValue = CalculateQualityAssessmentXP(player, killedLiving);
             // Update XP for all equipped enhanced items
             foreach (var item in enhancedItems)
             {
                 UpdateQualityAssessmentXP(player, item, xpValue);
             }
         }
+        public static void HandlePlayerKill(BTPlayer player, GamePlayer killedPlayer)
+        {
+            if (player == null || killedPlayer == null)
+                return;
+              
+            // Check if player has enhanced items equipped that are eligible for quality assessment
+            var enhancedItems = GetEquippedEnhancedItems(player);
+            if (enhancedItems.Count == 0)
+                return;
 
+            // Calculate XP value based on mob color and experience value
+            double xpValue = CalculateQualityAssessmentXP(player, killedPlayer);
+            // Update XP for all equipped enhanced items
+            foreach (var item in enhancedItems)
+            {
+                UpdateQualityAssessmentXP(player, item, xpValue);
+            }
+        }
         // Note: This is used by /player xp, and gives a full amount, so you need very little compared to regular xp that comes in at a fraction.
         public static void TestXPDirectly(BTPlayer player, double xpValue)
         {
@@ -180,16 +197,20 @@ namespace DOL.GS
         /// <summary>
         /// Calculates quality assessment XP based on mob color and experience value
         /// </summary>
-        private static double CalculateQualityAssessmentXP(BTPlayer player, GameNPC killedNpc)
+        private static double CalculateQualityAssessmentXP(BTPlayer player, GameLiving killedLiving)
         {
-            int conLevel = player.GetCharacterConLevel(killedNpc);
+            int conLevel = player.GetCharacterConLevel(killedLiving);
+            if (killedLiving is GamePlayer p)
+            {
+                return 5.0; //very high xp for killing players
+            }
             
             // Yellow mob (con level 0) = 1 point
             if (conLevel == 0)
                 return 1.0;
 
             // Get the experience value of the killed NPC
-            long npcExperienceValue = killedNpc.ExperienceValue;
+            long npcExperienceValue = killedLiving.ExperienceValue;
             if (player.Bolstered)
             {
                 int newLevel = ConLevels.GetLevelFromCharacterConLevel(player.LevelToUse, conLevel);
