@@ -786,16 +786,16 @@ namespace DOL.GS.ServerProperties
 		public static double RvR_XP_RATE;
 
 		/// <summary>
-		/// Maximum XP allowed from exploration items per level as a fraction of full level XP (0.001-1.0, where 1.0 = full level, 0.5 = half level)
+		/// Number of yellow con kills that each exploration item should be worth in XP
 		/// </summary>
-		[ServerProperty("rates", "exploration_item_max_xp_per_level", "Maximum XP allowed from exploration items per level as a fraction of full level XP (0.001-1.0, where 1.0 = full level, 0.5 = half level)", 0.5)]
-		public static double EXPLORATION_ITEM_MAX_XP_PER_LEVEL;
+		[ServerProperty("exploration", "exploration_kills_per_item", "Number of yellow con kills that each exploration item should be worth in XP", 15)]
+		public static int EXPLORATION_KILLS_PER_ITEM;
 
 		/// <summary>
-		/// XP granted per exploration item as a fraction of full level XP (0.001-1.0, where 1.0 = full level, 0.01 = 1% of level)
+		/// Maximum number of exploration items that can be used per level
 		/// </summary>
-		[ServerProperty("rates", "exploration_item_xp_value", "XP granted per exploration item as a fraction of full level XP (0.001-1.0, where 1.0 = full level, 0.01 = 1% of level)", 0.02)]
-		public static double EXPLORATION_ITEM_XP_VALUE;
+		[ServerProperty("exploration", "exploration_items_per_level", "Maximum number of exploration items that can be used per level", 10)]
+		public static int EXPLORATION_ITEMS_PER_LEVEL;
 
 		/// <summary>
 		/// The Realm Points Rate
