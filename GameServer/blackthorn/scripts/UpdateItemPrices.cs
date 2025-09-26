@@ -74,7 +74,7 @@ namespace DOL.GS.GameEvents
             }
             var itemLookup = allItems.ToDictionary(i => i.Id_nb.ToLower(), i => i);
             int attempts = 0;
-            bool enableDebug = true;
+            bool enableDebug = false;
             foreach (var item in allItems)//.Take(10030))
             {
                 //if (item.Level < 48) continue;
@@ -174,7 +174,7 @@ namespace DOL.GS.GameEvents
                         }
                         if (enableDebug)
                         {
-                            log.Info($"Updated {item.Name} via {priceCalcType} calc from {Money.GetShortString(item.Price)} to {Money.GetShortString(newPrice)} ({item.Id_nb}, realm {item.Realm}, level {item.Level})");
+                            //log.Info($"Updated {item.Name} via {priceCalcType} calc from {Money.GetShortString(item.Price)} to {Money.GetShortString(newPrice)} ({item.Id_nb}, realm {item.Realm}, level {item.Level})");
                         }
                         // Update the item price if it's different
                         if (item.Price != newPrice)
