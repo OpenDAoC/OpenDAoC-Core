@@ -1053,7 +1053,7 @@ namespace DOL.GS
 					else if (IsObjectInFront(ad.Attacker, 120))
 					{
 						if ((player.HasSpecialization(Specs.Parry) || parryBuff != null) && ActiveWeapon != null &&
-							(eObjectType) ActiveWeapon.Object_Type is not eObjectType.RecurvedBow &&
+							(eObjectType) ActiveWeapon.Object_Type is not eObjectType.RecurveBow &&
 							(eObjectType) ActiveWeapon.Object_Type is not eObjectType.Longbow &&
 							(eObjectType) ActiveWeapon.Object_Type is not eObjectType.CompositeBow &&
 							(eObjectType) ActiveWeapon.Object_Type is not eObjectType.Crossbow &&

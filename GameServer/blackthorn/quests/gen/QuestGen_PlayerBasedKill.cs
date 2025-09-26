@@ -172,7 +172,7 @@ namespace Blackthorn.GS
                     case (int)eCharacterClass.Hunter:
                     case (int)eCharacterClass.Ranger:
                         config.AcceptableItemTypes.Add(((int)eObjectType.Sword, 0));
-                        config.AcceptableItemTypes.Add(((int)eObjectType.RecurvedBow, 0));
+                        config.AcceptableItemTypes.Add(((int)eObjectType.RecurveBow, 0));
                         config.AcceptableItemTypes.Add(((int)eObjectType.CompositeBow, 0));
                         config.AcceptableItemTypes.Add(((int)eObjectType.Studded, 0));
                         config.AcceptableItemTypes.Add(((int)eObjectType.Leather, 0));

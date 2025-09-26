@@ -209,7 +209,7 @@ namespace DOL.GS
                 case (int)eObjectType.Fired:
                 case (int)eObjectType.Instrument:
                 case (int)eObjectType.Longbow:
-                case (int)eObjectType.RecurvedBow:
+                case (int)eObjectType.RecurveBow:
                 case (int)eObjectType.Staff:
                     return eCraftingSkill.Fletching;
 
@@ -282,7 +282,7 @@ namespace DOL.GS
 				case (int)eObjectType.Fired:
 				case (int)eObjectType.Instrument:
 				case (int)eObjectType.Longbow:
-				case (int)eObjectType.RecurvedBow:
+				case (int)eObjectType.RecurveBow:
 				case (int)eObjectType.Staff:
 					return eCraftingSkill.WoodWorking;
 				
@@ -358,7 +358,7 @@ namespace DOL.GS
 				case (int)eObjectType.Fired:
 				case (int)eObjectType.Instrument:
 				case (int)eObjectType.Longbow:
-				case (int)eObjectType.RecurvedBow:
+				case (int)eObjectType.RecurveBow:
 				case (int)eObjectType.Staff:
 				case (int)eObjectType.Magical:
 					return 15 + (item.Level - 1) * 20;

@@ -149,7 +149,7 @@ SkillBase.RegisterPropertyNames.Quickness:            Vivacité
 SkillBase.RegisterPropertyNames.QuicknessBonusCap:      Bonus au cap d'attribut : Vivacité
 SkillBase.RegisterPropertyNames.RangedDamage:         Tout dégats à distance
 SkillBase.RegisterPropertyNames.ReactionaryStyleDamage:   - Bonus aux styles réactionnels: {0}% (PvE Uniquement)
-SkillBase.RegisterPropertyNames.RecurvedBow:         Arc Recourbé
+SkillBase.RegisterPropertyNames.RecurveBow:         Arc Recourbé
 SkillBase.RegisterPropertyNames.Regrowth:           Régénération
 SkillBase.RegisterPropertyNames.Rejuvenation:         Guérison
 SkillBase.RegisterPropertyNames.ResistPierce:         Ignore les défenses magiques

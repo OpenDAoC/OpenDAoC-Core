@@ -239,8 +239,8 @@ namespace Blackthorn.GS
                             "Armor Merchant" => GlobalConstants.IsArmor(itemTemplate.Object_Type),
                             "Weapon Merchant" => GlobalConstants.IsWeapon(itemTemplate.Object_Type) && (eObjectType)itemTemplate.Object_Type != eObjectType.Shield,
                             "Shield Merchant" => (eObjectType)itemTemplate.Object_Type == eObjectType.Shield,
-                            "Bow Merchant" => (eObjectType)itemTemplate.Object_Type == eObjectType.CompositeBow || (eObjectType)itemTemplate.Object_Type == eObjectType.Fired || (eObjectType)itemTemplate.Object_Type == eObjectType.RecurvedBow || (eObjectType)itemTemplate.Object_Type == eObjectType.Crossbow || (eObjectType)itemTemplate.Object_Type == eObjectType.Longbow,
-                            "Bows Merchant" => (eObjectType)itemTemplate.Object_Type == eObjectType.CompositeBow || (eObjectType)itemTemplate.Object_Type == eObjectType.Fired || (eObjectType)itemTemplate.Object_Type == eObjectType.RecurvedBow || (eObjectType)itemTemplate.Object_Type == eObjectType.Crossbow || (eObjectType)itemTemplate.Object_Type == eObjectType.Longbow,
+                            "Bow Merchant" => (eObjectType)itemTemplate.Object_Type == eObjectType.CompositeBow || (eObjectType)itemTemplate.Object_Type == eObjectType.Fired || (eObjectType)itemTemplate.Object_Type == eObjectType.RecurveBow || (eObjectType)itemTemplate.Object_Type == eObjectType.Crossbow || (eObjectType)itemTemplate.Object_Type == eObjectType.Longbow,
+                            "Bows Merchant" => (eObjectType)itemTemplate.Object_Type == eObjectType.CompositeBow || (eObjectType)itemTemplate.Object_Type == eObjectType.Fired || (eObjectType)itemTemplate.Object_Type == eObjectType.RecurveBow || (eObjectType)itemTemplate.Object_Type == eObjectType.Crossbow || (eObjectType)itemTemplate.Object_Type == eObjectType.Longbow,
                             _ => true
                         };
                     }

@@ -467,7 +467,7 @@ namespace DOL.GS.Keeps
                 Hibernia_Archer.AddNPCEquipment(eInventorySlot.LeftHandWeapon, 643);
                 Hibernia_Archer = Hibernia_Archer.CloseTemplate();
                 Hibernia_Archer.GetItem(eInventorySlot.DistanceWeapon).Hand = (int)eHandFlag.Two;
-                Hibernia_Archer.GetItem(eInventorySlot.DistanceWeapon).Object_Type = (int)eObjectType.RecurvedBow;
+                Hibernia_Archer.GetItem(eInventorySlot.DistanceWeapon).Object_Type = (int)eObjectType.RecurveBow;
                 Hibernia_Archer.GetItem(eInventorySlot.DistanceWeapon).SlotPosition = Slot.RANGED;
                 Hibernia_Archer.GetItem(eInventorySlot.LeftHandWeapon).Hand = (int)eHandFlag.Left;
             }

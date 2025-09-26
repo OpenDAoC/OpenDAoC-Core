@@ -51,7 +51,7 @@ namespace DOL.GS
 		HandToHand = 25,
 
 		//Hibernia weapons
-		RecurvedBow = 18,
+		RecurveBow = 18,
 		Blades = 19,
 		Blunt = 20,
 		Piercing = 21,

@@ -40,7 +40,7 @@ namespace DOL.Database
 			{ Abilities.Weapon_Blunt, 32 },
 			{ Abilities.Weapon_Piercing, 33 },
 			{ Abilities.Weapon_LargeWeapons, 34 },
-			{ Abilities.Weapon_RecurvedBows, 35 },
+			{ Abilities.Weapon_RecurveBows, 35 },
 			//{ Abilities.Slings, 36 },  what is Slings?
 			{ Abilities.Weapon_CelticSpear, 37 },
 			{ Abilities.Engage, 38 },

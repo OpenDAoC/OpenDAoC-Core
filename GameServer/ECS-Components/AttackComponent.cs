@@ -116,7 +116,7 @@ namespace DOL.GS
                     case eObjectType.Crossbow:
                     case eObjectType.Longbow:
                     case eObjectType.CompositeBow:
-                    case eObjectType.RecurvedBow:
+                    case eObjectType.RecurveBow:
                     case eObjectType.Fired:
                     {
                         DbInventoryItem ammo = GetAttackAmmo(action);
@@ -182,7 +182,7 @@ namespace DOL.GS
                             case eObjectType.Longbow:
                                 range = 1760;
                                 break;
-                            case eObjectType.RecurvedBow:
+                            case eObjectType.RecurveBow:
                                 range = 1680;
                                 break;
                             case eObjectType.CompositeBow:
@@ -289,7 +289,7 @@ namespace DOL.GS
                     eObjectType.Fired or
                     eObjectType.Longbow or
                     eObjectType.Crossbow or
-                    eObjectType.RecurvedBow or
+                    eObjectType.RecurveBow or
                     eObjectType.CompositeBow;
                 int quickness = Math.Min(250, player.Quickness); //250 soft cap on quickness
 
@@ -1326,7 +1326,7 @@ namespace DOL.GS
             {
                 effectiveness += owner.GetModified(eProperty.RangedDamage);
 
-                if ((eObjectType) weapon.Object_Type is eObjectType.Longbow or eObjectType.RecurvedBow or eObjectType.CompositeBow)
+                if ((eObjectType) weapon.Object_Type is eObjectType.Longbow or eObjectType.RecurveBow or eObjectType.CompositeBow)
                 {
                     if (!Properties.ALLOW_OLD_ARCHERY)
                         effectiveness += owner.GetModified(eProperty.SpellDamage);

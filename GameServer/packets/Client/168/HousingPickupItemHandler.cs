@@ -205,7 +205,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 				case (int) eObjectType.MaulerStaff:
 				case (int) eObjectType.Piercing:
 				case (int) eObjectType.PolearmWeapon:
-				case (int) eObjectType.RecurvedBow:
+				case (int) eObjectType.RecurveBow:
 				case (int) eObjectType.Scythe:
 				case (int) eObjectType.Shield:
 				case (int) eObjectType.SlashingWeapon:

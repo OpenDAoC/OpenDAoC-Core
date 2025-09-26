@@ -144,7 +144,7 @@ namespace DOL.GS
                         case ((int)eObjectType.CrushingWeapon, _, _):
                         case ((int)eObjectType.Hammer, _, _):
                         case ((int)eObjectType.CompositeBow, _, _):
-                        case ((int)eObjectType.RecurvedBow, _, _):
+                        case ((int)eObjectType.RecurveBow, _, _):
                         case ((int)eObjectType.Axe, _, _):
                         case ((int)eObjectType.LeftAxe, _, _):
                         case ((int)eObjectType.HandToHand, _, _):
