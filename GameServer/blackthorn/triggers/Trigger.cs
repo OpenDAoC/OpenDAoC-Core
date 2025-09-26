@@ -1,27 +1,15 @@
-using Blackthorn.GS;
-using Discord;
-using DOL.Database;
-using DOL.Database.Attributes;
-using DOL.Events;
-using DOL.GS;
-using DOL.GS.Behaviour;
-using DOL.GS.PacketHandler;
-using DOL.GS.Quests;
-using DOL.GS.Scripts.discord;
-using log4net;
-using Microsoft.CodeAnalysis.CSharp.Scripting;
-using Microsoft.CodeAnalysis.Scripting;
-using Newtonsoft.Json;
-using NLog.Targets;
-using OpenTelemetry.Resources;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Diagnostics.Tracing;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Xml.Linq;
+using Blackthorn.GS;
+using DOL.Database;
+using DOL.Events;
+using DOL.GS.PacketHandler;
+using DOL.GS.Quests;
+using DOL.GS.Scripts.discord;
+using Microsoft.CodeAnalysis.CSharp.Scripting;
+using Microsoft.CodeAnalysis.Scripting;
 
 namespace DOL.GS
 {
