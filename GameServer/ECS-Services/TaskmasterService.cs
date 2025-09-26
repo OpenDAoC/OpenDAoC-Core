@@ -365,7 +365,7 @@ namespace DOL.GS
 
             if (IsTaskmasterActive && ActiveTaskmasterBt != null && ActiveTaskmasterBt.Realm == targetRealm) return;
             
-            DespawnTaskmaster();
+            DespawnTaskmaster(false);
             SpawnTaskmaster(targetRealm);
         }
 
@@ -411,7 +411,7 @@ namespace DOL.GS
             log.Info($"Taskmaster spawned for {realm} in region {regionId}.");
         }
 
-        private static void DespawnTaskmaster()
+        private static void DespawnTaskmaster(bool cancelQuests = true)
         {
             if (ActiveTaskmasterBt != null)
             {
@@ -419,15 +419,41 @@ namespace DOL.GS
                 ActiveTaskmasterBt = null;
             }
             IsTaskmasterActive = false;
-            CancelAllTaskmasterQuests("The Taskmaster has departed. Your task has been cancelled.");
 
-            // Clear all collections when taskmaster despawns
-            _lastIntelTimestamp.Clear();
-            _lastStealthWarningTimestamp.Clear();
-            _completedTaskPlayers.Clear();
-
-            log.Info("Taskmaster has been despawned and all player data cleared.");
+            if (cancelQuests)
+            {
+                CancelAllTaskmasterQuests("The Taskmaster has departed. Your task has been cancelled.");
+                // Clear all collections when taskmaster fully despawns
+                _lastIntelTimestamp.Clear();
+                _lastStealthWarningTimestamp.Clear();
+                _completedTaskPlayers.Clear();
+                log.Info("Taskmaster has been despawned and all player data cleared.");
+            }
+            else
+            {
+                // Taskmaster is just moving, notify players but keep quests active
+                NotifyPlayersTaskmasterMoved();
+                log.Info("Taskmaster has moved to a new location. Player tasks remain active.");
+            }
         }
+
+        private static void NotifyPlayersTaskmasterMoved()
+        {
+            if (ActiveTaskmasterBt == null) return;
+
+            string realmName = ActiveTaskmasterBt.Realm switch
+            {
+                eRealm.Hibernia => "Hibernia",
+                eRealm.Albion => "Albion",
+                eRealm.Midgard => "Midgard",
+                _ => "a new location"
+            };
+
+            foreach (var player in ClientService.Instance.GetPlayers().Where(p => GetPlayerTask(p) != null))
+            {
+                player.Out.SendMessage($"Word has reached you that the Taskmaster has relocated to {realmName}. Seek them there to report your progress or complete your assignment.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            }
+        }            
 
         public static void CreatePlayerTask(BTPlayer player)
         {
