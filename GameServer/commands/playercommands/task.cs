@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
+using Blackthorn.GS;
 
 namespace DOL.GS.Commands
 {
@@ -24,7 +25,7 @@ namespace DOL.GS.Commands
             var btPlayer = client.Player as BTPlayer;
             if (btPlayer != null)
             {
-                PlayerTask taskmasterTask = TaskmasterService.GetPlayerTask(btPlayer);
+                TaskmasterQuest taskmasterTask = TaskmasterService.GetPlayerTask(btPlayer);
 
                 // If the player has a Taskmaster task, handle it with the Taskmaster system
                 if (taskmasterTask != null || (args.Length >= 2 && args[1].ToLower() == "cancel"))
@@ -38,7 +39,7 @@ namespace DOL.GS.Commands
             HandleLegacyTask(client.Player, args);
         }
 
-        private void HandleTaskmasterTask(BTPlayer player, PlayerTask task, string[] args)
+        private void HandleTaskmasterTask(BTPlayer player, TaskmasterQuest task, string[] args)
         {
             // Default to "info" if no argument is provided or just "/task"
             string subCommand = args.Length < 2 ? "info" : args[1].ToLower();
@@ -100,7 +101,7 @@ namespace DOL.GS.Commands
             }
         }
 
-        private void DisplayTaskmasterInfo(BTPlayer player, PlayerTask task)
+        private void DisplayTaskmasterInfo(BTPlayer player, TaskmasterQuest task)
         {
             if (task == null)
             {
@@ -112,51 +113,58 @@ namespace DOL.GS.Commands
             var taskInfo = new List<string>();
 
             taskInfo.Add("Your Current Task:\n");
-            taskInfo.Add($"Progress: {task.CurrentPoints}/{PlayerTask.MaxPoints} points\n");
-            taskInfo.Add($"Started: {(DateTime.UtcNow - task.StartTime).ToString(@"hh\:mm\:ss")} ago");
-            taskInfo.Add($"Taskmaster Location: {GlobalConstants.RealmToName(task.TaskmasterRealm)}");
-            taskInfo.Add($"Group Size: {task.GroupSizeAtTaskStart}");
+            taskInfo.Add($"Progress: {task.CurrentTaskPoints}/{TaskmasterQuest.MAX_TASK_POINTS} points\n");
+            var step = task.CurrentGoal as Step_TaskmasterObjectives;
+            if (step != null)
+            {
+                taskInfo.Add($"Started: {(DateTime.UtcNow - step.StartTime).ToString(@"hh\:mm\:ss")} ago");
+                taskInfo.Add($"Taskmaster Location: {GlobalConstants.RealmToName(step.TaskmasterRealm)}");
+                taskInfo.Add($"Group Size: {step.GroupSizeAtTaskStart}");
+            }
 
             taskInfo.Add("\nHow to earn points:");
 
             // Add point earning info based on group size
-            switch (task.GroupSizeAtTaskStart)
+            if (step != null)
             {
-                case TaskGroupSize.Solo:
-                    taskInfo.Add("- Defeating enemy players: 50 points");
-                    taskInfo.Add("- Killing enemy guards: 50 points");
-                    taskInfo.Add($"- Killing high level mobs (level 45+): Earn 50 points for every 25 kills ({task.GetKillCount(TaskKillType.Mob45Solo)}/25)");
-                    taskInfo.Add("- Killing named creatures (level 45-54): 25 points");
-                    taskInfo.Add("- Killing named creatures (level 55-59): 50 points");
-                    taskInfo.Add("- Killing named creatures (level 60+): 100 points");
-                    taskInfo.Add("- Conquering a keep lord: 100 points");
-                    break;
-                case TaskGroupSize.Small:
-                    taskInfo.Add("- Defeating enemy players: 50 points");
-                    taskInfo.Add("- Killing enemy guards: 25 points");
-                    taskInfo.Add($"- Killing high level mobs (level 50+): Earn 50 points for every 50 kills ({task.GetKillCount(TaskKillType.Mob50Small)}/50)");
-                    taskInfo.Add("- Killing named creatures (level 55-59): 25 points");
-                    taskInfo.Add("- Killing named creatures (level 60+): 50 points");
-                    taskInfo.Add("- Conquering a keep lord: 100 points");
-                    break;
-                case TaskGroupSize.Medium:
-                    taskInfo.Add("- Defeating enemy players: 50 points");
-                    taskInfo.Add("- Killing enemy guards: 10 points");
-                    taskInfo.Add($"- Killing high level mobs (level 55+): Earn 50 points for every 75 kills ({task.GetKillCount(TaskKillType.Mob55Medium)}/75)");
-                    taskInfo.Add("- Killing named creatures (level 60+): 25 points");
-                    taskInfo.Add("- Conquering a keep lord: 100 points");
-                    break;
-                case TaskGroupSize.Large:
-                    taskInfo.Add("- Defeating enemy players: 50 points");
-                    taskInfo.Add("- Killing enemy guards: 5 points");
-                    taskInfo.Add($"- Killing high level mobs (level 55+): Earn 50 points for every 100 kills ({task.GetKillCount(TaskKillType.Mob55Large)}/100)");
-                    taskInfo.Add("- Conquering a keep lord: 100 points");
-                    break;
+                switch (step.GroupSizeAtTaskStart)
+                {
+                    case TaskGroupSize.Solo:
+                        taskInfo.Add("- Defeating enemy players: 50 points");
+                        taskInfo.Add("- Killing enemy guards: 50 points");
+                        taskInfo.Add($"- Killing high level mobs (level 45+): Earn 50 points for every 25 kills ({step.GetKillCount(TaskKillType.Mob45Solo)}/25)");
+                        taskInfo.Add("- Killing named creatures (level 45-54): 25 points");
+                        taskInfo.Add("- Killing named creatures (level 55-59): 50 points");
+                        taskInfo.Add("- Killing named creatures (level 60+): 100 points");
+                        taskInfo.Add("- Conquering a keep lord: 100 points");
+                        break;
+                    case TaskGroupSize.Small:
+                        taskInfo.Add("- Defeating enemy players: 50 points");
+                        taskInfo.Add("- Killing enemy guards: 25 points");
+                        taskInfo.Add($"- Killing high level mobs (level 50+): Earn 50 points for every 50 kills ({step.GetKillCount(TaskKillType.Mob50Small)}/50)");
+                        taskInfo.Add("- Killing named creatures (level 55-59): 25 points");
+                        taskInfo.Add("- Killing named creatures (level 60+): 50 points");
+                        taskInfo.Add("- Conquering a keep lord: 100 points");
+                        break;
+                    case TaskGroupSize.Medium:
+                        taskInfo.Add("- Defeating enemy players: 50 points");
+                        taskInfo.Add("- Killing enemy guards: 10 points");
+                        taskInfo.Add($"- Killing high level mobs (level 55+): Earn 50 points for every 75 kills ({step.GetKillCount(TaskKillType.Mob55Medium)}/75)");
+                        taskInfo.Add("- Killing named creatures (level 60+): 25 points");
+                        taskInfo.Add("- Conquering a keep lord: 100 points");
+                        break;
+                    case TaskGroupSize.Large:
+                        taskInfo.Add("- Defeating enemy players: 50 points");
+                        taskInfo.Add("- Killing enemy guards: 5 points");
+                        taskInfo.Add($"- Killing high level mobs (level 55+): Earn 50 points for every 100 kills ({step.GetKillCount(TaskKillType.Mob55Large)}/100)");
+                        taskInfo.Add("- Conquering a keep lord: 100 points");
+                        break;
+                }
             }
 
             taskInfo.Add("\nNote: You must remain in the appropriate group size to earn points.");
 
-            if (task.IsCompleted)
+            if (task.CurrentTaskPoints >= TaskmasterQuest.MAX_TASK_POINTS)
             {
                 taskInfo.Add("\nYour task is COMPLETE! Return to the Taskmaster to claim your reward.");
             }

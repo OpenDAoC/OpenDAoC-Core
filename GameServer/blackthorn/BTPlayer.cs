@@ -101,6 +101,10 @@ namespace DOL.GS
         [StringValue("PlayerDeath")]
         PlayerDeath = 27,
 
+        [StringValue("KillPlayer")]
+        KillPlayer = 28,
+
+
     }
     public enum BTPlayerType : int
     {
@@ -669,7 +673,7 @@ namespace DOL.GS
             }
             measure?.Start($"StaticFunctionsAndQuests");
             TriggerManager.TryStaticFunctions(action, this, eventArgs);
-             
+           
             foreach (var quest in CurrentQuests)
             {
                 if (quest is BlackthornQuest btQuest && btQuest.CurrentGoal is BlackthornQuestStep btQuestStep)
@@ -678,6 +682,9 @@ namespace DOL.GS
                     
                     switch (action)
                     {
+                        case EPlayerAction.KillPlayer:
+                            btQuestStep.OnKillPlayer(eventArgs as EnemyKilledEventArgs);
+                            break;
                         case EPlayerAction.KillMob:
                             btQuestStep.OnKillMob(eventArgs as EnemyKilledEventArgs);
                             break;
@@ -832,6 +839,16 @@ namespace DOL.GS
                 QualityAssessmentService.HandleMobKill(this, npc);
                 measure?.End($"EnhanceHandleMobKill");
             }
+            if (enemy is GamePlayer pl)
+            {
+                measure?.Start($"OnDoAction");
+                this.OnDoAction(EPlayerAction.KillPlayer, new EnemyKilledEventArgs(enemy), measure);
+                measure?.End($"OnDoAction");
+
+                measure?.Start($"EnhanceHandleMobKill");
+                QualityAssessmentService.HandleMobKill(this, pl);
+                measure?.End($"EnhanceHandleMobKill");
+            }
             base.EnemyKilled(enemy, measure);
         }
 
@@ -846,7 +863,7 @@ namespace DOL.GS
             }
         }
 
-        public void GiveQuest(int questId, bool isSilent = false)
+        public void GiveQuest(int questId, bool isSilent = false, bool isRepeatable = false)
         {
             DQRewardQ baseQuest = GameObject.DataQuestCache.Where(a => a.ID == questId).FirstOrDefault();
             if (baseQuest == null)
@@ -859,9 +876,9 @@ namespace DOL.GS
                 log.Error($"GiveQuest - there's no dbdataquest, we need to fix this, we shouldnt reply on the dbquest");
                 return;
             }
-            DbCharacterXRewardQuest charQuest = DQRewardQ.GetCharacterQuest(this, questId, true);
+
+            DbCharacterXRewardQuest charQuest = isRepeatable ? DQRewardQ.CreateNewCharacterQuest(this, questId, true) : DQRewardQ.GetCharacterQuest(this, questId, true);
             List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == questId).ToList();
-            Console.WriteLine($"Accepted quest, has {steps.Count} steps for quest ID {questId}");
             //25th june 2025, this might be wrong? what if the quest has no dbquest..
 
 

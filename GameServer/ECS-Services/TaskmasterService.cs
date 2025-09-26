@@ -6,6 +6,7 @@ using System.Reflection;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using log4net;
+using Blackthorn.GS;
 
 namespace DOL.GS
 {
@@ -16,8 +17,6 @@ namespace DOL.GS
 
         public static bool IsTaskmasterActive { get; private set; }
         public static Taskmaster_BT ActiveTaskmasterBt { get; private set; }
-
-        private static readonly ConcurrentDictionary<GamePlayer, PlayerTask> _playerTasks = new ConcurrentDictionary<GamePlayer, PlayerTask>();
         
         private static long _lastTick;
         private static readonly long _tickInterval = 30 * 1000; // 30 seconds for more responsive intel
@@ -65,6 +64,7 @@ namespace DOL.GS
         static TaskmasterService()
         {
             Instance = new();
+            TaskmasterQuest.InitializeTaskmasterQuest();
         }
 
         public override void Tick()
@@ -110,7 +110,7 @@ namespace DOL.GS
         {
             if (ActiveTaskmasterBt == null) return;
 
-            var activeTasks = _playerTasks.Values.Where(t => t.CurrentPoints > 0 && !t.IsCompleted).ToList();
+            var activeTasks = GetActiveTaskmasterQuests();
             if (!activeTasks.Any()) return;
 
             var enemiesNearTaskmaster = ActiveTaskmasterBt.GetPlayersInRadius(INTEL_RADIUS)
@@ -119,9 +119,9 @@ namespace DOL.GS
 
             if (!enemiesNearTaskmaster.Any()) return;
             
-            foreach (var task in activeTasks)
+            foreach (var quest in activeTasks)
             {
-                var player = task.Player as BTPlayer;
+                var player = quest.QuestPlayer as BTPlayer;
                 if (player == null || player.Realm != ActiveTaskmasterBt.Realm) continue;
 
                 if (_lastIntelTimestamp.TryGetValue(player.Name, out var lastIntel) && GameLoop.GameLoopTime - lastIntel < INTEL_FREQUENCY_MS) continue;
@@ -142,7 +142,7 @@ namespace DOL.GS
                     if (enemy.Realm == player.Realm) continue;
 
                     int enemyGroupSize = enemy.Group?.MemberCount ?? 1;
-                    if(enemyGroupSize < (int)task.GroupSizeAtTaskStart) continue;
+                    if(enemyGroupSize < (int)quest.GroupSizeAtTaskStart) continue;
 
                     if (enemy.Group != null)
                     {
@@ -165,6 +165,28 @@ namespace DOL.GS
                 if(sightedGroups.Any() || loneEnemies.Any())
                     _lastIntelTimestamp[player.Name] = GameLoop.GameLoopTime;
             }
+        }
+
+        /// <summary>
+        /// Gets all active taskmaster quests from players
+        /// </summary>
+        private static List<TaskmasterQuest> GetActiveTaskmasterQuests()
+        {
+            var activeQuests = new List<TaskmasterQuest>();
+            
+            foreach (var player in ClientService.Instance.GetPlayers())
+            {
+                var taskmasterQuest = player.QuestList.Keys
+                    .OfType<TaskmasterQuest>()
+                    .FirstOrDefault(q => q.CurrentTaskPoints < TaskmasterQuest.MAX_TASK_POINTS);
+                    
+                if (taskmasterQuest != null)
+                {
+                    activeQuests.Add(taskmasterQuest);
+                }
+            }
+            
+            return activeQuests;
         }
         
         private static void HandleStealthDetection()
@@ -397,7 +419,7 @@ namespace DOL.GS
                 ActiveTaskmasterBt = null;
             }
             IsTaskmasterActive = false;
-            CancelAllTasks("The Taskmaster has departed. Your task has been cancelled.");
+            CancelAllTaskmasterQuests("The Taskmaster has departed. Your task has been cancelled.");
 
             // Clear all collections when taskmaster despawns
             _lastIntelTimestamp.Clear();
@@ -410,23 +432,33 @@ namespace DOL.GS
         public static void CreatePlayerTask(BTPlayer player)
         {
             if (!IsTaskmasterActive) return;
-            if (_playerTasks.ContainsKey(player)) return;
+            
+            // Check if player already has a taskmaster quest
+            var existingQuest = player.QuestList.Keys.OfType<TaskmasterQuest>().FirstOrDefault();
+            if (existingQuest != null)
+            {
+                Console.WriteLine($"Exisin..2);");
+                return;
+            }
 
-            TaskGroupSize groupSize = GetGroupSize(player);
-            PlayerTask newTask = new PlayerTask(player, ActiveTaskmasterBt.Realm, groupSize);
-            _playerTasks[player] = newTask;
-            player.Out.SendMessage($"A new task has been assigned. You must earn {PlayerTask.MaxPoints} points.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            Console.WriteLine($"Give new quest");
+            // Give the taskmaster quest
+            player.GiveQuest(TaskmasterQuest.TASKMASTER_QUEST_ID, false, true);
         }
 
-        public static PlayerTask GetPlayerTask(GamePlayer player)
+        public static TaskmasterQuest GetPlayerTask(GamePlayer player)
         {
-            _playerTasks.TryGetValue(player, out var task);
-            return task;
+            if (player is BTPlayer btPlayer)
+            {
+                return btPlayer.QuestList.Keys.OfType<TaskmasterQuest>().FirstOrDefault();
+            }
+            return null;
         }
 
         public static void CompletePlayerTask(BTPlayer player, Taskmaster_BT npc)
         {
-             if (!_playerTasks.TryGetValue(player, out var task) || !task.IsCompleted) return;
+            var task = GetPlayerTask(player);
+            if (task == null || task.CurrentTaskPoints < TaskmasterQuest.MAX_TASK_POINTS) return;
 
             // Main reward: XP equivalent to killing yellow con mobs (same level as player)
             long awardXP = GameServer.ServerRules.GetExperienceForLiving(player.Level) * ServerProperties.Properties.TASKMASTER_XP_MOB_COUNT;
@@ -476,28 +508,32 @@ namespace DOL.GS
             // Add current player to the list of completed players (reset to 0 participation count)
             _completedTaskPlayers[player] = 0;
 
-            // Remove the task
-            _playerTasks.Remove(player, out var playerTask);
+            // Complete the quest
+            task.FinishQuest();
         }
         
         public static void CancelPlayerTask(BTPlayer player)
         {
-            if (_playerTasks.Remove(player, out var playerTask))
+            var task = GetPlayerTask(player);
+            if (task != null)
             {
+                task.AbortQuest();
                 player.Out.SendMessage("Your current task has been cancelled.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
         }
         
-        private static void CancelAllTasks(string message)
+        private static void CancelAllTaskmasterQuests(string message)
         {
-            foreach(var task in _playerTasks.Values)
+            foreach (var player in ClientService.Instance.GetPlayers())
             {
-                if (task.Player != null && task.Player.Client.IsPlaying)
+                var task = GetPlayerTask(player);
+                if (task != null)
                 {
-                    (task.Player as BTPlayer)?.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    task.AbortQuest();
+                    player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 }
+                
             }
-            _playerTasks.Clear();
         }
 
         public static void HandlePlayerKilled(GamePlayer killer, GamePlayer victim)
@@ -508,13 +544,16 @@ namespace DOL.GS
             
             foreach(var p in playersToCredit)
             {
-                 if (_playerTasks.TryGetValue(p, out var task) && !task.IsCompleted)
-                 {
+                var task = GetPlayerTask(p);
+                if (task != null && task.CurrentTaskPoints < TaskmasterQuest.MAX_TASK_POINTS)
+                {
                     int killerGroupSize = killer.Group?.MemberCount ?? 1;
                     int victimGroupSize = victim.Group?.MemberCount ?? 1;
                     if(killerGroupSize > victimGroupSize) continue;
-                    AwardPointsForAction(p as BTPlayer, task, "Player");
-                 }
+                    
+                    // The quest step will handle the kill through the OnDoAction mechanism
+                    // No need to manually award points here as it's handled by the quest step
+                }
             }
         }
 
@@ -526,82 +565,13 @@ namespace DOL.GS
 
             foreach(var p in playersToCredit)
             {
-                 if (_playerTasks.TryGetValue(p, out var task) && !task.IsCompleted)
-                 {
-                    string killType = "";
-                    if (npc is GuardLord) killType = "KeepLord";
-                    else if (npc is GameKeepGuard) killType = "Guard";
-                    else if(npc.IsNamed) killType = "Named";
-                    else killType = "Mob";
-                    
-                    if(!string.IsNullOrEmpty(killType))
-                        AwardPointsForAction(p as BTPlayer, task, killType, npc.Level);
-                 }
+                var task = GetPlayerTask(p);
+                if (task != null && task.CurrentTaskPoints < TaskmasterQuest.MAX_TASK_POINTS)
+                {
+                    // The quest step will handle the kill through the OnDoAction mechanism
+                    // No need to manually award points here as it's handled by the quest step
+                }
             }
-        }
-        
-        private static void AwardPointsForAction(BTPlayer player, PlayerTask task, string type, int level = 0)
-        {
-            if (player == null || task.IsCompleted) return;
-
-            int points = 0;
-            string message = "";
-            bool useThreshold = false;
-
-            switch (task.GroupSizeAtTaskStart)
-            {
-                case TaskGroupSize.Solo:
-                    if (type == "Player") { points = 50; message = "You have defeated a worthy foe and earned {0}/{1} taskpoints!"; }
-                    else if (type == "Guard") { points = 50; message = "You have slain an enemy guard and earned {0}/{1} taskpoints!"; }
-                    else if (type == "Mob" && level >= 45) { useThreshold = true; }
-                    else if (type == "Named" && level >= 45 && level < 55) { points = 25; message = "You have slain a mighty beast and earned {0}/{1} taskpoints!"; }
-                    else if (type == "Named" && level >= 55 && level < 60) { points = 50; message = "You have slain a mighty beast and earned {0}/{1} taskpoints!"; }
-                    else if (type == "Named" && level >= 60) { points = 100; message = "You have slain a mighty beast and earned {0}/{1} taskpoints!"; }
-                    else if (type == "KeepLord") { points = 100; message = "You have conquered the keep, return to the taskmaster to collect your reward!"; }
-                    break;
-                case TaskGroupSize.Small:
-                    if (type == "Player") { points = 50; message = "You have defeated a worthy foe and earned {0}/{1} taskpoints!"; }
-                    else if (type == "Guard") { points = 25; message = "You have slain an enemy guard and earned {0}/{1} taskpoints!"; }
-                    else if (type == "Mob" && level >= 50) { useThreshold = true; }
-                    else if (type == "Named" && level >= 55 && level < 60) { points = 25; message = "You have slain a mighty beast and earned {0}/{1} taskpoints!"; }
-                    else if (type == "Named" && level >= 60) { points = 50; message = "You have slain a mighty beast and earned {0}/{1} taskpoints!"; }
-                    else if (type == "KeepLord") { points = 100; message = "You have conquered the keep, return to the taskmaster to collect your reward!"; }
-                    break;
-                case TaskGroupSize.Medium:
-                    if (type == "Player") { points = 50; message = "You have defeated a worthy foe and earned {0}/{1} taskpoints!"; }
-                    else if (type == "Guard") { points = 10; message = "You have slain an enemy guard and earned {0}/{1} taskpoints!"; }
-                    else if (type == "Mob" && level >= 55) { useThreshold = true; }
-                    else if (type == "Named" && level >= 60) { points = 25; message = "You have slain a mighty beast and earned {0}/{1} taskpoints!"; }
-                    else if (type == "KeepLord") { points = 100; message = "You have conquered the keep, return to the taskmaster to collect your reward!"; }
-                    break;
-                case TaskGroupSize.Large:
-                    if (type == "Player") { points = 50; message = "You have defeated a worthy foe and earned {0}/{1} taskpoints!"; }
-                    else if (type == "Guard") { points = 5; message = "You have slain an enemy guard and earned {0}/{1} taskpoints!"; }
-                    else if (type == "Mob" && level >= 55) { useThreshold = true; }
-                    else if (type == "KeepLord") { points = 100; message = "You have conquered the keep, return to the taskmaster to collect your reward!"; }
-                    break;
-            }
-
-            if (useThreshold) HandleThresholdKill(player, task);
-            else if (points > 0) task.AddPoints(points, message);
-        }
-
-        private static void HandleThresholdKill(BTPlayer player, PlayerTask task)
-        {
-            TaskKillType killType;
-            int threshold;
-            int points = 50;
-            string message = "You have fulfilled a part of your task and earned {0}/{1} taskpoints!";
-
-            switch (task.GroupSizeAtTaskStart)
-            {
-                case TaskGroupSize.Solo: killType = TaskKillType.Mob45Solo; threshold = 25; break;
-                case TaskGroupSize.Small: killType = TaskKillType.Mob50Small; threshold = 50; break;
-                case TaskGroupSize.Medium: killType = TaskKillType.Mob55Medium; threshold = 75; break;
-                case TaskGroupSize.Large: killType = TaskKillType.Mob55Large; threshold = 100; break;
-                default: return;
-            }
-            task.IncrementKillCount(killType, threshold, points, message);
         }
 
         public static TaskGroupSize GetGroupSize(GamePlayer player)
@@ -650,10 +620,15 @@ namespace DOL.GS
             }
 
             // Collect active player names with ongoing tasks
-            var activePlayerNames = _playerTasks.Values
-                .Where(task => task.Player != null && !task.IsCompleted)
-                .Select(task => task.Player.Name)
-                .ToHashSet();
+            var activePlayerNames = new HashSet<string>();
+            foreach (var player in ClientService.Instance.GetPlayers())
+            {
+                var task = GetPlayerTask(player);
+                if (task != null && task.CurrentTaskPoints < TaskmasterQuest.MAX_TASK_POINTS)
+                {
+                    activePlayerNames.Add(player.Name);
+                }
+            }
 
             // Clean up intel timestamps for inactive players
             foreach (var playerName in _lastIntelTimestamp.Keys.ToList())
@@ -668,11 +643,22 @@ namespace DOL.GS
             // Clean up stealth warning timestamps for offline or non-frontier players
             foreach (var playerName in _lastStealthWarningTimestamp.Keys.ToList())
             {
-                if (!_playerTasks.Values.Any(task =>
-                        task.Player?.Name == playerName &&
-                        task.Player is BTPlayer btPlayer &&
-                        btPlayer.Client.IsPlaying &&
-                        btPlayer.CurrentRegionID is >= 239 and <= 241))
+                bool shouldRemove = true;
+                foreach (var player in ClientService.Instance.GetPlayers())
+                {
+                    if (player.Name == playerName && 
+                        player.CurrentRegionID is >= 239 and <= 241)
+                    {
+                        var task = GetPlayerTask(player);
+                        if (task != null)
+                        {
+                            shouldRemove = false;
+                            break;
+                        }
+                    }
+                }
+                
+                if (shouldRemove)
                 {
                     _lastStealthWarningTimestamp.TryRemove(playerName, out _);
                     removedPlayers++;

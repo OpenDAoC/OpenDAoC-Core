@@ -1215,7 +1215,15 @@ namespace DOL.GS.Quests
 
             return charQuest;
         }
+        public static DbCharacterXRewardQuest CreateNewCharacterQuest(GamePlayer player, int ID, bool create)
+        {
 
+            DbCharacterXRewardQuest charQuest = new DbCharacterXRewardQuest(player.QuestPlayerID, ID);
+            charQuest.Count = 0;
+            charQuest.Step = 0;
+            GameServer.Database.AddObject(charQuest);
+            return charQuest;
+        }
         public EQuestType Type
         {
             get

@@ -1,6 +1,7 @@
 using DOL.GS.PacketHandler;
 using DOL.Database;
 using System; // Added for Random
+using Blackthorn.GS;
 
 namespace DOL.GS
 {
@@ -28,11 +29,11 @@ namespace DOL.GS
 
             if (TaskmasterService.IsTaskmasterActive && TaskmasterService.ActiveTaskmasterBt == this)
             {
-                PlayerTask currentTask = TaskmasterService.GetPlayerTask(btPlayer);
+                TaskmasterQuest currentTask = TaskmasterService.GetPlayerTask(btPlayer);
 
                 if (currentTask != null)
                 {
-                    if (currentTask.IsCompleted)
+                    if (currentTask.CurrentTaskPoints >= TaskmasterQuest.MAX_TASK_POINTS)
                     {
                         SayTo(btPlayer, "Well done, warrior! You have completed your task. I am granting your rewards now.");
                         TaskmasterService.CompletePlayerTask(btPlayer, this);
@@ -40,7 +41,7 @@ namespace DOL.GS
                     }
                     else
                     {
-                        SayTo(btPlayer, $"You are currently on a task. You have {currentTask.CurrentPoints}/{PlayerTask.MaxPoints} points. Keep up the effort!");
+                        SayTo(btPlayer, $"You are currently on a task. You have {currentTask.CurrentTaskPoints}/{TaskmasterQuest.MAX_TASK_POINTS} points. Keep up the effort!");
                         SayTo(btPlayer, "You can [Cancel Task] or [Cash In Bounty Points].");
                     }
                 }

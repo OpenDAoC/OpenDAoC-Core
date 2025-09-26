@@ -126,6 +126,10 @@ namespace Blackthorn.GS
         {
 
         }
+        public virtual void OnKillPlayer(EnemyKilledEventArgs args)
+        {
+
+        }
         public virtual void OnInteractWithNPC(InteractWithEventArgs args)
         {
 
