@@ -7,6 +7,7 @@ using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using log4net;
 using Blackthorn.GS;
+using DOL.Events;
 
 namespace DOL.GS
 {
@@ -586,7 +587,7 @@ namespace DOL.GS
         public static void HandleNpcKilled(GamePlayer killer, GameNPC npc)
         {
             if (killer == null || npc == null || !IsTaskmasterActive || killer.CurrentRegionID != ActiveTaskmasterBt.CurrentRegionID) return;
-            
+
             var playersToCredit = killer.Group != null ? killer.Group.GetPlayersInTheGroup() : new List<GamePlayer> { killer };
 
             foreach(var p in playersToCredit)
@@ -596,6 +597,27 @@ namespace DOL.GS
                 {
                     // The quest step will handle the kill through the OnDoAction mechanism
                     // No need to manually award points here as it's handled by the quest step
+                }
+            }
+        }
+
+        /// <summary>
+        /// Handles lord kill rewards for all allied players within a specific radius using the existing quest step logic
+        /// </summary>
+        public static void HandleLordKilledInArea(EnemyKilledEventArgs killArg, List<BTPlayer> alliedPlayersInRange)
+        {
+            if (killArg?.Target == null || !IsTaskmasterActive || alliedPlayersInRange == null) return;
+
+            foreach (var player in alliedPlayersInRange)
+            {
+                var task = GetPlayerTask(player);
+                if (task != null && task.CurrentTaskPoints < TaskmasterQuest.MAX_TASK_POINTS)
+                {
+                    // Get the current quest step and call its HandleEnemyKilled method
+                    if (task.CurrentGoal is Step_TaskmasterObjectives step)
+                    {
+                        step.OnKillMob(killArg);
+                    }
                 }
             }
         }
