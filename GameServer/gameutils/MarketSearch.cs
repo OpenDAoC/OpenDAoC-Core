@@ -913,7 +913,7 @@ namespace DOL.GS
 
 					case 90: return CheckForProperty(item, (int)eProperty.Skill_Long_bows) || 
 									CheckForProperty(item, (int)eProperty.Skill_Composite) || 
-									CheckForProperty(item, (int)eProperty.Skill_RecurvedBow); //  archery?  
+									CheckForProperty(item, (int)eProperty.Skill_RecurveBow); //  archery?  
 
 					case 91: return CheckForProperty(item, (int)eProperty.Skill_Cross_Bows);
 					case 97: return CheckForProperty(item, (int)eProperty.Skill_Chants); // chants?
@@ -968,7 +968,7 @@ namespace DOL.GS
 										CheckForProperty(item, (int)eProperty.Skill_Dual_Wield) ||
 										CheckForProperty(item, (int)eProperty.Skill_Long_bows) ||
 										CheckForProperty(item, (int)eProperty.Skill_Composite) ||
-										CheckForProperty(item, (int)eProperty.Skill_RecurvedBow) ||
+										CheckForProperty(item, (int)eProperty.Skill_RecurveBow) ||
 										CheckForProperty(item, (int)eProperty.Skill_Cross_Bows) ||
 										CheckForProperty(item, (int)eProperty.Skill_FistWraps) ||
 										CheckForProperty(item, (int)eProperty.Skill_Sword) ||

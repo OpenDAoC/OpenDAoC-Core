@@ -99,7 +99,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Recurved Bow Weapons
 		/// </summary>
-		public const string Weapon_RecurvedBows = "Weaponry: Recurved Bows";
+		public const string Weapon_RecurveBows = "Weaponry: Recurve Bows";
 		/// <summary>
 		/// Shortbow Weapons
 		/// </summary>
@@ -438,8 +438,8 @@ namespace DOL.GS
 					type = eObjectType.Piercing; break;
 				case Abilities.Weapon_Polearms:
 					type = eObjectType.PolearmWeapon; break;
-				case Abilities.Weapon_RecurvedBows:
-					type = eObjectType.RecurvedBow; break;
+				case Abilities.Weapon_RecurveBows:
+					type = eObjectType.RecurveBow; break;
 				case Abilities.Weapon_Scythe:
 					type = eObjectType.Scythe; break;
 				case Abilities.Weapon_Shortbows:

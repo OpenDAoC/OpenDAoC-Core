@@ -997,12 +997,12 @@ namespace DOL.GS
 			// RDSandersJR: Check to see if we are using old archery if so, use RangedDamge
 			if (ServerProperties.Properties.ALLOW_OLD_ARCHERY == true)
 			{
-				m_objectTypeToSpec.Add(eObjectType.RecurvedBow, Specs.RecurveBow);
+				m_objectTypeToSpec.Add(eObjectType.RecurveBow, Specs.RecurveBow);
 			}
 			// RDSandersJR: If we are NOT using old archery it should be SpellDamage
 			else if (ServerProperties.Properties.ALLOW_OLD_ARCHERY == false)
 			{
-				m_objectTypeToSpec.Add(eObjectType.RecurvedBow, Specs.Archery);
+				m_objectTypeToSpec.Add(eObjectType.RecurveBow, Specs.Archery);
 			}
 		}
 
@@ -1041,7 +1041,7 @@ namespace DOL.GS
 			m_specToSkill.Add(Specs.Large_Weapons, eProperty.Skill_Large_Weapon);
 			m_specToSkill.Add(Specs.Celtic_Dual, eProperty.Skill_Celtic_Dual);
 			m_specToSkill.Add(Specs.Celtic_Spear, eProperty.Skill_Celtic_Spear);
-			m_specToSkill.Add(Specs.RecurveBow, eProperty.Skill_RecurvedBow);
+			m_specToSkill.Add(Specs.RecurveBow, eProperty.Skill_RecurveBow);
 			m_specToSkill.Add(Specs.Scythe, eProperty.Skill_Scythe);
 
 			#endregion
@@ -1343,7 +1343,7 @@ namespace DOL.GS
 
 			m_propertyTypes[(int) eProperty.Skill_Long_bows] = ePropertyType.Skill | ePropertyType.SkillArchery;
 			m_propertyTypes[(int) eProperty.Skill_Composite] = ePropertyType.Skill | ePropertyType.SkillArchery;
-			m_propertyTypes[(int) eProperty.Skill_RecurvedBow] = ePropertyType.Skill | ePropertyType.SkillArchery;
+			m_propertyTypes[(int) eProperty.Skill_RecurveBow] = ePropertyType.Skill | ePropertyType.SkillArchery;
 			m_propertyTypes[(int) eProperty.Skill_Archery] = ePropertyType.Skill | ePropertyType.SkillArchery;
 
 			m_propertyTypes[(int) eProperty.Skill_Cross_Bows] = ePropertyType.Skill;
@@ -1604,8 +1604,8 @@ namespace DOL.GS
 			                                                                            "SkillBase.RegisterPropertyNames.CelticDual"));
 			m_propertyNames.Add(eProperty.Skill_Celtic_Spear, LanguageMgr.GetTranslation(ServerProperties.Properties.DB_LANGUAGE,
 			                                                                             "SkillBase.RegisterPropertyNames.CelticSpear"));
-			m_propertyNames.Add(eProperty.Skill_RecurvedBow, LanguageMgr.GetTranslation(ServerProperties.Properties.DB_LANGUAGE,
-			                                                                            "SkillBase.RegisterPropertyNames.RecurvedBow"));
+			m_propertyNames.Add(eProperty.Skill_RecurveBow, LanguageMgr.GetTranslation(ServerProperties.Properties.DB_LANGUAGE,
+			                                                                            "SkillBase.RegisterPropertyNames.RecurveBow"));
 			m_propertyNames.Add(eProperty.Skill_Valor, LanguageMgr.GetTranslation(ServerProperties.Properties.DB_LANGUAGE,
 			                                                                      "SkillBase.RegisterPropertyNames.Valor"));
 			m_propertyNames.Add(eProperty.Skill_Subterranean, LanguageMgr.GetTranslation(ServerProperties.Properties.DB_LANGUAGE,

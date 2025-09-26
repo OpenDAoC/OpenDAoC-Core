@@ -88,7 +88,7 @@ namespace DOL.GS
 				case (int)eObjectType.Longbow: //tested
 				case (int)eObjectType.Crossbow: //tested
 				case (int)eObjectType.Instrument: //tested
-				case (int)eObjectType.RecurvedBow:
+				case (int)eObjectType.RecurveBow:
 				case (int)eObjectType.CompositeBow:
 					return recipe.Level - 20;
 

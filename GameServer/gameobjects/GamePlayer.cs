@@ -5962,7 +5962,7 @@ namespace DOL.GS
                     case eObjectType.Longbow:             
                     case eObjectType.Crossbow:
                     case eObjectType.CompositeBow:
-                    case eObjectType.RecurvedBow:
+                    case eObjectType.RecurveBow:
                     case eObjectType.Thrown:
                     case eObjectType.Shield:
                         return GetModified(eProperty.Dexterity);

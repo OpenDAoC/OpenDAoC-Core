@@ -52,7 +52,7 @@ namespace DOL.GS
                 }
                 case eObjectType.Longbow:
                 case eObjectType.CompositeBow:
-                case eObjectType.RecurvedBow:
+                case eObjectType.RecurveBow:
                 case eObjectType.Fired:
                 {
                     Ammo = GetAmmoFromInventory(eObjectType.Arrow);

@@ -898,8 +898,8 @@ namespace DOL.GS.ServerRules
                 case eObjectType.HandToHand: abilityCheck = Abilities.Weapon_HandToHand; break;
 
                 //hib
-                case eObjectType.RecurvedBow:
-                    otherCheck = new string[] { Abilities.Weapon_RecurvedBows, Abilities.Weapon_Archery };
+                case eObjectType.RecurveBow:
+                    otherCheck = new string[] { Abilities.Weapon_RecurveBows, Abilities.Weapon_Archery };
                     break;
                 case eObjectType.Blades:
                     if (ServerProperties.Properties.ALLOW_CROSS_REALM_ITEMS)
@@ -949,7 +949,7 @@ namespace DOL.GS.ServerRules
                 case eObjectType.Magical: return true;
                 case eObjectType.Shield: return living.GetAbilityLevel(Abilities.Shield) >= item.Type_Damage;
                 case eObjectType.Bolt: abilityCheck = Abilities.Weapon_Crossbow; break;
-                case eObjectType.Arrow: otherCheck = new string[] { Abilities.Weapon_CompositeBows, Abilities.Weapon_Longbows, Abilities.Weapon_RecurvedBows, Abilities.Weapon_Shortbows }; break;
+                case eObjectType.Arrow: otherCheck = new string[] { Abilities.Weapon_CompositeBows, Abilities.Weapon_Longbows, Abilities.Weapon_RecurveBows, Abilities.Weapon_Shortbows }; break;
                 case eObjectType.Poison: return living.GetModifiedSpecLevel(Specs.Envenom) > 0;
                 case eObjectType.Instrument: return living.HasAbility(Abilities.Weapon_Instruments);
                 //TODO: different shield sizes
@@ -1071,7 +1071,7 @@ namespace DOL.GS.ServerRules
                 m_compatibleObjectTypes[(int)eObjectType.LargeWeapons] = new eObjectType[] { eObjectType.LargeWeapons, eObjectType.TwoHandedWeapon };
                 m_compatibleObjectTypes[(int)eObjectType.CelticSpear] = new eObjectType[] { eObjectType.CelticSpear, eObjectType.Spear, eObjectType.PolearmWeapon };
                 m_compatibleObjectTypes[(int)eObjectType.Scythe] = new eObjectType[] { eObjectType.Scythe };
-                m_compatibleObjectTypes[(int)eObjectType.RecurvedBow] = new eObjectType[] { eObjectType.RecurvedBow };
+                m_compatibleObjectTypes[(int)eObjectType.RecurveBow] = new eObjectType[] { eObjectType.RecurveBow };
 
                 m_compatibleObjectTypes[(int)eObjectType.Shield] = new eObjectType[] { eObjectType.Shield };
                 m_compatibleObjectTypes[(int)eObjectType.Poison] = new eObjectType[] { eObjectType.Poison };

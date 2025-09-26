@@ -1049,10 +1049,10 @@ namespace DOL.GS
             if ((isWeapon || isInstrument || isShield) && (property == eProperty.Constitution || property == eProperty.MaxHealth))
 				return false;
 
-			bool isTwoHandedWeapon = objType == eObjectType.TwoHandedWeapon || objType == eObjectType.Longbow || objType == eObjectType.RecurvedBow || objType == eObjectType.CompositeBow || objType == eObjectType.Crossbow
+			bool isTwoHandedWeapon = objType == eObjectType.TwoHandedWeapon || objType == eObjectType.Longbow || objType == eObjectType.RecurveBow || objType == eObjectType.CompositeBow || objType == eObjectType.Crossbow
                 || objType == eObjectType.PolearmWeapon || objType == eObjectType.CelticSpear || objType == eObjectType.LargeWeapons || objType == eObjectType.Spear || objType == eObjectType.Staff 
                 || itemType == (int)eInventorySlot.TwoHandWeapon;
-            bool isRangedWeapon = objType == eObjectType.Longbow || objType == eObjectType.RecurvedBow || objType == eObjectType.CompositeBow || objType == eObjectType.Crossbow || objType == eObjectType.Fired;
+            bool isRangedWeapon = objType == eObjectType.Longbow || objType == eObjectType.RecurveBow || objType == eObjectType.CompositeBow || objType == eObjectType.Crossbow || objType == eObjectType.Fired;
 
             switch (property)
             {
@@ -1060,8 +1060,8 @@ namespace DOL.GS
                     if (isWeapon && objType != eObjectType.Longbow)
                         return false;
                     break;
-                case eProperty.Skill_RecurvedBow:
-                    if (isWeapon && objType != eObjectType.RecurvedBow)
+                case eProperty.Skill_RecurveBow:
+                    if (isWeapon && objType != eObjectType.RecurveBow)
                         return false;
                     break;
                 case eProperty.Skill_Composite:
@@ -1126,7 +1126,7 @@ namespace DOL.GS
                 switch (property)
                 {
                     case eProperty.Skill_Long_bows:
-                    case eProperty.Skill_RecurvedBow:
+                    case eProperty.Skill_RecurveBow:
                     case eProperty.Skill_Composite:
                     case eProperty.Skill_Cross_Bows:
                     case eProperty.Skill_Thrown_Weapons:
