@@ -15,6 +15,7 @@ namespace DOL.GS
         private const int PLAYER_KILL_CONTRIBUTION = 25;
         private const int LORD_KILL_CONTRIBUTION = 50;
         private const int DIE_TO_PLAYER_CONTRIBUTION = 15;
+        private const int WALL_REPAIR_CONTRIBUTION = 5;
 
         private static long AWARD_INTERVAL = Properties.FRONTIER_PARTICIPATION_AWARD_INTERVAL * 60000;
 
@@ -176,6 +177,11 @@ namespace DOL.GS
                     victim.TotalEffort += CalculateAwardFromParticipation(victim, partType);
                     activeParticipant = victim;
                     break;
+                case eParticipationType.WallRepair:
+                    before = killer.TotalEffort;
+                    killer.TotalEffort += CalculateAwardFromParticipation(killer, partType);
+                    activeParticipant = killer;
+                    break;
             }
             if(activeParticipant == null) return;
             if(activeParticipant.TotalEffort > 100) activeParticipant.TotalEffort = 100;
@@ -253,6 +259,9 @@ namespace DOL.GS
                     break;
                 case eParticipationType.GuardDeath:
                     break;
+                case eParticipationType.WallRepair:
+                    value = WALL_REPAIR_CONTRIBUTION;
+                    break;
             }
 
             return Math.Max(0, value);
@@ -286,10 +295,15 @@ namespace DOL.GS
         }
 
         public static void DiesToGuard(BTPlayer deadGuy)
-        { 
+        {
             AddPlayerParticipation(deadGuy.FrontierParticipant, eParticipationType.GuardDeath);
         }
-        
+
+        public static void PlayerRepairsWall(BTPlayer repairer)
+        {
+            AddPlayerParticipation(repairer.FrontierParticipant, eParticipationType.WallRepair);
+        }
+
         public static void PlayerBountyCashIn(BTPlayer player, long amount)
         {
             if (player == null || amount < 1) return;

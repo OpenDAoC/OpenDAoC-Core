@@ -16,6 +16,7 @@ namespace DOL.GS
         private const int LORD_KILL_CONTRIBUTION = 50;
         private const int GUARD_KILL_CONTRIBUTION = 3;
         private const int MOB_KILL_CONTRIBUTION = 2;
+        private const int WALL_REPAIR_CONTRIBUTION = 10;
 
         private const int DIE_TO_PLAYER_CONTRIBUTION = 35;
         private const int DIE_TO_GUARD_CONTRIBUTION = 3;
@@ -209,6 +210,9 @@ namespace DOL.GS
                 case eParticipationType.GuardDeath:
                     part.TotalEffort += CalculateAwardFromParticipation(0, eParticipationType.GuardDeath);
                     break;
+                case eParticipationType.WallRepair:
+                    part.TotalEffort += CalculateAwardFromParticipation(0, eParticipationType.WallRepair);
+                    break;
             }
             if (part.TotalEffort > 100) part.TotalEffort = 100;
             int gained = part.TotalEffort - before;
@@ -258,6 +262,9 @@ namespace DOL.GS
                 case eParticipationType.GuardDeath:
                     value = DIE_TO_GUARD_CONTRIBUTION;
                     break;
+                case eParticipationType.WallRepair:
+                    value = WALL_REPAIR_CONTRIBUTION;
+                    break;
             }
             
             //Console.WriteLine($"calculate value for {currentKills} previous kills of {type}: {value}");
@@ -302,8 +309,13 @@ namespace DOL.GS
         }
 
         public static void DiesToGuard(BTPlayer deadGuy)
-        { 
+        {
             AddPlayerParticipation(deadGuy.ThidParticipant, eParticipationType.GuardDeath);
+        }
+
+        public static void PlayerRepairsWall(BTPlayer repairer)
+        {
+            AddPlayerParticipation(repairer.ThidParticipant, eParticipationType.WallRepair);
         }
     }
 
