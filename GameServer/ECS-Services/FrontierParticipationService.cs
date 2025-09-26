@@ -174,7 +174,16 @@ namespace DOL.GS
             
             int gained = activeParticipant.TotalEffort - before;
             if (gained > 0)
+            {
                 SendContributionUpdateMessage(activeParticipant, gained);
+                
+                if (activeParticipant.Participator is BTPlayer btPlayer && btPlayer.Settings != null)
+                {
+                    btPlayer.Settings.TotalEffort = activeParticipant.TotalEffort;
+                    btPlayer.Settings.LastBountyUpdate = DateTime.UtcNow;
+                    btPlayer.Settings.Dirty = true;
+                }
+            }
 
         }
 
@@ -280,6 +289,15 @@ namespace DOL.GS
             var actualGained = player.FrontierParticipant.TotalEffort + gained > 100 ? 100 - player.FrontierParticipant.TotalEffort : gained;
             player.FrontierParticipant.TotalEffort = Math.Min(player.FrontierParticipant.TotalEffort + gained, 100);
             SendContributionUpdateMessage(player.FrontierParticipant, actualGained);
+            
+            if (player.Settings != null)
+            {
+                player.Settings.PersonalBountyPool = player.FrontierParticipant.PersonalBountyPool;
+                player.Settings.StealableBountyPool = player.FrontierParticipant.StealableBountyPool;
+                player.Settings.TotalEffort = player.FrontierParticipant.TotalEffort;
+                player.Settings.LastBountyUpdate = DateTime.UtcNow;
+                player.Settings.Dirty = true;
+            }
         }
     }
     
@@ -334,6 +352,14 @@ namespace DOL.GS
         {
             PersonalBountyPool = 0;
             StealableBountyPool = 0;
+            
+            if (Participator is BTPlayer btPlayer && btPlayer.Settings != null)
+            {
+                btPlayer.Settings.PersonalBountyPool = PersonalBountyPool;
+                btPlayer.Settings.StealableBountyPool = StealableBountyPool;
+                btPlayer.Settings.LastBountyUpdate = DateTime.UtcNow;
+                btPlayer.Settings.Dirty = true;
+            }
         }
     }
 }

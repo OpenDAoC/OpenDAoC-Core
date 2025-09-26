@@ -4259,6 +4259,14 @@ namespace DOL.GS
                 var BPAmount = (long)Math.Round(finalAmount * 0.25);
                 btPlayer.FrontierParticipant.PersonalBountyPool += BPAmount; // when you cash in, this will be reset right after
                 btPlayer.FrontierParticipant.StealableBountyPool += BPAmount;
+                
+                if (btPlayer.Settings != null)
+                {
+                    btPlayer.Settings.PersonalBountyPool = btPlayer.FrontierParticipant.PersonalBountyPool;
+                    btPlayer.Settings.StealableBountyPool = btPlayer.FrontierParticipant.StealableBountyPool;
+                    btPlayer.Settings.LastBountyUpdate = DateTime.UtcNow;
+                    btPlayer.Settings.Dirty = true;
+                }
             }
 
             BountyPoints += finalAmount;
@@ -5004,6 +5012,13 @@ namespace DOL.GS
             if (this is BTPlayer btPlayer && btPlayer.FrontierParticipant != null)
             {
                 btPlayer.FrontierParticipant.StealableBountyPool = 0;
+                
+                if (btPlayer.Settings != null)
+                {
+                    btPlayer.Settings.StealableBountyPool = 0;
+                    btPlayer.Settings.LastBountyUpdate = DateTime.UtcNow;
+                    btPlayer.Settings.Dirty = true;
+                }
             }
 
             switch (Realm)

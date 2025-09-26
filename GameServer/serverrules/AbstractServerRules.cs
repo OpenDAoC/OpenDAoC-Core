@@ -2069,6 +2069,13 @@ namespace DOL.GS.ServerRules
                 {
                     stolenBountyDividend = deadguy.FrontierParticipant.StealableBountyPool / 2;
                     deadguy.FrontierParticipant.StealableBountyPool -= stolenBountyDividend;
+                    
+                    if (deadguy.Settings != null)
+                    {
+                        deadguy.Settings.StealableBountyPool = deadguy.FrontierParticipant.StealableBountyPool;
+                        deadguy.Settings.LastBountyUpdate = DateTime.UtcNow;
+                        deadguy.Settings.Dirty = true;
+                    }
                 }
 
                 HandleSoloLoot();

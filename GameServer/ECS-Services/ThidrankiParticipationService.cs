@@ -160,8 +160,19 @@ namespace DOL.GS
         {
             if (part.TotalEffort == 100) part.TotalEffort += 50; //add bonus award for being max participation
             part.TotalEffort /= 2;
-            
+
             part.ResetKills();
+            
+            if (part.Participator is BTPlayer btPlayer && btPlayer.Settings != null)
+            {
+                btPlayer.Settings.ThidTotalEffort = part.TotalEffort;
+                btPlayer.Settings.ThidPlayerKills = part.PlayerKills;
+                btPlayer.Settings.ThidLordKills = part.LordKills;
+                btPlayer.Settings.ThidGuardKills = part.GuardKills;
+                btPlayer.Settings.ThidMobKills = part.MobKills;
+                btPlayer.Settings.LastThidUpdate = DateTime.UtcNow;
+                btPlayer.Settings.Dirty = true;
+            }
         }
 
         private static void AddPlayerParticipation(ThidParticipant part, eParticipationType partType)
@@ -207,6 +218,17 @@ namespace DOL.GS
                 if (part.Participator is BTPlayer p && p.WebSocket != null)
                 {
                     p.WebSocket.SendPlayerInfo();
+                }
+
+                if (part.Participator is BTPlayer btPlayer && btPlayer.Settings != null)
+                {
+                    btPlayer.Settings.ThidTotalEffort = part.TotalEffort;
+                    btPlayer.Settings.ThidPlayerKills = part.PlayerKills;
+                    btPlayer.Settings.ThidLordKills = part.LordKills;
+                    btPlayer.Settings.ThidGuardKills = part.GuardKills;
+                    btPlayer.Settings.ThidMobKills = part.MobKills;
+                    btPlayer.Settings.LastThidUpdate = DateTime.UtcNow;
+                    btPlayer.Settings.Dirty = true;
                 }
             }
 
@@ -318,6 +340,17 @@ namespace DOL.GS
             LordKills = 0;
             GuardKills = 0;
             MobKills = 0;
+            
+            if (Participator is BTPlayer btPlayer && btPlayer.Settings != null)
+            {
+                btPlayer.Settings.ThidTotalEffort = TotalEffort;
+                btPlayer.Settings.ThidPlayerKills = PlayerKills;
+                btPlayer.Settings.ThidLordKills = LordKills;
+                btPlayer.Settings.ThidGuardKills = GuardKills;
+                btPlayer.Settings.ThidMobKills = MobKills;
+                btPlayer.Settings.LastThidUpdate = DateTime.UtcNow;
+                btPlayer.Settings.Dirty = true;
+            }
         }
 
         public void ResetKills()
@@ -326,6 +359,16 @@ namespace DOL.GS
             LordKills = 0;
             GuardKills = 0;
             MobKills = 0;
+            
+            if (Participator is BTPlayer btPlayer && btPlayer.Settings != null)
+            {
+                btPlayer.Settings.ThidPlayerKills = PlayerKills;
+                btPlayer.Settings.ThidLordKills = LordKills;
+                btPlayer.Settings.ThidGuardKills = GuardKills;
+                btPlayer.Settings.ThidMobKills = MobKills;
+                btPlayer.Settings.LastThidUpdate = DateTime.UtcNow;
+                btPlayer.Settings.Dirty = true;
+            }
         }
     }
 }
