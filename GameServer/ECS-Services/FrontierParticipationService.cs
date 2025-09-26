@@ -18,6 +18,14 @@ namespace DOL.GS
 
         private static long AWARD_INTERVAL = Properties.FRONTIER_PARTICIPATION_AWARD_INTERVAL * 60000;
 
+        public static long NextTick
+        {
+            get
+            {
+                return lastAwardTick + AWARD_INTERVAL;
+            }
+        }
+
         public static FrontierParticipationService Instance { get; }
 
         static FrontierParticipationService()
