@@ -32,6 +32,10 @@ namespace DOL.GS.GameEvents
             //return;
 
             log.Info("running UpdateItemPrices script");
+            if (!ServerProperties.Properties.ENABLE_ITEM_PRICE_UPDATE_SCRIPT)
+            {
+                return;
+            }
              
 
             // Get all crafted items from database to check if items are craftable

@@ -2668,6 +2668,10 @@ namespace DOL.GS.ServerProperties
         public static int IMMUNITY_TIMER_ADAPTIVE_LENGTH;
 
         #endregion
+        //ENABLE_ITEM_PRICE_UPDATE_SCRIPT
+
+        [ServerProperty("blackthorn", "enable_item_price_update_script", "ENABLE_ITEM_PRICE_UPDATE_SCRIPT", false)]
+        public static bool ENABLE_ITEM_PRICE_UPDATE_SCRIPT;
 
         [ServerProperty("blackthorn", "thid_max_cc_duration", "Max CC duration in Thidranki in milliseconds", 30000)]
         public static int THID_MAX_CC_DURATION;
