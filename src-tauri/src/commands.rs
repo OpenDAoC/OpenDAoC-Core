@@ -643,6 +643,32 @@ pub enum MajorEvents {
 }
 
 #[tauri::command]
+pub fn hide_btui_window(window: WebviewWindow, label: String) {
+    let app: &AppHandle = window.app_handle();
+    log::debug!("[Commands] Hiding BTUI window with label: {}", label);
+    
+    // Remove the label from active_windows
+    let mut active_windows = get_active_windows(app.state::<ActiveBTUIWindows>());
+    active_windows.retain(|w| w != &label);
+    set_active_windows(active_windows, app.state::<ActiveBTUIWindows>());
+    
+    // Find and minimize the window by label
+    if let Some(window_to_hide) = app.get_webview_window(&label) {
+        log::debug!("[Commands] Found window {} - minimizing", label);
+        let _ = window_to_hide.minimize();
+    } else {
+        log::warn!("[Commands] Window with label {} not found", label);
+    }
+    
+    // Set DAOC to focused
+    let pid = get_daoc_pid(app.state::<DAOCProcessId>());
+    log::debug!("[Commands] Setting DAOC (PID: {}) to focused", pid);
+    unsafe {
+        set_foreground(pid);
+    }
+}
+
+#[tauri::command]
 pub fn set_game_focused(state: State<DAOCProcessId>) {
     log::debug!("got set game focused");
     let pid = get_daoc_pid(state);

@@ -42,9 +42,10 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                     w.minimize().unwrap();
                     continue;
                 }
+                log::debug!("[Tray] w.hide() {}", l);
                 w.hide().unwrap();
             }
-            set_active_windows(active, app.state::<ActiveBTUIWindows>());
+            //we don't need this anymore - set_active_windows(active, app.state::<ActiveBTUIWindows>());
             set_current_window(app.state::<CurrentWindow>(), 0);
         }
         SHOW_ALL_ACTIVE_NAME => {
@@ -56,13 +57,17 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                 if (w.label() == "launcher" || l == "launcher") {
                     continue;
                 }
+                /* 
                 for label in &active {
                     if label == &l {
                         log::debug!("active window {} unminimized", l);
                         w.show().unwrap();
+                        log::debug!("[Tray] w.show() {}", l);
                         break;
                     }
-                }
+                }*/
+                w.show().unwrap();
+                log::debug!("[Tray] w.show() {}", l);
             }
             set_current_window(app.state::<CurrentWindow>(), 0);
         }

@@ -205,7 +205,7 @@ pub fn run() {
     let mut config = Config {
         game_path: "".to_string(),
         dev_options: DevOptions {
-            log_level: "INFO".to_string(),
+            log_level: "DEBUG".to_string(),
             local_server: false,
         },
         keybinds: KeyBinds {
@@ -419,6 +419,7 @@ pub fn run() {
             get_mouse_enabled,
             set_mouse_enabled,
             open_window,
+            hide_btui_window,
             set_game_focused,
             get_client_version
         ]);
