@@ -562,7 +562,7 @@ namespace DOL.GS
 
             switch ((eObjectType)item.Object_Type)
             {
-                case eObjectType.RecurvedBow:
+                case eObjectType.RecurveBow:
                 case eObjectType.CompositeBow:
                 case eObjectType.Longbow:
                 case eObjectType.Crossbow:

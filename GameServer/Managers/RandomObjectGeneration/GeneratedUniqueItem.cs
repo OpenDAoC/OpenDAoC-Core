@@ -221,7 +221,7 @@ namespace DOL.GS
                 case eObjectType.LargeWeapons:
                 case eObjectType.Longbow:
                 case eObjectType.PolearmWeapon:
-                case eObjectType.RecurvedBow:
+                case eObjectType.RecurveBow:
                 case eObjectType.Scythe:
                 case eObjectType.Spear:
                 case eObjectType.Staff:
@@ -290,7 +290,7 @@ namespace DOL.GS
                 case eObjectType.Longbow:
                 case eObjectType.Piercing:
                 case eObjectType.PolearmWeapon:
-                case eObjectType.RecurvedBow:
+                case eObjectType.RecurveBow:
                 case eObjectType.Scythe:
                 case eObjectType.Shield:
                 case eObjectType.SlashingWeapon:
@@ -1600,7 +1600,7 @@ namespace DOL.GS
                         return true;
                     return false;
                 case eCharacterClass.Ranger:
-                    if (property == eProperty.Skill_RecurvedBow ||
+                    if (property == eProperty.Skill_RecurveBow ||
                         property == eProperty.Skill_Blades ||
                         property == eProperty.Skill_Piercing ||
                         property == eProperty.Skill_Celtic_Dual ||
@@ -1812,7 +1812,7 @@ namespace DOL.GS
                 case eObjectType.Longbow:
                 case eObjectType.Piercing:
                 case eObjectType.PolearmWeapon:
-                case eObjectType.RecurvedBow:
+                case eObjectType.RecurveBow:
                 case eObjectType.Scythe:
                 case eObjectType.Shield:
                 case eObjectType.SlashingWeapon:
@@ -1910,7 +1910,7 @@ namespace DOL.GS
                 case eObjectType.Longbow:
                 case eObjectType.Piercing:
                 case eObjectType.PolearmWeapon:
-                case eObjectType.RecurvedBow:
+                case eObjectType.RecurveBow:
                 case eObjectType.Scythe:
                 case eObjectType.Shield:
                 case eObjectType.SlashingWeapon:
@@ -2205,7 +2205,7 @@ namespace DOL.GS
                         return false;
                     }
                 case eProperty.Skill_Composite:
-                case eProperty.Skill_RecurvedBow:
+                case eProperty.Skill_RecurveBow:
                 case eProperty.Skill_Long_bows:
                 case eProperty.Skill_Archery:
                     {
@@ -2215,7 +2215,7 @@ namespace DOL.GS
                         if (property == eProperty.Skill_Long_bows && charClass != eCharacterClass.Scout)
                             return false;
 
-                        if (property == eProperty.Skill_RecurvedBow && charClass != eCharacterClass.Ranger)
+                        if (property == eProperty.Skill_RecurveBow && charClass != eCharacterClass.Ranger)
                             return false;
 
                         if (charClass != eCharacterClass.Ranger &&
@@ -3108,7 +3108,7 @@ namespace DOL.GS
                     }
                 //archery things
                 case eProperty.Skill_Archery:
-                    if (type == eObjectType.CompositeBow || type == eObjectType.RecurvedBow || type == eObjectType.Longbow)
+                    if (type == eObjectType.CompositeBow || type == eObjectType.RecurveBow || type == eObjectType.Longbow)
                         return true;
                     break;
                 case eProperty.Skill_Composite:
@@ -3117,9 +3117,9 @@ namespace DOL.GS
                             return true;
                         break;
                     }
-                case eProperty.Skill_RecurvedBow:
+                case eProperty.Skill_RecurveBow:
                     {
-                        if (type == eObjectType.RecurvedBow)
+                        if (type == eObjectType.RecurveBow)
                             return true;
                         break;
                     }
@@ -3476,7 +3476,7 @@ namespace DOL.GS
                         {
                             return false;
                         }
-                        if (type == eObjectType.Longbow || type == eObjectType.RecurvedBow || type == eObjectType.CompositeBow || (realm == eRealm.Albion && type == eObjectType.Shield && this.Type_Damage == 1) || type == eObjectType.Spear || type == eObjectType.Sword || type == eObjectType.Axe || type == eObjectType.LeftAxe || type == eObjectType.SlashingWeapon || type == eObjectType.ThrustWeapon || type == eObjectType.Piercing || type == eObjectType.Blades || (realm == eRealm.Albion && type == eObjectType.Instrument))
+                        if (type == eObjectType.Longbow || type == eObjectType.RecurveBow || type == eObjectType.CompositeBow || (realm == eRealm.Albion && type == eObjectType.Shield && this.Type_Damage == 1) || type == eObjectType.Spear || type == eObjectType.Sword || type == eObjectType.Axe || type == eObjectType.LeftAxe || type == eObjectType.SlashingWeapon || type == eObjectType.ThrustWeapon || type == eObjectType.Piercing || type == eObjectType.Blades || (realm == eRealm.Albion && type == eObjectType.Instrument))
                             return true;
                         break;
                     }
@@ -3563,7 +3563,7 @@ namespace DOL.GS
                         {
                             return false;
                         }
-                        if (type == eObjectType.CompositeBow || type == eObjectType.Longbow || type == eObjectType.RecurvedBow)
+                        if (type == eObjectType.CompositeBow || type == eObjectType.Longbow || type == eObjectType.RecurveBow)
                             return true;
                         break;
                     }
@@ -3639,7 +3639,7 @@ namespace DOL.GS
                             return false;
                         else if (type == eObjectType.Staff && this.Description != "friar") // do not add if caster staff
                             return false;
-                        else if (type == eObjectType.Longbow || type == eObjectType.CompositeBow || type == eObjectType.RecurvedBow || type == eObjectType.Crossbow || type == eObjectType.Fired || type == eObjectType.Instrument)
+                        else if (type == eObjectType.Longbow || type == eObjectType.CompositeBow || type == eObjectType.RecurveBow || type == eObjectType.Crossbow || type == eObjectType.Fired || type == eObjectType.Instrument)
                             return false;
                         else
                             return true;
@@ -3909,7 +3909,7 @@ namespace DOL.GS
                             return false;
                         break;
                     }
-                case eObjectType.RecurvedBow:
+                case eObjectType.RecurveBow:
                 case eObjectType.CompositeBow:
                 case eObjectType.Longbow:
                 case eObjectType.Crossbow:
@@ -5820,10 +5820,10 @@ namespace DOL.GS
                     if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Piercing)) >= minSpec)
                         weaponTypes.Add(eObjectType.Piercing);
 
-                    if (charClass == eCharacterClass.Ranger && player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_RecurvedBow)) >= minSpec)
+                    if (charClass == eCharacterClass.Ranger && player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_RecurveBow)) >= minSpec)
                     {
-                        weaponTypes.Add(eObjectType.RecurvedBow);
-                        weaponTypes.Add(eObjectType.RecurvedBow);
+                        weaponTypes.Add(eObjectType.RecurveBow);
+                        weaponTypes.Add(eObjectType.RecurveBow);
                     }
 
                     if (charClass == eCharacterClass.Hero || charClass == eCharacterClass.Champion)
@@ -5866,7 +5866,7 @@ namespace DOL.GS
 			eObjectType.LargeWeapons,
 			eObjectType.CelticSpear,
 			eObjectType.Scythe,
-			eObjectType.RecurvedBow,
+			eObjectType.RecurveBow,
 			eObjectType.Instrument,
 			eObjectType.FistWraps,//Maulers
 			eObjectType.MaulerStaff,//Maulers
@@ -5895,9 +5895,9 @@ namespace DOL.GS
                     weaponTypes.Add(eObjectType.Piercing);
                     weaponTypes.Add(eObjectType.Blades);
                     weaponTypes.Add(eObjectType.Piercing);
-                    weaponTypes.Add(eObjectType.RecurvedBow);
-                    weaponTypes.Add(eObjectType.RecurvedBow);
-                    weaponTypes.Add(eObjectType.RecurvedBow);
+                    weaponTypes.Add(eObjectType.RecurveBow);
+                    weaponTypes.Add(eObjectType.RecurveBow);
+                    weaponTypes.Add(eObjectType.RecurveBow);
                     break;
                 case eCharacterClass.Champion:
                     weaponTypes.Add(eObjectType.Blades);
@@ -5977,7 +5977,7 @@ namespace DOL.GS
 			eObjectType.LargeWeapons,
 			eObjectType.CelticSpear,
 			eObjectType.Scythe,
-			eObjectType.RecurvedBow,
+			eObjectType.RecurveBow,
 			eObjectType.Instrument,
 			eObjectType.FistWraps,//Maulers
 			eObjectType.MaulerStaff,//Maulers
@@ -6002,7 +6002,7 @@ namespace DOL.GS
                 case eCharacterClass.Ranger:
                     weaponTypes.Add(eObjectType.Blades);
                     weaponTypes.Add(eObjectType.Piercing);
-                    weaponTypes.Add(eObjectType.RecurvedBow);
+                    weaponTypes.Add(eObjectType.RecurveBow);
                     weaponTypes.Add(eObjectType.Shield);
                     break;
                 case eCharacterClass.Champion:
@@ -6190,7 +6190,7 @@ namespace DOL.GS
                 case eObjectType.CompositeBow:
                 case eObjectType.Fired:
                 case eObjectType.Longbow:
-                case eObjectType.RecurvedBow:
+                case eObjectType.RecurveBow:
                 case eObjectType.Crossbow:
                     return (eInventorySlot)Slot.RANGED;
                 case eObjectType.Magical:
@@ -6223,7 +6223,7 @@ namespace DOL.GS
                 case eObjectType.Piercing:
                 case eObjectType.CelticSpear:
                 case eObjectType.Longbow:
-                case eObjectType.RecurvedBow:
+                case eObjectType.RecurveBow:
                 case eObjectType.CompositeBow:
                 case eObjectType.Fired:
                 case eObjectType.Crossbow:
@@ -6435,7 +6435,7 @@ namespace DOL.GS
                         this.SPD_ABS = Util.Random(28, 41);
                         return;
                     }
-                case eObjectType.RecurvedBow:
+                case eObjectType.RecurveBow:
                     {
                         this.SPD_ABS = Util.Random(45, 52);
                         return;
@@ -6522,7 +6522,7 @@ namespace DOL.GS
                     this.Weight = 20;
                     return;
                 case eObjectType.CompositeBow:
-                case eObjectType.RecurvedBow:
+                case eObjectType.RecurveBow:
                 case eObjectType.Longbow:
                 case eObjectType.Blunt:
                 case eObjectType.CrushingWeapon:
@@ -7404,7 +7404,7 @@ namespace DOL.GS
                         }
                         break;
                     }
-                case eObjectType.RecurvedBow:
+                case eObjectType.RecurveBow:
                     {
                         model = GetBowModelForLevel(Level, eRealm.Hibernia);
                         if (this.SPD_ABS > 49)
@@ -10789,7 +10789,7 @@ namespace DOL.GS
             eProperty.Skill_Music,
             eProperty.Skill_Celtic_Dual,
             eProperty.Skill_Celtic_Spear,
-            eProperty.Skill_RecurvedBow,
+            eProperty.Skill_RecurveBow,
             eProperty.Skill_Valor,
             eProperty.Skill_Verdant,
             eProperty.Skill_Creeping,
@@ -10911,7 +10911,7 @@ namespace DOL.GS
             eObjectType.LargeWeapons,
             eObjectType.CelticSpear,
             eObjectType.Scythe,
-            eObjectType.RecurvedBow,
+            eObjectType.RecurveBow,
             eObjectType.Instrument,
         };
 
@@ -11020,7 +11020,7 @@ namespace DOL.GS
             hPropertyToMagicPrefix.Add(eProperty.Skill_Music, "Resonant");
             hPropertyToMagicPrefix.Add(eProperty.Skill_Celtic_Dual, "Whirling");
             hPropertyToMagicPrefix.Add(eProperty.Skill_Celtic_Spear, "Impaling");
-            hPropertyToMagicPrefix.Add(eProperty.Skill_RecurvedBow, "Hawk");
+            hPropertyToMagicPrefix.Add(eProperty.Skill_RecurveBow, "Hawk");
             hPropertyToMagicPrefix.Add(eProperty.Skill_Valor, "Courageous");
             hPropertyToMagicPrefix.Add(eProperty.Skill_Subterranean, "Ancestral");
             hPropertyToMagicPrefix.Add(eProperty.Skill_BoneArmy, "Blighted");

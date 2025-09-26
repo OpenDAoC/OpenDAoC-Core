@@ -378,7 +378,7 @@ namespace DOL.GS
 					break;
 
 				case eCharacterClass.Ranger:
-					GenerateWeapon(player, charClass, eObjectType.RecurvedBow, eInventorySlot.DistanceWeapon);
+					GenerateWeapon(player, charClass, eObjectType.RecurveBow, eInventorySlot.DistanceWeapon);
 					goto case eCharacterClass.Nightshade;
 
 				case eCharacterClass.Nightshade:

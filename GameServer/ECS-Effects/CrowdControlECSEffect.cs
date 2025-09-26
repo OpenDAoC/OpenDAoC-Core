@@ -120,7 +120,7 @@ namespace DOL.GS
     {
         public MeleeStunECSGameEffect(in ECSGameEffectInitParams initParams) : base(initParams)
         {
-            ImmunityDuration = Math.Min(Math.Max(30000, 6 * (int)Duration), 60000); //min duration of 30s, max duration of 60s
+            ImmunityDuration = Math.Min(Math.Max(Properties.STYLE_STUN_MINIMUM_IMMUNITY, Properties.STYLE_STUN_IMMUNITY_MULTIPLIER * (int)Duration), 60000); //min duration of 30s, max duration of 60s
         }
     }
 

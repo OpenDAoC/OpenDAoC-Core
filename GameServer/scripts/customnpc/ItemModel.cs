@@ -5917,7 +5917,7 @@ namespace DOL.GS
                 case "class epic bow":
                     if (item.Object_Type != (int)eObjectType.CompositeBow &&
                         item.Object_Type != (int)eObjectType.Longbow &&
-                        item.Object_Type != (int)eObjectType.RecurvedBow
+                        item.Object_Type != (int)eObjectType.RecurveBow
                         )
                     {
                         SendNotValidMessage(player);
@@ -5944,7 +5944,7 @@ namespace DOL.GS
                 case "fool's bow":
                     if (item.Object_Type != (int)eObjectType.CompositeBow &&
                         item.Object_Type != (int)eObjectType.Longbow &&
-                        item.Object_Type != (int)eObjectType.RecurvedBow &&
+                        item.Object_Type != (int)eObjectType.RecurveBow &&
                         item.Object_Type != (int)eObjectType.Fired
                         )
                     {
@@ -5957,7 +5957,7 @@ namespace DOL.GS
                 case "braggart's bow":
                     if (item.Object_Type != (int)eObjectType.CompositeBow &&
                         item.Object_Type != (int)eObjectType.Longbow &&
-                        item.Object_Type != (int)eObjectType.RecurvedBow &&
+                        item.Object_Type != (int)eObjectType.RecurveBow &&
                         item.Object_Type != (int)eObjectType.Fired
                         )
                     {
@@ -5970,7 +5970,7 @@ namespace DOL.GS
                 case "labyrinth bow":
                     if (item.Object_Type != (int)eObjectType.CompositeBow &&
                         item.Object_Type != (int)eObjectType.Longbow &&
-                        item.Object_Type != (int)eObjectType.RecurvedBow &&
+                        item.Object_Type != (int)eObjectType.RecurveBow &&
                         item.Object_Type != (int)eObjectType.Fired
                         )
                     {

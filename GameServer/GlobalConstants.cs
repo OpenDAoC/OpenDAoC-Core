@@ -180,7 +180,7 @@ namespace DOL.GS
 		/// <returns></returns>
 		public static bool IsBowWeapon(eObjectType objectType)
 		{
-			return (objectType == eObjectType.CompositeBow || objectType == eObjectType.Longbow || objectType == eObjectType.RecurvedBow);
+			return (objectType == eObjectType.CompositeBow || objectType == eObjectType.Longbow || objectType == eObjectType.RecurveBow);
 		}
 		/// <summary>
 		/// Check an Object_Type to determine if it's a weapon
@@ -728,7 +728,7 @@ namespace DOL.GS
 
 					//Hibernia
 				case eObjectType.Fired:
-				case eObjectType.RecurvedBow:
+				case eObjectType.RecurveBow:
 				case eObjectType.Blades:
 				case eObjectType.Blunt:
 				case eObjectType.Piercing:
@@ -1434,7 +1434,7 @@ namespace DOL.GS
 
                     return true;
                 }
-                case eProperty.Skill_RecurvedBow:
+                case eProperty.Skill_RecurveBow:
                 {
                     if (charClass != eCharacterClass.Ranger)
                         return false;

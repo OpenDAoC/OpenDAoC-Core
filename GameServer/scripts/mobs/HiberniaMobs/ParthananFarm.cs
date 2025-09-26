@@ -19,7 +19,7 @@ namespace DOL.GS
 				if (target == null || target.ActiveWeapon == null) return;
 				if (damageType == eDamageType.Body || damageType == eDamageType.Cold ||
 					damageType == eDamageType.Energy || damageType == eDamageType.Heat
-					|| damageType == eDamageType.Matter || damageType == eDamageType.Spirit || target.ActiveWeapon.Object_Type == (int)eObjectType.RecurvedBow || target.ActiveWeapon.Object_Type == (int)eObjectType.Fired)
+					|| damageType == eDamageType.Matter || damageType == eDamageType.Spirit || target.ActiveWeapon.Object_Type == (int)eObjectType.RecurveBow || target.ActiveWeapon.Object_Type == (int)eObjectType.Fired)
 				{
 					GamePlayer truc;
 					if (source is GamePlayer)

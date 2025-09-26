@@ -2673,6 +2673,12 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "enable_item_price_update_script", "ENABLE_ITEM_PRICE_UPDATE_SCRIPT", false)]
         public static bool ENABLE_ITEM_PRICE_UPDATE_SCRIPT;
 
+        [ServerProperty("blackthorn", "style_stun_minimum_immunity", "The minimum immunity timer to style stuns in milliseconds", 30000)]
+        public static int STYLE_STUN_MINIMUM_IMMUNITY;
+
+        [ServerProperty("blackthorn", "style_stun_immunity_multiplier", "This times the duration of the style stun sets the immunity timer.", 6)]
+        public static int STYLE_STUN_IMMUNITY_MULTIPLIER;
+
         [ServerProperty("blackthorn", "thid_max_cc_duration", "Max CC duration in Thidranki in milliseconds", 30000)]
         public static int THID_MAX_CC_DURATION;
 

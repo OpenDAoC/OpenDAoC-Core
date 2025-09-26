@@ -150,7 +150,7 @@ SkillBase.RegisterPropertyNames.Quickness:		Schnelligkeit
 SkillBase.RegisterPropertyNames.QuicknessBonusCap:	Bonus auf Schnelligkeitsbonuslimit
 SkillBase.RegisterPropertyNames.RangedDamage:		all Ranged Damage
 SkillBase.RegisterPropertyNames.ReactionaryStyleDamage:	- Reaktionskampfstil-Schadensbonus: {0}% (PvE Only)
-SkillBase.RegisterPropertyNames.RecurvedBow:		Reflexbogen
+SkillBase.RegisterPropertyNames.RecurveBow:		Reflexbogen
 SkillBase.RegisterPropertyNames.Regrowth:		Nachwachsen
 SkillBase.RegisterPropertyNames.Rejuvenation:		Verjüngung
 SkillBase.RegisterPropertyNames.ResistPierce:		Resist Pierce
