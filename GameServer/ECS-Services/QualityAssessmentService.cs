@@ -335,6 +335,7 @@ namespace DOL.GS
             (int pointsNeeded, int rewardEvery, int levelQualityIncrease, int totalTicks) itemThresholds = GetItemThresholds(preEnhancementLevel);
             int totalRewards = itemThresholds.pointsNeeded / itemThresholds.rewardEvery;
 
+            var metadata = GetItemMetadata(item);
 
             if (isPrimary && itemData.EnhancementType > 0)
             {
@@ -346,14 +347,14 @@ namespace DOL.GS
                 if (levelsToAddNow > 0)
                 {
                     int originalLevel = item.Level;
-                    item.Level = Math.Min(item.Level + levelsToAddNow, 50);
+                    item.Level = Math.Min(item.Level + levelsToAddNow, metadata.OriginalLevel);
                     if (item.Level > originalLevel)
                     {
                         player.Out.SendMessage($"Your {item.Name} has gained {item.Level - originalLevel} level(s)! (Level {originalLevel} -> {item.Level})", 
                             eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                         
                         // Update metadata with new level
-                        var metadata = GetItemMetadata(item);
+                        metadata = GetItemMetadata(item);
                         UpdateItemMetadata(item, metadata);
                     }
                 }
@@ -390,9 +391,9 @@ namespace DOL.GS
             int originalQuality = GetOriginalItemQuality(item); 
              
             int targetQuality = originalQuality + itemThresholds.levelQualityIncrease;
-            if (targetQuality > 100)
+            if (targetQuality > 99)
             {
-                targetQuality = 100;
+                targetQuality = 99;
             }
             // Calculate quality increase per reward
             int totalQualityToAdd = targetQuality - originalQuality;
