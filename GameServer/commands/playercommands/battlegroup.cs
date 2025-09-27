@@ -897,10 +897,52 @@ namespace DOL.GS.Commands
                         client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.InBattleGroup"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return;
                     }
-                    
+
                     mybattlegroup.ShowRollsWindow(client.Player);
-                        
-                } 
+
+                }
+                    break;
+                case "broadcast":
+                case "bc":
+                    {
+                        if (client.Player == null)
+                            return;
+
+                        BattleGroup mybattlegroup = client.Player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
+                        if (mybattlegroup == null)
+                        {
+                            client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.InBattleGroup"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+
+                        if (!mybattlegroup.IsBGLeader(client.Player))
+                        {
+                            client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.LeaderCommand"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+
+                        if (args.Length < 3)
+                        {
+                            client.Out.SendMessage("Usage: /bg broadcast <message>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+
+                        StringBuilder text = new StringBuilder();
+                        text.Append(args[2]);
+                        for (int i = 3; i < args.Length; i++)
+                        {
+                            text.Append(" ");
+                            text.Append(args[i]);
+                        }
+
+                        string broadcastMessage = $"[{client.Player.Name}]: {text.ToString()}";
+
+                        foreach (GamePlayer ply in mybattlegroup.Members.Keys)
+                        {
+                            if (ply.IgnoreList.Contains(client.Player)) continue;
+                            ply.Out.SendMessage(broadcastMessage, eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
+                        }
+                    }
                     break;
 
                 default:
@@ -939,6 +981,7 @@ namespace DOL.GS.Commands
             client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.Help.RecordStart"), eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
             client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.Help.RecordStop"), eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
             client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.Help.ShowRolls"), eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
+            client.Out.SendMessage("/bg broadcast <message> - (Leader) Broadcasts a message to all BG members using center screen notification", eChatType.CT_BattleGroup, eChatLoc.CL_SystemWindow);
         }
 
         protected const string JOIN_BATTLEGROUP_PROPERTY = "JOIN_BATTLEGROUP_PROPERTY";

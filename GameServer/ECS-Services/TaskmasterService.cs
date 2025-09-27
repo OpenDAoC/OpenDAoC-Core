@@ -7,6 +7,7 @@ using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using log4net;
 using Blackthorn.GS;
+using DOL.Events;
 
 namespace DOL.GS
 {
@@ -365,7 +366,7 @@ namespace DOL.GS
 
             if (IsTaskmasterActive && ActiveTaskmasterBt != null && ActiveTaskmasterBt.Realm == targetRealm) return;
             
-            DespawnTaskmaster();
+            DespawnTaskmaster(false);
             SpawnTaskmaster(targetRealm);
         }
 
@@ -411,7 +412,7 @@ namespace DOL.GS
             log.Info($"Taskmaster spawned for {realm} in region {regionId}.");
         }
 
-        private static void DespawnTaskmaster()
+        private static void DespawnTaskmaster(bool cancelQuests = true)
         {
             if (ActiveTaskmasterBt != null)
             {
@@ -419,15 +420,41 @@ namespace DOL.GS
                 ActiveTaskmasterBt = null;
             }
             IsTaskmasterActive = false;
-            CancelAllTaskmasterQuests("The Taskmaster has departed. Your task has been cancelled.");
 
-            // Clear all collections when taskmaster despawns
-            _lastIntelTimestamp.Clear();
-            _lastStealthWarningTimestamp.Clear();
-            _completedTaskPlayers.Clear();
-
-            log.Info("Taskmaster has been despawned and all player data cleared.");
+            if (cancelQuests)
+            {
+                CancelAllTaskmasterQuests("The Taskmaster has departed. Your task has been cancelled.");
+                // Clear all collections when taskmaster fully despawns
+                _lastIntelTimestamp.Clear();
+                _lastStealthWarningTimestamp.Clear();
+                _completedTaskPlayers.Clear();
+                log.Info("Taskmaster has been despawned and all player data cleared.");
+            }
+            else
+            {
+                // Taskmaster is just moving, notify players but keep quests active
+                NotifyPlayersTaskmasterMoved();
+                log.Info("Taskmaster has moved to a new location. Player tasks remain active.");
+            }
         }
+
+        private static void NotifyPlayersTaskmasterMoved()
+        {
+            if (ActiveTaskmasterBt == null) return;
+
+            string realmName = ActiveTaskmasterBt.Realm switch
+            {
+                eRealm.Hibernia => "Hibernia",
+                eRealm.Albion => "Albion",
+                eRealm.Midgard => "Midgard",
+                _ => "a new location"
+            };
+
+            foreach (var player in ClientService.Instance.GetPlayers().Where(p => GetPlayerTask(p) != null))
+            {
+                player.Out.SendMessage($"Word has reached you that the Taskmaster has relocated to {realmName}. Seek them there to report your progress or complete your assignment.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            }
+        }            
 
         public static void CreatePlayerTask(BTPlayer player)
         {
@@ -560,7 +587,7 @@ namespace DOL.GS
         public static void HandleNpcKilled(GamePlayer killer, GameNPC npc)
         {
             if (killer == null || npc == null || !IsTaskmasterActive || killer.CurrentRegionID != ActiveTaskmasterBt.CurrentRegionID) return;
-            
+
             var playersToCredit = killer.Group != null ? killer.Group.GetPlayersInTheGroup() : new List<GamePlayer> { killer };
 
             foreach(var p in playersToCredit)
@@ -570,6 +597,27 @@ namespace DOL.GS
                 {
                     // The quest step will handle the kill through the OnDoAction mechanism
                     // No need to manually award points here as it's handled by the quest step
+                }
+            }
+        }
+
+        /// <summary>
+        /// Handles lord kill rewards for all allied players within a specific radius using the existing quest step logic
+        /// </summary>
+        public static void HandleLordKilledInArea(EnemyKilledEventArgs killArg, List<BTPlayer> alliedPlayersInRange)
+        {
+            if (killArg?.Target == null || !IsTaskmasterActive || alliedPlayersInRange == null) return;
+
+            foreach (var player in alliedPlayersInRange)
+            {
+                var task = GetPlayerTask(player);
+                if (task != null && task.CurrentTaskPoints < TaskmasterQuest.MAX_TASK_POINTS)
+                {
+                    // Get the current quest step and call its HandleEnemyKilled method
+                    if (task.CurrentGoal is Step_TaskmasterObjectives step)
+                    {
+                        step.OnKillMob(killArg);
+                    }
                 }
             }
         }

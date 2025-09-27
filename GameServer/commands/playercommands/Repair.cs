@@ -249,6 +249,25 @@ namespace DOL.GS.Commands
 				RemoveWU(player, GetNeededWoodForOneTick(obj.Level));
 				DisplayMessage(player, "You successfully repair the component by 5%!");
 
+				// Award participation points for repairing keep walls
+				if (player is BTPlayer btPlayer)
+				{
+					if (obj is GameKeepDoor door && door.Component?.CurrentZone != null)
+					{
+						if (door.Component.CurrentZone.ID == 299)
+							ThidrankiParticipationService.PlayerRepairsWall(btPlayer);
+						else if (door.Component.CurrentZone.IsRvR)
+							FrontierParticipationService.PlayerRepairsWall(btPlayer);
+					}
+					else if (obj is GameKeepComponent component && component.CurrentZone != null)
+					{
+						if (component.CurrentZone.ID == 299)
+							ThidrankiParticipationService.PlayerRepairsWall(btPlayer);
+						else if (component.CurrentZone.IsRvR)
+							FrontierParticipationService.PlayerRepairsWall(btPlayer);
+					}
+				}
+
 				/*
 				 * - Realm points will now be awarded for successfully repairing a door or outpost piece.
 				 * Players will receive approximately 10% of the amount repaired in realm points.

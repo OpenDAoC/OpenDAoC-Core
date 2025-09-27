@@ -1387,7 +1387,11 @@ namespace DOL.GS.ServerRules
 
             if (playerToAward.CurrentZone is {IsBG: true})
             {
-                ThidrankiParticipationService.PlayerKillsMob(playerToAward as BTPlayer); //register participation
+                // Only award mob participation if this isn't a guard (guards have their own participation system)
+                if (!(killedNpc is GameKeepGuard))
+                {
+                    ThidrankiParticipationService.PlayerKillsMob(playerToAward as BTPlayer); //register participation
+                }
             }
             double damagePercent = CalculateDamagePercent();
             bool modifiedByDamage = damagePercent < 1.0;
@@ -2069,6 +2073,13 @@ namespace DOL.GS.ServerRules
                 {
                     stolenBountyDividend = deadguy.FrontierParticipant.StealableBountyPool / 2;
                     deadguy.FrontierParticipant.StealableBountyPool -= stolenBountyDividend;
+                    
+                    if (deadguy.Settings != null)
+                    {
+                        deadguy.Settings.StealableBountyPool = deadguy.FrontierParticipant.StealableBountyPool;
+                        deadguy.Settings.LastBountyUpdate = DateTime.UtcNow;
+                        deadguy.Settings.Dirty = true;
+                    }
                 }
 
                 HandleSoloLoot();

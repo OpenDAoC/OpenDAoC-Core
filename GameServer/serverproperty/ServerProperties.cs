@@ -2733,6 +2733,9 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("blackthorn", "taskmaster_xp_mob_count", "Number of yellow con mobs worth of XP awarded for completing a taskmaster task", 15)]
         public static int TASKMASTER_XP_MOB_COUNT;
+
+        [ServerProperty("blackthorn", "lord_kill_xp_mob_count", "Number of yellow con mobs worth of XP awarded for lord kills", 40)]
+        public static int LORD_KILL_XP_MOB_COUNT;
         
         [ServerProperty("blackthorn", "autogroup_formation_interval", "How long (in seconds) between attempts to place players waiting for an automatic group", 10)]
         public static int AUTOGROUP_FORMATION_INTERVAL;

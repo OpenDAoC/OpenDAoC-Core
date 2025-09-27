@@ -201,24 +201,37 @@ namespace DOL.GS.Keeps
                 }
             }
             
+            // Get all allied players within 1000 units for rewards
+            var alliedPlayersInRange = GetPlayersInRadius(2000)
+                .Where(p => p is BTPlayer btPlayer &&
+                           (p.Realm == killer.Realm ||
+                            (killer.Realm != eRealm.None && p.Realm != eRealm.None && p.Realm != this.Realm)))
+                .Cast<BTPlayer>()
+                .ToList();
+
             if(CurrentZone is {ID: 299})
-                foreach (var player in XPGainers.Keys.OfType<BTPlayer>().ToList())
+                foreach (var player in alliedPlayersInRange)
                 {
                     ThidrankiParticipationService.PlayerKillsLord(player); //register participation
                 }
             else if (CurrentZone.IsRvR && !CurrentZone.IsBG)
-                foreach (var player in XPGainers.Keys.OfType<BTPlayer>().ToList())
+                foreach (var player in alliedPlayersInRange)
                 {
                     FrontierParticipationService.PlayerKillsLord(player); //register participation
                 }
 
             if (CurrentRegion.IsFrontier || CurrentRegion.IsRvR)
-                foreach (var player in XPGainers.Keys.OfType<BTPlayer>().ToList())
+                foreach (var player in alliedPlayersInRange)
                 {
-                    // 2 Bubble Reward
-                    player.GainExperience(eXPSource.Keep, (player.ExperienceForNextLevel - player.ExperienceForCurrentLevel) / 5, false);
+                    // Lord kill XP reward based on yellow con mob kills
+                    long awardXP = GameServer.ServerRules.GetExperienceForLiving(player.Level) * ServerProperties.Properties.LORD_KILL_XP_MOB_COUNT;
+                    player.GainExperience(eXPSource.Keep, awardXP, false);
                 }
-            
+
+            // Handle taskmaster quest rewards for allied players in range
+            var killArg = new EnemyKilledEventArgs(this);
+            TaskmasterService.HandleLordKilledInArea(killArg, alliedPlayersInRange);
+
             base.Die(killer);
 
             if (Component != null )

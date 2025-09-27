@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Blackthorn.GS;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.Effects;
@@ -105,6 +106,47 @@ namespace DOL.GS.Commands
                     }
 
                 #endregion
+
+                case "participation":
+                {
+                    if(args.Length < 3) 
+                    {
+                        DisplaySyntax(client);
+                        return;
+                    }
+                    
+                    if (client.Player is BTPlayer btp)
+                    {
+                        if (args[2].Equals("thid", StringComparison.OrdinalIgnoreCase))
+                        {
+                            ThidrankiParticipationService.PlayerKillsLord(btp);
+                            ThidrankiParticipationService.PlayerKillsLord(btp);    
+                        }
+                        
+                        if (args[2].Equals("OF", StringComparison.OrdinalIgnoreCase))
+                        {
+                            FrontierParticipationService.PlayerKillsLord(btp);
+                            FrontierParticipationService.PlayerKillsLord(btp);    
+                        }
+                        
+                        if (args[2].Equals("task", StringComparison.OrdinalIgnoreCase))
+                        {
+                            var taskmasterQuest = TaskmasterService.GetPlayerTask(btp);
+                            if (taskmasterQuest != null)
+                            {
+                                // Set task to maximum points to complete it
+                                taskmasterQuest.AddTaskPoints(TaskmasterQuest.MAX_TASK_POINTS - taskmasterQuest.CurrentTaskPoints, "GM command completed your task!");
+                                client.Out.SendMessage($"Completed taskmaster task for {btp.Name} ({taskmasterQuest.CurrentTaskPoints}/{TaskmasterQuest.MAX_TASK_POINTS} points)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            }
+                            else
+                            {
+                                client.Out.SendMessage($"{btp.Name} has no active taskmaster quest", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            }
+                        }
+                    }
+                   
+                    break;
+                }
 
                 #region lastname
 
