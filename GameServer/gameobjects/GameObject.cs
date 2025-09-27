@@ -150,8 +150,11 @@ namespace DOL.GS
 			if (obj == null)
 				return false;
 
+			if (this.CurrentRegionID != obj.CurrentRegionID)
+				return false;
+
 			return base.IsWithinRadius(obj, radius, false);
-        }
+		}
 
 		public virtual bool IsObjectInFront(GameObject target, double heading, int alwaysTrueRange = 32)
 		{
@@ -671,6 +674,9 @@ namespace DOL.GS
 
 			foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
 				player.Out.SendObjectRemove(this);
+
+			if (CurrentZone != null)
+				SubZoneObject?.InitiateSubZoneTransition(null, null);
 
 			CurrentRegion.RemoveObject(this);
 			ClearObjectsInRadiusCache();

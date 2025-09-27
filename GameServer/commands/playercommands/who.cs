@@ -366,13 +366,13 @@ namespace DOL.GS.Commands
 
 			public bool ApplyFilter(GamePlayer player)
 			{
-				if (player.Name.ToLower().StartsWith(m_filterString))
+				if (player.Name.ToLower().Contains(m_filterString))
 					return true;
-				if (player.GuildName.ToLower().StartsWith(m_filterString))
+				if (player.GuildName.ToLower().Contains(m_filterString))
 					return true;
 				if (GameServer.Instance.Configuration.ServerType == EGameServerType.GST_PvP)
 					return false;
-				if (player.CharacterClass.Name.ToLower().StartsWith(m_filterString))
+				if (player.CharacterClass.Name.ToLower().Contains(m_filterString))
 					return true;
 				if (player.CurrentZone != null && player.CurrentZone.Description.ToLower().Contains(m_filterString))
 					return true;

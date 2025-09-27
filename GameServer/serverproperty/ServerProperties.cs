@@ -786,16 +786,16 @@ namespace DOL.GS.ServerProperties
 		public static double RvR_XP_RATE;
 
 		/// <summary>
-		/// Maximum XP allowed from exploration items per level as a fraction of full level XP (0.001-1.0, where 1.0 = full level, 0.5 = half level)
+		/// Number of yellow con kills that each exploration item should be worth in XP
 		/// </summary>
-		[ServerProperty("rates", "exploration_item_max_xp_per_level", "Maximum XP allowed from exploration items per level as a fraction of full level XP (0.001-1.0, where 1.0 = full level, 0.5 = half level)", 0.5)]
-		public static double EXPLORATION_ITEM_MAX_XP_PER_LEVEL;
+		[ServerProperty("exploration", "exploration_kills_per_item", "Number of yellow con kills that each exploration item should be worth in XP", 15)]
+		public static int EXPLORATION_KILLS_PER_ITEM;
 
 		/// <summary>
-		/// XP granted per exploration item as a fraction of full level XP (0.001-1.0, where 1.0 = full level, 0.01 = 1% of level)
+		/// Maximum number of exploration items that can be used per level
 		/// </summary>
-		[ServerProperty("rates", "exploration_item_xp_value", "XP granted per exploration item as a fraction of full level XP (0.001-1.0, where 1.0 = full level, 0.01 = 1% of level)", 0.02)]
-		public static double EXPLORATION_ITEM_XP_VALUE;
+		[ServerProperty("exploration", "exploration_items_per_level", "Maximum number of exploration items that can be used per level", 10)]
+		public static int EXPLORATION_ITEMS_PER_LEVEL;
 
 		/// <summary>
 		/// The Realm Points Rate
@@ -1230,12 +1230,6 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("npc", "pet_think_interval", "How often should pets think?", 600)]
 		public static int PET_THINK_INTERVAL;
-
-		/// <summary>
-		/// Scale pet spell values according to their level?
-		/// </summary>
-		[ServerProperty("npc", "pet_scale_spell_max_level", "Disabled if 0 or less. If greater than 0, this value is the level at which pets cast their spells at 100% effectiveness, so choose spells for pets assuming they're at the level set here. Live is max pet level, 44 or 50 depending on patch.", 44)]
-		public static int PET_SCALE_SPELL_MAX_LEVEL;
 
 		/// <summary>
 		/// Scale pet spell values according to their level?
@@ -2171,7 +2165,7 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// Enable logging of all market activity
 		/// </summary>
-		[ServerProperty("housing", "market_enable_log", "Enable debug logging of all market activity", true)]
+		[ServerProperty("housing", "market_enable_log", "Enable debug logging of all market activity", false)]
 		public static bool MARKET_ENABLE_LOG;
 
 		/// <summary>
@@ -2752,6 +2746,9 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("blackthorn", "taskmaster_xp_mob_count", "Number of yellow con mobs worth of XP awarded for completing a taskmaster task", 15)]
         public static int TASKMASTER_XP_MOB_COUNT;
+
+        [ServerProperty("blackthorn", "lord_kill_xp_mob_count", "Number of yellow con mobs worth of XP awarded for lord kills", 40)]
+        public static int LORD_KILL_XP_MOB_COUNT;
         
         [ServerProperty("blackthorn", "autogroup_formation_interval", "How long (in seconds) between attempts to place players waiting for an automatic group", 10)]
         public static int AUTOGROUP_FORMATION_INTERVAL;

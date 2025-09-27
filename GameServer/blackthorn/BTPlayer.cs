@@ -1441,6 +1441,24 @@ namespace DOL.GS
             base.SaveIntoDatabase();
             if (this.Settings != null)
             {
+                if (FrontierParticipant != null)
+                {
+                    Settings.PersonalBountyPool = FrontierParticipant.PersonalBountyPool;
+                    Settings.StealableBountyPool = FrontierParticipant.StealableBountyPool;
+                    Settings.TotalEffort = FrontierParticipant.TotalEffort;
+                    Settings.LastBountyUpdate = DateTime.UtcNow;
+                }
+                
+                if (ThidParticipant != null)
+                {
+                    Settings.ThidTotalEffort = ThidParticipant.TotalEffort;
+                    Settings.ThidPlayerKills = ThidParticipant.PlayerKills;
+                    Settings.ThidLordKills = ThidParticipant.LordKills;
+                    Settings.ThidGuardKills = ThidParticipant.GuardKills;
+                    Settings.ThidMobKills = ThidParticipant.MobKills;
+                    Settings.LastThidUpdate = DateTime.UtcNow;
+                }
+
                 GameServer.Database.SaveObject(this.Settings);
             }
         }
@@ -1662,7 +1680,7 @@ namespace DOL.GS
                 settings.EnhanceExpThisLevel = 0;
                 settings.CraftExpThisLevel = 0;
                 settings.ExplorationExpThisLevel = 0;
-                settings.ExplorationItemExpThisLevel = 0;
+                settings.ExplorationItemsUsedThisLevel = 0;
                 settings.Dirty = true;
             }
             else
@@ -1815,8 +1833,112 @@ namespace DOL.GS
                         max = grp.Count()
                     };
                 }
+                
+                LoadParticipantData();
             }
-        } 
+        }
+
+        /// <summary>
+        /// Loads participation data (frontier and Thidranki) from the database
+        /// </summary>
+        private void LoadParticipantData()
+        {
+            if (Settings == null) return;
+
+            try
+            {
+                if (FrontierParticipant != null)
+                    LoadFrontierData();
+                
+                if (ThidParticipant != null)
+                    LoadThidrankiData();
+                
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error loading participation data for {Name}: {ex.Message}");
+                // Reset values on error
+                if (FrontierParticipant != null)
+                {
+                    FrontierParticipant.PersonalBountyPool = 0;
+                    FrontierParticipant.StealableBountyPool = 0;
+                    FrontierParticipant.TotalEffort = 0;
+                }
+                else
+                {
+                    FrontierParticipant = new FrontierParticipant(this);
+                }
+                
+                if (ThidParticipant != null)
+                {
+                    ThidParticipant.TotalEffort = 0;
+                    ThidParticipant.PlayerKills = 0;
+                    ThidParticipant.LordKills = 0;
+                    ThidParticipant.GuardKills = 0;
+                    ThidParticipant.MobKills = 0;
+                }
+                else
+                {
+                    ThidParticipant = new ThidParticipant(this);
+                }
+            }
+        }
+
+        private void LoadFrontierData()
+        {
+            // Validate that saved data is recent to prevent offline manipulation
+            var timeSinceLastUpdate = DateTime.UtcNow - Settings.LastBountyUpdate;
+            const int maxOfflineHours = 24; // Allow up to 24 hours offline
+
+            if (Settings.LastBountyUpdate != DateTime.MinValue && timeSinceLastUpdate.TotalHours > maxOfflineHours)
+            {
+                // Data is too old, reset to prevent manipulation
+                log.Warn($"Player {Name} had frontier data older than {maxOfflineHours} hours, resetting values");
+                Settings.PersonalBountyPool = 0;
+                Settings.StealableBountyPool = 0;
+                Settings.TotalEffort = 0;
+                Settings.LastBountyUpdate = DateTime.UtcNow;
+                Settings.Dirty = true;
+                return;
+            }
+            
+            
+            FrontierParticipant.PersonalBountyPool = Settings.PersonalBountyPool;
+            FrontierParticipant.StealableBountyPool = Settings.StealableBountyPool;
+            FrontierParticipant.TotalEffort = Settings.TotalEffort;
+
+            log.Debug($"Loaded frontier data for {Name}: BP={Settings.PersonalBountyPool}, SBP={Settings.StealableBountyPool}, Effort={Settings.TotalEffort}");
+        }
+
+        private void LoadThidrankiData()
+        {
+            // Validate that saved data is recent to prevent offline manipulation
+            var timeSinceLastUpdate = DateTime.UtcNow - Settings.LastThidUpdate;
+            const int maxOfflineHours = 24; // Allow up to 24 hours offline
+
+            if (Settings.LastThidUpdate != DateTime.MinValue && timeSinceLastUpdate.TotalHours > maxOfflineHours)
+            {
+                // Data is too old, reset to prevent manipulation
+                log.Warn($"Player {Name} had Thidranki data older than {maxOfflineHours} hours, resetting values");
+                Settings.ThidTotalEffort = 0;
+                Settings.ThidPlayerKills = 0;
+                Settings.ThidLordKills = 0;
+                Settings.ThidGuardKills = 0;
+                Settings.ThidMobKills = 0;
+                Settings.LastThidUpdate = DateTime.UtcNow;
+                Settings.Dirty = true;
+                return;
+            }
+            
+            ThidParticipant.TotalEffort = Settings.ThidTotalEffort;
+            ThidParticipant.PlayerKills = Settings.ThidPlayerKills;
+            ThidParticipant.LordKills = Settings.ThidLordKills;
+            ThidParticipant.GuardKills = Settings.ThidGuardKills;
+            ThidParticipant.MobKills = Settings.ThidMobKills;
+
+            log.Debug($"Loaded Thidranki data for {Name}: Effort={Settings.ThidTotalEffort}, PKs={Settings.ThidPlayerKills}, LKs={Settings.ThidLordKills}, GKs={Settings.ThidGuardKills}, MKs={Settings.ThidMobKills}");
+        }
+
         public int GetRealmHonorSkillTier(ERealmHonorSkills skill)
         {
             var realmHonorSkill = RealmHonorSkills.Where(a => a.Type == (int)skill).FirstOrDefault();

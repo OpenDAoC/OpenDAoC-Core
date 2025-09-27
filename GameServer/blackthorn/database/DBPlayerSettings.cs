@@ -101,11 +101,82 @@ namespace DOL.Database
         }
 
         [DataElement(AllowDbNull = false)]
-        public long ExplorationItemExpThisLevel
+        public int ExplorationItemsUsedThisLevel
         {
             get;
             set;
         }
+
+        [DataElement(AllowDbNull = false)]
+        public long PersonalBountyPool
+        {
+            get;
+            set;
+        }
+
+        [DataElement(AllowDbNull = false)]
+        public long StealableBountyPool
+        {
+            get;
+            set;
+        }
+
+        [DataElement(AllowDbNull = false)]
+        public int TotalEffort
+        {
+            get;
+            set;
+        }
+
+        [DataElement(AllowDbNull = false)]
+        public DateTime LastBountyUpdate
+        {
+            get;
+            set;
+        }
+
+        [DataElement(AllowDbNull = false)]
+        public int ThidTotalEffort
+        {
+            get;
+            set;
+        }
+
+        [DataElement(AllowDbNull = false)]
+        public int ThidPlayerKills
+        {
+            get;
+            set;
+        }
+
+        [DataElement(AllowDbNull = false)]
+        public int ThidLordKills
+        {
+            get;
+            set;
+        }
+
+        [DataElement(AllowDbNull = false)]
+        public int ThidGuardKills
+        {
+            get;
+            set;
+        }
+
+        [DataElement(AllowDbNull = false)]
+        public int ThidMobKills
+        {
+            get;
+            set;
+        }
+
+        [DataElement(AllowDbNull = false)]
+        public DateTime LastThidUpdate
+        {
+            get;
+            set;
+        }
+
         [ScriptLoadedEvent]
         public static void OnScriptCompiled(DOLEvent e, object sender, EventArgs args)
         {

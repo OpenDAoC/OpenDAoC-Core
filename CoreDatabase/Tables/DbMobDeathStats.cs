@@ -15,6 +15,7 @@ namespace DOL.Database
 		private string m_mobName;
 		private DateTime m_date;
 		private int m_deaths;
+		private bool m_isNamed;
 
 		[PrimaryKey(AutoIncrement = true)]
 		public int Id
@@ -70,12 +71,24 @@ namespace DOL.Database
 				m_deaths = value;
 			}
 		}
-		
+
+		[DataElement(AllowDbNull = false)]
+		public bool IsNamed
+		{
+			get { return m_isNamed; }
+			set
+			{
+				Dirty = true;
+				m_isNamed = value;
+			}
+		}
+
 		public DbMobDeathStats()
 		{
 			m_mobName = string.Empty;
 			m_date = DateTime.UtcNow.Date;
 			m_deaths = 0;
+			m_isNamed = false;
 		}
 	}
 }

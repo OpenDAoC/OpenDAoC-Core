@@ -275,15 +275,13 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Calculate XP value based on player level using configurable fraction
+        /// Calculate XP value based on player level using configurable number of yellow con kills
         /// </summary>
         private int CalculateXPValue(GamePlayer player)
         {
-            // Calculate XP needed for next level using the player's method
-            long xpNeededForNextLevel = player.GetExperienceNeededForLevel(player.Level + 1) - player.GetExperienceNeededForLevel(player.Level);
-            
-            // Return configured fraction of a full level's XP
-            return (int)(xpNeededForNextLevel * Properties.EXPLORATION_ITEM_XP_VALUE);
+            // Calculate XP for configured number of yellow con kills (same as TaskmasterService)
+            long xpPerYellowKill = GameServer.ServerRules.GetExperienceForLiving(player.Level);
+            return (int)(xpPerYellowKill * Properties.EXPLORATION_KILLS_PER_ITEM);
         }
 
         /// <summary>
@@ -305,19 +303,16 @@ namespace DOL.GS
             }
                 
 
-            // Check XP usage limit for this level
+            // Check item usage limit for this level
             BTPlayer btPlayer = player as BTPlayer;
             if (btPlayer?.Settings != null)
             {
-                long xpNeededForNextLevel = btPlayer.GetExperienceNeededForLevel(player.Level + 1) - btPlayer.GetExperienceNeededForLevel(player.Level);
-                long maxXPFromItems = (long)(xpNeededForNextLevel * Properties.EXPLORATION_ITEM_MAX_XP_PER_LEVEL);
-                long currentXPFromItems = btPlayer.Settings.ExplorationItemExpThisLevel;
-                
-                int thisItemXP = CalculateXPValue(player);
-                
-                if (currentXPFromItems + thisItemXP > maxXPFromItems)
+                int currentItemsUsed = btPlayer.Settings.ExplorationItemsUsedThisLevel;
+                int maxItemsPerLevel = Properties.EXPLORATION_ITEMS_PER_LEVEL;
+
+                if (currentItemsUsed >= maxItemsPerLevel)
                 {
-                    player.Out.SendMessage($"You have already gained enough experience from exploration items this level ({currentXPFromItems:N0}/{maxXPFromItems:N0}).", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                    player.Out.SendMessage($"You have already used the maximum number of exploration items this level ({currentItemsUsed}/{maxItemsPerLevel}).", eChatType.CT_System, eChatLoc.CL_ChatWindow);
                     return false;
                 }
             }
@@ -348,17 +343,16 @@ namespace DOL.GS
             // Use items one by one until we hit our limit or run out
             for (int i = 0; i < stackCount; i++)
             {
-                // Check if this item would exceed our XP limit
-                long xpNeededForNextLevel = btPlayer.GetExperienceNeededForLevel(player.Level + 1) - btPlayer.GetExperienceNeededForLevel(player.Level);
-                long maxXPFromItems = (long)(xpNeededForNextLevel * Properties.EXPLORATION_ITEM_MAX_XP_PER_LEVEL);
-                long currentXPFromItems = btPlayer.Settings.ExplorationItemExpThisLevel;
+                // Check if this item would exceed our item usage limit
+                int currentItemsUsed = btPlayer.Settings.ExplorationItemsUsedThisLevel;
+                int maxItemsPerLevel = Properties.EXPLORATION_ITEMS_PER_LEVEL;
 
-                if (currentXPFromItems + xpValue > maxXPFromItems)
+                if (currentItemsUsed >= maxItemsPerLevel)
                 {
                     // Hit the limit, stop here
                     if (itemsUsed == 0)
                     {
-                        player.Out.SendMessage($"You have already gained enough experience from exploration items this level ({currentXPFromItems:N0}/{maxXPFromItems:N0}).", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                        player.Out.SendMessage($"You have already used the maximum number of exploration items this level ({currentItemsUsed}/{maxItemsPerLevel}).", eChatType.CT_System, eChatLoc.CL_ChatWindow);
                         return false;
                     }
                     break;
@@ -386,7 +380,7 @@ namespace DOL.GS
                 }
 
                 // Use this item
-                btPlayer.Settings.ExplorationItemExpThisLevel += xpValue;
+                btPlayer.Settings.ExplorationItemsUsedThisLevel += 1;
                 btPlayer.Settings.Dirty = true;
                 player.GainExperience(eXPSource.XPItem, xpValue);
                 itemsUsed++;
@@ -452,14 +446,11 @@ namespace DOL.GS
                 BTPlayer btPlayer = player as BTPlayer;
                 if (btPlayer?.Settings != null && btPlayer.Level < 50)
                 {
-                    long xpNeededForNextLevel = btPlayer.GetExperienceNeededForLevel(player.Level + 1) - btPlayer.GetExperienceNeededForLevel(player.Level);
-                    long maxXPFromItems = (long)(xpNeededForNextLevel * Properties.EXPLORATION_ITEM_MAX_XP_PER_LEVEL);
-                    long currentXPFromItems = btPlayer.Settings.ExplorationItemExpThisLevel;
-                    
-                    long remainingXP = maxXPFromItems - currentXPFromItems;
-                    int thisItemXP = CalculateXPValue(player);
-                    int remainingItems = thisItemXP > 0 ? (int)(remainingXP / thisItemXP) : 0;
-                    delve.Add($"XP items remaining this level: {remainingItems}");
+                    int currentItemsUsed = btPlayer.Settings.ExplorationItemsUsedThisLevel;
+                    int maxItemsPerLevel = Properties.EXPLORATION_ITEMS_PER_LEVEL;
+                    int remainingItems = maxItemsPerLevel - currentItemsUsed;
+
+                    delve.Add($"Items remaining this level: {remainingItems}/{maxItemsPerLevel}");
                 }
             }
         }

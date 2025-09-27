@@ -48,12 +48,12 @@ namespace DOL.GS
         {
             _intendedPlayer = intendedPlayer;
             _parentChest = parentChest;
-            
+
             // Configure the effect NPC following mob command patterns
             Model = 1275;
             Name = "";
             Level = 1;
-            Size = 15;
+            Size = GetEffectSize(intendedPlayer);
             Realm = eRealm.None;
             X = parentChest.X;
             Y = parentChest.Y;
@@ -122,6 +122,17 @@ namespace DOL.GS
         {
             // Do nothing - effect NPCs should not die normally
         }
+
+        /// <summary>
+        /// Get the appropriate effect size based on player's battlegroup status
+        /// </summary>
+        private byte GetEffectSize(GamePlayer player)
+        {
+            if (player?.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY) != null)
+                return 35; // Bigger for battlegroup
+            else
+                return 15; // Standard size
+        }
     }
 
     /// <summary>
@@ -153,18 +164,18 @@ namespace DOL.GS
             _sourceMob = sourceMob;
             _killer = killer;
             _intendedPlayer = intendedPlayer;
-            Model = 3474; // Updated chest model
+            Model = GetChestModel(intendedPlayer);
             Name = GetChestName(sourceMob);
-            
+
             X = sourceMob.X;
             Y = sourceMob.Y;
             Z = sourceMob.Z;
             Heading = sourceMob.Heading;
             CurrentRegion = sourceMob.CurrentRegion;
-            
+
             // Set the intended player as the only owner
             Owners.Add(intendedPlayer);
-            
+
             GenerateChestLoot();
         }
 
@@ -267,6 +278,17 @@ namespace DOL.GS
         }
 
         /// <summary>
+        /// Get the appropriate chest model based on player's battlegroup status
+        /// </summary>
+        private ushort GetChestModel(GamePlayer player)
+        {
+            if (player?.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY) != null)
+                return 1596; // Battlegroup chest model
+            else
+                return 3474; // Standard chest model
+        }
+
+        /// <summary>
         /// Check if this player has already received rewards from this mob today
         /// </summary>
         private bool HasPlayerReceivedRewardToday(GamePlayer player, string mobName)
@@ -346,8 +368,8 @@ namespace DOL.GS
 
             if (mobLoot.Count > 0)
             {
-                // Take 2-4 random items, with named mobs having higher chance for more items
-                int itemCount = _sourceMob.IsNamed ? Util.Random(3, 5) : Util.Random(2, 4);
+                // Take random items, with named mobs having chance for more items
+                int itemCount = _sourceMob.IsNamed ? Util.Random(1, 2) : Util.Random(1, 1);
                 itemCount = Math.Min(itemCount, mobLoot.Count);
                 
                 _chestLoot = mobLoot.OrderBy(x => Guid.NewGuid()).Take(itemCount).ToList();
