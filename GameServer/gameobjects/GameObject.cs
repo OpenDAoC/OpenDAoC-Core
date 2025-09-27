@@ -150,8 +150,11 @@ namespace DOL.GS
 			if (obj == null)
 				return false;
 
+			if (this.CurrentRegionID != obj.CurrentRegionID)
+				return false;
+
 			return base.IsWithinRadius(obj, radius, false);
-        }
+		}
 
 		public virtual bool IsObjectInFront(GameObject target, double heading, int alwaysTrueRange = 32)
 		{
