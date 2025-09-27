@@ -74,7 +74,7 @@ namespace DOL.GS.PropertyCalc
                     if (stealthSpec > player.LevelToUse)
                         stealthSpec = player.LevelToUse;
 
-                    speedIncrease *= 0.3 + (stealthSpec + 10) * 0.3 / (player.LevelToUse + 10);
+                    speedIncrease *= 0.3 + (stealthSpec + 10) * 0.3 / (player.Level + 10);
 
                     //if (vanish != null)
                     //    speed *= vanish.SpeedBonus;
