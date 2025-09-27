@@ -72,6 +72,7 @@ namespace DOL.GS
                 var (context, player, taskCompletionSource, dto) = state;
                 foreach (GameNPC npc in player.GetNPCsInRadius(radius).ToList())
                 {
+                    if (npc.ClassType != typeof(GameMerchant).FullName) continue;
                     if (npc is GameMerchant merchant)
                     {
                         if (merchant.TradeItems == null)

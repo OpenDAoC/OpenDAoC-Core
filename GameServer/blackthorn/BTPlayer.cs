@@ -1,18 +1,20 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text.RegularExpressions;
-using System.Threading.Tasks;
 using Blackthorn.GS;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.Commands;
 using DOL.GS.Effects;
+using DOL.GS.Finance;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.PropertyCalc;
 using DOL.GS.Quests;
+using NLog.Targets;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using static DOL.GS.GetEntityInfluence;
 
 namespace DOL.GS
@@ -103,6 +105,9 @@ namespace DOL.GS
 
         [StringValue("KillPlayer")]
         KillPlayer = 28,
+
+        [StringValue("GroupLeaderKillMob")]
+        GroupLeaderKillMob = 29,
 
 
     }
@@ -688,6 +693,9 @@ namespace DOL.GS
                         case EPlayerAction.KillMob:
                             btQuestStep.OnKillMob(eventArgs as EnemyKilledEventArgs);
                             break;
+                        case EPlayerAction.GroupLeaderKillMob:
+                            btQuestStep.OnGroupLeaderKillMob(eventArgs as EnemyKilledEventArgs);
+                            break;
                         case EPlayerAction.InteractWithNPC:
                             btQuestStep.OnInteractWithNPC(eventArgs as InteractWithEventArgs);
                             break;
@@ -707,6 +715,9 @@ namespace DOL.GS
                             btQuestStep.OnLootItem(eventArgs as LootItemEventArgs);
                             break;
                     }
+                } else
+                {
+                    
                 }
             }
 
@@ -831,7 +842,12 @@ namespace DOL.GS
             }*/
             if (enemy is GameNPC npc)
             {
-                measure?.Start($"OnDoAction");
+                if (this.Group != null && this.Group.Leader == this)
+                {
+                    this.OnDoAction(EPlayerAction.GroupLeaderKillMob, new EnemyKilledEventArgs(enemy), measure);
+                }
+
+                    measure?.Start($"OnDoAction");
                 this.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(enemy), measure);
                 measure?.End($"OnDoAction");
 

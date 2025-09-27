@@ -2172,10 +2172,23 @@ namespace DOL.GS
 
 			movementComponent.ForceUpdatePosition(); // Ensure a correct initial state. Movement component can't do it itself.
 			ClientService.CreateObjectForPlayers(this);
-			return true;
+
+            m_BTBodyTypes = GroupTaskQuestManager.GetCreatureTypeNames(this);
+
+            return true;
+		}
+		List<string> m_BTBodyTypes = new List<string>();
+
+        public List<string> BTBodyTypes
+		{
+			get
+			{
+				return m_BTBodyTypes;
+
+            }
 		}
 
-		public string logs;
+        public string logs;
 		public bool AfterAddToWorldHook = false;
 		public virtual void OnAfterAddToWorld()
 		{
@@ -2711,6 +2724,7 @@ namespace DOL.GS
 				{
 					list.Add($"Mob brain state: {brain.FSM.GetCurrentState()}");
 				}
+				list.Add($"QuestBodyTypes: {string.Join(',', BTBodyTypes)}");
 
 			}
 

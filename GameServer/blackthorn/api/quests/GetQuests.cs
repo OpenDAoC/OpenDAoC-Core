@@ -51,6 +51,7 @@ namespace DOL.GS
             foreach (var quest in player.QuestList.Keys.Where(a => a is DQRewardQ))
             {
                 DQRewardQ dataQuest = quest as DQRewardQ;
+
                 if (dataQuest.Category == "ingameonly") continue;
 
                 /*if (dataQuest.StartObject == null)
@@ -90,7 +91,7 @@ namespace DOL.GS
 
             List<int> questIdsToHide = player.TempProperties.GetProperty<List<int>>("QUEST_IDS_TO_HIDE");
             if (questIdsToHide == null) questIdsToHide = new List<int>();
-            List<BTUIQuest> btFinishedQuests = player.GetFinishedQuests().Where(a => a is DQRewardQ).Select(a => new BTUIQuest(a as DQRewardQ, player.Level)).Where(a => (questIdsToHide.Contains(a.ID) || INTRODUCTION_QUEST_IDs.Contains(a.ID))).ToList();
+            List<BTUIQuest> btFinishedQuests = player.GetFinishedQuests().Where(a => a is DQRewardQ && a is not GroupTaskQuest).Select(a => new BTUIQuest(a as DQRewardQ, player.Level)).Where(a => (questIdsToHide.Contains(a.ID) || INTRODUCTION_QUEST_IDs.Contains(a.ID))).ToList();
 
             foreach (var qq in btFinishedQuests)
             {
@@ -151,6 +152,7 @@ namespace DOL.GS
 
             foreach (var quest in validQuests)
             {
+                if (quest is GroupTaskQuest) continue;
                 if (quest.Type == EQuestType.DynamicTimed && quest.EndTime.Year > 1 && DateTime.UtcNow.AddMinutes(2) > quest.EndTime)
                 {
                     continue;
@@ -267,11 +269,23 @@ namespace DOL.GS
                         });
                     } */
                     availableQuest.CurrentStepId = 9999;
-                } else
+                } else if (quest is TaskmasterQuest)
+                {
+                    continue;
+                    /*
+                    availableQuest.Steps.Insert(0, new BTUIQuestStep()
+                    {
+                        Current = 0,
+                        Description = "sdfasdfsd",
+                        isComplete = false,
+                        ID = 9999
+                    });*/
+                }
+                else
                 {
                     string str = "str";
                     foreach (var kvp in quest.StartCriteria)
-                    { 
+                    {
                         str += $"{kvp.Key} {kvp.Value} ";
                     }
                     log.Error($"{quest.Name} does not have a giver set. {quest.StartCriteria.Count} startcriteria {str}");
@@ -446,7 +460,7 @@ namespace DOL.GS
                 var step = new BTUIQuestStep()
                 {
                     ID = goal.ID,
-                    Description = goal.BaseDescription,
+                    Description = goal.Description ?? goal.BaseDescription ?? "",
                     Current = goal.Current,
                     Max = goal.Target,
                     isComplete = goal.Type == DQRQuestGoal.GoalType.InteractFinish ? true : goal.Current >= goal.Target

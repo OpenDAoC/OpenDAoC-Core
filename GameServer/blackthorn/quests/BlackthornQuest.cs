@@ -33,6 +33,7 @@ namespace Blackthorn.GS
         public BlackthornQuest(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest)
             : base(questingPlayer, charQuest, baseQuest)
         {
+            m_goals = new List<DQRQuestGoal>();
             DiscoverAndAddQuestSteps(questingPlayer as BTPlayer);
             var firstUncompleteStep = Goals.OrderBy(A => A.GoalIndex).Where(A => A.Current < A.Target).FirstOrDefault();
             if (firstUncompleteStep != null)
@@ -54,7 +55,6 @@ namespace Blackthorn.GS
         /// <param name="player">The player for the quest steps</param>
         protected virtual void DiscoverAndAddQuestSteps(BTPlayer player)
         {
-            log.Info("DiscoverAndAddQuestSteps");
             if (player == null) return;
 
             var questType = this.GetType();
@@ -65,18 +65,17 @@ namespace Blackthorn.GS
                 .OrderBy(attr => attr.Order)
                 .ThenBy(attr => attr.StepType.Name); // Secondary sort by name for consistency
 
-            log.Info("DiscoverAndAddQuestSteps 2");
             foreach (var stepAttribute in sortedSteps)
             {
-                log.Info($"DiscoverAndAddQuestSteps {stepAttribute.StepType.Name}");
+                //log.Info($"DiscoverAndAddQuestSteps {stepAttribute.StepType.Name}");
                 try
                 {
                     // Create instance of the quest step
                     var stepInstance = Activator.CreateInstance(stepAttribute.StepType, player, this) as BlackthornQuestStep;
                     if (stepInstance != null)
                     {
-                        log.Info($"DiscoverAndAddQuestSteps {stepAttribute.StepType.Name} add");
                         AddStep(stepInstance);
+                        //og.Info($"DiscoverAndAddQuestSteps {stepAttribute.StepType.Name} added, now got {this.Goals.Count} steps");
                     } else
                     {
 
@@ -101,7 +100,6 @@ namespace Blackthorn.GS
                 CurrentGoal = this.Goals[0];
             }
             this.PrintCustomProperties();
-            Console.WriteLine($"Step {step.GetType().FullName} has current {step.Current}");
         }
 
 
@@ -123,6 +121,10 @@ namespace Blackthorn.GS
 
         }
         public virtual void OnKillMob(EnemyKilledEventArgs args)
+        {
+
+        }
+        public virtual void OnGroupLeaderKillMob(EnemyKilledEventArgs args)
         {
 
         }

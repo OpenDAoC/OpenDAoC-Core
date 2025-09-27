@@ -550,26 +550,33 @@ namespace DOL.GS.Quests
             m_autoComplete = dataQuest.Autocomplete;
             m_questType = dataQuest.Type;
             m_endTime = dataQuest.EndTime;
-            try
+            if (dataQuest.StartObject != null)
             {
-                StartObject = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, object>>(dataQuest.StartObject.ToString());
-            }
-            catch (Exception ex)
-            {
-
-                log.Info($"Failed to load quest startobject, trying innner - {ex.Message} {dataQuest.ID} - {Regex.Unescape(dataQuest.StartObject.ToString())}");
                 try
                 {
-                    var inner = JsonConvert.DeserializeObject<string>(dataQuest.StartObject.ToString());
-                    StartObject = JsonConvert.DeserializeObject<Dictionary<string, object>>(inner);
+                    StartObject = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, object>>(dataQuest.StartObject.ToString());
                 }
-                catch (Exception ex2)
+                catch (Exception ex)
                 {
-                    log.Error($"Inner also failed - Failed to load quest startobject {dataQuest.ID}");
-                    StartObject = new Dictionary<string, object>();
+
+                    log.Info($"Failed to load quest startobject, trying innner - {ex.Message} {dataQuest.ID} - {Regex.Unescape(dataQuest.StartObject.ToString())}");
+                    try
+                    {
+                        var inner = JsonConvert.DeserializeObject<string>(dataQuest.StartObject.ToString());
+                        StartObject = JsonConvert.DeserializeObject<Dictionary<string, object>>(inner);
+                    }
+                    catch (Exception ex2)
+                    {
+                        log.Error($"Inner also failed - Failed to load quest startobject {dataQuest.ID}");
+                        StartObject = new Dictionary<string, object>();
+
+                    }
 
                 }
-
+            }
+            else
+            {
+                StartObject = new Dictionary<string, object>();
             }
             m_startQuestOnFinish = dataQuest.StartQuestOnFinish;
             m_rewardType = dataQuest.RewardType;
@@ -1361,7 +1368,7 @@ namespace DOL.GS.Quests
         /// <summary>
         /// Any money reward for the current step
         /// </summary>
-        public long RewardMoney
+        public virtual long RewardMoney
         {
             get { return m_rewardMoney; }
         }
@@ -1370,7 +1377,7 @@ namespace DOL.GS.Quests
         /// <summary>
         /// Xp reward for completing quest
         /// </summary>
-        protected long RewardXP
+        public virtual long RewardXP
         {
             get { return m_rewardXP; }
         }

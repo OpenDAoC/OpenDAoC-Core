@@ -2670,6 +2670,19 @@ namespace DOL.GS.ServerProperties
         #endregion
         //ENABLE_ITEM_PRICE_UPDATE_SCRIPT
 
+
+        [ServerProperty("blackthorn", "group_task_quest_enabled_accounts", "GROUP_TASK_QUEST_ENABLED_ACCOUNTS", "geshi;zyfrig;nyn;fen;endoria")]
+        public static string GROUP_TASK_QUEST_ENABLED_ACCOUNTS;
+
+        [ServerProperty("blackthorn", "group_task_quest_enabled", "group_task_quest_enabled", false)]
+        public static bool GROUP_TASK_QUEST_ENABLED;
+
+        [ServerProperty("blackthorn", "group_task_quest_reward_yellows_worth", "group_task_quest_reward_yellows_worth", 10)]
+        public static int GROUP_TASK_QUEST_REWARD_YELLOWS_WORTH;
+
+        [ServerProperty("blackthorn", "GROUP_TASK_QUEST_MOB_COUNT", "How many monsters do groups need to kill?", 16)]
+        public static int GROUP_TASK_QUEST_MOB_COUNT;
+
         [ServerProperty("blackthorn", "enable_item_price_update_script", "ENABLE_ITEM_PRICE_UPDATE_SCRIPT", false)]
         public static bool ENABLE_ITEM_PRICE_UPDATE_SCRIPT;
 

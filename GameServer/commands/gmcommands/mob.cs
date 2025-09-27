@@ -1302,6 +1302,7 @@ namespace DOL.GS.Commands
 		private void info(GameClient client, GameNPC targetMob, string[] args)
 		{
 			var info = new List<string>();
+			if (targetMob == null) return;
 
 			if (targetMob.LoadedFromScript)
 				info.Add(" + Loaded: from Script");

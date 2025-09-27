@@ -23,6 +23,8 @@ namespace DOL.GS
         private readonly List<GameLiving> _groupMembers;
         private readonly Lock _groupMembersLock = new();
         private AbstractMission _mission;
+        private GroupTaskQuest _groupTaskQuest;
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public byte MemberCount
         {
@@ -176,11 +178,17 @@ namespace DOL.GS
             UpdateMember(living, true, true);
             UpdateGroupWindow();
             GameEventMgr.Notify(GroupEvent.MemberJoined, this, new MemberJoinedEventArgs(living));
+            
+            // Handle group task quest creation/updating
+            GroupTaskQuestManager.HandleMemberJoin(this, living);
+            
             return true;
         }
 
         public bool RemoveMember(GameLiving living)
         {
+            // Handle group task quest removal/updating
+            GroupTaskQuestManager.HandleMemberLeave(this, living);
             lock (_groupMembersLock)
             {
                 if (!_groupMembers.Remove(living))
@@ -319,6 +327,8 @@ namespace DOL.GS
             UpdateGroupIndexes();
             UpdateGroupWindow();
             GameEventMgr.Notify(GroupEvent.MemberDisbanded, this, new MemberDisbandedEventArgs(living));
+            
+            
             return true;
         }
 
@@ -644,5 +654,33 @@ namespace DOL.GS
 
             return text.ToString();
         }
+
+        #region Group Task Quest Methods
+
+        /// <summary>
+        /// Gets the current group task quest
+        /// </summary>
+        public GroupTaskQuest GroupTaskQuest
+        {
+            get
+            {
+                return _groupTaskQuest;
+            }
+            set
+            {
+                _groupTaskQuest = value;
+            }
+        }
+
+        /*
+        /// <summary>
+        /// Reroll the group task quest objectives
+        /// </summary>
+        public bool RerollGroupTaskQuest()
+        {
+            return GroupTaskQuestManager.RerollGroupQuest(this);
+        }*/
+
+        #endregion
     }
 }

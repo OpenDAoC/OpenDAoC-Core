@@ -68,6 +68,7 @@ namespace Blackthorn.GS
             { EPlayerAction.QuestStepFininshed, typeof(QuestStepFininshedEventArgs) },
             { EPlayerAction.BuyItemFromMerchant, typeof(BuyItemFromMerchantEventArgs) },
             { EPlayerAction.PlayerDeath, typeof(PlayerDeathEventArgs) },
+            { EPlayerAction.GroupLeaderKillMob, typeof(EnemyKilledEventArgs) },
         };
 
         public static bool TryGetTriggers(ETriggerOwnerType ownerType, EPlayerAction actionType, out List<Trigger> triggers)

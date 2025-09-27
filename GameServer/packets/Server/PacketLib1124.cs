@@ -829,7 +829,6 @@ namespace DOL.GS.PacketHandler
                     pak.WritePascalString(description);
                     int goalindex = 0;
 
-					
                     foreach (DQRQuestGoal goal in validGoals)
                     {
 						if (goal == null) continue;
@@ -838,7 +837,7 @@ namespace DOL.GS.PacketHandler
 						{
 							goal.Description = $"No description";
 						}
-                        String goalDesc = String.Format("{0}\r", goal.Description);
+                        String goalDesc = String.Format($"{goal.Description}\r", goal.Description);
 						if (!goal.HideFromJournal)
 						{
 							pak.WriteShortLowEndian((ushort)goalDesc.Length);

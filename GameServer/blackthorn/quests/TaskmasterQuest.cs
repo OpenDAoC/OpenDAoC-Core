@@ -140,6 +140,7 @@ namespace Blackthorn.GS
                 {
                     ID = TASKMASTER_QUEST_ID,
                     Name = "Taskmaster Assignment",
+                    Category = $"Frontiers",
                     StartObject = "Taskmaster_BT",
                     Summary = "Complete frontier objectives to earn task points and contribute to your realm's war effort.",
                     StoryText = "Your realm needs your aid in the frontier. Complete various objectives to earn points and contribute to the war effort.",
