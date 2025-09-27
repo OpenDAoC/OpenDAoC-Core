@@ -368,8 +368,8 @@ namespace DOL.GS
 
             if (mobLoot.Count > 0)
             {
-                // Take 2-4 random items, with named mobs having higher chance for more items
-                int itemCount = _sourceMob.IsNamed ? Util.Random(3, 5) : Util.Random(2, 4);
+                // Take random items, with named mobs having chance for more items
+                int itemCount = _sourceMob.IsNamed ? Util.Random(1, 2) : Util.Random(1, 1);
                 itemCount = Math.Min(itemCount, mobLoot.Count);
                 
                 _chestLoot = mobLoot.OrderBy(x => Guid.NewGuid()).Take(itemCount).ToList();
