@@ -275,6 +275,8 @@ pub fn run() {
     log_builder = log_builder.level(level);
 
     let mut builder = tauri::Builder::default()
+        .plugin(tauri_plugin_upload::init())
+        .plugin(tauri_plugin_os::init())
         //.plugin(tauri_plugin_log::Builder::new().build())
         .plugin(tauri_plugin_window_state::Builder::new().build())
         .plugin(tauri_plugin_updater::Builder::new().build())

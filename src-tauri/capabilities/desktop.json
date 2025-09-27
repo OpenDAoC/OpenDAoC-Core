@@ -25,6 +25,8 @@
     "log:default",
     "core:window:default",
     "core:event:default",
-    "global-shortcut:default"
+    "global-shortcut:default",
+    "os:default",
+    "upload:default"
   ]
 }

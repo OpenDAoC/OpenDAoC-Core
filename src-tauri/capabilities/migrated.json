@@ -92,6 +92,12 @@
                 },
                 {
                     "url": "http://168.119.89.228:5000/*"
+                },
+                {
+                    "url": "https://blackthorn-daoc.com/*"
+                },
+                {
+                    "url": "https://blackthorn.b-cdn.net/*"
                 }
             ]
         },
@@ -106,6 +112,12 @@
                 },
                 {
                     "url": "http://168.119.89.228:5000/*"
+                },
+                {
+                    "url": "https://blackthorn-daoc.com/*"
+                },
+                {
+                    "url": "https://blackthorn.b-cdn.net/*"
                 }
             ]
         },
@@ -120,6 +132,12 @@
                 },
                 {
                     "url": "http://168.119.89.228:5001/*"
+                },
+                {
+                    "url": "https://blackthorn-daoc.com/*"
+                },
+                {
+                    "url": "https://blackthorn.b-cdn.net/*"
                 }
             ]
         },
@@ -134,6 +152,28 @@
         "fs:allow-desktop-read-recursive",
         "fs:allow-desktop-meta-recursive",
         "fs:allow-resource-read-recursive",
-        "fs:allow-resource-meta-recursive"
+        "fs:allow-resource-meta-recursive",
+        "os:default",
+        "upload:default",
+        {
+            "identifier": "upload:default",
+            "allow": [
+                {
+                    "url": "http://localhost:5001/*"
+                },
+                {
+                    "url": "http://49.13.73.75:5001/*"
+                },
+                {
+                    "url": "http://168.119.89.228:5001/*"
+                },
+                {
+                    "url": "https://blackthorn-daoc.com/*"
+                },
+                {
+                    "url": "https://blackthorn.b-cdn.net/*"
+                }
+            ]
+        }
     ]
 }

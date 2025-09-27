@@ -14,7 +14,7 @@ function increment() {
     
     let newConf = tauri;
     newConf.version = versions.join(".");
-    fs.writeFileSync("./src-tauri/tauri.conf.json", JSON.stringify(newConf));
+    fs.writeFileSync("./src-tauri/tauri.conf.json", JSON.stringify(newConf, null, 2));
 }
 
 increment();

@@ -57,7 +57,7 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                 if (w.label() == "launcher" || l == "launcher") {
                     continue;
                 }
-                /* 
+                /*
                 for label in &active {
                     if label == &l {
                         log::debug!("active window {} unminimized", l);

@@ -7,16 +7,18 @@ import { useClientStore } from "./store/clientStore";
 import { CONFIG } from "./config";
 import { getVersion } from "@tauri-apps/api/app";
 import { readTextFile, exists, mkdir, BaseDirectory, writeTextFile } from "@tauri-apps/plugin-fs";
+import { download } from "@tauri-apps/plugin-upload";
+
 import { message, open } from "@tauri-apps/plugin-dialog";
 import { open as openShell } from "@tauri-apps/plugin-shell";
 import { fetch } from "@tauri-apps/plugin-http";
 import { invoke } from "@tauri-apps/api/core";
 import { useListen } from "./hooks/useListen";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { check } from "@tauri-apps/plugin-updater";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { websocketService } from "./services/websocketService";
 import { Config, KeyBindings, LogFilter } from "./models/config";
+import { platform } from "@tauri-apps/plugin-os";
 
 import * as path from "@tauri-apps/api/path";
 import { isInExecutable } from "./http/http";
@@ -232,16 +234,33 @@ function Login() {
 
     const checkForUpdates = async () => {
         try {
-            const update = await check();
+            const response = await fetch("https://blackthorn-daoc.com/api/patcher");
+            const data = await response.json();
+            //console.debug(`[Updater] got data: ${JSON.stringify(data)}`);
+            const appVersion = await getVersion();
+            const currentVersions = appVersion.split(".");
+            //console.debug(`Current Version: ${currentVersions.join(".")}`);
+            if (currentVersions[2].includes("-")) {
+                console.debug("[Updater] got debug build");
+                currentVersions[2] = currentVersions[2].split("-")[0];
+            }
+            const newVersions = data.version.split(".");
+            const currentPlatform = platform();
+            console.debug(
+                `[Updater] Current platform detected: ${currentPlatform} new version is ${data.version}`,
+            );
             let onUserClick = true;
-
-            if (update === null) {
+            const majorCurr = parseInt(currentVersions[1]);
+            const minorCurr = parseInt(currentVersions[2]);
+            const majorNew = parseInt(newVersions[1]);
+            const minorNew = parseInt(newVersions[2]);
+            if (majorCurr >= majorNew && minorCurr >= minorNew) {
                 console.log("No update available");
                 setCheckForLauncherUpdatesMessage((m) => (m = "Your launcher is up to date"));
                 return;
-            } else if (update?.available) {
+            } else if (majorCurr < majorNew || minorCurr < minorNew) {
                 const yes = await ask(
-                    `Update to ${update.version} is available!\n\nRelease notes: ${update.body}`,
+                    `Update to ${data.version} is available!\n\nRelease notes: ${data.patchNotes}`,
                     {
                         title: "Update Available",
                         kind: "info",
@@ -250,7 +269,15 @@ function Login() {
                     },
                 );
                 if (yes) {
-                    await update.downloadAndInstall();
+                    //await fetch(data.platforms[`${currentPlatform}-x86_64`].url);
+                    await download(
+                        data.platforms[`${currentPlatform}-x86_64`].url,
+                        currentPlatform === "windows"
+                            ? ".\\BlackthornLauncherNew.exe"
+                            : "./BlackthornLauncherNew",
+                        ({ progress, total }) =>
+                            console.debug(`Downloaded ${progress} of ${total} bytes`), // a callback that will be called with the download progress
+                    );
                     // Restart the app after the update is installed by calling the Tauri command that handles restart for your app
                     // It is good practice to shut down any background processes gracefully before restarting
                     // As an alternative, you could ask the user to restart the app manually
@@ -654,9 +681,7 @@ function Login() {
                 }
             }
         } catch (e: any) {
-            setError(
-                "The gameserver is currently closed for connections "
-            );
+            setError("The gameserver is currently closed for connections ");
             console.error("ghmm login issue" + lastMsg, e);
         }
     };

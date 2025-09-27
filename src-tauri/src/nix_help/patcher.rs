@@ -1,9 +1,9 @@
 //! src/patcher_linux.rs
-use nix::sys::uio::{process_vm_readv, process_vm_writev,RemoteIoVec};
+use nix::sys::uio::{process_vm_readv, process_vm_writev, RemoteIoVec};
 use nix::unistd::Pid;
 use std::collections::HashMap;
-use std::io::{BufRead, BufReader, IoSlice, IoSliceMut,Error as IoError, ErrorKind};
 use std::fs::File;
+use std::io::{BufRead, BufReader, Error as IoError, ErrorKind, IoSlice, IoSliceMut};
 
 #[derive(Debug)]
 pub enum PatcherError {
@@ -15,9 +15,16 @@ pub enum PatcherError {
 }
 
 // ... (keep the From implementations) ...
-impl From<std::io::Error> for PatcherError { fn from(e: std::io::Error) -> Self { PatcherError::Io(e) } }
-impl From<nix::Error> for PatcherError { fn from(e: nix::Error) -> Self { PatcherError::Nix(e) } }
-
+impl From<std::io::Error> for PatcherError {
+    fn from(e: std::io::Error) -> Self {
+        PatcherError::Io(e)
+    }
+}
+impl From<nix::Error> for PatcherError {
+    fn from(e: nix::Error) -> Self {
+        PatcherError::Nix(e)
+    }
+}
 
 #[derive(Debug, Clone, Default)]
 pub struct Patch {
@@ -81,16 +88,27 @@ pub fn apply(pid: Pid, module_name: &str, patch: &Patch) -> Result<usize, Patche
     let mut buffer = vec![0u8; scan_size];
     read_memory(pid, scan_start_addr, &mut buffer)?;
 
-    let matches: Vec<usize> = buffer.windows(patch.signature.len()).enumerate()
+    let matches: Vec<usize> = buffer
+        .windows(patch.signature.len())
+        .enumerate()
         .filter_map(|(i, window)| {
-            let is_match = patch.signature.iter().zip(window.iter()).all(|(sig, data)| sig.map_or(true, |s| s == *data));
-            if is_match { Some(i) } else { None }
-        }).collect();
+            let is_match = patch
+                .signature
+                .iter()
+                .zip(window.iter())
+                .all(|(sig, data)| sig.map_or(true, |s| s == *data));
+            if is_match {
+                Some(i)
+            } else {
+                None
+            }
+        })
+        .collect();
 
     if matches.len() != 1 {
         return Err(PatcherError::SignatureNotFound);
     }
-    
+
     let match_offset = matches[0];
     let absolute_match_addr = scan_start_addr + match_offset;
 

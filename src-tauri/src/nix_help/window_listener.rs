@@ -1,8 +1,8 @@
 //! src/nix_help/window_listener.rs
-use x11rb::connection::Connection;
-use x11rb::protocol::xproto::{self, ConnectionExt, EventMask, Window, AtomEnum};
-use x11rb::rust_connection::RustConnection;
 use nix::unistd::Pid;
+use x11rb::connection::Connection;
+use x11rb::protocol::xproto::{self, AtomEnum, ConnectionExt, EventMask, Window};
+use x11rb::rust_connection::RustConnection;
 
 use crate::constants::{HIDE_ALL_NAME, SHOW_ALL_ACTIVE_NAME};
 use crate::nix_help::game_dll::app_handle;
@@ -98,7 +98,6 @@ fn get_window_title(
 
 /// Finds a window by its PID and requests that the window manager make it the active (foreground) window.
 pub fn set_foreground(game_pid: u32) -> Result<(), Box<dyn std::error::Error>> {
-
     let pid = Pid::from_raw(game_pid as i32);
     let (conn, screen_num) = x11rb::connect(None)?;
     let screen = &conn.setup().roots[screen_num];
@@ -107,20 +106,33 @@ pub fn set_foreground(game_pid: u32) -> Result<(), Box<dyn std::error::Error>> {
     // Find the target window by its PID
     let target_window = find_window_by_pid(&conn, root, pid)?
         .ok_or_else(|| format!("Window for PID {} not found", pid))?;
-    
+
     // Get the atom for the _NET_ACTIVE_WINDOW message
-    let active_window_atom = conn.intern_atom(false, b"_NET_ACTIVE_WINDOW")?.reply()?.atom;
+    let active_window_atom = conn
+        .intern_atom(false, b"_NET_ACTIVE_WINDOW")?
+        .reply()?
+        .atom;
 
     // Construct and send the client message event to request focus
     let event = xproto::ClientMessageEvent::new(
-        32, root, active_window_atom,
-        [ 1, x11rb::CURRENT_TIME, target_window, 0, 0, ],
+        32,
+        root,
+        active_window_atom,
+        [1, x11rb::CURRENT_TIME, target_window, 0, 0],
     );
 
-    println!("[Handler] Requesting focus for window ID: {}", target_window);
-    conn.send_event(false, root, EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY, event)?;
+    println!(
+        "[Handler] Requesting focus for window ID: {}",
+        target_window
+    );
+    conn.send_event(
+        false,
+        root,
+        EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY,
+        event,
+    )?;
     conn.flush()?;
-    
+
     println!("[Handler] Focus request sent.");
     Ok(())
 }
@@ -137,8 +149,17 @@ pub fn find_window_by_pid(
     let tree_reply = conn.query_tree(root)?.reply()?;
     for &child_window in &tree_reply.children {
         // For each window, get its _NET_WM_PID property
-        let prop_reply = conn.get_property(false, child_window, net_wm_pid_atom, AtomEnum::CARDINAL, 0, 1)?.reply()?;
-        
+        let prop_reply = conn
+            .get_property(
+                false,
+                child_window,
+                net_wm_pid_atom,
+                AtomEnum::CARDINAL,
+                0,
+                1,
+            )?
+            .reply()?;
+
         if prop_reply.format == 32 && prop_reply.value.len() >= 4 {
             let window_pid = u32::from_le_bytes(prop_reply.value[..4].try_into()?);
             if window_pid as i32 == target_pid.as_raw() {

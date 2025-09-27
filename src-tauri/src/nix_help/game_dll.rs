@@ -6,13 +6,13 @@ use crate::{DAOCProcessId, APP_HANDLE};
 use clap::builder::OsStr;
 use nix::sys::signal::{kill, Signal};
 use nix::unistd::Pid;
-use tauri::{AppHandle, State};
 use std::collections::HashMap;
 use std::process::{Command, Stdio};
 use std::ptr::{null, null_mut};
 use std::thread;
 use std::time::{Duration, Instant};
 use sysinfo::System;
+use tauri::{AppHandle, State};
 
 pub struct DaocArgs {
     /// Full path to the game1127.dll file.
@@ -35,7 +35,7 @@ pub struct DaocArgs {
     /// (Optional) Realm name.
     pub realm: Option<String>,
 
-       pub char_patch: Vec<String>,
+    pub char_patch: Vec<String>,
     pub button_patch: Vec<String>,
 }
 
@@ -43,7 +43,10 @@ pub fn app_handle<'a>() -> &'a AppHandle {
     APP_HANDLE.get().unwrap()
 }
 
-pub fn start_daoc(args: DaocArgs, daoc_state: State<DAOCProcessId>) -> Result<(), Box<dyn std::error::Error>>{
+pub fn start_daoc(
+    args: DaocArgs,
+    daoc_state: State<DAOCProcessId>,
+) -> Result<(), Box<dyn std::error::Error>> {
     let game_module_name = "game1127.dll";
 
     // 1. Start the game process with Wine
@@ -63,21 +66,17 @@ pub fn start_daoc(args: DaocArgs, daoc_state: State<DAOCProcessId>) -> Result<()
 
     let umu_pid = Pid::from_raw(game_process.id() as i32);
     println!("[Launcher] Umu started with Linux PID: {}", umu_pid);
-    
-    
+
     thread::sleep(Duration::from_secs(2)); // Give Wine time to load the module
-    
+
     let mut game_pid = umu_pid;
     let mut sys = System::new_all();
     sys.refresh_all();
-    
+
     for p in sys.processes_by_exact_name(&OsStr::from("game1127.dll")) {
         log::debug!("{}:{}", p.pid(), p.name().display());
-         game_pid = Pid::from_raw(p.pid().as_u32() as i32);
+        game_pid = Pid::from_raw(p.pid().as_u32() as i32);
     }
-
-    
-
 
     set_daoc_pid(daoc_state, game_process.id());
     // 2. Suspend the game process
@@ -141,7 +140,6 @@ pub fn start_daoc(args: DaocArgs, daoc_state: State<DAOCProcessId>) -> Result<()
     println!("[Launcher] Game has exited.");
 
     Ok(())
-
 }
 
 fn apply_char_select_patches(pid: Pid) {
