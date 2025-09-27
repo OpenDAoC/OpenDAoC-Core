@@ -7,7 +7,7 @@
     "frontendDist": "../dist"
   },
   "productName": "Blackthorn Launcher",
-  "version": "0.8.1-80",
+  "version": "0.8.1-82",
   "plugins": {
     "updater": {
       "active": true,
