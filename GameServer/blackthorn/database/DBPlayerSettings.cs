@@ -101,7 +101,7 @@ namespace DOL.Database
         }
 
         [DataElement(AllowDbNull = false)]
-        public long ExplorationItemExpThisLevel
+        public int ExplorationItemsUsedThisLevel
         {
             get;
             set;

@@ -144,27 +144,30 @@ namespace DOL.GS.Services
         {
             if (npc == null || zone == null || npc is GameSummonedPet)
                 return;
-                
-            RecordDeath(zone.ID, npc.Name);
+
+            RecordDeath(zone.ID, npc.Name, npc.IsNamed);
         }
         
         /// <summary>
         /// Record a mob death
         /// </summary>
-        public static void RecordDeath(ushort zoneId, string mobName)
+        public static void RecordDeath(ushort zoneId, string mobName, bool isNamed = false)
         {
             if (!_isInitialized || string.IsNullOrEmpty(mobName))
                 return;
-            
+
             // Ensure current bucket exists
             if (_dailyBuckets[_currentDayIndex] == null)
             {
                 _dailyBuckets[_currentDayIndex] = new DailyBucket { Date = DateTime.UtcNow.Date };
             }
-            
-            var key = $"{zoneId}:{NormalizeName(mobName)}";
+
+            // Use different key format for named vs non-named mobs
+            var key = isNamed ?
+                $"{zoneId}:NAMED:{NormalizeName(mobName)}" :
+                $"{zoneId}:{NormalizeName(mobName)}";
             _dailyBuckets[_currentDayIndex].Deaths.AddOrUpdate(key, 1, (_, count) => count + 1);
-            
+
         }
         
         /// <summary>
@@ -188,7 +191,6 @@ namespace DOL.GS.Services
                 return rareMobs != null && rareMobs.Contains(normalizedName);
             }
             
-            // Zone not in cache means not enough data, allow drops
             return false;
         }
 
@@ -283,18 +285,18 @@ namespace DOL.GS.Services
                     }
                 }
                 
-                // Calculate rare mobs for each zone
+                // Calculate rare mobs for each zone (excluding named mobs)
                 foreach (var zoneId in allZones)
                 {
-                    var counts = GetMobCountsForZone(zoneId, windowDays);
-                    
+                    var counts = GetMobCountsForZone(zoneId, windowDays, excludeNamed: true);
+
                     if (counts.Count >= 5) // Only cache zones with enough data
                     {
                         // Calculate threshold for this zone
                         var sortedCounts = counts.OrderBy(kvp => kvp.Value).ToList();
                         var takeCount = Math.Max(1, (counts.Count * percentile) / 100);
                         var rareMobs = new HashSet<string>(sortedCounts.Take(takeCount).Select(kvp => kvp.Key));
-                        
+
                         newCache[zoneId] = rareMobs;
                     }
                 }
@@ -373,21 +375,30 @@ namespace DOL.GS.Services
         /// <summary>
         /// Get mob death counts for a zone within the specified window
         /// </summary>
-        private static Dictionary<string, int> GetMobCountsForZone(ushort zoneId, int days)
+        private static Dictionary<string, int> GetMobCountsForZone(ushort zoneId, int days, bool excludeNamed = false)
         {
             var results = new Dictionary<string, int>();
             var cutoffDate = DateTime.UtcNow.Date.AddDays(-days);
-            
+
             foreach (var bucket in _dailyBuckets.Where(b => b != null && b.Date >= cutoffDate))
             {
                 var prefix = $"{zoneId}:";
+                var namedPrefix = $"{zoneId}:NAMED:";
+
                 foreach (var kvp in bucket.Deaths.Where(k => k.Key.StartsWith(prefix)))
                 {
-                    var mobName = kvp.Key.Substring(prefix.Length);
+                    // Skip named mobs if excludeNamed is true
+                    if (excludeNamed && kvp.Key.StartsWith(namedPrefix))
+                        continue;
+
+                    var mobName = kvp.Key.StartsWith(namedPrefix) ?
+                        kvp.Key.Substring(namedPrefix.Length) :
+                        kvp.Key.Substring(prefix.Length);
+
                     results[mobName] = results.GetValueOrDefault(mobName, 0) + kvp.Value;
                 }
             }
-            
+
             return results;
         }
         
@@ -490,7 +501,10 @@ namespace DOL.GS.Services
                         
                         foreach (var record in dateGroup)
                         {
-                            var key = $"{record.ZoneId}:{NormalizeName(record.MobName)}";
+                            // Reconstruct the correct key format based on IsNamed flag
+                            var key = record.IsNamed ?
+                                $"{record.ZoneId}:NAMED:{NormalizeName(record.MobName)}" :
+                                $"{record.ZoneId}:{NormalizeName(record.MobName)}";
                             bucket.Deaths[key] = record.Deaths;
                             totalRecords++;
                         }
@@ -542,18 +556,39 @@ namespace DOL.GS.Services
                 foreach (var kvp in bucket.Deaths)
                 {
                     var parts = kvp.Key.Split(':');
-                    if (parts.Length != 2)
+                    bool isNamed = false;
+                    string mobName;
+                    ushort zoneId;
+
+                    if (parts.Length == 3 && parts[1] == "NAMED")
+                    {
+                        // Format: "zoneId:NAMED:mobName"
+                        if (!ushort.TryParse(parts[0], out zoneId))
+                            continue;
+                        isNamed = true;
+                        mobName = parts[2];
+                    }
+                    else if (parts.Length == 2)
+                    {
+                        // Format: "zoneId:mobName"
+                        if (!ushort.TryParse(parts[0], out zoneId))
+                            continue;
+                        isNamed = false;
+                        mobName = parts[1];
+                    }
+                    else
+                    {
+                        // Invalid format, skip
                         continue;
-                        
-                    if (!ushort.TryParse(parts[0], out ushort zoneId))
-                        continue;
-                        
+                    }
+
                     records.Add(new DbMobDeathStats
                     {
                         ZoneId = zoneId,
-                        MobName = parts[1],
+                        MobName = mobName,
                         Date = bucket.Date,
-                        Deaths = kvp.Value
+                        Deaths = kvp.Value,
+                        IsNamed = isNamed
                     });
                 }
                 

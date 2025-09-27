@@ -1646,7 +1646,7 @@ namespace DOL.GS
                 settings.EnhanceExpThisLevel = 0;
                 settings.CraftExpThisLevel = 0;
                 settings.ExplorationExpThisLevel = 0;
-                settings.ExplorationItemExpThisLevel = 0;
+                settings.ExplorationItemsUsedThisLevel = 0;
                 settings.Dirty = true;
             }
             else
