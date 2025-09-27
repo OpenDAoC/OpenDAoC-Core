@@ -1412,7 +1412,7 @@ namespace DOL.GS.Quests
         public int ExperiencePercent(GamePlayer player)
         {
             int currentLevel = player.Level;
-            if (currentLevel > player.MaxLevel)
+            if (currentLevel > GamePlayer.MAX_LEVEL)
             {
                 return 0;
             }
