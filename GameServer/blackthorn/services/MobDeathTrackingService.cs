@@ -191,7 +191,6 @@ namespace DOL.GS.Services
                 return rareMobs != null && rareMobs.Contains(normalizedName);
             }
             
-            // Zone not in cache means not enough data, allow drops
             return false;
         }
 

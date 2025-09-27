@@ -242,7 +242,7 @@ namespace DOL.GS
                 return;
 
             // Calculate drop chance and roll for exploration item
-            double dropChance = ExplorationKillTracker.CalculateDropChance(killedMob, killer);
+            double dropChance = ExplorationKillTracker.CalculateDropChance(killedMob, player);
              
             
             // Check if we should drop an exploration item based on probability
@@ -251,7 +251,7 @@ namespace DOL.GS
 
             // Check if this mob qualifies for exploration drops (rare mob check when enabled)
             // Named mobs are always eligible, non-named mobs must be rare
-            if (killedMob.CurrentZone != null && !MobDeathTrackingService.IsRareMob(killedMob.CurrentZone.ID, killedMob))
+            if (killedMob.CurrentZone != null && !MobDeathTrackingService.IsRareMob(killedMob.CurrentZone.ID, killedMob.Name) && !killedMob.IsNamed)
                 return;
 
             // Create the exploration kill item

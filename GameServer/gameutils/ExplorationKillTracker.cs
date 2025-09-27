@@ -22,7 +22,7 @@ namespace DOL.GS
         /// Calculate the exploration item drop chance for a mob based on time since last kill
         /// Returns a value between 0.0 (0%) and 1.0 (100%)
         /// </summary>
-        public static double CalculateDropChance(GameNPC mob, GameLiving killer)
+        public static double CalculateDropChance(GameNPC mob, GameLiving killer = null)
         {
             if (mob == null) return 0.0;
 
@@ -31,7 +31,7 @@ namespace DOL.GS
             if (mob.Brain is IControlledBrain) return 0.0; // Don't generate for player pets
             if (string.IsNullOrEmpty(mob.Name)) return 0.0; // Don't generate for unnamed mobs
             
-            if (mob.IsNamed)
+            if (mob.IsNamed && killer != null)
             {
                 return (ConColor)killer.GetCharacterConLevel(mob) switch
                 {
@@ -79,15 +79,6 @@ namespace DOL.GS
                 double powerProgress = Math.Pow(progress, 3); // Cubic curve
                 return 0.05 + (0.95 * powerProgress); // 5% + remaining 95% with power curve
             }*/
-        }
-        
-        /// <summary>
-        /// Check if a mob is eligible for exploration items (basic checks only)
-        /// For probability, use CalculateDropChance instead
-        /// </summary>
-        public static bool IsMobEligibleForExplorationItem(GameNPC mob)
-        {
-            return CalculateDropChance(mob) > 0.0;
         }
         
         /// <summary>
