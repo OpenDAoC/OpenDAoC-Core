@@ -4608,7 +4608,7 @@ namespace DOL.GS
         /// A table that holds the required XP/Level
         /// This must include a final entry for MaxLevel + 1
         /// </summary>
-        private static readonly long[] XPForLevel =
+        private static readonly long[] UnmodifiedXPForLevel =
         {
 
             0, // xp to level 1
@@ -4660,6 +4660,62 @@ namespace DOL.GS
             88499999950, // xp to level 47
             110999999950, // xp to level 48
             137999999950, // xp to level 49
+            169999999950, // xp to level 50
+            999999999950, // xp to level 51
+        };
+        
+        private static readonly long[] XPForLevel =
+        {
+
+            0, // xp to level 1
+            50, // xp to level 2
+            250, // xp to level 3
+            850, // xp to level 4
+            2300, // xp to level 5
+            6350, // xp to level 6
+            15950, // xp to level 7
+            38950, // xp to level 8
+            90950, // xp to level 9
+            208050, // xp to level 10
+            464050, // xp to level 11
+            844050, // xp to level 12
+            1414930, // xp to level 13
+            2235610, // xp to level 14
+            3499690, // xp to level 15
+            5398090, // xp to level 16
+            8283410, // xp to level 17
+            12664480, // xp to level 18
+            19168880, // xp to level 19
+            29191630, // xp to level 20
+            44710110, // xp to level 21
+            66459530, // xp to level 22
+            92520229, // xp to level 23
+            133061509, // xp to level 24
+            187940409, // xp to level 25
+            262326489, // xp to level 26
+            363703769, // xp to level 27
+            500807235, // xp to level 28
+            686285391, // xp to level 29
+            934361551, // xp to level 30
+            1270110603, // xp to level 31
+            1719092877, // xp to level 32
+            2314888397, // xp to level 33
+            3098470498, // xp to level 34
+            4135434856, // xp to level 35
+            5505283816, // xp to level 36
+            7215692896, // xp to level 37
+            9283853562, // xp to level 38
+            11906271162, // xp to level 39
+            15128590714, // xp to level 40
+            19176094074, // xp to level 41
+            24054308949, // xp to level 42
+            30114495783, // xp to level 43
+            37743346983, // xp to level 44
+            47183130556, // xp to level 45
+            59011067836, // xp to level 46
+            74043197260, // xp to level 47
+            93413658160, // xp to level 48
+            119662608190, // xp to level 49
             169999999950, // xp to level 50
             999999999950, // xp to level 51
         };
