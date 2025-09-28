@@ -13148,6 +13148,11 @@ namespace DOL.GS
         /// </summary>
         public virtual void SalvageItem(DbInventoryItem item)
         {
+            if (Salvage.IsSalvaging(this))
+            {
+                Salvage.StopWork(this);
+            }
+
             Salvage.BeginWork(this, item);
         }
 
