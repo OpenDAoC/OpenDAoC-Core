@@ -263,7 +263,7 @@ namespace Blackthorn.GS
                     break;
                 } 
 
-                if (questGenZone.ZoneID != 105) continue;
+               // if (questGenZone.ZoneID != 105) continue;
 
                 List<DBRewardQuest> zoneQuests = questsByZone.ContainsKey(questGenZone.ZoneID) ? questsByZone[questGenZone.ZoneID] : new List<DBRewardQuest>();
                 int zoneQuestCount = zoneQuests.Count;
