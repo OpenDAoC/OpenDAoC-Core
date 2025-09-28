@@ -1543,7 +1543,7 @@ namespace DOL.GS
                 //Probably a weird way but will be cooler ingame? lol - empty
                 int startLevel = Level;
                 long unixSeconds = new DateTimeOffset(CreationDate).ToUnixTimeSeconds();
-                if (!Settings.ReceivedXPCurveFreeLevel && Level < 50 && Level != 35 && unixSeconds < 1759063013) //28th sept
+                if (Settings != null && !Settings.ReceivedXPCurveFreeLevel && Level < 50 && Level != 35 && unixSeconds < 1759063013) //28th sept
                 {
                     for (int i = 1; i <= 1000; i++)
                     {

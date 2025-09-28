@@ -486,5 +486,18 @@ namespace DOL.GS
                 _disposed = true;
             }
         }
+
+        public long GetYellowsOfExperience(int level)
+        {
+            long exp = GameServer.ServerRules.GetExperienceForLiving(level);
+            if (level >= 40 && level <= 44)
+            {
+                exp *= 2;
+            } else if (level >= 45)
+            {
+                exp *= 3;
+            }
+            return exp;
+        }
     }
 }

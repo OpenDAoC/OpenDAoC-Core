@@ -1464,7 +1464,7 @@ namespace DOL.GS
                 itemData.EnhancementType = (int)eSkill;
             }
 
-			ItemMetadata md = itemDataToCopy.GetMetadata();
+			ItemMetadata md = itemDataToCopy != null ? itemDataToCopy.GetMetadata() : null;
 			if (md == null)
 			{
 				md = new ItemMetadata();

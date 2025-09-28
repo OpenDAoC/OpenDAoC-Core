@@ -4473,7 +4473,7 @@ namespace DOL.GS
                 // 25 at RR1, level 25.
                 // 225 at RR1, level 35, 245 at RR3, level 35.
                 // 900 at RR1, level 50. 990 at RR10, level 50.
-                int modifiedLevel = Level - 20;
+                int modifiedLevel = LevelToUse - 20;
                 return Math.Max(1, modifiedLevel * modifiedLevel) + RealmLevel;
             }
         }
@@ -12706,13 +12706,15 @@ namespace DOL.GS
         /// <returns>the quest if player is doing the quest or null if not</returns>
         public AbstractQuest IsDoingQuest(AbstractQuest quest)
         {
+            if (QuestList?.Keys == null) return null;
+
             if (quest is DQRewardQ questReward)
             {
                 foreach (AbstractQuest questInList in QuestList.Keys)
                 {
                     if (questInList is DQRewardQ qInList)
                     {
-                        if (qInList.DBDataQuest.ID == questReward.DBDataQuest.ID) return qInList;
+                        if (qInList.DBDataQuest?.ID == questReward.DBDataQuest?.ID) return qInList;
                     }
                 }
                 return null;
