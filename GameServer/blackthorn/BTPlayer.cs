@@ -1629,7 +1629,7 @@ namespace DOL.GS
                     long experienceValue = arguments.ExpTotal * expMult;
  
                     Out.SendMessage($"You gain an extra {experienceValue:N0} XP for killing this monster for the first time!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
-                    Out.SendMessage($"You gain an extra {experienceValue:N0} XP for killing this monster for the first time!", eChatType.CT_ScreenCenter, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"You gain an extra {experienceValue:N0} XP for killing this monster for the first time!", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
 
                     //   GainExperience(eXPSource.Other, experienceValue, false,
                     GainExperience(new(arguments.Source, experienceValue, 0, 0, 0, 0, 0, false, false, eXPSource.Other));

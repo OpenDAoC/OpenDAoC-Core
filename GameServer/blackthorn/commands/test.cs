@@ -75,6 +75,20 @@ namespace DOL.GS.Commands
                         player.GainExperience(eXPSource.Other, yellowMobExperienceValue * count, false);
                         break;
                     }
+                case "npcsnear":
+                    {
+                        bool moved = false;
+                        foreach (GameNPC npc in player.GetNPCsInRadius(700))
+                        {
+                            player.Out.SendMessage($"{npc.Name} is nearby", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                            if (!moved)
+                            {
+                                player.MoveTo(npc.CurrentRegionID, npc.X, npc.Y, npc.Z, npc.Heading);
+                                moved = true;
+                            }
+                        }
+                        break;
+                    }
                 case "thidxp":
                     {
                         int lvl = int.Parse(args[2]);
