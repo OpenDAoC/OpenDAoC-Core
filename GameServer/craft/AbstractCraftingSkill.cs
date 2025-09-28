@@ -828,21 +828,6 @@ namespace DOL.GS
 			{
 				player.Out.SendMessage($"[DEBUG] Crafting time: {craftingTime}s", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
-
-			if (player is BTPlayer btp)
-			{
-				int rhTier = btp.GetRealmHonorSkillTier(ERealmHonorSkills.Artisan_IncreaseCraftingSpeed);
-				if (rhTier > 0)
-				{
-					Console.WriteLine($"Before {craftingTime} rhTier {rhTier}");
-					var tt = (1 + ((double)rhTier * 0.25));
-					Console.WriteLine(tt);
-					 
-                    craftingTime = (int)(craftingTime / (1 + (rhTier * 0.25)));
-                    Console.WriteLine($"after {craftingTime}");
-                }
-
-            }
 			return craftingTime;
 		}
 
@@ -988,9 +973,9 @@ namespace DOL.GS
 					}
                     if (mat.Type == (SalvageMaterialType)salvage.MaterialType)
 					{
-                        Console.WriteLine($"Hittt");
+                       
 					}
-					Console.WriteLine($"{test.Id_nb} v mat: {mat.Id_nb} equals?:{test.Id_nb == mat.Id_nb}, realm: {test.Realm} vs realm:{mat.Realm}");
+					Cone($"{test.Id_nb} v mat: {mat.Id_nb} equals?:{test.Id_nb == mat.Id_nb}, realm: {test.Realm} vs realm:{mat.Realm}");
 				}
 			} */
             //List <SalvageMaterial> validSalvageMats = EnhancementManager.SALVAGE_MATERIALS.Where(A => inventoryIdNbs.ContainsKey(A.Id_nb) && A.Realm == player.Realm && (int)A.Type == salvage.MaterialType).ToList();
@@ -1023,7 +1008,6 @@ namespace DOL.GS
             
             if (requiredMaterial != null)
             {
-				Console.WriteLine($"requiredMaterial {requiredMaterial.Id_nb} {salvage.ID}");
                 DbItemTemplate barsDbItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(requiredMaterial.Id_nb);
                 List<DbInventoryItem> materialItems = inventoryBars.Where(a => a.Id_nb == requiredMaterial.Id_nb).ToList();
 

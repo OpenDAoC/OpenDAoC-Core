@@ -284,7 +284,7 @@ namespace DOL.GS
         public bool LoadedPredicate = false;
         public void LoadPredicate()
         {
-            log.Info($"LoadPredicate - {DBTrigger.CustomActionPredicate} - {DBTrigger.ObjectId}");
+            //log.Info($"LoadPredicate - {DBTrigger.CustomActionPredicate} - {DBTrigger.ObjectId}");
             try
             {
                 if (!string.IsNullOrEmpty(DBTrigger.CustomActionPredicate))
@@ -300,7 +300,7 @@ namespace DOL.GS
                     }
 
                     // Fallback to dynamic compilation for complex predicates
-                    log.Info($"Using dynamic compilation for complex predicate in trigger {DBTrigger.ObjectId} predicate: '{DBTrigger.CustomActionPredicate}'. We should really implement a static predicate for this usecase as it's much faster!");
+                    //log.Info($"Using dynamic compilation for complex predicate in trigger {DBTrigger.ObjectId} predicate: '{DBTrigger.CustomActionPredicate}'. We should really implement a static predicate for this usecase as it's much faster!");
 
                     Type eventArgsType = typeof(EventArgs);
                     if (TriggerManager.ACTIONxTYPE.ContainsKey(BTUtils.PlayerActionFromString(DBTrigger.Type)))

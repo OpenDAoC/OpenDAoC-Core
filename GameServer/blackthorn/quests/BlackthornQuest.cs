@@ -99,7 +99,7 @@ namespace Blackthorn.GS
             {
                 CurrentGoal = this.Goals[0];
             }
-            this.PrintCustomProperties();
+            //this.PrintCustomProperties();
         }
 
 

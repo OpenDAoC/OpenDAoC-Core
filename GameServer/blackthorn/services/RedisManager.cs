@@ -240,7 +240,7 @@ namespace DOL.GS.Services
 
 
             if (string.IsNullOrEmpty(ServerProperties.Properties.REDIS_URL)) {
-                log.Info($"Redis url is null, GetListAsync returning empty");
+                //log.Info($"Redis url is null, GetListAsync returning empty");
                 return new List<string>();
             }
 
@@ -250,12 +250,12 @@ namespace DOL.GS.Services
 
                 var values = await _database.ListRangeAsync(key).ConfigureAwait(false);
                 var result = values.Select(v => v.ToString()).ToList();
-                log.Debug($"Retrieved {result.Count} items from Redis list '{key}'");
+                //log.Debug($"Retrieved {result.Count} items from Redis list '{key}'");
                 return result;
             }
             catch (Exception ex)
             {
-                log.Error($"Error getting Redis list '{key}'", ex);
+                //log.Error($"Error getting Redis list '{key}'", ex);
                 throw;
             }
         }
@@ -282,12 +282,12 @@ namespace DOL.GS.Services
                 var values = _database.ListRange(key);
                 var result = values.Select(v => v.ToString()).ToList();
 
-                log.Debug($"Retrieved {result.Count} items from Redis list '{key}'");
+                //log.Debug($"Retrieved {result.Count} items from Redis list '{key}'");
                 return result;
             }
             catch (Exception ex)
             {
-                log.Error($"Error getting Redis list '{key}'", ex);
+                //log.Error($"Error getting Redis list '{key}'", ex);
                 throw;
             }
         }
@@ -311,7 +311,7 @@ namespace DOL.GS.Services
                 var values = await _database.ListRangeAsync(key, start, stop).ConfigureAwait(false);
                 var result = values.Select(v => v.ToString()).ToList();
 
-                log.Debug($"Retrieved {result.Count} items from Redis list '{key}' (range {start}:{stop})");
+                //log.Debug($"Retrieved {result.Count} items from Redis list '{key}' (range {start}:{stop})");
                 return result;
             }
             catch (Exception ex)

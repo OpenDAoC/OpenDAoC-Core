@@ -25,14 +25,12 @@ namespace DOL.GS
             BTPlayer player = Player;
             if (player == null)
             {
-                Console.WriteLine($"No player");
                 return;
             }
 
 
             GameLoopService.Instance.Post(static async state =>
             {
-                Console.WriteLine($"Postbeforetick");
                 var (context, player, taskCompletionSource) = state;
                 SalvageCalculator calc = new SalvageCalculator();
                 TrashLootSalvageCalculator trashCalc = new TrashLootSalvageCalculator();

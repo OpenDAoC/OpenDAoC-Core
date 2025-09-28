@@ -784,7 +784,6 @@ namespace DOL.GS
 
 			Stopwatch watch = new Stopwatch();
 			watch.Start();
-			Console.WriteLine($"Filling dataquest cache..");
             m_dqRewardQStepsCache = GameServer.Database.SelectAllObjects<DBRewardQuestStep>().ToList();
             m_questRewardCache = GameServer.Database.SelectAllObjects<DBRewardQuestReward>().ToList();
             foreach (DBRewardQuest quest in GameServer.Database.SelectAllObjects<DBRewardQuest>())
