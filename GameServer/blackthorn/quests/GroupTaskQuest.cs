@@ -240,7 +240,7 @@ namespace Blackthorn.GS
                 var objectiveDescription = 
                     $"{Objective.Description} ({Current}/{Target})";
 
-                return "Group Objectives:\n" + objectiveDescription;
+                return objectiveDescription;
             }
         }
 

@@ -1587,7 +1587,6 @@ namespace DOL.GS.Quests
                         if (m_questPlayer is BTPlayer btp2)
                             btp2.OnDoAction(EPlayerAction.QuestStepFininshed, new QuestStepFininshedEventArgs(this.ID, CurrentGoal.ID));
 
-                        m_questPlayer.Debug($"Going to next step");
                         foreach (var goal in Goals.OrderBy(a => a.GoalIndex))
                         {
                             if (goal.Current < goal.Target)
@@ -1600,7 +1599,6 @@ namespace DOL.GS.Quests
                                 {
                                     m_questPlayer.Out.SendMessage(receiveStepMessage, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                                 }
-                                m_questPlayer.Debug($"Now on step {goal.ID}");
                                 break;
                             }
                         }
@@ -1827,8 +1825,15 @@ namespace DOL.GS.Quests
             }
         }
 
+
+        bool isFinished = false;
         public bool TryFinish(List<string> chosenRewards)
         {
+            if (isFinished)
+            {
+                return false;
+            }
+            isFinished = true;
             BTPlayer player = QuestPlayer as BTPlayer;
             m_optionalRewardChoice.Clear();
             if (OptionalRewards != null && OptionalRewards.Count > 0)
