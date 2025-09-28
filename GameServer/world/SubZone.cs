@@ -116,11 +116,13 @@ namespace DOL.GS
         {
             // Only meant to be called by the zone service.
 
-            if (_currentSubZoneTransition == null)
+            var temp = _currentSubZoneTransition;
+
+            if (temp == null)
                 return;
 
-            ServiceObjectStore.Remove(_currentSubZoneTransition);
-            _currentSubZoneTransition.ReleasePooledObject();
+            ServiceObjectStore.Remove(temp);
+            temp.ReleasePooledObject();
             _currentSubZoneTransition = null;
         }
 
