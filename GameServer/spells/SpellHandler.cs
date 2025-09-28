@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
@@ -15,6 +11,11 @@ using DOL.GS.SkillHandler;
 using DOL.GS.Styles;
 using DOL.Language;
 using DOL.Logging;
+using log4net;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
 
 namespace DOL.GS.Spells
 {
@@ -1503,6 +1504,7 @@ namespace DOL.GS.Spells
 					{
 						foreach (GamePlayer player in WorldMgr.GetPlayersCloseToSpot(Caster.CurrentRegionID, Caster.GroundTarget, modifiedRadius))
 						{
+							if (!IsAoEZRadiusAllowed(player)) continue;
 							if (GameServer.ServerRules.IsAllowedToAttack(Caster, player, true))
 							{
 								// Apply Mentalist RA5L
@@ -1523,6 +1525,7 @@ namespace DOL.GS.Spells
 
 						foreach (GameNPC npc in WorldMgr.GetNPCsCloseToSpot(Caster.CurrentRegionID, Caster.GroundTarget, modifiedRadius))
 						{
+							if (!IsAoEZRadiusAllowed(npc)) continue;
 							if (npc is GameStorm)
 								list.Add(npc);
 							else if (GameServer.ServerRules.IsAllowedToAttack(Caster, npc, true))
@@ -1624,9 +1627,10 @@ namespace DOL.GS.Spells
 							return null;
 
 						foreach (GamePlayer player in target.GetPlayersInRadius(modifiedRadius))
-						{
+						{ 
 							if (GameServer.ServerRules.IsAllowedToAttack(Caster, player, true))
 							{
+								if (!IsAoEZRadiusAllowed(player)) continue;
 								SelectiveBlindnessEffect SelectiveBlindness = Caster.EffectList.GetOfType<SelectiveBlindnessEffect>();
 
 								if (SelectiveBlindness != null)
@@ -1647,7 +1651,9 @@ namespace DOL.GS.Spells
 						{
 							if (GameServer.ServerRules.IsAllowedToAttack(Caster, npc, true))
 							{
-								if (!npc.HasAbility("DamageImmunity"))
+								if (!IsAoEZRadiusAllowed(npc)) continue;
+
+                                if (!npc.HasAbility("DamageImmunity"))
 									list.Add(npc);
 							}
 						}
@@ -1904,6 +1910,20 @@ namespace DOL.GS.Spells
 
 			return list;
 
+			bool IsAoEZRadiusAllowed(GameLiving npc)
+			{
+                if (npc.InKeepArea)
+                {
+                    ushort zRadius = (ushort)(modifiedRadius / 2);
+                    int diff = (int)Math.Abs(npc.Z - target.Z);
+                    if (diff > zRadius)
+                    {
+                        return false;
+                    }
+					return true;
+                }	
+				return true;
+            }
 			bool IsAllowedTarget(GameLiving target)
 			{
                 if ((target is GameKeepDoor or GameKeepComponent) 

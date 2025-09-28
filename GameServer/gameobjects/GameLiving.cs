@@ -3498,6 +3498,19 @@ namespace DOL.GS
 			return GameServer.ServerRules.CheckAbilityToUseItem(this, item);
 		}
 
+        public bool InKeepArea
+        {
+            get
+            {
+                if (CurrentAreas == null) return false;
+                foreach (var area in CurrentAreas)
+                {
+                    if (area is KeepArea) return true;
+                }
+                return false;
+            }
+        }
+
         /// <summary>
         /// Table of skills currently disabled
         /// Key is a pair of skill ID and skill Type
