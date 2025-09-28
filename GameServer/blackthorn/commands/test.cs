@@ -67,6 +67,12 @@ namespace DOL.GS.Commands
                         break;
                     }*/
 
+
+                case "eff":
+                    {
+                        player.Effectiveness = 100;
+                        break;
+                    }
                 case "exptest":
                     {
                         int count = int.Parse(args[2]);
