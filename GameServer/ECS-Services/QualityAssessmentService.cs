@@ -365,10 +365,13 @@ namespace DOL.GS
                 int levelsPerReward = Math.Max(1, totalLevelsToAdd / totalRewards);
                 int levelsToAddNow = Math.Min(rewardsToGive * levelsPerReward, totalLevelsToAdd);
                 
-                if (levelsToAddNow > 0)
+                if (levelsToAddNow > 0 && metadata.OriginalLevel < 51)
                 {
                     int originalLevel = item.Level;
-                    item.Level = Math.Min(item.Level + levelsToAddNow, metadata.OriginalLevel);
+                    item.Level = item.Level + levelsToAddNow;
+                    if (item.Level > 50) {
+                        item.Level = 50;
+                    }
                     if (item.Level > originalLevel)
                     {
                         player.Out.SendMessage($"Your {item.Name} has gained {item.Level - originalLevel} level(s)! (Level {originalLevel} -> {item.Level})", 
