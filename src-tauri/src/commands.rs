@@ -47,6 +47,21 @@ use crate::nix_help::{
 };
 
 #[tauri::command]
+pub async fn run_updater(window: WebviewWindow) {
+    #[cfg(unix)]
+    {
+        Command::new("BTLauncherUpdater").spawn();
+        window.close();
+    }
+
+    #[cfg(windows)]
+    {
+        Command::new("BTLauncherUpdater.exe").spawn();
+        window.close();
+    }
+}
+
+#[tauri::command]
 pub async fn write_text_file(window: WebviewWindow, game_path: String, _content: String) {
     let app = window.app_handle();
     println!("game_path: {}", game_path);

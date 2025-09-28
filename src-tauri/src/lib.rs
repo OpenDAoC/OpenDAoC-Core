@@ -443,7 +443,8 @@ pub fn run() {
             hide_btui_window,
             set_game_focused,
             get_client_version,
-            get_hwid
+            get_hwid,
+            run_updater
         ]);
     builder
         .build(tauri::generate_context!())

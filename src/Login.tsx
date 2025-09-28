@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./Login.css";
 import { LogicalSize } from "@tauri-apps/api/window";
 
@@ -106,7 +106,7 @@ function Login() {
     const [cVersion, setCVersion] = useState<string>("Error getting client version");
     const [executablePath, setExecutablePath] = useState<string>("notfound");
     const executableDirectory = useRef<string>("");
-    const [app_debug, setDebug] = useState<string>("Nothing");
+    const [setDebug] = useState<string>("Nothing");
     const [checkForLauncherUpdatesMessage, setCheckForLauncherUpdatesMessage] = useState<string>(
         "Check for launcher updates",
     );
@@ -126,7 +126,7 @@ function Login() {
         }
 
         const executableDirPath: string = await invoke("get_exe_path");
-        console.log("executable", executableDirPath);
+        console.debug("executable", executableDirPath);
         executableDirectory.current = executableDirPath.replace("BlackthornLauncher.exe", "");
 
         /*
@@ -141,7 +141,7 @@ function Login() {
         if (!doesExist) {
             console.info("No config file creating default");
             await saveConfig({
-                gamePath: await path.join("."),
+                gamePath: await path.normalize("."),
                 devOptions: {
                     logLevel: LogFilter.Info,
                     localServer: false,
@@ -157,7 +157,7 @@ function Login() {
             });
         }
 
-        setExecutablePath((exePath) => (exePath = executableDirPath));
+        setExecutablePath((exePathNew) => (exePathNew = executableDirPath));
         const contents = await readTextFile("config.json", {
             baseDir: BaseDirectory.Resource,
         });
@@ -171,7 +171,7 @@ function Login() {
         });
 
         console.debug("[Login] HWID: ", hwinfo);
-        setHWID((hwid) => (hwid = hwinfo));
+        setHWID((hwid_new) => (hwid_new = hwinfo));
         if (!conf.devOptions) {
             conf.devOptions = {
                 logLevel: LogFilter.Info,
@@ -281,7 +281,7 @@ function Login() {
                     // Restart the app after the update is installed by calling the Tauri command that handles restart for your app
                     // It is good practice to shut down any background processes gracefully before restarting
                     // As an alternative, you could ask the user to restart the app manually
-                    await invoke("graceful_restart");
+                    await invoke("run_updater");
                 }
             } else if (onUserClick) {
                 await message("You are on the latest version. Stay awesome!", {
