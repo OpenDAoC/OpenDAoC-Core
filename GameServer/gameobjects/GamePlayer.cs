@@ -4838,14 +4838,18 @@ namespace DOL.GS
 
             if (HCFlag && this.Group != null)
             {
+                GamePlayer higherPlayer = null;
                 foreach (var player in this.Group.GetPlayersInTheGroup())
                 {
-                    if (player.Level > this.Level + 5)
+                    if (player.LevelToUse > this.LevelToUse + 5) 
+                    {
                         expTotal = 0;
+                        higherPlayer = player;
+                    }
                 }
 
-                if (expTotal == 0)
-                    this.Out.SendMessage("This kill was not hardcore enough to gain experience.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                if (expTotal == 0 && higherPlayer != null)
+                    this.Out.SendMessage($"This kill was not hardcore enough to gain experience. ${higherPlayer.Name} is higher than you by {player.LevelToUse - this.LevelToUse} levels.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
 
             long baseXp = arguments.ExpBase;
