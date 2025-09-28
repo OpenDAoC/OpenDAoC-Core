@@ -1442,7 +1442,7 @@ namespace DOL.GS
             if (isPrimarySkill)
             {
                 itemData.EnhancedBy = enhancer.Name;
-                itemData.EnhancementType = (int)eSkill;
+                itemData.EnhancementType = (int)eSkill; 
             }
             else if (isSecondarySkill)
             {
@@ -1463,7 +1463,18 @@ namespace DOL.GS
                 itemData.EnhancedBy = enhancer.Name;
                 itemData.EnhancementType = (int)eSkill;
             }
-			itemData.AllowAdd = true;
+
+			ItemMetadata md = itemDataToCopy.GetMetadata();
+			if (md == null)
+			{
+				md = new ItemMetadata();
+			}
+			md.OriginalLevel = originalItem.Level;
+			md.OriginalQuality = originalItem.Quality;
+			md.CurrentLevel = originalItem.Level;
+			itemData.SetMetadata(md);
+
+            itemData.AllowAdd = true;
 
             return itemData;
         }
