@@ -23,7 +23,7 @@ namespace DOL.GS.Commands
 	{
 		
 		private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-		public long GuildFormCost = Money.GetMoney(0, 0, 1, 0, 0); //Cost to form guild : live = 1g : (mith/plat/gold/silver/copper)
+		public long GuildFormCost = Money.GetMoney(0, 0, 10, 0, 0); //Cost to form guild : live = 10g : (mith/plat/gold/silver/copper)
 		/// <summary>
 		/// Checks if a guildname has valid characters
 		/// </summary>
@@ -38,16 +38,12 @@ namespace DOL.GS.Commands
 			}
 			return true;
 		}
-		private static bool IsNearRegistrar(GamePlayer player)
-		{
-			foreach (GameNPC registrar in player.GetNPCsInRadius(500))
-			{
-				if (registrar is GuildRegistrar)
-					return true;
-			}
-			return false;
-		}
-		private static bool GuildFormCheck(GamePlayer leader)
+        private static bool IsNearRegistrar(GamePlayer player)
+        {
+            return player.GetNPCsInRadius(500).OfType<GuildRegistrar>().Any();
+        }
+
+        private static bool GuildFormCheck(GamePlayer leader)
 		{
 			Group group = leader.Group;
 			#region No group check - Ensure we still have a group
@@ -58,79 +54,102 @@ namespace DOL.GS.Commands
 			}
 			#endregion
 			#region Enough members to form Check - Ensure our group still has enough players in to form
-/*			if (group.MemberCount < Properties.GUILD_NUM)
+			if (group.MemberCount < Properties.GUILD_NUM)
 			{
 				leader.Out.SendMessage(LanguageMgr.GetTranslation(leader.Client.Account.Language, "Scripts.Player.Guild.FormNoMembers", Properties.GUILD_NUM), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return false;
-			}*/
+			}
 			#endregion
 
 			return true;
 		}
 
-		protected void CreateGuild(GamePlayer player, byte response)
-		{
-			if (player.Group == null)
-			{
-				player.Out.SendMessage("There was an issue processing guild request. Please try again.", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
-				return;
-			}
+        protected void CreateGuild(GamePlayer player, byte response)
+        {
+            if (player.Group == null)
+            {
+                player.Out.SendMessage("There was an issue processing guild request. Please try again.", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+                return;
+            }
 
-			if (response != 0x01)
-			{
-				//remove all guild consider to enable re try
-				foreach (GamePlayer ply in player.Group.GetPlayersInTheGroup())
-				{
-					ply.TempProperties.RemoveProperty("Guild_Consider");
-				}
-				player.Group.Leader.TempProperties.RemoveProperty("Guild_Name");
-				player.Group.SendMessageToGroupMembers(player, "Declines to form the guild", eChatType.CT_Group, eChatLoc.CL_ChatWindow);
-				return;
-			}
+            if (response != 0x01)
+            {
+                //remove all guild consider to enable re try
+                foreach (GamePlayer ply in player.Group.GetPlayersInTheGroup())
+                {
+                    ply.TempProperties.RemoveProperty("Guild_Consider");
+                }
+                player.Group.Leader.TempProperties.RemoveProperty("Guild_Name");
+                player.Group.SendMessageToGroupMembers(player, "Declines to form the guild", eChatType.CT_Group, eChatLoc.CL_ChatWindow);
+                return;
+            }
 
-			player.Group.SendMessageToGroupMembers(player, "Agrees to form the guild", eChatType.CT_Group, eChatLoc.CL_ChatWindow);
-			player.TempProperties.SetProperty("Guild_Consider", true);
-			var guildname = player.Group.Leader.TempProperties.GetProperty<string>("Guild_Name");
+            player.Group.SendMessageToGroupMembers(player, "Agrees to form the guild", eChatType.CT_Group, eChatLoc.CL_ChatWindow);
+            player.TempProperties.SetProperty("Guild_Consider", true);
+            var guildname = player.Group.Leader.TempProperties.GetProperty<string>("Guild_Name");
 
-			var memnum = player.Group.GetPlayersInTheGroup().Count(p => p.TempProperties.GetProperty<bool>("Guild_Consider"));
+            var memnum = player.Group.GetPlayersInTheGroup().Count(p => p.TempProperties.GetProperty<bool>("Guild_Consider"));
 
-			if (!GuildFormCheck(player) || memnum != player.Group.MemberCount)
-				return;
+            if (!GuildFormCheck(player) || memnum != player.Group.MemberCount)
+                return;
 
-			Group group = player.Group;
-			Guild newGuild = GuildMgr.CreateGuild(player.Realm, guildname, player);
+            // Check if all players in the group are near a Guild Registrar
+            var playersNotNearRegistrar = new List<string>();
+            foreach (GamePlayer ply in player.Group.GetPlayersInTheGroup())
+            {
+                if (!IsNearRegistrar(ply))
+                {
+                    playersNotNearRegistrar.Add(ply.Name);
+                }
+            }
 
-			if (newGuild == null)
-			{
-				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Player.Guild.UnableToCreateLead", guildname, player.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-			}
-			else
-			{
-				foreach (GamePlayer ply in group.GetPlayersInTheGroup())
-				{
-					if (ply != group.Leader)
-					{
-						newGuild.AddPlayer(ply);
-					}
-					else
-					{
-						newGuild.AddPlayer(ply, newGuild.GetRankByID(0));
-					}
-					ply.TempProperties.RemoveProperty("Guild_Consider");
-				}
-				player.Group.Leader.TempProperties.RemoveProperty("Guild_Name");
-				player.Group.Leader.RemoveMoney(GuildFormCost);
-				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Player.Guild.GuildCreated", guildname, player.Group.Leader.Name), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
-			}
-		}
+            if (playersNotNearRegistrar.Count > 0)
+            {
+                if (playersNotNearRegistrar.Count == 1)
+                {
+                    player.Out.SendMessage($"Guild formation requires all members to be near a Guild Registrar. {playersNotNearRegistrar[0]} is not within range.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+                else
+                {
+                    player.Out.SendMessage($"Guild formation requires all members to be near a Guild Registrar. The following players are not within range: {string.Join(", ", playersNotNearRegistrar)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+                return;
+            }
 
-		/// <summary>
-		/// method to handle /gc commands from a client
-		/// </summary>
-		/// <param name="client"></param>
-		/// <param name="args"></param>
-		/// <returns></returns>
-		public void OnCommand(GameClient client, string[] args)
+            Group group = player.Group;
+            Guild newGuild = GuildMgr.CreateGuild(player.Realm, guildname, player);
+
+            if (newGuild == null)
+            {
+                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Player.Guild.UnableToCreateLead", guildname, player.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+            else
+            {
+                foreach (GamePlayer ply in group.GetPlayersInTheGroup())
+                {
+                    if (ply != group.Leader)
+                    {
+                        newGuild.AddPlayer(ply);
+                    }
+                    else
+                    {
+                        newGuild.AddPlayer(ply, newGuild.GetRankByID(0));
+                    }
+                    ply.TempProperties.RemoveProperty("Guild_Consider");
+                }
+                player.Group.Leader.TempProperties.RemoveProperty("Guild_Name");
+                player.Group.Leader.RemoveMoney(GuildFormCost);
+                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Player.Guild.GuildCreated", guildname, player.Group.Leader.Name), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+            }
+        }
+
+        /// <summary>
+        /// method to handle /gc commands from a client
+        /// </summary>
+        /// <param name="client"></param>
+        /// <param name="args"></param>
+        /// <returns></returns>
+        public void OnCommand(GameClient client, string[] args)
 		{
 			if (IsSpammingCommand(client.Player, "gc", 500))
 				return;
@@ -1097,112 +1116,143 @@ namespace DOL.GS.Commands
 							GCEditCommand(client, args);
 						}
 						break;
-						#endregion
-						#region Form
-						// --------------------------------------------------------------------------------
-						// FORM
-						// --------------------------------------------------------------------------------
-					case "form":
-						{
-							Group group = client.Player.Group;
-							if (args.Length < 3)
-							{
-								client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildForm"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-								return;
-							}
-							#region Near Registrar
-							if (!IsNearRegistrar(client.Player))
-							{
-								client.Out.SendMessage("You must be near a guild registrar to use this command!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-								return;
-							}
-							#endregion
-							#region No group Check
-							if (group == null)
-							{
-								client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.FormNoGroup"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-								return;
-							}
-							#endregion
-							#region Groupleader Check
-							if (group != null && client.Player != client.Player.Group.Leader)
-							{
-								client.Out.SendMessage("Only the group leader can create a guild", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-								return;
-							}
-							#endregion
-							#region Enough members to form Check
-/*							if (group.MemberCount < Properties.GUILD_NUM)
-							{
-								client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.FormNoMembers", Properties.GUILD_NUM), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-								return;
-							}*/
-							#endregion
-							#region Player already in guild check and Cross Realm Check
+                    #endregion
+                    #region Form
+                    // --------------------------------------------------------------------------------
+                    // FORM
+                    // --------------------------------------------------------------------------------
+                    case "form":
+                        {
+                            Group group = client.Player.Group;
+                            if (args.Length < 3)
+                            {
+                                client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildForm"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                return;
+                            }
+                            #region Near Registrar
+                            if (!IsNearRegistrar(client.Player))
+                            {
+                                client.Out.SendMessage("You must be near a guild registrar to use this command!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                return;
+                            }
+                            #endregion
+                            #region No group Check
+                            if (group == null)
+                            {
+                                client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.FormNoGroup"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                return;
+                            }
+                            #endregion
+                            #region Groupleader Check
+                            if (group != null && client.Player != client.Player.Group.Leader)
+                            {
+                                client.Out.SendMessage("Only the group leader can create a guild", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                return;
+                            }
+                            #endregion
+                            #region Enough members to form Check
+                            if (group.MemberCount < Properties.GUILD_NUM)
+                            {
+                                client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.FormNoMembers", Properties.GUILD_NUM), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                return;
+                            }
+                            #endregion
+                            #region All members near registrar check
+                            var playersNotNearRegistrar = new List<string>();
+                            foreach (GamePlayer ply in group.GetPlayersInTheGroup())
+                            {
+                                if (!IsNearRegistrar(ply))
+                                {
+                                    playersNotNearRegistrar.Add(ply.Name);
+                                }
+                            }
 
-							foreach (GamePlayer ply in group.GetPlayersInTheGroup())
-							{
-								if (ply.Guild != null)
-								{
-									client.Player.Group.SendMessageToGroupMembers(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.AlreadyInGuildName", ply.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-									return;
-								}
-								if (ply.Realm != client.Player.Realm && ServerProperties.Properties.ALLOW_CROSS_REALM_GUILDS == false)
-								{
-									client.Out.SendMessage("All group members must be of the same realm in order to create a guild.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-									return;
-								}
-							}
-							#endregion
-							#region Guild Length Naming Checks
-							//Check length of guild name.
-							string guildname = String.Join(" ", args, 2, args.Length - 2);
-							if (guildname.Length > 30)
-							{
-								client.Out.SendMessage("Sorry, your guild name is too long.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-								return;
-							}
-							#endregion
-							#region Valid Characters Check
-							if (!IsValidGuildName(guildname))
-							{
-								client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.InvalidLetters"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-								return;
-							}
-							#endregion
-							#region Guild Exist Checks
-							if (GuildMgr.DoesGuildExist(guildname))
-							{
-								client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.GuildExists"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-								return;
-							}
-							#endregion
-							#region Enoguh money to form Check
-							if (client.Player.Group.Leader.GetCurrentMoney() < GuildFormCost)
-							{
-								client.Out.SendMessage("It cost 1 gold piece to create a guild", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-								return;
-							}
-							#endregion
+                            if (playersNotNearRegistrar.Count > 0)
+                            {
+                                if (playersNotNearRegistrar.Count == 1)
+                                {
+                                    client.Out.SendMessage($"All group members must be near a Guild Registrar to form a guild. {playersNotNearRegistrar[0]} is not within range.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                }
+                                else
+                                {
+                                    client.Out.SendMessage($"All group members must be near a Guild Registrar to form a guild. The following players are not within range: {string.Join(", ", playersNotNearRegistrar)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                }
+                                return;
+                            }
+                            #endregion
+                            #region Player already in guild check and Cross Realm Check
+                            foreach (GamePlayer ply in group.GetPlayersInTheGroup())
+                            {
+                                if (ply.Guild != null)
+                                {
+                                    client.Player.Group.SendMessageToGroupMembers(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.AlreadyInGuildName", ply.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    return;
+                                }
+                                if (ply.Realm != client.Player.Realm && ServerProperties.Properties.ALLOW_CROSS_REALM_GUILDS == false)
+                                {
+                                    client.Out.SendMessage("All group members must be of the same realm in order to create a guild.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    return;
+                                }
+                            }
+                            #endregion
+                            #region Guild Length Naming Checks
+                            //Check length of guild name.
+                            string guildname = String.Join(" ", args, 2, args.Length - 2);
+                            if (guildname.Length > 30)
+                            {
+                                client.Out.SendMessage("Sorry, your guild name is too long.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                return;
+                            }
+                            #endregion
+                            #region Valid Characters Check
+                            if (!IsValidGuildName(guildname))
+                            {
+                                client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.InvalidLetters"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                return;
+                            }
+                            #endregion
+                            #region Guild Exist Checks
+                            if (GuildMgr.DoesGuildExist(guildname))
+                            {
+                                client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.GuildExists"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                return;
+                            }
+                            #endregion
+                            #region Enough money to form Check
+                            if (client.Player.Group.Leader.GetCurrentMoney() < GuildFormCost)
+                            {
+                                client.Out.SendMessage("It cost 10 gold pieces to create a guild.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                return;
+                            }
+                            #endregion
 
+                            client.Player.Group.Leader.TempProperties.SetProperty("Guild_Name", guildname);
+                            if (GuildFormCheck(client.Player))
+                            {
+                                client.Player.Group.Leader.TempProperties.SetProperty("Guild_Consider", true);
 
-							client.Player.Group.Leader.TempProperties.SetProperty("Guild_Name", guildname);
-							if (GuildFormCheck(client.Player))
-							{
-								client.Player.Group.Leader.TempProperties.SetProperty("Guild_Consider", true);
-								foreach (GamePlayer p in group.GetPlayersInTheGroup().Where(p => p != @group.Leader))
-								{
-									p.Out.SendCustomDialog(string.Format("Do you wish to create the guild {0} with {1} as Guild Leader", guildname, client.Player.Name), new CustomDialogResponse(CreateGuild));
-								}
-							}
-						}
-						break;
-					#endregion
-						#region Quit
-						// --------------------------------------------------------------------------------
-						// QUIT
-						// --------------------------------------------------------------------------------
-					case "quit":
+                                // Count how many invitations will be sent (excluding the leader)
+                                var membersToInvite = group.GetPlayersInTheGroup().Where(p => p != group.Leader).ToList();
+
+                                foreach (GamePlayer p in membersToInvite)
+                                {
+                                    p.Out.SendCustomDialog(string.Format("Do you wish to create the guild {0} with {1} as Guild Leader?", guildname, client.Player.Name), new CustomDialogResponse(CreateGuild));
+                                }
+
+                                // Send confirmation message to the group leader
+                                if (membersToInvite.Count > 0)
+                                {
+                                    client.Out.SendMessage($"Guild formation invitations have been sent to {membersToInvite.Count} group member{(membersToInvite.Count > 1 ? "s" : "")} for the guild '{guildname}'.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                }
+                            }
+                        }
+                        break;
+                    #endregion
+                    #region Quit
+                    // --------------------------------------------------------------------------------
+                    // QUIT
+                    // --------------------------------------------------------------------------------
+                    case "quit":
 						{
 							if (client.Player.Guild == null)
 							{
