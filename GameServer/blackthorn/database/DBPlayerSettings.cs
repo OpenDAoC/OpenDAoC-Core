@@ -176,6 +176,8 @@ namespace DOL.Database
             get;
             set;
         }
+        [DataElement(AllowDbNull = false)]
+        public bool ReceivedXPCurveFreeLevel { get; set; }
 
         [ScriptLoadedEvent]
         public static void OnScriptCompiled(DOLEvent e, object sender, EventArgs args)

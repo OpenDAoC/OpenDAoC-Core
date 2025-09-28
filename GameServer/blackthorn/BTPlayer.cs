@@ -1540,6 +1540,24 @@ namespace DOL.GS
                     }
                 }
 
+                //Probably a weird way but will be cooler ingame? lol - empty
+                int startLevel = Level;
+                long unixSeconds = new DateTimeOffset(CreationDate).ToUnixTimeSeconds();
+                if (!Settings.ReceivedXPCurveFreeLevel && Level < 50 && Level != 35 && unixSeconds < 1759063013) //28th sept
+                {
+                    for (int i = 1; i <= 1000; i++)
+                    {
+                        long xp = GameServer.ServerRules.GetExperienceForLiving(Level) * 10;
+                        GainExperience(eXPSource.Other, xp, false);
+                        if (Level != startLevel)
+                        {
+                            Out.SendMessage($"You have gained a one-time free level of experience due to changes we have made to the Experience Curve, for more information please read the announcement on Discord", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                            Out.SendMessage($"You have gained a one-time free level of experience due to changes we have made to the Experience Curve, for more information please read the announcement on Discord", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                            break;
+                        }
+                    }
+                    Settings.ReceivedXPCurveFreeLevel = true;
+                }
                 if (Client.Account.PrivLevel >= (uint)ePrivLevel.GM || Client.Account.Name == "geshi")
                 {
 

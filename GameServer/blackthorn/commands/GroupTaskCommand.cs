@@ -61,10 +61,10 @@ namespace Blackthorn.GS
             }
 
             // Check cooldown (prevent spam)
-            if (player.TempProperties.GetProperty("LastGroupTaskReroll", 0L) + 30000 > GameLoop.GameLoopTime)
+            if (player.TempProperties.GetProperty("LastGroupTaskReroll", 0L) + 180000 > GameLoop.GameLoopTime)
             {
-               // player.Out.SendMessage("You must wait before rerolling objectives again.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-              //  return;
+                player.Out.SendMessage("You must wait before rerolling objectives again.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
             }
 
             foreach (var p in player.Group.GetPlayersInTheGroup())

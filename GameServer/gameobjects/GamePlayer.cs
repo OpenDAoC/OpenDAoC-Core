@@ -4849,7 +4849,7 @@ namespace DOL.GS
                 }
 
                 if (expTotal == 0 && higherPlayer != null)
-                    this.Out.SendMessage($"This kill was not hardcore enough to gain experience. ${higherPlayer.Name} is higher than you by {player.LevelToUse - this.LevelToUse} levels.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    this.Out.SendMessage($"This kill was not hardcore enough to gain experience. ${higherPlayer.Name} is higher than you by {higherPlayer.LevelToUse - this.LevelToUse} levels.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
 
             long baseXp = arguments.ExpBase;
