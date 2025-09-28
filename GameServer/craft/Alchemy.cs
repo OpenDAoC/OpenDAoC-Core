@@ -189,13 +189,14 @@ namespace DOL.GS
             // If the item isn't unique already, it needs to be to have procs/charges applied to it.
             if (item.Template is not DbItemUnique)
             {
-                player.Inventory.RemoveItem(item);
+                var itemOwner = player.TradeWindow.Partner ?? player;
+                itemOwner.Inventory.RemoveItem(item);
                 DbItemUnique unique = new DbItemUnique(item.Template);
                 GameInventoryItem newItem = GameInventoryItem.Create(unique);
-                if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newItem))
+                if (!itemOwner.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newItem))
                 {
-                    player.CreateItemOnTheGround(newItem);
-                    player.Out.SendMessage("Your inventory is full, the enhanced item has been placed on the ground!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    itemOwner.CreateItemOnTheGround(newItem);
+                    itemOwner.Out.SendMessage("Your inventory is full, the enhanced item has been placed on the ground!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }
 
                 item = newItem;
