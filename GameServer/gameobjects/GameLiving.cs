@@ -776,7 +776,16 @@ namespace DOL.GS
 			if (weapon == null || (ad.AttackResult != eAttackResult.HitStyle && ad.AttackResult != eAttackResult.HitUnstyled))
 				return;
 
-			// Proc chance is 2.5% per SPD, i.e. 10% for a 3.5 SPD weapon. - Tolakram, changed average speed to 3.5
+            if (weapon.Level >= LevelToUse + 5)
+            {
+                if (this is BTPlayer btp)
+                {
+                    btp.Out.SendMessage($"This item is too powerful to proc.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+            }
+
+            // Proc chance is 2.5% per SPD, i.e. 10% for a 3.5 SPD weapon. - Tolakram, changed average speed to 3.5
 
             double procChance = CalculateRealProcChanceForWeapon(weapon);
 
@@ -896,6 +905,15 @@ namespace DOL.GS
 
 			if (requiredLevel > Level)
 				return;
+
+			if (armor.Level >= LevelToUse + 5)
+			{
+				if (this is BTPlayer btp)
+				{
+					btp.Out.SendMessage($"This item is too powerful to proc.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					return;
+				}
+			}
 
 			int chance = armor.ProcChance > 0 ? armor.ProcChance : 10;
 			SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
@@ -1191,8 +1209,8 @@ namespace DOL.GS
 			else if (shieldSize == 3 && blockChance > 0.99)
 				blockChance = 0.99;*/
 
-			// Engage shouldn't be affected by the cap: https://darkageofcamelot.com/article/friday-grab-bag-11032017
-			if (!IsEngaging && blockChance > Properties.BLOCK_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
+            // Engage shouldn't be affected by the cap: https://darkageofcamelot.com/article/friday-grab-bag-11032017
+            if (!IsEngaging && blockChance > Properties.BLOCK_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
 				blockChance = Properties.BLOCK_CAP;
 
 			// [BT] Moved Engage block from `CalculateBaseBlockChance` to here.
