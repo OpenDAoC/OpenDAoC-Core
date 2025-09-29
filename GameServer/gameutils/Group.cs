@@ -671,6 +671,11 @@ namespace DOL.GS
                 _groupTaskQuest = value;
             }
         }
+        public long LastGotGroupTaskQuestTime
+        {
+            get;
+            set;
+        }
 
         /*
         /// <summary>
