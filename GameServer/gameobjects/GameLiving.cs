@@ -776,13 +776,11 @@ namespace DOL.GS
 			if (weapon == null || (ad.AttackResult != eAttackResult.HitStyle && ad.AttackResult != eAttackResult.HitUnstyled))
 				return;
 
-            if (weapon.Level >= LevelToUse + 5)
+            if (this is BTPlayer btp && btp.Bolstered && weapon.Level >= LevelToUse + 10 && (weapon.ProcSpellID > 0 || weapon.ProcSpellID1 > 0))
             {
-                if (this is BTPlayer btp)
-                {
-                    btp.Out.SendMessage($"This item is too powerful to proc.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return;
-                }
+                btp.Out.SendMessage($"This item is too powerful to proc.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+                
             }
 
             // Proc chance is 2.5% per SPD, i.e. 10% for a 3.5 SPD weapon. - Tolakram, changed average speed to 3.5
@@ -906,13 +904,10 @@ namespace DOL.GS
 			if (requiredLevel > Level)
 				return;
 
-			if (armor.Level >= LevelToUse + 5)
+			if (this is BTPlayer btp && btp.Bolstered  && armor.Level >= LevelToUse + 10 && (armor.ProcSpellID > 0 || armor.ProcSpellID1 > 0))
 			{
-				if (this is BTPlayer btp)
-				{
-					btp.Out.SendMessage($"This item is too powerful to proc.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-					return;
-				}
+				btp.Out.SendMessage($"This item is too powerful to proc.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
 			}
 
 			int chance = armor.ProcChance > 0 ? armor.ProcChance : 10;
