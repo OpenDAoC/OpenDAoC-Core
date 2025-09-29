@@ -1504,7 +1504,7 @@ namespace DOL.GS.Spells
 					{
 						foreach (GamePlayer player in WorldMgr.GetPlayersCloseToSpot(Caster.CurrentRegionID, Caster.GroundTarget, modifiedRadius))
 						{
-							if (!IsAoEZRadiusAllowed(player)) continue;
+							if (!IsAoEZRadiusAllowed_GTAE(player, Caster.GroundTarget)) continue;
 							if (GameServer.ServerRules.IsAllowedToAttack(Caster, player, true))
 							{
 								// Apply Mentalist RA5L
@@ -1910,8 +1910,22 @@ namespace DOL.GS.Spells
 
 			return list;
 
-			bool IsAoEZRadiusAllowed(GameLiving npc)
-			{
+            bool IsAoEZRadiusAllowed_GTAE(GameLiving targetToHit, Point3D groundtarget)
+            {
+                if (Caster.InKeepArea)
+                {
+                    ushort zRadius = (ushort)(modifiedRadius / 2);
+                    int diff = (int)Math.Abs(targetToHit.Z - groundtarget.Z);
+                    if (diff > zRadius)
+                    {
+                        return false;
+                    }
+                    return true;
+                }
+                return true;
+            }
+            bool IsAoEZRadiusAllowed(GameLiving npc)
+			{ 
                 if (npc.InKeepArea)
                 {
                     ushort zRadius = (ushort)(modifiedRadius / 2);
