@@ -5098,7 +5098,7 @@ namespace DOL.GS
                 Out.SendDialogBox(eDialogCode.SimpleWarning, 0, 0, 0, 0, eDialogType.Ok, true, LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnLevelUp.FreeLevelEligible"));
             }
 
-            if (Level % 5 == 0 && Client.Account.PrivLevel == 1)
+            if (Client.Account.PrivLevel == 1)
             {
                 TimeSpan playedTime = TimeSpan.FromSeconds(this.PlayedTime);
                 DbTimeXLevel MaxLevelTime = new DbTimeXLevel();
@@ -11847,6 +11847,7 @@ namespace DOL.GS
                 RandomDeck.SaveDeck();
 
                 // [BT] GoldEvents
+                /*
                 if (GoldEvents != null)
                 {
                     long tenMinsAgo = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - (60 * 10);
@@ -11858,7 +11859,7 @@ namespace DOL.GS
                     {
                         Console.WriteLine($"Over threshold, marking player as dodgy");
                     }
-                }
+                }*/
 
                 DbAccountXMoney MoneyForRealm = DOLDB<DbAccountXMoney>.SelectObject(DB.Column("AccountID").IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo(this.Realm)));
 
