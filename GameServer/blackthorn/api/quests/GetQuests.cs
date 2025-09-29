@@ -152,186 +152,131 @@ namespace DOL.GS
 
             foreach (var quest in validQuests)
             {
-                if (quest is GroupTaskQuest) continue;
-                if (quest.Type == EQuestType.DynamicTimed && quest.EndTime.Year > 1 && DateTime.UtcNow.AddMinutes(2) > quest.EndTime)
+                try
                 {
-                    continue;
-                }
-            /*    QuestMetadata metadata = JsonConvert.DeserializeObject<QuestMetadata>(quest.Metadata.ToString());
-                var zone = WorldMgr.GetZone((ushort)metadata.ZoneID);
-                if (zone == null) continue;*/
-
-                BTUIQuest availableQuest = new BTUIQuest(quest, playerLevel);
-                /*if (quest.StartObject == null)
-                {
-                    quest.StartObject = quest.FindStartNPC();
-                }
-                if (quest.StartObject == null)
-                {
-                    log.Info($"quest.startObject still null? {quest.DBDataQuest.ID}, startObject: {quest.DBDataQuest.StartObject}");
-                    continue;
-                }*/
-
-                if (availableQuest.Markers == null)
-                {
-                    availableQuest.Markers = new List<BTUIMapMarker>();
-                }
-                if (quest.Givers == null)
-                {
-                    quest.Givers = new List<GameObject>();
-                }
-                foreach (var giver in quest.Givers)
-                {
-                    if (giver.CurrentZone == null) continue;
-                    availableQuest.Markers.Add(new BTUIMapMarker()
+                    if (quest is GroupTaskQuest) continue;
+                    if (quest.Type == EQuestType.DynamicTimed && quest.EndTime.Year > 1 && DateTime.UtcNow.AddMinutes(2) > quest.EndTime)
                     {
-                        id = $"quest_{quest.ID}",
-                        name = $"{quest.Name}",
-                        type = EMapMarkerType.QuestAccept.GetStringValue(),
-                        x = giver.X - (giver.CurrentZone.XOffset),
-                        y = giver.Y - (giver.CurrentZone.YOffset),
-                        z = giver.Z,
-                        zoneId = giver.CurrentZone.ID,
-                        questId = quest.ID
-                    });
-                }
-                /*availableQuest.Markers = quest.Markers.ToList();
-                if (quest.CurrentGoal?.MapMarkers != null)
-                {
-                    availableQuest.Markers.AddRange(quest.CurrentGoal.MapMarkers);
-                }*/
+                        continue;
+                    }
 
-
-
-
-
-                availableQuest.PlayerHas = false;
-                availableQuest.Category = availableQuest.Zone;
-                availableQuest.IsLocked = false;
-
-                foreach (var step in availableQuest.Steps)
-                {
-                    step.Current = 0;
-                    step.isComplete = false;
-                } 
-                if (quest.Givers.Count == 0)
-                {
-                    if (quest.StartCriteria != null && quest.StartCriteria.Count == 1)
+                    BTUIQuest availableQuest = new BTUIQuest(quest, playerLevel);
+                    if (availableQuest.Markers == null)
                     {
-                        log.Info($"getAvailableQuests startCriteria fix for {quest.Name}");
-                        if (quest.StartCriteria.ContainsKey("InternalID"))
+                        availableQuest.Markers = new List<BTUIMapMarker>();
+                    }
+                    if (quest.Givers == null)
+                    {
+                        quest.Givers = new List<GameObject>();
+                    }
+                    foreach (var giver in quest.Givers)
+                    {
+                        if (giver == null)
                         {
-                            string internalId = quest.StartCriteria["InternalID"].ToString();
-                            GameNPC npc = WorldMgr.GetNPCByInternalID(internalId);
-                            if (npc != null)
+                            log.Error($"Quest {quest.Name} has null giver?");
+                            continue;
+                        }
+                        if (giver.CurrentZone == null) continue;
+                        availableQuest.Markers.Add(new BTUIMapMarker()
+                        {
+                            id = $"quest_{quest.ID}",
+                            name = $"{quest.Name}",
+                            type = EMapMarkerType.QuestAccept.GetStringValue(),
+                            x = giver.X - (giver.CurrentZone.XOffset),
+                            y = giver.Y - (giver.CurrentZone.YOffset),
+                            z = giver.Z,
+                            zoneId = giver.CurrentZone.ID,
+                            questId = quest.ID
+                        });
+                    }
+
+                    availableQuest.PlayerHas = false;
+                    availableQuest.Category = availableQuest.Zone;
+                    availableQuest.IsLocked = false;
+
+                    foreach (var step in availableQuest.Steps)
+                    {
+                        step.Current = 0;
+                        step.isComplete = false;
+                    }
+                    if (quest.Givers.Count == 0)
+                    {
+                        if (quest.StartCriteria != null && quest.StartCriteria.Count == 1)
+                        {
+                            log.Info($"getAvailableQuests startCriteria fix for {quest.Name}");
+                            if (quest.StartCriteria.ContainsKey("InternalID"))
                             {
-                                quest.Givers.Add(npc);
-                                if (!npc.DQRewardQList.Contains(quest))
+                                string internalId = quest.StartCriteria["InternalID"].ToString();
+                                GameNPC npc = WorldMgr.GetNPCByInternalID(internalId);
+                                if (npc != null)
                                 {
-                                    npc.DQRewardQList.Add(quest);
+                                    quest.Givers.Add(npc);
+                                    if (!npc.DQRewardQList.Contains(quest))
+                                    {
+                                        npc.DQRewardQList.Add(quest);
+                                    }
                                 }
                             }
                         }
                     }
-                }
-               
-                if (quest.Givers.Count > 0)
-                {
-                    string desc = $"Talk to {quest.Givers[0].Name} to start the quest";
-                    if (quest.Givers[0] is GameNPC npc)
-                    {
-                        if (npc.LocalTownController != null)
-                        {
 
-                            desc = $"Talk to {npc.Name} in {npc.LocalTownController.Name} to start the quest";
-                        } else
-                        { 
+                    if (quest.Givers.Count > 0)
+                    {
+                        string desc = $"Talk to {quest.Givers[0].Name} to start the quest";
+                        if (quest.Givers[0] is GameNPC npc)
+                        {
+                            if (npc.LocalTownController != null)
+                            {
+
+                                desc = $"Talk to {npc.Name} in {npc.LocalTownController.Name} to start the quest";
+                            }
+                            else
+                            {
+                            }
                         }
-                    }
-                    
-                    availableQuest.Steps.Insert(0, new BTUIQuestStep()
-                    {
-                        Current = 0,
-                        Description = desc,
-                         isComplete = false,
-                         ID = 9999
-                    });
-                    /*
-                    if (quest.DBDataQuest?.Creator == "Generator")
-                    {
 
                         availableQuest.Steps.Insert(0, new BTUIQuestStep()
                         {
                             Current = 0,
-                            Description = $"Talk to {quest.Givers[0].Name} to finish this quest, or use /btmap",
+                            Description = desc,
                             isComplete = false,
-                            ID = 99999
+                            ID = 9999
                         });
-                    } */
-                    availableQuest.CurrentStepId = 9999;
-                } else if (quest is TaskmasterQuest)
-                {
-                    continue;
-                    /*
-                    availableQuest.Steps.Insert(0, new BTUIQuestStep()
-                    {
-                        Current = 0,
-                        Description = "sdfasdfsd",
-                        isComplete = false,
-                        ID = 9999
-                    });*/
-                }
-                else
-                {
-                    string str = "str";
-                    foreach (var kvp in quest.StartCriteria)
-                    {
-                        str += $"{kvp.Key} {kvp.Value} ";
+                        availableQuest.CurrentStepId = 9999;
                     }
-                    log.Error($"{quest.Name} does not have a giver set. {quest.StartCriteria.Count} startcriteria {str}");
-                }
-                availableQuest.IsComplete = false;
-                //Console.WriteLine($"{availableQuest.Name} has {availableQuest.Steps.Count} steps level {availableQuest.MinLevel} -> {availableQuest.MaxLevel}");
-                //   bool isQuestValid = validRegionIds.Contains(zone.ZoneRegion.ID);
-                var zone = WorldMgr.GetZone((ushort)availableQuest.ZoneId);
-                if (zone == null)
-                {
-                    log.Error($"GetQuests No zone for {quest.Name}");
-                    continue;
-                }
-                bool isQuestValid = validRegionIds.Contains(zone.ZoneRegion.ID);
-                if (!isQuestValid)
-                {
-
-                    //Console.WriteLine($"{quest.Name} not valid {string.Join(',', validRegionIds)} : needs {zone.ZoneRegion.ID} zoneid: ({availableQuest.ZoneId})");
-                    continue;
-                }
-                /*
-                availableQuest.ID = quest.ID;
-                availableQuest.MinLevel = quest.MinLevel;
-                availableQuest.MaxLevel = quest.MaxLevel;
-                availableQuest.Description = $"This quest starts at {metadata.GiverName} in {metadata.GiverZone}.\n{quest.Summary}";
-                availableQuest.Name = quest.Name;
-                availableQuest.Zone = zone.Description;
-                availableQuest.PlayerHas = false;
-                availableQuest.Steps = new List<BTUIQuestStep>();
-                availableQuest.Category = availableQuest.Zone;
-                availableQuest.ZoneId = metadata.ZoneID;
-
-                foreach (var goal in quest.Goals)
-                {
-                    availableQuest.Steps.Add(new BTUIQuestStep()
+                    else if (quest is TaskmasterQuest)
                     {
-                        ID = goal.DBStepID,
-                        Description = goal.DBGoal.Description,
-                        Current = goal.Current,
-                        Max = goal.Target,
-                        isComplete = goal.Current >= goal.Target
-                    });
+                        continue;
+                    }
+                    else
+                    {
+                        string str = "str";
+                        foreach (var kvp in quest.StartCriteria)
+                        {
+                            str += $"{kvp.Key} {kvp.Value} ";
+                        }
+                        log.Error($"{quest.Name} does not have a giver set. {quest.StartCriteria.Count} startcriteria {str}");
+                    }
+                    availableQuest.IsComplete = false;
+                    var zone = WorldMgr.GetZone((ushort)availableQuest.ZoneId);
+                    if (zone == null)
+                    {
+                        log.Error($"GetQuests No zone for {quest.Name}");
+                        continue;
+                    }
+                    bool isQuestValid = validRegionIds.Contains(zone.ZoneRegion.ID);
+                    if (!isQuestValid)
+                    {
+
+                        //Console.WriteLine($"{quest.Name} not valid {string.Join(',', validRegionIds)} : needs {zone.ZoneRegion.ID} zoneid: ({availableQuest.ZoneId})");
+                        continue;
+                    }
+                    availableQuests.Add(availableQuest);
                 }
-                */
-                //Console.WriteLine($"Added {availableQuest.Name}");
-                availableQuests.Add(availableQuest);
+                catch (Exception ex)
+                {
+                    log.Error($"Error during GetQuests loop: {ex.Message} - {quest.Name}");
+                }
             }
             return availableQuests;
         }
