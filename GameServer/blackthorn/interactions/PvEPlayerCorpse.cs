@@ -141,7 +141,7 @@ namespace Blackthorn.GS
                 else
                 { 
                 }
-                brain.AddToAggroList(player, 10000);
+                brain.AddToAggroList(player, 10);
                 brain.FSM.SetCurrentState(eFSMStateType.AGGRO);
                 //npc.WalkTo(new Point3D(npc.X, npc.Y, npc.Z), npc.MaxSpeed);
             }
