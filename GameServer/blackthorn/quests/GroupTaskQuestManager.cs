@@ -6,6 +6,7 @@ using DOL.GS.PacketHandler;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using static DOL.GS.API.Player;
 
 namespace Blackthorn.GS
@@ -83,6 +84,13 @@ namespace Blackthorn.GS
         {
             if (!IsEnabledForPlayer(group)) return;
             if (group == null || group.MemberCount < 2) return;
+
+
+            if (group.LastGotGroupTaskQuestTime + 180000 > GameLoop.GameLoopTime)
+            {
+                group.Leader?.Out.SendMessage("You must wait before getting a new Group Task Objective again.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
 
             try
             {
@@ -782,6 +790,7 @@ namespace Blackthorn.GS
         {
             if (!IsEnabledForPlayer(group)) return;
             group.GroupTaskQuest = quest;
+            group.LastGotGroupTaskQuestTime = GameLoop.GameLoopTime;
         }
     }
 }

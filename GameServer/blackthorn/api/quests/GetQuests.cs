@@ -429,10 +429,6 @@ namespace DOL.GS
                 Markers.AddRange(quest.CurrentGoal.MapMarkers);
 
             }
-            if (quest.CurrentGoal == null)
-            {
-                Console.WriteLine($"Quest has no currentGoal");
-            }
 
         }
         public int ID

@@ -267,6 +267,7 @@ namespace Blackthorn.GS
                     if (Current >= Target)
                     {
                         bool finished = GroupQuest.TryFinish(new List<string>());
+
                         Quest.QuestPlayer.Out.SendMessage("Group quest completed! Rewards have been distributed.", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                     }
 
@@ -289,7 +290,10 @@ namespace Blackthorn.GS
                         if (groupTask.CurrentGoal?.Current >= groupTask.CurrentGoal?.Target)
                         {
                             bool finished = groupTask.TryFinish(new List<string>());
-                            player.Out.SendMessage("Group quest completed! Rewards have been distributed.", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                            if (finished)
+                            {
+                                player.Out.SendMessage("Group quest completed! Rewards have been distributed.", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                            }
                         }
                     }
 
