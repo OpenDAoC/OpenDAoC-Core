@@ -66,21 +66,25 @@ pub fn start_daoc(
 
     let umu_pid = Pid::from_raw(game_process.id() as i32);
     println!("[Launcher] Umu started with Linux PID: {}", umu_pid);
-
-    thread::sleep(Duration::from_secs(2)); // Give Wine time to load the module
-
-    let mut game_pid = umu_pid;
+    let mut game_pid = 0;
     let mut sys = System::new_all();
-    sys.refresh_all();
+    loop {
+        sys.refresh_all();
+        for p in sys.processes_by_exact_name(&OsStr::from("game1127.dll")) {
+            log::debug!("{}:{}", p.pid(), p.name().display());
+            game_pid = Pid::from_raw(p.pid().as_u32() as i32);
+            break;
+        }
+        thread::sleep(Duration::from_millis(100)); // Give Wine time to load the module
+    }
 
-    for p in sys.processes_by_exact_name(&OsStr::from("game1127.dll")) {
-        log::debug!("{}:{}", p.pid(), p.name().display());
-        game_pid = Pid::from_raw(p.pid().as_u32() as i32);
+    if (game_pid == 0) {
+        log::debug!("[Launcher] failed to get game PID");
     }
 
     set_daoc_pid(daoc_state, game_process.id());
     // 2. Suspend the game process
-    println!("[Launcher] Suspending game process...");
+    log::debug!("[Launcher] Suspending game process...");
     kill(game_pid, Signal::SIGSTOP).expect("Failed to suspend process.");
 
     // 3. Define and apply the DisableEncryption patch
