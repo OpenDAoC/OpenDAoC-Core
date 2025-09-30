@@ -11552,7 +11552,7 @@ namespace DOL.GS
                         var otherCharacterSkills = GetCraftDict(character);
                         foreach (var skill in otherCharacterSkills)
                         {
-                            if (skill.Value >= 1500 && character.Name != this.Name) continue;
+                            //if (skill.Value >= 1500 && character.Name != this.Name) continue;
                             if (!m_craftingSkills.ContainsKey(skill.Key))
                             {
                                 m_craftingSkills.Add(skill.Key, skill.Value);
