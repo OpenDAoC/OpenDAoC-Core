@@ -729,7 +729,7 @@ namespace DOL.GS
 
             if (TriggerManager.TryGetTriggers(ETriggerOwnerType.AllPlayers, action, out var temp))
             {
-                foreach (Trigger trigger in  temp)
+                foreach (Trigger trigger in  temp.ToList())
                     anyTriggered |= TryTriggerTrigger(trigger, eventArgs, measure);
             }
 
@@ -738,7 +738,7 @@ namespace DOL.GS
 
             if (TriggerManager.TryGetTriggers(ETriggerOwnerType.QuestStep, action, out temp))
             {
-                foreach (Trigger trigger in temp)
+                foreach (Trigger trigger in temp.ToList())
                 {
                     if (CurrentQuestStepIDs.Contains(trigger.OwnerIDInt))
                         anyTriggered |= TryTriggerTrigger(trigger, eventArgs, measure);
