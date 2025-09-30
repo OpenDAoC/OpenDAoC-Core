@@ -520,9 +520,13 @@ namespace DOL.GS
 				int bonusLevel = GetTotalImbuePoints(player, item);
 				spellCraftingInfo.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "SpellCrafting.ShowSpellCraftingInfo.Penalty", GetOverchargePenality(totalItemCharges, totalGemCharges)));
 				spellCraftingInfo.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "SpellCrafting.ShowSpellCraftingInfo.Success", CalculateChanceToOverchargeItem(player, item, maxBonusLevel, bonusLevel)));
+				spellCraftingInfo.Add($"max bonus level: {maxBonusLevel}, BonusLevel: {bonusLevel}, item quality: {item.Quality}%, total imbue points: {totalGemCharges}, max item imbue points: {totalItemCharges} ");
+
+
 			}
 
-			GamePlayer partner = player.TradeWindow.Partner;
+
+            GamePlayer partner = player.TradeWindow.Partner;
 
 			foreach (string line in spellCraftingInfo)
 			{
