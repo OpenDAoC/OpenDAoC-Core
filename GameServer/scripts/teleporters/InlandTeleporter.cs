@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using DOL.Database;
 using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
@@ -16,6 +18,50 @@ namespace DOL.GS.Scripts
 {
     public class InlandTeleporter : GameNPC
     {
+        // Static unlock system reference (read-only access to UnlockTeleporter system)
+        private static readonly ConcurrentDictionary<string, HashSet<UnlockTeleporter>> unLock = 
+            typeof(UnlockTeleporter).GetField("unLock", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
+                ?.GetValue(null) as ConcurrentDictionary<string, HashSet<UnlockTeleporter>> ?? new ConcurrentDictionary<string, HashSet<UnlockTeleporter>>();
+
+        // Free teleport locations for each realm (always available)
+        private readonly List<string> _freeAlbionLocations = new List<string>
+        {
+            "Castle Sauvage", "Snowdonia Fortress", "Camelot", "Avalon Marsh"
+        };
+
+        private readonly List<string> _freeMidgardLocations = new List<string>
+        {
+            "Svasud Faste", "Vindsaul Faste", "Jordheim", "Gotar"
+        };
+
+        private readonly List<string> _freeHiberniaLocations = new List<string>
+        {
+            "Druim Ligen", "Druim Cain", "Tir na Nog", "Shannon Estuary"
+        };
+
+        // Unlockable teleport locations for each realm (read from UnlockTeleporter system)
+        private readonly List<string> _unlockableAlbionLocations = new List<string>
+        {
+            "Prydwen Keep", "Cotswold Village", "Humberton", "Adribard's Retreat", "Ludlow Village", "Campacorentin Station",
+            "West Downs", "Caer Ulfwych", "Caer Witrin", "Swanton Keep",
+            "Yarley's Farm", "Cornwall Station", "Llyn Barfog Encampment"
+        };
+
+        private readonly List<string> _unlockableMidgardLocations = new List<string>
+        {
+            "Mularn", "Vasudheim", "Fort Atla", "Haggerfel", "Galplen",
+            "Fort Veldon", "Audliten", "Gna Faste", "Huginfell",
+            "West Skona", "Vanern Swamp Encampment", "Raumarik Encampment"
+        };
+
+        private readonly List<string> _unlockableHiberniaLocations = new List<string>
+        {
+            "Mag Mell", "Ardee", "Howth", "Connla",
+            "Mardagh", "Ardagh", "Tir na mBeo", "Basar",
+            "Brynach", "Cursed Forest Encampment", "Innis Carthaig", "Culraid", "Tir Urphost",
+            "Siopa"
+        };
+
         /// <summary>
         /// The type of teleporter; this is used in order to be able to handle
         /// identical TeleportIDs differently, depending on the actual teleporter.
@@ -94,51 +140,206 @@ namespace DOL.GS.Scripts
             get { return true; }
         }
 
+        /// <summary>
+        /// Checks if a location is unlocked for the player (reads from UnlockTeleporter system)
+        /// </summary>
+        private bool IsLocationUnlocked(GamePlayer player, string location)
+        {
+            // If unlock system is disabled, all locations are available based on level
+            if (!ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER)
+            {
+                return IsLocationUnlockedByLevel(player, location);
+            }
 
-        public override bool Interact(GamePlayer player) // What to do when a player clicks on me
+            // Check if location is actually unlocked via the UnlockTeleporter system
+            if (unLock.TryGetValue(location, out var teleporters))
+            {
+                if (player is BTPlayer btPlayer)
+                {
+                    return teleporters.Any(npc => btPlayer.ExploreList.Contains(npc.InternalID));
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Level-based unlock system (fallback when unlock system is disabled)
+        /// </summary>
+        private bool IsLocationUnlockedByLevel(GamePlayer player, string location)
+        {
+            switch (location.ToLower())
+            {
+                // Albion - Level 1 locations
+                case "prydwen keep":
+                case "cotswold village":
+                case "humberton":
+                case "adribard's retreat":
+                case "ludlow village":
+                case "campacorentin station":
+                    return player.Level >= 1;
+                
+                // Albion - Level 10 locations
+                case "west downs":
+                case "caer ulfwych":
+                case "caer witrin":
+                case "swanton keep":
+                    return player.Level >= 10;
+                
+                // Albion - Level 20 locations
+                case "yarley's farm":
+                case "cornwall station":
+                case "llyn barfog encampment":
+                    return player.Level >= 20;
+                
+                // Hibernia - Level 1 locations
+                case "mag mell":
+                case "ardee":
+                case "howth":
+                case "connla":
+                    return player.Level >= 1;
+                
+                // Hibernia - Level 10 locations
+                case "mardagh":
+                case "ardagh":
+                case "tir na mbeo":
+                case "basar":
+                    return player.Level >= 10;
+                
+                // Hibernia - Level 20 locations
+                case "brynach":
+                case "cursed forest encampment":
+                case "innis carthaig":
+                case "culraid":
+                case "tir urphost":
+                    return player.Level >= 20;
+                
+                // Hibernia - Level 25 locations
+                case "siopa":
+                    return player.Level >= 25;
+                
+                // Midgard - Level 1 locations
+                case "mularn":
+                case "vasudheim":
+                case "fort atla":
+                case "haggerfel":
+                case "galplen":
+                    return player.Level >= 1;
+                
+                // Midgard - Level 10 locations
+                case "fort veldon":
+                case "audliten":
+                case "gna faste":
+                case "huginfell":
+                    return player.Level >= 10;
+                
+                // Midgard - Level 20 locations
+                case "west skona":
+                case "vanern swamp encampment":
+                case "raumarik encampment":
+                    return player.Level >= 20;
+                
+                default:
+                    return true; // Default to unlocked for free locations
+            }
+        }
+
+        /// <summary>
+        /// Gets the list of unlocked locations for display (READ-ONLY, no unlocking)
+        /// </summary>
+        private List<string> GetUnlockedLocations(GamePlayer player)
+        {
+            List<string> freeLocations;
+            List<string> unlockableLocations;
+            
+            switch (Realm)
+            {
+                case eRealm.Albion:
+                    freeLocations = _freeAlbionLocations;
+                    unlockableLocations = _unlockableAlbionLocations;
+                    break;
+                case eRealm.Midgard:
+                    freeLocations = _freeMidgardLocations;
+                    unlockableLocations = _unlockableMidgardLocations;
+                    break;
+                case eRealm.Hibernia:
+                    freeLocations = _freeHiberniaLocations;
+                    unlockableLocations = _unlockableHiberniaLocations;
+                    break;
+                default:
+                    return new List<string>();
+            }
+
+            var result = new List<string>(freeLocations);
+            result.AddRange(unlockableLocations.Where(loc => IsLocationUnlocked(player, loc)));
+            result.Add("Housing");
+            
+            return result;
+        }
+
+        public override bool Interact(GamePlayer player)
         {
             if (!base.Interact(player) || GameRelic.IsPlayerCarryingRelic(player)) return false;
 
             if (player.Realm != this.Realm && player.Client.Account.PrivLevel == 1) return false;
 
             TurnTo(player, 10000);
-            
+
+            // NO UNLOCKING HERE - only display available locations
             var message = string.Empty;
+            var unlockedLocations = GetUnlockedLocations(player);
 
             switch (Realm)
             {
                 case eRealm.Albion:
-
                     message = "Greetings, " + player.Name +
-                              " I am able to channel energy to transport you to distant lands. I can send you to the following locations:\n\n" +
-                              "[Castle Sauvage] in Camelot Hills or \n[Snowdonia Fortress] in Black Mtns. North,\n" +
-                              "[Avalon Marsh] wharf,\n" +
-                              "[Camelot] our glorious capital,\n" +
-                              "[Entrance] to the areas of [Housing]\n\n" +
-                              "or one of the many [towns] throughout Albion.";
-                              //"For this event duration, I can send you to [Darkness Falls]";
+                              " I am able to channel energy to transport you to distant lands.\n\n" +
+                              "[Castle Sauvage] in Camelot Hills\n" +
+                              "[Snowdonia Fortress] in Black Mtns. North\n" +
+                              "[Avalon Marsh] wharf\n" +
+                              "[Camelot] our glorious capital\n\n" +
+                              "[Housing]\n\n";
+                    
+                    if (unlockedLocations.Count > 5) // More than just the free ones + housing
+                    {
+                        message += "Unlocked Ports:\n";
+                        var unlocked = unlockedLocations.Except(_freeAlbionLocations).Except(new[] { "Housing" });
+                        message += string.Join("\n", unlocked.Select(loc => $"[{loc}]"));
+                    }
                     break;
 
                 case eRealm.Midgard:
-                    
                     message = "Greetings, " + player.Name +
-                              " I am able to channel energy to transport you to distant lands. I can send you to the following locations:\n\n" +
-                              "[Svasud Faste] in Vale of Mularn or \n[Vindsaul Faste] in West Svealand,\n" +
-                              "Beaches of [Gotar] near Nailiten,\n" +
-                              "Our glorious city of [Jordheim],\n" +
-                              "[Entrance] to the areas of [Housing]\n\n" +
-                              "or one of the many [towns] throughout Midgard.";
+                              " I am able to channel energy to transport you to distant lands.\n\n" +
+                              "[Svasud Faste] in Vale of Mularn\n" +
+                              "[Vindsaul Faste] in West Svealand\n" +
+                              "Beaches of [Gotar] near Nailiten\n" +
+                              "Our glorious city of [Jordheim]\n\n" +
+                              "[Housing]\n\n";
+                    
+                    if (unlockedLocations.Count > 5) // More than just the free ones + housing
+                    {
+                        message += "Unlocked Ports:\n";
+                        var unlocked = unlockedLocations.Except(_freeMidgardLocations).Except(new[] { "Housing" });
+                        message += string.Join("\n", unlocked.Select(loc => $"[{loc}]"));
+                    }
                     break;
 
                 case eRealm.Hibernia:
-                    
                     message = "Greetings, " + player.Name +
-                              " I am able to channel energy to transport you to distant lands. I can send you to the following locations:\n\n" +
-                              "[Druim Ligen] in Connacht or \n[Druim Cain] in Bri Leith,\n" +
-                              "[Shannon Estuary] watchtower,\n" +
-                              "[Tir na Nog] our glorious capital,\n" +
-                              "[Entrance] to the areas of [Housing]\n\n" +
-                              "or one of the many [towns] throughout Hibernia.";
+                              " I am able to channel energy to transport you to distant lands.\n\n" +
+                              "[Druim Ligen] in Connacht\n" +
+                              "[Druim Cain] in Bri Leith\n" +
+                              "[Shannon Estuary] watchtower\n" +
+                              "[Tir na Nog] our glorious capital\n\n" +
+                              "[Housing]\n\n";
+                    
+                    if (unlockedLocations.Count > 5) // More than just the free ones + housing
+                    {
+                        message += "Unlocked Ports:\n";
+                        var unlocked = unlockedLocations.Except(_freeHiberniaLocations).Except(new[] { "Housing" });
+                        message += string.Join("\n", unlocked.Select(loc => $"[{loc}]"));
+                    }
                     break;
 
                 default:
@@ -168,6 +369,25 @@ namespace DOL.GS.Scripts
 
         protected virtual bool GetTeleportLocation(GamePlayer player, string text)
         {
+            // Check if the player has access to this location (READ-ONLY check)
+            var unlockedLocations = GetUnlockedLocations(player);
+            bool hasAccess = unlockedLocations.Any(loc => loc.ToLower().Contains(text.ToLower())) || 
+                           text.ToLower() == "housing" || text.ToLower() == "entrance" || 
+                           text.ToLower() == "personal" || text.ToLower() == "guild" || text.ToLower() == "hearth";
+
+            if (!hasAccess)
+            {
+                if (ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER)
+                {
+                    SayTo(player, "I'm sorry, but you haven't unlocked that teleport location yet. You need to visit that location first to unlock it!");
+                }
+                else
+                {
+                    SayTo(player, "I'm sorry, but you haven't unlocked that teleport location yet. Reach a higher level to unlock additional destinations!");
+                }
+                return false;
+            }
+
             switch (Realm) // Only offer locations based on what realm i am set at.
             {
                 case eRealm.Albion:
@@ -190,33 +410,24 @@ namespace DOL.GS.Scripts
                     
                     if (text.ToLower() == "towns")
                     {
-                        SayTo(player, "I can send you to:\n" +
-                                      "[Cotswold Village]\n" +
-                                      "[Prydwen Keep]\n" +
-                                      "[Caer Ulfwych]\n" +
-                                      "[Campacorentin Station]\n" +
-                                      "[Adribard's Retreat]\n" +
-                                      "[Yarley's Farm]");
+                        var availableTowns = _unlockableAlbionLocations.Where(loc => IsLocationUnlocked(player, loc)).ToList();
+                        if (availableTowns.Any())
+                        {
+                            SayTo(player, "I can send you to:\n" + string.Join("\n", availableTowns.Select(t => $"[{t}]")));
+                        }
+                        else
+                        {
+                            if (ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER)
+                            {
+                                SayTo(player, "You haven't unlocked any additional towns yet. Visit new locations to unlock teleportation to them!");
+                            }
+                            else
+                            {
+                                SayTo(player, "You haven't unlocked any additional towns yet. Reach higher levels to unlock new destinations!");
+                            }
+                        }
                         return false;
                     }
-
-                    /*
-                    if (text.ToLower() == "darkness falls")
-                    {
-                        IGameLocation location = new GameLocation("df", 249, 249, 23122, 19634, 22897, 3074);
-                        
-                        Teleport teleport = new Teleport();
-                        teleport.TeleportID = "Darkness Falls";
-                        teleport.Realm = (int) DestinationRealm;
-                        teleport.RegionID = location.RegionID;
-                        teleport.X = location.X;
-                        teleport.Y = location.Y;
-                        teleport.Z = location.Z;
-                        teleport.Heading = location.Heading;
-                        OnDestinationPicked(player, teleport);
-                        return true;
-                    }*/
-                    
                     break;
                 
                 case eRealm.Midgard:
@@ -230,14 +441,22 @@ namespace DOL.GS.Scripts
 
                     if (text.ToLower() == "towns")
                     {
-                        SayTo(player,
-                            "I can send you to:\n" +
-                            "[Mularn]\n" +
-                            "[Fort Veldon]\n" +
-                            "[Audliten]\n" +
-                            "[Huginfell]\n" +
-                            "[Fort Atla]\n" +
-                            "[West Skona]");
+                        var availableTowns = _unlockableMidgardLocations.Where(loc => IsLocationUnlocked(player, loc)).ToList();
+                        if (availableTowns.Any())
+                        {
+                            SayTo(player, "I can send you to:\n" + string.Join("\n", availableTowns.Select(t => $"[{t}]")));
+                        }
+                        else
+                        {
+                            if (ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER)
+                            {
+                                SayTo(player, "You haven't unlocked any additional towns yet. Visit new locations to unlock teleportation to them!");
+                            }
+                            else
+                            {
+                                SayTo(player, "You haven't unlocked any additional towns yet. Reach higher levels to unlock new destinations!");
+                            }
+                        }
                         return false;
                     }
                     
@@ -261,14 +480,22 @@ namespace DOL.GS.Scripts
 
                     if (text.ToLower() == "towns")
                     {
-                        SayTo(player,
-                            "I can send you to:\n" +
-                            "[Mag Mell]\n" +
-                            "[Tir na mBeo]\n" +
-                            "[Ardagh]\n" +
-                            "[Howth]\n" +
-                            "[Connla]\n" +
-                            "[Innis Carthaig]");
+                        var availableTowns = _unlockableHiberniaLocations.Where(loc => IsLocationUnlocked(player, loc)).ToList();
+                        if (availableTowns.Any())
+                        {
+                            SayTo(player, "I can send you to:\n" + string.Join("\n", availableTowns.Select(t => $"[{t}]")));
+                        }
+                        else
+                        {
+                            if (ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER)
+                            {
+                                SayTo(player, "You haven't unlocked any additional towns yet. Visit new locations to unlock teleportation to them!");
+                            }
+                            else
+                            {
+                                SayTo(player, "You haven't unlocked any additional towns yet. Reach higher levels to unlock new destinations!");
+                            }
+                        }
                         return false;
                     }
 
@@ -372,9 +599,8 @@ namespace DOL.GS.Scripts
 
                 if (house == null)
                 {
-                    SayTo(player, $"I'm sorry but {player.Guild.Name} doesn't own a Guild House.");
+                    SayTo(player, $"I'm sorry but {player.Guild?.Name ?? "your guild"} doesn't own a Guild House.");
                     return false;
-                    return false; // no teleport when guild house not found
                 }
                 else
                 {
