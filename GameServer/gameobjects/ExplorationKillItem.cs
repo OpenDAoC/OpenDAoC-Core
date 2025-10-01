@@ -186,15 +186,12 @@ namespace DOL.GS
                 log.Debug($"[ExplorationKillItem] Zone {zone.ID} not in QuestGenZones, using mob level fallback: {minLevel}-{maxLevel} (based on mob level {mobLevel})");
             }
             
-            // Use the middle of the level range for the item level
-            int zoneLevel = (minLevel + maxLevel) / 2;
-            
             // Create the zone-specific template in memory
             DbItemTemplate zoneTemplate = new DbItemTemplate()
             {
                 Id_nb = zoneSpecificTemplateId,
                 Name = $"Echo of {zoneName}",
-                Level = zoneLevel,
+                Level = minLevel,
                 Item_Type = baseTemplate.Item_Type,
                 Object_Type = baseTemplate.Object_Type,
                 Weight = baseTemplate.Weight,
@@ -206,7 +203,7 @@ namespace DOL.GS
                 CanDropAsLoot = baseTemplate.CanDropAsLoot,
                 MaxCount = baseTemplate.MaxCount,
                 PackSize = baseTemplate.PackSize,
-                Price = CalculatePrice(zoneLevel),
+                Price = CalculatePrice(minLevel),
                 Quality = baseTemplate.Quality,
                 Bonus = baseTemplate.Bonus,
                 Description = $"An echo of your adventures in {zoneName}. This can be consumed for experience.",
