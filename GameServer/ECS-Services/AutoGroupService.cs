@@ -254,6 +254,13 @@ namespace DOL.GS
 
             lock (QueueLock)
             {
+                // Hardcore players cannot join autogroups
+                if (player.HCFlag && !player.HCCompleted)
+                {
+                    player.Out.SendMessage("Hardcore players cannot join autogroups.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
                 if (PlayerQueue.ContainsKey(player))
                 {
                     player.Client.Out.SendMessage("You are already in the autogroup queue!", eChatType.CT_System, eChatLoc.CL_SystemWindow);

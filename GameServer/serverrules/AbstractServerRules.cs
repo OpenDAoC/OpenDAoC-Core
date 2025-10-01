@@ -2518,7 +2518,18 @@ namespace DOL.GS.ServerRules
         /// <returns>The custom title of the target</returns>
         public virtual string GetPlayerTitle(GamePlayer source, GamePlayer target)
         {
-            return target.CurrentTitle.GetValue(source, target);
+            string title = target.CurrentTitle.GetValue(source, target);
+
+            // Add "Hardcore" prefix for players who completed the hardcore challenge
+            if (target.HCCompleted || target.HCFlag)
+            {
+                if (string.IsNullOrEmpty(title))
+                    return "Hardcore";
+                else
+                    return "Hardcore " + title;
+            }
+
+            return title;
         }
 
         /// <summary>

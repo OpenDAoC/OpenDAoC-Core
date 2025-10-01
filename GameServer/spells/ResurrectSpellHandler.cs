@@ -96,7 +96,24 @@ namespace DOL.GS.Spells
 				}
 				else
 				{
-					if (response == 1)
+					// Hardcore characters cannot be resurrected under any circumstance
+					if (player.HCFlag && !player.HCCompleted)
+					{
+						player.Out.SendMessage("Hardcore characters cannot be resurrected.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+						if (m_caster is GamePlayer casterPlayer)
+							casterPlayer.Out.SendMessage("You cannot resurrect a hardcore character.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+						// Refund mana
+						m_caster.Mana += PowerCost(player);
+
+						// Reset PR cooldown if it wasn't accepted
+						if (IsPerfectRecovery() && Ability != null)
+						{
+							AtlasOF_PerfectRecovery PRAbility = Ability as AtlasOF_PerfectRecovery;
+							PRAbility.OnRezDeclined(Caster as GamePlayer);
+						}
+					}
+					else if (response == 1)
 					{
 						ResurrectLiving(player); //accepted
 					}
