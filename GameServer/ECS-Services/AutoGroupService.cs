@@ -24,6 +24,7 @@ namespace DOL.GS
         
         private static string LeaderWaitMessage = "You are currently flagged as a willing group leader. Please wait for a group to form around you.";
         private static string LeadershipEncouragementMessage = "There are currently no open groups and no willing group leaders in the autogroup queue. Please wait for a group to form or type `/autogroup leader on` to have a group form around you.";
+        private static string StandardWaitMessage = "There are currently no open groups in the autogroup queue. Please wait and a group will form soon.";
 
         public static AutoGroupService Instance { get; }
 
@@ -64,15 +65,9 @@ namespace DOL.GS
                                 && SupportClassIDs.Contains(x.Key.CharacterClass.ID));
                             if (supportPlayer.Key != null)
                             {
-                                autogroup.AddMember(supportPlayer.Key);
+                                SendAutogroupInvite(autogroup.Leader, supportPlayer.Key);
                                 addedSomeone = true;
                                 PlayerQueue.Remove(supportPlayer.Key);
-
-                                // Apply downleveling for PvE groups
-                                if (autogroup.GroupType == eAutoGroupType.PvE && supportPlayer.Key.Level > autogroup.Leader.Level)
-                                {
-                                    ApplyDownlevelingEffect(supportPlayer.Key, autogroup.Leader.Level);
-                                }
                             }
                         }
 
@@ -87,15 +82,9 @@ namespace DOL.GS
                                 && PrimarySpeedClassIDs.Contains(x.Key.CharacterClass.ID));
                             if (speedPlayer.Key != null)
                             {
-                                autogroup.AddMember(speedPlayer.Key);
+                                SendAutogroupInvite(autogroup.Leader, speedPlayer.Key);
                                 addedSomeone = true;
                                 PlayerQueue.Remove(speedPlayer.Key);
-
-                                // Apply downleveling for PvE groups
-                                if (autogroup.GroupType == eAutoGroupType.PvE && speedPlayer.Key.Level > autogroup.Leader.Level)
-                                {
-                                    ApplyDownlevelingEffect(speedPlayer.Key, autogroup.Leader.Level);
-                                }
                             }
                         }
 
@@ -110,15 +99,9 @@ namespace DOL.GS
                                 && SecondarySpeedClassIDs.Contains(x.Key.CharacterClass.ID));
                             if (speedPlayer.Key != null)
                             {
-                                autogroup.AddMember(speedPlayer.Key);
+                                SendAutogroupInvite(autogroup.Leader, speedPlayer.Key);
                                 addedSomeone = true;
                                 PlayerQueue.Remove(speedPlayer.Key);
-
-                                // Apply downleveling for PvE groups
-                                if (autogroup.GroupType == eAutoGroupType.PvE && speedPlayer.Key.Level > autogroup.Leader.Level)
-                                {
-                                    ApplyDownlevelingEffect(speedPlayer.Key, autogroup.Leader.Level);
-                                }
                             }
                         }
 
@@ -141,14 +124,8 @@ namespace DOL.GS
 
                                 if (player.Key != null)
                                 {
-                                    autogroup.AddMember(player.Key);
+                                    SendAutogroupInvite(autogroup.Leader, player.Key);
                                     PlayerQueue.Remove(player.Key);
-
-                                    // Apply downleveling for PvE groups
-                                    if (autogroup.GroupType == eAutoGroupType.PvE && player.Key.Level > autogroup.Leader.Level)
-                                    {
-                                        ApplyDownlevelingEffect(player.Key, autogroup.Leader.Level);
-                                    }
                                 }
                             }
                         }
@@ -175,27 +152,23 @@ namespace DOL.GS
                     //find someone willing to be a leader for each group type
                     foreach (eAutoGroupType groupType in Enum.GetValues<eAutoGroupType>())
                     {
-                        if (PlayerQueue.Any(x => x.Value.isLeader && x.Value.groupType == groupType) &&
+                        // For PvE, everyone is a potential leader. For RvR, respect leadership toggles
+                        bool requireLeaderFlag = groupType == eAutoGroupType.RvR;
+
+                        if ((requireLeaderFlag ? PlayerQueue.Any(x => x.Value.isLeader && x.Value.groupType == groupType) : true) &&
                             PlayerQueue.Count(x => x.Value.groupType == groupType) > 1)
                         {
                             try
                             {
-                                var leader = PlayerQueue.FirstOrDefault(x => x.Value.isLeader && x.Value.groupType == groupType && x.Key.Group == null);
-                                var secondMember = PlayerQueue.FirstOrDefault(x => x.Key.Realm == leader.Key.Realm && !x.Value.isLeader && x.Value.groupType == groupType && x.Key.Group == null);
+                                var leader = requireLeaderFlag
+                                    ? PlayerQueue.FirstOrDefault(x => x.Value.isLeader && x.Value.groupType == groupType && x.Key.Group == null)
+                                    : PlayerQueue.FirstOrDefault(x => x.Value.groupType == groupType && x.Key.Group == null);
+                                var secondMember = PlayerQueue.FirstOrDefault(x => x.Key.Realm == leader.Key.Realm && x.Key != leader.Key && x.Value.groupType == groupType && x.Key.Group == null);
                                 if (leader.Key == null || secondMember.Key == null) continue;
 
-                                var group = new AutoGroup(leader.Key, groupType);
-                                group.AddMember(leader.Key);
-                                group.AddMember(secondMember.Key);
-                                GroupMgr.AddGroup(group);
-                                PlayerQueue.Remove(leader.Key);
+                                // Don't create the group yet - let DialogResponseHandler create it when the invite is accepted
                                 PlayerQueue.Remove(secondMember.Key);
-
-                                // Apply downleveling for PvE groups
-                                if (groupType == eAutoGroupType.PvE && secondMember.Key.Level > leader.Key.Level)
-                                {
-                                    ApplyDownlevelingEffect(secondMember.Key, leader.Key.Level);
-                                }
+                                SendAutogroupInvite(leader.Key, secondMember.Key);
                             }
                             catch (Exception e)
                             {
@@ -206,32 +179,29 @@ namespace DOL.GS
 
                     // Send messages to players in queue if no groups can be formed
                     foreach (var pair in PlayerQueue.Where(x => x.Key.Group == null))
+                    {
+                        try
                         {
-                            try
+                            var player = pair.Key;
+                            var (isLeader, groupType) = pair.Value;
+
+                           if (!PlayerMessagingCooldown.TryGetValue(player, out var lastMessageTime) || 
+                                lastMessageTime + (ServerProperties.Properties.AUTOGROUP_FORMATION_INTERVAL * 5000) <= GameLoop.GameLoopTime)
                             {
-                                var player = pair.Key;
-
-                                if (!PlayerMessagingCooldown.ContainsKey(player))
-                                {
-                                    if(PlayerQueue[player].isLeader) player.Client.Out.SendMessage(LeaderWaitMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                    else player.Client.Out.SendMessage(LeadershipEncouragementMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-                                    PlayerMessagingCooldown.Add(player, GameLoop.GameLoopTime);
-                                }
-                                else if (PlayerMessagingCooldown[player] + (ServerProperties.Properties.AUTOGROUP_FORMATION_INTERVAL * 5000) <= GameLoop.GameLoopTime)
-                                {
-                                    if(PlayerQueue[player].isLeader) player.Client.Out.SendMessage(LeaderWaitMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                    else player.Client.Out.SendMessage(LeadershipEncouragementMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-                                    PlayerMessagingCooldown[player] = GameLoop.GameLoopTime;
-                                }
-                            }
-                            catch (Exception e)
-                            {
-                                log.Error($"Error while messaging players in the autogroup queue. {e}");
-                                GameServiceUtils.HandleServiceException(e, ServiceName, pair.Key.Client, pair.Key);
+                                string message = groupType == eAutoGroupType.RvR
+                                    ? (isLeader ? LeaderWaitMessage : LeadershipEncouragementMessage)
+                                    : StandardWaitMessage;
+                            
+                                player.Client.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                PlayerMessagingCooldown[player] = GameLoop.GameLoopTime;
                             }
                         }
+                        catch (Exception e)
+                        {
+                            log.Error($"Error while messaging players in the autogroup queue. {e}");
+                            GameServiceUtils.HandleServiceException(e, ServiceName, pair.Key.Client, pair.Key);
+                        }
+                    }
                 }
             }
             
@@ -281,7 +251,7 @@ namespace DOL.GS
 
                 PlayerQueue.Add(player, (leaderChoice.Value == "1", groupType));
                 player.Out.SendMessage($"You have been added to the {groupType} autogroup queue.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                if (leaderChoice.Value == "1") player.Out.SendMessage($"You are currently being considered for a group leader.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                if (leaderChoice.Value == "1" && groupType == eAutoGroupType.RvR) player.Out.SendMessage($"You are currently being considered for a group leader.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
         }
         
@@ -316,7 +286,7 @@ namespace DOL.GS
             group.Leader.Out.SendMessage($"You have removed your group from the autogroup queue.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
-        private static void ApplyDownlevelingEffect(GamePlayer player, int targetLevel)
+        public void ApplyDownlevelingToPlayer(GamePlayer player, int targetLevel)
         {
             if (player.Level <= targetLevel)
                 return;
@@ -341,6 +311,29 @@ namespace DOL.GS
             var effect = EffectListService.GetEffectOnTarget(player, eEffect.DownLevel);
             if (effect != null)
                 effect.Stop();
+        }
+
+        private static void SendAutogroupInvite(GamePlayer leader, GamePlayer target)
+        {
+            if (leader == null || target == null)
+                return;
+
+            // Store the autogroup type on the leader so DialogResponseHandler knows to create an AutoGroup
+            if (leader.Group is AutoGroup existingAutoGroup)
+            {
+                leader.TempProperties.SetProperty("autogroup_type", existingAutoGroup.GroupType);
+            }
+            else
+            {
+                // For new group formation, check if the leader is still in queue to get their group type
+                if (PlayerQueue.TryGetValue(leader, out var queueData))
+                {
+                    leader.TempProperties.SetProperty("autogroup_type", queueData.groupType);
+                }
+            }
+
+            target.Out.SendGroupInviteCommand(leader, $"{leader.Name} has invited you to join a group.\nDo you wish to join?");
+            target.Out.SendMessage($"{leader.Name} has invited you to join a group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
     }
 }
