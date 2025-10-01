@@ -539,6 +539,9 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("server", "group_max_member_thidranki", "Max number of members allowed in a group in Thidranki.", 8)]
         public static int GROUP_MAX_MEMBER_THIDRANKI;
 
+        [ServerProperty("thidranki", "thidranki_participation_yellow_mob_worth", "XP value of yellow mobs for Thidranki participation tick rewards", 5)]
+        public static int THIDRANKI_PARTICIPATION_YELLOW_MOB_WORTH;
+
         /// <summary>
         /// Sets the disabled commands for the server split by ;
         /// </summary>
