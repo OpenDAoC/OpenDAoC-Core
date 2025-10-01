@@ -189,6 +189,9 @@ namespace Blackthorn.GS
             get;
             set;
         } = new ConcurrentDictionary<string, Trigger>();
+
+        private static readonly object _addTriggerLock = new object();
+
         public static void AddTrigger(Trigger trigger)
         {
             EPlayerAction action = BTUtils.PlayerActionFromString(trigger.DBTrigger.Type);
@@ -197,24 +200,27 @@ namespace Blackthorn.GS
                 Console.WriteLine($"Cant add trigger, no type found {trigger.DBTrigger.ObjectId}");
                 return;
             }
-            
+
             ETriggerOwnerType triggerOwnerType = BTUtils.TriggerOwnerTypeFromString(trigger.DBTrigger.OwnerType);
-            
-            // Get or create the owner type dictionary
-            if (!Triggers.TryGetValue(triggerOwnerType, out var ownerActions))
+
+            lock (_addTriggerLock)
             {
-                ownerActions = new Dictionary<EPlayerAction, List<Trigger>>();
-                Triggers[triggerOwnerType] = ownerActions;
+                // Get or create the owner type dictionary
+                if (!Triggers.TryGetValue(triggerOwnerType, out var ownerActions))
+                {
+                    ownerActions = new Dictionary<EPlayerAction, List<Trigger>>();
+                    Triggers[triggerOwnerType] = ownerActions;
+                }
+
+                // Get or create the action list
+                if (!ownerActions.TryGetValue(action, out var actionTriggers))
+                {
+                    actionTriggers = new List<Trigger>();
+                    ownerActions[action] = actionTriggers;
+                }
+
+                actionTriggers.Add(trigger);
             }
-            
-            // Get or create the action list
-            if (!ownerActions.TryGetValue(action, out var actionTriggers))
-            {
-                actionTriggers = new List<Trigger>();
-                ownerActions[action] = actionTriggers;
-            }
-            
-            actionTriggers.Add(trigger);
 
             //only adding triggers w/ a dbtrigger might cause issues
             if (trigger.DBTrigger != null)

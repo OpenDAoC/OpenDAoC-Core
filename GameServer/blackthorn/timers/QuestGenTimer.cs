@@ -477,11 +477,25 @@ namespace Blackthorn.GS
                 allDbQuests.Add(quest);
                 log.Info($"Created quest {quest.Name} ({newQuests.Count} created)");
 
-                // Post RefreshQuest to TriggerWriteService to ensure thread safety
-                // This bridges from async quest generation to the game loop thread
+                // Do expensive work (DB query, NPC lookup) in async context before posting to game loop
+                Stopwatch findNPCWatch = Stopwatch.StartNew();
+                var dbQuest = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("ID").IsEqualTo(quest.ID));
+                GameNPC matchingNpc = null;
+
+                foreach (var region in WorldMgr.GetAllRegions())
+                {
+                    if (!newQuestRegionIds.Contains(region.ID)) continue;
+                    matchingNpc = region.Objects.Where(a => a != null && a is GameNPC npcObj && DoesQuestMatchNPC(dbQuest, npcObj)).FirstOrDefault() as GameNPC;
+                    if (matchingNpc != null)
+                        break;
+                }
+                findNPCWatch.Stop();
+                log.Info($"findNPCWatch (async) took {findNPCWatch.ElapsedMilliseconds}ms");
+
+                // Post minimal work to TriggerWriteService for thread-safe trigger operations
                 TriggerWriteService.Instance.Post(static state =>
                 {
-                    var (questId, questName, newQuestRegionIds, newRewardQuests, newQuests) = state;
+                    var (questId, questName, npc, newRewardQuests, newQuests) = state;
                     Stopwatch refreshQuestWatch = Stopwatch.StartNew();
                     bool refresh = GameObject.RefreshQuest(questId);
 
@@ -493,30 +507,22 @@ namespace Blackthorn.GS
                     refreshQuestWatch.Stop();
                     log.Info($"refreshQuestWatch took {refreshQuestWatch.ElapsedMilliseconds}ms");
 
-                    Stopwatch questNPCWatch = Stopwatch.StartNew();
-                    foreach (var region in WorldMgr.GetAllRegions())
+                    if (npc != null)
                     {
-                        if (!newQuestRegionIds.Contains(region.ID)) continue;
-                        var npc = region.Objects.Where(a => a != null && a is GameNPC npcObj && DoesQuestMatchNPC(GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("ID").IsEqualTo(questId)), npcObj)).FirstOrDefault();
-                        if (npc != null)
-                        {
-                            log.Info($"New quest! {questName} - {questId} found npc, adding to it!");
-                            npc.LoadDataQuests(null);
+                        log.Info($"New quest! {questName} - {questId} found npc, adding to it!");
+                        npc.LoadDataQuests(null);
 
-                            var questsToAdd = npc.DQRewardQList.Where(a => newQuests.Exists(b => b.Summary == a.Story)).ToList();
-                            lock (newRewardQuests)
-                            {
-                                newRewardQuests.AddRange(questsToAdd);
-                            }
-                        }
-                        else
+                        var questsToAdd = npc.DQRewardQList.Where(a => newQuests.Exists(b => b.Summary == a.Story)).ToList();
+                        lock (newRewardQuests)
                         {
-                            log.Error($"New quest! {questName} - {questId} could not find npc, this is going to cause quests to show without a npc to start off, regions: {string.Join(',', newQuestRegionIds)}");
+                            newRewardQuests.AddRange(questsToAdd);
                         }
                     }
-                    questNPCWatch.Stop();
-                    log.Info($"questNPCWatch took {questNPCWatch.ElapsedMilliseconds}ms");
-                }, (quest.ID, quest.Name, newQuestRegionIds, newRewardQuests, newQuests));
+                    else
+                    {
+                        log.Error($"New quest! {questName} - {questId} could not find npc");
+                    }
+                }, (quest.ID, quest.Name, matchingNpc, newRewardQuests, newQuests));
             }
             //  targetMob.LoadDQRewardQs(client.Player);
             log.Info($"Done, added {addedQuests} quests  and {hmms} hmms  {wrongs} wrongs");
