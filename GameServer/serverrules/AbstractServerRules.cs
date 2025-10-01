@@ -2176,6 +2176,19 @@ namespace DOL.GS.ServerRules
             }
 
             isWorthAnything = killedPlayer.DeathTime + Properties.RP_WORTH_SECONDS <= killedPlayer.PlayedTime;
+
+            // Check if the killed player cons grey to the attacker - grey cons award no realm points
+            bool isGreyCon = false;
+            if (playerToAward != null && killedPlayer != null)
+            {
+                int conLevel = ConLevels.GetCharacterConLevel(playerToAward.Level, killedPlayer.Level);
+                isGreyCon = ConLevels.GetConColor(conLevel) == ConColor.GREY;
+                if (isGreyCon)
+                {
+                    isWorthAnything = false;
+                }
+            }
+
             double damagePercent = CalculateDamagePercent();
             int baseRpReward;
             int baseBpReward;
