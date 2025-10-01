@@ -12548,7 +12548,14 @@ namespace DOL.GS
         public void AddPlayerKilledMob(string name)
         {
             m_firstTimeMobKills.Add(name);
-            RedisManager.AddToList(FIRST_TIME_KILL_KEY, name, 100);
+            try
+            {
+                RedisManager.AddToList(FIRST_TIME_KILL_KEY, name, 100);
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"Error adding redis mob kill for {name} to {this.Name}: " + e);
+            }
         }
 
         /// <summary>
