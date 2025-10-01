@@ -392,15 +392,6 @@ namespace DOL.GS.Scripts
             {
                 case eRealm.Albion:
                     
-                    if (text.ToLower() == "shrouded isles")
-                    {
-                        String reply = String.Format("The isles of Avalon are an excellent choice. {0} {1}",
-                            "Would you prefer [Gothwaite] or perhaps one of the outlying towns",
-                            "like [Wearyall Village], Fort [Gwyntell], or [Caer Diogel]?");
-                        SayTo(player, reply);
-                        return false;
-                    }
-                    
                     if (text.ToLower() == "housing")
                     {
                         SayTo(player,
@@ -463,13 +454,6 @@ namespace DOL.GS.Scripts
                     break;
                 
                 case eRealm.Hibernia:
-                    
-                    if (text.ToLower() == "shrouded isles")
-                    {
-                        SayTo(player,
-                            "The isles of Hy Brasil are an excellent choice. Would you prefer the grove of [Domnann] or perhaps one of the outlying towns like [Droighaid], [Aalid Feie], or [Necht]?");
-                        return false;
-                    }
 
                     if (text.ToLower() == "housing")
                     {
