@@ -152,6 +152,7 @@ namespace DOL.GS
             _tickSequence = new();
 
             AddStep(GameLoopService.Instance, GameLoopService.Instance.Tick);
+            AddStep(TriggerWriteService.Instance, TriggerWriteService.Instance.Tick);
             AddStep(TimerService.Instance, TimerService.Instance.Tick);
             AddStep(ClientService.Instance, ClientService.Instance.BeginTick);
             AddStep(NpcService.Instance, NpcService.Instance.Tick);
