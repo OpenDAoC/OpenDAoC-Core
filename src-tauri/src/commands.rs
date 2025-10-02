@@ -50,14 +50,14 @@ use crate::nix_help::{
 pub async fn run_updater(window: WebviewWindow) {
     #[cfg(unix)]
     {
-        Command::new("BTLauncherUpdater").spawn();
-        window.close();
+        Command::new("BTLauncherUpdater").spawn().unwrap();
+        window.close().unwrap();
     }
 
     #[cfg(windows)]
     {
-        Command::new("BTLauncherUpdater.exe").spawn();
-        window.close();
+        Command::new("BTLauncherUpdater.exe").spawn().unwrap();
+        window.close().unwrap();
     }
 }
 

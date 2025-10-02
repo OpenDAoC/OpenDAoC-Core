@@ -6,7 +6,7 @@ import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 import { CONFIG } from "../config";
 import { getDevMode } from "../util";
 //import { invoke } from "@tauri-apps/api/core";
-import { Config } from "../models/config";
+import { Config, LogFilter } from "../models/config";
 import { readTextFile, BaseDirectory } from "@tauri-apps/plugin-fs";
 
 // type MajorEvents =
@@ -33,9 +33,19 @@ export class WebSocketService {
     private typing = false;
     private gotTyping = false;
     config: Config = {
-        devMode: false,
-        gamePath: "",
-        autoLogin: false,
+        gamePath: ".",
+        devOptions: {
+            logLevel: LogFilter.Info,
+            localServer: false,
+        },
+        loginOptions: {
+            autoLogin: false,
+        },
+        keyBindings: {
+            craft: "C",
+            map: "M",
+            journal: "J",
+        },
     };
 
     constructor() {}
@@ -69,7 +79,12 @@ export class WebSocketService {
                 });
             }, 3000);
         } catch (error) {
-            console.error("Failed to connect to websocket:", error);
+            console.error(
+                `Failed to connect to websocket at ${
+                    getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
+                }:`,
+                error,
+            );
             throw error;
         }
     }

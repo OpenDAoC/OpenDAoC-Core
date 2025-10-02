@@ -236,18 +236,18 @@ function Login() {
         try {
             const response = await fetch("https://blackthorn-daoc.com/api/patcher");
             const data = await response.json();
-            //console.debug(`[Updater] got data: ${JSON.stringify(data)}`);
+            console.debug(`[Updater] got data: ${JSON.stringify(data)}`);
             const appVersion = await getVersion();
             const currentVersions = appVersion.split(".");
-            //console.debug(`Current Version: ${currentVersions.join(".")}`);
+            console.debug(`Current Version: ${currentVersions.join(".")}`);
             if (currentVersions[2].includes("-")) {
                 console.debug("[Updater] got debug build");
                 currentVersions[2] = currentVersions[2].split("-")[0];
             }
-            const newVersions = data.version.split(".");
+            const newVersions = data.newVersion.split(".");
             const currentPlatform = platform();
             console.debug(
-                `[Updater] Current platform detected: ${currentPlatform} new version is ${data.version}`,
+                `[Updater] Current platform detected: ${currentPlatform} new version is ${data.newVersion}`,
             );
             let onUserClick = true;
             const majorCurr = parseInt(currentVersions[1]);
@@ -271,7 +271,7 @@ function Login() {
                 if (yes) {
                     //await fetch(data.platforms[`${currentPlatform}-x86_64`].url);
                     await download(
-                        data.platforms[`${currentPlatform}-x86_64`].url,
+                        data.platforms[`${currentPlatform}`].url,
                         currentPlatform === "windows"
                             ? ".\\BlackthornLauncherNew.exe"
                             : "./BlackthornLauncherNew",
@@ -651,7 +651,7 @@ function Login() {
                                 gamePath,
                                 serverIp,
                                 details.username.replace("_dev", ""),
-                                data.otp ? data.otp.toString() : details.password,
+                                /*data.otp ? data.otp.toString() :*/ details.password,
                             ];
                             if (data.createdCharacter) {
                                 //args.push("Bab");

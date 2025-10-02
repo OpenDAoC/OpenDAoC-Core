@@ -74,7 +74,12 @@ pub fn start_daoc(
     let mut si = STARTUPINFOW::default();
     si.cb = std::mem::size_of::<STARTUPINFOW>() as u32;
     let mut pi = PROCESS_INFORMATION::default();
-
+    log::debug!(
+        "[WinGameDLL] logging into {} with user {} and pass {}",
+        args.ip,
+        args.account,
+        args.password
+    );
     let game_args = format!(
         "{} {} 42 {} {} {} {}",
         args.ip,
