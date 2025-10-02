@@ -55,16 +55,10 @@ namespace DOL.GS.PacketHandler.Client.v168
 						|| trade is SelfCraftWindow
 						|| (trade.Partner != null && trade.Partner.CanTradeAnyItem))))
 					{
-						Console.WriteLine("Add tradeslot " + item.Name);
 						tradeSlots.Add(item);
 					}
 				}
 				trade.TradeItems = tradeSlots;
-				foreach (DbInventoryItem item in tradeSlots)
-				{
-					Console.WriteLine($"tradeSlots -- {item.Name}");
-				}
-
 				packet.ReadShort();
 
 				int[] tradeMoney = new int[5];
