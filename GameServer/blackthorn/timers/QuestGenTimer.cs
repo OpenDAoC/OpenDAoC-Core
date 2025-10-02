@@ -34,26 +34,30 @@ namespace Blackthorn.GS
         {
             //new LevelRange(1, 2),
             //new LevelRange(3, 4),
-            new LevelRange(5, 5),
-            new LevelRange(6, 6),
-            new LevelRange(7, 7),
-            new LevelRange(8, 9),
-            new LevelRange(9, 10),
-            new LevelRange(11, 12),
-            new LevelRange(13, 15),
-            new LevelRange(16, 18),
-            new LevelRange(19, 21),
-            new LevelRange(22, 24),
-            new LevelRange(25, 26),
-            new LevelRange(26, 29),
-            new LevelRange(30, 33),
-            new LevelRange(34, 37),
-            new LevelRange(38, 41),
-            new LevelRange(42, 45),
-            new LevelRange(46, 49),
-            new LevelRange(50, 50),
+            
+            new LevelRange(5, 7),
+            new LevelRange(8, 12),
+            new LevelRange(13, 18),
+            new LevelRange(19, 25),
+            new LevelRange(26, 31),
+            new LevelRange(32, 38),
+            new LevelRange(39, 44),
+            new LevelRange(42, 52),
+            new LevelRange(42, 54),
 
 
+            //cross fade ranges
+            new LevelRange(10, 15),
+            new LevelRange(16, 21),
+            new LevelRange(22, 28),
+            new LevelRange(29, 35),
+            new LevelRange(36, 41),
+
+
+
+            /*
+            new LevelRange(44, 54),
+            new LevelRange(47, 55),*/
         };
 
 
@@ -236,7 +240,6 @@ namespace Blackthorn.GS
 
             int maxQuestsPerRange(LevelRange range) 
             {
-                if (range.Min < 20) return 4;
                 return 2;
             }
             //should probably make sure we're adding to this as we're making new quests
@@ -263,8 +266,8 @@ namespace Blackthorn.GS
                     break;
                 } 
 
-               // if (questGenZone.ZoneID != 105) continue;
-
+                // if (questGenZone.ZoneID != 113) continue;
+                
                 List<DBRewardQuest> zoneQuests = questsByZone.ContainsKey(questGenZone.ZoneID) ? questsByZone[questGenZone.ZoneID] : new List<DBRewardQuest>();
                 int zoneQuestCount = zoneQuests.Count;
     
@@ -273,7 +276,7 @@ namespace Blackthorn.GS
                 {
                     log.Error($"can't find db zone for {questGenZone.ZoneID}");
                     continue;
-                }
+                } 
                 Region region = WorldMgr.GetAllRegions().FirstOrDefault(a => a.ID == zone.RegionID);
                 if (region == null)
                 {
@@ -286,9 +289,14 @@ namespace Blackthorn.GS
                 int minY = (zone.OffsetY * 8192);
                 int maxY = ((zone.OffsetY + zone.Height)) * 8192;
 
+                //var zzone = WorldMgr.GetZone((ushort)zone.ZoneID);
+                //if (zzone == null || zzone.IsRvR) continue;
+
                 //if (zone.ZoneID != 129) continue;
                 //levelrange: 10-12
                 //zone level: 40-50 
+
+                Debug($"Genearing  11 for {zone.Name}");
 
                 //levelrange 40-42
                 //zone level 40-50
@@ -301,19 +309,17 @@ namespace Blackthorn.GS
                         log.Info($"Generated enough quests, skipping re st");
                         break;
                     }
-                    Debug($"Levelrange {levelrange.Min}-{levelrange.Max} for {questGenZone.Name}");
+                    Debug($"Levelrange {levelrange.Min}-{levelrange.Max} forrrrraaa  {questGenZone.Name}");
 
                     List<DBRewardQuest> levelRangeQuests = zoneQuests.Where(a => a.MinLevel >= levelrange.Min && a.MinLevel <= levelrange.Min).ToList();
-                    //log.Info($"{zone.Name} has {levelRangeQuests.Count} in levelRange {levelrange.Min} - {levelrange.Max}");
-
-                    if (levelRangeQuests.Count >= 4)
+            
+                    int max = maxQuestsPerRange(levelrange);
+                    if (levelRangeQuests.Count >= max && player == null)
                     {
-                        foreach (var quest in levelRangeQuests)
-                        {
-                          //  log.Info($"Over the top: {questGenZone.Name} {quest.Name}, {quest.StartTime}");
-                        }
+
+                        Debug($"Levelrange {levelrange.Min}-{levelrange.Max}  {questGenZone.Name} -- too many quests, {levelRangeQuests.Count}/{max}");
+                        continue;
                     }
-                    if (levelRangeQuests.Count >= maxQuestsPerRange(levelrange) && player == null) continue;
 
                     //  Debug($"FAILED-IN-A-ROW {questGenZone.Name} {levelrange.Min}-{levelrange.Max} {failsInArow} times");
 
@@ -344,7 +350,8 @@ namespace Blackthorn.GS
                     {
                         questGiver = startNPC;
                     }*/
-
+                  
+                    Debug($"Levelrange {levelrange.Min}-{levelrange.Max} forrrrr {questGenZone.Name} 2222");
                     //string cacheKey = $"questgen2:{questGiver.Name}-{questGiver.InternalID}";
                     string cacheKey = $"questgen3:{levelrange.Min}>{levelrange.Max}:{questGenZone.Name}";
                     if (BTCache.Get<bool>(cacheKey) && player == null)
@@ -369,7 +376,7 @@ namespace Blackthorn.GS
                             continue;
                         }
                     //List<GameNPC> potentialStepEnemies = regionMobs.Where(a => a.Level >= 5 && a.CurrentZone != null && a.CurrentZone.ID == zone.ZoneID && !a.CurrentZone.IsRvR && a.GetDistanceTo(giverPoint) <= maxRadius * 3 && QuestGenBase.IsQuestStepOk(a)).ToList();
-                    List<GameNPC> potentialStepEnemies = worldNPCs.Where(a => a.Level >= 5 && a.CurrentZone != null && a.CurrentZone.ID == zone.ZoneID && !a.CurrentZone.IsRvR && QuestGenBase.IsQuestStepOk(a)).ToList();
+                    List<GameNPC> potentialStepEnemies = worldNPCs.Where(a => a.CurrentZone != null && a.CurrentZone.IsRvR == false && a.Level >= 5 && a.CurrentZone != null && a.CurrentZone.ID == zone.ZoneID && QuestGenBase.IsQuestStepOk(a)).ToList();
                     newStuffWatch.Stop();
                     Debug($"NewStuffWatch {newStuffWatch.ElapsedMilliseconds}ms");
 
@@ -454,7 +461,7 @@ namespace Blackthorn.GS
                         }
 
                         addedQuests += 1;
-                        log.Info($"{loopId} - Generated quest {newDbQuest.Name} in {questGenZone.Name} for levelrange {levelrange.Min}>{levelrange.Max}, we thought we had {levelRangeQuests.Count}, max is {maxQuestsPerRange}, zoneQuests {zoneQuests.Count}");
+                        log.Info($"{loopId} - Generated quest {newDbQuest.Name} in {questGenZone.Name} for levelrange {levelrange.Min}>{levelrange.Max}, we thought we had {levelRangeQuests.Count}, max is {maxQuestsPerRange(levelrange)}, zoneQuests {zoneQuests.Count}");
                         zoneQuests.Add(newDbQuest);
                         if (addedQuests >= maxToGen)
                         {

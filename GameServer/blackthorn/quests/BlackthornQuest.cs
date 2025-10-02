@@ -156,5 +156,9 @@ namespace Blackthorn.GS
         {
 
         }
+        public virtual void OnStayInsideArea(NPCArea args)
+        {
+
+        }
     }
 }

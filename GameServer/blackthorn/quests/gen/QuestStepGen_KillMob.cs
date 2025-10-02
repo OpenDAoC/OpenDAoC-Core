@@ -30,12 +30,17 @@ namespace Blackthorn.GS
             int count = enemyToKill.Count;
             if (count == 1)
             {
-                ExpMult = 4;
+                ExpMult = 6;
             } else
             {
                 ExpMult = enemyToKill.Count;
             }
+ 
             GameNPC killTarget = enemyToKill.Mob;
+            if (killTarget.CurrentZone.IsDungeon)
+            {
+                ExpMult *= 2;
+            }
 
             DbZone killTargetZone = QuestGen.GetZone(killTarget.CurrentRegionID, killTarget.X, killTarget.Y);
             if (killTargetZone == null)
@@ -262,11 +267,22 @@ namespace Blackthorn.GS
                     {
                         count = Util.Random(3, 5);
                     }
-                    if (potential.Level < 20)
+                    else if (potential.Level < 20)
                     {
-                        count = Util.Random(4, 8);
+                        count = Util.Random(6, 12);
                     }
-                    Debug($"GOT GOT GOT Got mob to kill! {potential.Name}");
+                    else if (potential.Level < 30)
+                    {
+                        count = Util.Random(12, 25);
+                    }
+                    else if (potential.Level < 40)
+                    {
+                        count = Util.Random(20, 32);
+                    } else
+                    {
+                        count = Util.Random(30, 40);
+                    }
+                        Debug($"GOT GOT GOT Got mob to kill! {potential.Name}");
                     return new EnemyToKill()
                     {
                         Mob = potential,

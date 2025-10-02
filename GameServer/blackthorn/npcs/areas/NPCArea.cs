@@ -110,7 +110,21 @@ namespace Blackthorn.GS
                 }
 
                 return false;
-            }); 
+            });
+
+            if (this.Body is NPCArea)
+            {
+                foreach (BTPlayer player in newEntitiesInArea)
+                {
+                    foreach (var quest in player.CurrentQuests)
+                    {
+                        if (quest is BlackthornQuest btQuest && btQuest.CurrentGoal is BlackthornQuestStep btQuestStep)
+                        {
+                            btQuestStep.OnStayInsideArea(this.Body as NPCArea);
+                        }
+                    }
+                }
+            }
         }
     }
 }

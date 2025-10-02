@@ -362,7 +362,7 @@ namespace Blackthorn.GS
                     
                 XpMultiplier = finalXpMult,
                 MoneyMultiplier = finalMoneyMult,
-                XpStepMultiplier = 2,
+                XpStepMultiplier = 1.5,
                 QuestInfoTargetName = FirstStepTarget.Name,
                 
                 PostQuestSaveAction = (questId, data) => 

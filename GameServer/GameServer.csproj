@@ -83,6 +83,7 @@
       <Folder Include="blackthorn\quests\Epic Quests\Midgard\" />
       <Folder Include="blackthorn\quests\Epic Quests\New Epic\Hibernia\" />
       <Folder Include="blackthorn\quests\Epic Quests\New Epic\Midgard\" />
+      <Folder Include="blackthorn\quests\frontiers\" />
       <Folder Include="blackthorn\triggers\results\" />
       <Folder Include="scripts\Exploration\" />
     </ItemGroup>

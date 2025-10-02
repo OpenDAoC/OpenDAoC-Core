@@ -19,7 +19,7 @@ namespace Blackthorn.GS
         public string FinishText { get; set; } = "Quest complete!";
         public double XpMultiplier { get; set; } = 1.0;
         public double MoneyMultiplier { get; set; } = 1.0;
-        public int XpStepMultiplier { get; set; } = 2; // For levels >= 5
+        public double XpStepMultiplier { get; set; } = 1; // For levels >= 5
         public Func<string, string, string, string, int, Task<QuestInfo>> QuestInfoProvider { get; set; }
         public Func<string, string, string, string, object, Task<QuestInfo>> CustomQuestInfoProvider { get; set; }
         public object CustomQuestInfoData { get; set; }
@@ -409,7 +409,7 @@ namespace Blackthorn.GS
                 {
                     lootItems.AddRange(otherNpcLootlist.Values.Select(a => GameServer.Database.FindObjectByKey<DbItemTemplate>(a.ItemTemplateID)).Where(A => Math.Abs(A.Level - killTarget.Level) <= 3));
                     lootListsAdded.Add(npc.LootListID.ToLower());
-                    if (lootItems.Count > 10) break;
+                  //  if (lootItems.Count > 10) break;
                 }
             }
             lootItems.Shuffle();
@@ -882,13 +882,20 @@ namespace Blackthorn.GS
 
             int questLevel = config.QuestLevel > 0 ? config.QuestLevel : FirstStepTarget.Level;
 
-            dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(questLevel) * steps.Count * config.XpStepMultiplier * expMult * config.XpMultiplier);
-            long questMaxXp = (GamePlayer.GetExperienceAmountForLevel(questLevel + 1) - GamePlayer.GetExperienceAmountForLevel(questLevel)) / 2;
+            long livingXp = GameServer.ServerRules.GetExperienceForLiving(questLevel);
+            dbQuest.RewardXP = (long)(livingXp * steps.Count * config.XpStepMultiplier * expMult * config.XpMultiplier);
+
+            /*if (questLevel < 20)
+            {
+                dbQuest.RewardXP = (long)(dbQuest.RewardXP * 0.7);
+            }*/
+            int nextLevel = Math.Min(50, questLevel + 1);
+            long questMaxXp = (GamePlayer.GetExperienceAmountForLevel(nextLevel) - GamePlayer.GetExperienceAmountForLevel(nextLevel - 1)) / 2;
             if (dbQuest.RewardXP > questMaxXp)
             {
                 dbQuest.RewardXP = questMaxXp; //limiting quests to 5 bubs of exp
             }
-
+             
 
 
             Debug($"RewardXP Debug:\n{MinLevel}-{MaxLevel}\n questLevel:{questLevel}\nstepsCount: {steps.Count},\n expMult: {expMult}\n config.XpMultiplier: {config.XpMultiplier}\n mults: {config.XpStepMultiplier * expMult * config.XpMultiplier} ");
@@ -902,7 +909,7 @@ namespace Blackthorn.GS
             moneyCount = (long)(moneyCount * expMult * config.MoneyMultiplier);
             dbQuest.RewardMoney = moneyCount;
 
-            log.Info($"Saving quest into database {dbQuest.Name}");
+            log.Info($"Saving quest into database {dbQuest.Name}, rewardXp: {dbQuest.RewardXP}, stepCount: {steps.Count}, xpStepMult: {config.XpStepMultiplier}, expMult: {expMult}, config.XpMultiplier: {config.XpMultiplier}, livingXp: {livingXp:N0}, questLevel: {questLevel}, questMaxXp: {questMaxXp:N0}");
             int insertedQuestId = SaveQuestIntoDB(dbQuest, QuestGiver, steps.Select(A => A.DBStep).ToList(), optionalItems);
             if (insertedQuestId == 0)
             {
