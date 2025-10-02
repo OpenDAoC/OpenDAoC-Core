@@ -575,16 +575,18 @@ namespace DOL.GS.Keeps
         /// </summary>
         /// <param name="mobobject">The database mobobject</param>
         public override void LoadFromDatabase(DataObject mobobject)
-        {
-            base.LoadFromDatabase(mobobject);
-            foreach (AbstractArea area in this.CurrentAreas)
-            {
-                if (area is KeepArea)
-                {
-                    AbstractGameKeep keep = (area as KeepArea).Keep;
-                    Component = new GameKeepComponent();
-                    Component.Keep = keep;
-                    m_dataObjectID = mobobject.ObjectId;
+		{
+			base.LoadFromDatabase(mobobject);
+			movementComponent.ForceUpdatePosition(); // Ensures `CurrentAreas` returns something.
+
+			foreach (AbstractArea area in CurrentAreas)
+			{
+				if (area is KeepArea)
+				{
+					AbstractGameKeep keep = (area as KeepArea).Keep;
+					Component = new GameKeepComponent();
+					Component.Keep = keep;
+					m_dataObjectID = mobobject.ObjectId;
 
                     // mob reload command might be reloading guard, so check to make sure it isn't already added
                     lock (Component.Keep.Guards)
