@@ -119,7 +119,8 @@ namespace DOL.GS
                                     && x.Key.Group == null
                                     && x.Value.groupType == autogroup.GroupType
                                     && autogroup.IsEligibleForGroup(x.Key)
-                                    && ((autogroup.WantsStealthers && autogroup.NeedsStealth()) || !StealthClassIDs.Contains(x.Key.CharacterClass.ID))
+                                    && (autogroup.GroupType == eAutoGroupType.PvE || // PvE: accept all classes including stealthers
+                                        ((autogroup.WantsStealthers && autogroup.NeedsStealth()) || !StealthClassIDs.Contains(x.Key.CharacterClass.ID)))
                                 );
 
                                 if (player.Key != null)
