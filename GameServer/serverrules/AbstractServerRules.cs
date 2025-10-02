@@ -2179,7 +2179,7 @@ namespace DOL.GS.ServerRules
             bool isGreyCon = false;
             if (playerToAward != null && killedPlayer != null)
             {
-                int conLevel = ConLevels.GetCharacterConLevel(playerToAward.Level, killedPlayer.Level);
+                int conLevel = ConLevels.GetCharacterConLevel(playerToAward.LevelToUse, killedPlayer.LevelToUse);
                 isGreyCon = ConLevels.GetConColor(conLevel) == ConColor.GREY;
                 if (isGreyCon)
                 {
