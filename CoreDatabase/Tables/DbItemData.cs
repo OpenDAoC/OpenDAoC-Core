@@ -48,6 +48,9 @@ namespace DOL.Database
         private bool m_deleted;
         private int m_itemLevelPreEnhancement;
         private string m_metadata;
+        private string m_accountEnhancedBy;
+        private string m_accountSecondaryEnhancedBy;
+        private string m_accountCraftedBy;
 
         /// <summary>
         /// Create a new DbItemData instance
@@ -71,6 +74,9 @@ namespace DOL.Database
             m_deleted = false;
             m_itemLevelPreEnhancement = 0;
             m_metadata = string.Empty;
+            m_accountEnhancedBy = string.Empty;
+            m_accountSecondaryEnhancedBy = string.Empty;
+            m_accountCraftedBy = string.Empty;
         }
 
         /// <summary>
@@ -277,6 +283,48 @@ namespace DOL.Database
             {
                 Dirty = true;
                 m_itemLevelPreEnhancement = value;
+            }
+        }
+
+        /// <summary>
+        /// The account name of the player who primary enhanced this item
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public string AccountEnhancedBy
+        {
+            get { return m_accountEnhancedBy; }
+            set
+            {
+                Dirty = true;
+                m_accountEnhancedBy = value;
+            }
+        }
+
+        /// <summary>
+        /// The account name of the player who secondary enhanced this item
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public string AccountSecondaryEnhancedBy
+        {
+            get { return m_accountSecondaryEnhancedBy; }
+            set
+            {
+                Dirty = true;
+                m_accountSecondaryEnhancedBy = value;
+            }
+        }
+
+        /// <summary>
+        /// The account name of the player crafted this item
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public string AccountCraftedBy
+        {
+            get { return m_accountCraftedBy; }
+            set
+            {
+                Dirty = true;
+                m_accountCraftedBy = value;
             }
         }
 

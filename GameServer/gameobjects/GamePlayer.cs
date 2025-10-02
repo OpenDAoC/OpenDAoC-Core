@@ -8572,32 +8572,43 @@ namespace DOL.GS
                             case "crafting_skill_points":
                                 try
                                 {
-                                    var skillData = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(loginReward.Data);
+                                    var skillData = JsonSerializer.Deserialize<Dictionary<string, object>>(loginReward.Data);
                                     if (skillData != null)
                                     {
                                         var enhancementType = (eCraftingSkill)((JsonElement)skillData["enhancementType"]).GetInt32();
-                                        var skillPoints = ((JsonElement)skillData["skillPoints"]).GetInt32();
-                                        var secondarySkills = ((JsonElement)skillData["secondarySkills"]).EnumerateArray()
-                                            .Select(x => (eCraftingSkill)x.GetInt32()).ToArray();
-                                        
-                                        // Award main skill points
-                                        GainCraftingSkill(enhancementType, skillPoints);
-                                        
-                                        // Award secondary skill points
-                                        foreach (var skill in secondarySkills)
+                                        int itemLevel = 0;
+                                        bool freePass = false;
+                                        if (skillData.ContainsKey("itemLevel"))
+                                            itemLevel = ((JsonElement)skillData["itemLevel"]).GetInt32();
+                                        else
+                                            freePass = true; // TODO: Delete me after November
+
+                                        var currentCraftingSkillValue = GetCraftingSkillValue(enhancementType);
+                                        if (freePass || itemLevel > 0 && currentCraftingSkillValue < itemLevel * Properties.ENHANCE_DIFFERENCE_TO_EARN_SKILLUPS)
                                         {
-                                            GainCraftingSkill(skill, skillPoints);
+                                            var skillPoints = ((JsonElement)skillData["skillPoints"]).GetInt32();
+                                            var secondarySkills = ((JsonElement)skillData["secondarySkills"]).EnumerateArray().Select(x => (eCraftingSkill)x.GetInt32()).ToArray();
+                                            // Award main skill points
+                                            GainCraftingSkill(enhancementType, skillPoints);
+
+                                            // Award secondary skill points
+                                            foreach (var skill in secondarySkills)
+                                            {
+                                                GainCraftingSkill(skill, skillPoints);
+                                            }
+
+                                            // Update crafting skills display
+                                            Out.SendUpdateCraftingSkills();
+
+                                            // Send the message
+                                            Out.SendMessage(loginReward.Message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+                                            if (log.IsDebugEnabled)
+                                                log.Debug($"Awarded {skillPoints} crafting skill points ({enhancementType}) to offline player {Name}");
                                         }
-                                        
-                                        // Update crafting skills display
-                                        Out.SendUpdateCraftingSkills();
-                                        
-                                        // Send the message
-                                        Out.SendMessage(loginReward.Message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                        // no message if they were too high to gain skillups
+
                                         handled = true;
-                                        
-                                        if (log.IsDebugEnabled)
-                                            log.Debug($"Awarded {skillPoints} crafting skill points ({enhancementType}) to offline player {Name}");
                                     }
                                 }
                                 catch (Exception ex)

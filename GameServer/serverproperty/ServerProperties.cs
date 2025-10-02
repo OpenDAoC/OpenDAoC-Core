@@ -2695,7 +2695,6 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "salvage_enabled", "is salvaging enabled?", true)]
         public static bool SALVAGE_ENABLED;
 
-
         [ServerProperty("blackthorn", "character_select_combos_to_delete", "CHARACTER_SELECT_COMBOS_TO_DELETE", "0x1B2612;0x1B2638;0x1B28BE;0x1B2BBA;0x1B2C76;0x1B2DE1;0x1B2EAE;0x1B2F7B;0x1B3042;0x1B3102;0x1B3B79;0x1B3B8C;0x1B3B9F;0x1B3C62;0x1B3C86;0x1B3D56;0x1B3D68;0x1B3F85;0x1B3F97;0x1B3F85;0x1B4059;0x1B406B;0x1B4272;0x1B43D4;0x1B4495;0x1B4524;0x1B10C7;0x1B10DA;0x1B11C5;0x1B11B2;0x1B1496;0x1B1555;0x1B18EB;0x1B1B3F")]
         public static string CHARACTER_SELECT_COMBOS_TO_DELETE;
 
@@ -2892,6 +2891,24 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("enhancement", "percent_chance_for_regular_stat", "The percentage chance that enhancing will add a regular stat, instead of skills and resists.", 60)]
         public static int PERCENT_CHANCE_FOR_REGULAR_STAT;
+
+        [ServerProperty("enhancement", "enhance_item_level_max", "The highest level an enhanced item can reach. Items at this level cannot be enhanced.", 49)]
+        public static int ENHANCE_ITEM_LEVEL_MAX;
+
+        [ServerProperty("enhancement", "enhance_chance_for_mp", "The chance at each quality increase after 99 to actually get to 100%", 2)]
+        public static int ENHANCE_CHANCE_FOR_MP;
+
+        [ServerProperty("enhancement", "enhance_max_level_difference", "How much higher an item can be from the player's level and still be enhanced.", 10)]
+        public static int ENHANCE_MAX_LEVEL_DIFFERENCE;
+
+        [ServerProperty("enhancement", "enhance_skill_gap", "How close the player's tradeskill must be to the requirement. Is ignored if enhance_no_skill_requirement is true.", 300)]
+        public static int ENHANCE_SKILL_GAP;
+
+        [ServerProperty("enhancement", "enhance_no_skill_requirement", "If true, the player does not need any skill requirement to enhance their own items.", false)]
+        public static bool ENHANCE_NO_SKILL_REQUIREMENT;
+
+        [ServerProperty("enhancement", "enhance_difference_to_earn_skillups", "Multiply this number by the item level, as long as the enhancer's skill is less than that, they will get a skillup", 24.0)]
+        public static double ENHANCE_DIFFERENCE_TO_EARN_SKILLUPS;
         #endregion
 
         #region RANDOM OBJECT GENERATION
