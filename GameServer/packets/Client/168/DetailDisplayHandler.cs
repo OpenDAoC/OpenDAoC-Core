@@ -254,12 +254,12 @@ namespace DOL.GS.PacketHandler.Client.v168
 							objectInfo.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.HandlePacket.CannotDestroyed"));
 
 
-						if (invItem.BonusLevel > 0)
+						/*if (invItem.BonusLevel > 0)
 						{
 							objectInfo.Add(" ");
 							objectInfo.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.HandlePacket.BonusLevel", invItem.BonusLevel));
 
-						}
+						}*/
 
 						//Add admin info
 						if (client.Account.PrivLevel > 1)

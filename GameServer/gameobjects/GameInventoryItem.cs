@@ -663,11 +663,11 @@ namespace DOL.GS
             if (IsIndestructible)
                 delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.HandlePacket.CannotDestroyed"));
 
-            if (BonusLevel > 0)
+            /*if (BonusLevel > 0)
             {
                 delve.Add(" ");
                 delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.HandlePacket.BonusLevel", BonusLevel));
-            }
+            }*/
 
             //Add admin info
             if (player.Client.Account.PrivLevel > 1)
