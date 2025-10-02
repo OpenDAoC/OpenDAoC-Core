@@ -96,56 +96,114 @@ namespace DOL.GS
 
                     if (lastBoundsCheck + boundsCheckInterval * 1000 <= currentTime)
                     {
-                        // Check if player is invalid (offline, dead, etc.)
                         if (!IsPlayerValid(bounty.Predator))
                         {
-                            log.Info($"[PREDATOR] Disqualifying player {bounty.Predator.Name} ({bounty.Predator.Realm}) - Player invalid (offline/dead/disconnected)");
-                            CleanupAndDisqualifyPlayer(bounty.Predator, "You have been removed from the hunt due to connection issues.");
+                            HandleCriticalViolation(bounty, bounty.Predator, "Player invalid (offline/dead/disconnected)");
                             bountiesToRemove.Add(bounty);
                             continue;
                         }
 
-                        // Check if player is out of bounds
                         if (IsPlayerOutOfBounds(bounty.Predator))
                         {
-                            // Initialize tracking if this is the first time out of bounds
-                            if (!OutOfBoundsTracking.ContainsKey(bounty.Predator))
+                            var severity = GetViolationSeverity(bounty.Predator);
+
+                            if (severity == OutOfBoundsSeverity.Critical)
                             {
-                                OutOfBoundsTracking[bounty.Predator] = currentTime;
-                                log.Info($"[PREDATOR] Player {bounty.Predator.Name} ({bounty.Predator.Realm}) went out of bounds in {bounty.Predator.CurrentZone?.Description ?? "Unknown Zone"}");
-                            }
-
-                            TimeSpan timeLeft = TimeSpan.FromMilliseconds(
-                                Properties.PREDATOR_OUT_OF_BOUNDS_TIMEOUT * 1000 -
-                                (currentTime - OutOfBoundsTracking[bounty.Predator])
-                            );
-
-                            if (timeLeft.TotalMilliseconds <= 0)
-                            {
-                                // Time has expired, remove player and add to cooldown
-                                log.Info($"[PREDATOR] Disqualifying player {bounty.Predator.Name} ({bounty.Predator.Realm}) - Out of bounds timeout ({Properties.PREDATOR_OUT_OF_BOUNDS_TIMEOUT}s exceeded)");
-
-                                bounty.Predator.Out.SendMessage(
-                                    "You have strayed from the hunting grounds for too long. Your connection to nature's primal forces fades.",
-                                    eChatType.CT_Important,
-                                    eChatLoc.CL_SystemWindow);
-
-                                CleanupAndDisqualifyPlayer(bounty.Predator, null);
+                                HandleCriticalViolation(bounty, bounty.Predator, $"Entered Darkness Falls (Zone {bounty.Predator.CurrentZone?.ID})");
                                 bountiesToRemove.Add(bounty);
+                                continue;
                             }
-                            else if (OutOfBoundsMessagingCooldowns.GetValueOrDefault(bounty.Predator, 0) + outofBoundsMessageCooldown * 1000 <= currentTime)
+
+                            if (bounty.CurrentViolationStartTime == 0)
                             {
-                                SendOutOfBoundsMessage(bounty.Predator, timeLeft);
-                                OutOfBoundsMessagingCooldowns[bounty.Predator] = currentTime;
+                                bounty.CurrentViolationStartTime = currentTime;
+                                bounty.CurrentSeverity = severity;
+                                bounty.InGracePeriod = true;
+                                bounty.ViolationCount++;
+
+                                string severityName = severity == OutOfBoundsSeverity.Severe ? "SEVERE (keep camping)" : "MODERATE (out of RvR)";
+                                log.Info($"[PREDATOR] {severityName} violation started - {bounty.Predator.Name} ({bounty.Predator.Realm}) in {bounty.Predator.CurrentZone?.Description ?? "Unknown Zone"}");
+                            }
+
+                            int elapsedSeconds = (int)((currentTime - bounty.CurrentViolationStartTime) / 1000);
+                            int gracePeriod = GetGracePeriod(severity, bounty);
+                            int activeTimeout = GetActiveTimeout(severity);
+
+                            if (bounty.InGracePeriod)
+                            {
+                                if (elapsedSeconds >= gracePeriod)
+                                {
+                                    bounty.InGracePeriod = false;
+                                    log.Info($"[PREDATOR] Grace period expired for {bounty.Predator.Name} - entering active timeout phase");
+                                }
+                            }
+
+                            if (!bounty.InGracePeriod)
+                            {
+                                int timeoutElapsed = elapsedSeconds - gracePeriod;
+                                bounty.TotalOutOfBoundsTime = Math.Min(bounty.TotalOutOfBoundsTime + 1, Properties.PREDATOR_MAX_TOTAL_OOB_TIME);
+
+                                if (bounty.TotalOutOfBoundsTime >= Properties.PREDATOR_MAX_TOTAL_OOB_TIME)
+                                {
+                                    log.Info($"[PREDATOR] Cumulative OOB limit reached - {bounty.Predator.Name} ({bounty.TotalOutOfBoundsTime}s total)");
+
+                                    bounty.Predator.Out.SendMessage(
+                                        "You have exceeded the maximum time outside valid hunting grounds. Your connection to nature's primal forces fades.",
+                                        eChatType.CT_Important,
+                                        eChatLoc.CL_SystemWindow);
+
+                                    CleanupAndDisqualifyPlayer(bounty.Predator, null);
+                                    bountiesToRemove.Add(bounty);
+                                    continue;
+                                }
+
+                                if (timeoutElapsed >= activeTimeout)
+                                {
+                                    string severityName = severity == OutOfBoundsSeverity.Severe ? "keep camping" : "leaving RvR zones";
+                                    log.Info($"[PREDATOR] Active timeout expired - {bounty.Predator.Name} disqualified for {severityName}");
+
+                                    bounty.Predator.Out.SendMessage(
+                                        "You have strayed from the hunting grounds for too long. Your connection to nature's primal forces fades.",
+                                        eChatType.CT_Important,
+                                        eChatLoc.CL_SystemWindow);
+
+                                    CleanupAndDisqualifyPlayer(bounty.Predator, null);
+                                    bountiesToRemove.Add(bounty);
+                                    continue;
+                                }
+
+                                if (OutOfBoundsMessagingCooldowns.GetValueOrDefault(bounty.Predator, 0) + outofBoundsMessageCooldown * 1000 <= currentTime)
+                                {
+                                    int timeLeft = activeTimeout - timeoutElapsed;
+                                    string severityDesc = severity == OutOfBoundsSeverity.Severe ? "near a friendly keep" : "outside RvR zones";
+                                    string message = $"WARNING: You are {severityDesc}. Return in {timeLeft}s or be disqualified. (Total OOB: {bounty.TotalOutOfBoundsTime}s / {Properties.PREDATOR_MAX_TOTAL_OOB_TIME}s)";
+
+                                    bounty.Predator.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                    OutOfBoundsMessagingCooldowns[bounty.Predator] = currentTime;
+                                }
+                            }
+                            else
+                            {
+                                if (OutOfBoundsMessagingCooldowns.GetValueOrDefault(bounty.Predator, 0) + outofBoundsMessageCooldown * 1000 <= currentTime)
+                                {
+                                    int graceLeft = gracePeriod - elapsedSeconds;
+                                    string severityDesc = severity == OutOfBoundsSeverity.Severe ? "near a friendly keep" : "outside RvR zones";
+                                    string message = $"You are {severityDesc}. Grace period: {graceLeft}s remaining before penalties begin.";
+
+                                    bounty.Predator.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    OutOfBoundsMessagingCooldowns[bounty.Predator] = currentTime;
+                                }
                             }
                         }
                         else
                         {
-                            // Player is back in bounds, clear out of bounds tracking
-                            if (OutOfBoundsTracking.ContainsKey(bounty.Predator))
+                            if (bounty.CurrentViolationStartTime > 0)
                             {
-                                log.Info($"[PREDATOR] Player {bounty.Predator.Name} ({bounty.Predator.Realm}) returned to valid hunting grounds");
-                                OutOfBoundsTracking.Remove(bounty.Predator);
+                                log.Info($"[PREDATOR] Player {bounty.Predator.Name} ({bounty.Predator.Realm}) returned to valid hunting grounds (violations: {bounty.ViolationCount}, total OOB: {bounty.TotalOutOfBoundsTime}s)");
+
+                                bounty.CurrentViolationStartTime = 0;
+                                bounty.CurrentSeverity = OutOfBoundsSeverity.Moderate;
+                                bounty.InGracePeriod = false;
                                 OutOfBoundsMessagingCooldowns.Remove(bounty.Predator);
                             }
                         }
@@ -504,10 +562,10 @@ namespace DOL.GS
         {
             if (PlayersOnCooldown.Keys.Contains(player))
             {
-                if (PlayersOnCooldown[player] + Properties.PREDATOR_ABUSE_TIMEOUT * 60000 >=
+                if (PlayersOnCooldown[player] + Properties.PREDATOR_DISQUALIFICATION_COOLDOWN * 60000 >=
                     GameLoop.GameLoopTime)
                 {
-                    long timeLeft = Math.Abs(Properties.PREDATOR_ABUSE_TIMEOUT * 60000 + PlayersOnCooldown[player] -
+                    long timeLeft = Math.Abs(Properties.PREDATOR_DISQUALIFICATION_COOLDOWN * 60000 + PlayersOnCooldown[player] -
                                              GameLoop.GameLoopTime);
                     player.Out.SendMessage("You recently abandoned the hunt. " +
                                            "Your body needs " + TimeSpan.FromMilliseconds(timeLeft).Minutes + "m "
@@ -677,6 +735,68 @@ namespace DOL.GS
             }
 
             return false;
+        }
+
+        private static OutOfBoundsSeverity GetViolationSeverity(GamePlayer player)
+        {
+            // Darkness Falls = instant disqualification (Critical)
+            if (player.CurrentZone.ID == 249)
+                return OutOfBoundsSeverity.Critical;
+
+            // Check if player is near a friendly keep = Severe violation
+            foreach (AbstractGameKeep keep in GameServer.KeepManager.GetKeepsOfRegion(player.CurrentRegionID))
+            {
+                if (keep.Realm == player.Realm && player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) < 3000)
+                    return OutOfBoundsSeverity.Severe;
+            }
+
+            // Default: out of RvR zone = Moderate violation
+            return OutOfBoundsSeverity.Moderate;
+        }
+
+        private static int GetGracePeriod(OutOfBoundsSeverity severity, PredatorBounty bounty)
+        {
+            // Critical violations have no grace period
+            if (severity == OutOfBoundsSeverity.Critical)
+                return 0;
+
+            // Get base grace period from server properties
+            int baseGrace = severity == OutOfBoundsSeverity.Severe
+                ? Properties.PREDATOR_GRACE_KEEP_CAMPING
+                : Properties.PREDATOR_GRACE_OUT_OF_RVR;
+
+            // Reduce grace by 50% for each repeat violation (minimum 20 seconds)
+            int reducedGrace = baseGrace;
+            for (int i = 0; i < bounty.ViolationCount; i++)
+            {
+                reducedGrace = (int)(reducedGrace * 0.5);
+            }
+
+            return Math.Max(20, reducedGrace);
+        }
+
+        private static int GetActiveTimeout(OutOfBoundsSeverity severity)
+        {
+            // Critical violations have NO timeout (instant disqualification)
+            if (severity == OutOfBoundsSeverity.Critical)
+                return 0;
+
+            // Get timeout from server properties
+            return severity == OutOfBoundsSeverity.Severe
+                ? Properties.PREDATOR_TIMEOUT_KEEP_CAMPING
+                : Properties.PREDATOR_TIMEOUT_OUT_OF_RVR;
+        }
+
+        private static void HandleCriticalViolation(PredatorBounty bounty, GamePlayer player, string violationType)
+        {
+            log.Info($"[PREDATOR] CRITICAL violation - {player.Name} ({player.Realm}) - {violationType} - Instant disqualification");
+
+            player.Out.SendMessage(
+                "You have entered a forbidden zone. Your connection to nature's primal forces is severed immediately.",
+                eChatType.CT_Important,
+                eChatLoc.CL_SystemWindow);
+
+            CleanupAndDisqualifyPlayer(player, null);
         }
 
         private static bool IsHunting(GamePlayer predator, GamePlayer prey)
@@ -1988,6 +2108,13 @@ namespace DOL.GS
         public long HuntStartTime { get; private set; }
         public long PreyAssignedTime { get; private set; }
 
+        // Out-of-bounds tracking fields for tiered violation system
+        public int ViolationCount = 0;
+        public int TotalOutOfBoundsTime = 0; // Cumulative seconds across entire hunt session
+        public long CurrentViolationStartTime = 0; // GameLoopTime when current violation began
+        public OutOfBoundsSeverity CurrentSeverity = OutOfBoundsSeverity.Moderate;
+        public bool InGracePeriod = false;
+
         public PredatorBounty(GamePlayer predator, GamePlayer prey)
         {
             Predator = predator;
@@ -2031,8 +2158,15 @@ namespace DOL.GS
         Initial, // 0-3 minutes: Basic info only
         WarmingUp, // 3-6 minutes: Zone areas, general activity
         GettingWarmer, // 6-10 minutes: More frequent updates, movement hints
-        HotOnTrail, // 10-15 minutes: Behavioral clues, last known areas  
+        HotOnTrail, // 10-15 minutes: Behavioral clues, last known areas
         ClosingIn // 15+ minutes: Very specific location aids
+    }
+
+    public enum OutOfBoundsSeverity
+    {
+        Critical,  // Instant disqualification (Darkness Falls)
+        Severe,    // Short grace + timeout (keep camping)
+        Moderate   // Extended grace + timeout (general out of RvR)
     }
 
     public class PredatorDeathLocation

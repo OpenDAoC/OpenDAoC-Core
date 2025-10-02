@@ -2176,6 +2176,19 @@ namespace DOL.GS.ServerRules
             }
 
             isWorthAnything = killedPlayer.DeathTime + Properties.RP_WORTH_SECONDS <= killedPlayer.PlayedTime;
+
+            // Check if the killed player cons grey to the attacker - grey cons award no realm points
+            bool isGreyCon = false;
+            if (playerToAward != null && killedPlayer != null)
+            {
+                int conLevel = ConLevels.GetCharacterConLevel(playerToAward.Level, killedPlayer.Level);
+                isGreyCon = ConLevels.GetConColor(conLevel) == ConColor.GREY;
+                if (isGreyCon)
+                {
+                    isWorthAnything = false;
+                }
+            }
+
             double damagePercent = CalculateDamagePercent();
             int baseRpReward;
             int baseBpReward;
@@ -2505,7 +2518,18 @@ namespace DOL.GS.ServerRules
         /// <returns>The custom title of the target</returns>
         public virtual string GetPlayerTitle(GamePlayer source, GamePlayer target)
         {
-            return target.CurrentTitle.GetValue(source, target);
+            string title = target.CurrentTitle.GetValue(source, target);
+
+            // Add "Hardcore" prefix for players who completed the hardcore challenge
+            if (target.HCCompleted || target.HCFlag)
+            {
+                if (string.IsNullOrEmpty(title))
+                    return "Hardcore";
+                else
+                    return "Hardcore " + title;
+            }
+
+            return title;
         }
 
         /// <summary>

@@ -112,6 +112,34 @@ namespace DOL.GS
                 return false;
             }
 
+            // Hardcore check: HC players can only group with other HC players
+            if (living is GamePlayer HCplayer)
+            {
+                bool isHardcore = HCplayer.HCFlag && !HCplayer.HCCompleted;
+
+                // Check if any current group member has incompatible HC status
+                lock (_groupMembersLock)
+                {
+                    foreach (GameLiving member in _groupMembers)
+                    {
+                        if (member is GamePlayer groupPlayer)
+                        {
+                            bool memberIsHardcore = groupPlayer.HCFlag && !groupPlayer.HCCompleted;
+
+                            if (isHardcore != memberIsHardcore)
+                            {
+                                if (isHardcore)
+                                    HCplayer.Out.SendMessage("You cannot join a group with non-hardcore players.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                else
+                                    HCplayer.Out.SendMessage("You cannot join a group with hardcore players.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                                return false;
+                            }
+                        }
+                    }
+                }
+            }
+
             lock (_groupMembersLock)
             {
                 if (_groupMembers.Count >= Properties.GROUP_MAX_MEMBER || living.Group != null)

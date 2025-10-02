@@ -165,14 +165,41 @@ namespace DOL.GS.PacketHandler.Client.v168
                                 }
 
                                 groupLeader.Group.AddMember(player);
+
+                                // Apply downleveling for PvE autogroups
+                                if (groupLeader.Group is AutoGroup autoGroup && autoGroup.GroupType == eAutoGroupType.PvE && player.Level > groupLeader.Level)
+                                {
+                                    AutoGroupService.Instance.ApplyDownlevelingToPlayer(player, groupLeader.Level);
+                                }
+
                                 GameEventMgr.Notify(GamePlayerEvent.AcceptGroup, player);
                             }
                             else
                             {
-                                Group group = new(groupLeader);
+                                // Check if this is an autogroup invite
+                                eAutoGroupType? autogroupType = groupLeader.TempProperties.GetProperty<eAutoGroupType?>("autogroup_type");
+                                Group group;
+
+                                if (autogroupType.HasValue)
+                                {
+                                    group = new AutoGroup(groupLeader, autogroupType.Value);
+                                    groupLeader.TempProperties.RemoveProperty("autogroup_type");
+                                }
+                                else
+                                {
+                                    group = new Group(groupLeader);
+                                }
+
                                 GroupMgr.AddGroup(group);
                                 group.AddMember(groupLeader);
                                 group.AddMember(player);
+
+                                // Apply downleveling for PvE autogroups
+                                if (group is AutoGroup autoGroup && autoGroup.GroupType == eAutoGroupType.PvE && player.Level > groupLeader.Level)
+                                {
+                                    AutoGroupService.Instance.ApplyDownlevelingToPlayer(player, groupLeader.Level);
+                                }
+
                                 GameEventMgr.Notify(GamePlayerEvent.AcceptGroup, player);
                             }
 

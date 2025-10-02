@@ -498,7 +498,7 @@ namespace DOL.GS
         /// </summary>
         public bool HCFlag
         {
-            get { return (DBCharacter != null ? DBCharacter.HCFlag : true); }
+            get { return (DBCharacter != null ? DBCharacter.HCFlag : false); }
             set { if (DBCharacter != null) DBCharacter.HCFlag = value; }
         }
 
@@ -513,12 +513,12 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Gets or sets the hardcore flag for this player
+        /// Gets or sets the hardcore completed flag for this player
         /// (delegate to property in DBCharacter)
         /// </summary>
         public bool HCCompleted
         {
-            get { return (DBCharacter != null ? DBCharacter.HCCompleted : true); }
+            get { return (DBCharacter != null ? DBCharacter.HCCompleted : false); }
             set { if (DBCharacter != null) DBCharacter.HCCompleted = value; }
         }
 
@@ -5117,6 +5117,15 @@ namespace DOL.GS
 
             if (Level == MAX_LEVEL)
             {
+                // Hardcore completion at level 50
+                if (HCFlag)
+                {
+                    HCFlag = false;
+                    HCCompleted = true;
+                    Out.SendMessage("You have completed HARDCORE mode! You earned the Hardcore title prefix and your character will no longer be deleted on death.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    Out.SendMessage("Congratulations on reaching level 50 in Hardcore mode!", eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
+                }
+
                 if (GameServer.ServerRules.CanGenerateNews(this))
                 {
                     string newsmessage = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnLevelUp.Reached", Name, Level, LastPositionUpdateZone.Description);
@@ -6559,6 +6568,11 @@ namespace DOL.GS
             // deal out exp and realm points based on server rules
             // no other way to keep correct message order...
             GameServer.ServerRules.OnPlayerKilled(this, killer);
+
+            // Hardcore: delete character on any death unless they've completed HC (reached level 50)
+            if (HCFlag && !HCCompleted)
+                HardCoreLogin.HandleDeath(this);
+
             if (m_releaseType != eReleaseType.Duel)
                 DeathTime = PlayedTime;
 
@@ -6566,9 +6580,6 @@ namespace DOL.GS
             //effectListComponent.CancelAll();
 
             IsSwimming = false;
-
-            if (HCFlag)
-                HardCoreLogin.HandleDeath(this);
         }
 
         public override void EnemyKilled(GameLiving enemy, PerformanceMeasurer measure = null)
