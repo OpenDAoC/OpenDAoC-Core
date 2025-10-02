@@ -110,8 +110,6 @@ namespace DOL.GS.API.Routes
                     });
                     return;
                 }
-                log.Info($"API Login Attempt from {username}");
-
                 var token = JwtBuilder.Create()
                      .WithAlgorithm(ApiHost.algorithm)
                      .AddClaim("exp", DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds())
@@ -167,7 +165,6 @@ namespace DOL.GS.API.Routes
                 DbCoreCharacter charCreationCharacter = null;
                 if (creatingCharacter)
                 {
-                    Console.WriteLine("Creatnig fake character");
                     charCreationCharacter = new DbCoreCharacter()
                     {
                         Name = $"{System.Guid.NewGuid().ToString().Replace("-", "").Substring(0, 10)}",
@@ -188,16 +185,10 @@ namespace DOL.GS.API.Routes
                         Zpos = 2337,
                     };
                     charCreationCharacter.AccountSlot = 0 + charCreationCharacter.Realm * 100;
-                    Console.WriteLine(" ");
-                    Console.WriteLine($"name: {charCreationCharacter.Name}");
-                    Console.WriteLine(" ");
-                    Console.WriteLine(" ");
-                    Console.WriteLine(" ");
                     GameServer.Database.AddObject(charCreationCharacter);
                 }
 
 
-                log.Info($"LoginDebug 13");
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = true,
