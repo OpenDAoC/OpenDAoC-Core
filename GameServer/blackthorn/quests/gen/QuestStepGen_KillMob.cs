@@ -52,12 +52,13 @@ namespace Blackthorn.GS
                 return null;
             }
             Debug($"KillMob #4");
+            /*
             if (killTargetGameZone.IsRvR)
             {
                 //Disable kill target quests in frontiers
                 Debug($"KillMob zone {killTargetGameZone.Description} is rvr, skipping");
                 return null;
-            }
+            }*/
             DbZone randomMobZone = QuestGen.GetZone(killTarget.CurrentRegionID, killTarget.X, killTarget.Y);
             if (randomMobZone == null)
             {
@@ -187,7 +188,7 @@ namespace Blackthorn.GS
             potentialStepEnemies.Shuffle();
 
             string checkType = "default";
-            var bosses = potentialStepEnemies.Where(a => !a.CurrentZone.IsRvR && a.Level >= levelrange.Max - 1 && a.Level <= levelrange.Max && a.Realm == (byte)eRealm.None && a.Level >= minLevel && a.Level <= maxLevel && a.IsNamed).ToList();
+            var bosses = potentialStepEnemies.Where(a => a.Level >= levelrange.Max - 1 && a.Level <= levelrange.Max && a.Realm == (byte)eRealm.None && a.Level >= minLevel && a.Level <= maxLevel && a.IsNamed).ToList();
 
             if (Util.Chance(30) && bosses.Count > 0) //boss
             {
@@ -223,7 +224,7 @@ namespace Blackthorn.GS
             {
                 checkType = "normal mobs";
 
-                var potentials = potentialStepEnemies.Where(a => !a.CurrentZone.IsRvR && a.Level >= levelrange.Min && a.Level <= levelrange.Max && a.Realm == (byte)eRealm.None && a.Level >= minLevel && a.Level <= maxLevel && !a.IsNamed).ToList();
+                var potentials = potentialStepEnemies.Where(a => a.Level >= levelrange.Min && a.Level <= levelrange.Max && a.Realm == (byte)eRealm.None && a.Level >= minLevel && a.Level <= maxLevel && !a.IsNamed).ToList();
                 potentials.Shuffle();
                 //Debug($"potentials {potentials.ToList().Count} alrdy {stepNpcs.Count} in there :<");
                 Debug($"{levelrange.Min}>{levelrange.Max}: GOt {potentials.Count} potentials ");
