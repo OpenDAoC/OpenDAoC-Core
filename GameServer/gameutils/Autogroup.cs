@@ -113,7 +113,13 @@ namespace DOL.GS
             // Group lower limit is leader's level minus 5
             int minLevel = Math.Max(1, Leader.Level - 5);
 
-            return player.Level >= minLevel;
+            // Check if player is willing to join any level group (intentional downleveling)
+            bool playerWantsAnyLevel = player.TempProperties.GetProperty<bool>("pve_autogroup_anylevel", false);
+
+            // Group upper limit is leader's level plus 5 (unless player opted into anylevel, then cap at 50)
+            int maxLevel = playerWantsAnyLevel ? 50 : Leader.Level + 5;
+
+            return player.Level >= minLevel && player.Level <= maxLevel;
         }
 
         private bool IsEligibleForThid(GamePlayer player)
