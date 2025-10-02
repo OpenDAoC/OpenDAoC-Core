@@ -72,7 +72,7 @@ namespace DOL.GS
         [StringValue("This item can not be enhanced!")]
         CanNotBeEnhanced = 9,
 
-        [StringValue("Items over Level 49 can not be enhanced!")]
+        [StringValue("Items over Level 48 can not be enhanced!")]
         ItemTooHighLevel = 10,
 
         [StringValue("You need to be near the appropriate crafting station!")]

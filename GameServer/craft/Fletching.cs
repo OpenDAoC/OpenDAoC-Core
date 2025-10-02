@@ -21,6 +21,7 @@ using DOL.GS.PacketHandler;
 using DOL.Language;
 using System;
 using System.Collections.Generic;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS
 {
@@ -148,8 +149,8 @@ namespace DOL.GS
             {
                 int qualLevelBuff = QualityAssessmentService.GetItemThresholds(weapon.Level).levelAndQuality;
 
-                response.Preview.QualityIncrease = qualLevelBuff;
-                response.Preview.LevelIncrease = qualLevelBuff;
+                response.Preview.QualityIncrease = Math.Min(qualLevelBuff, 99);
+                response.Preview.LevelIncrease = Math.Min(qualLevelBuff, Properties.ENHANCE_ITEM_LEVEL_MAX);
             }
             return response;
         }

@@ -551,8 +551,8 @@ namespace DOL.GS
 					newItem = GameInventoryItem.Create(unique);
 					newItem.Quality = GetQuality(player, recipe.Level);
 					
-					// Auto-enhance items crafted with main crafting skills
-					if (shouldAutoEnhance)
+					// Auto-enhance items crafted with main crafting skills, that are under the max enhance level
+					if (shouldAutoEnhance && newItem.Level < Properties.ENHANCE_ITEM_LEVEL_MAX)
 					{
 						ApplyAutoEnhancement(player, newItem, unique);
 					}
@@ -573,6 +573,7 @@ namespace DOL.GS
 						{
 							Id_nb = newItem.Id_nb,
 							CraftedBy = player.Name,
+							AccountCraftedBy = player.AccountName,
 							EnhancedBy = string.Empty,
 							IsCrafted = true
 						};
@@ -591,6 +592,7 @@ namespace DOL.GS
 					else
 					{
 						itemData.CraftedBy = player.Name;
+                        itemData.AccountCraftedBy = player.AccountName;
 						itemData.IsCrafted = true;
 						
 						// Check if player is in a town and record it
@@ -1154,8 +1156,8 @@ namespace DOL.GS
             bool isPrimarySkill = IsPrimaryEnhancementSkill(eSkill);
             bool isSecondarySkill = IsSecondaryEnhancementSkill(eSkill);
  
-            // Check level restrictions (1-49, max 50 after enhancement)
-            if (item.Level >= 50)
+            // Check level restrictions (1-48, max 49 after enhancement)
+            if (item.Level >= Properties.ENHANCE_ITEM_LEVEL_MAX)
             {
 				return new EnhancementError(eEnhancementError.ItemTooHighLevel);
             }
@@ -1168,7 +1170,7 @@ namespace DOL.GS
 				}
 				return new EnhancementError(eEnhancementError.NoLongerYours);
             }*/
-            if (item.Level > player.Level + 10)
+            if (item.Level > player.Level + Properties.ENHANCE_MAX_LEVEL_DIFFERENCE)
             {
 				if (!silent)
 				{
@@ -1176,6 +1178,7 @@ namespace DOL.GS
 				}
 				return new EnhancementError_ItemLevelTooHigh(item.Level - 10);
             }
+
             if (item.Level < 1)
             {
 				if (!silent)
@@ -1200,16 +1203,16 @@ namespace DOL.GS
 				player.Debug($"itemCraftraft: {itemCraftSkillLevel}, playerCraft: {playerCraftSkillLevel}");
 			}
 
-            // Player needs to be within 200 points of the required skill
-            if (playerCraftSkillLevel < (itemCraftSkillLevel - 300))
+            // Player needs to be within X points of the required skill
+            // Unless ENHANCE_NO_TRADESKILL_REQUIREMENT is false
+            if (Properties.ENHANCE_NO_SKILL_REQUIREMENT == false && playerCraftSkillLevel < itemCraftSkillLevel - Properties.ENHANCE_SKILL_GAP)
             {
                 if (!silent)
                 {
-                    player.Out.SendMessage($"Your {CraftingMgr.GetSkillFriendlyName(itemCraftSkill)} skill is too low to enhance this item! You need at least {itemCraftSkillLevel - 200} skill.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage($"Your {CraftingMgr.GetSkillFriendlyName(itemCraftSkill)} skill is too low to enhance this item! You need at least {itemCraftSkillLevel - Properties.ENHANCE_SKILL_GAP} skill.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }
-				return new EnhancementError_SkillTooLow(itemCraftSkillLevel - 200, eSkill);
+				return new EnhancementError_SkillTooLow(itemCraftSkillLevel - Properties.ENHANCE_SKILL_GAP, eSkill);
             }
-
 
 			return null;
         }
@@ -1323,6 +1326,7 @@ namespace DOL.GS
 
         private EnhancementResult CompleteEnhancementInstantly(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, GameInventoryItem weapon, List<eCraftingSkill> secondarySkills, int materialsNeeded, string materialId)
         {
+			//TODO: Determine if/when this is actually called.
             try
             {
                 // Remove materials from inventory
@@ -1367,10 +1371,10 @@ namespace DOL.GS
                                        eSkill == eCraftingSkill.Alchemy;
                 
 
-                // Cap the level at 50 if enhancement increases it
-                if (unique.Level > 50)
+                // Cap the level at 49 if enhancement increases it
+                if (unique.Level >= Properties.ENHANCE_ITEM_LEVEL_MAX)
                 {
-                    unique.Level = 50;
+                    unique.Level = Properties.ENHANCE_ITEM_LEVEL_MAX;
                 }
 
                 GameInventoryItem newItem = GameInventoryItem.Create(unique);
@@ -1416,26 +1420,30 @@ namespace DOL.GS
                 QualityAssessmentXP = 0,
                 SecondaryQualityAssessmentXP = 0,
                 CraftedBy = itemDataToCopy?.CraftedBy ?? string.Empty,
+                AccountCraftedBy = itemDataToCopy?.AccountCraftedBy ?? string.Empty,
                 CraftedInTown = itemDataToCopy?.CraftedInTown ?? string.Empty,
                 IsCrafted = itemDataToCopy?.IsCrafted ?? false,
                 BoughtInTown = itemDataToCopy?.BoughtInTown ?? string.Empty,
-                ItemLevelPreEnhancement = itemDataToCopy?.ItemLevelPreEnhancement ?? originalItem.Level
+                ItemLevelPreEnhancement = itemDataToCopy?.ItemLevelPreEnhancement ?? originalItem.Level,
             };
 
             // Set enhancement fields based on type
             if (isPrimarySkill)
             {
                 itemData.EnhancedBy = enhancer.Name;
+                itemData.AccountEnhancedBy = enhancer.AccountName;
                 itemData.EnhancementType = (int)eSkill; 
             }
             else if (isSecondarySkill)
             {
                 itemData.SecondaryEnhancedBy = enhancer.Name;
+                itemData.AccountSecondaryEnhancedBy = enhancer.AccountName;
                 itemData.SecondaryEnhancementType = (int)eSkill;
                 // Copy primary enhancement data from original item if it exists
                 if (itemDataToCopy != null)
                 {
                     itemData.EnhancedBy = itemDataToCopy.EnhancedBy;
+                    itemData.AccountEnhancedBy = enhancer.AccountName;
                     itemData.EnhancementType = itemDataToCopy.EnhancementType;
                     itemData.QualityAssessmentXP = itemDataToCopy.QualityAssessmentXP;
                     itemData.QualityAssessmentCompleted = itemDataToCopy.QualityAssessmentCompleted;
@@ -1445,6 +1453,7 @@ namespace DOL.GS
             {
                 // Fallback for other skills
                 itemData.EnhancedBy = enhancer.Name;
+                itemData.AccountEnhancedBy = enhancer.AccountName;
                 itemData.EnhancementType = (int)eSkill;
             }
 
@@ -1687,7 +1696,9 @@ namespace DOL.GS
                     {
                         Id_nb = newItem.Id_nb,
                         CraftedBy = player.Name,
+                        AccountCraftedBy = player.AccountName,
                         EnhancedBy = player.Name,
+                        AccountEnhancedBy = player.AccountName,
                         EnhancementType = (int)eSkill,
                         IsCrafted = true,
                         ItemLevelPreEnhancement = newItem.Level
@@ -1706,7 +1717,9 @@ namespace DOL.GS
                 else
                 {
                     newItem.ItemData.CraftedBy = player.Name;
+                    newItem.ItemData.AccountCraftedBy = player.AccountName;
                     newItem.ItemData.EnhancedBy = player.Name;
+                    newItem.ItemData.AccountEnhancedBy = player.AccountName;
                     newItem.ItemData.EnhancementType = (int)eSkill;
                     newItem.ItemData.IsCrafted = true;
                     // Only set ItemLevelPreEnhancement if not already set (preserve original value)

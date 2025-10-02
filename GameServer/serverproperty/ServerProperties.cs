@@ -539,6 +539,9 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("server", "group_max_member_thidranki", "Max number of members allowed in a group in Thidranki.", 8)]
         public static int GROUP_MAX_MEMBER_THIDRANKI;
 
+        [ServerProperty("thidranki", "thidranki_participation_yellow_mob_worth", "XP value of yellow mobs for Thidranki participation tick rewards", 5)]
+        public static int THIDRANKI_PARTICIPATION_YELLOW_MOB_WORTH;
+
         /// <summary>
         /// Sets the disabled commands for the server split by ;
         /// </summary>
@@ -1547,6 +1550,12 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("keeps", "set_tower_door_toughness", "This value is % of total damages inflicted to level 1 door. (100=full damages)", 100)]
 		public static int SET_TOWER_DOOR_TOUGHNESS;
+
+		/// <summary>
+		/// Define absorption for keep doors and components.
+		/// </summary>
+		[ServerProperty("keeps", "keep_door_absorption", "Absorption value for keep doors and components (0.5 = 50%)", 0.95)]
+		public static double KEEP_DOOR_ABSORPTION;
 
 		/// <summary>
 		/// Allow player pets to attack keep walls
@@ -2695,7 +2704,6 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "salvage_enabled", "is salvaging enabled?", true)]
         public static bool SALVAGE_ENABLED;
 
-
         [ServerProperty("blackthorn", "character_select_combos_to_delete", "CHARACTER_SELECT_COMBOS_TO_DELETE", "0x1B2612;0x1B2638;0x1B28BE;0x1B2BBA;0x1B2C76;0x1B2DE1;0x1B2EAE;0x1B2F7B;0x1B3042;0x1B3102;0x1B3B79;0x1B3B8C;0x1B3B9F;0x1B3C62;0x1B3C86;0x1B3D56;0x1B3D68;0x1B3F85;0x1B3F97;0x1B3F85;0x1B4059;0x1B406B;0x1B4272;0x1B43D4;0x1B4495;0x1B4524;0x1B10C7;0x1B10DA;0x1B11C5;0x1B11B2;0x1B1496;0x1B1555;0x1B18EB;0x1B1B3F")]
         public static string CHARACTER_SELECT_COMBOS_TO_DELETE;
 
@@ -2786,12 +2794,29 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "group_size_xp_bonus", "Group bonus values for different member counts (1,2,3,4,5,6,7,8)", "0.5,0.35,0.20,0.10,0.05,0.025,0.01,0.01")]
         public static string GROUP_SIZE_XP_BONUS;
 
-        [ServerProperty("predator", "predator_abuse_timeout", "How long in minutes before a disqualified player can rejoin the hunt", 5)]
-        public static int PREDATOR_ABUSE_TIMEOUT;
-        
-        [ServerProperty("predator", "predator_out_of_bounds_timeout", "How long in seconds a player can remain out of bounds before being disqualified", 30)]
-        public static int PREDATOR_OUT_OF_BOUNDS_TIMEOUT;
-        
+        // Predator System - Disqualification & Cooldowns
+        [ServerProperty("predator", "predator_disqualification_cooldown", "How long in minutes before a disqualified player can rejoin the hunt", 5)]
+        public static int PREDATOR_DISQUALIFICATION_COOLDOWN;
+
+        // Predator System - Grace Periods (time before warnings/penalties start)
+        [ServerProperty("predator", "predator_grace_keep_camping", "Grace period in seconds before timeout starts for friendly keep proximity", 15)]
+        public static int PREDATOR_GRACE_KEEP_CAMPING;
+
+        [ServerProperty("predator", "predator_grace_out_of_rvr", "Grace period in seconds before timeout starts for leaving RvR zones", 45)]
+        public static int PREDATOR_GRACE_OUT_OF_RVR;
+
+        // Predator System - Active Timeouts (after grace expires, how long until kicked)
+        [ServerProperty("predator", "predator_timeout_keep_camping", "Timeout in seconds after grace expires for keep camping before disqualification", 45)]
+        public static int PREDATOR_TIMEOUT_KEEP_CAMPING;
+
+        [ServerProperty("predator", "predator_timeout_out_of_rvr", "Timeout in seconds after grace expires for being out of RvR before disqualification", 120)]
+        public static int PREDATOR_TIMEOUT_OUT_OF_RVR;
+
+        // Predator System - Cumulative Anti-Abuse
+        [ServerProperty("predator", "predator_max_total_oob_time", "Maximum total out-of-bounds time in seconds across entire hunt session before auto-disqualification", 300)]
+        public static int PREDATOR_MAX_TOTAL_OOB_TIME;
+
+        // Predator System - Matchmaking & Rewards
         [ServerProperty("predator", "predator_reset_interval", "How long in minutes between full matchmaking resets", 30)]
         public static int PREDATOR_RESET_INTERVAL;
 
@@ -2892,6 +2917,24 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("enhancement", "percent_chance_for_regular_stat", "The percentage chance that enhancing will add a regular stat, instead of skills and resists.", 60)]
         public static int PERCENT_CHANCE_FOR_REGULAR_STAT;
+
+        [ServerProperty("enhancement", "enhance_item_level_max", "The highest level an enhanced item can reach. Items at this level cannot be enhanced.", 49)]
+        public static int ENHANCE_ITEM_LEVEL_MAX;
+
+        [ServerProperty("enhancement", "enhance_chance_for_mp", "The chance at each quality increase after 99 to actually get to 100%", 2)]
+        public static int ENHANCE_CHANCE_FOR_MP;
+
+        [ServerProperty("enhancement", "enhance_max_level_difference", "How much higher an item can be from the player's level and still be enhanced.", 10)]
+        public static int ENHANCE_MAX_LEVEL_DIFFERENCE;
+
+        [ServerProperty("enhancement", "enhance_skill_gap", "How close the player's tradeskill must be to the requirement. Is ignored if enhance_no_skill_requirement is true.", 300)]
+        public static int ENHANCE_SKILL_GAP;
+
+        [ServerProperty("enhancement", "enhance_no_skill_requirement", "If true, the player does not need any skill requirement to enhance their own items.", false)]
+        public static bool ENHANCE_NO_SKILL_REQUIREMENT;
+
+        [ServerProperty("enhancement", "enhance_difference_to_earn_skillups", "Multiply this number by the item level, as long as the enhancer's skill is less than that, they will get a skillup", 24.0)]
+        public static double ENHANCE_DIFFERENCE_TO_EARN_SKILLUPS;
         #endregion
 
         #region RANDOM OBJECT GENERATION

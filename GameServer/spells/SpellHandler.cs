@@ -2255,9 +2255,8 @@ namespace DOL.GS.Spells
 		{
 			if (Spell.EffectGroup != 0 || compare.Spell.EffectGroup != 0)
 				return Spell.EffectGroup == compare.Spell.EffectGroup;
-			if (compare.Spell.SpellType != Spell.SpellType)
-				return false;
-			return true;
+
+			return Spell.SpellType == compare.Spell.SpellType;
 		}
 
 		/// <summary>
@@ -3014,7 +3013,10 @@ namespace DOL.GS.Spells
 
 				// We can't retrieve the skill from the spell, so we have to use the currently equipped weapon instead.
 				if (weapon != null)
-					spec = Caster.GetModifiedFromItems(SkillBase.SpecToSkill(SkillBase.ObjectTypeToSpec((eObjectType) weapon.Object_Type)));
+				{
+					string specName = SkillBase.ObjectTypeToSpec((eObjectType) weapon.Object_Type);
+					spec = specName == null ? 0 : Caster.GetModifiedFromItems(SkillBase.SpecToSkill(specName));
+				}
 				else
 					spec = 0;
 

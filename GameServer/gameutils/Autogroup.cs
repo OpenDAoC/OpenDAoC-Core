@@ -9,7 +9,8 @@ namespace DOL.GS
     public enum eAutoGroupType
     {
         RvR,
-        PvE
+        PvE,
+        Thid
     }
     public class AutoGroup : Group
     {
@@ -50,10 +51,15 @@ namespace DOL.GS
         {
             return !GetPlayersInTheGroup().Any(member => AutoGroupService.PrimarySpeedClassIDs.Contains(member.CharacterClass.ID));
         }
-        
+
         public bool NeedsStealth()
         {
             return WantsStealthers && GetPlayersInTheGroup().Count(member => AutoGroupService.StealthClassIDs.Contains(member.CharacterClass.ID)) < 2;
+        }
+
+        public bool NeedsTank()
+        {
+            return !GetPlayersInTheGroup().Any(member => AutoGroupService.TankClassIDs.Contains(member.CharacterClass.ID));
         }
 
         public bool IsEligibleForGroup(GamePlayer player)
@@ -61,6 +67,10 @@ namespace DOL.GS
             if (GroupType == eAutoGroupType.RvR)
             {
                 return IsEligibleForRvR(player);
+            }
+            else if (GroupType == eAutoGroupType.Thid)
+            {
+                return IsEligibleForThid(player);
             }
             else
             {
@@ -108,7 +118,26 @@ namespace DOL.GS
             // Group lower limit is leader's level minus 5
             int minLevel = Math.Max(1, Leader.Level - 5);
 
-            return player.Level >= minLevel;
+            // Check if player is willing to join any level group (intentional downleveling)
+            bool playerWantsAnyLevel = player.TempProperties.GetProperty<bool>("pve_autogroup_anylevel", false);
+
+            // Group upper limit is leader's level plus 5 (unless player opted into anylevel, then cap at 50)
+            int maxLevel = playerWantsAnyLevel ? 50 : Leader.Level + 5;
+
+            return player.Level >= minLevel && player.Level <= maxLevel;
+        }
+
+        private bool IsEligibleForThid(GamePlayer player)
+        {
+            // Check level range (10-35 inclusive)
+            if (player.Level < 10 || player.Level > 35)
+                return false;
+
+            // Check realm rank restriction (must not be over 3L5, which is RealmLevel 35)
+            if (player.RealmLevel > 35)
+                return false;
+
+            return true;
         }
 
         private bool HasBolsterBuff(GamePlayer player)

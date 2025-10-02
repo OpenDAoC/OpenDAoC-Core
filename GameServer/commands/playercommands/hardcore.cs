@@ -32,13 +32,18 @@ namespace DOL.GS
 
         private static void HCPlayerEntered(DOLEvent e, object sender, EventArgs arguments)
         {
-            if (sender is not GamePlayer player || !player.HCFlag || player.DeathCount == 0)
+            if (sender is not GamePlayer player)
                 return;
 
-            if (Log.IsWarnEnabled)
-                Log.Warn($"[HARDCORE] player {player.Name} has {player.DeathCount} deaths and has been removed from the database.");
+            // If player has died while HCFlag was active, they should have been deleted already
+            // This check ensures they can't bypass deletion by disconnecting
+            if (player.HCFlag && player.DeathCount > 0)
+            {
+                if (Log.IsWarnEnabled)
+                    Log.Warn($"[HARDCORE] player {player.Name} has {player.DeathCount} deaths and has been removed from the database.");
 
-            HandleDeath(player);
+                HandleDeath(player);
+            }
         }
     }
 }
@@ -97,7 +102,6 @@ namespace DOL.GS.Commands
                 player.Emote(eEmote.StagFrenzy);
                 player.HCFlag = true;
                 player.Out.SendMessage("Your HARDCORE flag is ON. Your character will be deleted at death.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                player.CurrentTitle = new HardCoreTitle();
             }
             else
                 player.Out.SendMessage("Use the command again if you change your mind.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -107,6 +111,10 @@ namespace DOL.GS.Commands
 
 namespace DOL.GS.PlayerTitles
 {
+    /// <summary>
+    /// Hardcore title that prefixes the player's chosen title with "Hardcore"
+    /// This is NOT meant to be set as CurrentTitle - it only provides the prefix logic
+    /// </summary>
     public class HardCoreTitle : SimplePlayerTitle
     {
         public override string GetDescription(GamePlayer player)
@@ -116,6 +124,7 @@ namespace DOL.GS.PlayerTitles
 
         public override string GetValue(GamePlayer source, GamePlayer player)
         {
+            // This should not be called directly - hardcore prefix is applied in GamePlayer.GetPlayerTitle()
             return "Hardcore";
         }
 
@@ -126,7 +135,7 @@ namespace DOL.GS.PlayerTitles
 
         public override bool IsSuitable(GamePlayer player)
         {
-            return player.HCFlag || player.HCCompleted;
+            return player.HCCompleted;
         }
     }
 }

@@ -1968,6 +1968,9 @@ namespace DOL.GS.ServerRules
             if (Properties.ENABLE_WARMAPMGR && killer is GamePlayer && killer.CurrentRegion.ID == 163)
                 WarMapMgr.AddFight((byte) killer.CurrentZone.ID, killer.X, killer.Y, (byte) killer.Realm, (byte) killedPlayer.Realm);
 
+            killedPlayer.Statistics.AddToDeaths();
+            killedPlayer.LastDeathRealmPoints = 0; // Reset first in case this is a PvE death for example.
+
             ProcessXpGainers(killedPlayer,
                 out double totalDamage,
                 out Dictionary<GamePlayer, EntityCountTotalDamagePair> playerCountAndDamage,
@@ -1992,7 +1995,10 @@ namespace DOL.GS.ServerRules
                 }
             }
 
-            ProcessKilledPlayerStats();
+            killedPlayer.DeathsPvP++;
+
+            if (isWorthAnything)
+                killedPlayer.LastDeathRealmPoints = killedPlayer.RealmPointsValue;
 
             static void ProcessXpGainers(GamePlayer killedPlayer,
                 out double totalDamage,
@@ -2059,13 +2065,6 @@ namespace DOL.GS.ServerRules
                 }
             }
 
-            void ProcessKilledPlayerStats()
-            {
-                killedPlayer.LastDeathRealmPoints = isWorthAnything ? killedPlayer.RealmPointsValue : 0;
-                killedPlayer.DeathsPvP++;
-                killedPlayer.Statistics.AddToDeaths();
-            }
-            
             void GroupBlackthornStuff(out long stolenBountyDividend)
             {
                 stolenBountyDividend = 0;
@@ -2162,7 +2161,6 @@ namespace DOL.GS.ServerRules
         {
             // Modify rewards (base XP, RP, BP) based on damage percent inflicted by the battlegroup, group, or player.
             EntityCountTotalDamagePair entityCountTotalDamagePair;
-            BattleGroup battlegroup = playerToAward.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
 
             if (playerToAward.Group != null)
                 groupCountAndDamage.TryGetValue(playerToAward.Group, out entityCountTotalDamagePair);
@@ -2176,6 +2174,19 @@ namespace DOL.GS.ServerRules
             }
 
             isWorthAnything = killedPlayer.DeathTime + Properties.RP_WORTH_SECONDS <= killedPlayer.PlayedTime;
+
+            // Check if the killed player cons grey to the attacker - grey cons award no realm points
+            bool isGreyCon = false;
+            if (playerToAward != null && killedPlayer != null)
+            {
+                int conLevel = ConLevels.GetCharacterConLevel(playerToAward.Level, killedPlayer.Level);
+                isGreyCon = ConLevels.GetConColor(conLevel) == ConColor.GREY;
+                if (isGreyCon)
+                {
+                    isWorthAnything = false;
+                }
+            }
+
             double damagePercent = CalculateDamagePercent();
             int baseRpReward;
             int baseBpReward;
@@ -2505,7 +2516,18 @@ namespace DOL.GS.ServerRules
         /// <returns>The custom title of the target</returns>
         public virtual string GetPlayerTitle(GamePlayer source, GamePlayer target)
         {
-            return target.CurrentTitle.GetValue(source, target);
+            string title = target.CurrentTitle.GetValue(source, target);
+
+            // Add "Hardcore" prefix for players who completed the hardcore challenge
+            if (target.HCCompleted || target.HCFlag)
+            {
+                if (string.IsNullOrEmpty(title))
+                    return "Hardcore";
+                else
+                    return "Hardcore " + title;
+            }
+
+            return title;
         }
 
         /// <summary>

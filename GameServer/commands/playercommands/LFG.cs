@@ -40,6 +40,9 @@ namespace DOL.GS.Commands
             }
 
             Broadcast(client.Player, message);
+
+            // Automatically enroll in autogroup based on message keywords
+            EnrollInAutoGroup(client.Player, message);
         }
 
         private static void Broadcast(GamePlayer player, string message)
@@ -52,6 +55,31 @@ namespace DOL.GS.Commands
 
             if (player.Client.Account.PrivLevel == 1)
                 player.Client.Player.TempProperties.SetProperty(LFG_TIMEOUT_KEY, GameLoop.GameLoopTime);
+        }
+
+        private static void EnrollInAutoGroup(GamePlayer player, string message)
+        {
+            eAutoGroupType groupType = eAutoGroupType.PvE; // Default to PvE
+            string messageLower = message.ToLower();
+
+            // Check if player is in Thidranki zone (region 299) or message contains 'thid'
+            if (player.CurrentRegionID == 299 || messageLower.Contains("thid"))
+            {
+                groupType = eAutoGroupType.Thid;
+            }
+            // Check for RvR keywords
+            else if (messageLower.Contains("rvr") || messageLower.Contains("pvp"))
+            {
+                groupType = eAutoGroupType.RvR;
+            }
+            // Check for PvE keywords (xp, pve, leveling)
+            else if (messageLower.Contains("xp") || messageLower.Contains("pve") || messageLower.Contains("leveling"))
+            {
+                groupType = eAutoGroupType.PvE;
+            }
+            // Default is already PvE, so no else needed
+
+            AutoGroupService.QueuePlayer(player, groupType);
         }
     }
 }

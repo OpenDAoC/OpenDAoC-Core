@@ -270,37 +270,49 @@ namespace DOL.GS
         public static void PlayerKillsPlayer(BTPlayer killer, BTPlayer victim)
         {
             if (killer == null || victim == null) return;
+            if (killer.CurrentRegionID == 249) return; // Don't count Darkness Falls
             AddPlayerParticipation(killer.FrontierParticipant, victim.FrontierParticipant, eParticipationType.Player);
         }
         
         public static void PlayerKillsGuard(BTPlayer killer)
         {
+            if (killer == null) return;
+            if (killer.CurrentRegionID == 249) return; // Don't count Darkness Falls
             AddPlayerParticipation(killer.FrontierParticipant, eParticipationType.Guard);
         }
-        
+
         public static void PlayerKillsLord(BTPlayer killer)
-        { 
+        {
+            if (killer == null) return;
+            if (killer.CurrentRegionID == 249) return; // Don't count Darkness Falls
             AddPlayerParticipation(killer.FrontierParticipant, eParticipationType.Lord);
         }
-        
+
         public static void PlayerKillsMob(BTPlayer killer)
-        { 
+        {
+            if (killer == null) return;
+            if (killer.CurrentRegionID == 249) return; // Don't count Darkness Falls
             AddPlayerParticipation(killer.FrontierParticipant, eParticipationType.Mob);
         }
 
         public static void DiesToPlayer(BTPlayer killer, BTPlayer victim)
-        { 
+        {
             if(killer == null || victim == null) return;
+            if (victim.CurrentRegionID == 249) return; // Don't count Darkness Falls
             AddPlayerParticipation(killer.FrontierParticipant, victim.FrontierParticipant, eParticipationType.PlayerDeath);
         }
 
         public static void DiesToGuard(BTPlayer deadGuy)
         {
+            if (deadGuy == null) return;
+            if (deadGuy.CurrentRegionID == 249) return; // Don't count Darkness Falls
             AddPlayerParticipation(deadGuy.FrontierParticipant, eParticipationType.GuardDeath);
         }
 
         public static void PlayerRepairsWall(BTPlayer repairer)
         {
+            if (repairer == null) return;
+            if (repairer.CurrentRegionID == 249) return; // Don't count Darkness Falls
             AddPlayerParticipation(repairer.FrontierParticipant, eParticipationType.WallRepair);
         }
 

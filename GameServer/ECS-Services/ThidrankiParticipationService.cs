@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS
 {
@@ -109,7 +110,7 @@ namespace DOL.GS
             GamePlayer participant = part.Participator;
             if (participant == null || part.TotalEffort < 1) return false;
 
-            var awardXP = GameServer.ServerRules.GetExperienceForLiving(participant.Level) * 5;
+            var awardXP = GameServer.ServerRules.GetExperienceForLiving(participant.Level) * Properties.THIDRANKI_PARTICIPATION_YELLOW_MOB_WORTH;
 
             var awardRP = (int)Math.Round(150 * (participant.LevelToUse/35.0));
             var awardGold = (int)Math.Round(1 * (participant.LevelToUse / 35.0));

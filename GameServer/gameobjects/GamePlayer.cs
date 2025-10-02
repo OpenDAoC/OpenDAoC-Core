@@ -498,7 +498,7 @@ namespace DOL.GS
         /// </summary>
         public bool HCFlag
         {
-            get { return (DBCharacter != null ? DBCharacter.HCFlag : true); }
+            get { return (DBCharacter != null ? DBCharacter.HCFlag : false); }
             set { if (DBCharacter != null) DBCharacter.HCFlag = value; }
         }
 
@@ -513,12 +513,12 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Gets or sets the hardcore flag for this player
+        /// Gets or sets the hardcore completed flag for this player
         /// (delegate to property in DBCharacter)
         /// </summary>
         public bool HCCompleted
         {
-            get { return (DBCharacter != null ? DBCharacter.HCCompleted : true); }
+            get { return (DBCharacter != null ? DBCharacter.HCCompleted : false); }
             set { if (DBCharacter != null) DBCharacter.HCCompleted = value; }
         }
 
@@ -1475,7 +1475,7 @@ namespace DOL.GS
         /// <summary>
         /// tick when player is died
         /// </summary>
-        protected long m_deathTick;
+        public long DeathTick { get; private set; }
 
         /// <summary>
         /// choosed the player to release as soon as possible?
@@ -1581,7 +1581,7 @@ namespace DOL.GS
                 }
 
                 m_releaseType = releaseCommand;
-                long diff = m_deathTick - GameLoop.GameLoopTime + RELEASE_MINIMUM_WAIT * 1000;
+                long diff = DeathTick - GameLoop.GameLoopTime + RELEASE_MINIMUM_WAIT * 1000;
 
                 if (diff >= 1000)
                 {
@@ -1896,7 +1896,7 @@ namespace DOL.GS
         {
             if (IsAlive)
                 return 0;
-            long diffToRelease = GameLoop.GameLoopTime - m_deathTick;
+            long diffToRelease = GameLoop.GameLoopTime - DeathTick;
             if (m_automaticRelease && diffToRelease > RELEASE_MINIMUM_WAIT * 1000)
             {
                 Release(m_releaseType, true);
@@ -5117,6 +5117,15 @@ namespace DOL.GS
 
             if (Level == MAX_LEVEL)
             {
+                // Hardcore completion at level 50
+                if (HCFlag)
+                {
+                    HCFlag = false;
+                    HCCompleted = true;
+                    Out.SendMessage("You have completed HARDCORE mode! You earned the Hardcore title prefix and your character will no longer be deleted on death.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    Out.SendMessage("Congratulations on reaching level 50 in Hardcore mode!", eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
+                }
+
                 if (GameServer.ServerRules.CanGenerateNews(this))
                 {
                     string newsmessage = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnLevelUp.Reached", Name, Level, LastPositionUpdateZone.Description);
@@ -6429,7 +6438,7 @@ namespace DOL.GS
 
                 m_automaticRelease = m_releaseType == eReleaseType.Duel;
                 m_releasePhase = 0;
-                m_deathTick = GameLoop.GameLoopTime; // we use realtime, because timer window is realtime
+                DeathTick = GameLoop.GameLoopTime; // we use realtime, because timer window is realtime
 
                 Out.SendTimerWindow(LanguageMgr.GetTranslation(Client.Account.Language, "System.ReleaseTimer"), (m_automaticRelease ? RELEASE_MINIMUM_WAIT : RELEASE_TIME));
                 m_releaseTimer = new ECSGameTimer(this);
@@ -6559,6 +6568,11 @@ namespace DOL.GS
             // deal out exp and realm points based on server rules
             // no other way to keep correct message order...
             GameServer.ServerRules.OnPlayerKilled(this, killer);
+
+            // Hardcore: delete character on any death unless they've completed HC (reached level 50)
+            if (HCFlag && !HCCompleted)
+                HardCoreLogin.HandleDeath(this);
+
             if (m_releaseType != eReleaseType.Duel)
                 DeathTime = PlayedTime;
 
@@ -6566,9 +6580,6 @@ namespace DOL.GS
             //effectListComponent.CancelAll();
 
             IsSwimming = false;
-
-            if (HCFlag)
-                HardCoreLogin.HandleDeath(this);
         }
 
         public override void EnemyKilled(GameLiving enemy, PerformanceMeasurer measure = null)
@@ -8572,32 +8583,43 @@ namespace DOL.GS
                             case "crafting_skill_points":
                                 try
                                 {
-                                    var skillData = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(loginReward.Data);
+                                    var skillData = JsonSerializer.Deserialize<Dictionary<string, object>>(loginReward.Data);
                                     if (skillData != null)
                                     {
                                         var enhancementType = (eCraftingSkill)((JsonElement)skillData["enhancementType"]).GetInt32();
-                                        var skillPoints = ((JsonElement)skillData["skillPoints"]).GetInt32();
-                                        var secondarySkills = ((JsonElement)skillData["secondarySkills"]).EnumerateArray()
-                                            .Select(x => (eCraftingSkill)x.GetInt32()).ToArray();
-                                        
-                                        // Award main skill points
-                                        GainCraftingSkill(enhancementType, skillPoints);
-                                        
-                                        // Award secondary skill points
-                                        foreach (var skill in secondarySkills)
+                                        int itemLevel = 0;
+                                        bool freePass = false;
+                                        if (skillData.ContainsKey("itemLevel"))
+                                            itemLevel = ((JsonElement)skillData["itemLevel"]).GetInt32();
+                                        else
+                                            freePass = true; // TODO: Delete me after November
+
+                                        var currentCraftingSkillValue = GetCraftingSkillValue(enhancementType);
+                                        if (freePass || itemLevel > 0 && currentCraftingSkillValue < itemLevel * Properties.ENHANCE_DIFFERENCE_TO_EARN_SKILLUPS)
                                         {
-                                            GainCraftingSkill(skill, skillPoints);
+                                            var skillPoints = ((JsonElement)skillData["skillPoints"]).GetInt32();
+                                            var secondarySkills = ((JsonElement)skillData["secondarySkills"]).EnumerateArray().Select(x => (eCraftingSkill)x.GetInt32()).ToArray();
+                                            // Award main skill points
+                                            GainCraftingSkill(enhancementType, skillPoints);
+
+                                            // Award secondary skill points
+                                            foreach (var skill in secondarySkills)
+                                            {
+                                                GainCraftingSkill(skill, skillPoints);
+                                            }
+
+                                            // Update crafting skills display
+                                            Out.SendUpdateCraftingSkills();
+
+                                            // Send the message
+                                            Out.SendMessage(loginReward.Message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+                                            if (log.IsDebugEnabled)
+                                                log.Debug($"Awarded {skillPoints} crafting skill points ({enhancementType}) to offline player {Name}");
                                         }
-                                        
-                                        // Update crafting skills display
-                                        Out.SendUpdateCraftingSkills();
-                                        
-                                        // Send the message
-                                        Out.SendMessage(loginReward.Message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                        // no message if they were too high to gain skillups
+
                                         handled = true;
-                                        
-                                        if (log.IsDebugEnabled)
-                                            log.Debug($"Awarded {skillPoints} crafting skill points ({enhancementType}) to offline player {Name}");
                                     }
                                 }
                                 catch (Exception ex)
@@ -12548,7 +12570,14 @@ namespace DOL.GS
         public void AddPlayerKilledMob(string name)
         {
             m_firstTimeMobKills.Add(name);
-            RedisManager.AddToList(FIRST_TIME_KILL_KEY, name, 100);
+            try
+            {
+                RedisManager.AddToList(FIRST_TIME_KILL_KEY, name, 100);
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"Error adding redis mob kill for {name} to {this.Name}: " + e);
+            }
         }
 
         /// <summary>
@@ -13348,11 +13377,7 @@ namespace DOL.GS
                 return;
             }
 
-            if (!TargetInView)
-            {
-                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.CantSeeTarget"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
-                return;
-            }
+            // The attack command did not require the target to be in view in 1.65. This was apparently changed in 1.70z.
 
             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CommandNpcAttack.KillTarget", npc.Body.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
             npc.Attack(TargetObject);

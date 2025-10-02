@@ -638,7 +638,7 @@ namespace DOL.GS.API
             {
                 this.enhancedBy = itemData.EnhancedBy;
                 this.enchancementType = itemData.EnhancementType;
-
+                // note: not currently recording the account enhanced by or account crafted by here - unsure if needed
                 this.craftedBy = itemData.CraftedBy;
                 this.craftedIn = itemData.CraftedInTown;
                 this.enhancePointsNeeded = QualityAssessmentService.GetItemThresholds(itemData.ItemLevelPreEnhancement).pointsNeeded;

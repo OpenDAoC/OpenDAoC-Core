@@ -541,6 +541,7 @@ namespace Blackthorn.GS
                     {
                         Id_nb = uniqueItem.Id_nb,
                         CraftedBy = item.Creator,
+                        AccountCraftedBy = item.ItemData != null ? item.ItemData.AccountCraftedBy : string.Empty,
                         IsCrafted = item.IsCrafted,
                         EnhancedBy = string.Empty
                     };
