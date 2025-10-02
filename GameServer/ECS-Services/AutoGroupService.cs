@@ -18,6 +18,7 @@ namespace DOL.GS
         public static List<int> SecondarySpeedClassIDs = [5, 8, 26, 29, 41, 46];
         public static List<int> StealthClassIDs = [3, 4, 9, 23, 25, 49, 50];
         public static List<int> SupportClassIDs = [48, 6, 47, 10, 26, 28, 46];
+        public static List<int> TankClassIDs = [1, 2, 11, 19, 21, 22, 43, 44, 45]; // Paladin, Armsman, Mercenary, Reaver, Thane, Warrior, Blademaster, Hero, Champion
         
         private static Dictionary<GamePlayer, (bool isLeader, eAutoGroupType groupType)> PlayerQueue = new(); // isLeader and groupType
         private static Dictionary<GamePlayer, long> PlayerMessagingCooldown = new();
@@ -71,8 +72,25 @@ namespace DOL.GS
                             }
                         }
 
-                        //try to populate a primary speed class if needed
-                        if (!addedSomeone && autogroup.NeedsSpeed())
+                        //try to populate a tank class if needed (PvE only)
+                        if (!addedSomeone && autogroup.GroupType == eAutoGroupType.PvE && autogroup.NeedsTank())
+                        {
+                            var tankPlayer = PlayerQueue.FirstOrDefault(x =>
+                                x.Key.Realm == autogroup.Leader.Realm
+                                && x.Key.Group == null
+                                && x.Value.groupType == autogroup.GroupType
+                                && autogroup.IsEligibleForGroup(x.Key)
+                                && TankClassIDs.Contains(x.Key.CharacterClass.ID));
+                            if (tankPlayer.Key != null)
+                            {
+                                SendAutogroupInvite(autogroup.Leader, tankPlayer.Key);
+                                addedSomeone = true;
+                                PlayerQueue.Remove(tankPlayer.Key);
+                            }
+                        }
+
+                        //try to populate a primary speed class if needed (RvR/Thid only)
+                        if (!addedSomeone && autogroup.GroupType != eAutoGroupType.PvE && autogroup.NeedsSpeed())
                         {
                             var speedPlayer = PlayerQueue.FirstOrDefault(x =>
                                 x.Key.Realm == autogroup.Leader.Realm
@@ -88,8 +106,8 @@ namespace DOL.GS
                             }
                         }
 
-                        //if we still need speed and we have a secondary speed class, add them
-                        if (!addedSomeone && autogroup.NeedsSpeed() && !autogroup.GetPlayersInTheGroup().Any(x => SecondarySpeedClassIDs.Contains(x.CharacterClass.ID)))
+                        //if we still need speed and we have a secondary speed class, add them (RvR/Thid only)
+                        if (!addedSomeone && autogroup.GroupType != eAutoGroupType.PvE && autogroup.NeedsSpeed() && !autogroup.GetPlayersInTheGroup().Any(x => SecondarySpeedClassIDs.Contains(x.CharacterClass.ID)))
                         {
                             var speedPlayer = PlayerQueue.FirstOrDefault(x =>
                                 x.Key.Realm == autogroup.Leader.Realm

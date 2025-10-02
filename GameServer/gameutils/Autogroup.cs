@@ -51,10 +51,15 @@ namespace DOL.GS
         {
             return !GetPlayersInTheGroup().Any(member => AutoGroupService.PrimarySpeedClassIDs.Contains(member.CharacterClass.ID));
         }
-        
+
         public bool NeedsStealth()
         {
             return WantsStealthers && GetPlayersInTheGroup().Count(member => AutoGroupService.StealthClassIDs.Contains(member.CharacterClass.ID)) < 2;
+        }
+
+        public bool NeedsTank()
+        {
+            return !GetPlayersInTheGroup().Any(member => AutoGroupService.TankClassIDs.Contains(member.CharacterClass.ID));
         }
 
         public bool IsEligibleForGroup(GamePlayer player)
