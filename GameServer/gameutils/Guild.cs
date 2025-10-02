@@ -957,6 +957,7 @@ namespace DOL.GS
 			set
 			{
 				m_DBguild.BonusStartTime = value;
+				TryStartGuildBuffTimer();
 			}
 		}
 
@@ -1039,7 +1040,7 @@ namespace DOL.GS
 
 		public void TryStartGuildBuffTimer()
 		{
-			if (IsStartingGuild || ShouldGuildBuffExpire())
+			if (IsStartingGuild)
 				return;
 
 			_guidBuffTimer ??= new(this);
@@ -1079,6 +1080,7 @@ namespace DOL.GS
 					return Interval;
 
 				_guild.BonusType = eBonusType.None;
+				_guild.BonusStartTime = DateTime.MinValue;
 
 				foreach (GamePlayer player in _guild.GetListOfOnlineMembers())
 					player.Out.SendMessage(MESSAGE, eChatType.CT_Guild, eChatLoc.CL_ChatWindow);
