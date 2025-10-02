@@ -8,7 +8,7 @@ namespace DOL.GS.Commands
         "&autogroup",
         ePrivLevel.Player,
         "Manage your autogroup settings and queue",
-        "/autogroup queue [rvr|pve] | leave | help | leader [on|off] | stealth [on|off] | lowerlevel [on|off] | size [small|full]")]
+        "/autogroup queue [rvr|pve|thid] | leave | help | leader [on|off] | stealth [on|off] | lowerlevel [on|off] | size [small|full]")]
     public class AutogroupCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         const string customKey = "autogroup_leader";
@@ -27,7 +27,7 @@ namespace DOL.GS.Commands
                     // Require explicit group type specification
                     if (args.Length < 3)
                     {
-                        client.Out.SendMessage("You must specify a queue type. Use: /autogroup queue rvr or /autogroup queue pve", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        client.Out.SendMessage("You must specify a queue type. Use: /autogroup queue rvr, /autogroup queue pve, or /autogroup queue thid", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return;
                     }
 
@@ -40,8 +40,11 @@ namespace DOL.GS.Commands
                         case "pve":
                             groupType = eAutoGroupType.PvE;
                             break;
+                        case "thid":
+                            groupType = eAutoGroupType.Thid;
+                            break;
                         default:
-                            client.Out.SendMessage("Invalid group type. Use: /autogroup queue rvr or /autogroup queue pve", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            client.Out.SendMessage("Invalid group type. Use: /autogroup queue rvr, /autogroup queue pve, or /autogroup queue thid", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                             return;
                     }
 
@@ -50,6 +53,20 @@ namespace DOL.GS.Commands
                     {
                         client.Out.SendMessage("You must be level 10 or higher to use RvR autogroup.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return;
+                    }
+
+                    if (groupType == eAutoGroupType.Thid)
+                    {
+                        if (client.Player.Level < 10 || client.Player.Level > 35)
+                        {
+                            client.Out.SendMessage("You must be between level 10 and 35 to use Thidranki autogroup.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+                        if (client.Player.RealmLevel > 35)
+                        {
+                            client.Out.SendMessage("You must be realm rank 3L5 or lower to use Thidranki autogroup.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
                     }
 
                     if(client.Player.Group != null)
@@ -112,7 +129,7 @@ namespace DOL.GS.Commands
         {
             client.Out.SendMessage("Usage: /autogroup <command>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             client.Out.SendMessage("Commands:", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            client.Out.SendMessage("/autogroup queue [rvr|pve] - Join the autogroup queue for RvR or PvE.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            client.Out.SendMessage("/autogroup queue [rvr|pve|thid] - Join the autogroup queue for RvR, PvE, or Thidranki.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             client.Out.SendMessage("/autogroup leave - Leave the autogroup queue.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             client.Out.SendMessage("/autogroup help - Show this help message.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             client.Out.SendMessage("Autogroup Leader Only:", eChatType.CT_System, eChatLoc.CL_SystemWindow);

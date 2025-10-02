@@ -9,7 +9,8 @@ namespace DOL.GS
     public enum eAutoGroupType
     {
         RvR,
-        PvE
+        PvE,
+        Thid
     }
     public class AutoGroup : Group
     {
@@ -62,6 +63,10 @@ namespace DOL.GS
             {
                 return IsEligibleForRvR(player);
             }
+            else if (GroupType == eAutoGroupType.Thid)
+            {
+                return IsEligibleForThid(player);
+            }
             else
             {
                 return IsEligibleForPvE(player);
@@ -109,6 +114,19 @@ namespace DOL.GS
             int minLevel = Math.Max(1, Leader.Level - 5);
 
             return player.Level >= minLevel;
+        }
+
+        private bool IsEligibleForThid(GamePlayer player)
+        {
+            // Check level range (10-35 inclusive)
+            if (player.Level < 10 || player.Level > 35)
+                return false;
+
+            // Check realm rank restriction (must not be over 3L5, which is RealmLevel 35)
+            if (player.RealmLevel > 35)
+                return false;
+
+            return true;
         }
 
         private bool HasBolsterBuff(GamePlayer player)

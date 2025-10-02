@@ -62,8 +62,13 @@ namespace DOL.GS.Commands
             eAutoGroupType groupType = eAutoGroupType.PvE; // Default to PvE
             string messageLower = message.ToLower();
 
+            // Check if player is in Thidranki zone (region 299) or message contains 'thid'
+            if (player.CurrentRegionID == 299 || messageLower.Contains("thid"))
+            {
+                groupType = eAutoGroupType.Thid;
+            }
             // Check for RvR keywords
-            if (messageLower.Contains("rvr") || messageLower.Contains("pvp"))
+            else if (messageLower.Contains("rvr") || messageLower.Contains("pvp"))
             {
                 groupType = eAutoGroupType.RvR;
             }
@@ -73,7 +78,7 @@ namespace DOL.GS.Commands
                 groupType = eAutoGroupType.PvE;
             }
             // Default is already PvE, so no else needed
-            
+
             AutoGroupService.QueuePlayer(player, groupType);
         }
     }

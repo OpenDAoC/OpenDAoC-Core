@@ -152,7 +152,7 @@ namespace DOL.GS
                     //find someone willing to be a leader for each group type
                     foreach (eAutoGroupType groupType in Enum.GetValues<eAutoGroupType>())
                     {
-                        // For PvE, everyone is a potential leader. For RvR, respect leadership toggles
+                        // For PvE and Thid, everyone is a potential leader. For RvR, respect leadership toggles
                         bool requireLeaderFlag = groupType == eAutoGroupType.RvR;
 
                         if ((requireLeaderFlag ? PlayerQueue.Any(x => x.Value.isLeader && x.Value.groupType == groupType) : true) &&
