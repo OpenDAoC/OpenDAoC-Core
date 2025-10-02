@@ -3,6 +3,7 @@ using DOL.GS.PacketHandler;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS
 {
@@ -55,7 +56,6 @@ namespace DOL.GS
             // Update current values from item
             metadata.CurrentQuality = item.Quality;
             metadata.CurrentLevel = item.Level;
-
             itemData.SetMetadata(metadata);
             GameServer.Database.SaveObject(itemData);
         }
@@ -147,7 +147,6 @@ namespace DOL.GS
             if (conLevel < -2)
                 return;
 
-
             // Check if player has enhanced items equipped that are eligible for quality assessment
             var enhancedItems = GetEquippedEnhancedItems(player);
             if (enhancedItems.Count == 0)
@@ -161,24 +160,7 @@ namespace DOL.GS
                 UpdateQualityAssessmentXP(player, item, xpValue);
             }
         }
-        public static void HandlePlayerKill(BTPlayer player, GamePlayer killedPlayer)
-        {
-            if (player == null || killedPlayer == null)
-                return;
-              
-            // Check if player has enhanced items equipped that are eligible for quality assessment
-            var enhancedItems = GetEquippedEnhancedItems(player);
-            if (enhancedItems.Count == 0)
-                return;
 
-            // Calculate XP value based on mob color and experience value
-            double xpValue = CalculateQualityAssessmentXP(player, killedPlayer);
-            // Update XP for all equipped enhanced items
-            foreach (var item in enhancedItems)
-            {
-                UpdateQualityAssessmentXP(player, item, xpValue);
-            }
-        }
         // Note: This is used by /player xp, and gives a full amount, so you need very little compared to regular xp that comes in at a fraction.
         public static void TestXPDirectly(BTPlayer player, double xpValue)
         {
@@ -237,13 +219,40 @@ namespace DOL.GS
         private static List<DbInventoryItem> GetEquippedEnhancedItems(GamePlayer player)
         {
             var enhancedItems = new List<DbInventoryItem>();
-
+            bool singleSelfEnhanceDropAdded = false;
             foreach (var item in player.Inventory.EquippedItems)
             {
-
-                if (item != null && IsEnhanced(item))
+                if (item != null && IsEnhancedAndUnfinished(item))
                 {
-                    enhancedItems.Add(item);
+                    if (item.ItemData.IsCrafted)
+                    {
+                        enhancedItems.Add(item);
+                    }
+                    else
+                    {
+                        // We only return 1 dropped item enhanced by the wearer's account
+                        // check primary enhancement
+                        if (singleSelfEnhanceDropAdded == false && item.ItemData.AccountEnhancedBy == player.AccountName)
+                        {
+                            singleSelfEnhanceDropAdded = true;
+                            enhancedItems.Add(item);
+                        }
+                        // check secondary enhancement
+                        else if (singleSelfEnhanceDropAdded == false && item.ItemData.AccountSecondaryEnhancedBy == player.AccountName)
+                        {
+                            singleSelfEnhanceDropAdded = true;
+                            enhancedItems.Add(item);
+                        }
+                        // now add the item drops enhanced by other players, checking the primary and then secondary enhancement
+                        else if (item.ItemData.EnhancementType > 0 && item.ItemData.QualityAssessmentCompleted == false && item.ItemData.AccountEnhancedBy != player.AccountName)
+                        {
+                            enhancedItems.Add(item);
+                        }
+                        else if (item.ItemData.SecondaryEnhancementType > 0 && item.ItemData.SecondaryQualityAssessmentCompleted == false && item.ItemData.AccountSecondaryEnhancedBy != player.AccountName)
+                        {
+                            enhancedItems.Add(item);
+                        }
+                    }
                 }
             } 
 
@@ -251,13 +260,22 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Checks if an item is enhanced (primary or secondary)
+        /// Checks if an item is enhanced (primary or secondary) and is still unfinished
         /// </summary>
-        private static bool IsEnhanced(DbInventoryItem item)
+        private static bool IsEnhancedAndUnfinished(DbInventoryItem item)
         {
-            return item.ItemData != null && (item.ItemData.EnhancementType > 0 || item.ItemData.SecondaryEnhancementType > 0);
+            if (item.ItemData == null)
+                return false;
+
+            if (item.ItemData.EnhancementType > 0 && item.ItemData.QualityAssessmentCompleted == false)
+                return true;
+
+            if (item.ItemData.SecondaryEnhancementType > 0 && item.ItemData.SecondaryQualityAssessmentCompleted == false)
+                return true;
+
+            return false;
         }
-         
+
 
         /// <summary>
         /// Updates quality assessment XP for an item
@@ -268,9 +286,7 @@ namespace DOL.GS
                 return;
 
             var itemData = item.ItemData;
-            // Check if item has both primary and secondary enhancements - if so, halve XP
-            bool hasBothEnhancements = itemData.EnhancementType > 0 && itemData.SecondaryEnhancementType > 0;
-            double adjustedXpValue = hasBothEnhancements ? xpValue * 0.5 : xpValue;
+            bool appliedXp = false;
 
             // Handle primary enhancement quality assessment
             if (itemData.EnhancementType > 0 && !itemData.QualityAssessmentCompleted)
@@ -279,7 +295,7 @@ namespace DOL.GS
                 double oldExp = itemData.QualityAssessmentXP / 100.0;
 
                 // Add XP (halved if item has both enhancements)
-                itemData.QualityAssessmentXP += (long)(adjustedXpValue * 100); // Store as integer with 2 decimal precision
+                itemData.QualityAssessmentXP += (long)(xpValue * 100); // Store as integer with 2 decimal precision
 
                 // Get the threshold for this item level
                 int pointsNeeded = GetPointsNeededForCompletion(itemData.ItemLevelPreEnhancement) * 100; // Convert to same scale
@@ -287,29 +303,33 @@ namespace DOL.GS
                 {
                     itemData.QualityAssessmentXP = pointsNeeded;
                 }
+
                 // Check if quality assessment is completed
                 CheckAndAwardSkillPoints(player, item, itemData, oldExp, true); // true = primary
-                if (itemData.QualityAssessmentXP >= pointsNeeded)
+                if (itemData.QualityAssessmentXP >= pointsNeeded || item.Level >= Properties.ENHANCE_ITEM_LEVEL_MAX) // auto complete if hitting 49
                 {
                     CompleteQualityAssessment(player as BTPlayer, item, itemData, true); // true = primary
-                } 
+                }
+
+                appliedXp = true;
             }
 
             // Handle secondary enhancement quality assessment
-            if (itemData.SecondaryEnhancementType > 0 && !itemData.SecondaryQualityAssessmentCompleted)
+            // Check appliedXp because we are only applying xp to one enhancement type at a time, so if primary used the xp, then secondary doesn't get it.
+            if (itemData.SecondaryEnhancementType > 0 && !itemData.SecondaryQualityAssessmentCompleted && !appliedXp)
             {
                 // Store old exp value for skill point calculation
                 double oldSecondaryExp = itemData.SecondaryQualityAssessmentXP / 100.0;
 
                 // Add XP (halved if item has both enhancements)
-                itemData.SecondaryQualityAssessmentXP += (long)(adjustedXpValue * 100); // Store as integer with 2 decimal precision
+                itemData.SecondaryQualityAssessmentXP += (long)(xpValue * 100); // Store as integer with 2 decimal precision
 
                 // Get the threshold for this item level
                 int pointsNeeded = GetPointsNeededForCompletion(itemData.ItemLevelPreEnhancement) * 100; // Convert to same scale
 
                 CheckAndAwardSkillPoints(player, item, itemData, oldSecondaryExp, false); // false = secondary
                 // Check if secondary quality assessment is completed
-                if (itemData.SecondaryQualityAssessmentXP >= pointsNeeded)
+                if (itemData.SecondaryQualityAssessmentXP >= pointsNeeded || item.Level >= Properties.ENHANCE_ITEM_LEVEL_MAX) // auto complete if hitting 49)
                 {
                     CompleteQualityAssessment(player as BTPlayer, item, itemData, false); // false = secondary
                 } 
@@ -368,10 +388,12 @@ namespace DOL.GS
                 if (levelsToAddNow > 0 && metadata.OriginalLevel < 51)
                 {
                     int originalLevel = item.Level;
-                    item.Level = item.Level + levelsToAddNow;
-                    if (item.Level > 50) {
-                        item.Level = 50;
+                    item.Level += levelsToAddNow;
+                    if (item.Level > Properties.ENHANCE_ITEM_LEVEL_MAX) 
+                    {
+                        item.Level = Properties.ENHANCE_ITEM_LEVEL_MAX;
                     }
+
                     if (item.Level > originalLevel)
                     {
                         player.Out.SendMessage($"Your {item.Name} has gained {item.Level - originalLevel} level(s)! (Level {originalLevel} -> {item.Level})", 
@@ -412,12 +434,22 @@ namespace DOL.GS
         private static void ApplyGradualQualityIncrease(eCraftingSkill enhancementType, GamePlayer player, DbInventoryItem item, int rewardsToGive, int totalRewards, (int pointsNeeded, int rewardEvery, int levelQualityIncrease, int totalTicks) itemThresholds)
         {
             // Get original quality from metadata
-            int originalQuality = GetOriginalItemQuality(item); 
+            int originalQuality = GetOriginalItemQuality(item);
+            if (originalQuality == 100)
+                return;
              
             int targetQuality = originalQuality + itemThresholds.levelQualityIncrease;
             if (targetQuality > 99)
             {
                 targetQuality = 99;
+                if (originalQuality == 99)
+                {
+                    // Pick a number from 1 to 100. If it's less than our MP chance (i.e. 1 or 2 with a 2% chance), then allow it to become MP.
+                    if (Util.Random(1, 100) <= Properties.ENHANCE_CHANCE_FOR_MP)
+                        targetQuality = 100;
+                    else
+                        player.Out.SendMessage($"Your {item.Name} quality was at 99% and failed to roll into a masterpiece.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                }
             }
             // Calculate quality increase per reward
             int totalQualityToAdd = targetQuality - originalQuality;
@@ -446,10 +478,8 @@ namespace DOL.GS
                     // Special message for reaching masterpiece quality
                     if (item.Quality == 100 && currentQuality < 100)
                     {
-                        player.Out.SendMessage($"Your {item.Name} has achieved masterpiece quality!", 
-                            eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                        player.Out.SendMessage($"Your {item.Name} has achieved masterpiece quality!",
-                            eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                        player.Out.SendMessage($"Your {item.Name} has achieved masterpiece quality!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                        player.Out.SendMessage($"Your {item.Name} has achieved masterpiece quality!", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                         player.Out.SendPlaySound(eSoundType.Craft, 0x04);
                     }
                 }
@@ -675,7 +705,6 @@ namespace DOL.GS
         /// </summary>
         private static void AwardCompletionXP(BTPlayer player, DbInventoryItem item, DbItemData itemData)
         {
-            
             long GetCompletionXp(int level)
             {
                 return  GameServer.ServerRules.GetExperienceForLiving(level);
@@ -731,9 +760,9 @@ namespace DOL.GS
                                 completingPlayerName = player.Name
                             })
                         };
-                        
+
                         GameServer.Database.AddObject(loginReward);
-                        
+
                         log.Info($"Player {playerName} is offline - {xpReward} XP queued for next login from quality assessment completion of {item.Name}");
                     }
                     else
@@ -791,17 +820,19 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Adds a stat that the player is lacking for player-crafted items
+        /// Adds a stat that the player is lacking
         /// </summary>
         private static void AddPlayerLackingStat(BTPlayer player, DbInventoryItem item, DbItemData itemData)
         {
-            // Only apply to player-crafted items
-            if (!itemData.IsCrafted)
-                return;
-
-            if (!HasEmptyBonusSlotForEnhancement(item))
+            bool noEmptySlot = !HasEmptyBonusSlotForEnhancement(item);
+            if (itemData.IsCrafted && noEmptySlot)
             {
-                player.Out.SendMessage("Your item already has four stats, so another won't be added.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("Your item already has spellcrafted stats, so no additional stat will be added.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return;
+            }
+            else if (noEmptySlot)
+            {
+                player.Out.SendMessage("Your dropped item already has 3 stats, so no additional stat will be added.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return;
             }
 
@@ -825,30 +856,68 @@ namespace DOL.GS
         /// </summary>
         private static void AddStatToItem(DbInventoryItem item, eProperty property, int value)
         {
-            // Find first empty bonus slot, if it's crafted the valid slots are 1-4
-            for (int i = 1; i <= 4; i++)
+            if (item.IsCrafted)
             {
-                if (GetBonusType(item, i) == 0)
+                // Find first empty bonus slot, if it's crafted the valid slots are 1-4
+                for (int i = 1; i <= 4; i++)
                 {
-                    SetBonusType(item, i, (int)property);
-                    SetBonus(item, i, value);
-                    return;
+                    if (GetBonusType(item, i) == 0)
+                    {
+                        SetBonusType(item, i, (int)property);
+                        SetBonus(item, i, value);
+                        return;
+                    }
+                }
+            }
+            else
+            {
+                // Find first empty bonus slot, if it's a drop the valid slots are 1-10
+                for (int i = 1; i <= 10; i++)
+                {
+                    if (GetBonusType(item, i) == 0)
+                    {
+                        SetBonusType(item, i, (int)property);
+                        SetBonus(item, i, value);
+                        return;
+                    }
                 }
             }
         }
 
         private static bool HasEmptyBonusSlotForEnhancement(DbInventoryItem item)
         {
-            // Crafted items will use the first 4 bonus slots
-            for (int i = 1; i <= 4; i++)
+            if (item.ItemData.IsCrafted)
             {
-                if (GetBonusType(item, i) == 0)
+                // Crafted items will use the first 4 bonus slots
+                // Must have all slots empty of SC to add a stat
+                for (int i = 1; i <= 4; i++)
                 {
-                    return true;
+                    if (GetBonusType(item, i) != 0)
+                    {
+                        return false;
+                    }
                 }
-            }
 
-            return false;
+                return true;
+            }
+            else
+            {
+                var count = 0;
+                for (int i = 1; i <= 10; i++)
+                {
+                    if (GetBonusType(item, i) != 0)
+                    {
+                        count++;
+                    }
+
+                    if (count >= 4)
+                    {
+                        return false;
+                    }
+                }
+
+                return true;
+            }
         }
 
         /// <summary>
@@ -944,8 +1013,6 @@ namespace DOL.GS
         /// </summary>
         private static void CheckAndAwardSkillPoints(GamePlayer player, DbInventoryItem item, DbItemData itemData, double oldExp, bool isPrimary)
         {
-
-            int pointsNeeded = GetItemThresholds(itemData.ItemLevelPreEnhancement).pointsNeeded;
             int rewardEvery = GetItemThresholds(itemData.ItemLevelPreEnhancement).rewardEvery;
             
             double newExp;
@@ -961,15 +1028,6 @@ namespace DOL.GS
                 newExp = itemData.SecondaryQualityAssessmentXP / 100.0; // Convert from stored integer
                 enhancementType = (eCraftingSkill)itemData.SecondaryEnhancementType;
             }
-
-
-            //0-10 
-
-
-
-            //8-9
-            //rewardEvery = 3
-            //
 
             // Calculate how many rewards were already given based on old exp
             int oldRewards = (int)(oldExp / rewardEvery);
@@ -1003,82 +1061,115 @@ namespace DOL.GS
 
             string enhancementTypeName = GetEnhancementTypeName(enhancementType);
             var secondarySkills = GetSecondarySkills(enhancementType); 
-            string targetEnhancer;
+            string accountTargetEnhancer;
+            string playerTargetEnhancer;
             if (isPrimary)
             {
-                targetEnhancer = itemData.EnhancedBy;
+                accountTargetEnhancer = itemData.AccountEnhancedBy;
+                playerTargetEnhancer = itemData.EnhancedBy;
             }
             else
             {
-                targetEnhancer = itemData.SecondaryEnhancedBy;
+                accountTargetEnhancer = itemData.AccountSecondaryEnhancedBy;
+                playerTargetEnhancer = itemData.SecondaryEnhancedBy;
             }
             string enhancementStage = isPrimary ? "enhanced" : "secondary enhanced";
 
             // Check if crafter and enhancer are the same person
-            bool samePerson = !string.IsNullOrEmpty(targetEnhancer) && 
-                             !string.IsNullOrEmpty(itemData.CraftedBy) && 
-                             targetEnhancer == itemData.CraftedBy;
+            bool samePerson = !string.IsNullOrEmpty(accountTargetEnhancer) && !string.IsNullOrEmpty(itemData.AccountCraftedBy) && accountTargetEnhancer == itemData.AccountCraftedBy;
+            bool enhancerGotSkillpoints = false;
+            bool crafterGotSkillpoints = false;
 
             // Award skill points to the enhancer (if exists)
-            if (!string.IsNullOrEmpty(targetEnhancer))
+            if (!string.IsNullOrEmpty(playerTargetEnhancer))
             {
-                var enhancer = FindPlayerByName(targetEnhancer);
+                var enhancer = FindPlayerByName(playerTargetEnhancer);
+
+                // If enhancer is not online, check to see if we can find them on another character
+                if (enhancer == null && (isPrimary && string.IsNullOrEmpty(item.ItemData?.AccountEnhancedBy) == false) || (isPrimary == false && string.IsNullOrEmpty(item.ItemData?.AccountSecondaryEnhancedBy) == false))
+                {
+                    var enhancerClient = ClientService.Instance.GetClientFromAccountName(isPrimary ? item.ItemData.AccountEnhancedBy : item.ItemData?.AccountSecondaryEnhancedBy);
+                    if (enhancerClient.IsPlaying && enhancerClient.Player != null)
+                    {
+                        enhancer = enhancerClient.Player;
+                    }
+                }
+
+                // If we have an enhancer that is online, whether on the same or different character doesn't matter for skillups.
                 if (enhancer != null)
                 {
-                    // Award main skill point (the enhancement type)
-                    enhancer.GainCraftingSkill(enhancementType, skillPoints);
-
-                    // Award all relevant secondary craft skills based on enhancement type
-                    foreach (var skill in secondarySkills)
-                    {
-                        enhancer.GainCraftingSkill(skill, skillPoints);
-                    }
-
-                    // Update crafting skills display
-                    enhancer.Out.SendUpdateCraftingSkills();
-
-                    // Send message to enhancer
                     string roleText = samePerson ? $"{enhancementStage} and crafted" : enhancementStage;
-                    enhancer.Out.SendMessage(
-                        $"Your {roleText} item {item.Name} has earned you {skillPoints} {enhancementTypeName} skill points from quality assessment!", 
-                        eChatType.CT_Important, 
-                        eChatLoc.CL_SystemWindow);
+                    var enhancersCraftingSkill = enhancer.GetCraftingSkillValue(enhancementType);
+                    if (enhancersCraftingSkill < itemData.ItemLevelPreEnhancement * Properties.ENHANCE_DIFFERENCE_TO_EARN_SKILLUPS)
+                    {
+                        enhancerGotSkillpoints = true;
+                        // Award main skill point (the enhancement type)
+                        enhancer.GainCraftingSkill(enhancementType, skillPoints);
 
-                    enhancer.Out.SendMessage(
-                        $"Your {roleText} item {item.Name} has earned you {skillPoints} {enhancementTypeName} skill points from quality assessment!",
-                        eChatType.CT_ScreenCenter,
-                        eChatLoc.CL_SystemWindow);
-                    log.Info($"Player {enhancer.Name} awarded {skillPoints} crafting skill points from quality assessment of {enhancementStage} item {item.Name} (Enhancement: {enhancementType})");
+                        // Award all relevant secondary craft skills based on enhancement type
+                        foreach (var skill in secondarySkills)
+                        {
+                            enhancer.GainCraftingSkill(skill, skillPoints);
+                        }
+
+                        // Update crafting skills display
+                        enhancer.Out.SendUpdateCraftingSkills();
+
+                        // Send message to enhancer
+                        enhancer.Out.SendMessage(
+                            $"Your {roleText} item {item.Name} has earned you {skillPoints} {enhancementTypeName} skill points from quality assessment!",
+                            eChatType.CT_Important,
+                            eChatLoc.CL_SystemWindow);
+
+                        enhancer.Out.SendMessage(
+                            $"Your {roleText} item {item.Name} has earned you {skillPoints} {enhancementTypeName} skill points from quality assessment!",
+                            eChatType.CT_ScreenCenter,
+                            eChatLoc.CL_SystemWindow);
+                        log.Info($"Player {enhancer.Name} awarded {skillPoints} crafting skill points from quality assessment of {enhancementStage} item {item.Name} (Enhancement: {enhancementType})");
+                    }
+                    else
+                    {
+                        enhancer.Out.SendMessage(
+                            $"Your {roleText} item {item.Name} did not earn you any skill points from quality assessment because your skill is too high relative to the item level.",
+                            eChatType.CT_Important,
+                            eChatLoc.CL_SystemWindow);
+                    }
                 }
                 else
                 {
                     // Player is offline, get character ID and insert login reward
-                    var character = GameServer.Database.SelectObject<DbCoreCharacter>(DB.Column("Name").IsEqualTo(targetEnhancer));
-                    if (character != null)
+                    var character = GameServer.Database.SelectObject<DbCoreCharacter>(DB.Column("Name").IsEqualTo(playerTargetEnhancer));
+                    if (character != null && itemData.ItemLevelPreEnhancement > 0)
                     {
-                        string roleText = samePerson ? $"{enhancementStage} and crafted" : enhancementStage;
-                        var loginReward = new DbCharacterLoginReward
+                        var enhancersCraftingSkill = BTUtils.GetDbCharacterTradeSkill(character, enhancementType);
+                        if (enhancersCraftingSkill < itemData.ItemLevelPreEnhancement * Properties.ENHANCE_DIFFERENCE_TO_EARN_SKILLUPS)
                         {
-                            Character_ID = character.ObjectId,
-                            Type = "crafting_skill_points",
-                            Message = $"Your {roleText} item {item.Name} has earned you {skillPoints} {enhancementTypeName} skill points from quality assessment!",
-                            Data = System.Text.Json.JsonSerializer.Serialize(new
+                            enhancerGotSkillpoints = true;
+                            string roleText = samePerson ? $"{enhancementStage} and crafted" : enhancementStage;
+                            var loginReward = new DbCharacterLoginReward
                             {
-                                enhancementType = (int)enhancementType,
-                                skillPoints = skillPoints,
-                                secondarySkills = secondarySkills.Select(s => (int)s).ToArray(),
-                                itemName = item.Name,
-                                enhancementTypeName = enhancementTypeName
-                            })
-                        };
-                        
-                        GameServer.Database.AddObject(loginReward);
-                        
-                        log.Info($"Player {targetEnhancer} is offline - {skillPoints} crafting skill points queued for next login from quality assessment of {enhancementStage} item {item.Name} (Enhancement: {enhancementType})");
+                                Character_ID = character.ObjectId,
+                                Type = "crafting_skill_points",
+                                Message = $"Your {roleText} item {item.Name} has earned you {skillPoints} {enhancementTypeName} skill points from quality assessment!",
+                                Data = System.Text.Json.JsonSerializer.Serialize(new
+                                {
+                                    enhancementType = (int)enhancementType,
+                                    skillPoints = skillPoints,
+                                    secondarySkills = secondarySkills.Select(s => (int)s).ToArray(),
+                                    itemName = item.Name,
+                                    enhancementTypeName = enhancementTypeName,
+                                    itemLevel = itemData.ItemLevelPreEnhancement
+                                })
+                            };
+
+                            GameServer.Database.AddObject(loginReward);
+
+                            log.Info($"Player {playerTargetEnhancer} is offline - {skillPoints} crafting skill points queued for next login from quality assessment of {enhancementStage} item {item.Name} (Enhancement: {enhancementType})");
+                        }
                     }
                     else
                     {
-                        log.Warn($"Character {targetEnhancer} not found in database - skill points not awarded for quality assessment of {item.Name}");
+                        log.Warn($"Character {playerTargetEnhancer} not found in database - skill points not awarded for quality assessment of {item.Name}");
                     }
                 }
             }
@@ -1087,56 +1178,84 @@ namespace DOL.GS
             if (!string.IsNullOrEmpty(itemData.CraftedBy) && !samePerson)
             {
                 var crafter = FindPlayerByName(itemData.CraftedBy);
+                // if they aren't online, see if they are on another character
+                if (crafter == null && string.IsNullOrEmpty(itemData.AccountCraftedBy) == false)
+                {
+                    var crafterClient = ClientService.Instance.GetClientFromAccountName(itemData.AccountCraftedBy);
+                    if (crafterClient.IsPlaying && crafterClient.Player != null)
+                    {
+                        crafter = crafterClient.Player;
+                    }
+                }
+
                 if (crafter != null)
                 {
-                    // Award main skill point (the enhancement type)
-                    crafter.GainCraftingSkill(enhancementType, skillPoints);
-
-                    // Award all relevant secondary craft skills based on enhancement type
-                    foreach (var skill in secondarySkills)
+                    var craftersCraftingSkill = crafter.GetCraftingSkillValue(enhancementType);
+                    if (craftersCraftingSkill < itemData.ItemLevelPreEnhancement * Properties.ENHANCE_DIFFERENCE_TO_EARN_SKILLUPS)
                     {
-                        crafter.GainCraftingSkill(skill, skillPoints);
+                        crafterGotSkillpoints = true;
+                        // Award main skill point (the enhancement type)
+                        crafter.GainCraftingSkill(enhancementType, skillPoints);
+
+                        // Award all relevant secondary craft skills based on enhancement type
+                        foreach (var skill in secondarySkills)
+                        {
+                            crafter.GainCraftingSkill(skill, skillPoints);
+                        }
+
+                        // Update crafting skills display
+                        crafter.Out.SendUpdateCraftingSkills();
+
+                        // Send message to crafter
+                        crafter.Out.SendMessage(
+                            $"Your crafted item {item.Name} has earned you {skillPoints} {enhancementTypeName} skill points from quality assessment!",
+                            eChatType.CT_Important,
+                            eChatLoc.CL_SystemWindow);
+                        crafter.Out.SendMessage(
+                            $"Your crafted item {item.Name} has earned you {skillPoints} {enhancementTypeName} skill points from quality assessment!",
+                            eChatType.CT_ScreenCenter,
+                            eChatLoc.CL_SystemWindow);
+
+                        log.Info($"Player {crafter.Name} awarded {skillPoints} crafting skill points from quality assessment of crafted item {item.Name} (Enhancement: {enhancementType})");
                     }
-
-                    // Update crafting skills display
-                    crafter.Out.SendUpdateCraftingSkills();
-
-                    // Send message to crafter
-                    crafter.Out.SendMessage(
-                        $"Your crafted item {item.Name} has earned you {skillPoints} {enhancementTypeName} skill points from quality assessment!", 
-                        eChatType.CT_Important, 
-                        eChatLoc.CL_SystemWindow);
-                    crafter.Out.SendMessage(
-                        $"Your crafted item {item.Name} has earned you {skillPoints} {enhancementTypeName} skill points from quality assessment!",
-                        eChatType.CT_ScreenCenter,
-                        eChatLoc.CL_SystemWindow);
-
-                    log.Info($"Player {crafter.Name} awarded {skillPoints} crafting skill points from quality assessment of crafted item {item.Name} (Enhancement: {enhancementType})");
+                    else
+                    {
+                        crafter.Out.SendMessage(
+                            $"The {item.Name} you crafted did not earn you any skill points from quality assessment because your skill is too high relative to the item level.",
+                            eChatType.CT_Important,
+                            eChatLoc.CL_SystemWindow);
+                    }
                 }
                 else
                 {
                     // Player is offline, get character ID and insert login reward
                     var character = GameServer.Database.SelectObject<DbCoreCharacter>(DB.Column("Name").IsEqualTo(itemData.CraftedBy));
-                    if (character != null)
+                    if (character != null && itemData.ItemLevelPreEnhancement > 0)
                     {
-                        var loginReward = new DbCharacterLoginReward
+                        var enhancersCraftingSkill = BTUtils.GetDbCharacterTradeSkill(character, enhancementType);
+                        if (enhancersCraftingSkill < itemData.ItemLevelPreEnhancement * Properties.ENHANCE_DIFFERENCE_TO_EARN_SKILLUPS)
                         {
-                            Character_ID = character.ObjectId,
-                            Type = "crafting_skill_points",
-                            Message = $"Your crafted item {item.Name} has earned you {skillPoints} {enhancementTypeName} skill points from quality assessment!",
-                            Data = System.Text.Json.JsonSerializer.Serialize(new
+                            crafterGotSkillpoints = true;
+                            var loginReward = new DbCharacterLoginReward
                             {
-                                enhancementType = (int)enhancementType,
-                                skillPoints = skillPoints,
-                                secondarySkills = secondarySkills.Select(s => (int)s).ToArray(),
-                                itemName = item.Name,
-                                enhancementTypeName = enhancementTypeName
-                            })
-                        };
-                        
-                        GameServer.Database.AddObject(loginReward);
-                        
-                        log.Info($"Player {itemData.CraftedBy} is offline - {skillPoints} crafting skill points queued for next login from quality assessment of crafted item {item.Name} (Enhancement: {enhancementType})");
+                                Character_ID = character.ObjectId,
+                                Type = "crafting_skill_points",
+                                Message = $"Your crafted item {item.Name} has earned you {skillPoints} {enhancementTypeName} skill points from quality assessment!",
+                                Data = System.Text.Json.JsonSerializer.Serialize(new
+                                {
+                                    enhancementType = (int)enhancementType,
+                                    skillPoints = skillPoints,
+                                    secondarySkills = secondarySkills.Select(s => (int)s).ToArray(),
+                                    itemName = item.Name,
+                                    enhancementTypeName = enhancementTypeName,
+                                    itemLevel = itemData.ItemLevelPreEnhancement
+                                })
+                            };
+
+                            GameServer.Database.AddObject(loginReward);
+
+                            log.Info($"Player {itemData.CraftedBy} is offline - {skillPoints} crafting skill points queued for next login from quality assessment of crafted item {item.Name} (Enhancement: {enhancementType})");
+                        }
                     }
                     else
                     {
@@ -1145,25 +1264,28 @@ namespace DOL.GS
                 }
             }
 
+            if (crafterGotSkillpoints == false && enhancerGotSkillpoints == false)
+                return;
+
             // Send message to current player about the skill point awards
             string recipients = "";
-            if (!string.IsNullOrEmpty(targetEnhancer))
+            if (!string.IsNullOrEmpty(playerTargetEnhancer))
             {
-                if (samePerson)
-                    recipients += $" crafter/{enhancementStage} ({targetEnhancer})";
-                else
-                    recipients += $" {enhancementStage} ({targetEnhancer})";
+                if (samePerson && (crafterGotSkillpoints || enhancerGotSkillpoints))
+                    recipients += $" crafter/{enhancementStage} ({playerTargetEnhancer})";
+                else if (enhancerGotSkillpoints)
+                    recipients += $" {enhancementStage} ({playerTargetEnhancer})";
             }
-            if (!string.IsNullOrEmpty(itemData.CraftedBy) && !samePerson)
+
+            if (!string.IsNullOrEmpty(itemData.CraftedBy) && !samePerson && crafterGotSkillpoints)
                 recipients += $" crafter ({itemData.CraftedBy})";
             
             if (!string.IsNullOrEmpty(recipients))
             {
-                int totalAwarded = samePerson ? skillPoints : 
-                                  (!string.IsNullOrEmpty(itemData.CraftedBy) && !string.IsNullOrEmpty(targetEnhancer) ? skillPoints * 2 : skillPoints);
+                int totalAwarded = samePerson ? skillPoints : (!string.IsNullOrEmpty(itemData.CraftedBy) && !string.IsNullOrEmpty(playerTargetEnhancer) ? skillPoints * 2 : skillPoints);
                 string qaStage = isPrimary ? "Primary" : "Secondary";
                 currentPlayer.Out.SendMessage(
-                    $"{qaStage} quality assessment of {item.Name} awarded {totalAwarded} {enhancementTypeName} skill points to{recipients}!", 
+                    $"{qaStage} quality assessment of {item.Name} awarded {totalAwarded} {enhancementTypeName} skill points to {recipients}!", 
                     eChatType.CT_System, 
                     eChatLoc.CL_SystemWindow);
             }

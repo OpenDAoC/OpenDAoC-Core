@@ -352,6 +352,22 @@ namespace DOL.GS
         {
             return new PerformanceMeasurer(operationName, minMsToPrint);
         }
+
+        // Used to lookup an offline accounts crafting skill
+        public static int GetDbCharacterTradeSkill(DbCoreCharacter character, eCraftingSkill craftSkill)
+        {
+            foreach (string skill in Util.SplitCSV(character.SerializedCraftingSkills))
+            {
+                string[] values = skill.Split('|');
+                int dbCraftSkill = Convert.ToInt32(values[0]);
+                if (Enum.IsDefined(typeof(eCraftingSkill), dbCraftSkill) && dbCraftSkill == (int)craftSkill)
+                {
+                    return Convert.ToInt32(values[1]);
+                }
+            }
+
+            return 1;
+        }
     }
     class GameLoopStopwatch
     {
