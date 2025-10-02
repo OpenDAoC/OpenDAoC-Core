@@ -447,6 +447,9 @@ namespace Blackthorn.GS
                 case 2171:
                     names.Add("worm");
                     break;
+                case 318:
+                    names.Add("leprechaun");
+                    break;
             }
             names.Add(bodyType);
             return names;
