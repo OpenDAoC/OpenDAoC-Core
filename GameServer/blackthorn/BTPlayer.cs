@@ -109,6 +109,9 @@ namespace DOL.GS
         [StringValue("GroupLeaderKillMob")]
         GroupLeaderKillMob = 29,
 
+        [StringValue("ChangeZone")]
+        ChangeZone = 30,
+
 
     }
     public enum BTPlayerType : int
@@ -650,7 +653,21 @@ namespace DOL.GS
                 //Console.WriteLine($"Sending {markers.Count} dynamic markers");
 
             }
+            
+            // Check for zone change and fire event
+            Zone currentZone = this.CurrentZone;
+            if (currentZone != _lastZone && _lastZone != null)
+            {
+                var changeZoneArgs = new ChangeZoneEventArgs(this, _lastZone, currentZone);
+                
+                // Fire the OnDoAction event for any listening quest steps
+                this.OnDoAction(EPlayerAction.ChangeZone, changeZoneArgs);
+            }
+            
+            _lastZone = currentZone;
         }
+
+        private Zone _lastZone;
 
         //public event EventHandler<CraftItemEventArgs> OnItemCrafted;
         /*
