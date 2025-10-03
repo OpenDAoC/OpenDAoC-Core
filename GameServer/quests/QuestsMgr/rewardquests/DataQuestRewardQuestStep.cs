@@ -197,6 +197,11 @@ namespace DOL.GS.Quests
             MapMarkers = new List<BTUIMapMarker>(sourceGoal.MapMarkers);
         }
         
+        public virtual string BTUIStepDescription
+        {
+            get;
+            set;
+        }
         public void Load()
         {
             if (Player == null)
