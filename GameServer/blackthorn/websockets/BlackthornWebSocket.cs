@@ -431,5 +431,11 @@ namespace BlackthornLauncher
             get;
             set;
         }
+
+        public string Param
+        {
+            get;
+            set;
+        }
     }
 }

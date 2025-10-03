@@ -141,7 +141,7 @@ namespace DOL.GS
                 return true;
 
 			// If the item has gained levels from enhancement, no spellcrafting allowed.
-            if (item.ItemData?.ItemLevelPreEnhancement < item.Level)
+            if (item.ItemData?.ItemLevelPreEnhancement > 0 && item.ItemData?.ItemLevelPreEnhancement < item.Level)
             {
                 player.Out.SendMessage("You cannot spellcraft an item that has gained levels from Enhancement.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
