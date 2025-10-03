@@ -410,7 +410,7 @@ export default function BTUIWindow({
     //     invoke("set_game_focused");
     // };
 
-    const debugWindowState = config?.devMode;
+    const debugWindowState = config?.devOptions.localServer;
     return (
         <>
             {debugWindowState && (
@@ -448,11 +448,11 @@ export default function BTUIWindow({
                 ></button>
                 <button
                     tabIndex={-1}
-                    onClick={async() => {
+                    onClick={async () => {
                         try {
                             /*getCurrentWebviewWindow().close();*/ //setWindowHasFocus(false);
                             const currentWindow = getCurrentWebviewWindow();
-                           // currentWindow.close();
+                            // currentWindow.close();
                             //currentWindow.setIgnoreCursorEvents(true);
                             const label = currentWindow.label;
                             console.log("[BTUIWindow] label", label);

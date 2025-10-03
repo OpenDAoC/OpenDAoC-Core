@@ -157,7 +157,7 @@ function Login() {
             });
         }
 
-        setExecutablePath((exePathNew) => (exePathNew = executableDirPath));
+        setExecutablePath((exePathNew) => exePathNew = executableDirPath);
         const contents = await readTextFile("config.json", {
             baseDir: BaseDirectory.Resource,
         });
