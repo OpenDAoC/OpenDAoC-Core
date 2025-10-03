@@ -50,6 +50,7 @@ namespace DOL.GS
             List<BTUIQuest> btQuests = new List<BTUIQuest>();
             foreach (var quest in player.QuestList.Keys.Where(a => a is DQRewardQ))
             {
+                if (quest == null) continue;
                 DQRewardQ dataQuest = quest as DQRewardQ;
 
                 if (dataQuest.Category == "ingameonly") continue;
@@ -70,8 +71,13 @@ namespace DOL.GS
                 Console.WriteLine($"{btQuest.Name} dataQuest markers {btQuest.Markers.Count}");
                 Console.WriteLine($"dataQuest markers {btQuest.Markers.Count}");*/
 
+                if (btQuest.Markers == null)
+                {
+                    btQuest.Markers = new List<BTUIMapMarker>();
+                }
                 foreach (var giver in dataQuest.Givers)
                 {
+                    if (giver.CurrentZone == null) continue;
                     btQuest.Markers.Add(new BTUIMapMarker()
                     {
                         id = $"quest_{dataQuest.ID}_finish",
@@ -152,6 +158,7 @@ namespace DOL.GS
 
             foreach (var quest in validQuests)
             {
+                int stage = 0;
                 try
                 {
                     if (quest is GroupTaskQuest) continue;
@@ -159,6 +166,7 @@ namespace DOL.GS
                     {
                         continue;
                     }
+                    stage = 1;
 
                     BTUIQuest availableQuest = new BTUIQuest(quest, playerLevel);
                     if (availableQuest.Markers == null)
@@ -169,6 +177,7 @@ namespace DOL.GS
                     {
                         quest.Givers = new List<GameObject>();
                     }
+                    stage = 3;
                     foreach (var giver in quest.Givers)
                     {
                         if (giver == null)
@@ -176,6 +185,7 @@ namespace DOL.GS
                             log.Error($"Quest {quest.Name} has null giver?");
                             continue;
                         }
+                    stage = 4;
                         if (giver.CurrentZone == null) continue;
                         availableQuest.Markers.Add(new BTUIMapMarker()
                         {
@@ -189,16 +199,19 @@ namespace DOL.GS
                             questId = quest.ID
                         });
                     }
+                    stage = 6;
 
                     availableQuest.PlayerHas = false;
                     availableQuest.Category = availableQuest.Zone;
                     availableQuest.IsLocked = false;
 
+                    stage = 8;
                     foreach (var step in availableQuest.Steps)
                     {
                         step.Current = 0;
                         step.isComplete = false;
                     }
+                    stage = 9;
                     if (quest.Givers.Count == 0)
                     {
                         if (quest.StartCriteria != null && quest.StartCriteria.Count == 1)
@@ -220,6 +233,7 @@ namespace DOL.GS
                         }
                     }
 
+                    stage = 10;
                     if (quest.Givers.Count > 0)
                     {
                         string desc = $"Talk to {quest.Givers[0].Name} to start the quest";
@@ -257,6 +271,7 @@ namespace DOL.GS
                         }
                         log.Error($"{quest.Name} does not have a giver set. {quest.StartCriteria.Count} startcriteria {str}");
                     }
+                    stage = 11;
                     availableQuest.IsComplete = false;
                     var zone = WorldMgr.GetZone((ushort)availableQuest.ZoneId);
                     if (zone == null)
@@ -275,7 +290,7 @@ namespace DOL.GS
                 }
                 catch (Exception ex)
                 {
-                    log.Error($"Error during GetQuests loop: {ex.Message} - {quest.Name}");
+                    log.Error($"Error during GetQuests loop: {ex.Message} - {quest.Name}, stage {stage}");
                 }
             }
             return availableQuests;
@@ -402,10 +417,12 @@ namespace DOL.GS
 
             foreach (var goal in quest.Goals)
             {
+                string btuiDescription = goal.BTUIStepDescription;
+
                 var step = new BTUIQuestStep()
                 {
                     ID = goal.ID,
-                    Description = goal.Description ?? goal.BaseDescription ?? "",
+                    Description = btuiDescription ?? goal.Description ?? goal.BaseDescription ?? "",
                     Current = goal.Current,
                     Max = goal.Target,
                     isComplete = goal.Type == DQRQuestGoal.GoalType.InteractFinish ? true : goal.Current >= goal.Target
@@ -423,6 +440,31 @@ namespace DOL.GS
                 Steps.Add(step);
             }
 
+            //temporary workoarund
+            if (quest is RealmWideTask realmTask)
+            {
+                Steps = new List<BTUIQuestStep>();
+                foreach (var taskGoal in realmTask.Objectives)
+                {
+                    Steps.Add(new BTUIQuestStep()
+                    {
+                        ID = realmTask.CurrentGoal.ID,
+                        Description = $"Realm: {taskGoal.Description}",
+                        Current = taskGoal.RealmCurrentCount,
+                        Max = taskGoal.TargetCount
+                    });
+                    if (realmTask.QuestPlayer != null)
+                    {
+
+                        Steps.Add(new BTUIQuestStep()
+                        {
+                            Description = $"{realmTask.QuestPlayer.Name}: {taskGoal.Description}",
+                            Current = taskGoal.RealmCurrentCount,
+                            Max = taskGoal.TargetCount
+                        });
+                    }
+                }
+            }
             Markers = quest.Markers.ToList();
             if (quest.CurrentGoal?.MapMarkers != null)
             {

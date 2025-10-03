@@ -218,7 +218,7 @@ namespace DOL.GS
                     }
                     
                     // Log matching details for debugging
-                    log.Info($"Match details - Title: {titleMatchingWords}/{totalValidWords}, Description: {descriptionMatchingWords}/{totalValidWords}");
+                    //log.Info($"Match details - Title: {titleMatchingWords}/{totalValidWords}, Description: {descriptionMatchingWords}/{totalValidWords}");
                     
                     // Calculate weighted word overlap score
                     // Title matches get 1.5x weight, description matches get 1.0x weight
