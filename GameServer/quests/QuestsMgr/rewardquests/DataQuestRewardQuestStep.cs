@@ -49,7 +49,8 @@ namespace DOL.GS.Quests
         private DQRewardQ m_quest;
         private BTPlayer m_player;
         private string m_description;
-        private int m_current, m_target;
+        private int m_current;
+        private int m_target = 1;
         private DbItemTemplate goalItem = null;
         private object m_Requirements = null;
         private object m_PlayerRequirement = null;
