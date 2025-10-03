@@ -7,46 +7,87 @@ license = ""
 repository = ""
 edition = "2021"
 
+[lib]
+# The `_lib` suffix may seem redundant but it is necessary
+# to make the lib name unique and wouldn't conflict with the bin name.
+# This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
+name = "bt_launcher_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [build-dependencies]
-tauri-build = { version = "2.0.3", features = [] }
+tauri-build = { version = "2.4.0", features = [] }
 
 [dependencies]
-tauri = { version = "2.1.1", features = [] }
+tauri = { version = "2.8.5", features = ["tray-icon"] }
 tauri-dotnet-bridge-host = "0.8"
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
-active-win-pos-rs = "0.8"
-tauri-plugin-websocket = "2.0.0-beta.3"
-user32-sys = "0.2.0"
-raw-window-handle = "0.4"
-windows = { version="0.48.0", features= ["Win32_Foundation", "Win32_UI", "Win32_UI_WindowsAndMessaging", "Win32_UI_Controls"] }
-tokio = { version = "1", features = ["full"] }
-tokio-tungstenite = "0.15"
+serde = { version = "1.0.226", features = ["derive"] }
+serde_json = "1.0.145"
+#active-win-pos-rs = "0.9.1"
+tauri-plugin-websocket = "2.4.0"
+#user32-sys = "0.2.0"
+#raw-window-handle = "0.6.2"
+tokio = {version= "1.47.1", features = ["full"] } 
+tokio-tungstenite = "0.27.0"
 futures-util = "0.3"
-url = "2.2.2"
+url = "2.5.7"
 pathdiff = "0.2"
-tauri-plugin-http = "2.0.3"
-tauri-plugin-shell = "2.0.0-rc.0"
-tauri-plugin-app = "2.0.0-alpha.2"
-tauri-plugin-fs = "2.0.3"
-tauri-plugin-dialog = "2.0.0-rc.0"
-tempfile = "3"
+tauri-plugin-http = "2.5.2"
+tauri-plugin-shell = "2.3.1"
+tauri-plugin-fs = "2.4.2"
+tauri-plugin-dialog = "2.4.0"
+tempfile = "3.23.0"
 error-chain = "0.12.4"
-reqwest = { version = "0.12.4", features = ["json"] }
+reqwest = { version = "0.12.23", features = ["json", "blocking"] }
 fs = "0.0.5"
-zip = "2.1.1"
-zip-extensions = "0.8.0"
-tauri-plugin-updater = "2"
-anyhow = "1.0"
-log = "0.4"
-tauri-plugin-log = "2"
+anyhow = "1.0.99"
+log = "0.4.28"
+tauri-plugin-log = "2.7.0"
+inputbot = { git = "https://github.com/dexslab/InputBot", branch = "develop", features = ["serde"] }
+tauri-plugin-opener = "2.4.0"
+tauri-build = "2.4.0"
+trpl = "0.3.0"
+sysinfo = "0.37.0"
+tora = "0.1.5"
+derive_more = { version = "2.0.1", features = ["display", "error"] }
+#tasklist = "0.3.1"
+base64 = "0.22.1"
+once_cell = "1.19.0"
+clap = { version = "4.5.48", features = ["derive"] }
+libc = "0.2.175"
+blake3 = "1.5.0"
+
+    
+
+
+[target.'cfg(unix)'.dependencies]
+nix = { version = "0.30.1", features = ["signal"] }
+x11rb = {version = "*"}
+
+[target.'cfg(windows)'.dependencies]
+windows = { version="0.62.0", features= [ "Win32_Foundation",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_Threading",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Registry",
+    "Win32_System_Memory",
+    "Win32_System_ProcessStatus",
+    "Win32_UI_Accessibility",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_Storage_FileSystem",
+    "Win32_Security"] }
+wmi = "0.17.2"
 
 [features]
-# this feature is used for production builds or when `devPath` points to the filesystem
+# this feature is used for product(anion builds or when `devPath` points to the filesystem
 # DO NOT REMOVE!!
 custom-protocol = ["tauri/custom-protocol"]
 
 [target."cfg(not(any(target_os = \"android\", target_os = \"ios\")))".dependencies]
-tauri-plugin-updater = "2.0.0-beta.12"
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-single-instance = "2.3.3"
+tauri-plugin-updater = "2.9.0"
+tauri-plugin-window-state = "2.4.0"

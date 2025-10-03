@@ -1,6 +1,6 @@
 
 
-import { useEffect, useState } from 'react';
+import {  useEffect, useState } from 'react';
 import propertyData from './../../data/property_data.json';
 import BTInput from './BTInput';
 const availablePropertyies: any[] = propertyData.filter(a => {

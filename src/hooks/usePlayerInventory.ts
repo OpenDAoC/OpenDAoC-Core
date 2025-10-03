@@ -4,6 +4,7 @@ import { getInventoryItems } from "../btui/api/inventory";
 import { MessageType } from "../websockets/MessageType";
 import { listen } from "@tauri-apps/api/event";
 import { errorReportingService } from "../services/errorReportingService";
+//import { Update } from "@tauri-apps/plugin-updater";
 
 let cachedInventory: InventoryItem[] = [];
 export function usePlayerInventory() {
@@ -40,54 +41,58 @@ export function usePlayerInventory() {
         // Process each slot update
         setItems((oldItems) => {
             console.log("[Hooks: Inv] partial was", oldItems);
-            let updatedItems = [...oldItems];
+            if (oldItems && oldItems.length > 1) {
+                let updatedItems = [...oldItems];
 
-            data.forEach((slotData) => {
-                try {
-                    const slotIndex = slotData.slot;
-                    const newItem = slotData.item;
+                data.forEach((slotData) => {
+                    try {
+                        const slotIndex = slotData.slot;
+                        const newItem = slotData.item;
 
-                    let existingItem = oldItems.find((a) => a.slot === slotIndex);
-                    if (!newItem && existingItem) {
-                        console.log("[Hooks: Inv] Removed existing item", existingItem);
-                        updatedItems = updatedItems.filter(
-                            (a) => a.objectId !== existingItem!.objectId,
-                        );
-                    } else if (!newItem) {
-                    } else {
-                        // Add or update the item
-                        // Find if we already have this item by its objectId (if available)
-                        if (newItem.objectId) {
-                            const existingItemIndex = updatedItems.findIndex(
-                                (item) => item.objectId === newItem.objectId,
+                        let existingItem = oldItems.find((a) => a.slot === slotIndex);
+                        if (!newItem && existingItem) {
+                            console.log("[Hooks: Inv] Removed existing item", existingItem);
+                            updatedItems = updatedItems.filter(
+                                (a) => a.objectId !== existingItem!.objectId,
                             );
-
-                            if (existingItemIndex !== -1) {
-                                // Update existing item
-                                const old = updatedItems[existingItemIndex];
-                                updatedItems[existingItemIndex] = newItem;
-                                console.log("[Hooks: Inv] partial-inventory updated", {
-                                    old,
-                                    new: newItem,
-                                });
-                            } else {
-                                // Add new item
-                                updatedItems.push(newItem);
-                                console.log("[Hooks: Inv] partial-inventory added", newItem);
-                            }
+                        } else if (!newItem) {
                         } else {
-                            // If we can't identify the item uniquely, just add it
-                            updatedItems.push(newItem);
+                            // Add or update the item
+                            // Find if we already have this item by its objectId (if available)
+                            if (newItem.objectId) {
+                                const existingItemIndex = updatedItems.findIndex(
+                                    (item) => item.objectId === newItem.objectId,
+                                );
+
+                                if (existingItemIndex !== -1) {
+                                    // Update existing item
+                                    const old = updatedItems[existingItemIndex];
+                                    updatedItems[existingItemIndex] = newItem;
+                                    console.log("[Hooks: Inv] partial-inventory updated", {
+                                        old,
+                                        new: newItem,
+                                    });
+                                } else {
+                                    // Add new item
+                                    updatedItems.push(newItem);
+                                    console.log("[Hooks: Inv] partial-inventory added", newItem);
+                                }
+                            } else {
+                                // If we can't identify the item uniquely, just add it
+                                updatedItems.push(newItem);
+                            }
                         }
+                    } catch (e: any) {
+                        console.error("[Hooks: PlyInv] usePlayerInventory error", e);
+                        errorReportingService.reportReactError(e, {
+                            componentStack: "usePlayerInventory",
+                        });
                     }
-                } catch (e: any) {
-                    console.error("[Hooks: PlyInv] usePlayerInventory error", e);
-                    errorReportingService.reportReactError(e, {
-                        componentStack: "usePlayerInventory",
-                    });
-                }
-            });
-            return updatedItems;
+                });
+                return updatedItems;
+            } else {
+                return [];
+            }
         });
     };
 

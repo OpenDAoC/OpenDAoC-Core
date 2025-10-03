@@ -2,7 +2,7 @@ import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { useEffect, useRef } from "react";
 import { isInExecutable } from "../http/http";
 export function useListen(key: string, callback: (param: any) => void) {
-    const unlisten = useRef<UnlistenFn>();
+    const unlisten = useRef<UnlistenFn>(undefined);
     useEffect(() => {
         let isMounted = true;
 

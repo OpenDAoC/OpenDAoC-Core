@@ -25,7 +25,6 @@ import { useInterval } from "../../hooks/useInterval";
 import { getEchoesOfZone, getLootRecommendations, LootRecommendation, requestDynamicMapUpdate, ZoneEchoMob } from "../api/player";
 import { useListen } from "../../hooks/useListen";
 import SelectedMapMarker from "../components/SelectedMapMarker";
-import { findCentralZone } from "../utils/findCentralZone";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { isInExecutable } from "../../http/http";
 import DetailedQuestNew from "../components/DetailedQuestNew";
@@ -496,7 +495,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
 
   const allZones: MapZone[] = zoneData;
   const realmXZones: MapZone[] = useMemo(() => {
-    const zones: MapZone[] = [];
+    //const zones: MapZone[] = [];
 
     return allZones.filter(a => a.Realm === playerInfo?.realm)
 
@@ -511,7 +510,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     if (overrideMapZone) {
       return overrideMapZone;
     }
-    return realmXZones.find((a) => a.ZoneID === playerInfo?.zoneId);
+    return allZones.find((a) => a.ZoneID === playerInfo?.zoneId);
   }, [overrideMapZone, playerInfo]);
 
 
@@ -681,7 +680,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     isMapMounted ? 5000 : null,
   );
   const handlebtwebsocketmessage = async (wspayload: any) => {
-    const message = JSON.parse(JSON.parse(wspayload.payload));
+    const message = wspayload.payload;
     console.log(`[Map] Workaround received new message`, message);
 
     if (message.Type === MessageType.RefetchQuests) {
@@ -873,12 +872,12 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
       console.log(`minX ${minX}, maxX ${maxX}, minY ${minY}, maxY ${maxY}`, mapTransform);
       // Add padding to ensure zones aren't at the very edge
       const padding = 0;
-      const contentWidth = maxX - minX;
-      const contentHeight = maxY - minY;
+      //const contentWidth = maxX - minX;
+      //const contentHeight = maxY - minY;
 
       // Calculate scale factors for both dimensions and use the smaller one to maintain aspect ratio
-      const scaleX = Math.floor((588 - padding * 2) / contentWidth);
-      const scaleY = Math.floor((588 - padding * 2) / contentHeight);
+      //const scaleX = Math.floor((588 - padding * 2) / contentWidth);
+      //const scaleY = Math.floor((588 - padding * 2) / contentHeight);
       //const baseScale = Math.min(scaleX, scaleY);
       const baseScale = 588 / 8;
 

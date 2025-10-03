@@ -1,376 +1,365 @@
+@import "tailwindcss";
+
 #root {
-  text-align: center;
+    text-align: center;
 }
 
 .logo {
-  height: 6em;
-  padding: 1.5em;
-  will-change: filter;
-  transition: filter 300ms;
+    height: 6em;
+    padding: 1.5em;
+    will-change: filter;
+    transition: filter 300ms;
 }
 
 .trans {
-  transition: all 0.3s ease-in-out;
+    transition: all 0.3s ease-in-out;
 }
 .logo:hover {
-  filter: drop-shadow(0 0 2em #646cffaa);
+    filter: drop-shadow(0 0 2em #646cffaa);
 }
 
 .logo.react:hover {
-  filter: drop-shadow(0 0 2em #61dafbaa);
+    filter: drop-shadow(0 0 2em #61dafbaa);
 }
 
 @keyframes logo-spin {
-  from {
-    transform: rotate(0deg);
-  }
+    from {
+        transform: rotate(0deg);
+    }
 
-  to {
-    transform: rotate(360deg);
-  }
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  a:nth-of-type(2) .logo {
-    animation: logo-spin infinite 20s linear;
-  }
+    a:nth-of-type(2) .logo {
+        animation: logo-spin infinite 20s linear;
+    }
 }
 
 .card {
-  padding: 2em;
+    padding: 2em;
 }
 
 .read-the-docs {
-  color: #888;
+    color: #888;
 }
 
 .daocbutton {
-  background-image: url("/button_normal.png");
-  background-size: contain;
-  width: 120px;
-  height: 32px;
-  line-height: 16px !important;
+    background-image: url("/button_normal.png");
+    background-size: contain;
+    width: 120px;
+    height: 32px;
+    line-height: 16px !important;
 }
 
 .daocbutton:hover {
-
-  background-image: url("/button_hover.png");
+    background-image: url("/button_hover.png");
 }
 
 .daocbuttonSelected {
-  background-image: url("/button_hover.png");
-  background-size: contain;
-  width: 120px;
-  height: 32px;
-  line-height: 16px !important;
+    background-image: url("/button_hover.png");
+    background-size: contain;
+    width: 120px;
+    height: 32px;
+    line-height: 16px !important;
 }
 
 .daocInput {
-  background-image: url("/client//input.png");
-  background-size: contain;
-  width: 204px;
-  height: 44px;
-  line-height: 18px !important;
-  border: none;  
-  background-color: transparent;
+    background-image: url("/client//input.png");
+    background-size: contain;
+    width: 204px;
+    height: 44px;
+    line-height: 18px !important;
+    border: none;
+    background-color: transparent;
 }
 
 .daocInputSmall {
-
-  background-image: url("/client//inputsmall.png");
-  background-size: contain;
-  width: 80px;
-  height: 44px;
-  line-height: 18px !important;
-  border: none;
-  background-color: transparent;
+    background-image: url("/client//inputsmall.png");
+    background-size: contain;
+    width: 80px;
+    height: 44px;
+    line-height: 18px !important;
+    border: none;
+    background-color: transparent;
 }
 
 .daocInputSmaller {
-
-  background-image: url("/client//inputsmaller.png");
-  text-align: center;
-  padding: 0px 5px;
-  background-size: contain;
-  width: 50px;
-  height: 44px;
-  line-height: 18px !important;
-  border: none;
-  background-color: transparent;
+    background-image: url("/client//inputsmaller.png");
+    text-align: center;
+    padding: 0px 5px;
+    background-size: contain;
+    width: 50px;
+    height: 44px;
+    line-height: 18px !important;
+    border: none;
+    background-color: transparent;
 }
 
 input::-webkit-outer-spin-button,
 input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
+    -webkit-appearance: none;
+    margin: 0;
 }
 
 /* Firefox */
-input[type=number] {
-  -moz-appearance: textfield;
-  appearance: textfield;
+input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
 }
 
-
 .silver {
-  color: rgb(192, 192, 192);
+    color: rgb(192, 192, 192);
 }
 
 .outlineText {
-  -webkit-text-stroke: 0.01em black;
+    -webkit-text-stroke: 0.01em black;
 }
 
 .daocCheckbox {
-
-  background: url(/client/unchecked.png);
-  background-size: cover;
-  width: 20px;
-  height: 20px;
-  content: ' ';
+    background: url(/client/unchecked.png);
+    background-size: cover;
+    width: 20px;
+    height: 20px;
+    content: " ";
 }
 
 .daocCheckbox.toggled {
-
-  background: url(/client/checked.png);
-  background-size: cover;
+    background: url(/client/checked.png);
+    background-size: cover;
 }
 
 .charCreationButton {
-  @apply cursor-pointer;
-  line-height: 0px;
-  aspect-ratio: 4.636 / 1;
-  background: url(/client/charbutton_normalups.jpg);
-  background-size: cover;
-  color: rgb(192, 192, 192);
+    @apply cursor-pointer;
+    line-height: 0px;
+    aspect-ratio: 4.636 / 1;
+    background: url(/client/charbutton_normalups.jpg);
+    background-size: cover;
+    color: rgb(192, 192, 192);
 
-  .text {
-    position: relative;
-    top: -1px
-  }
+    .text {
+        position: relative;
+        top: -1px;
+    }
 }
 
 .charCreationButton.current {
-  color: rgb(255, 192, 0);
-  background: url(/client/charbutton_pressedups.jpg);
-  background-size: cover;
+    color: rgb(255, 192, 0);
+    background: url(/client/charbutton_pressedups.jpg);
+    background-size: cover;
 }
 
 .charCreationButton:hover {
-  color: #FF0000;
-  background: url(/client/charbutton_normalhighlightups.jpg);
-  background-size: cover;
+    color: #ff0000;
+    background: url(/client/charbutton_normalhighlightups.jpg);
+    background-size: cover;
 }
 
 .charCreationButton:disabled {
-  background: url(/client/charbutton_disabledups.jpg);
-  background-size: cover;
-  color: rgb(128, 128, 128);
+    background: url(/client/charbutton_disabledups.jpg);
+    background-size: cover;
+    color: rgb(128, 128, 128);
 }
 
-
-
 .toggleButton {
-  @apply cursor-pointer text-xs bg-neutral-800 shadow-lg border border-neutral-700 h-8 text-neutral-300;
-  line-height: 0px;
+    @apply cursor-pointer text-xs bg-neutral-800 shadow-lg border border-neutral-700 h-8 text-neutral-300;
+    line-height: 0px;
 
-  .text {
-    position: relative;
-  }
+    .text {
+        position: relative;
+    }
 }
 
 .toggleButton.current {
-  color: rgb(255, 192, 0) !important;
-  background: url(/client/charbutton_pressedups.jpg);
-  background-size: cover;
+    color: rgb(255, 192, 0) !important;
+    background: url(/client/charbutton_pressedups.jpg);
+    background-size: cover;
 }
 
 .toggleButton:hover {
-  color: #FF0000;
+    color: #ff0000;
 }
 
 .toggleButton:disabled {
-  background: url(/client/charbutton_disabledups.jpg);
-  background-size: cover;
-  color: rgb(128, 128, 128);
+    background: url(/client/charbutton_disabledups.jpg);
+    background-size: cover;
+    color: rgb(128, 128, 128);
 }
 
 .slot {
-
-  background: url(/client/slot.png);
-  background-size: cover;
-  aspect-ratio: 1 / 1;
+    background: url(/client/slot.png);
+    background-size: cover;
+    aspect-ratio: 1 / 1;
 }
 
 /* Entity Influences Styles */
 .entity-influences-container {
-  background-color: rgba(0, 0, 0, 0.7);
-  border-radius: 5px;
-  padding: 10px;
-  margin: 10px;
-  color: white;
-  max-width: 300px;
+    background-color: rgba(0, 0, 0, 0.7);
+    border-radius: 5px;
+    padding: 10px;
+    margin: 10px;
+    color: white;
+    max-width: 300px;
 }
 
 .entity-influences-container h3 {
-  margin-top: 0;
-  margin-bottom: 10px;
-  font-size: 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.3);
-  padding-bottom: 5px;
+    margin-top: 0;
+    margin-bottom: 10px;
+    font-size: 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+    padding-bottom: 5px;
 }
 
 .entity-influences-list {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
 }
 
 .entity-influence-item {
-  display: flex;
-  justify-content: space-between;
-  padding: 4px 0;
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
 }
 
 .entity-name {
-  font-weight: bold;
+    font-weight: bold;
 }
 
 .entity-value {
-  color: #4caf50;
+    color: #4caf50;
 }
 
 /* Custom scrollbar for rustic theme */
 .custom-scrollbar::-webkit-scrollbar {
-  width: 8px;
+    width: 8px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: rgba(82, 67, 50, 0.2);
-  border-radius: 4px;
+    background: rgba(82, 67, 50, 0.2);
+    border-radius: 4px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(139, 113, 83, 0.7);
-  border-radius: 4px;
-  border: 1px solid rgba(82, 67, 50, 0.5);
+    background: rgba(139, 113, 83, 0.7);
+    border-radius: 4px;
+    border: 1px solid rgba(82, 67, 50, 0.5);
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(168, 138, 100, 0.8);
+    background: rgba(168, 138, 100, 0.8);
 }
 
 .bg {
-
-  background: url(/client/bg.jpg);
-  background-size: cover;
+    background: url(/client/bg.jpg);
+    background-size: cover;
 }
 
 .bg2 {
-
-  background: url(/client/bg2.jpg);
-  background-size: cover;
+    background: url(/client/bg2.jpg);
+    background-size: cover;
 }
 
-
 .baseButton {
-  @apply bg-neutral-800 border border-neutral-600 rounded-md cursor-pointer;
+    @apply bg-neutral-800 border border-neutral-600 rounded-md cursor-pointer;
 }
 
 .baseButton:disabled {
-  @apply opacity-30;
+    @apply opacity-30;
 }
 
 .daoc-gray {
-  color: #A5A5A5;
+    color: #a5a5a5;
 }
 
 .daoc-yellow {
-  color: #F6EF00;
+    color: #f6ef00;
 }
 
 .daoc-green {
-  color: #94EF7B;
+    color: #94ef7b;
 }
 
 .daoc-blue {
-  color: #6363FB;
+    color: #6363fb;
 }
 
 .daoc-orange {
-  color: #FE8331;
+    color: #fe8331;
 }
 
 .daoc-red {
-  color: #F50000;
+    color: #f50000;
 }
 
 .daoc-purple {
-  color: #AD29F2;
+    color: #ad29f2;
 }
 
 .bg_80p {
-
-  background: url(/client/bg_80p.jpg);
-  background-size: cover;
-  @apply pl-[11px] pr-[35px]
+    background: url(/client/bg_80p.jpg);
+    background-size: cover;
+    @apply pl-[11px] pr-[35px];
 }
 .bg_61p {
-
-  background: url(/client/bg_61p.jpg);
-  background-size: cover;
+    background: url(/client/bg_61p.jpg);
+    background-size: cover;
 }
 .bg_61pN {
-
-  background: url(/client/bg_61pn.jpg);
-  background-size: cover;
+    background: url(/client/bg_61pn.jpg);
+    background-size: cover;
 }
 .bg_81p {
-
-  background: url(/client/bg_81p.jpg);
-  background-size: cover;
+    background: url(/client/bg_81p.jpg);
+    background-size: cover;
 }
 .bg_91p {
-
-  background: url(/client/bg_91p.jpg);
-  background-size: cover;
+    background: url(/client/bg_91p.jpg);
+    background-size: cover;
 }
 .bg_152p {
-
-  background: url(/client/bg_152pn.jpg);
-  background-size: cover;
+    background: url(/client/bg_152pn.jpg);
+    background-size: cover;
 }
 
 .alignMiddle {
-  top: 50%;
-  transform: translateY(-50%);
+    top: 50%;
+    transform: translateY(-50%);
 }
 
 .alignMiddle2 {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
 }
 .alignMiddle3 {
-  position: absolute;
-  left: 50%;
-  transform: translate(-50%, -50%);
+    position: absolute;
+    left: 50%;
+    transform: translate(-50%, -50%);
 }
 .menuButton {
-  z-index: 900;
+    z-index: 900;
 }
 .selectedCraftItem {
-  background: linear-gradient(90deg, rgba(79,105,187,0.35) 0%, rgba(79,105,187,1) 25%, rgba(79,105,187,1) 75%, rgba(79,105,187,0.35) 100%);
+    background: linear-gradient(
+        90deg,
+        rgba(79, 105, 187, 0.35) 0%,
+        rgba(79, 105, 187, 1) 25%,
+        rgba(79, 105, 187, 1) 75%,
+        rgba(79, 105, 187, 0.35) 100%
+    );
 }
 .leading-zero {
-  line-height: 0
+    line-height: 0;
 }
 .menuButton:hover {
-  filter: sepia(100%);
+    filter: sepia(100%);
 }
 .hoverChangeColor:hover {
-
-  filter: sepia(150%);
+    filter: sepia(150%);
 }
 
 @keyframes flameAnim {
@@ -406,239 +395,236 @@ input[type=number] {
    }
 }
 .handInAnim {
-  
-  transform: scale(0.9) translateX(-50%) translateY(-50%);
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  animation-name: handInAnim;
-  animation-duration: 0.5s;
-  animation-iteration-count: infinite;
+    transform: scale(0.9) translateX(-50%) translateY(-50%);
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    animation-name: handInAnim;
+    animation-duration: 0.5s;
+    animation-iteration-count: infinite;
 }
 .handInAnim2 {
-  transform: scale(1) translateX(-50%) translateY(-50%);
-  animation-name: handInAnim;
-  animation-duration: 1s;
-  animation-iteration-count: infinite;
+    transform: scale(1) translateX(-50%) translateY(-50%);
+    animation-name: handInAnim;
+    animation-duration: 1s;
+    animation-iteration-count: infinite;
 }
 
 .blackshadow {
-  text-shadow: -1px -1px 1px black;
+    text-shadow: -1px -1px 1px black;
 }
 
-
-.participation-icon { 
+.participation-icon {
 }
 .icon-helmet {
-	background: url('/client/participation_icons.png') no-repeat -12px -8px;
-  background-size: 60px 140px;
-	width: 36px;
-	height: 40px;
+    background: url("/client/participation_icons.png") no-repeat -12px -8px;
+    background-size: 60px 140px;
+    width: 36px;
+    height: 40px;
 }
- 
+
 .icon-sword {
-	background: url('/client/participation_icons.png') no-repeat -15px -50px;
-  background-size: 58px 135px;
-	width: 34px;
-	height: 33px;
+    background: url("/client/participation_icons.png") no-repeat -15px -50px;
+    background-size: 58px 135px;
+    width: 34px;
+    height: 33px;
 }
 .icon-swordold {
-	background: url('/client/participation_icons.png') no-repeat -14px -53px;
-  background-size: 60px 140px;
-	width: 36px;
-	height: 35px;
+    background: url("/client/participation_icons.png") no-repeat -14px -53px;
+    background-size: 60px 140px;
+    width: 36px;
+    height: 35px;
 }
- 
+
 .frame2 {
-  background-image: url("/client/frame2.png");
-  background-repeat:  no-repeat;
-  background-size: 100% 100%;
+    background-image: url("/client/frame2.png");
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
 }
- 
+
 .frameminimal2 {
-  background-image: url("/client/frameminimal2.png");
-  background-repeat:  no-repeat;
-  background-size: 100% 100%;
+    background-image: url("/client/frameminimal2.png");
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
 }
 .skulllarge {
-	background: url('imgs/image-removebg-preview.png') no-repeat -20px -130px;
-	background-size: 78px 192px;
-	width: 41px;
-	height: 54px;
+    background: url("imgs/image-removebg-preview.png") no-repeat -20px -130px;
+    background-size: 78px 192px;
+    width: 41px;
+    height: 54px;
 }
 
 .icon-skull {
-	background: url('/client/participation_icons.png') no-repeat -14px -84px;
+    background: url("/client/participation_icons.png") no-repeat -14px -84px;
     background-size: auto;
-  background-size: 54px 126px;
-  width: 28px;
-  height: 36px;
-  margin-left:4px;
+    background-size: 54px 126px;
+    width: 28px;
+    height: 36px;
+    margin-left: 4px;
 }
 .textshadow {
-  text-shadow: 0px 3px black;
+    text-shadow: 0px 3px black;
 }
 
 .redbar {
-  
-  background-image: url("/client/redbar2.png");
-  background-repeat: repeat-x;
-  background-size: 100% 100%;
+    background-image: url("/client/redbar2.png");
+    background-repeat: repeat-x;
+    background-size: 100% 100%;
 }
 /* Medieval Progress Bar Animations */
 @keyframes medievalGlow {
-  0% {
-    opacity: 0.3;
-    transform: translateX(-100%);
-  }
-  50% {
-    opacity: 0.8;
-    transform: translateX(0%);
-  }
-  100% {
-    opacity: 0.3;
-    transform: translateX(100%);
-  }
+    0% {
+        opacity: 0.3;
+        transform: translateX(-100%);
+    }
+    50% {
+        opacity: 0.8;
+        transform: translateX(0%);
+    }
+    100% {
+        opacity: 0.3;
+        transform: translateX(100%);
+    }
 }
 
 @keyframes gemSparkle {
-  0%, 100% {
-    opacity: 0.8;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.2);
-    filter: brightness(1.4);
-  }
+    0%,
+    100% {
+        opacity: 0.8;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 1;
+        transform: scale(1.2);
+        filter: brightness(1.4);
+    }
 }
 
 /* Enhanced medieval progress bar styling */
 .medieval-progress-gem {
-  animation: gemSparkle 4s ease-in-out infinite;
-  animation-delay: var(--delay, 0s);
+    animation: gemSparkle 4s ease-in-out infinite;
+    animation-delay: var(--delay, 0s);
 }
 
 .medieval-progress-gem:nth-child(1) {
-  --delay: 0s;
+    --delay: 0s;
 }
 
 .medieval-progress-gem:nth-child(2) {
-  --delay: 1s;
+    --delay: 1s;
 }
 
 .medieval-progress-gem:nth-child(3) {
-  --delay: 2s;
+    --delay: 2s;
 }
 
 .medieval-progress-gem:nth-child(4) {
-  --delay: 3s;
+    --delay: 3s;
 }
 
 /* width goes down, background size goes down same % */
 
- 
 .daocbutton-normal {
-	background: url('/client/buttons.png') no-repeat 61.538% 48.81%;
-  background-size: 108px 103px;
-	width: 99px;
-	height: 30px;
-  border-radius:4px;
-  @apply text-neutral-400 ;
+    background: url("/client/buttons.png") no-repeat 61.538% 48.81%;
+    background-size: 108px 103px;
+    width: 99px;
+    height: 30px;
+    border-radius: 4px;
+    @apply text-neutral-400;
 }
 .daocbutton-normal:hover {
-	background: url('/client/buttons.png') no-repeat 61.538% 1.983%;
-  background-size: 108px 103px;
-	width: 99px;
-	height: 30px;
-  @apply text-neutral-200 ;
+    background: url("/client/buttons.png") no-repeat 61.538% 1.983%;
+    background-size: 108px 103px;
+    width: 99px;
+    height: 30px;
+    @apply text-neutral-200;
 }
 .daocbutton-normal:active {
-	background: url('/client/buttons.png') no-repeat 61.538% 97.406%;
-  background-size: 108px 103px;
-	width: 99px;
-	height: 30px;
-  @apply text-yellow-500 ;
+    background: url("/client/buttons.png") no-repeat 61.538% 97.406%;
+    background-size: 108px 103px;
+    width: 99px;
+    height: 30px;
+    @apply text-yellow-500;
 }
 
 .char-k {
-  width: 16px;
-  height: 16px;
-  background-image: url('/client/button_12.png');
-  background-position: -176px -96px;
-  display: inline-block;
+    width: 16px;
+    height: 16px;
+    background-image: url("/client/button_12.png");
+    background-position: -176px -96px;
+    display: inline-block;
 }
 
 .char-l {
-  width: 16px;
-  height: 16px;
-  background-image: url('/client/button_12.png');
-  background-position: -192px -96px;
-  display: inline-block;
+    width: 16px;
+    height: 16px;
+    background-image: url("/client/button_12.png");
+    background-position: -192px -96px;
+    display: inline-block;
 }
 
 .char-m {
-  width: 16px;
-  height: 16px;
-  background-image: url('/client/button_12.png');
-  background-position: -208px -96px;
-  display: inline-block;
+    width: 16px;
+    height: 16px;
+    background-image: url("/client/button_12.png");
+    background-position: -208px -96px;
+    display: inline-block;
 }
 
 .char-n {
-  width: 16px;
-  height: 16px;
-  background-image: url('/client/button_12.png');
-  background-position: -224px -96px;
-  display: inline-block;
+    width: 16px;
+    height: 16px;
+    background-image: url("/client/button_12.png");
+    background-position: -224px -96px;
+    display: inline-block;
 }
 
 .char-o {
-  width: 16px;
-  height: 16px;
-  background-image: url('/client/button_12.png');
-  background-position: -240px -96px;
-  display: inline-block;
+    width: 16px;
+    height: 16px;
+    background-image: url("/client/button_12.png");
+    background-position: -240px -96px;
+    display: inline-block;
 }
 
 .char-p {
-  width: 16px;
-  height: 16px;
-  background-image: url('/client/button_12.png');
-  background-position: 0px -112px;
-  display: inline-block;
+    width: 16px;
+    height: 16px;
+    background-image: url("/client/button_12.png");
+    background-position: 0px -112px;
+    display: inline-block;
 }
 
 .char-q {
-  width: 16px;
-  height: 16px;
-  background-image: url('/client/button_12.png');
-  background-position: -16px -112px;
-  display: inline-block;
+    width: 16px;
+    height: 16px;
+    background-image: url("/client/button_12.png");
+    background-position: -16px -112px;
+    display: inline-block;
 }
 
 .char-r {
-  width: 16px;
-  height: 16px;
-  background-image: url('/client/button_12.png');
-  background-position: -32px -112px;
-  display: inline-block;
+    width: 16px;
+    height: 16px;
+    background-image: url("/client/button_12.png");
+    background-position: -32px -112px;
+    display: inline-block;
 }
 
 .char-s {
-  width: 16px;
-  height: 16px;
-  background-image: url('/client/button_12.png');
-  background-position: -48px -112px;
-  display: inline-block;
+    width: 16px;
+    height: 16px;
+    background-image: url("/client/button_12.png");
+    background-position: -48px -112px;
+    display: inline-block;
 }
 
 .char-t {
-  width: 16px;
-  height: 16px;
-  background-image: url('/client/button_12.png');
-  background-position: -64px -112px;
-  display: inline-block;
+    width: 16px;
+    height: 16px;
+    background-image: url("/client/button_12.png");
+    background-position: -64px -112px;
+    display: inline-block;
 }
 /*
 .charCreationButton.current {
@@ -660,55 +646,49 @@ input[type=number] {
 }
 */
 
-
-
 .daocbutton-normalah2 {
-	background: url('/client/buttons.png') no-repeat 61.538% 1.983%;
-  background-size: 256px 247px;
-	width: 237px;
-	height: 71px;
- 
+    background: url("/client/buttons.png") no-repeat 61.538% 1.983%;
+    background-size: 256px 247px;
+    width: 237px;
+    height: 71px;
 }
 .daocbutton-normalah {
-	background: url('/client/buttons.png') no-repeat -24px -164px;
-  width: 473px;
-	height: 158px;
- 
+    background: url("/client/buttons.png") no-repeat -24px -164px;
+    width: 473px;
+    height: 158px;
 }
 /*dark red
 filter: brightness(0) saturate(100%) invert(17%) sepia(100%) saturate(7500%) hue-rotate(356deg) brightness(97%) contrast(97%);*/
 
 .sprite-E {
-	background: url('/client/button_characters.png') no-repeat 35.872% 8.409%;
-	background-size: 512px 512px;
-	width: 13px;
-	height: 19px;
+    background: url("/client/button_characters.png") no-repeat 35.872% 8.409%;
+    background-size: 512px 512px;
+    width: 13px;
+    height: 19px;
 }
 .sprite-N {
-	background: url('/client/button_characters.png') no-repeat 70.523% 8.409%;
-  background-size: 512px 512px;
-	width: 15px;
-	height: 20px;
+    background: url("/client/button_characters.png") no-repeat 70.523% 8.409%;
+    background-size: 512px 512px;
+    width: 15px;
+    height: 20px;
 }
 .sprite-H {
-	background: url('/client/button_characters.png')  no-repeat 47.629% 8.409%;
-	background-size: 512px 512px;
-	width: 17px;
-	height: 20px;
+    background: url("/client/button_characters.png") no-repeat 47.629% 8.409%;
+    background-size: 512px 512px;
+    width: 17px;
+    height: 20px;
 }
-
 
 .sprite-J {
-	background: url('/client/button_characters.png') no-repeat -543px -80px;
-	width: 17px;
-	height: 40px;
-  /*dark red*/
+    background: url("/client/button_characters.png") no-repeat -543px -80px;
+    width: 17px;
+    height: 40px;
+    /*dark red*/
 }
 .sprite-O {
-	background: url('/client/button_characters.png') no-repeat -744px -83px;
-	width: 32px;
-	height: 37px;
-  /*dark red
+    background: url("/client/button_characters.png") no-repeat -744px -83px;
+    width: 32px;
+    height: 37px;
+    /*dark red
 	filter: brightness(0) saturate(100%) invert(17%) sepia(100%) saturate(7500%) hue-rotate(356deg) brightness(97%) contrast(97%);*/
-
 }

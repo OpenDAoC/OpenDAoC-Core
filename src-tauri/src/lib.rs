@@ -1,0 +1,526 @@
+// Prevents additional console window on Windows in release, DO NOT REMOVE!!
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod commands;
+mod constants;
+mod hash;
+mod tray;
+
+#[cfg(windows)]
+mod win_help;
+
+#[cfg(unix)]
+mod nix_help;
+
+use clap::{self, Parser};
+use log::LevelFilter;
+use serde::{Deserialize, Serialize};
+use std::{
+    env, fs,
+    io::Read,
+    path::{Path, PathBuf},
+    ptr::null,
+    str::FromStr,
+    sync::{
+        atomic::{AtomicBool, AtomicI32, AtomicU32},
+        Mutex, OnceLock,
+    },
+    thread,
+};
+use tauri::{menu::Menu, AppHandle, Manager, Wry};
+use tauri_plugin_window_state::{AppHandleExt, StateFlags};
+use tray::Tray;
+
+use error_chain::error_chain;
+
+use inputbot::KeybdKey;
+use inputbot::KeybdKey::*;
+
+//use crate::windows_api::WindowsApi;
+
+pub struct TrayMenu(Mutex<Menu<Wry>>);
+pub struct CurrentWindow(AtomicI32);
+pub struct KeybindThread(AtomicBool);
+pub struct ChatBoxUsed(AtomicBool);
+
+pub struct ActiveBTUIWindows(Mutex<Vec<String>>);
+
+pub struct DAOCProcessId(AtomicU32);
+
+pub struct MouseEnabled(AtomicBool);
+
+pub struct ConfigState(Mutex<Config>);
+
+use crate::constants::{
+    BUG_WINDOW_NAME, CRAFTING_WINDOW_NAME, ENHANCE_WINDOW_NAME, HIDE_ALL_NAME, JOURNAL_WINDOW_NAME,
+    LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
+};
+use crate::{commands::*, tray::hide_show};
+
+static APP_HANDLE: OnceLock<AppHandle> = OnceLock::new();
+
+error_chain! {
+     foreign_links {
+         Io(std::io::Error);
+         HttpRequest(reqwest::Error);
+     }
+}
+
+type WebSocketStream =
+    tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
+
+struct AppState {
+    count: Mutex<i32>,
+    token: Mutex<String>,
+    bt_window_has_focus: Mutex<bool>,
+    daoc_window_has_focus: Mutex<bool>,
+}
+
+// the payload type must implement `Serialize` and `Clone`.
+#[derive(Clone, serde::Serialize)]
+struct DownloadProgress {
+    current_file: String,
+}
+struct WinThemeAttribute {
+    flag: u32,
+    mask: u32,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+struct KeyBinds {
+    craft: KeybdKey,
+    map: KeybdKey,
+    journal: KeybdKey,
+}
+
+// Config options saved in launcher directory
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+struct DevOptions {
+    log_level: String,
+    local_server: bool,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+struct LoginOptions {
+    token: Option<String>,
+    auto_login: bool,
+    character: Option<String>,
+    realm: Option<i8>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+struct Config {
+    game_path: String,
+    dev_options: DevOptions,
+    key_bindings: KeyBinds,
+    login_options: LoginOptions,
+}
+
+// Learn more about Tauri commands at https://tauri.app/v1/guides/features/command
+
+#[derive(serde::Serialize)]
+struct Output {
+    stdout: String,
+    stderr: String,
+    status: i32,
+}
+
+#[derive(Parser, Debug)]
+#[command(
+    name = "Blackthorn Launcher",
+    author,
+    version,
+    about = "Blackthorn Launcher"
+)]
+struct Args {
+    username: String,
+    password: String,
+    character: Option<String>,
+    realm: Option<String>,
+}
+
+//#[cfg(windows)]
+//use win_help::hwid::get_hwid_id;
+
+/*
+active window: ActiveWindow {
+    title: "Dark Age of Camelot © 2001-2021 Electronic Arts Inc. All Rights Reserved.",
+    process_path: "D:\\games\\opendaoc2\\game1127.dll",
+    app_name: "Dark Age of Camelot",
+    window_id: "HWND(200050)",
+    process_id: 4428,
+    position: WindowPosition {
+        x: 0.0,
+        y: 0.0,
+        width: 3440.0,
+        height: 1440.0,
+    },
+}
+    */
+
+/*
+async fn download_files_from_patchlist() -> Result<()> {
+    let patchlist_url = "https://blackthorn.b-cdn.net/patchlist_stamped.txt";
+    let tmp_dir = Builder::new().prefix("example").tempdir()?;
+    //let target = "https://www.rust-lang.org/logos/rust-logo-512x512.png";
+    let response = reqwest::get(patchlist_url).await?;
+
+    let mut dest = {
+        let fname = response
+            .url()
+            .path_segments()
+            .and_then(|segments| segments.last())
+            .and_then(|name| if name.is_empty() { None } else { Some(name) })
+            .unwrap_or("tmp.bin");
+
+        println!("file to download: '{}'", fname);
+        let fname = "D:\\trash\\patchlist_stamped.txt";//tmp_dir.path().join(fname);
+        println!("will be located under: '{:?}'", fname);
+        File::create(fname)?
+    };
+    let content =  response.text().await?;
+    copy(&mut content.as_bytes(), &mut dest)?;
+    Ok(())
+}*/
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let flags = StateFlags::POSITION | StateFlags::SIZE;
+    let window_state_plugin = tauri_plugin_window_state::Builder::default().with_state_flags(flags);
+
+    let mut log_builder = tauri_plugin_log::Builder::new()
+        .level_for("tokio", log::LevelFilter::Off)
+        .level_for("tokio_tungstenite", log::LevelFilter::Off)
+        .level_for("tungstenite", log::LevelFilter::Off)
+        .level_for("reqwest", log::LevelFilter::Off)
+        .timezone_strategy(tauri_plugin_log::TimezoneStrategy::UseLocal)
+        .format(|out, message, record| {
+            out.finish(format_args!(
+                "[{} | {}] {}",
+                record.level(),
+                record.target(),
+                message
+            ))
+        });
+
+    let mut config = Config {
+        game_path: "".to_string(),
+        dev_options: DevOptions {
+            log_level: "DEBUG".to_string(),
+            local_server: false,
+        },
+        key_bindings: KeyBinds {
+            craft: KeybdKey::CKey,
+            journal: KeybdKey::JKey,
+            map: KeybdKey::MKey,
+        },
+        login_options: LoginOptions {
+            auto_login: false,
+            token: None,
+            character: None,
+            realm: None,
+        },
+    };
+
+    let exe = env::current_exe();
+    match exe {
+        Ok(e_path) => {
+            println!("CWD: {}", e_path.display());
+            let parent = e_path.parent();
+            match parent {
+                Some(par_path) => {
+                    let config_string = fs::read_to_string(Path::join(&par_path, "config.json"));
+
+                    log_builder = log_builder.target(tauri_plugin_log::Target::new(
+                        tauri_plugin_log::TargetKind::Folder {
+                            path: Path::join(&par_path, "logs"),
+                            file_name: Some("btui".to_string()),
+                        },
+                    ));
+                    match config_string {
+                        Ok(conf) => {
+                            println!("config file read: {}", conf);
+
+                            let parsed = serde_json::from_str(&conf);
+                            match parsed {
+                                Ok(cnf) => {
+                                    println!("Got config parsed {:#?}", cnf);
+                                    config = cnf
+                                }
+                                Err(e) => println!("Config read error {}", e),
+                            }
+                        }
+                        Err(e) => {
+                            println!("No config file found");
+                        }
+                    }
+                }
+                None => {}
+            }
+        }
+        Err(e) => {
+            println!("Failed to get current working directory")
+        }
+    }
+
+    println!(
+        "[Setup] Setting app log level {}",
+        config.dev_options.log_level
+    );
+    let level = LevelFilter::from_str(&config.dev_options.log_level).unwrap();
+
+    log_builder = log_builder.level(level);
+
+    let mut builder = tauri::Builder::default()
+        //.plugin(tauri_plugin_log::Builder::new().build())
+        .plugin(tauri_plugin_window_state::Builder::new().build())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_http::init())
+        .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(log_builder.build())
+        .manage(AppState {
+            count: Mutex::new(0),
+            token: Mutex::new("".to_string()),
+            bt_window_has_focus: Mutex::new(false),
+            daoc_window_has_focus: Mutex::new(false),
+        })
+        .plugin(tauri_plugin_opener::init())
+        .plugin(window_state_plugin.build())
+        .manage(CurrentWindow(AtomicI32::new(0)))
+        .manage(MouseEnabled(AtomicBool::new(true)))
+        .manage(KeybindThread(AtomicBool::new(false)))
+        .manage(ChatBoxUsed(AtomicBool::new(false)))
+        .manage(DAOCProcessId(AtomicU32::new(0)))
+        .manage(ActiveBTUIWindows(Mutex::new(vec![])))
+        .manage(ConfigState(Mutex::new(config)))
+        .plugin(tauri_plugin_websocket::init());
+    #[cfg(desktop)]
+    {
+        //to allow more control over our app
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+            let _ = app
+                .get_webview_window(LAUNCHER_WINDOW_NAME)
+                .expect("no launcher window")
+                .set_focus();
+
+            log::debug!("{}, {args:?}, {cwd}", app.package_info().name);
+        }));
+    }
+    builder = builder
+        .setup(|app| {
+            log::info!("app setup!");
+            //get_hwid();
+            let craft = app.get_webview_window(CRAFTING_WINDOW_NAME).unwrap();
+            let map = app.get_webview_window(MAP_WINDOW_NAME).unwrap();
+            let bug = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
+            let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
+            let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
+
+            _ = craft.destroy();
+            _ = map.destroy();
+            _ = market.destroy();
+            _ = bug.destroy();
+
+            _ = Tray::update_tray(app.app_handle());
+
+            let app_clone1 = app.handle().clone();
+            let app_clone2 = app.handle().clone();
+            let app_clone3 = app.handle().clone();
+            let app_clone4 = app.handle().clone();
+            let app_clone5 = app.handle().clone();
+            let app_clone6 = app.handle().clone();
+
+            APP_HANDLE.set(app_clone1.app_handle().to_owned()).unwrap();
+
+            let config = get_config(app_clone2.state::<ConfigState>());
+            // Temp disable keybinds
+            config.key_bindings.journal.bind(move || {
+                let state = app_clone1.state::<ChatBoxUsed>();
+                let app_state = app_clone1.state::<AppState>();
+
+                let using_chat = get_chatbox_used(state.clone());
+                let daoc_active = get_daoc_active(app_state.clone());
+                let btui_active = get_btui_active(app_state.clone());
+                log::debug!(
+                    "[Setup] J pressed using chat: {}, daoc focused: {}",
+                    using_chat,
+                    daoc_active
+                );
+                if !using_chat && daoc_active || btui_active {
+                    hide_show(MAP_WINDOW_NAME, &app_clone1);
+                }
+            });
+
+            // CKey.bind(move || {
+            //     let state = app_clone2.state::<ChatBoxUsed>();
+            //     let using_chat = get_chatbox_used(state.clone());
+
+            //     if !using_chat && get_game_window_active() || get_btui_window_active() {
+            //         hide_show(CRAFTING_WINDOW_NAME, &app_clone2);
+            //     }
+
+            //     thread::sleep(Duration::from_millis(100));
+            // });
+
+            // EnterKey.bind(move || {
+            //     log::debug!("[Setup] enter pressed");
+            //     let state = app_clone3.state::<ChatBoxUsed>();
+            //     let using_chat = get_chatbox_used(state.clone());
+
+            //     if get_game_window_active() {
+            //         log::debug!("[Setup] Enter pressed chatbox in use {}", using_chat);
+            //         set_chatbox_used(state, !using_chat, &app_clone3);
+            //     }
+            // });
+
+            // SlashKey.bind(move || {
+            //     log::debug!("[Setup] / pressed");
+            //     let state = app_clone4.state::<ChatBoxUsed>();
+            //     let using_chat = get_chatbox_used(state.clone());
+
+            //     if !using_chat && get_game_window_active() {
+            //         log::debug!("[Setup] / pressed not using chat");
+            //         set_chatbox_used(state, true, &app_clone4);
+            //     }
+
+            //     thread::sleep(Duration::from_millis(100));
+            // });
+
+            // RBracketKey.bind(move || {
+            //     log::debug!("[Setup] ] pressed");
+            //     let state = app_clone5.state::<ChatBoxUsed>();
+            //     let using_chat = get_chatbox_used(state.clone());
+
+            //     if !using_chat && get_game_window_active() {
+            //         log::debug!("[Setup] ] pressed not using chat");
+            //         set_chatbox_used(state, true, &app_clone5);
+            //     }
+
+            //     thread::sleep(Duration::from_millis(100));
+            // });
+
+            // TabKey.bind(move || {
+            //     let app_state = app_clone6.state::<AppState>();
+
+            //     if LAltKey.is_pressed() && get_game_window_active() || get_btui_window_active() {
+            //         hide_show(HIDE_ALL_NAME, &app_clone6)
+            //     }
+            // });
+
+            // thread::spawn(move || {
+            //     log::debug!("[Setup] Started input handler");
+            //     inputbot::handle_input_events(false);
+            // });
+
+            // match get_hwid_id() {
+            //     Ok(hwid) => log::debug!("{}", hwid),
+            //     Err(err) => {
+            //         log::error!("{}", err);
+            //     }
+            // }
+            log::info!("app setup complete!");
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            greet,
+            get_token,
+            set_token,
+            write_text_file,
+            get_exe_path,
+            run_command,
+            run_command_async,
+            get_current_window_name,
+            get_mouse_enabled,
+            set_mouse_enabled,
+            open_window,
+            hide_btui_window,
+            set_game_focused,
+            get_client_version,
+            get_hwid
+        ]);
+    builder
+        .build(tauri::generate_context!())
+        .expect("error while running tauri application")
+        .run(|app, event| {
+            if let tauri::RunEvent::WindowEvent {
+                event: tauri::WindowEvent::CloseRequested { api, .. },
+                label,
+                ..
+            } = event
+            {
+                log::debug!("Got close of {}", label);
+                // if label == JOURNAL_WINDOW_NAME {
+                //     let win = app.get_webview_window(label.as_str()).unwrap();
+                //     let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
+                //     win.hide().unwrap();
+                // }
+
+                if label == CRAFTING_WINDOW_NAME {
+                    let win = app.get_webview_window(label.as_str()).unwrap();
+                    let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
+                    win.set_always_on_top(false).unwrap();
+                    win.hide().unwrap();
+                }
+                if label == MARKET_WINDOW_NAME {
+                    let win = app.get_webview_window(label.as_str()).unwrap();
+                    let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
+                    win.set_always_on_top(false).unwrap();
+                    win.hide().unwrap();
+                }
+                if label == BUG_WINDOW_NAME {
+                    let win = app.get_webview_window(label.as_str()).unwrap();
+                    let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
+                    win.set_always_on_top(false).unwrap();
+                    win.hide().unwrap();
+                }
+                if label == MAP_WINDOW_NAME {
+                    let win = app.get_webview_window(label.as_str()).unwrap();
+                    let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
+                    win.set_always_on_top(false).unwrap();
+                    win.hide().unwrap();
+                }
+
+                if label == LAUNCHER_WINDOW_NAME {
+                    log::debug!("Got Launcher window to close time to save and exit");
+                    let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
+
+                    //std::process::exit(0);
+                    app.exit(0);
+                } else {
+                    api.prevent_close();
+                }
+            }
+        });
+}
+
+// fn get_game_window_active() -> bool {
+//     match get_active_window() {
+//         Ok(active_window) => {
+//             log::debug!(
+//                 "[Commands] active window title: [{}] App Name: [{}]",
+//                 active_window.title,
+//                 active_window.app_name
+//             );
+//             active_window.title.as_str().contains("Dark Age of Camelot")
+//         }
+//         Err(()) => {
+//             log::error!("error occurred while getting the active window");
+//             false
+//         }
+//     }
+// }
+
+// fn get_btui_window_active() -> bool {
+//     match get_active_window() {
+//         Ok(active_window) => active_window.title.as_str().contains("BTUI"),
+//         Err(()) => {
+//             log::error!("error occurred while getting the active window");
+//             false
+//         }
+//     }
+// }

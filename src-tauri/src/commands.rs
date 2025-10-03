@@ -1,0 +1,802 @@
+use pathdiff::diff_paths;
+use serde_json::json;
+use std::{
+    env::{self},
+    fs::{create_dir_all, File},
+    io::Write,
+    ops::Deref,
+    path::PathBuf,
+    process::Command,
+    sync::{
+        atomic::{AtomicBool, AtomicI32, AtomicU32, Ordering::Relaxed},
+        Mutex,
+    },
+    thread,
+    time::Duration,
+};
+use tauri::{ipc::Channel, menu::Menu, AppHandle, Emitter, Manager, State, WebviewWindow, Wry};
+
+use inputbot::KeybdKey::*;
+use tokio;
+
+//use zip_extensions::zip_extract;
+
+use crate::{
+    constants::{
+        BUG_WINDOW_NAME, CRAFTING_WINDOW_NAME, HIDE_ALL_NAME, JOURNAL_WINDOW_NAME,
+        LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
+    },
+    tray::hide_show,
+    ActiveBTUIWindows, AppState, ChatBoxUsed, Config, ConfigState, CurrentWindow, DAOCProcessId,
+    DownloadProgress, KeybindThread, MouseEnabled, TrayMenu,
+};
+
+#[cfg(windows)]
+use crate::win_help::{
+    game,
+    game_dll::{start_daoc, DaocArgs},
+    game_state,
+    hwid::get_hwid_id,
+    window_listener::{set_foreground, set_foreground_hook},
+};
+
+#[cfg(unix)]
+use crate::nix_help::{
+    game_dll::{start_daoc, DaocArgs},
+    window_listener::{set_foreground, set_foreground_hook},
+};
+
+#[tauri::command]
+pub async fn write_text_file(window: WebviewWindow, game_path: String, _content: String) {
+    let app = window.app_handle();
+    println!("game_path: {}", game_path);
+    //let mut file = File::create(&file_path);
+    //let file = File::open(&file_path);
+    //file.expect("REASON").write_all(&content)
+
+    /* works
+    let zip_path = PathBuf::from("D:/games/opendaoc4/frontiers/NIFS/archive.zip");
+    let dest_dir = PathBuf::from("D:/games/opendaoc4/frontiers/NIFS");
+    zip_extract(&zip_path, &dest_dir);*/
+    // Open the zip file
+    /*
+        let file = File::open(&zip_path)?;
+        let reader = BufReader::new(file);
+
+        // Create a ZipArchive
+        let mut archive = ZipArchive::new(reader)?;
+
+        // Extract the archive to the destination directory
+        archive.extract(&dest_dir);
+    */
+
+    //file.expect("REASON").write_all(b"babb, world!!!");
+    download_files_from_patchlist(app, game_path).await.unwrap()
+}
+
+// #[tauri::command]
+// pub fn dotnet_request(request: &str) -> String {
+//     tauri_dotnet_bridge_host::process_request(request)
+// }
+
+#[tauri::command]
+pub fn get_exe_path() -> String {
+    let exe_path = std::env::current_exe();
+    match exe_path {
+        Ok(exe_path) => {
+            let exe_path_str = exe_path.to_str().unwrap();
+            exe_path_str.to_string()
+        }
+        Err(_) => "error".to_string(),
+    }
+}
+
+#[tauri::command]
+pub fn get_token(state: State<AppState>) -> String {
+    let token = state.token.lock().unwrap();
+    token.clone()
+}
+
+#[tauri::command]
+pub fn set_token(val: &str, state: State<AppState>) {
+    let mut token = state.token.lock().unwrap();
+    *token = val.to_string()
+}
+
+#[tauri::command]
+pub fn get_daoc_active(state: State<AppState>) -> bool {
+    let active = state.daoc_window_has_focus.lock().unwrap();
+    active.clone()
+}
+
+#[tauri::command]
+pub fn set_daoc_active(val: &bool, state: State<AppState>) {
+    let mut active = state.daoc_window_has_focus.lock().unwrap();
+    *active = *val
+}
+
+#[tauri::command]
+pub fn get_btui_active(state: State<AppState>) -> bool {
+    let active = state.bt_window_has_focus.lock().unwrap();
+    active.clone()
+}
+
+#[tauri::command]
+pub fn set_btui_active(val: &bool, state: State<AppState>) {
+    let mut active = state.bt_window_has_focus.lock().unwrap();
+    *active = *val
+}
+#[tauri::command]
+pub fn get_active_windows(state: State<ActiveBTUIWindows>) -> Vec<String> {
+    let token = state.0.lock().unwrap();
+    token.clone()
+}
+
+#[tauri::command]
+pub fn set_active_windows(val: Vec<String>, state: State<ActiveBTUIWindows>) {
+    let mut token = state.0.lock().unwrap();
+    *token = val
+}
+
+#[tauri::command]
+pub fn get_config(state: State<ConfigState>) -> Config {
+    let config = state.0.lock().unwrap();
+    config.clone()
+}
+
+#[tauri::command]
+pub fn set_config(val: &Config, state: State<ConfigState>) {
+    let mut config = state.0.lock().unwrap();
+    *config = val.clone();
+}
+
+#[tauri::command]
+pub fn open_window(win: WebviewWindow, open: String) {
+    let app = win.app_handle();
+    log::debug!("[Commands] Attempting to show {}", open);
+    match open.as_str() {
+        "Map" => {
+            log::debug!("[Commands] Showing map window");
+            hide_show(MAP_WINDOW_NAME, &app);
+        }
+        "Craft" => {
+            log::debug!("[Commands] Showing crafting window");
+            hide_show(CRAFTING_WINDOW_NAME, &app);
+        }
+        "MarketExplorer" => {
+            log::debug!("[Commands] Showing crafting window");
+            hide_show(MARKET_WINDOW_NAME, &app);
+        }
+        "Journal" => {
+            log::debug!("[Commands] Showing crafting window");
+            hide_show(MAP_WINDOW_NAME, &app);
+        }
+        "Launcher" => {
+            log::debug!("[Commands] Showing crafting window");
+            hide_show(LAUNCHER_WINDOW_NAME, &app);
+        }
+        "Bug" => {
+            log::debug!("[Commands] Showing crafting window");
+            hide_show(BUG_WINDOW_NAME, &app);
+        }
+        "Enhance" => {
+            log::debug!("[Commands] Showing enhance window");
+            hide_show(CRAFTING_WINDOW_NAME, &app);
+        }
+        "None" => {
+            log::debug!("[Commands] hiding all windows called from {}", win.label());
+            hide_show(HIDE_ALL_NAME, &app);
+        }
+        _ => {
+            log::debug!("[Commands] Showing default window");
+            hide_show(LAUNCHER_WINDOW_NAME, &app);
+        }
+    }
+}
+
+// #[tauri::command]
+// pub fn reload_windows(app: AppHandle, win_to_open: String) {
+//     let craft = app.get_webview_window(CRAFTING_WINDOW_NAME).unwrap();
+//     let map = app.get_webview_window(MAP_WINDOW_NAME).unwrap();
+//     //let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
+//     let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
+//     // let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
+//     // let enhance = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
+//     craft.reload().unwrap();
+//     map.reload().unwrap();
+//     market.reload().unwrap();
+//     // journal.reload().unwrap();
+//     // enhance.reload().unwrap();
+// }
+
+#[tauri::command]
+pub async fn run_command(
+    window: WebviewWindow,
+    command: String,
+    args: Vec<String>,
+    char_select_combos: Vec<String>,
+    class_buttons: Vec<String>,
+) -> String {
+    let app = window.app_handle();
+    let _ = window.clone().minimize();
+    //hide_show(HIDE_ALL_NAME, app);
+    log::debug!("char_select_combos: {:?}", char_select_combos);
+    log::debug!("class_buttons: {:?}", class_buttons);
+
+    let mut daoc_args = DaocArgs {
+        game_path: args[0].clone(),
+        ip: args[1].clone(),
+        port: 10300,
+        account: args[2].clone(),
+        password: args[3].clone(),
+        character: None,
+        realm: None,
+        char_patch: char_select_combos,
+        button_patch: class_buttons,
+    };
+
+    if args.len() > 5 {
+        daoc_args.character = Some(args[4].clone());
+        daoc_args.realm = Some(args[5].clone());
+    }
+    let daoc_state = app.state::<DAOCProcessId>();
+    let app_clone = app.clone();
+    thread::spawn(move || {
+        let mut daoc_pid = get_daoc_pid(app_clone.state::<DAOCProcessId>());
+        while (daoc_pid == 0) {
+            thread::sleep(Duration::from_millis(500));
+            daoc_pid = get_daoc_pid(app_clone.state::<DAOCProcessId>());
+        }
+        set_foreground_hook();
+    });
+
+    let daoc = start_daoc(daoc_args, daoc_state).map_err(|e| log::error!("{:#?}", e));
+
+    // let cwd = env::current_dir().unwrap();
+    // println!("Current working directory: {}", cwd.display());
+
+    // let current_dir = env::current_dir().unwrap();
+    // let exe_path = env::current_exe().unwrap();
+    // let exe_dir = exe_path.parent().unwrap();
+    // let relative = diff_paths(&exe_dir, &current_dir).unwrap();
+
+    // println!("command: {}", command);
+
+    // println!(
+    //     "Relative path from current_dir to executable: {}",
+    //     relative.display()
+    // );
+
+    /*  let full_command_path: PathBuf = relative.join(&command);
+        println!("Full command path: {}", full_command_path.display());
+    */
+    // if args.is_empty() {
+    //     println!(
+    //         "args is emptyyyyy: {}",
+    //         relative.to_string_lossy().to_string()
+    //     );
+    //     // args.push(relative.to_string_lossy().to_string());
+    // } else {
+    //     println!("not empty");
+    // }
+
+    // let output = Command::new(&command)
+    //     .args(&args)
+    //     .output()
+    //     .map_err(|e| e.to_string());
+    // println!("run_command: {:#?}", output);
+
+    log::info!("[Commands] Game exited");
+    set_daoc_pid(app.state::<DAOCProcessId>(), 0);
+    hide_show(LAUNCHER_WINDOW_NAME, &app);
+    "Done".to_string()
+}
+
+#[tauri::command]
+pub async fn run_command_async(command: String, args: Vec<String>) -> String {
+    let cwd = env::current_dir().unwrap();
+    println!("Current working directory: {}", cwd.display());
+
+    let current_dir = env::current_dir().unwrap();
+    let exe_path = env::current_exe().unwrap();
+    let exe_dir = exe_path.parent().unwrap();
+    let relative = diff_paths(&exe_dir, &current_dir).unwrap();
+
+    println!("command: {}", command);
+
+    println!(
+        "Relative path from current_dir to executable: {}",
+        relative.display()
+    );
+
+    /*  let full_command_path: PathBuf = relative.join(&command);
+        println!("Full command path: {}", full_command_path.display());
+    */
+    if args.is_empty() {
+        println!(
+            "args is emptyyyyy: {}",
+            relative.to_string_lossy().to_string()
+        );
+        // args.push(relative.to_string_lossy().to_string());
+    } else {
+        println!("not empty");
+    }
+
+    let _child = Command::new(&command)
+        .args(&args)
+        .spawn()
+        .map_err(|e| e.to_string());
+
+    "Done".to_string()
+}
+
+// this code is RUSTY
+#[tauri::command]
+pub fn greet(name: &str) -> String {
+    format!("Hello, {}! You've been greeted from Rust!", name)
+}
+
+// HELPERS SECTION
+
+async fn download_files_from_patchlist(
+    app: &AppHandle,
+    game_path: String,
+) -> std::result::Result<(), Box<dyn std::error::Error>> {
+    let patchlist_url = "https://blackthorn.b-cdn.net/patchlist_stamped.txt";
+    let patchlist_text = reqwest::get(patchlist_url).await?.text().await?;
+
+    let version_url = "https://blackthorn.b-cdn.net/version.txt";
+    let version_text = reqwest::get(version_url).await?.text().await?;
+
+    // Check if version.txt exists and matches the remote version
+    let version_path = format!("{}\\version.txt", game_path);
+    println!("version_path: {}", version_path);
+    if let Ok(local_version) = std::fs::read_to_string(&version_path) {
+        println!("Local version file contents: {}", local_version);
+        if local_version.trim() == version_text.trim() {
+            println!("Version matches, no update needed");
+            return Ok(());
+        }
+    }
+
+    println!("{}", patchlist_text);
+
+    // Splitting text into lines and downloading each file
+    for line in patchlist_text.lines() {
+        if let "https://blackthorn.b-cdn.net/" = line {
+            println!("Skipping {}", line);
+            continue;
+        }
+        if line.contains("zip") == false {
+            //println!("Skipping {}", line);
+            // continue;
+        }
+        if line.trim().is_empty() {
+            println!("skipping empty line");
+            continue;
+        }
+
+        let parts: Vec<&str> = line.split('|').collect();
+        let my_data = DownloadProgress {
+            current_file: parts[0].to_string(),
+        };
+        // Serialize the struct to a JSON string
+        let serialized_data = serde_json::to_string(&my_data).expect("failed to serialize data");
+        app.emit("downloadprogress", Some(json!(serialized_data)))
+            .unwrap();
+
+        //let filename = "D:\\games\\opendaoc_june\\".to_owned() + parts[0];
+        let filename = game_path.to_owned() + "\\" + parts[0];
+        let url = "https://blackthorn.b-cdn.net/".to_string() + parts[0];
+        println!("Downloading: {}", url);
+        download_file(url, filename.to_string()).await?;
+    }
+
+    println!("All files downloaded successfully!");
+
+    let my_data = DownloadProgress {
+        current_file: "Complete".to_string(),
+    };
+    // Serialize the struct to a JSON string
+    let serialized_data = serde_json::to_string(&my_data).expect("failed to serialize data");
+    app.emit("downloadprogress", Some(json!(serialized_data)))
+        .unwrap();
+
+    Ok(())
+}
+
+async fn download_file(
+    url: String,
+    path: String,
+) -> std::result::Result<(), Box<dyn std::error::Error>> {
+    // Extracting filename from URL
+    let _filename = url.split('/').last().unwrap_or("file");
+
+    if let Some(parent_dir) = std::path::Path::new(&path).parent() {
+        if !parent_dir.exists() {
+            if let Err(err) = create_dir_all(parent_dir) {
+                eprintln!("Error creating directories: {}", err);
+                //return;
+            }
+            println!("Created directories: {:?}", parent_dir);
+        } else {
+            println!("Directories already exist: {:?}", parent_dir);
+        }
+    } else {
+        eprintln!("Invalid path specified: {}", path);
+    }
+
+    println!("filename issss {}", &path);
+
+    // Creating a new file to write the downloaded content
+    let mut file = File::create(&path)?;
+    println!("file created");
+
+    // Making a GET request to the URL
+    let response = reqwest::get(url).await?;
+
+    // Checking if the request was successful
+    if response.status().is_success() {
+        println!("successful download");
+        // Copying the response body to the file
+        let content = response.bytes().await?;
+        let _ = file.write_all(&content);
+
+        //\frontiers/NIFS/archive.zip
+        let pathc = path.clone();
+
+        if pathc.contains("zip") {
+            println!("unzipping");
+
+            let dest_path = &pathc.replace("/archive.zip", "").to_string();
+            let zip_path = PathBuf::from(pathc.clone());
+            let dest_dir = PathBuf::from(dest_path.clone());
+            println!("unzipping to {}", dest_path);
+            //_ = zip_extract(&zip_path, &dest_dir);
+
+            // let target_path = path.replace("/archive.zip", "/josh");
+            println!("unzipped to {}", dest_path);
+            // let mut archive = zip::ZipArchive::new(file)?;
+            // archive.extract(&target_path)?;
+        }
+        println!("Downloaded: {}", path);
+    } else {
+        println!("fail");
+        // If the request was not successful, print an error message
+        eprintln!("Failed to download {}: {}", path, response.status());
+    }
+
+    Ok(())
+}
+
+// New APP States
+
+impl Deref for CurrentWindow {
+    type Target = AtomicI32;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl Deref for MouseEnabled {
+    type Target = AtomicBool;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl Deref for ChatBoxUsed {
+    type Target = AtomicBool;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl Deref for KeybindThread {
+    type Target = AtomicBool;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl Deref for TrayMenu {
+    type Target = Mutex<Menu<Wry>>;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl Deref for DAOCProcessId {
+    type Target = AtomicU32;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+// App state management
+#[tauri::command]
+pub fn set_current_window(state: State<CurrentWindow>, value: i32) {
+    _set_current_window(state, value);
+}
+
+fn _set_current_window(current_window: State<CurrentWindow>, value: i32) {
+    current_window.store(value, Relaxed)
+}
+
+pub fn get_current_window(storage: State<CurrentWindow>) -> i32 {
+    storage.0.load(Relaxed)
+}
+// remember to call `.manage(MyState::default())`
+#[tauri::command]
+pub fn set_mouse_enabled(window: WebviewWindow, state: State<MouseEnabled>, enabled: bool) {
+    _set_mouse_enabled(state, enabled, window.app_handle());
+}
+
+fn _set_mouse_enabled(state: State<MouseEnabled>, enabled: bool, app: &AppHandle) {
+    state.store(enabled, Relaxed);
+    let craft = app.get_webview_window(CRAFTING_WINDOW_NAME).unwrap();
+    let map = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
+    let bug = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
+    let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
+    let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
+
+    let _ = craft.set_ignore_cursor_events(enabled);
+    _ = map.set_ignore_cursor_events(enabled);
+    _ = bug.set_ignore_cursor_events(enabled);
+    _ = launcher.set_ignore_cursor_events(enabled);
+    _ = market.set_ignore_cursor_events(enabled);
+}
+
+#[tauri::command]
+pub fn get_current_window_name(window: WebviewWindow) -> String {
+    let app = window.app_handle();
+    let current_window = get_current_window(app.state::<CurrentWindow>());
+    match current_window {
+        0 => return LAUNCHER_WINDOW_NAME.into(),
+
+        1 => return CRAFTING_WINDOW_NAME.into(),
+
+        //2 => return JOURNAL_WINDOW_NAME.into(),
+        2 => return MAP_WINDOW_NAME.into(),
+
+        3 => return BUG_WINDOW_NAME.into(),
+
+        4 => return MARKET_WINDOW_NAME.into(),
+
+        //6 => return ENHANCE_WINDOW_NAME.into(),
+        _ => return LAUNCHER_WINDOW_NAME.into(),
+    }
+}
+
+#[tauri::command]
+pub fn get_mouse_enabled(storage: State<MouseEnabled>) -> bool {
+    storage.0.load(Relaxed)
+}
+
+#[tauri::command]
+pub fn get_keybind_thread(storage: State<KeybindThread>) -> bool {
+    storage.0.load(Relaxed)
+}
+
+#[tauri::command]
+pub fn set_keybind_thread(storage: State<KeybindThread>, thread_running: bool) {
+    _set_keybind_thread(storage, thread_running);
+}
+
+fn _set_keybind_thread(state: State<KeybindThread>, thread_running: bool) {
+    state.store(thread_running, Relaxed);
+}
+
+#[tauri::command]
+pub fn get_chatbox_used(storage: State<ChatBoxUsed>) -> bool {
+    storage.0.load(Relaxed)
+}
+
+#[tauri::command]
+pub fn set_chatbox_used(storage: State<ChatBoxUsed>, pressed: bool, app: &AppHandle) {
+    _set_chatbox_used(storage, pressed, app);
+}
+
+fn _set_chatbox_used(state: State<ChatBoxUsed>, enabled: bool, app: &AppHandle) {
+    state.store(enabled, Relaxed);
+    let cloned = state.clone();
+
+    if enabled {
+        let res = thread::scope(|s| {
+            let _ = s
+                .spawn(move || {
+                    thread::sleep(Duration::from_secs(15));
+                    cloned.store(false, Relaxed);
+                })
+                .join();
+        });
+    }
+}
+
+pub fn set_daoc_pid(state: State<DAOCProcessId>, pid: u32) {
+    _set_daoc_pid(state, pid);
+}
+fn _set_daoc_pid(state: State<DAOCProcessId>, pid: u32) {
+    state.0.store(pid, Relaxed);
+}
+
+pub fn get_daoc_pid(state: State<DAOCProcessId>) -> u32 {
+    state.0.load(Relaxed)
+}
+
+#[derive(Clone, serde::Serialize)]
+#[serde(
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    tag = "event",
+    content = "data"
+)]
+pub enum MajorEvents {
+    Actwin { Btui: bool, Daoc: bool },
+    Keybind { keybind: String },
+}
+
+#[tauri::command]
+pub fn hide_btui_window(window: WebviewWindow, label: String) {
+    let app: &AppHandle = window.app_handle();
+    log::debug!("[Commands] Hiding BTUI window with label: {}", label);
+    
+    // Remove the label from active_windows
+    let mut active_windows = get_active_windows(app.state::<ActiveBTUIWindows>());
+    active_windows.retain(|w| w != &label);
+    set_active_windows(active_windows, app.state::<ActiveBTUIWindows>());
+    
+    // Find and minimize the window by label
+    if let Some(window_to_hide) = app.get_webview_window(&label) {
+        log::debug!("[Commands] Found window {} - minimizing", label);
+        let _ = window_to_hide.minimize();
+    } else {
+        log::warn!("[Commands] Window with label {} not found", label);
+    }
+    
+    // Set DAOC to focused
+    let pid = get_daoc_pid(app.state::<DAOCProcessId>());
+    log::debug!("[Commands] Setting DAOC (PID: {}) to focused", pid);
+    unsafe {
+        set_foreground(pid);
+    }
+}
+
+#[tauri::command]
+pub fn set_game_focused(state: State<DAOCProcessId>) {
+    log::debug!("got set game focused");
+    let pid = get_daoc_pid(state);
+    unsafe {
+        set_foreground(pid);
+    }
+}
+
+#[cfg(windows)]
+#[tauri::command]
+pub async fn test_mem_read(win: WebviewWindow) {
+    let app = win.app_handle();
+    let pid = get_daoc_pid(app.state::<DAOCProcessId>());
+    // --- Initialize Modules ---
+    // The Game struct finds all function pointers
+    let game = game::Game::new(pid);
+    // The GamePointers struct finds all state pointers
+    let game_ptrs = game_state::GamePointers::new(pid);
+    // --- Demonstrate Reading Game State ---+
+    println!("--- Demonstrating Game State Access ---");
+    if game_ptrs.player_state != 0 {
+        match game_state::read_struct::<game_state::PlayerState>(pid, game_ptrs.player_state) {
+            Ok(player) => {
+                println!("✅ Success! Player coordinates: {:#?}", player);
+            }
+            Err(e) => {
+                eprintln!("❌ Failed to read PlayerState struct: {}", e);
+            }
+        }
+    } else {
+        println!("⚠️ Could not find player_state pointer.");
+    }
+
+    if game_ptrs.player_names_state != 0 {
+        match game_state::read_struct::<game_state::PlayerNamesState>(
+            pid,
+            game_ptrs.player_names_state,
+        ) {
+            Ok(name_state) => {
+                match name_state.account_name(&game) {
+                    Some(username) => println!("✅ Success! Player account: {:#?} ", username),
+                    None => println!("❌ Success! Player Account "),
+                }
+                match name_state.character_name(&game) {
+                    Some(name) => println!("✅ Success! Player Name: {} ", name),
+                    None => println!("❌ Success! Player Name"),
+                }
+                match name_state.guild_name(&game) {
+                    Some(guild) => println!("✅ Success! Player guild: {} ", guild),
+                    None => println!("❌ Success! Player Guild"),
+                }
+            }
+            Err(e) => {
+                eprintln!("❌ Failed to read Player Name State struct: {}", e);
+            }
+        }
+    } else {
+        println!("⚠️ Could not find Player Name State pointer.");
+    }
+}
+
+// #[tauri::command]
+// pub async fn start_active_window_check(app: AppHandle, on_event: Channel<MajorEvents>) {
+//     thread::spawn(move || {
+//         log::debug!("[Commands] starting active window loop");
+
+//         loop {
+//             let state = app.state::<AppState>();
+//             thread::sleep(Duration::from_secs(5));
+//             match get_active_window() {
+//                 Ok(active_window) => {
+//                     log::debug!(
+//                         "[Commands] active window title: [{}] App Name: [{}]",
+//                         active_window.title,
+//                         active_window.app_name
+//                     );
+//                     if active_window.title.as_str().contains("Dark Age of Camelot") {
+//                         log::debug!("[Commands] DOAC is active");
+//                         on_event
+//                             .send(MajorEvents::Actwin {
+//                                 Btui: false,
+//                                 Daoc: true,
+//                             })
+//                             .unwrap();
+//                         continue;
+//                     }
+//                 }
+//                 Err(()) => {
+//                     log::error!("error occurred while getting the active window");
+//                 }
+//             }
+
+//             let open_windows = app.webview_windows();
+
+//             for (l, w) in open_windows {
+//                 if w.is_focused().unwrap() {
+//                     log::debug!("[Commands] BTUI is active on window {}", l);
+//                     on_event
+//                         .send(MajorEvents::Actwin {
+//                             Btui: true,
+//                             Daoc: false,
+//                         })
+//                         .unwrap();
+//                     break;
+//                 }
+//             }
+//         }
+//     });
+// }
+
+#[tauri::command]
+pub fn get_client_version(game_path: String) -> String {
+    log::debug!("[Commands] getting client version");
+    //get_hwid();
+    let version_path = format!("{}\\version.txt", game_path);
+    if std::fs::exists(&version_path).unwrap() {
+        let version_text = std::fs::read_to_string(&version_path).unwrap();
+        version_text
+    } else {
+        "0".to_string()
+    }
+}
+
+#[tauri::command]
+pub fn get_hwid(key: String) -> String {
+    log::debug!("[Commands] Getting HWID using key {}", key);
+    match get_hwid_id(key) {
+        Ok(hwid) => hwid,
+        Err(e) => "No HWID".to_string(),
+    }
+}

@@ -5,12 +5,15 @@ import { useListen } from "../../hooks/useListen";
 import { isInExecutable } from "../../http/http";
 import { listen } from "@tauri-apps/api/event";
 import { MessageType } from "../../websockets/MessageType";
+import { saveWindowState, StateFlags } from "@tauri-apps/plugin-window-state";
 
 import * as fs from "@tauri-apps/plugin-fs";
 import { BaseDirectory } from "@tauri-apps/api/path";
-import { setWindowHasFocus, WindowType } from "../../util";
+import { WindowType } from "../../util";
 import DAoCButton from "./DAoCButton";
 import { LogicalSize } from "@tauri-apps/api/dpi";
+import { Config } from "../../models/config";
+import { invoke } from "@tauri-apps/api/core";
 
 let ws = 1;
 
@@ -24,6 +27,13 @@ interface Props {
     height?: number;
 }
 
+interface ActiveWindowState {
+    payload: {
+        btui: boolean;
+        daoc: boolean;
+    };
+}
+
 export default function BTUIWindow({
     width,
     height,
@@ -33,8 +43,10 @@ export default function BTUIWindow({
     children,
     onWebsocketMessage,
 }: Props) {
-    // const isWindowActive = useClientStore((state) => state.isWindowActive);
-    const [isWindowActive, setIsWindowActive] = useState<boolean>(true);
+    //const isBTWindowActive = useClientStore((state) => state.isWindowActive);    const [isBTUIWindowActive, setIsBTUIWindowActive] = useState<boolean>(false);
+    const [isBTUIWindowActive, setIsBTUIWindowActive] = useState<boolean>(false);
+    const [isGameWindowActive, setIsGameWindowActive] = useState<boolean>(true);
+    const [config] = useState<Config>();
     const [isClosed, setIsClosed] = useState<boolean>(false);
     const [isIngame, setIsIngame] = useState<boolean>(true);
     const messages = useClientStore((state) => state.messages);
@@ -72,6 +84,7 @@ export default function BTUIWindow({
 
             try {
                 getCurrentWebviewWindow().onCloseRequested(async (_event: any) => {
+                    _event.preventDefault();
                     const pos = await getCurrentWebviewWindow().outerPosition();
                     const scaleFactor = await (await getCurrentWebviewWindow()).scaleFactor();
                     pos.x = pos.x / scaleFactor;
@@ -102,7 +115,9 @@ export default function BTUIWindow({
                 unlisten = listen("websocketmessage", async (message: any) => {
                     if (message.payload.Type == MessageType.ClientState) {
                         //close the window when client state changes
-                        getCurrentWebviewWindow().close();
+                        // Lets not do this lol
+                        getCurrentWebviewWindow().destroy();
+                        //window.location.reload();
                     }
                     if (onWebsocketMessage) {
                         onWebsocketMessage(message);
@@ -127,20 +142,27 @@ export default function BTUIWindow({
         const { payload } = wspayload;
         setIsIngame(payload === 4);
     };
+
+    const handleIsGameActive = (state: ActiveWindowState) => {
+        console.log("[BTUIWindow] ActiveWindowState: ", JSON.stringify(state));
+        setIsGameWindowActive(state.payload.daoc);
+        setIsBTUIWindowActive(state.payload.btui);
+    };
+
     useListen("clientstateupdate", handleClientStateUpdate);
 
-    const handleIsGameActive = (payload: any) => {
-        console.log("[BTUIWindow] isGameActive", payload.payload);
-        setIsWindowActive(payload.payload == "true");
-    };
-    useListen("isGameActive", handleIsGameActive);
+    useListen("activeWindow", handleIsGameActive);
+
     useListen("force_show", (payload: any) => {
-        console.log("[BTUIWindow] FORCE SHOW", payload);
-        console.log("[BTUIWindow] document.title", document.title);
-        console.log("[BTUIWindow] path", window.location.pathname);
+        console.debug("[BTUIWindow] FORCE SHOW", payload);
+        console.debug("[BTUIWindow] document.title", document.title);
+        console.debug("[BTUIWindow] path", window.location.pathname);
 
         if (payload.payload.url === window.location.pathname) {
             setIsClosed(false);
+            setIsBTUIWindowActive(true);
+            getCurrentWebviewWindow().show();
+            getCurrentWebviewWindow().setAlwaysOnTop(true);
         }
     });
 
@@ -148,6 +170,12 @@ export default function BTUIWindow({
 
     const lastWindowScale = useRef<number>(1);
     const [windowScale, setWindowScale] = useState<number>(1);
+
+    useEffect(() => {
+        // this hook will get called every time myArr has changed
+        // perform some action every time myArr is updated
+        console.debug("Updated State", config);
+    }, [config]);
 
     useEffect(() => {
         async function dstuff() {
@@ -245,10 +273,11 @@ export default function BTUIWindow({
         }
     }, [windowScale]);
 
+    //This is handled with hiding a window
     useEffect(() => {
         try {
             if (isInExecutable()) {
-                if (!isWindowActive || isClosed) {
+                if (!isGameWindowActive || isClosed) {
                     //getCurrentWebviewWindow().minimize()
                     console.log("[BTUIWindow] ignore cursor!");
                     getCurrentWebviewWindow().setIgnoreCursorEvents(true);
@@ -258,7 +287,7 @@ export default function BTUIWindow({
                 }
             }
         } catch (e) {}
-    }, [isWindowActive, isClosed]);
+    }, [isGameWindowActive, isClosed]);
 
     const onContextMenu = async (e: any) => {
         let d = 3;
@@ -351,7 +380,7 @@ export default function BTUIWindow({
             e.preventDefault();
             //setWindowHasFocus(true)
             await getCurrentWebviewWindow().startDragging();
-
+            saveWindowState(StateFlags.POSITION | StateFlags.SIZE);
             setTimeout(() => {
                 //  setWindowHasFocus(false);
             }, 5000);
@@ -376,16 +405,21 @@ export default function BTUIWindow({
         e.preventDefault();
     };
 
-    const debugWindowState = false;
+    // const leaveWindow = (_e: React.MouseEvent) => {
+    //     console.debug("got window leave setting game focus");
+    //     invoke("set_game_focused");
+    // };
+
+    const debugWindowState = config?.devMode;
     return (
         <>
             {debugWindowState && (
                 <div className="absolute top-0 left-0 bg-red-500 text-white p-4">
-                    {isWindowActive ? "active" : "inactive"}
+                    {isGameWindowActive ? "active" : "inactive"}
                     <br />
                     {isIngame ? "ingame" : "not ingame"}
                     <br />
-                    {isClosed ? "closed" : "open"}
+                    {isBTUIWindowActive ? "UI is active" : "UI is inactive"}
                 </div>
             )}
             <main
@@ -398,7 +432,7 @@ export default function BTUIWindow({
                 onMouseDown={onMainMouseDown}
                 id="mainBTUI"
                 className={`${containerClassName} relative ${
-                    alwaysShow || (isWindowActive && isIngame && !isClosed)
+                    alwaysShow || (isGameWindowActive && isIngame)
                         ? "block"
                         : "pointer-events-none  hidden"
                 } ${initialised || alwaysShow ? "o" : "opacity-0"}`}
@@ -414,10 +448,16 @@ export default function BTUIWindow({
                 ></button>
                 <button
                     tabIndex={-1}
-                    onClick={() => {
+                    onClick={async() => {
                         try {
-                            /*getCurrentWebviewWindow().close();*/ setWindowHasFocus(false);
-                            setIsClosed(true);
+                            /*getCurrentWebviewWindow().close();*/ //setWindowHasFocus(false);
+                            const currentWindow = getCurrentWebviewWindow();
+                           // currentWindow.close();
+                            //currentWindow.setIgnoreCursorEvents(true);
+                            const label = currentWindow.label;
+                            console.log("[BTUIWindow] label", label);
+                            invoke("hide_btui_window", { label });
+                            //setIsClosed(true);
                             console.log("[BTUIWindow] clicked");
                         } catch (err) {}
                     }}

@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import "./../shared.css";
 import "./../components/tooltip.css";
 import {
@@ -9,8 +9,6 @@ import {
     getCraftSkillName,
     getItemImageUrl2,
     getRealmName,
-    readJsonFile,
-    setWindowHasFocus,
 } from "../../util";
 import DAoCButton from "../components/DAoCButton";
 
@@ -20,13 +18,14 @@ import { buyIngredients, craftItem } from "../api/inventory";
 import { changeCraftSkill, PlayerInfo } from "../api/player";
 import ItemTooltip from "../components/ItemTooltip";
 import Tooltip from "rc-tooltip";
-import { Menu, Transition } from "@headlessui/react";
+import { Menu, MenuButton, MenuItems, MenuItem } from "@headlessui/react";
 import { httpPost } from "../../http/http";
 import { CONFIG } from "../../config";
 import { InventoryItem } from "../auctionhouse";
 import { useQuery } from "@tanstack/react-query";
 import DAoCGold from "../components/DAoCGold";
 import { useClientStore } from "../../store/clientStore";
+import craftCategories from "../../data/craft_categories.json";
 
 /*
 async function customizeTauriWindow() {
@@ -59,15 +58,34 @@ function Craft({
     const [openedCategories, setOpenedCategories] = useState<string[]>([]);
 
     const [searchItemsToShow, setSearchItemsToShow] = useState<any[]>([]);
+    const [config] = useState<{
+        gamePath: string;
+        lastPatchVersion?: string;
+        devMode: boolean;
+        keyBindings?: {
+            craft: string;
+            map: string;
+            journal: string;
+        };
+    }>();
+    // let saved = localStorage.getItem("chosenCraftSkill");
+    // if (saved) {
+    //     setChosenCraftSkill(parseInt(saved));
+    // }
+
+    useEffect(() => {
+        // this hook will get called every time myArr has changed
+        // perform some action every time myArr is updated
+        console.debug("Updated State", config);
+    }, [config]);
 
     const fetchCraftRecipes = async (): Promise<CraftRecipesResponse> => {
-
         if (!playerInfo) {
             return {
                 success: false,
                 recipes: [],
                 ingredients: [],
-            }
+            };
         }
         const cacheKey = `craftRecipes_${chosenCraftSkill}_realm${playerInfo?.realm}`;
         if (localStorage.getItem(cacheKey)) {
@@ -75,11 +93,11 @@ function Craft({
             if (cachedCraftRecipes.expireTime <= Date.now()) {
                 localStorage.removeItem(cacheKey);
             } else {
-                console.log(
-                    `[Craft] cache yes cachedCraftRecipes key: ${cacheKey}, recipes: ${JSON.stringify(
-                        cachedCraftRecipes,
-                    )}`,
-                );
+                // console.log(
+                //     `[Craft] cache yes cachedCraftRecipes key: ${cacheKey}, recipes: ${JSON.stringify(
+                //         cachedCraftRecipes,
+                //     )}`,
+                // );
                 return cachedCraftRecipes;
             }
         } else {
@@ -91,10 +109,15 @@ function Craft({
                 ingredients: [],
             };
         }
-        const response: any = await httpPost(`http://${CONFIG.SERVER_IP}:5000/craft/recipes`, {
-            type: chosenCraftSkill,
-            realm: playerInfo?.realm,
-        });
+        const response: any = await httpPost(
+            `http://${
+                config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
+            }:5000/craft/recipes`,
+            {
+                type: chosenCraftSkill,
+                realm: playerInfo?.realm,
+            },
+        );
 
         console.log("craftRecipes response", response);
         console.log(`[Craft] cache no response ${cacheKey}, resp: ${JSON.stringify(response)}`);
@@ -128,7 +151,7 @@ function Craft({
         queryKey: [key],
         queryFn: fetchCraftRecipes,
         enabled: !!playerInfo,
-        staleTime: 10000, //120000,
+        staleTime: 120000,
     });
 
     const appConfig = useClientStore((state) => state.config);
@@ -137,16 +160,11 @@ function Craft({
     const { data: manualCraftCategories, refetch: refetchManualCraftCategories } = useQuery({
         queryKey: [`manualCraftCategories`],
         queryFn: async () => {
-            const c: ManualCraftCategories = await readJsonFile("data/craft_categories.json");
-            return c;
+            return craftCategories as ManualCraftCategories;
         },
         enabled: !!playerInfo,
-        staleTime: 120000
+        staleTime: 120000,
     });
-
-
-
-
 
     /*
   const [, setNumber] = useState<string>("defaultnumb?? how.");
@@ -248,7 +266,7 @@ function Craft({
         const fullChosenCraftSkill = craftSkills.find((a) => a.value === chosenCraftSkill);
         console.log("[Craft] josht fullChosenCraftSkill", fullChosenCraftSkill);
         const skillCategory = manualCraftCategories?.skillCategories?.find(
-            (a) =>
+            (a: any) =>
                 a.skill.toLowerCase() === fullChosenCraftSkill?.name.toLowerCase() &&
                 a.realm.toLowerCase() === playerRealmStr.toLowerCase(),
         );
@@ -271,7 +289,7 @@ function Craft({
 
             let overrided = false;
             if (manualCraftCategories?.skillCategories && skillCategory) {
-                const exists = skillCategory?.categories?.find((a) =>
+                const exists = skillCategory?.categories?.find((a: any) =>
                     a.items.includes(craftItem.id_nb),
                 );
                 if (exists) {
@@ -281,14 +299,14 @@ function Craft({
             }
             if (!overrided) {
                 const overrideName = manualCraftCategories?.renameCategories?.find(
-                    (a) => a.from.toLowerCase() === categoryName.toLowerCase(),
+                    (a: any) => a.from.toLowerCase() === categoryName.toLowerCase(),
                 );
                 if (overrideName) {
                     categoryName = overrideName.to;
                 }
             }
             let category = categories.find(
-                (a) => a.name.toLowerCase() === categoryName.toLowerCase(),
+                (a: any) => a.name.toLowerCase() === categoryName.toLowerCase(),
             );
             if (!category) {
                 category = {
@@ -540,14 +558,26 @@ function Craft({
                             data-tauri-drag-region
                             className="overflow-hidden flex justify-between items-center rounded-t-md p-2 pr-0 sticky top-0"
                         >
-                            <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={(<div className="px-2 py-1 bg-black text-white">Click to refresh your items</div>)}>
-
-                                <div className="text-lg font-bold ysabeauBold">Craft</div>
+                            <Tooltip
+                                overlayClassName="pop-in pointer-events-none"
+                                destroyTooltipOnHide={true}
+                                placement="top"
+                                trigger={["hover"]}
+                                overlay={
+                                    <div className="px-2 py-1 bg-black text-white">
+                                        Click to refresh your items
+                                    </div>
+                                }
+                            >
+                                <div className="text-lg font-bold ysabeauBold" onClick={() => {
+                                    refetchManualCraftCategories();
+                                    refetchInventory();
+                                }}>Craft</div>
                             </Tooltip>
                             <div className="flex justify-start items-center">
                                 <Menu as="div" className="relative inline-block text-left">
                                     <div>
-                                        <Menu.Button className="inline-flex w-full justify-center items-center rounded-md text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75">
+                                        <MenuButton className="inline-flex w-full justify-center items-center rounded-md text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75">
                                             <div>{getCraftSkillName(chosenCraftSkill)}</div>
                                             <svg
                                                 xmlns="http://www.w3.org/2000/svg"
@@ -563,36 +593,39 @@ function Craft({
                                                     d="m19.5 8.25-7.5 7.5-7.5-7.5"
                                                 />
                                             </svg>
-                                        </Menu.Button>
+                                        </MenuButton>
                                     </div>
-                                    <Transition
-                                        as={Fragment}
+                                    {/* <Transition
+                                        as="div"
                                         enter="transition ease-out duration-100"
                                         enterFrom="transform opacity-0 scale-95"
                                         enterTo="transform opacity-100 scale-100"
                                         leave="transition ease-in duration-75"
                                         leaveFrom="transform opacity-100 scale-100"
                                         leaveTo="transform opacity-0 scale-95"
+                                    > */}
+                                    <MenuItems
+                                        transition
+                                        className="absolute left-0 mt-2 w-32 origin-top-left divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none"
                                     >
-                                        <Menu.Items className="absolute left-0 mt-2 w-32 origin-top-left divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none">
-                                            <div className="px-1 py-1 text-white ">
-                                                {craftSkills.map((skill: any) => (
-                                                    <Menu.Item key={skill.name}>
-                                                        {({ }) => (
-                                                            <button
-                                                                className="w-full mb-2 text-xs text-left hover:text-yellow-500"
-                                                                onClick={() =>
-                                                                    setChosenCraftSkill(skill.name)
-                                                                }
-                                                            >
-                                                                {skill.name}
-                                                            </button>
-                                                        )}
-                                                    </Menu.Item>
-                                                ))}
-                                            </div>
-                                        </Menu.Items>
-                                    </Transition>
+                                        <div className="px-1 py-1 text-white ">
+                                            {craftSkills.map((skill: any, key) => (
+                                                <MenuItem key={`${key}-${skill.name}`}>
+                                                    {({}) => (
+                                                        <button
+                                                            className="w-full mb-2 text-xs text-left hover:text-yellow-500"
+                                                            onClick={() =>
+                                                                setChosenCraftSkill(skill.name)
+                                                            }
+                                                        >
+                                                            {skill.name}
+                                                        </button>
+                                                    )}
+                                                </MenuItem>
+                                            ))}
+                                        </div>
+                                    </MenuItems>
+                                    {/* </Transition> */}
                                 </Menu>
 
                                 <div className="ml-2 bg-neutral-900 relative w-[100px] h-6 rounded-md">
@@ -664,11 +697,23 @@ function Craft({
                             data-tauri-drag-region
                             className="flex overflowd-hidden justify-between items-center rounded-t-md p-2 pr-0 sticky top-0"
                         >
-                            <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={(<div className="px-2 py-1 bg-black text-white">Click to refresh your items</div>)}>
-
+                            <Tooltip
+                                overlayClassName="pop-in pointer-events-none"
+                                destroyTooltipOnHide={true}
+                                placement="top"
+                                trigger={["hover"]}
+                                overlay={
+                                    <div className="px-2 py-1 bg-black text-white">
+                                        Click to refresh your items
+                                    </div>
+                                }
+                            >
                                 <div
                                     className="text-lg font-bold ysabeauBold"
-                                    onClick={() => { refetchManualCraftCategories(); refetchInventory() }}
+                                    onClick={() => {
+                                        refetchManualCraftCategories();
+                                        refetchInventory();
+                                    }}
                                 >
                                     Craft
                                 </div>
@@ -676,7 +721,7 @@ function Craft({
                             <div className="flex justify-start items-center">
                                 <Menu as="div" className="relative inline-block text-left">
                                     <div>
-                                        <Menu.Button className="inline-flex w-full justify-center items-center rounded-md text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75">
+                                        <MenuButton className="inline-flex w-full justify-center items-center rounded-md text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75">
                                             <div>{getCraftSkillName(chosenCraftSkill)}</div>
                                             <svg
                                                 xmlns="http://www.w3.org/2000/svg"
@@ -692,39 +737,40 @@ function Craft({
                                                     d="m19.5 8.25-7.5 7.5-7.5-7.5"
                                                 />
                                             </svg>
-                                        </Menu.Button>
+                                        </MenuButton>
                                     </div>
-                                    <Transition
-                                        as={Fragment}
+                                    {/* <Transition
+                                        as="div"
+                                        key={"transition-frag-craft-2"}
                                         enter="transition ease-out duration-100"
                                         enterFrom="transform opacity-0 scale-95"
                                         enterTo="transform opacity-100 scale-100"
                                         leave="transition ease-in duration-75"
                                         leaveFrom="transform opacity-100 scale-100"
                                         leaveTo="transform opacity-0 scale-95"
-                                    >
-                                        <Menu.Items className="absolute left-0 mt-2 w-32 origin-top-left divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none">
-                                            <div className="px-1 py-1 text-white ">
-                                                {craftSkills.map((skill: CraftSkill) => (
-                                                    <Menu.Item key={skill.name}>
-                                                        {({ }) => (
-                                                            <button
-                                                                className="w-full mb-2 text-xs text-left hover:text-yellow-500"
-                                                                onClick={() => {
-                                                                    setChosenCraftSkill(
-                                                                        skill.value,
-                                                                    );
-                                                                    setSearchItemsToShow([]);
-                                                                }}
-                                                            >
-                                                                {skill.name}
-                                                            </button>
-                                                        )}
-                                                    </Menu.Item>
-                                                ))}
-                                            </div>
-                                        </Menu.Items>
-                                    </Transition>
+                                    > */}
+                                    <MenuItems className="absolute left-0 mt-2 w-32 origin-top-left divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none">
+                                        <div className="px-1 py-1 text-white ">
+                                            {craftSkills.map((skill: CraftSkill, key) => (
+                                                <MenuItem
+                                                    key={`${key}-${skill.name}-${skill.value}`}
+                                                >
+                                                    {({}) => (
+                                                        <button
+                                                            className="w-full mb-2 text-xs text-left hover:text-yellow-500"
+                                                            onClick={() => {
+                                                                setChosenCraftSkill(skill.value);
+                                                                setSearchItemsToShow([]);
+                                                            }}
+                                                        >
+                                                            {skill.name}
+                                                        </button>
+                                                    )}
+                                                </MenuItem>
+                                            ))}
+                                        </div>
+                                    </MenuItems>
+                                    {/* </Transition> */}
                                 </Menu>
 
                                 <div className="ml-2 bg-neutral-900 relative w-[100px] h-6 rounded-md overflow-hidden">
@@ -740,8 +786,8 @@ function Craft({
                         </div>
                         <div className="h-[370px] w-full overflow-y-auto text-left">
                             <input
-                                onFocus={() => setWindowHasFocus(true)}
-                                onBlur={() => setWindowHasFocus(false)}
+                                //onFocus={() => setWindowHasFocus(true)}
+                                //onBlur={() => setWindowHasFocus(false)}
                                 className="px-2 mx-2 my-1 w-[370px] bg-neutral-800 focus:outline-none"
                                 placeholder="Search for an item"
                                 onChange={(e) => onSearchChange(e)}
@@ -780,10 +826,10 @@ function Craft({
                                     </button>
                                 ))}
                             {searchItemsToShow.length === 0 &&
-                                parentCraftCategories.map((parent: ParentCraftCategory) =>
+                                parentCraftCategories.map((parent: ParentCraftCategory, key) =>
                                     parent.children.map((category: CraftCategory) => (
-                                        <div className="px-2">
-                                            <button
+                                        <div className="px-2" key={`${key}-${category.name}`}>
+                                            <div
                                                 onFocus={(e) => e.target.blur()}
                                                 className="flex justify-start items-center text-sm"
                                                 onClick={() => onClickCategory(category)}
@@ -805,7 +851,7 @@ function Craft({
                                                 <button className="text-left font-bold w-full px-1">
                                                     {category.name}
                                                 </button>
-                                            </button>
+                                            </div>
                                             {openedCategories.includes(category.name) &&
                                                 category.items.map((item: CraftRecipe) => (
                                                     <button
@@ -985,8 +1031,8 @@ function Craft({
                                 </svg>
                             </button>
                             <input
-                                onFocus={() => setWindowHasFocus(true)}
-                                onBlur={() => setWindowHasFocus(false)}
+                                //onFocus={() => setWindowHasFocus(true)}
+                                //onBlur={() => setWindowHasFocus(false)}
                                 onChange={(e) => setCountToCraft(e.target.valueAsNumber)}
                                 value={countToCraft}
                                 type="number"

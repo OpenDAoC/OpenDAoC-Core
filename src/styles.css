@@ -1,151 +1,145 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
 @font-face {
-  font-family: "OldStyle3";
-  src: url("../font/OLDSSCH_.TTF");
+    font-family: "OldStyle3";
+    src: url("../font/OLDSSCH_.TTF");
 }
 @font-face {
-  font-family: "Imperator";
-  src: url("../font/imperator/Imperator.ttf");
+    font-family: "Imperator";
+    src: url("../font/imperator/Imperator.ttf");
 }
 @font-face {
-  font-family: "Ysabeau";
-  src: url("../font/ysabeau/YsabeauOffice-Regular.ttf");
+    font-family: "Ysabeau";
+    src: url("../font/ysabeau/YsabeauOffice-Regular.ttf");
 }
 @font-face {
-  font-family: "YsabeauBold";
-  src: url("../font/ysabeau/YsabeauOffice-Bold.ttf");
+    font-family: "YsabeauBold";
+    src: url("../font/ysabeau/YsabeauOffice-Bold.ttf");
 }
 .imperator {
-  font-family: 'Imperator';
+    font-family: "Imperator";
 }
 .oldStyle3 {
-  font-family: 'OldStyle3';
+    font-family: "OldStyle3";
 }
-body { 
-  
-  font-family: 'Ysabeau';
+body {
+    font-family: "Ysabeau";
 }
 img {
-  -webkit-user-drag: none;
-  -khtml-user-drag: none;
-  -moz-user-drag: none;
-  -o-user-drag: none;
-  user-drag: none;
+    -webkit-user-drag: none;
+    -khtml-user-drag: none;
+    -moz-user-drag: none;
+    -o-user-drag: none;
+    user-drag: none;
 }
 .ysabeau {
-  font-family: 'Ysabeau';
+    font-family: "Ysabeau";
 }
 .ysabeauBold {
-  font-family: 'YsabeauBold';
+    font-family: "YsabeauBold";
 }
 :root {
-  font-family: 'Ysabeau';
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 400;
+    font-family: "Ysabeau";
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 400;
 
-  color: #0f0f0f;
+    color: #0f0f0f;
 
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  -webkit-text-size-adjust: 100%;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
 }
 .titlebar {
-  height: 30px;
-  background: #329ea3;
-  user-select: none;
-  display: flex;
-  justify-content: flex-end;
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
+    height: 30px;
+    background: #329ea3;
+    user-select: none;
+    display: flex;
+    justify-content: flex-end;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
 }
 .titlebar2 {
-  height: 30px;
-  background: #329ea3;
-  user-select: none;
-  display: flex;
-  justify-content: flex-end;
+    height: 30px;
+    background: #329ea3;
+    user-select: none;
+    display: flex;
+    justify-content: flex-end;
 }
 .titlebar-button {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  width: 30px;
-  height: 30px;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 30px;
+    height: 30px;
 }
 .titlebar-button:hover {
-  background: #5bbec3;
+    background: #5bbec3;
 }
 
-html { background: rgba(0, 0, 0, 0) }
+html {
+    background: rgba(0, 0, 0, 0);
+}
 .container {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  text-align: center;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
 }
 
 .logo {
-  height: 6em;
-  padding: 1.5em;
-  will-change: filter;
-  transition: 0.75s;
+    height: 6em;
+    padding: 1.5em;
+    will-change: filter;
+    transition: 0.75s;
 }
 
 .logo.tauri:hover {
-  filter: drop-shadow(0 0 2em #24c8db);
+    filter: drop-shadow(0 0 2em #24c8db);
 }
 
 .row {
-  display: flex;
-  justify-content: center;
+    display: flex;
+    justify-content: center;
 }
 
-
 a:hover {
-  color: #535bf2;
+    color: #535bf2;
 }
 
 h1 {
-  text-align: center;
+    text-align: center;
 }
 
 button {
-  cursor: pointer;
+    cursor: pointer;
 }
-
-
-
 
 #greet-input {
-  margin-right: 5px;
+    margin-right: 5px;
 }
-
 
 /* width */
 ::-webkit-scrollbar {
-  width:10px;
+    width: 10px;
 }
 
 /* Track */
 ::-webkit-scrollbar-track {
-  background: black;
+    background: black;
 }
 
 /* Handle */
 ::-webkit-scrollbar-thumb {
-  background: rgb(50, 50, 50);
+    background: rgb(50, 50, 50);
 }
 
 /* Handle on hover */
 ::-webkit-scrollbar-thumb:hover {
-  background: rgb(110, 110, 110);
+    background: rgb(110, 110, 110);
 }
