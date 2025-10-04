@@ -8,6 +8,8 @@ import { getDevMode } from "../util";
 //import { invoke } from "@tauri-apps/api/core";
 import { Config, LogFilter } from "../models/config";
 import { readTextFile, BaseDirectory } from "@tauri-apps/plugin-fs";
+import { handleOpenLink } from "../websockets/handlers/OpenLinkHandler";
+
 
 // type MajorEvents =
 //     | {
@@ -187,6 +189,9 @@ export class WebSocketService {
                 //     console.debug(`[WS Svc] Got response from rust`);
                 // });
                 // break;
+                case MessageType.OpenLink:
+                    handleOpenLink(message.Data);
+                    break;
                 case MessageType.ClientState:
                     console.debug(`[WS Svc] client state update ${JSON.stringify(message)}`);
                     // switch (message.Data.state) {
@@ -211,7 +216,6 @@ export class WebSocketService {
                     // }
 
                     emit(`clientstateupdate`, { payload: message.Data.state });
-
                     break;
                 default:
                     console.log(`[WS Svc] Unknown message type: ${message.Type}`);
