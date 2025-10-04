@@ -3139,10 +3139,15 @@ namespace DOL.GS
 		}
 
 		public static int TOTAL_NPC_DEATHS = 0;
-		/// <summary>
-		/// Called when this living dies
-		/// </summary>
-		public override void ProcessDeath(GameObject killer, PerformanceMeasurer performanceMeasurer)
+		public bool DeathRealmTaskCalculated
+		{
+			get;
+			set;
+		}
+        /// <summary>
+        /// Called when this living dies
+        /// </summary>
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer performanceMeasurer)
         {
 			// [BT] Stuff
 			TOTAL_NPC_DEATHS += 1;
@@ -3521,7 +3526,10 @@ namespace DOL.GS
             if (IsAlive || ObjectState == eObjectState.Active)
 				return 0;
 
-			LoadTemplate(NPCTemplate);
+			DeathRealmTaskCalculated = false;
+
+
+            LoadTemplate(NPCTemplate);
 			Health = MaxHealth;
 			Mana = MaxMana;
 			Endurance = MaxEndurance;

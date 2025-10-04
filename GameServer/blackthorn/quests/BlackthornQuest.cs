@@ -116,6 +116,13 @@ namespace Blackthorn.GS
         {
         }
 
+        public virtual bool IsActive
+        {
+            get
+            {
+                return false; //maybe use quest currentgoal for this? doesnt effect anything right now though
+            }
+        }
         public virtual void OnDoAction(EPlayerAction action, EventArgs eventArgs)
         {
 

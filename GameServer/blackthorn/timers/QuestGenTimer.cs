@@ -138,6 +138,7 @@ namespace Blackthorn.GS
 
         }
         static bool linkedZonePoints = false;
+        static bool setupRealmTasks = false;
         private static async void OnElapsed(object sender, ElapsedEventArgs e)
         {
             log.Info($"QuestGenTimer fired");
@@ -151,6 +152,17 @@ namespace Blackthorn.GS
                 log.Info($"QuestGenTimer, server isnt running yet");
                 return;
             }
+
+            //Crappy workaround, but I only want tasks to spawn after the server is open
+            if (!setupRealmTasks)
+            {
+                RealmWideTaskManager.CreateRandomObjectivesForRealm(eRealm.Albion);
+                RealmWideTaskManager.CreateRandomObjectivesForRealm(eRealm.Midgard);
+                RealmWideTaskManager.CreateRandomObjectivesForRealm(eRealm.Hibernia);
+                setupRealmTasks = true;
+            }
+
+
             if (!linkedZonePoints)
             {
                 log.Info($"Linking zonepoints together, so they can be used for dungeon finding");

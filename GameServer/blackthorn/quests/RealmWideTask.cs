@@ -1,12 +1,14 @@
 using DOL.Database;
 using DOL.Events;
 using DOL.GS;
+using DOL.GS.API;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using log4net;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 
 namespace Blackthorn.GS
 {
@@ -35,19 +37,19 @@ namespace Blackthorn.GS
                 switch (ObjectiveType)
                 {
                     case RealmObjectiveType.KillMobs:
-                        return IsNamed ? $"Kill {TargetCount} {MobType}" : $"Realm: Kill {TargetCount} {MinColor.ToString().ToLower()}+ {MobType}s";
+                        return IsNamed ? $"Find {MobType} and slay them!" : $"Slay {MinColor.ToString().ToLower()}+ {MobType}s";
                     case RealmObjectiveType.KillGuards:
-                        return $"Realm: Kill {TargetCount} enemy guards";
+                        return $"Kill {TargetCount} enemy guards";
                     case RealmObjectiveType.ScoutArea:
-                        return $"Realm: Scout {AreaName} ({TargetCount} points needed)";
+                        return $"Scout {AreaName}";
                     case RealmObjectiveType.KillNamed:
-                        return string.IsNullOrEmpty(MobType) ? $"Realm: Kill {TargetCount} named enemies" : $"Realm: Kill {TargetCount} {MobType}";
+                        return $"Find {MobType} and slay them!";
                     default:
                         return "Unknown objective";
                 }
             }
         }
-        
+
         public bool IsComplete => RealmCurrentCount >= TargetCount;
 
         public List<GameNPC> Creatures { get; set; }
@@ -65,7 +67,7 @@ namespace Blackthorn.GS
         {
             if (!PlayerContributions.ContainsKey(playerName))
                 PlayerContributions[playerName] = 0;
-            
+
             PlayerContributions[playerName] += amount;
         }
 
@@ -75,7 +77,6 @@ namespace Blackthorn.GS
 
             BTPlayer btPlayer = killer as BTPlayer;
             if (btPlayer == null) return false;
-
             switch (ObjectiveType)
             {
                 case RealmObjectiveType.KillMobs:
@@ -99,11 +100,11 @@ namespace Blackthorn.GS
                 case RealmObjectiveType.KillNamed:
                     // Check if NPC is a named mob (typically has IsNamedBoss flag or specific naming convention)
                     if (!npc.IsNamed) return false;
-                    
+
                     // If a specific named mob is specified, check the name
                     if (!string.IsNullOrEmpty(MobType) && !npc.Name.Equals(MobType, StringComparison.OrdinalIgnoreCase))
                         return false;
-                    
+
                     return true;
 
                 default:
@@ -115,20 +116,16 @@ namespace Blackthorn.GS
         {
             if (ObjectiveType != RealmObjectiveType.ScoutArea) return false;
             if (area == null || string.IsNullOrEmpty(AreaName)) return false;
-            
-            return area.Name.Equals(AreaName, StringComparison.OrdinalIgnoreCase) || 
+
+            return area.Name.Equals(AreaName, StringComparison.OrdinalIgnoreCase) ||
                    area.PackageID?.Equals(AreaName, StringComparison.OrdinalIgnoreCase) == true;
         }
     }
 
-    /// <summary>
-    /// Realm-wide task quest that tracks individual and realm-wide progress
-    /// </summary>
-    [QuestStep(typeof(Step_RealmWideObjectives), Order = 1)]
     public class RealmWideTask : BlackthornQuest
     {
         public const int REALM_TASK_QUEST_ID = 888889; // Special quest ID for realm-wide task quests
-        
+
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public List<RealmWideObjective> Objectives { get; set; } = new List<RealmWideObjective>();
@@ -154,7 +151,7 @@ namespace Blackthorn.GS
         {
             if (!RealmObjectives.ContainsKey(realm))
                 RealmObjectives[realm] = new List<RealmWideObjective>();
-            
+
             RealmObjectives[realm].Add(objective);
         }
 
@@ -184,9 +181,22 @@ namespace Blackthorn.GS
                 Realm = questingPlayer.Realm;
                 Objectives = GetRealmObjectives(Realm);
             }
+
+            m_goals = new List<DOL.GS.Quests.DQRQuestGoal>();
+            foreach (var obj in Objectives)
+            {
+                Step_RealmWideObjectives step = new Step_RealmWideObjectives(questingPlayer as BTPlayer, this);
+                step.Objective = obj; // 1 objective per step
+                step.Target = obj.TargetCount;
+                m_goals.Add(step);
+
+                
+            }
+            CurrentGoal = m_goals.FirstOrDefault();
+
         }
 
-        public override long RewardXP  
+        public override long RewardXP
         {
             get
             {
@@ -211,6 +221,26 @@ namespace Blackthorn.GS
                 if (Objectives == null || Objectives.Count == 0)
                     return "Waiting for realm objectives hmm...";
 
+                string realmName = GlobalConstants.RealmToName(QuestPlayer.Realm);
+                string mainText = $"Heroes of {realmName}, the time has come to rise as one";
+                string text = mainText + "\n";
+                foreach (var goal in Goals)
+                {
+                    Step_RealmWideObjectives step = goal as Step_RealmWideObjectives;
+
+                    text += $"{step.Objective.Description} in {RealmWideTaskManager.REALM_TASK_ZONES_DESCRIPTION}\n";
+                    text += $"{realmName}: {step.Objective.RealmCurrentCount}/{step.Objective.TargetCount}\n";
+                    text += $"{QuestPlayer.Name}: {step.Current}\n\n";///{step.Target}\n\n";
+                }
+                /*
+                foreach (var obj in Objectives)
+                {
+                    text += $"{obj.Description} in {RealmWideTaskManager.REALM_TASK_ZONES_DESCRIPTION}\n";
+                    text += $"{realmName}: {obj.RealmCurrentCount}/{obj.TargetCount}\n";
+                    text += $"{QuestPlayer.Name}: {CurrentGoal.Current}/{CurrentGoal.Target}\n\n";
+                }*/
+                return text;
+
                 var currentGoal = CurrentGoal as Step_RealmWideObjectives;
                 if (currentGoal != null)
                 {
@@ -229,7 +259,7 @@ namespace Blackthorn.GS
         }
 
         public override List<DbItemTemplate> FinalRewards => base.FinalRewards;
-        
+
         public override bool CanFinishQuestAtNPC(GameNPC npc, GamePlayer player)
         {
             return false;
@@ -268,7 +298,7 @@ namespace Blackthorn.GS
                     StartTime = DateTime.UtcNow,
                     Creator = "RealmWideTaskService",
                     NumberOfOptionalRewards = 0,
-                     
+
                     ClassType = typeof(RealmWideTask).FullName
                 };
 
@@ -290,15 +320,21 @@ namespace Blackthorn.GS
     /// </summary>
     public class Step_RealmWideObjectives : BlackthornQuestStep
     {
+        public RealmWideObjective Objective
+        {
+            get;
+            set;
+        }
         private RealmWideTask RealmQuest => Quest as RealmWideTask;
 
-        public List<RealmWideObjective> Objectives
+        public override bool IsActive
         {
             get
             {
-                return RealmQuest.Objectives;
+                return true;  
             }
         }
+
 
         public Step_RealmWideObjectives(BTPlayer player, RealmWideTask quest) : base(player, quest)
         {
@@ -306,17 +342,26 @@ namespace Blackthorn.GS
             Current = 0; // Individual player's contribution
         }
 
+        public override string BTUIStepDescription 
+        {
+            get 
+            {
+                return "";
+            }
+        }
         public override string Description
         {
             get
             {
-                if (Objectives == null || Objectives.Count == 0)
+                if (Objective == null)
                     return "Waiting for realm objectives to be generated...";
 
+                return "";
                 var descriptions = new List<string>();
                 descriptions.Add($"Your total contribution: {Current}/{Target}\n");
 
-                foreach (var objective in Objectives)
+               
+                /*foreach (var objective in Objectives)
                 {
                     string status = objective.IsComplete ? "[COMPLETE]" : "[IN PROGRESS]";
                     descriptions.Add($"{status} {objective.Description}");
@@ -324,7 +369,7 @@ namespace Blackthorn.GS
                 }
 
 
-                return string.Join("\n", descriptions);
+                return string.Join("\n", descriptions);*/
             }
         }
 
@@ -332,81 +377,76 @@ namespace Blackthorn.GS
 
         public override void OnKillMob(EnemyKilledEventArgs args)
         {
-            if (args.Target is GameNPC npc && RealmQuest != null)
+            if (!DOL.GS.ServerProperties.Properties.REALM_TASK_ENABLED) return;
+
+            if (args.Target is GameNPC npc && RealmQuest != null && npc.DeathRealmTaskCalculated == false)
             {
                 var btPlayer = Quest.QuestPlayer as BTPlayer;
                 if (btPlayer == null) return;
 
-                // Get the shared realm objectives
-                var realmObjectives = RealmWideTask.GetRealmObjectives(btPlayer.Realm);
-                if (realmObjectives == null || realmObjectives.Count == 0)
+                if (Objective == null)
                 {
                     log.Warn($"No realm objectives found for realm {btPlayer.Realm}");
                     return;
                 }
 
-                // Check each objective to see if this kill matches
-                foreach (var objective in realmObjectives)
-                {
-                    // Only process kill objectives
-                    if (objective.ObjectiveType != RealmObjectiveType.KillMobs && 
-                        objective.ObjectiveType != RealmObjectiveType.KillGuards &&
-                        objective.ObjectiveType != RealmObjectiveType.KillNamed)
-                        continue;
+                // Only process kill objectives
+                if (Objective.ObjectiveType != RealmObjectiveType.KillMobs &&
+                    Objective.ObjectiveType != RealmObjectiveType.KillGuards &&
+                    Objective.ObjectiveType != RealmObjectiveType.KillNamed)
+                    return;
 
-                    // Check if the mob matches this objective
-                    if (objective.MatchesMob(btPlayer, npc))
-                    {
-                        ProcessContribution(btPlayer, objective, 1);
-                        break; // Only count once per kill
-                    }
+                // Check if the mob matches this objective
+                if (Objective.MatchesMob(btPlayer, npc))
+                {
+                    ProcessContribution(btPlayer, Objective, 1);
                 }
             }
         }
 
         public override void OnStayInsideArea(NPCArea area)
         {
-            Console.WriteLine($"OnStayInsideArea {area.Name}");
+            if (!DOL.GS.ServerProperties.Properties.REALM_TASK_ENABLED) return;
             if (RealmQuest == null) return;
 
             var btPlayer = Quest.QuestPlayer as BTPlayer;
             if (btPlayer == null) return;
-
-            // Get the shared realm objectives
-            var realmObjectives = RealmWideTask.GetRealmObjectives(btPlayer.Realm);
-            if (realmObjectives == null || realmObjectives.Count == 0)
-                return;
+            if (!btPlayer.IsAlive) return;
 
             // Check if already completed personal goal
             if (Current >= Target)
                 return;
 
-            // Check each objective to see if this area matches
-            foreach (var objective in realmObjectives)
-            {
-                // Only process scout objectives
-                if (objective.ObjectiveType != RealmObjectiveType.ScoutArea)
-                    continue;
+            // Only process scout objectives
+            if (Objective.ObjectiveType != RealmObjectiveType.ScoutArea)
+                return;
 
-                // Check if this is the target area
-                if (objective.MatchesArea(area))
-                {
-                    ProcessContribution(btPlayer, objective, 1);
-                    break; // Only count once per tick
-                }
+            // Check if this is the target area
+            if (Objective.MatchesArea(area))
+            {
+                ProcessContribution(btPlayer, Objective, 1);
             }
         }
 
         private void ProcessContribution(BTPlayer btPlayer, RealmWideObjective realmObjective, int amount)
         {
+            if (btPlayer.CurrentZone == null) return;
+            if (!RealmWideTaskManager.ZoneIds.Contains(btPlayer.CurrentZone.ID)) return;
             // Increment player's individual progress
             for (int i = 0; i < amount; i++)
             {
-                this.Quest.AdvanceQuestStep();
+              // this.Quest.AdvanceQuestStep();
+                this.Advance();
             }
 
             // Increment realm-wide progress
             realmObjective.RealmCurrentCount += amount;
+            if (realmObjective.RealmCurrentCount > realmObjective.TargetCount)
+            {
+                realmObjective.RealmCurrentCount = realmObjective.TargetCount;
+            }
+            btPlayer.Out.SendMessage($"{realmObjective.Description} {realmObjective.RealmCurrentCount}/{realmObjective.TargetCount}", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+            btPlayer.Out.SendQuestUpdate(this.Quest);
             realmObjective.AddPlayerContribution(btPlayer.Name, amount);
 
             // Notify player
@@ -419,31 +459,42 @@ namespace Blackthorn.GS
                 _ => "Contribution"
             };
 
-            btPlayer.Out.SendMessage(
-                $"{contributionType} recorded! Personal: {Current}/{Target} | Realm: {realmObjective.RealmCurrentCount}/{realmObjective.TargetCount}", 
-                eChatType.CT_Important, 
-                eChatLoc.CL_SystemWindow
-            );
+            double yellowsExpMult = realmObjective.ObjectiveType switch
+            {
+                RealmObjectiveType.KillMobs => DOL.GS.ServerProperties.Properties.REALM_TASK_REWARD_KILL_MOBS_MULT,
+                RealmObjectiveType.KillGuards => DOL.GS.ServerProperties.Properties.REALM_TASK_REWARD_KILL_GUARDS_MULT,
+                RealmObjectiveType.ScoutArea => DOL.GS.ServerProperties.Properties.REALM_TASK_REWARD_SCOUT_AREA_MULT,
+                RealmObjectiveType.KillNamed => DOL.GS.ServerProperties.Properties.REALM_TASK_REWARD_KILL_NAMED_MULT,
+                _ => 1
+            };
+            long xpReward = (long)(GameServer.ServerRules.GetExperienceForLiving(btPlayer.Level) * yellowsExpMult);
+
+            btPlayer.GainExperience(new(btPlayer, xpReward, 0, 0, 0, 0, 0, false, false, eXPSource.Other), false);
+            btPlayer.Out.SendMessage($"You gain {xpReward:N0} experience points for helping your realm in the {realmObjective.Description} Task.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
             // Check if player reached their individual target
             if (Current >= Target)
             {
+                /*
                 bool finished = RealmQuest.TryFinish(new List<string>());
                 if (finished)
                 {
-                    btPlayer.Out.SendMessage("You've reached your contribution goal! Rewards have been distributed.", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
-                }
+                   // btPlayer.Out.SendMessage("You've reached your contribution goal! Rewa.", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                }*/
             }
 
             // Check if realm objective is complete
             if (realmObjective.IsComplete)
             {
                 // Broadcast to all players in the realm
-                BroadcastRealmCompletion(btPlayer.Realm, realmObjective);
+                //BroadcastRealmCompletion(btPlayer.Realm, realmObjective);
                 
                 // Clear the objective and potentially generate a new one
                 //RealmWideTask.ClearRealmObjective(btPlayer.Realm);
             }
+
+
+            
         }
 
         private void BroadcastRealmCompletion(eRealm realm, RealmWideObjective objective)
@@ -457,6 +508,7 @@ namespace Blackthorn.GS
                 _ => "objective"
             };
 
+            /*
             // Notify all online players of the realm
             foreach (GamePlayer player in ClientService.Instance.GetPlayers())
             {
@@ -468,7 +520,7 @@ namespace Blackthorn.GS
                         eChatLoc.CL_SystemWindow
                     );
                 }
-            }
+            }*/
 
             log.Info($"Realm {realm} completed objective: {objective.Description}");
         }

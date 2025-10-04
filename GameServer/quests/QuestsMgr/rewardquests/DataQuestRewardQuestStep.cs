@@ -527,7 +527,10 @@ namespace DOL.GS.Quests
             if (Current < Target)
             {
                 Current++;
-                m_quest.QuestPlayer.Out.SendMessage(Description, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                if (!string.IsNullOrEmpty(Description))
+                {
+                    m_quest.QuestPlayer.Out.SendMessage(Description, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                }
                 m_quest.QuestPlayer.Out.SendQuestUpdate(m_quest);
 
                 // Check for updates

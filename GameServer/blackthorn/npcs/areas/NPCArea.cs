@@ -91,6 +91,10 @@ namespace Blackthorn.GS
                 Body.OnAfterAddToWorld();
             }
             NPCArea npcAreaBody = this.Body as NPCArea;
+            if (npcAreaBody == null)
+            {
+                return;
+            }
             IEnumerable<BTPlayer> newEntitiesInArea = this.Body.GetPlayersInRadius((ushort)this.AggroRange, true).Select(p => p as BTPlayer).Where(p => npcAreaBody.CanEnterArea(p));
             
             foreach (BTPlayer player in newEntitiesInArea)

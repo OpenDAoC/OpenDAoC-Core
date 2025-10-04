@@ -505,6 +505,20 @@ namespace DOL.GS
                 return (ePrivLevel) player.Client.Account.PrivLevel > ePrivLevel.Player && args.action?.Invoke(player, args.actionArgument) != false;
             }
         }
+        public List<GamePlayer> GetPlayersInOldFrontiers(eRealm realm)
+        {
+            return GetPlayersInOldFrontiers<object>((realm, default, default));
+        }
+
+        public List<GamePlayer> GetPlayersInOldFrontiers<T>((eRealm, CheckPlayerAction<T>, T) args)
+        {
+            return GetPlayers(Predicate, args);
+
+            static bool Predicate(GamePlayer player, (eRealm realm, CheckPlayerAction<T> action, T actionArgument) args)
+            {
+                return player.Realm == args.realm && player is BTPlayer b && b.InOldFrontiers && args.action?.Invoke(player, args.actionArgument) != false;
+            }
+        }
 
         public List<GamePlayer> GetPlayersOfRealm(eRealm realm)
         {

@@ -12,20 +12,36 @@ namespace DOL.GS
 
         static readonly List<GameNPC> m_npcs = new();
 
+		static ConcurrentDictionary<ushort, List<GameNPC>> zoneXNPCs = new ConcurrentDictionary<ushort, List<GameNPC>>();
+
 		public static void AddNPC(GameNPC npc)
 		{
 			m_npcs.Add(npc);
-		}
+			if (npc.CurrentZone != null)
+			{
+				//log.Info($"Add NPC {npc.Name} to {npc.CurrentZone.Description}");
+				if (!zoneXNPCs.ContainsKey(npc.CurrentZone.ID))
+				{
+					zoneXNPCs.TryAdd(npc.CurrentZone.ID, new List<GameNPC>());
+				}
+				zoneXNPCs[npc.CurrentZone.ID].Add(npc);
+			}
+        }
 
 		public static void RemoveNPC(GameNPC npc)
 		{
 			m_npcs.Remove(npc);
-		}
+			if (zoneXNPCs.ContainsKey(npc.CurrentZone.ID))
+			{
+				zoneXNPCs[npc.CurrentZone.ID].Remove(npc);
+			}
+        }
 
 		public static List<GameNPC> GetNPCs() => m_npcs;
+        public static List<GameNPC> GetNPCOfZoneID(ushort zoneId) => zoneXNPCs[zoneId];
 
-		// Dirty is currently only set for LastKillTime, NOTHING else - 2nd August 2025
-		public static int SaveNPCs()
+        // Dirty is currently only set for LastKillTime, NOTHING else - 2nd August 2025
+        public static int SaveNPCs()
 		{
 			return 0;
 			/*

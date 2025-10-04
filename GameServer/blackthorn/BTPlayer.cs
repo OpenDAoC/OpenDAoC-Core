@@ -158,6 +158,16 @@ namespace DOL.GS
             FrontierParticipant = new FrontierParticipant(this);
         }
 
+        public bool InOldFrontiers
+        {
+            get
+            {
+                if (CurrentZone == null) return false;
+                if (CurrentRegionID == 299) return false;
+                return CurrentZone.IsRvR;
+            }
+        }
+
         public override int GetCharacterConLevel(GameObject compare)
         {
             if (Bolstered)
@@ -681,40 +691,47 @@ namespace DOL.GS
            
             foreach (var quest in CurrentQuests)
             {
-                if (quest is BlackthornQuest btQuest && btQuest.CurrentGoal is BlackthornQuestStep btQuestStep)
+                if (quest is BlackthornQuest btQuest)
                 {
-                    btQuestStep.OnDoAction(action, eventArgs);
-                    
-                    switch (action)
+                    foreach (BlackthornQuestStep btQuestStep in btQuest.Goals)
                     {
-                        case EPlayerAction.KillPlayer:
-                            btQuestStep.OnKillPlayer(eventArgs as EnemyKilledEventArgs);
-                            break;
-                        case EPlayerAction.KillMob:
-                            btQuestStep.OnKillMob(eventArgs as EnemyKilledEventArgs);
-                            break;
-                        case EPlayerAction.GroupLeaderKillMob:
-                            btQuestStep.OnGroupLeaderKillMob(eventArgs as EnemyKilledEventArgs);
-                            break;
-                        case EPlayerAction.InteractWithNPC:
-                            btQuestStep.OnInteractWithNPC(eventArgs as InteractWithEventArgs);
-                            break;
-                        case EPlayerAction.GiveItemToNPC:
-                            btQuestStep.OnGiveItemToNPC(eventArgs as ReceiveItemEventArgs);
-                            break; 
-                        case EPlayerAction.Say:
-                            btQuestStep.OnSay(eventArgs as SayEventArgs);
-                            break;
-                        case EPlayerAction.WhisperToNPC:
-                            btQuestStep.OnWhisperWithNPC(eventArgs as WhisperEventArgs);
-                            break;
-                        case EPlayerAction.GiveItemToPlayer:
-                            btQuestStep.OnGiveItemToPlayer(eventArgs as ReceiveItemEventArgs);
-                            break;
-                        case EPlayerAction.LootItem:
-                            btQuestStep.OnLootItem(eventArgs as LootItemEventArgs);
-                            break;
+                        if ((btQuest.CurrentGoal != null && btQuestStep.ID == btQuest.CurrentGoal.ID) || btQuestStep.IsActive)
+                        {
+                            btQuestStep.OnDoAction(action, eventArgs);
+
+                            switch (action)
+                            {
+                                case EPlayerAction.KillPlayer:
+                                    btQuestStep.OnKillPlayer(eventArgs as EnemyKilledEventArgs);
+                                    break;
+                                case EPlayerAction.KillMob:
+                                    btQuestStep.OnKillMob(eventArgs as EnemyKilledEventArgs);
+                                    break;
+                                case EPlayerAction.GroupLeaderKillMob:
+                                    btQuestStep.OnGroupLeaderKillMob(eventArgs as EnemyKilledEventArgs);
+                                    break;
+                                case EPlayerAction.InteractWithNPC:
+                                    btQuestStep.OnInteractWithNPC(eventArgs as InteractWithEventArgs);
+                                    break;
+                                case EPlayerAction.GiveItemToNPC:
+                                    btQuestStep.OnGiveItemToNPC(eventArgs as ReceiveItemEventArgs);
+                                    break;
+                                case EPlayerAction.Say:
+                                    btQuestStep.OnSay(eventArgs as SayEventArgs);
+                                    break;
+                                case EPlayerAction.WhisperToNPC:
+                                    btQuestStep.OnWhisperWithNPC(eventArgs as WhisperEventArgs);
+                                    break;
+                                case EPlayerAction.GiveItemToPlayer:
+                                    btQuestStep.OnGiveItemToPlayer(eventArgs as ReceiveItemEventArgs);
+                                    break;
+                                case EPlayerAction.LootItem:
+                                    btQuestStep.OnLootItem(eventArgs as LootItemEventArgs);
+                                    break;
+                            }
+                        }
                     }
+                    
                 } else
                 {
                     
@@ -847,7 +864,7 @@ namespace DOL.GS
                     this.OnDoAction(EPlayerAction.GroupLeaderKillMob, new EnemyKilledEventArgs(enemy), measure);
                 }
 
-                    measure?.Start($"OnDoAction");
+                measure?.Start($"OnDoAction");
                 this.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(enemy), measure);
                 measure?.End($"OnDoAction");
 
@@ -1575,7 +1592,8 @@ namespace DOL.GS
                         Dirty = true
                     });
                 }
-                
+                RealmWideTaskManager.GiveRealmWideTaskToPlayer(this);
+
                 var participant = FrontierCashoutService.GetParticipant(this.Name);
                 if (participant != null)
                 {

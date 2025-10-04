@@ -67,7 +67,51 @@ namespace DOL.GS.Commands
                         break;
                     }*/
 
-
+                case "realmtaskalb":
+                    RealmWideTaskManager.CreateRandomObjectivesForRealm(eRealm.Albion);
+                    player.Out.SendMessage($"Created objectives for alb", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                    break;
+                case "realmtaskmid":
+                    RealmWideTaskManager.CreateRandomObjectivesForRealm(eRealm.Midgard);
+                    player.Out.SendMessage($"Created objectives for Midgard", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                    break;
+                case "realmtaskhib":
+                    RealmWideTaskManager.CreateRandomObjectivesForRealm(eRealm.Hibernia);
+                    player.Out.SendMessage($"Created objectives for Hibernia", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                    break;
+                case "realmtaskclear":
+                    {
+                        int count = 0;
+                        foreach (GamePlayer pp in ClientService.Instance.GetPlayers())
+                        {
+                            var existingQuest = pp.QuestList.Keys.FirstOrDefault(q => q is RealmWideTask) as RealmWideTask;
+                            if (existingQuest != null)
+                            {
+                                existingQuest.AbortQuest();
+                                count += 1;
+                            }
+                        }
+                        player.Out.SendMessage($"cleared {count}", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                        break;
+                    }
+                case "dance":
+                    foreach (GamePlayer p in player.GetPlayersInRadius(3000))
+                    {
+                        p.Emote(eEmote.Dance);
+                    }
+                    break;
+                case "who":
+                    {
+                        int soloPlayerCount = 0;
+                        int groupedPlayerCount = 0;
+                        foreach (var p in ClientService.Instance.GetPlayers())
+                        {
+                            if (p.Group != null) groupedPlayerCount += 1;
+                            if (p.Group == null) soloPlayerCount += 1;
+                        }
+                        player.Out.SendMessage($"There are {soloPlayerCount} players soloing and {groupedPlayerCount} players grouped!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        break;
+                    }
                 case "eff":
                     {
                         player.Effectiveness = 100;

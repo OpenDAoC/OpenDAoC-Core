@@ -894,7 +894,7 @@ namespace DOL.GS.Keeps
             {
                 Realm = Component.Keep.Realm;
             }
-            else
+            else if (CurrentZone != null)
             {
                 Realm = CurrentZone.Realm;
             }

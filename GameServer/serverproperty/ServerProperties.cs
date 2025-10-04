@@ -2674,6 +2674,37 @@ namespace DOL.GS.ServerProperties
         //ENABLE_ITEM_PRICE_UPDATE_SCRIPT
 
 
+        [ServerProperty("blackthorn", "realm_task_reward_scout_area_mult", "realm_task_reward_scout_area_mult", 0.1)]
+        public static double REALM_TASK_REWARD_SCOUT_AREA_MULT;
+
+        [ServerProperty("blackthorn", "realm_task_scout_count_per_player_mult", "realm_task_scout_count_per_player_mult", 12)]
+        public static double REALM_TASK_REWARD_SCOUT_AREA_COUNT_PER_PLAYER_MULT;
+
+        [ServerProperty("blackthorn", "realm_task_reward_kill_guards_mult", "realm_task_reward_kill_guards_mult", 1)]
+        public static double REALM_TASK_REWARD_KILL_GUARDS_MULT;
+
+        [ServerProperty("blackthorn", "realm_task_reward_kill_mobs_mult", "realm_task_reward_kill_mobs_mult", 0.5)]
+        public static double REALM_TASK_REWARD_KILL_MOBS_MULT;
+
+		[ServerProperty("blackthorn", "realm_task_kill_mobs_count_per_player_mult", "realm_task_reward_kill_mobs_count_per_player_mult", 20)]
+		public static double REALM_TASK_REWARD_KILL_MOBS_COUNT_PER_PLAYER_MULT;
+
+
+        [ServerProperty("blackthorn", "realm_task_reward_kill_named_mult", "realm_task_reward_kill_named_mult", 5)]
+        public static double REALM_TASK_REWARD_KILL_NAMED_MULT;
+
+        [ServerProperty("blackthorn", "realm_task_reward_kill_named_min_level", "realm_task_reward_kill_named_min_level", 65)]
+        public static int REALM_TASK_REWARD_KILL_NAMED_MIN_LEVEL;
+
+        [ServerProperty("blackthorn", "realm_task_zone_ids", "; delimited list of the zoneIds the realmtasks take part in", "214;")]
+        public static string REALM_TASK_ZONE_IDS;
+
+        [ServerProperty("blackthorn", "realm_task_zones_description", "text to display in journal", "Emain Macha")]
+        public static string REALM_TASK_ZONES_DESCRIPTION;
+
+        [ServerProperty("blackthorn", "realm_task_quest_enabled", "realm_task_enabled", false)]
+        public static bool REALM_TASK_ENABLED;
+
         [ServerProperty("blackthorn", "group_task_quest_enabled_accounts", "GROUP_TASK_QUEST_ENABLED_ACCOUNTS", "geshi;zyfrig;nyn;fen;endoria")]
         public static string GROUP_TASK_QUEST_ENABLED_ACCOUNTS;
 
