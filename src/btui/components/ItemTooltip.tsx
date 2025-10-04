@@ -72,6 +72,7 @@ export default function ItemTooltip({ item, showIcon, playerLevel }: Props) {
                 }
                 newItemInfo.typeName = type;
                 newItemInfo.isArmor = false;
+                newItemInfo.isWeapon = true;
                 if (item.damage_type) {
                     newItemInfo.damageType = eDamageType[item.damage_type];
                 }
@@ -104,7 +105,7 @@ export default function ItemTooltip({ item, showIcon, playerLevel }: Props) {
                     )}
                 </div>
             )}
-            <div className="bg-black border border-yellow-500 border-opacity-20 rounded-md text-white p-1 text-xss">
+            <div className="bg-black border border-yellow-800 border-opacity-20 rounded-md text-white p-1 text-xss">
                 <div className={`${itemInfo?.nameColor} text-xss leading-none mb-px`}>{item?.name}</div>
 
                 <div className="px-0">
@@ -123,6 +124,7 @@ export default function ItemTooltip({ item, showIcon, playerLevel }: Props) {
                                 <div>Spd: {(item?.spd_abs / 10)}</div>
                             </div>
                         )}
+                        <div className="">Level {item?.level}</div>
                     </div>
                     {Array(10).fill(1).map((_: number,i: number) => {
                         /* if (!item[`bonus${[el - 1]}`]) {
