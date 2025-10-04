@@ -273,7 +273,7 @@ namespace DOL.AI.Brain
 					DbSpell spell = new DbSpell();
 					spell.AllowAdd = false;
 					spell.CastTime = 3;
-					spell.RecastDelay = 20;
+					spell.RecastDelay = 45;
 					spell.ClientEffect = 585;
 					spell.Icon = 585;
 					spell.TooltipId = 585;
