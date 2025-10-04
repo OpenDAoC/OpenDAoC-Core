@@ -12786,7 +12786,6 @@ namespace DOL.GS
             //If its an autocomplete quest, auto give them the quest when theyre chosing a reward
             if (e == GamePlayerEvent.QuestRewardChosen)
             {
-                Console.WriteLine("Tryna auto give quest");
                 /*
                 QuestRewardChosenEventArgs qargs = args as QuestRewardChosenEventArgs;
                 foreach (DQRewardQ quest in GameObject.DataQuestCache)
@@ -12806,7 +12805,6 @@ namespace DOL.GS
            
                     }
                 }*/
-                Console.WriteLine("done trying to auto give quest");
             }
 
             foreach (AbstractQuest quest in QuestList.Keys)
