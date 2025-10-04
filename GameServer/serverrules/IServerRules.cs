@@ -207,7 +207,7 @@ namespace DOL.GS.ServerRules
 		void OnNpcKilled(GameNPC killedNPC, GameObject killer, PerformanceMeasurer measure = null);
 
 
-		void DropLoot(GameNPC killedNPC, GameObject killer, SortedSet<ItemOwnerTotalDamagePair> itemOwners, PerformanceMeasurer performance);
+		List<DbItemTemplate> DropLoot(GameNPC killedNPC, GameObject killer, SortedSet<ItemOwnerTotalDamagePair> itemOwners, PerformanceMeasurer performance);
 
         /// <summary>
         /// Invoked on Player death and deals out

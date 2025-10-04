@@ -1174,11 +1174,11 @@ namespace DOL.GS.ServerRules
                     itemOwners.Add(mostDamagingPlayer);
 
                 measure?.Start("droploot");
-                DropLoot(killedNpc, killer, itemOwners, measure);
+                List<DbItemTemplate> uniqueItemsForChests = DropLoot(killedNpc, killer, itemOwners, measure);
                 measure?.End("droploot");
 
-                // Spawn exploration chest if eligible
-                SpawnExplorationChest(killedNpc, killer);
+                // Spawn exploration chest if eligible (now with unique items)
+                SpawnExplorationChest(killedNpc, killer, uniqueItemsForChests);
             }
             measure?.End("loot");
 
@@ -1288,11 +1288,12 @@ namespace DOL.GS.ServerRules
         }
 
         /// <summary>
-        /// Spawns an exploration chest if the killed NPC is eligible
+        /// Spawns exploration chests for eligible players with unique items
         /// </summary>
         /// <param name="killedNpc">The killed NPC</param>
         /// <param name="killer">The killer (player or pet)</param>
-        protected virtual void SpawnExplorationChest(GameNPC killedNpc, GameObject killer)
+        /// <param name="uniqueItems">List of unique items to distribute through chests</param>
+        protected virtual void SpawnExplorationChest(GameNPC killedNpc, GameObject killer, List<DbItemTemplate> uniqueItems)
         {
             // Check if this NPC should spawn an exploration chest
             if (!killedNpc.ShouldSpawnExplorationChest)
@@ -1303,54 +1304,118 @@ namespace DOL.GS.ServerRules
                 return;
 
             // Get all eligible players from XPGainers (same eligibility as loot/XP)
-            List<GamePlayer> eligiblePlayers = new();
-            
+            List<GamePlayer> potentialPlayers = new();
+
             lock (killedNpc.XpGainersLock)
             {
                 foreach (var pair in killedNpc.XPGainers)
                 {
                     // Only include active players in range (same logic as ProcessXpGainers)
-                    if (pair.Key is GamePlayer player && 
-                        player.ObjectState == GameObject.eObjectState.Active && 
+                    if (pair.Key is GamePlayer player &&
+                        player.ObjectState == GameObject.eObjectState.Active &&
                         player.IsWithinRadius(killedNpc, WorldMgr.MAX_EXPFORKILL_DISTANCE))
                     {
-                        eligiblePlayers.Add(player);
+                        var color = ConLevels.GetConColor(player.GetCharacterConLevel(killedNpc));
+                        if (color >= ConColor.PURPLE)
+                        {
+                            potentialPlayers.Add(player);
+                        }
                     }
                 }
             }
 
+            if (potentialPlayers.Count == 0)
+                return;
+
+            // Filter to only players who haven't received a chest from this mob today
+            List<GamePlayer> eligiblePlayers = potentialPlayers
+                .Where(p => !ExplorationChest.HasPlayerReceivedRewardToday(p, killedNpc.Name))
+                .ToList();
+
             if (eligiblePlayers.Count == 0)
                 return;
 
-            // Create individual exploration chests for each eligible player
-            HashSet<GamePlayer> chestRecipientsLogged = new();
+            // Determine how many unique chests to create: min(eligible players, unique items)
+            int uniqueItemCount = uniqueItems?.Count ?? 0;
+            int chestsToCreate = Math.Min(eligiblePlayers.Count, uniqueItemCount);
 
-            
-            foreach (GamePlayer player in eligiblePlayers)
+            // Create chests for winners with their assigned unique item
+            HashSet<GamePlayer> uniqueChestRecipients = new();
+
+            if (chestsToCreate > 0)
             {
-                var color = ConLevels.GetConColor(player.GetCharacterConLevel(killedNpc));
-                if (color < ConColor.PURPLE) continue;
-                // Create a personalized exploration chest for this player
-                ExplorationChest chest = ExplorationChest.CreateForPlayer(killedNpc, killer, player);
-                if (chest != null)
+                // Randomly select winners from eligible players
+                List<GamePlayer> winners = eligiblePlayers
+                    .OrderBy(x => Util.Random(1000000))
+                    .Take(chestsToCreate)
+                    .ToList();
+
+                // Shuffle unique items for random distribution
+                List<DbItemTemplate> shuffledItems = uniqueItems
+                    .OrderBy(x => Util.Random(1000000))
+                    .Take(chestsToCreate)
+                    .ToList();
+                for (int i = 0; i < winners.Count; i++)
                 {
-                    chest.AddToWorld();
-                    chestRecipientsLogged.Add(player);
-                    
-                    // Notify the player about their personal chest
-                    string message = killedNpc.IsNamed 
-                        ? $"A treasure chest materializes near {killedNpc.Name}'s remains!"
-                        : "A treasure chest materializes near the fallen creature!";
-                    
+                    GamePlayer winner = winners[i];
+                    DbItemTemplate uniqueItem = shuffledItems[i];
+
+                    // Create a chest with the predetermined unique item
+                    ExplorationChest chest = ExplorationChest.CreateForPlayer(killedNpc, killer, winner, uniqueItem);
+                    if (chest != null)
+                    {
+                        chest.AddToWorld();
+                        uniqueChestRecipients.Add(winner);
+
+                        // Notify the player about their personal chest
+                        string message = killedNpc.IsNamed
+                            ? $"A treasure chest materializes near {killedNpc.Name}'s remains!"
+                            : "A treasure chest materializes near the fallen creature!";
+
+                        winner.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    }
+                }
+            }
+
+            // Create consolation prize chests for eligible players who didn't win a unique item
+            List<GamePlayer> consolationPlayers = eligiblePlayers.Except(uniqueChestRecipients).ToList();
+            HashSet<GamePlayer> consolationChestRecipients = new();
+
+            foreach (GamePlayer player in consolationPlayers)
+            {
+                // Create a chest with just a consolation prize (no predetermined item)
+                ExplorationChest consolationChest = ExplorationChest.CreateForPlayer(killedNpc, killer, player, null);
+                if (consolationChest != null)
+                {
+                    consolationChest.AddToWorld();
+                    consolationChestRecipients.Add(player);
+
+                    // Notify the player about their consolation chest
+                    string message = killedNpc.IsNamed
+                        ? $"A small treasure chest materializes near {killedNpc.Name}'s remains!"
+                        : "A small treasure chest materializes near the fallen creature!";
+
                     player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 }
             }
 
             // Log for debugging purposes
-            if (chestRecipientsLogged.Count > 0)
+            if (uniqueChestRecipients.Count > 0)
             {
-                string recipientNames = string.Join(", ", chestRecipientsLogged.Select(p => p.Name));
-                Console.WriteLine($"[ExplorationChest] Created chests for {chestRecipientsLogged.Count} players: {recipientNames}");
+                string recipientNames = string.Join(", ", uniqueChestRecipients.Select(p => p.Name));
+                Console.WriteLine($"[ExplorationChest] Created {uniqueChestRecipients.Count} chests with unique items for: {recipientNames}");
+
+                // Log discarded items if any
+                int discarded = uniqueItems.Count - chestsToCreate;
+                if (discarded > 0)
+                {
+                    Console.WriteLine($"[ExplorationChest] {discarded} unique item(s) discarded (more items than eligible players)");
+                }
+            }
+
+            if (consolationChestRecipients.Count > 0)
+            {
+                Console.WriteLine($"[ExplorationChest] Created {consolationChestRecipients.Count} consolation prize chests");
             }
         }
 
@@ -1811,12 +1876,36 @@ namespace DOL.GS.ServerRules
             }
         }
 
-        public virtual void DropLoot(GameNPC killedNpc, GameObject killer, SortedSet<ItemOwnerTotalDamagePair> itemOwners, PerformanceMeasurer performance)
+        /// <summary>
+        /// Determines if an item should go into exploration chests (equippable items or patterns)
+        /// </summary>
+        protected virtual bool IsEquippableOrPattern(DbItemTemplate item)
+        {
+            // Check if item is a pattern (crafting recipe)
+            bool isPattern = !string.IsNullOrEmpty(item.ClassType) && item.ClassType.Contains("Pattern");
+            if (isPattern)
+                return true;
+
+            // Check if item is equippable (weapons, armor, jewelry, etc.)
+            // Items between MinEquipable (10) and MaxEquipable (37) are equippable
+            int itemType = item.Item_Type;
+            Console.WriteLine($"Chest equippable check for item {item?.Name} of type {item?.Object_Type}");
+            if (itemType >= (int)eInventorySlot.MinEquipable && itemType <= (int)eInventorySlot.MaxEquipable)
+                return true;
+
+            return false;
+        }
+
+        public virtual List<DbItemTemplate> DropLoot(GameNPC killedNpc, GameObject killer, SortedSet<ItemOwnerTotalDamagePair> itemOwners, PerformanceMeasurer performance)
         {
             performance?.Start($"DropLoot 1");
             List<GamePlayer> playersInRadius = killedNpc.GetPlayersInRadius(WorldMgr.INFO_DISTANCE);
 
             List<WorldInventoryItem> worldLootDrops = new List<WorldInventoryItem>();
+            List<DbItemTemplate> uniqueItemsForChests = new List<DbItemTemplate>(); // Collect equippable items for chest distribution
+
+            // Only route equippables to chests if this mob spawns exploration chests
+            bool shouldRouteToChests = killedNpc.ShouldSpawnExplorationChest;
 
             performance?.Start($"getloot");
             //var lll = LootMgr.GetLoot(killedNpc, killer);
@@ -1827,14 +1916,22 @@ namespace DOL.GS.ServerRules
                 performance?.Start($"DropLoot loop");
                 if (GameMoney.IsItemMoney(itemTemplate.Name))
                     CreateMoney(killedNpc, itemTemplate, itemOwners, playersInRadius);
+                else if (shouldRouteToChests && IsEquippableOrPattern(itemTemplate))
+                {
+                    // For exploration chest mobs: save equippable items for chest distribution
+                    uniqueItemsForChests.Add(itemTemplate);
+                }
                 else
                 {
+                    // For normal mobs OR non-equippable items: drop to ground as usual
                     performance?.Start($"DropLoot for item {itemTemplate.Id_nb}");
                     worldLootDrops.Add(CreateItem(killedNpc, itemTemplate, itemOwners, playersInRadius));
                     performance?.End($"DropLoot for item {itemTemplate.Id_nb}");
                 }
+
                 performance?.End($"DropLoot loop");
             }
+
             performance?.End($"DropLoot 1");
             performance?.Start($"DropLoot 2");
             foreach (var grp in worldLootDrops.GroupBy(a => a.Item.Id_nb))
@@ -1848,7 +1945,11 @@ namespace DOL.GS.ServerRules
             TryGenerateEnemyFrontierROG(killedNpc, killer, itemOwners, playersInRadius);
 
             performance?.End($"DropLoot 2");
-            static void CreateMoney(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> playersInRadius)
+
+            return uniqueItemsForChests;
+        
+
+        static void CreateMoney(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> playersInRadius)
             {
                 GameMoney money = new(itemTemplate.Price, killedNpc)
                 {
