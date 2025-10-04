@@ -55,7 +55,7 @@ namespace BlackthornLauncher
             TokenXPlayer.TryGetValue(token, out tokenPlayer);
             if (tokenPlayer != null)
             {
-                if (tokenPlayer.Client == null || tokenPlayer.Client.ClientState != GameClient.eClientState.Playing || tokenPlayer.Client.Player.ObjectId != tokenPlayer.ObjectId)
+                if (tokenPlayer.Client == null || tokenPlayer.Client.ClientState != GameClient.eClientState.Playing || tokenPlayer.Client.Player.ObjectId != tokenPlayer.ObjectId || tokenPlayer.ObjectState != GameObject.eObjectState.Active)
                 {
                     TokenXPlayer.TryRemove(token, out tokenPlayer);
                 } else
