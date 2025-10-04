@@ -399,6 +399,7 @@ namespace Blackthorn.GS
                 // Check if the mob matches this objective
                 if (Objective.MatchesMob(btPlayer, npc))
                 {
+                    npc.DeathRealmTaskCalculated = true;
                     ProcessContribution(btPlayer, Objective, 1);
                 }
             }
@@ -432,12 +433,7 @@ namespace Blackthorn.GS
         {
             if (btPlayer.CurrentZone == null) return;
             if (!RealmWideTaskManager.ZoneIds.Contains(btPlayer.CurrentZone.ID)) return;
-            // Increment player's individual progress
-            for (int i = 0; i < amount; i++)
-            {
-              // this.Quest.AdvanceQuestStep();
-                this.Advance();
-            }
+           
 
             // Increment realm-wide progress
             realmObjective.RealmCurrentCount += amount;
@@ -445,9 +441,8 @@ namespace Blackthorn.GS
             {
                 realmObjective.RealmCurrentCount = realmObjective.TargetCount;
             }
-            btPlayer.Out.SendMessage($"{realmObjective.Description} {realmObjective.RealmCurrentCount}/{realmObjective.TargetCount}", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
-            btPlayer.Out.SendQuestUpdate(this.Quest);
-            realmObjective.AddPlayerContribution(btPlayer.Name, amount);
+            
+            //realmObjective.AddPlayerContribution(btPlayer.Name, amount);
 
             // Notify player
             string contributionType = realmObjective.ObjectiveType switch
@@ -467,10 +462,66 @@ namespace Blackthorn.GS
                 RealmObjectiveType.KillNamed => DOL.GS.ServerProperties.Properties.REALM_TASK_REWARD_KILL_NAMED_MULT,
                 _ => 1
             };
-            long xpReward = (long)(GameServer.ServerRules.GetExperienceForLiving(btPlayer.Level) * yellowsExpMult);
 
-            btPlayer.GainExperience(new(btPlayer, xpReward, 0, 0, 0, 0, 0, false, false, eXPSource.Other), false);
-            btPlayer.Out.SendMessage($"You gain {xpReward:N0} experience points for helping your realm in the {realmObjective.Description} Task.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            //For mob killing, we reward everyone in the area
+            if (realmObjective.ObjectiveType == RealmObjectiveType.KillGuards || realmObjective.ObjectiveType == RealmObjectiveType.KillNamed || realmObjective.ObjectiveType == RealmObjectiveType.KillMobs)
+            {
+                foreach (BTPlayer playerToReward in btPlayer.GetPlayersInRadius(3000))
+                {
+                    long xpReward = (long)(GameServer.ServerRules.GetExperienceForLiving(playerToReward.Level) * yellowsExpMult);
+
+                    playerToReward.GainExperience(new(playerToReward, xpReward, 0, 0, 0, 0, 0, false, false, eXPSource.Other), false);
+                    playerToReward.Out.SendMessage($"You gain {xpReward:N0} experience points for helping your realm in the {realmObjective.Description} Task.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+                    // Increment player's individual progress
+
+                    var existingQuest = playerToReward.QuestList.Keys.FirstOrDefault(q => q is RealmWideTask) as RealmWideTask;
+                    if (existingQuest != null)
+                    {
+                        for (int i = 0; i < amount; i++)
+                        {
+                            foreach (Step_RealmWideObjectives goal in existingQuest.Goals)
+                            {
+                                if (goal.Objective.MobType == realmObjective.MobType)
+                                {
+                                    goal.Advance();
+                                }
+                            }
+                        }
+                    }
+
+                    playerToReward.Out.SendMessage($"{realmObjective.Description} {realmObjective.RealmCurrentCount}/{realmObjective.TargetCount}", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                    playerToReward.Out.SendQuestUpdate(this.Quest);
+                }
+            } else
+            {
+                //reward individual players for scouting etc
+                long xpReward = (long)(GameServer.ServerRules.GetExperienceForLiving(btPlayer.Level) * yellowsExpMult);
+
+                btPlayer.GainExperience(new(btPlayer, xpReward, 0, 0, 0, 0, 0, false, false, eXPSource.Other), false);
+                btPlayer.Out.SendMessage($"You gain {xpReward:N0} experience points for helping your realm in the {realmObjective.Description} Task.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+                // Increment player's individual progress
+
+                var existingQuest = btPlayer.QuestList.Keys.FirstOrDefault(q => q is RealmWideTask) as RealmWideTask;
+                if (existingQuest != null)
+                {
+                    for (int i = 0; i < amount; i++)
+                    {
+                        foreach (Step_RealmWideObjectives goal in existingQuest.Goals)
+                        {
+                            if (goal.Objective.MobType == realmObjective.MobType)
+                            {
+                                goal.Advance();
+                            }
+                        }
+                    }
+                }
+
+                btPlayer.Out.SendMessage($"{realmObjective.Description} {realmObjective.RealmCurrentCount}/{realmObjective.TargetCount}", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                btPlayer.Out.SendQuestUpdate(this.Quest);
+            }
+
 
             // Check if player reached their individual target
             if (Current >= Target)

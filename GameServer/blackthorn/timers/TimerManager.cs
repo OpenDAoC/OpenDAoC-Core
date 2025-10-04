@@ -15,6 +15,7 @@ namespace Blackthorn.GS
             //Call the dummy methods on each timer, this'll start the actual timers (static classes need to be accessed for the constructor to run)
             LauncherVersionTimer.Init();
             QuestGenTimer.Init();
+            RealmTaskTimer.Init();
         }
         public static void Init() { } // Dummy call to trigger constructor
     }

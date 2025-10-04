@@ -78,7 +78,6 @@ namespace Blackthorn.GS
             var realmPlayersInOF = ClientService.Instance.GetPlayersInOldFrontiers(realm);
             int countToKill = (int)Math.Max(50, realmPlayersInOF.Count * DOL.GS.ServerProperties.Properties.REALM_TASK_REWARD_KILL_MOBS_COUNT_PER_PLAYER_MULT);
 
-            countToKill = 1;
             log.Info($"CreateKillMobsObjective - {realmPlayersInOF.Count} players in OF for {realm}, countToKill {countToKill}");
 
             var objective = new RealmWideObjective
@@ -152,7 +151,7 @@ namespace Blackthorn.GS
             var realmPlayersInOF = ClientService.Instance.GetPlayersInOldFrontiers(realm);
             //12 per player default
             int pointsToGet = (int)Math.Max(120, realmPlayersInOF.Count * DOL.GS.ServerProperties.Properties.REALM_TASK_REWARD_SCOUT_AREA_COUNT_PER_PLAYER_MULT);
-            pointsToGet = 1;
+           // pointsToGet = 1;
 
             var objective = new RealmWideObjective
             {
@@ -248,7 +247,7 @@ namespace Blackthorn.GS
                     }
                     GiveRealmWideTaskToPlayer(player as BTPlayer);
 
-                    player.Out.SendMessage($"REALM OBJECTIVES UPDATED: {objectives.Count} active objective(s)!", eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
+                    //player.Out.SendMessage($"REALM OBJECTIVES UPDATED: {objectives.Count} active objective(s)!", eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
                 }
             }
 

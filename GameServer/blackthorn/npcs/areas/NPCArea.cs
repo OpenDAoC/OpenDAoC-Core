@@ -122,9 +122,13 @@ namespace Blackthorn.GS
                 {
                     foreach (var quest in player.CurrentQuests)
                     {
-                        if (quest is BlackthornQuest btQuest && btQuest.CurrentGoal is BlackthornQuestStep btQuestStep)
+                        foreach (var step in quest.Goals)
                         {
-                            btQuestStep.OnStayInsideArea(this.Body as NPCArea);
+                            if (step is BlackthornQuestStep bts)
+                            {
+                                bts.OnStayInsideArea(this.Body as NPCArea);
+
+                            }
                         }
                     }
                 }

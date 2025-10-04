@@ -162,6 +162,7 @@ namespace DOL.GS
                 try
                 {
                     if (quest is GroupTaskQuest) continue;
+                    if (quest is RealmWideTask) continue;
                     if (quest.Type == EQuestType.DynamicTimed && quest.EndTime.Year > 1 && DateTime.UtcNow.AddMinutes(2) > quest.EndTime)
                     {
                         continue;
