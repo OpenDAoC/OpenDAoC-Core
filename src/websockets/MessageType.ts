@@ -11,5 +11,6 @@ export enum MessageType {
     AllMapObjects = 11,
     UpdateMapObjects = 12,
     PlayerInfo = 13,
-    EntityInfluences = 14
+    EntityInfluences = 14,
+    Ping = 99
 }
