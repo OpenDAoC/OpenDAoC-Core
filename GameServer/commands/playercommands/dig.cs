@@ -104,8 +104,11 @@ namespace DOL.GS.Commands
             try
             {
                 // Get the loot templates for this loot list
-                var lootTemplates = LootGeneratorTemplateSets.GetLootTemplatesForName(lootListId);
-                
+                var lootTemplates = LootGeneratorTemplateSets.GetLootTemplatesForName(lootListId).Values.ToList();
+
+                var staticLoot = LootGeneratorTemplate.GetLootTemplatesForName(lootListId);
+                lootTemplates.AddRange(staticLoot);
+
                 List<string> lootInfo = new List<string>();
                 lootInfo.Add("This shows the possible loot from the creature you killed.");
                 lootInfo.Add("");
@@ -119,7 +122,7 @@ namespace DOL.GS.Commands
                 else
                 {
                     List<DbItemTemplate> items = new();
-                    foreach (var lootTemplate in lootTemplates.Values)
+                    foreach (var lootTemplate in lootTemplates)
                     {
                         DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
                         if (item != null && (item.Realm == 0 || item.Realm == (int)player.Realm))
