@@ -7,7 +7,6 @@ using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.PacketHandler;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using NLog.Targets;
 
 namespace DOL.GS
 {
@@ -474,7 +473,7 @@ namespace DOL.GS
                         }
                     }
                 }
-                for (int i = addedItems.Count; i < lootList.DropCount && i < lootList.m_setItems.Count; i++)
+                for (int i = addedItems.Count + 1; i <= lootList.DropCount && i <= lootList.m_setItems.Count; i++)
                 {
                     
                     var item = set.Items.Where(a => !addedItems.Contains(a.Item.Id_nb) && lootList.m_setItems.Select(i => i.Id_nb).Contains(a.Item.Id_nb)).OrderBy(a => a.TotalDrops).Take(2).OrderBy(a => System.Guid.NewGuid()).FirstOrDefault();
@@ -584,11 +583,6 @@ namespace DOL.GS
                         if (mob.Level > 60)
                         {
                             loot.DropCount = 1;
-                            lock (mob.XpGainersLock)
-                            {
-                                loot.DropCount = Math.Max(1, mob.XPGainers.Count / 2);
-                               // loot.DropCount = Math.Max(1, 50 / 3);
-                            }
                         }
                         int chance = GetItemDropChance(null, mob, killer);
                         if (!Util.Chance(chance))

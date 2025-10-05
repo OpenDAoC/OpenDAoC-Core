@@ -7975,7 +7975,7 @@ namespace DOL.GS
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.ApplyPoison.CantPoisonWeapon"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
             }
-            if (envenomSpec < poisonPotion.Level || BolsterLevel < poisonPotion.Level)
+            if (envenomSpec < poisonPotion.Level) //add ||Level<poisonPotion.Level to make it not work for higher than player level
             {
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.ApplyPoison.CantUsePoison"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;

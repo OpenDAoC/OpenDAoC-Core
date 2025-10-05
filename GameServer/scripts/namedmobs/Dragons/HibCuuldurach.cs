@@ -396,7 +396,7 @@ namespace DOL.AI.Brain
 			}
 
 			#region Dragon IsRestless fly route activation
-			if (Body.CurrentRegion.IsPM && Body.CurrentRegion.IsNightTime == false && !LockIsRestless && !Body.InCombatInLast(300000))//Dragon will start roam
+			if (Body.CurrentRegion.IsPM && Body.CurrentRegion.IsNightTime == false && !LockIsRestless && !Body.InCombatInLast(30000))//Dragon will start roam
 			{
 				if (Glare_Enemys.Count > 0)
 					Glare_Enemys.Clear();
@@ -539,8 +539,8 @@ namespace DOL.AI.Brain
 					{
 						foreach (GamePlayer player in randomlyPickedPlayers)
 						{
-							if (player != null && player.IsAlive && player.Client.Account.PrivLevel == 1 && HasAggro && player.IsWithinRadius(Body, 2000) && Body.TargetObject != player)
-                            {
+							if (player != null && player.IsAlive && player.Client.Account.PrivLevel == 1 && HasAggro && player.IsWithinRadius(Body, 2000))
+							{
 								player.Out.SendMessage(Body.Name + " begins flapping his wings violently. You struggle to hold your footing on the ground!",eChatType.CT_Broadcast,eChatLoc.CL_ChatWindow);
 								switch (Util.Random(1, 5))
 								{
@@ -549,9 +549,8 @@ namespace DOL.AI.Brain
 									case 3: player.MoveTo(Body.CurrentRegionID, 410650, 698271, 4758, 2890); break;
 									case 4: player.MoveTo(Body.CurrentRegionID, 402790, 707787, 4083, 2628); break;
 									case 5: player.MoveTo(Body.CurrentRegionID, 407532, 695634, 4533, 281); break;
-                                }
-                                this.RemoveFromAggroList(player);
-                            }
+								}
+							}
 						}
 						randomlyPickedPlayers.Clear();//clear list after port
 					}

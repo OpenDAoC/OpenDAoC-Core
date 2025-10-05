@@ -30,7 +30,6 @@ namespace Blackthorn.GS
             List<eRealm> realms = new List<eRealm>() { eRealm.Albion, eRealm.Midgard, eRealm.Hibernia };
             foreach (var realm in realms)
             {
-                log.Info($"RealmTaskTimer checking {realm}");
                 var objectives = RealmWideTask.GetRealmObjectives(realm);
                 if (objectives == null || objectives.Count == 0 || objectives.All(A => A.IsComplete))
                 {

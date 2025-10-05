@@ -76,7 +76,7 @@ namespace Blackthorn.GS
             }
 
             var realmPlayersInOF = ClientService.Instance.GetPlayersInOldFrontiers(realm);
-            int countToKill = (int)Math.Max(25, realmPlayersInOF.Count * DOL.GS.ServerProperties.Properties.REALM_TASK_REWARD_KILL_MOBS_COUNT_PER_PLAYER_MULT);
+            int countToKill = (int)Math.Max(50, realmPlayersInOF.Count * DOL.GS.ServerProperties.Properties.REALM_TASK_REWARD_KILL_MOBS_COUNT_PER_PLAYER_MULT);
 
             log.Info($"CreateKillMobsObjective - {realmPlayersInOF.Count} players in OF for {realm}, countToKill {countToKill}");
 
@@ -351,7 +351,7 @@ namespace Blackthorn.GS
             RealmWideTask.ClearRealmObjectives(realm);
 
             // Create multiple objectives
-            CreateKillGuardsObjective(realm, 25, addToExisting: false); // First one replaces
+            CreateKillGuardsObjective(realm, 50, addToExisting: false); // First one replaces
             CreateScoutAreaObjective(realm, "Mile Gates"); // Add to existing
 
             // Give tasks to all players in the realm
