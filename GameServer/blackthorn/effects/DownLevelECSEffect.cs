@@ -102,6 +102,10 @@ namespace DOL.GS
 
                 System.Diagnostics.Debug.WriteLine($"Starting bolster");
                 OwnerPlayer.Out.SendMessage($"Your stats and abilities have been downgraded to a level lower than your own. You can cancel the effect at any time.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                if (OwnerPlayer is BTPlayer btp)
+                {
+                    btp.CleanupPreBolsterEffects();
+                }
 
 
                 ConcurrentDictionary<int, Spell> spellMapping = new ConcurrentDictionary<int, Spell>();
@@ -121,7 +125,7 @@ namespace DOL.GS
                     double maxSpellLevel = mult * OwnerPlayer.DownLevelTo;
 
 
-                    List<Spell> allSpells = SkillBase.GetSpellList(spellLine.KeyName).Where(a => a.SpellType.ToString().Contains("Summon") == false).ToList();
+                    List<Spell> allSpells = SkillBase.GetSpellList(spellLine.KeyName).ToList();
                     List<Spell> availableSpells = allSpells.Where(a => a.Level <= Math.Floor(maxSpellLevel)).ToList();
                     List<Spell> currentSpells = allSpells.Where(a => a.Level <= spellLine.Level).ToList();
 
@@ -256,9 +260,11 @@ namespace DOL.GS
                 OwnerPlayer.BlackthornCategory[(int)eProperty.ArmorFactor] += afBuff;
                 AddGivenBuffBonus4Bonus(eProperty.ArmorFactor, afBuff);*/
 
-                OwnerPlayer.Health = OwnerPlayer.MaxHealth;
+                if (!OwnerPlayer.InCombatInLast(1000 * 60 * 2))
+                {
+                    OwnerPlayer.Health = OwnerPlayer.MaxHealth;
+                }
                 OwnerPlayer.UpdatePlayerStatus();
-                //Console.WriteLine($"ahhh Giving {afBuff} AF now got {OwnerPlayer.GetModified(eProperty.ArmorFactor)}");
 
                 OwnerPlayer.Out.SendUpdatePlayer();
               

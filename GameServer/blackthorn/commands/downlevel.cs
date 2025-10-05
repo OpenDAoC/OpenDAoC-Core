@@ -32,6 +32,7 @@ using BlackthornLauncher;
 using DOL.GS.API;
 using Newtonsoft.Json;
 using WebSocketSharp.Server;
+using DOL.AI.Brain;
 
 namespace DOL.GS.Commands
 {
@@ -59,6 +60,11 @@ namespace DOL.GS.Commands
                 client.Player.Out.SendMessage($"This command is disabled in Thidranki", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 return;
             }
+            if ( client.Player.IsCasting)
+            {
+                client.Player.Out.SendMessage($"You can't downlevel whilst casting!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                return;
+            } 
             switch (args[1])
             {
                 case "stop":
@@ -92,12 +98,19 @@ namespace DOL.GS.Commands
                         if (player.ControlledBrain != null)
                         {
                             player.CommandNpcRelease(true);
-                        }
-
+                        } 
 
                         ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(player, eEffect.DownLevel);
                         if (bolsterEffect != null)
                             bolsterEffect.Stop();
+
+                        foreach (GameNPC npc in player.GetNPCsInRadius(50000))
+                        {
+                            if (npc.Brain is ControlledMobBrain brain && brain.GetPlayerOwner() == player)
+                            {
+                                npc.Die(npc);
+                            }
+                        }
 
 
                         player.DownLevelTo = level;

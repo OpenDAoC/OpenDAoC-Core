@@ -1076,6 +1076,21 @@ namespace DOL.GS
             PlayerObjectCache.Clear();
         }
 
+        public void CleanupPreBolsterEffects()
+        {
+            foreach(var item in m_inventory.AllItems)
+            {
+                if(item.PoisonSpellID != 0)
+                {
+                    item.PoisonCharges = 0;
+                    item.PoisonMaxCharges = 0;
+                    item.PoisonSpellID = 0;
+                }
+            }
+
+            Out.SendMessage("Poisons were removed from your items due to effective level adjustment", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+        }
+
 
         public override byte GetDisplayLevel(GamePlayer viewer)
         {
@@ -1592,8 +1607,10 @@ namespace DOL.GS
                         Dirty = true
                     });
                 }
-                RealmWideTaskManager.GiveRealmWideTaskToPlayer(this);
-
+                if (Level > 35)
+                {
+                    RealmWideTaskManager.GiveRealmWideTaskToPlayer(this);
+                }
                 var participant = FrontierCashoutService.GetParticipant(this.Name);
                 if (participant != null)
                 {
