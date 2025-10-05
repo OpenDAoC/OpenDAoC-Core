@@ -1055,23 +1055,23 @@ namespace DOL.GS
             }
 
             // Apply Mentalist RA5L.
-            SelectiveBlindnessEffect SelectiveBlindness = owner.EffectList.GetOfType<SelectiveBlindnessEffect>();
-            if (SelectiveBlindness != null)
-            {
-                GameLiving EffectOwner = SelectiveBlindness.EffectSource;
-                if (EffectOwner == ad.Target)
-                {
-                    if (owner is GamePlayer)
-                        ((GamePlayer) owner).Out.SendMessage(
-                            string.Format(
-                                LanguageMgr.GetTranslation(((GamePlayer) owner).Client.Account.Language,
-                                    "GameLiving.AttackData.InvisibleToYou"), ad.Target.GetName(0, true)),
-                            eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
-                    ad.AttackResult = eAttackResult.NoValidTarget;
-                    SendAttackingCombatMessages(action, ad);
-                    return ad;
-                }
-            }
+            //SelectiveBlindnessEffect SelectiveBlindness = owner.EffectList.GetOfType<SelectiveBlindnessEffect>();
+            //if (SelectiveBlindness != null)
+            //{
+            //    GameLiving EffectOwner = SelectiveBlindness.EffectSource;
+            //    if (EffectOwner == ad.Target)
+            //    {
+            //        if (owner is GamePlayer)
+            //            ((GamePlayer) owner).Out.SendMessage(
+            //                string.Format(
+            //                    LanguageMgr.GetTranslation(((GamePlayer) owner).Client.Account.Language,
+            //                        "GameLiving.AttackData.InvisibleToYou"), ad.Target.GetName(0, true)),
+            //                eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+            //        ad.AttackResult = eAttackResult.NoValidTarget;
+            //        SendAttackingCombatMessages(action, ad);
+            //        return ad;
+            //    }
+            //}
 
             // DamageImmunity Ability.
             if ((GameLiving) target != null && ((GameLiving) target).HasAbility(Abilities.DamageImmunity))
@@ -1082,11 +1082,33 @@ namespace DOL.GS
                 return ad;
             }
 
+            AttackData lastAttackData = attackAction.LastAttackData;
+            bool successfulStyle = true; // Whether this is a perfectly executed style or not.
+
+            // Moved 2nd style check here, used to be inside StyleProcessor.ExecuteStyle
+            // This was to help prevent cases where the first style validity check was correct but then the 2nd was not, in scenarios
+            // where you're trying to use a style like a reactionary and your target gets a hit in, changing their last attack data
+            // between the first check and the second check.
+            if (!StyleProcessor.CanUseStyle(lastAttackData, owner, style, weapon))
+            {
+                // if now it isn't valid, see if the backup is valid
+                // assign the style as the backup style and check again
+                if (attackAction.StyleComponent.NextCombatBackupStyle != null && lastAttackData.Style.ID != attackAction.StyleComponent.NextCombatBackupStyle.ID)
+                {
+                    ad.Style = attackAction.StyleComponent.NextCombatBackupStyle;
+                    if (!StyleProcessor.CanUseStyle(lastAttackData, owner, style, weapon))
+                    {
+                        // both are invalid
+                        successfulStyle = false;
+                    }
+                }
+            }
+
             // Add ourselves to the target's attackers list before going further.
             ad.Target.attackComponent.AddAttacker(ad);
 
             // Calculate our attack result and attack damage.
-            ad.AttackResult = ad.Target.attackComponent.CalculateEnemyAttackResult(action, ad, weapon, ref effectiveness);
+            ad.AttackResult = ad.Target.attackComponent.CalculateEnemyAttackResult(action, ad, weapon, ref effectiveness, successfulStyle);
 
             GamePlayer playerOwner = owner as GamePlayer;
 
@@ -1170,7 +1192,7 @@ namespace DOL.GS
 
                     if (style != null)
                     {
-                        if (StyleProcessor.ExecuteStyle(ad, preEffectivenessDamage, preEffectivenessBaseDamageCap, out double styleDamage, out styleDamageCap, out int animationId))
+                        if (StyleProcessor.ExecuteStyle(ad, preEffectivenessDamage, preEffectivenessBaseDamageCap, out double styleDamage, out styleDamageCap, out int animationId, successfulStyle))
                         {
                             double styleDamageBonus = preResistDamage * owner.GetModified(eProperty.StyleDamage) * 0.01;
                             styleDamage += styleDamageBonus;
@@ -1226,9 +1248,9 @@ namespace DOL.GS
                     }
 
                     if (playerOwner != null  && playerOwner.UseDetailedCombatLog)
-                        {
-                            playerOwner.Out.SendMessage($"Hitting {ad.ArmorHitLocation}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
-                        }
+                    {
+                        playerOwner.Out.SendMessage($"Hitting {ad.ArmorHitLocation}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+                    }
                     if (playerOwner != null && playerOwner.UseDetailedCombatLog)
                         PrintDetailedCombatLog(playerOwner, armorFactor, absorb, armorMod, baseWeaponSkill, varianceRange, specModifier, weaponSkill, damageMod, baseDamageCap, styleDamageCap, ad.CriticalChance);
 
@@ -1661,7 +1683,7 @@ namespace DOL.GS
         /// <summary>
         /// Returns the result of an enemy attack
         /// </summary>
-        public virtual eAttackResult CalculateEnemyAttackResult(WeaponAction action, AttackData ad, DbInventoryItem attackerWeapon, ref double effectiveness)
+        public virtual eAttackResult CalculateEnemyAttackResult(WeaponAction action, AttackData ad, DbInventoryItem attackerWeapon, ref double effectiveness, bool styleSuccess = true)
         {
             if (owner.EffectList.CountOfType<NecromancerShadeEffect>() > 0)
                 return eAttackResult.NoValidTarget;
@@ -1853,7 +1875,7 @@ namespace DOL.GS
             if (playerTarget != null)
                 ad.ArmorHitLocation = playerTarget.CalculateArmorHitLocation(ad);
 
-            double missChance = Math.Min(1, GetMissChance(action, ad, lastAttackData, attackerWeapon) * 0.01);
+            double missChance = Math.Min(1, GetMissChance(action, ad, lastAttackData, attackerWeapon, styleSuccess) * 0.01);
             double fumbleChance = ad.IsMeleeAttack ? Math.Min(1, ad.Attacker.GetModified(eProperty.FumbleChance) * 0.001) : 0;
 
             // At some point during Atlas' development it was decided to make fumbles a subset of misses (can't fumble without a miss), since otherwise the miss + fumble rate at low level is way too high.
@@ -2292,7 +2314,7 @@ namespace DOL.GS
             }
         }
 
-        public double GetMissChance(WeaponAction action, AttackData ad, AttackData lastAD, DbInventoryItem weapon)
+        private double GetMissChance(WeaponAction action, AttackData ad, AttackData lastAD, DbInventoryItem weapon, bool styleSuccess)
         {
             // No miss if the target is sitting or for Volley attacks.
             if ((owner is GamePlayer player && player.IsSitting) || action.RangedAttackType is eRangedAttackType.Volley)
@@ -2354,7 +2376,7 @@ namespace DOL.GS
                 missChance += missChance * armorBonus / 100;
 
             // Style bonuses.
-            if (ad.Style != null)
+            if (ad.Style != null && styleSuccess)
                 missChance -= ad.Style.BonusToHit;
 
             if (lastAD != null && lastAD.AttackResult is eAttackResult.HitStyle && lastAD.Style != null)
