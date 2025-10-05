@@ -60,9 +60,9 @@ namespace DOL.GS.Commands
                 client.Player.Out.SendMessage($"This command is disabled in Thidranki", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 return;
             }
-            if (client.Player.InCombatInLast(1000 * 60 * 2) || client.Player.IsCasting)
+            if ( client.Player.IsCasting)
             {
-                client.Player.Out.SendMessage($"You have been in combat too recently!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                client.Player.Out.SendMessage($"You can't downlevel whilst casting!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
                 return;
             } 
             switch (args[1])

@@ -256,7 +256,10 @@ namespace DOL.GS
                 OwnerPlayer.BlackthornCategory[(int)eProperty.ArmorFactor] += afBuff;
                 AddGivenBuffBonus4Bonus(eProperty.ArmorFactor, afBuff);*/
 
-                OwnerPlayer.Health = OwnerPlayer.MaxHealth;
+                if (!OwnerPlayer.InCombatInLast(1000 * 60 * 2))
+                {
+                    OwnerPlayer.Health = OwnerPlayer.MaxHealth;
+                }
                 OwnerPlayer.UpdatePlayerStatus();
 
                 OwnerPlayer.Out.SendUpdatePlayer();
