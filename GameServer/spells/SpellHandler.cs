@@ -1481,434 +1481,434 @@ namespace DOL.GS.Spells
 			}
 		}
 
-        /// <summary>
-        /// Select all targets for this spell
-        /// </summary>
-        public virtual List<GameLiving> SelectTargets(GameObject castTarget)
-        {
-            List<GameLiving> list = GameLoop.GetListForTick<GameLiving>();
-            GameLiving target = castTarget as GameLiving;
-            eSpellTarget modifiedTarget = Spell.Target;
-            ushort modifiedRadius = (ushort)Spell.Radius;
+		/// <summary>
+		/// Select all targets for this spell
+		/// </summary>
+		public virtual List<GameLiving> SelectTargets(GameObject castTarget)
+		{
+			List<GameLiving> list = GameLoop.GetListForTick<GameLiving>();
+			GameLiving target = castTarget as GameLiving;
+			eSpellTarget modifiedTarget = Spell.Target;
+			ushort modifiedRadius = (ushort) Spell.Radius;
 
-            if (modifiedTarget is eSpellTarget.PET && !HasPositiveEffect)
-                modifiedTarget = eSpellTarget.ENEMY;
+			if (modifiedTarget is eSpellTarget.PET && !HasPositiveEffect)
+				modifiedTarget = eSpellTarget.ENEMY;
 
-            switch (modifiedTarget)
-            {
-                case eSpellTarget.AREA:
-                    {
-                        if (Spell.SpellType is eSpellType.SummonAnimistPet or eSpellType.SummonAnimistFnF)
-                            list.Add(Caster);
-                        else if (modifiedRadius > 0)
-                        {
-                            foreach (GamePlayer player in WorldMgr.GetPlayersCloseToSpot(Caster.CurrentRegionID, Caster.GroundTarget, modifiedRadius))
-                            {
-                                if (!IsAoEZRadiusAllowed_GTAE(player, Caster.GroundTarget)) continue;
-                                if (GameServer.ServerRules.IsAllowedToAttack(Caster, player, true))
-                                {
-                                    // Apply Mentalist RA5L
-                                    SelectiveBlindnessEffect SelectiveBlindness = Caster.EffectList.GetOfType<SelectiveBlindnessEffect>();
-                                    if (SelectiveBlindness != null)
-                                    {
-                                        GameLiving EffectOwner = SelectiveBlindness.EffectSource;
+			switch (modifiedTarget)
+			{
+				case eSpellTarget.AREA:
+				{
+					if (Spell.SpellType is eSpellType.SummonAnimistPet or eSpellType.SummonAnimistFnF)
+						list.Add(Caster);
+					else if (modifiedRadius > 0)
+					{
+						foreach (GamePlayer player in WorldMgr.GetPlayersCloseToSpot(Caster.CurrentRegionID, Caster.GroundTarget, modifiedRadius))
+						{
+							if (!IsAoEZRadiusAllowed_GTAE(player, Caster.GroundTarget)) continue;
+							if (GameServer.ServerRules.IsAllowedToAttack(Caster, player, true))
+							{
+								// Apply Mentalist RA5L
+								SelectiveBlindnessEffect SelectiveBlindness = Caster.EffectList.GetOfType<SelectiveBlindnessEffect>();
+								if (SelectiveBlindness != null)
+								{
+									GameLiving EffectOwner = SelectiveBlindness.EffectSource;
 
-                                        if (EffectOwner == player)
-                                            (Caster as GamePlayer)?.Out.SendMessage($"{player.GetName(0, true)} is invisible to you!", eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
-                                        else
-                                            list.Add(player);
-                                    }
-                                    else
-                                        list.Add(player);
-                                }
-                            }
+									if (EffectOwner == player)
+										(Caster as GamePlayer)?.Out.SendMessage($"{player.GetName(0, true)} is invisible to you!", eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+									else
+										list.Add(player);
+								}
+								else
+									list.Add(player);
+							}
+						}
 
-                            foreach (GameNPC npc in WorldMgr.GetNPCsCloseToSpot(Caster.CurrentRegionID, Caster.GroundTarget, modifiedRadius))
-                            {
-                                if (!IsAoEZRadiusAllowed(npc, Caster.GroundTarget.Z)) continue;
-                                if (npc is GameStorm)
-                                    list.Add(npc);
-                                else if (GameServer.ServerRules.IsAllowedToAttack(Caster, npc, true))
-                                {
-                                    if (!npc.HasAbility("DamageImmunity"))
-                                        list.Add(npc);
-                                }
-                            }
-                        }
+						foreach (GameNPC npc in WorldMgr.GetNPCsCloseToSpot(Caster.CurrentRegionID, Caster.GroundTarget, modifiedRadius))
+						{
+							if (!IsAoEZRadiusAllowed(npc)) continue;
+							if (npc is GameStorm)
+								list.Add(npc);
+							else if (GameServer.ServerRules.IsAllowedToAttack(Caster, npc, true))
+							{
+								if (!npc.HasAbility("DamageImmunity"))
+									list.Add(npc);
+							}
+						}
+					}
 
-                        break;
-                    }
-                case eSpellTarget.CORPSE:
-                    {
-                        if (target == null || target.IsAlive)
-                            break;
+					break;
+				}
+				case eSpellTarget.CORPSE:
+				{
+					if (target == null || target.IsAlive)
+						break;
 
-                        if (!IsAllowedTarget(target))
-                            break;
+					if (!IsAllowedTarget(target))
+						break;
 
-                        list.Add(target);
-                        break;
-                    }
-                case eSpellTarget.PET:
-                    {
-                        // PBAE spells.
-                        if (modifiedRadius > 0 && Spell.Range == 0)
-                        {
-                            foreach (GameNPC npcInRadius in Caster.GetNPCsInRadius(modifiedRadius))
-                            {
-                                if (Caster.IsControlledNPC(npcInRadius))
-                                    list.Add(npcInRadius);
-                            }
+					list.Add(target);
+					break;
+				}
+				case eSpellTarget.PET:
+				{
+					// PBAE spells.
+					if (modifiedRadius > 0 && Spell.Range == 0)
+					{
+						foreach (GameNPC npcInRadius in Caster.GetNPCsInRadius(modifiedRadius))
+						{
+							if (Caster.IsControlledNPC(npcInRadius))
+								list.Add(npcInRadius);
+						}
 
-                            return list;
-                        }
+						return list;
+					}
 
-                        if (target == null)
-                            break;
+					if (target == null)
+						break;
 
-                        GameNPC pet = target as GameNPC;
+					GameNPC pet = target as GameNPC;
 
-                        if (pet != null && Caster.IsWithinRadius(pet, Spell.CalculateEffectiveRange(Caster)))
-                        {
-                            if (Caster.IsControlledNPC(pet))
-                                list.Add(pet);
-                        }
+					if (pet != null && Caster.IsWithinRadius(pet, Spell.CalculateEffectiveRange(Caster)))
+					{
+						if (Caster.IsControlledNPC(pet))
+							list.Add(pet);
+					}
 
-                        // Check 'ControlledBrain' if 'target' isn't a valid target.
-                        if (list.Count == 0 && Caster.ControlledBrain != null)
-                        {
-                            if (Caster is GamePlayer player && (eCharacterClass)player.CharacterClass.ID is eCharacterClass.Bonedancer)
-                            {
-                                foreach (GameNPC npcInRadius in player.GetNPCsInRadius((ushort)Spell.CalculateEffectiveRange(player)))
-                                {
-                                    if (npcInRadius is CommanderPet commander && commander.Owner == player)
-                                        list.Add(commander);
-                                    else if (npcInRadius is BdSubPet subPet && subPet.Brain is IControlledBrain brain && brain.GetPlayerOwner() == player)
-                                    {
-                                        if (!Spell.IsHealing)
-                                            list.Add(subPet);
-                                    }
-                                }
-                            }
-                            else
-                            {
-                                pet = Caster.ControlledBrain.Body;
+					// Check 'ControlledBrain' if 'target' isn't a valid target.
+					if (list.Count == 0 && Caster.ControlledBrain != null)
+					{
+						if (Caster is GamePlayer player && (eCharacterClass) player.CharacterClass.ID is eCharacterClass.Bonedancer)
+						{
+							foreach (GameNPC npcInRadius in player.GetNPCsInRadius((ushort) Spell.CalculateEffectiveRange(player)))
+							{
+								if (npcInRadius is CommanderPet commander && commander.Owner == player)
+									list.Add(commander);
+								else if (npcInRadius is BdSubPet subPet && subPet.Brain is IControlledBrain brain && brain.GetPlayerOwner() == player)
+								{
+									if (!Spell.IsHealing)
+										list.Add(subPet);
+								}
+							}
+						}
+						else
+						{
+							pet = Caster.ControlledBrain.Body;
 
-                                if (pet != null && Caster.IsWithinRadius(pet, Spell.CalculateEffectiveRange(Caster)))
-                                    list.Add(pet);
-                            }
-                        }
+							if (pet != null && Caster.IsWithinRadius(pet, Spell.CalculateEffectiveRange(Caster)))
+								list.Add(pet);
+						}
+					}
 
-                        if (Spell.Radius == 0)
-                            return list;
+					if (Spell.Radius == 0)
+						return list;
 
-                        // Buffs affect every pet around the targetted pet (same owner).
-                        if (pet != null)
-                        {
-                            foreach (GameNPC npcInRadius in pet.GetNPCsInRadius(modifiedRadius))
-                            {
-                                if (npcInRadius == pet || !Caster.IsControlledNPC(npcInRadius) || npcInRadius.Brain is BomberBrain)
-                                    continue;
+					// Buffs affect every pet around the targetted pet (same owner).
+					if (pet != null)
+					{
+						foreach (GameNPC npcInRadius in pet.GetNPCsInRadius(modifiedRadius))
+						{
+							if (npcInRadius == pet || !Caster.IsControlledNPC(npcInRadius) || npcInRadius.Brain is BomberBrain)
+								continue;
 
-                                list.Add(npcInRadius);
-                            }
-                        }
+							list.Add(npcInRadius);
+						}
+					}
 
-                        break;
-                    }
-                case eSpellTarget.ENEMY:
-                    {
-                        if (modifiedRadius > 0)
-                        {
-                            if (Spell.SpellType != eSpellType.TurretPBAoE && (target == null || Spell.Range == 0))
-                                target = Caster;
+					break;
+				}
+				case eSpellTarget.ENEMY:
+				{
+					if (modifiedRadius > 0)
+					{
+						if (Spell.SpellType != eSpellType.TurretPBAoE && (target == null || Spell.Range == 0))
+							target = Caster;
 
-                            if (target == null)
-                                return null;
+						if (target == null)
+							return null;
 
-                            foreach (GamePlayer player in target.GetPlayersInRadius(modifiedRadius))
-                            {
-                                if (GameServer.ServerRules.IsAllowedToAttack(Caster, player, true))
-                                {
-                                    if (!IsAoEZRadiusAllowed(player, target.Z)) continue;
-                                    SelectiveBlindnessEffect SelectiveBlindness = Caster.EffectList.GetOfType<SelectiveBlindnessEffect>();
+						foreach (GamePlayer player in target.GetPlayersInRadius(modifiedRadius))
+						{ 
+							if (GameServer.ServerRules.IsAllowedToAttack(Caster, player, true))
+							{
+								if (!IsAoEZRadiusAllowed(player)) continue;
+								SelectiveBlindnessEffect SelectiveBlindness = Caster.EffectList.GetOfType<SelectiveBlindnessEffect>();
 
-                                    if (SelectiveBlindness != null)
-                                    {
-                                        GameLiving EffectOwner = SelectiveBlindness.EffectSource;
+								if (SelectiveBlindness != null)
+								{
+									GameLiving EffectOwner = SelectiveBlindness.EffectSource;
 
-                                        if (EffectOwner == player)
-                                            (Caster as GamePlayer)?.Out.SendMessage($"{player.GetName(0, true)} is invisible to you!", eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
-                                        else
-                                            list.Add(player);
-                                    }
-                                    else
-                                        list.Add(player);
-                                }
-                            }
+									if (EffectOwner == player)
+										(Caster as GamePlayer)?.Out.SendMessage($"{player.GetName(0, true)} is invisible to you!", eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+									else
+										list.Add(player);
+								}
+								else
+									list.Add(player);
+							}
+						}
 
-                            foreach (GameNPC npc in target.GetNPCsInRadius(modifiedRadius))
-                            {
-                                if (GameServer.ServerRules.IsAllowedToAttack(Caster, npc, true))
-                                {
-                                    if (!IsAoEZRadiusAllowed(npc, target.Z)) continue;
+						foreach (GameNPC npc in target.GetNPCsInRadius(modifiedRadius))
+						{
+							if (GameServer.ServerRules.IsAllowedToAttack(Caster, npc, true))
+							{
+								if (!IsAoEZRadiusAllowed(npc)) continue;
 
-                                    if (!npc.HasAbility("DamageImmunity"))
-                                        list.Add(npc);
-                                }
-                            }
-                        }
-                        else
-                        {
-                            if (target == null)
-                                break;
+                                if (!npc.HasAbility("DamageImmunity"))
+									list.Add(npc);
+							}
+						}
+					}
+					else
+					{
+						if (target == null)
+							break;
 
-                            if (!IsAllowedTarget(target))
-                                break;
+						if (!IsAllowedTarget(target))
+							break;
 
-                            if (GameServer.ServerRules.IsAllowedToAttack(Caster, target, true))
-                            {
-                                // Apply Mentalist RA5L
-                                if (Spell.Range > 0)
-                                {
-                                    SelectiveBlindnessEffect SelectiveBlindness = Caster.EffectList.GetOfType<SelectiveBlindnessEffect>();
+						if (GameServer.ServerRules.IsAllowedToAttack(Caster, target, true))
+						{
+							// Apply Mentalist RA5L
+							if (Spell.Range > 0)
+							{
+								SelectiveBlindnessEffect SelectiveBlindness = Caster.EffectList.GetOfType<SelectiveBlindnessEffect>();
 
-                                    if (SelectiveBlindness != null)
-                                    {
-                                        GameLiving EffectOwner = SelectiveBlindness.EffectSource;
+								if (SelectiveBlindness != null)
+								{
+									GameLiving EffectOwner = SelectiveBlindness.EffectSource;
 
-                                        if (EffectOwner == target)
-                                            (Caster as GamePlayer)?.Out.SendMessage($"{target.GetName(0, true)} is invisible to you!", eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
-                                        else if (!target.HasAbility("DamageImmunity"))
-                                            list.Add(target);
-                                    }
-                                    else if (!target.HasAbility("DamageImmunity"))
-                                        list.Add(target);
-                                }
-                                else if (!target.HasAbility("DamageImmunity"))
-                                    list.Add(target);
-                            }
-                        }
+									if (EffectOwner == target)
+										(Caster as GamePlayer)?.Out.SendMessage($"{target.GetName(0, true)} is invisible to you!", eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+									else if (!target.HasAbility("DamageImmunity"))
+										list.Add(target);
+								}
+								else if (!target.HasAbility("DamageImmunity"))
+									list.Add(target);
+							}
+							else if (!target.HasAbility("DamageImmunity"))
+								list.Add(target);
+						}
+					}
 
-                        break;
-                    }
-                case eSpellTarget.REALM:
-                    {
-                        if (modifiedRadius > 0)
-                        {
-                            if (target == null || Spell.Range == 0)
-                                target = Caster;
+					break;
+				}
+				case eSpellTarget.REALM:
+				{
+					if (modifiedRadius > 0)
+					{
+						if (target == null || Spell.Range == 0)
+							target = Caster;
 
-                            foreach (GamePlayer player in target.GetPlayersInRadius(modifiedRadius))
-                            {
-                                if (GameServer.ServerRules.IsSameRealm(Caster, player, true))
-                                {
-                                    if (player.ControlledBrain is NecromancerPetBrain necromancerPetBrain)
-                                    {
-                                        if (Spell.IsBuff)
-                                            list.Add(player);
-                                        else
-                                            list.Add(necromancerPetBrain.Body);
-                                    }
-                                    else
-                                        list.Add(player);
-                                }
-                            }
+						foreach (GamePlayer player in target.GetPlayersInRadius(modifiedRadius))
+						{
+							if (GameServer.ServerRules.IsSameRealm(Caster, player, true))
+							{
+								if (player.ControlledBrain is NecromancerPetBrain necromancerPetBrain)
+								{
+									if (Spell.IsBuff)
+										list.Add(player);
+									else
+										list.Add(necromancerPetBrain.Body);
+								}
+								else
+									list.Add(player);
+							}
+						}
 
-                            foreach (GameNPC npc in target.GetNPCsInRadius(modifiedRadius))
-                            {
-                                if (GameServer.ServerRules.IsSameRealm(Caster, npc, true))
-                                {
-                                    if (npc.Brain is BomberBrain)
-                                        continue;
+						foreach (GameNPC npc in target.GetNPCsInRadius(modifiedRadius))
+						{
+							if (GameServer.ServerRules.IsSameRealm(Caster, npc, true))
+							{
+								if (npc.Brain is BomberBrain)
+									continue;
 
-                                    list.Add(npc);
-                                }
-                            }
-                        }
-                        else
-                        {
-                            if (target == null)
-                                break;
+								list.Add(npc);
+							}
+						}
+					}
+					else
+					{
+						if (target == null)
+							break;
 
-                            if (!IsAllowedTarget(target))
-                                break;
+						if (!IsAllowedTarget(target))
+							break;
 
-                            if (GameServer.ServerRules.IsSameRealm(Caster, target, true))
-                            {
-                                if (target is GamePlayer player && player.ControlledBrain is NecromancerPetBrain necromancerPetBrain)
-                                {
-                                    // Only buffs, Necromancer's power transfer, teleport spells, and heals when the pet is already at 100% can be casted on the shade.
-                                    if (Spell.IsBuff ||
-                                        Spell.SpellType is eSpellType.PowerTransferPet or eSpellType.UniPortal ||
-                                        (Spell.IsHealing && Spell.Value > 0 && necromancerPetBrain.Body.HealthPercent >= 100))
-                                    {
-                                        list.Add(player);
-                                    }
-                                    else
-                                        list.Add(player.ControlledBrain.Body);
-                                }
-                                else
-                                    list.Add(target);
-                            }
-                        }
+						if (GameServer.ServerRules.IsSameRealm(Caster, target, true))
+						{
+							if (target is GamePlayer player && player.ControlledBrain is NecromancerPetBrain necromancerPetBrain)
+							{
+								// Only buffs, Necromancer's power transfer, teleport spells, and heals when the pet is already at 100% can be casted on the shade.
+								if (Spell.IsBuff ||
+									Spell.SpellType is eSpellType.PowerTransferPet or eSpellType.UniPortal ||
+									(Spell.IsHealing && Spell.Value > 0 && necromancerPetBrain.Body.HealthPercent >= 100))
+								{
+									list.Add(player);
+								}
+								else
+									list.Add(player.ControlledBrain.Body);
+							}
+							else
+								list.Add(target);
+						}
+					}
 
-                        break;
-                    }
-                case eSpellTarget.SELF:
-                    {
-                        if (modifiedRadius > 0)
-                        {
-                            if (target == null || Spell.Range == 0)
-                                target = Caster;
+					break;
+				}
+				case eSpellTarget.SELF:
+				{
+					if (modifiedRadius > 0)
+					{
+						if (target == null || Spell.Range == 0)
+							target = Caster;
 
-                            foreach (GamePlayer player in target.GetPlayersInRadius(modifiedRadius))
-                            {
-                                if (GameServer.ServerRules.IsAllowedToAttack(Caster, player, true) == false)
-                                    list.Add(player);
-                            }
+						foreach (GamePlayer player in target.GetPlayersInRadius(modifiedRadius))
+						{
+							if (GameServer.ServerRules.IsAllowedToAttack(Caster, player, true) == false)
+								list.Add(player);
+						}
 
-                            foreach (GameNPC npc in target.GetNPCsInRadius(modifiedRadius))
-                            {
-                                if (GameServer.ServerRules.IsAllowedToAttack(Caster, npc, true) == false)
-                                    list.Add(npc);
-                            }
-                        }
-                        else
-                            list.Add(Caster);
+						foreach (GameNPC npc in target.GetNPCsInRadius(modifiedRadius))
+						{
+							if (GameServer.ServerRules.IsAllowedToAttack(Caster, npc, true) == false)
+								list.Add(npc);
+						}
+					}
+					else
+						list.Add(Caster);
 
-                        break;
-                    }
-                case eSpellTarget.GROUP:
-                    {
-                        Group group = m_caster.Group;
-                        int spellRange;
+					break;
+				}
+				case eSpellTarget.GROUP:
+				{
+					Group group = m_caster.Group;
+					int spellRange;
 
-                        if (Spell.Range == 0)
-                            spellRange = modifiedRadius;
-                        else
-                            spellRange = Spell.CalculateEffectiveRange(m_caster);
+					if (Spell.Range == 0)
+						spellRange = modifiedRadius;
+					else
+						spellRange = Spell.CalculateEffectiveRange(m_caster);
 
-                        if (group == null)
-                        {
-                            if (m_caster is GamePlayer)
-                            {
-                                list.Add(m_caster);
-                                IControlledBrain npc = m_caster.ControlledBrain;
+					if (group == null)
+					{
+						if (m_caster is GamePlayer)
+						{
+							list.Add(m_caster);
+							IControlledBrain npc = m_caster.ControlledBrain;
 
-                                if (npc != null)
-                                {
-                                    //Add our first pet
-                                    GameNPC petBody2 = npc.Body;
+							if (npc != null)
+							{
+								//Add our first pet
+								GameNPC petBody2 = npc.Body;
 
-                                    if (m_caster.IsWithinRadius(petBody2, spellRange))
-                                        list.Add(petBody2);
+								if (m_caster.IsWithinRadius(petBody2, spellRange))
+									list.Add(petBody2);
 
-                                    //Now lets add any subpets!
-                                    if (petBody2 != null && petBody2.ControlledNpcList != null)
-                                    {
-                                        foreach (IControlledBrain icb in petBody2.ControlledNpcList)
-                                        {
-                                            if (icb != null && m_caster.IsWithinRadius(icb.Body, spellRange))
-                                                list.Add(icb.Body);
-                                        }
-                                    }
-                                }
-                            }
-                            else if (m_caster is GameNPC && (m_caster as GameNPC).Brain is ControlledMobBrain casterBrain)
-                            {
-                                GamePlayer player = casterBrain.GetPlayerOwner();
+								//Now lets add any subpets!
+								if (petBody2 != null && petBody2.ControlledNpcList != null)
+								{
+									foreach (IControlledBrain icb in petBody2.ControlledNpcList)
+									{
+										if (icb != null && m_caster.IsWithinRadius(icb.Body, spellRange))
+											list.Add(icb.Body);
+									}
+								}
+							}
+						}
+						else if (m_caster is GameNPC && (m_caster as GameNPC).Brain is ControlledMobBrain casterBrain)
+						{
+							GamePlayer player = casterBrain.GetPlayerOwner();
 
-                                if (player != null)
-                                {
-                                    if (player.Group == null)
-                                    {
-                                        // No group, add both the pet and owner to the list
-                                        list.Add(player);
-                                        list.Add(m_caster);
-                                    }
-                                    else
-                                        // Assign the owner's group so they are added to the list
-                                        group = player.Group;
-                                }
-                                else
-                                    list.Add(m_caster);
-                            }
-                            else
-                                list.Add(m_caster);
-                        }
+							if (player != null)
+							{
+								if (player.Group == null)
+								{
+									// No group, add both the pet and owner to the list
+									list.Add(player);
+									list.Add(m_caster);
+								}
+								else
+									// Assign the owner's group so they are added to the list
+									group = player.Group;
+							}
+							else
+								list.Add(m_caster);
+						}
+						else
+							list.Add(m_caster);
+					}
 
-                        //We need to add the entire group
-                        if (group != null)
-                        {
-                            foreach (GameLiving living in group.GetMembersInTheGroup())
-                            {
-                                // only players in range
-                                if (m_caster.IsWithinRadius(living, spellRange))
-                                {
-                                    list.Add(living);
-                                    IControlledBrain npc = living.ControlledBrain;
+					//We need to add the entire group
+					if (group != null)
+					{
+						foreach (GameLiving living in group.GetMembersInTheGroup())
+						{
+							// only players in range
+							if (m_caster.IsWithinRadius(living, spellRange))
+							{
+								list.Add(living);
+								IControlledBrain npc = living.ControlledBrain;
 
-                                    if (npc != null)
-                                    {
-                                        //Add our first pet
-                                        GameNPC petBody2 = npc.Body;
+								if (npc != null)
+								{
+									//Add our first pet
+									GameNPC petBody2 = npc.Body;
 
-                                        if (m_caster.IsWithinRadius(petBody2, spellRange))
-                                            list.Add(petBody2);
+									if (m_caster.IsWithinRadius(petBody2, spellRange))
+										list.Add(petBody2);
 
-                                        //Now lets add any subpets!
-                                        if (petBody2 != null && petBody2.ControlledNpcList != null)
-                                        {
-                                            foreach (IControlledBrain icb in petBody2.ControlledNpcList)
-                                            {
-                                                if (icb != null && m_caster.IsWithinRadius(icb.Body, spellRange))
-                                                    list.Add(icb.Body);
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+									//Now lets add any subpets!
+									if (petBody2 != null && petBody2.ControlledNpcList != null)
+									{
+										foreach (IControlledBrain icb in petBody2.ControlledNpcList)
+										{
+											if (icb != null && m_caster.IsWithinRadius(icb.Body, spellRange))
+												list.Add(icb.Body);
+										}
+									}
+								}
+							}
+						}
+					}
 
-                        break;
-                    }
-                case eSpellTarget.CONE:
-                    {
-                        foreach (GamePlayer player in Caster.GetPlayersInRadius((ushort)Spell.CalculateEffectiveRange(Caster)))
-                        {
-                            if (player == Caster)
-                                continue;
+					break;
+				}
+				case eSpellTarget.CONE:
+				{
+					foreach (GamePlayer player in Caster.GetPlayersInRadius((ushort) Spell.CalculateEffectiveRange(Caster)))
+					{
+						if (player == Caster)
+							continue;
 
-                            if (!m_caster.IsObjectInFront(player, (Spell.Radius != 0 ? Spell.Radius : 100)))
-                                continue;
+						if (!m_caster.IsObjectInFront(player, (Spell.Radius != 0 ? Spell.Radius : 100)))
+							continue;
 
-                            if (!GameServer.ServerRules.IsAllowedToAttack(Caster, player, true))
-                                continue;
+						if (!GameServer.ServerRules.IsAllowedToAttack(Caster, player, true))
+							continue;
 
-                            list.Add(player);
-                        }
+						list.Add(player);
+					}
 
-                        foreach (GameNPC npc in Caster.GetNPCsInRadius((ushort)Spell.CalculateEffectiveRange(Caster)))
-                        {
-                            if (npc == Caster)
-                                continue;
+					foreach (GameNPC npc in Caster.GetNPCsInRadius((ushort) Spell.CalculateEffectiveRange(Caster)))
+					{
+						if (npc == Caster)
+							continue;
 
-                            if (!m_caster.IsObjectInFront(npc, (Spell.Radius != 0 ? Spell.Radius : 100)))
-                                continue;
+						if (!m_caster.IsObjectInFront(npc, (Spell.Radius != 0 ? Spell.Radius : 100)))
+							continue;
 
-                            if (!GameServer.ServerRules.IsAllowedToAttack(Caster, npc, true))
-                                continue;
+						if (!GameServer.ServerRules.IsAllowedToAttack(Caster, npc, true))
+							continue;
 
-                            if (!npc.HasAbility("DamageImmunity"))
-                                list.Add(npc);
-                        }
+						if (!npc.HasAbility("DamageImmunity"))
+							list.Add(npc);
+					}
 
-                        break;
-                    }
-            }
+					break;
+				}
+			}
 
-            return list;
+			return list;
 
             bool IsAoEZRadiusAllowed_GTAE(GameLiving targetToHit, Point3D groundtarget)
             {
@@ -1924,40 +1924,40 @@ namespace DOL.GS.Spells
                 }
                 return true;
             }
-            bool IsAoEZRadiusAllowed(GameLiving npc, int centerZ)
-            {
+            bool IsAoEZRadiusAllowed(GameLiving npc)
+			{ 
                 if (npc.InKeepArea)
                 {
                     ushort zRadius = (ushort)(modifiedRadius / 2);
-                    int diff = (int)Math.Abs(npc.Z - centerZ);
+                    int diff = (int)Math.Abs(npc.Z - target.Z);
                     if (diff > zRadius)
                     {
                         return false;
                     }
-                    return true;
-                }
-                return true;
+					return true;
+                }	
+				return true;
             }
-            bool IsAllowedTarget(GameLiving target)
-            {
-                if ((target is GameKeepDoor or GameKeepComponent)
-                    && (Spell.SpellType is not eSpellType.SiegeDirectDamage
-                        && Spell.SpellType is not eSpellType.SiegeArrow
+			bool IsAllowedTarget(GameLiving target)
+			{
+                if ((target is GameKeepDoor or GameKeepComponent) 
+                    && (Spell.SpellType is not eSpellType.SiegeDirectDamage 
+                        && Spell.SpellType is not eSpellType.SiegeArrow 
                         && Spell.SpellType is not eSpellType.DirectDamage
-                        && Spell.SpellType is not eSpellType.DirectDamageWithDebuff
-                        && Spell.SpellType is not eSpellType.Bolt
-                        && Spell.SpellType is not eSpellType.Lifedrain)
+                        && Spell.SpellType is not eSpellType.DirectDamageWithDebuff 
+                        && Spell.SpellType is not eSpellType.Bolt 
+                        && Spell.SpellType is not eSpellType.Lifedrain) 
                     && !IsSummoningSpell)
                 {
                     MessageToCaster($"Your spell has no effect on the {target.Name}.", eChatType.CT_SpellResisted);
                     return false;
                 }
 
-                return true;
-            }
-        }
+				return true;
+			}
+		}
 
-        public virtual void CastSubSpells(GameLiving target)
+		public virtual void CastSubSpells(GameLiving target)
 		{
 			if (m_spell.SubSpellID > 0)
 				CastSingleSubSpell(target, m_spell);
@@ -3244,36 +3244,36 @@ namespace DOL.GS.Spells
 			DamageTarget(ad, showEffectAnimation, 0x14); // Spell damage attack result.
 		}
 
-        /// <summary>
-        /// Make damage to target and send spell effect but no messages
-        /// </summary>
-        public virtual void DamageTarget(AttackData ad, bool showEffectAnimation, int attackResult)
-        {
-            ad.AttackResult = eAttackResult.HitUnstyled;
+		/// <summary>
+		/// Make damage to target and send spell effect but no messages
+		/// </summary>
+		public virtual void DamageTarget(AttackData ad, bool showEffectAnimation, int attackResult)
+		{
+			ad.AttackResult = eAttackResult.HitUnstyled;
 
-            // Send animation before dealing damage else dying livings show no animation
-            if (showEffectAnimation)
-                SendEffectAnimation(ad.Target, 0, false, 1);
+			// Send animation before dealing damage else dying livings show no animation
+			if (showEffectAnimation)
+				SendEffectAnimation(ad.Target, 0, false, 1);
 
-            ad.Target.OnAttackedByEnemy(ad);
-            ad.Attacker.DealDamage(ad);
+			ad.Target.OnAttackedByEnemy(ad);
+			ad.Attacker.DealDamage(ad);
 
-            if (ad.Damage > 0)
-            {
-                foreach (GamePlayer player in ad.Target.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                {
-                    if (player.IsSimulatedPlayer) continue;
-                    player.Out.SendCombatAnimation(ad.Attacker, ad.Target, 0, 0, 0, 0, (byte)attackResult, ad.Target.HealthPercent);
-                }
-            }
+			if (ad.Damage > 0)
+			{
+				foreach (GamePlayer player in ad.Target.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+				{
+					if (player.IsSimulatedPlayer) continue;
+					player.Out.SendCombatAnimation(null, ad.Target, 0, 0, 0, 0, (byte) attackResult, ad.Target.HealthPercent);
+				}
+			}
 
-            m_lastAttackData = ad;
-        }
+			m_lastAttackData = ad;
+		}
 
-        #endregion
+		#endregion
 
-        #region saved effects
-        public virtual DbPlayerXEffect GetSavedEffect(GameSpellEffect effect)
+		#region saved effects
+		public virtual DbPlayerXEffect GetSavedEffect(GameSpellEffect effect)
 		{
 			return null;
 		}
