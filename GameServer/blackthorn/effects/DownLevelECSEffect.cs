@@ -102,6 +102,10 @@ namespace DOL.GS
 
                 System.Diagnostics.Debug.WriteLine($"Starting bolster");
                 OwnerPlayer.Out.SendMessage($"Your stats and abilities have been downgraded to a level lower than your own. You can cancel the effect at any time.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                if (OwnerPlayer is BTPlayer btp)
+                {
+                    btp.CleanupPreBolsterEffects();
+                }
 
 
                 ConcurrentDictionary<int, Spell> spellMapping = new ConcurrentDictionary<int, Spell>();
