@@ -121,7 +121,7 @@ namespace DOL.GS
                     double maxSpellLevel = mult * OwnerPlayer.DownLevelTo;
 
 
-                    List<Spell> allSpells = SkillBase.GetSpellList(spellLine.KeyName).Where(a => a.SpellType.ToString().Contains("Summon") == false).ToList();
+                    List<Spell> allSpells = SkillBase.GetSpellList(spellLine.KeyName).ToList();
                     List<Spell> availableSpells = allSpells.Where(a => a.Level <= Math.Floor(maxSpellLevel)).ToList();
                     List<Spell> currentSpells = allSpells.Where(a => a.Level <= spellLine.Level).ToList();
 
@@ -258,7 +258,6 @@ namespace DOL.GS
 
                 OwnerPlayer.Health = OwnerPlayer.MaxHealth;
                 OwnerPlayer.UpdatePlayerStatus();
-                //Console.WriteLine($"ahhh Giving {afBuff} AF now got {OwnerPlayer.GetModified(eProperty.ArmorFactor)}");
 
                 OwnerPlayer.Out.SendUpdatePlayer();
               
