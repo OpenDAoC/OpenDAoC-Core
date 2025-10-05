@@ -1,6 +1,7 @@
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.API;
 using DOL.GS.Commands;
 using DOL.GS.Effects;
 using DOL.GS.Keeps;
@@ -1525,7 +1526,7 @@ namespace DOL.GS.Spells
 
 						foreach (GameNPC npc in WorldMgr.GetNPCsCloseToSpot(Caster.CurrentRegionID, Caster.GroundTarget, modifiedRadius))
 						{
-							if (!IsAoEZRadiusAllowed(npc)) continue;
+							if (!IsAoEZRadiusAllowed_GTAE(npc, Caster.GroundTarget)) continue;
 							if (npc is GameStorm)
 								list.Add(npc);
 							else if (GameServer.ServerRules.IsAllowedToAttack(Caster, npc, true))
