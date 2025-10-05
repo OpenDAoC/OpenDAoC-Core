@@ -1592,8 +1592,10 @@ namespace DOL.GS
                         Dirty = true
                     });
                 }
-                RealmWideTaskManager.GiveRealmWideTaskToPlayer(this);
-
+                if (Level > 35)
+                {
+                    RealmWideTaskManager.GiveRealmWideTaskToPlayer(this);
+                }
                 var participant = FrontierCashoutService.GetParticipant(this.Name);
                 if (participant != null)
                 {
