@@ -32,6 +32,7 @@ export class WebSocketService {
     private pendingKeybind = false;
     private typing = false;
     private gotTyping = false;
+    private pingInterval: number | null = null;
     config: Config = {
         devMode: false,
         gamePath: "",
@@ -46,6 +47,9 @@ export class WebSocketService {
         });
         this.config = JSON.parse(contents);
         this.token = token;
+
+        // Clear any existing ping interval
+        this.stopPing();
 
         try {
             this.ws = await WebSocket.connect(
@@ -68,6 +72,9 @@ export class WebSocketService {
                     }),
                 });
             }, 3000);
+
+            // Start ping interval
+            this.startPing();
         } catch (error) {
             console.error("Failed to connect to websocket:", error);
             throw error;
@@ -108,7 +115,10 @@ export class WebSocketService {
             }
             console.log("Received msgstrr", messageStr);
             console.log("Received msgstrr data", messageStr.data);
-
+            if (messageStr.data === "pong") {
+                console.log("pong received");
+                return;
+            }
             try {
                 let message = JSON.parse(messageStr.data);
                 if (message.reason === "Connection closed") {
@@ -241,7 +251,30 @@ export class WebSocketService {
         }
     }
 
+    private startPing(): void {
+        // Send ping every 10 seconds (10000 milliseconds)
+        this.pingInterval = window.setInterval(async () => {
+            try {
+                await this.sendMessage({
+                    Type: MessageType.Ping,
+                    Data: "ping",
+                });
+                console.log("[WS Svc] Ping sent");
+            } catch (error) {
+                console.error("[WS Svc] Failed to send ping:", error);
+            }
+        }, 10000);
+    }
+
+    private stopPing(): void {
+        if (this.pingInterval !== null) {
+            clearInterval(this.pingInterval);
+            this.pingInterval = null;
+        }
+    }
+
     disconnect(): void {
+        this.stopPing();
         if (this.ws) {
             // Note: WebSocket from tauri doesn't seem to have a close method in the API
             // The connection will be closed when the component unmounts or app closes
