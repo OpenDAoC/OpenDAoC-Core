@@ -1930,7 +1930,7 @@ namespace DOL.GS.Spells
                 if (npc.InKeepArea)
                 {
                     ushort zRadius = (ushort)(modifiedRadius / 2);
-                    int diff = (int)Math.Abs(npc.Z - Caster.GroundTarget.Z);
+                    int diff = (int)Math.Abs(npc.Z - target.Z);
                     if (diff > zRadius)
                     {
                         return false;
