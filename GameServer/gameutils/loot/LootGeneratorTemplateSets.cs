@@ -586,7 +586,7 @@ namespace DOL.GS
                             loot.DropCount = 1;
                             lock (mob.XpGainersLock)
                             {
-                                loot.DropCount = Math.Max(1, mob.XPGainers.Count / 3);
+                                loot.DropCount = Math.Max(1, mob.XPGainers.Count / 2);
                                // loot.DropCount = Math.Max(1, 50 / 3);
                             }
                         }
