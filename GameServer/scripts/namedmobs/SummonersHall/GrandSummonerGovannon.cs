@@ -140,7 +140,7 @@ namespace DOL.GS
 				OF.Size = 65;
 				OF.CurrentRegionID = 248;//OF summoners hall
 
-				OF.Strength = 5;
+				OF.Strength = 100;
 				OF.Intelligence = 200;
 				OF.Piety = 200;
 				OF.Dexterity = 200;
@@ -270,7 +270,7 @@ namespace DOL.AI.Brain
 					if (Stage2 == false)
 					{
 						BroadcastMessage(String.Format(Body.Name + " gathers more strength."));
-						Body.Strength = 650;
+						Body.Strength = 250;
 						Body.Size = 80;
 					}
 					foreach (GamePlayer player in Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
@@ -302,7 +302,7 @@ namespace DOL.AI.Brain
 			Body.Health = Body.MaxHealth;//heal to max hp
 			Body.Model = 636;//demon model
 			Body.Size = 170;//bigger size
-			Body.Strength = 800;//more dmg
+			Body.Strength = 350;//more dmg
 			SpawnSacrifices1 = false;
         }
 		public void SpawnDemonAndSacrifice() // spawn sacrifice and demon
