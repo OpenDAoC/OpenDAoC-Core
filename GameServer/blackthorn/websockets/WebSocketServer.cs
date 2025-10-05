@@ -176,8 +176,15 @@ namespace DOL.GS
                     if (result.MessageType == WebSocketMessageType.Text)
                     {
                         string message = Encoding.UTF8.GetString(buffer, 0, result.Count);
+                        log.Info($"WS Message {message}");
                         WebSocketBaseMessage baseMessage = JsonConvert.DeserializeObject<WebSocketBaseMessage>(message);
-                        if (handlers.ContainsKey(baseMessage.Type))
+                        if (baseMessage.Type.ToString() == "99")
+                        {
+                            log.Info($"Ping received");
+                            byte[] bytesToSend = Encoding.UTF8.GetBytes("pong");
+                            await webSocket.SendAsync(new ArraySegment<byte>(bytesToSend, 0, bytesToSend.Length), WebSocketMessageType.Text, true, CancellationToken.None);
+                        }
+                        else if (handlers.ContainsKey(baseMessage.Type))
                         {
                             WebSocketMessageHandler handler = handlers[baseMessage.Type];
                             try
@@ -207,12 +214,12 @@ namespace DOL.GS
                             }
                             catch (Exception ex)
                             {
-                                Console.WriteLine($"Handler error: {ex.Message}");
+                                log.Error($"ws Handler error: {ex.Message}");
                             }
                         }
                         else
                         {
-                            Console.WriteLine($"No handler for {baseMessage.Type}");
+                            log.Info($"No ws handler for {baseMessage.Type}");
                         }
                     }
                     else if (result.MessageType == WebSocketMessageType.Close)
