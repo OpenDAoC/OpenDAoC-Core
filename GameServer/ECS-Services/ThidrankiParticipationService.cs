@@ -162,6 +162,10 @@ namespace DOL.GS
         {
             if (part.TotalEffort == 100) part.TotalEffort += 50; //add bonus award for being max participation
             part.TotalEffort /= 2;
+            if (part.TotalEffort < 10)
+            {
+                part.TotalEffort = 0;
+            }
 
             part.ResetKills();
             
