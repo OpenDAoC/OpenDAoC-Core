@@ -41,6 +41,11 @@ namespace DOL.GS
 				dragonName[0]),
 				X, Y, 0, LairRadius + 200));
 		}
+        public override bool CastSpell(Spell spell, SpellLine line, bool checkLos)
+        {
+			log.Info($"{Name} casting {spell.Name}");
+            return base.CastSpell(spell, line, checkLos);
+        }
 		public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
 		{
 			if (source is GamePlayer || source is GameSummonedPet)
@@ -749,6 +754,7 @@ namespace DOL.AI.Brain
 
 		private void DragonBreath()
         {
+			log.Info($"Dragon: {this.Body.Name} DragonBreathCheck: {Body.HealthPercent}, IsRestless: {IsRestless}, Casting: {Body.IsCasting}");
 			string message = breath_text[Util.Random(0, breath_text.Count - 1)];
 			if (Body.HealthPercent <= 90 && DragonKaboom1 == false && !Body.IsCasting && !IsRestless)
 			{
@@ -814,7 +820,8 @@ namespace DOL.AI.Brain
 				DragonKaboom9 = true;
 			}
 		}
-		private int DragonCastDebuff(ECSGameTimer timer)
+
+        private int DragonCastDebuff(ECSGameTimer timer)
 		{
 			Body.CastSpell(Dragon_Debuff, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
 			return 0;
