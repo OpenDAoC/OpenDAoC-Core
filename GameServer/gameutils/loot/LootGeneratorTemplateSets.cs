@@ -581,7 +581,7 @@ namespace DOL.GS
                                 loot.DropCount = 1;
                             }
                         }
-                        if (mob.Level > 60)
+                        if (mob.Level > 60 && mob.IsNamed)
                         {
                             loot.DropCount = 1;
                             lock (mob.XpGainersLock)
