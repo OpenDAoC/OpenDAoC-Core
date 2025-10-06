@@ -159,6 +159,10 @@ namespace Blackthorn.GS
         public virtual void OnStayInsideArea(NPCArea args)
         {
 
+        }       
+        public virtual void OnItemEquipped(ItemEquippedArgs args)
+        {
+
         }
     }
 }
