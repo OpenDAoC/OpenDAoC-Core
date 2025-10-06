@@ -33,7 +33,7 @@ namespace Blackthorn.GS
         private static ArcOfAgesArea arcOfAgesArea = null;
         private static ForestSauvagePlatformArea forestSauvagePlatform = null;
 
-        // Academy Epic 40 - The Path of Ancient Wisdom
+        // TW - Arc of Ages
         public Quest_ArcOfAges(DBRewardQuest dataQuest) : base(dataQuest) { }
         public Quest_ArcOfAges(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest) : base(questingPlayer, charQuest, baseQuest) { }
 
