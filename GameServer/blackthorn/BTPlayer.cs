@@ -12,6 +12,7 @@ using DOL.GS.Quests;
 using NLog.Targets;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -753,16 +754,39 @@ namespace DOL.GS
             measure?.End($"AllPlayers");
             measure?.Start($"QuestStep");
 
+            foreach (var bq in QuestList.Keys)
+            {
+                if (bq is DQRewardQ quest)
+                {
+                    foreach (var goal in quest.Goals)
+                    {
+                        if ((quest.CurrentGoal != null && quest.CurrentGoal.ID == goal.ID))
+                        {
+                            foreach (var trigger in goal.Triggers)
+                            {
+                                if (trigger.PlayerAction != action) continue;
+                                anyTriggered |= TryTriggerTrigger(trigger, eventArgs, measure);
+                            }
+                        }
+                    }
+                }
+            }
+            /*
+            Stopwatch oldIdeaWatch = Stopwatch.StartNew();
+            
             if (TriggerManager.TryGetTriggers(ETriggerOwnerType.QuestStep, action, out temp))
             {
+                Out.SendMessage($"temp is {temp.Count} long", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 foreach (Trigger trigger in temp.ToList())
                 {
                     if (CurrentQuestStepIDs.Contains(trigger.OwnerIDInt))
                         anyTriggered |= TryTriggerTrigger(trigger, eventArgs, measure);
                 }
             }
+            oldIdeaWatch.Stop();
+            Out.SendMessage($"Took {oldIdeaWatch.ElapsedMilliseconds}ms for old, ", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);*/
 
-            measure?.Start($"QuestStep");
+            measure?.End($"QuestStep");
 
             return anyTriggered;
         }
