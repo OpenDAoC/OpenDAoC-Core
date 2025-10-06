@@ -112,6 +112,9 @@ namespace DOL.GS
         [StringValue("ChangeZone")]
         ChangeZone = 30,
 
+        [StringValue("ItemEquipped")]
+        ItemEquipped = 31,
+
 
     }
     public enum BTPlayerType : int
@@ -730,6 +733,9 @@ namespace DOL.GS
                             break;
                         case EPlayerAction.LootItem:
                             btQuestStep.OnLootItem(eventArgs as LootItemEventArgs);
+                            break;
+                        case EPlayerAction.ItemEquipped:
+                            btQuestStep.OnItemEquipped(eventArgs as ItemEquippedArgs);
                             break;
                     }
                 } else

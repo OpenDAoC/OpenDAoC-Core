@@ -9840,7 +9840,12 @@ namespace DOL.GS
                 if (item.ExtraBonus != 0)
                     ItemBonus[(eProperty)item.ExtraBonusType] += item.ExtraBonus;
             }
-           
+
+            if (this is BTPlayer btPlayer)
+            {
+                var itemEquippedArgs = new ItemEquippedArgs(item, slot);
+                btPlayer.OnDoAction(EPlayerAction.ItemEquipped, itemEquippedArgs);
+            }
 
             if ((ePrivLevel) Client.Account.PrivLevel == ePrivLevel.Player && Client.Player != null && Client.Player.ObjectState == eObjectState.Active)
             {
