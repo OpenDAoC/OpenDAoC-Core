@@ -98,19 +98,6 @@ namespace Blackthorn.GS
             nimue.AddToWorld();
 
             questNimues[player.Name] = nimue;
-
-            // Set cleanup timer to remove Lady Nimue after 30 minutes if not interacted with
-            var cleanupTimer = new ECSGameTimer(nimue);
-            cleanupTimer.Callback = (timer) =>
-            {
-                if (questNimues.ContainsKey(player.Name))
-                {
-                    questNimues[player.Name].RemoveFromWorld();
-                    questNimues.Remove(player.Name);
-                }
-                return 0;
-            };
-            cleanupTimer.Start(1800000); // 30 minutes
         }
 
         public static void RemoveLadyNimueForPlayer(string playerName)
