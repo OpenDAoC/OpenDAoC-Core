@@ -1418,6 +1418,7 @@ namespace DOL.GS
                 // [BT] Bolster
                 if (playerOwner.Bolstered)
                 {
+                    //playerOwner.Out.SendMessage($"varianceRange was {varianceRange.lowerLimit} -> {varianceRange.upperLimit}, spec {spec}, specVs {specVsTargetLevelMod}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     if (varianceRange.lowerLimit < 1.0)
                         varianceRange.lowerLimit = 1.0;
 
