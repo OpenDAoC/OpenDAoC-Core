@@ -17,21 +17,26 @@ namespace Blackthorn.GS
 {
     [QuestStep(typeof(Step_SpeakWithTrainer), Order = 1)]
     [QuestStep(typeof(Step_SpeakWithVismer_Arc), Order = 2)]
-    [QuestStep(typeof(Step_FindLethanisTower), Order = 3)]
+    [QuestStep(typeof(Step_FindLethantisTower), Order = 3)]
     [QuestStep(typeof(Step_TeleportToSnowdonia), Order = 4)]
     [QuestStep(typeof(Step_SpeakWithNimue), Order = 5)]
     [QuestStep(typeof(Step_KillForgottenEmperor), Order = 6)]
     [QuestStep(typeof(Step_WieldStaffOfEnlightenment), Order = 7)]
-    [QuestStep(typeof(Step_UseLethanisNorthPlatform), Order = 8)]
+    [QuestStep(typeof(Step_UseLethantisNorthPlatform), Order = 8)]
     [QuestStep(typeof(Step_TravelToForestSauvage), Order = 9)]
     [QuestStep(typeof(Step_FindArcOfAges), Order = 10)]
     [QuestStep(typeof(Step_ReturnTomeToVismer), Order = 11)]
     public class Quest_ArcOfAges : BlackthornQuest
     {
-        private static LethanisPlatformArea eastPlatform = null;
-        private static LethanisPlatformArea northPlatform = null;
+        // Removed class-specific platforms - now there's just one East and one North platform for all classes
+        private static LethantisPlatformArea eastPlatform = null;
+        private static LethantisPlatformArea northPlatform = null;
+        
         private static ArcOfAgesArea arcOfAgesArea = null;
         private static ForestSauvagePlatformArea forestSauvagePlatform = null;
+
+        // Static dictionary to track Lady Nimue instances per quest member
+        private static Dictionary<string, LadyNimue> questNimues = new Dictionary<string, LadyNimue>();
 
         // TW - Arc of Ages
         public Quest_ArcOfAges(DBRewardQuest dataQuest) : base(dataQuest) { }
@@ -40,10 +45,12 @@ namespace Blackthorn.GS
         [ScriptLoadedEvent]
         public static void CreateSpecialAreas(DOLEvent e, object sender, EventArgs args)
         {
-            eastPlatform = new LethanisPlatformArea("East");
+            // East Platform
+            eastPlatform = new LethantisPlatformArea("East", 239, 497457, 586384, 2484);
             eastPlatform.AddToWorld();
 
-            northPlatform = new LethanisPlatformArea("North");
+            // North Platform
+            northPlatform = new LethantisPlatformArea("North", 239, 498809, 587719, 2484);
             northPlatform.AddToWorld();
 
             arcOfAgesArea = new ArcOfAgesArea();
@@ -60,10 +67,59 @@ namespace Blackthorn.GS
             eastPlatform = null;
             northPlatform?.RemoveFromWorld();
             northPlatform = null;
+            
             arcOfAgesArea?.RemoveFromWorld();
             arcOfAgesArea = null;
             forestSauvagePlatform?.RemoveFromWorld();
             forestSauvagePlatform = null;
+
+            // Clean up any Lady Nimue instances
+            foreach (var nimue in questNimues.Values)
+            {
+                nimue.RemoveFromWorld();
+            }
+            questNimues.Clear();
+        }
+
+        public static void SpawnLadyNimueForPlayer(BTPlayer player)
+        {
+            if (questNimues.ContainsKey(player.Name))
+            {
+                // Lady Nimue already exists for this player
+                return;
+            }
+
+            LadyNimue nimue = new LadyNimue(player.Name);
+            nimue.X = 531334;
+            nimue.Y = 335865;
+            nimue.Z = 7217;
+            nimue.Heading = 4094;
+            nimue.CurrentRegionID = 239; // Snowdonia
+            nimue.AddToWorld();
+
+            questNimues[player.Name] = nimue;
+
+            // Set cleanup timer to remove Lady Nimue after 30 minutes if not interacted with
+            var cleanupTimer = new ECSGameTimer(nimue);
+            cleanupTimer.Callback = (timer) =>
+            {
+                if (questNimues.ContainsKey(player.Name))
+                {
+                    questNimues[player.Name].RemoveFromWorld();
+                    questNimues.Remove(player.Name);
+                }
+                return 0;
+            };
+            cleanupTimer.Start(1800000); // 30 minutes
+        }
+
+        public static void RemoveLadyNimueForPlayer(string playerName)
+        {
+            if (questNimues.ContainsKey(playerName))
+            {
+                questNimues[playerName].RemoveFromWorld();
+                questNimues.Remove(playerName);
+            }
         }
 
         public override string Story
@@ -71,7 +127,7 @@ namespace Blackthorn.GS
             get
             {
                 return "Your trainer speaks of Master Vismer's urgent need for your skills once more. A path of ancient " +
-                       "mysteries awaits, beginning with a mysterious scroll that will lead you to the secretive Lethanis " +
+                       "mysteries awaits, beginning with a mysterious scroll that will lead you to the secretive Lethantis " +
                        "Association. From there, your journey will take you across the realm to uncover powerful artifacts: " +
                        "the Staff of Enlightenment from a forgotten emperor's tomb, and the legendary Arc of Ages guarded " +
                        "by undead Roman Centurions. Each step reveals deeper secrets of the Academy's ancient wisdom, " +
@@ -84,7 +140,7 @@ namespace Blackthorn.GS
             get
             {
                 return "Your trainer has directed you to Master Vismer, who needs your assistance once again. Follow the " +
-                       "path from the Lethanis Association to Lady Nimue, retrieve the Staff of Enlightenment from the " +
+                       "path from the Lethantis Association to Lady Nimue, retrieve the Staff of Enlightenment from the " +
                        "Forgotten Emperor in Cornwall, and ultimately claim the Arc of Ages in Hadrian's Wall to complete " +
                        "this ancient trial of wisdom.";
             }
@@ -158,42 +214,115 @@ namespace Blackthorn.GS
                 m_questPlayer.Inventory.RemoveItem(tome);
                 m_questPlayer.Out.SendMessage("The Tome of Summoning has been removed from your inventory.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
             }
+
+            // Clean up Lady Nimue for this player
+            if (m_questPlayer is BTPlayer btPlayer)
+            {
+                RemoveLadyNimueForPlayer(btPlayer.Name);
+            }
         }
     }
 
     /// <summary>
-    /// Custom NPCArea for the Lethanis Platform teleportation
+    /// Lady Nimue - Quest-specific NPC that only appears to players doing the Arc of Ages quest
     /// </summary>
-    public class LethanisPlatformArea : NPCArea
+    public class LadyNimue : GameNPC
     {
-        private const int CAMPACORENTIN_FOREST_REGION = 2; // Campacorentin Forest region ID
-        private readonly string platformType;
+        private string questPlayerName;
 
-        public LethanisPlatformArea(string type)
+        public LadyNimue(string playerName) : base()
+        {
+            questPlayerName = playerName;
+            
+            Name = "Lady Nimue";
+            GuildName = "Lady of the Lake";
+            Model = 7; // Female high elf model
+            Size = 55;
+            Level = 95;
+            Realm = eRealm.Albion;
+            Flags = eFlags.PEACE;
+            
+            Strength = 100;
+            Constitution = 100;
+            Dexterity = 100;
+            Quickness = 100;
+            Intelligence = 200;
+            Piety = 200;
+            Empathy = 200;
+            Charisma = 200;
+
+            MaxSpeedBase = 0;
+        }
+
+        public override bool AddToWorld()
+        {
+            if (!base.AddToWorld()) return false;
+            SetOwnBrain(new StandardMobBrain());
+            
+            return true;
+        }
+
+        /// <summary>
+        /// Only visible to the specific quest player
+        /// </summary>
+        public override bool IsVisibleTo(GameObject checkObject)
+        {
+            if (checkObject is GamePlayer player)
+            {
+                // Always visible to GMs
+                if (player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
+                    return true;
+
+                // Only visible to the player this Nimue was spawned for, and only if they're on the quest
+                if (player.Name == questPlayerName)
+                {
+                    var quest = player.IsDoingQuest(typeof(Quest_ArcOfAges)) as Quest_ArcOfAges;
+                    return quest != null && (quest.CurrentGoal is Step_SpeakWithNimue || 
+                                           quest.CurrentGoal is Step_TeleportToSnowdonia);
+                }
+            }
+
+            return false;
+        }
+
+        public override bool Interact(GamePlayer player)
+        {
+            if (!IsVisibleTo(player))
+                return false;
+
+            if (player.Name != questPlayerName)
+            {
+                // This should not happen due to IsVisibleTo, but safety check
+                return false;
+            }
+
+            return base.Interact(player);
+        }
+    }
+
+    /// <summary>
+    /// Custom NPCArea for the Lethantis Platform teleportation
+    /// </summary>
+    public class LethantisPlatformArea : NPCArea
+    {
+        private readonly string platformType;
+        public LethantisPlatformArea(string type, int regionId, int x, int y, int z)
         {
             platformType = type;
-            this.Name = $"Lethanis {type} Platform";
-            this.GuildName = "Lethanis Association";
+            
+            this.Name = $"Lethantis {type} Platform";
+            this.GuildName = "Lethantis Association";
             this.Model = 1; // Invisible model
-            this.Size = 50;
+            this.Size = 1;
             this.Level = 50;
             this.Realm = eRealm.None;
             this.Flags = GameNPC.eFlags.PEACE | GameNPC.eFlags.INVISIBLETOPLAYERS;
 
-            // Lethanis Tower coordinates in Campacorentin Forest
-            if (type == "East")
-            {
-                this.X = 557650; // East Platform
-                this.Y = 530850;
-            }
-            else // North
-            {
-                this.X = 557450; // North Platform  
-                this.Y = 531050;
-            }
-            this.Z = 3632;
+            this.X = x;
+            this.Y = y;
+            this.Z = z;
             this.Heading = 2048;
-            this.CurrentRegionID = CAMPACORENTIN_FOREST_REGION;
+            this.CurrentRegionID = (ushort)regionId;
         }
 
         public override bool AddToWorld()
@@ -202,7 +331,7 @@ namespace Blackthorn.GS
             if (added)
             {
                 NPCAreaBrain brain = new NPCAreaBrain();
-                brain.AggroRange = 100;
+                brain.AggroRange = 300; // Set aggro range to match size
                 SetOwnBrain(brain);
             }
             return added;
@@ -219,16 +348,17 @@ namespace Blackthorn.GS
 
         public override bool CanEnterArea(BTPlayer player)
         {
+            // Removed class restriction check - now available to all classes
             var quest = player.IsDoingQuest(typeof(Quest_ArcOfAges)) as Quest_ArcOfAges;
             if (quest != null)
             {
                 if (platformType == "East")
                 {
-                    return quest.CurrentGoal is Step_FindLethanisTower;
+                    return quest.CurrentGoal is Step_FindLethantisTower || quest.CurrentGoal is Step_TeleportToSnowdonia;
                 }
                 else // North
                 {
-                    return quest.CurrentGoal is Step_UseLethanisNorthPlatform;
+                    return quest.CurrentGoal is Step_UseLethantisNorthPlatform;
                 }
             }
             return false;
@@ -237,18 +367,28 @@ namespace Blackthorn.GS
         public override void OnEnterArea(BTPlayer player)
         {
             base.OnEnterArea(player);
+            
             var quest = player.IsDoingQuest(typeof(Quest_ArcOfAges)) as Quest_ArcOfAges;
             if (quest == null) return;
 
-            if (platformType == "East" && quest.CurrentGoal is Step_TeleportToSnowdonia)
+            if (platformType == "East" && quest.CurrentGoal is Step_FindLethantisTower)
+            {
+                player.Out.SendMessage("You have found the Lethantis Tower. The eastern platform hums with magical energy.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                quest.AdvanceQuestStep();
+            }
+            else if (platformType == "East" && quest.CurrentGoal is Step_TeleportToSnowdonia)
             {
                 player.Out.SendMessage("You step onto the platform and are engulfed in a brilliant flash of light!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 
-                // Teleport to Snowdonia near Lady Nimue
-                player.MoveTo(20, 341563, 553183, 4992, 1024); // Snowdonia coordinates
+                // Teleport to Snowdonia near Lady Nimue and spawn her
+                player.MoveTo(239, 531340, 336452, 7120, 2021);
+                
+                // Spawn Lady Nimue for this specific player
+                Quest_ArcOfAges.SpawnLadyNimueForPlayer(player);
+                
                 quest.AdvanceQuestStep();
             }
-            else if (platformType == "North" && quest.CurrentGoal is Step_UseLethanisNorthPlatform)
+            else if (platformType == "North" && quest.CurrentGoal is Step_UseLethantisNorthPlatform)
             {
                 var staff = player.Inventory.GetFirstItemByID("quest_staff_of_enlightenment", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
                 if (staff != null)
@@ -270,23 +410,23 @@ namespace Blackthorn.GS
     /// </summary>
     public class ForestSauvagePlatformArea : NPCArea
     {
-        private const int FOREST_SAUVAGE_REGION = 22; // Forest Sauvage region ID
+        private const int FOREST_SAUVAGE_REGION = 239; // Forest Sauvage region ID
 
         public ForestSauvagePlatformArea()
         {
             this.Name = "Ancient Teleport Platform";
             this.GuildName = "Forest Sauvage";
-            this.Model = 1; // Invisible model
-            this.Size = 50;
+            this.Model = 1;
+            this.Size = 1;
             this.Level = 50;
             this.Realm = eRealm.None;
             this.Flags = GameNPC.eFlags.PEACE | GameNPC.eFlags.INVISIBLETOPLAYERS;
 
             // Forest Sauvage teleport platform coordinates
-            this.X = 488000;
-            this.Y = 350000;
-            this.Z = 5000;
-            this.Heading = 2048;
+            this.X = 585976;
+            this.Y = 477180;
+            this.Z = 2623;
+            this.Heading = 3016;
             this.CurrentRegionID = FOREST_SAUVAGE_REGION;
         }
 
@@ -296,7 +436,7 @@ namespace Blackthorn.GS
             if (added)
             {
                 NPCAreaBrain brain = new NPCAreaBrain();
-                brain.AggroRange = 100;
+                brain.AggroRange = 500;
                 SetOwnBrain(brain);
             }
             return added;
@@ -338,7 +478,7 @@ namespace Blackthorn.GS
     /// </summary>
     public class ArcOfAgesArea : NPCArea
     {
-        private const int HADRIANS_WALL_REGION = 28; // Hadrian's Wall region ID
+        private const int HADRIANS_WALL_REGION = 239;
         private static GameNPC[] centurions = new GameNPC[5];
         private static bool centurionsSpawned = false;
 
@@ -353,10 +493,10 @@ namespace Blackthorn.GS
             this.Flags = GameNPC.eFlags.PEACE | GameNPC.eFlags.INVISIBLETOPLAYERS;
 
             // Hadrian's Wall fallen aqueduct coordinates
-            this.X = 32000;
-            this.Y = 13000;
-            this.Z = 2500;
-            this.Heading = 2048;
+            this.X = 634098;
+            this.Y = 334984;
+            this.Z = 3388;
+            this.Heading = 2599;
             this.CurrentRegionID = HADRIANS_WALL_REGION;
         }
 
@@ -414,7 +554,7 @@ namespace Blackthorn.GS
             {
                 centurions[i] = new GameNPC();
                 centurions[i].Name = "Undead Roman Centurion";
-                centurions[i].Model = 108; // Roman commander model
+                centurions[i].Model = 108;
                 centurions[i].Size = 50;
                 centurions[i].Level = 40;
                 centurions[i].Realm = eRealm.None;
@@ -575,11 +715,11 @@ namespace Blackthorn.GS
                 switch (args.Text)
                 {
                     case "ancient secrets":
-                        npc.SayTo(wArgs, $"There exists a secretive organization known as the [Lethanis Association]. " +
+                        npc.SayTo(wArgs, $"There exists a secretive organization known as the [Lethantis Association]. " +
                                          $"They guard knowledge that predates even our Academy's founding.");
                         break;
 
-                    case "Lethanis Association":
+                    case "Lethantis Association":
                         npc.SayTo(wArgs, $"Their tower stands hidden in the forests of Campacorentin. You must seek " +
                                          $"them out and present this [scroll] to their representative.");
                         break;
@@ -598,7 +738,7 @@ namespace Blackthorn.GS
                                 if (player.ReceiveItem(npc, item))
                                 {
                                     npc.SayTo(wArgs, $"This scroll bears the seal of the Academy. Present it to Lady Nimue, " +
-                                                     $"who serves as the Lethanis Association's liaison with the outside world. " +
+                                                     $"who serves as the Lethantis Association's liaison with the outside world. " +
                                                      $"The [tower] can be found in the depths of Campacorentin Forest.");
                                 }
                                 else
@@ -617,7 +757,7 @@ namespace Blackthorn.GS
                         var scrollItem = wArgs.Inventory.GetFirstItemByID("quest_vismer_scroll", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
                         if (scrollItem != null)
                         {
-                            npc.SayTo(wArgs, $"The Lethanis Tower stands within Campacorentin Forest. Look for the ancient " +
+                            npc.SayTo(wArgs, $"The Lethantis Tower stands within Campacorentin Forest. Look for the ancient " +
                                              $"platforms that surround it - they hold the key to reaching Lady Nimue. " +
                                              $"Step upon the [eastern platform] to begin your journey.");
                         }
@@ -652,9 +792,9 @@ namespace Blackthorn.GS
         }
     }
 
-    public class Step_FindLethanisTower : BlackthornQuestStep
+    public class Step_FindLethantisTower : BlackthornQuestStep
     {
-        public Step_FindLethanisTower(BTPlayer player, BlackthornQuest quest) : base(player, quest)
+        public Step_FindLethantisTower(BTPlayer player, BlackthornQuest quest) : base(player, quest)
         {
             Target = 1;
         }
@@ -663,7 +803,7 @@ namespace Blackthorn.GS
         {
             get
             {
-                return "Find the Lethanis Tower in Campacorentin Forest and step onto the Eastern Platform.";
+                return "Find the Lethantis Tower in Campacorentin Forest and step onto the Eastern Platform.";
             }
         }
 
@@ -671,9 +811,9 @@ namespace Blackthorn.GS
         {
             if (action == EPlayerAction.EnterNPCArea && eventArgs is EnterNPCAreaEventArgs args)
             {
-                if (args.Area.Name == "Lethanis East Platform")
+                if (args.Area.Name.Contains("Lethantis") && args.Area.Name.Contains("East Platform"))
                 {
-                    Player.Out.SendMessage("You have found the Lethanis Tower. The eastern platform hums with magical energy.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    Player.Out.SendMessage("You have found the Lethantis Tower. The eastern platform hums with magical energy.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                     this.Quest.AdvanceQuestStep();
                 }
             }
@@ -778,20 +918,23 @@ namespace Blackthorn.GS
 
                     case "Staff of Enlightenment":
                         npc.SayTo(wArgs, $"Deep within the Cornwall Catacombs lies an emperor who has slumbered for " +
-                                         $"centuries. He guards a staff of immense power - one that will guide you to " +
+                                         $"centuries. He guards a staff of immense power, one that will guide you to " +
                                          $"even greater mysteries. Seek the [Forgotten Emperor] in the deepest chambers.");
                         break;
 
                     case "Forgotten Emperor":
-                        npc.SayTo(wArgs, $"The emperor awaits near the coordinates of your realm's maps - seek the " +
-                                         $"location marked as 25069, 27129 within the catacombs. Defeat him to claim " +
+                        npc.SayTo(wArgs, $"The emperor awaits in Catacombs of Cardova. Defeat him to claim " +
                                          $"the Staff of Enlightenment, but know that this is only the [beginning].");
                         break;
 
                     case "beginning":
                         npc.SayTo(wArgs, $"Once you possess the Staff of Enlightenment, it will guide you to the final " +
-                                         $"artifact - the Arc of Ages. But first, you must return to the Lethanis Tower " +
+                                         $"artifact, the Arc of Ages. But first, you must return to the Lethantis Tower " +
                                          $"and learn what the staff reveals. Go now, and may the ancient wisdom guide you.");
+                        
+                        // Clean up this Nimue instance as the interaction is complete
+                        Quest_ArcOfAges.RemoveLadyNimueForPlayer(wArgs.Name);
+                        
                         this.Quest.AdvanceQuestStep();
                         break;
                 }
@@ -815,7 +958,7 @@ namespace Blackthorn.GS
         {
             get
             {
-                return "Travel to Cornwall Catacombs and find the Forgotten Emperor at location 25069, 27129. Defeat him to claim the Staff of Enlightenment.";
+                return "Enter Catacombs of Cardova in Cornwall and slay the Forgotten Emperor.";
             }
         }
 
@@ -867,7 +1010,7 @@ namespace Blackthorn.GS
                 if (args.Item.Id_nb == "quest_staff_of_enlightenment")
                 {
                     Player.Out.SendMessage("As you wield the Staff of Enlightenment, it whispers ancient secrets to your mind:", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    Player.Out.SendMessage("'Return to Lethanis to discover what lies beyond this first revelation.'", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    Player.Out.SendMessage("'Return to Lethantis to discover what lies beyond this first revelation.'", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     this.Quest.AdvanceQuestStep();
                 }
             }
@@ -875,9 +1018,9 @@ namespace Blackthorn.GS
         }
     }
 
-    public class Step_UseLethanisNorthPlatform : BlackthornQuestStep
+    public class Step_UseLethantisNorthPlatform : BlackthornQuestStep
     {
-        public Step_UseLethanisNorthPlatform(BTPlayer player, BlackthornQuest quest) : base(player, quest)
+        public Step_UseLethantisNorthPlatform(BTPlayer player, BlackthornQuest quest) : base(player, quest)
         {
             Target = 1;
         }
@@ -886,7 +1029,7 @@ namespace Blackthorn.GS
         {
             get
             {
-                return "Return to the Lethanis Tower and stand on the North Platform while wielding the Staff of Enlightenment.";
+                return "Return to the Lethantis Tower and stand on the North Platform while wielding the Staff of Enlightenment.";
             }
         }
 
@@ -894,7 +1037,7 @@ namespace Blackthorn.GS
         {
             if (action == EPlayerAction.EnterNPCArea && eventArgs is EnterNPCAreaEventArgs args)
             {
-                if (args.Area.Name == "Lethanis North Platform")
+                if (args.Area.Name.Contains("Lethantis") && args.Area.Name.Contains("North Platform"))
                 {
                     this.Quest.AdvanceQuestStep();
                 }
@@ -1037,8 +1180,6 @@ namespace Blackthorn.GS
                     
                     npc.SayTo(wArgs, $"Magnificent! You have completed the trial and proven yourself worthy of the Academy's " +
                                      $"highest honors. Choose your reward, a weapon befitting your newfound wisdom.");
-
-                    // Complete the quest and give reward choice
                     this.Quest.AdvanceQuestStep();
                 }
                 else
