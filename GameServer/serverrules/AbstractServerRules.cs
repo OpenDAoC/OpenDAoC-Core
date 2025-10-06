@@ -1868,6 +1868,7 @@ namespace DOL.GS.ServerRules
             if (isPattern)
                 return true;
 
+            if (item.Object_Type == 0) return false;
             // Check if item is equippable (weapons, armor, jewelry, etc.)
             // Items between MinEquipable (10) and MaxEquipable (37) are equippable
             int itemType = item.Item_Type;
