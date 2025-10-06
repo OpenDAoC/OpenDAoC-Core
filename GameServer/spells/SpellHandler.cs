@@ -3047,7 +3047,7 @@ namespace DOL.GS.Spells
 						// Special rule for Nightshade.
 						// Spell damage seems to be based on strength around 1.65, but the mana stat is dexterity.
 						// 1.62 made them benefit from Augmented Acuity, but the calculator isn't adding it to prevent melee damage from increasing too, so we have to do it here.
-						stat = playerCaster.GetModified((eProperty) playerCaster.Strength) + playerCaster.AbilityBonus[eProperty.Acuity];
+						stat = playerCaster.Strength + playerCaster.AbilityBonus[eProperty.Acuity];
 						break;
 					}
 					default:
