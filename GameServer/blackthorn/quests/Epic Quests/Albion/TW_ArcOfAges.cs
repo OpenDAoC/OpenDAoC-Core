@@ -26,7 +26,7 @@ namespace Blackthorn.GS
     [QuestStep(typeof(Step_TravelToForestSauvage), Order = 9)]
     [QuestStep(typeof(Step_FindArcOfAges), Order = 10)]
     [QuestStep(typeof(Step_ReturnTomeToVismer), Order = 11)]
-    public class Quest_ArcOfAges : BlackthornQuest
+    public class Quest_TW_ArcOfAges : BlackthornQuest
     {
         // Removed class-specific platforms - now there's just one East and one North platform for all classes
         private static LethantisPlatformArea eastPlatform = null;
@@ -39,18 +39,18 @@ namespace Blackthorn.GS
         private static Dictionary<string, LadyNimue> questNimues = new Dictionary<string, LadyNimue>();
 
         // TW - Arc of Ages
-        public Quest_ArcOfAges(DBRewardQuest dataQuest) : base(dataQuest) { }
-        public Quest_ArcOfAges(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest) : base(questingPlayer, charQuest, baseQuest) { }
+        public Quest_TW_ArcOfAges(DBRewardQuest dataQuest) : base(dataQuest) { }
+        public Quest_TW_ArcOfAges(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest) : base(questingPlayer, charQuest, baseQuest) { }
 
         [ScriptLoadedEvent]
         public static void CreateSpecialAreas(DOLEvent e, object sender, EventArgs args)
         {
             // East Platform
-            eastPlatform = new LethantisPlatformArea("East", 239, 497457, 586384, 2484);
+            eastPlatform = new LethantisPlatformArea("East", 239, 498809, 587719, 2484);
             eastPlatform.AddToWorld();
 
             // North Platform
-            northPlatform = new LethantisPlatformArea("North", 239, 498809, 587719, 2484);
+            northPlatform = new LethantisPlatformArea("North", 239, 497457, 586384, 2484);
             northPlatform.AddToWorld();
 
             arcOfAgesArea = new ArcOfAgesArea();
@@ -104,8 +104,16 @@ namespace Blackthorn.GS
         {
             if (questNimues.ContainsKey(playerName))
             {
-                questNimues[playerName].RemoveFromWorld();
-                questNimues.Remove(playerName);
+                var nimue = questNimues[playerName];
+
+                ECSGameTimer removeTimer = new ECSGameTimer(nimue);
+                removeTimer.Callback = (timer) =>
+                {
+                    nimue.RemoveFromWorld();
+                    questNimues.Remove(playerName);
+                    return 0;
+                };
+                removeTimer.Start(2000);
             }
         }
 
@@ -154,21 +162,21 @@ namespace Blackthorn.GS
         public override bool CheckQuestQualification(GameObject giver, GamePlayer player)
         {
             if (!base.CheckQuestQualification(giver, player)) return false;
-
+            
             bool hasCompletedLegionePerso = false;
             foreach (AbstractQuest q in player.GetFinishedQuests())
             {
                 if (q.Name == "Legione Perso (Epic 6)" || (q is DQRewardQ dq && dq.ID == 8008))
                 {
                     hasCompletedLegionePerso = true;
-                    return giver is GameTrainer trainer && trainer.TrainedClass == (eCharacterClass)player.CharacterClass.ID;
+                    break;
                 }
             }
 
             if (!hasCompletedLegionePerso)
                 return false;
 
-            return false;
+            return giver is GameTrainer trainer && trainer.TrainedClass == (eCharacterClass)player.CharacterClass.ID;
         }
 
         public override bool CanFinishQuestAtNPC(GameNPC npc, GamePlayer player)
@@ -263,7 +271,7 @@ namespace Blackthorn.GS
                 // Only visible to the player this Nimue was spawned for, and only if they're on the quest
                 if (player.Name == questPlayerName)
                 {
-                    var quest = player.IsDoingQuest(typeof(Quest_ArcOfAges)) as Quest_ArcOfAges;
+                    var quest = player.IsDoingQuest(typeof(Quest_TW_ArcOfAges)) as Quest_TW_ArcOfAges;
                     return quest != null && (quest.CurrentGoal is Step_SpeakWithNimue || 
                                            quest.CurrentGoal is Step_TeleportToSnowdonia);
                 }
@@ -336,7 +344,7 @@ namespace Blackthorn.GS
         public override bool CanEnterArea(BTPlayer player)
         {
             // Removed class restriction check - now available to all classes
-            var quest = player.IsDoingQuest(typeof(Quest_ArcOfAges)) as Quest_ArcOfAges;
+            var quest = player.IsDoingQuest(typeof(Quest_TW_ArcOfAges)) as Quest_TW_ArcOfAges;
             if (quest != null)
             {
                 if (platformType == "East")
@@ -355,7 +363,7 @@ namespace Blackthorn.GS
         {
             base.OnEnterArea(player);
             
-            var quest = player.IsDoingQuest(typeof(Quest_ArcOfAges)) as Quest_ArcOfAges;
+            var quest = player.IsDoingQuest(typeof(Quest_TW_ArcOfAges)) as Quest_TW_ArcOfAges;
             if (quest == null) return;
 
             if (platformType == "East" && quest.CurrentGoal is Step_FindLethantisTower)
@@ -369,9 +377,9 @@ namespace Blackthorn.GS
                 
                 // Teleport to Snowdonia near Lady Nimue and spawn her
                 player.MoveTo(239, 531340, 336452, 7120, 2021);
-                
+
                 // Spawn Lady Nimue for this specific player
-                Quest_ArcOfAges.SpawnLadyNimueForPlayer(player);
+                Quest_TW_ArcOfAges.SpawnLadyNimueForPlayer(player);
                 
                 quest.AdvanceQuestStep();
             }
@@ -440,14 +448,14 @@ namespace Blackthorn.GS
 
         public override bool CanEnterArea(BTPlayer player)
         {
-            var quest = player.IsDoingQuest(typeof(Quest_ArcOfAges)) as Quest_ArcOfAges;
+            var quest = player.IsDoingQuest(typeof(Quest_TW_ArcOfAges)) as Quest_TW_ArcOfAges;
             return quest != null && quest.CurrentGoal is Step_TravelToForestSauvage;
         }
 
         public override void OnEnterArea(BTPlayer player)
         {
             base.OnEnterArea(player);
-            var quest = player.IsDoingQuest(typeof(Quest_ArcOfAges)) as Quest_ArcOfAges;
+            var quest = player.IsDoingQuest(typeof(Quest_TW_ArcOfAges)) as Quest_TW_ArcOfAges;
             if (quest == null || !(quest.CurrentGoal is Step_TravelToForestSauvage)) return;
 
             var staff = player.Inventory.GetFirstItemByID("quest_staff_of_enlightenment", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
@@ -510,14 +518,14 @@ namespace Blackthorn.GS
 
         public override bool CanEnterArea(BTPlayer player)
         {
-            var quest = player.IsDoingQuest(typeof(Quest_ArcOfAges)) as Quest_ArcOfAges;
+            var quest = player.IsDoingQuest(typeof(Quest_TW_ArcOfAges)) as Quest_TW_ArcOfAges;
             return quest != null && quest.CurrentGoal is Step_FindArcOfAges;
         }
 
         public override void OnEnterArea(BTPlayer player)
         {
             base.OnEnterArea(player);
-            var quest = player.IsDoingQuest(typeof(Quest_ArcOfAges)) as Quest_ArcOfAges;
+            var quest = player.IsDoingQuest(typeof(Quest_TW_ArcOfAges)) as Quest_TW_ArcOfAges;
             if (quest == null || !(quest.CurrentGoal is Step_FindArcOfAges step)) return;
 
             var staff = player.Inventory.GetFirstItemByID("quest_staff_of_enlightenment", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
@@ -537,48 +545,85 @@ namespace Blackthorn.GS
 
         private void SpawnCenturions(BTPlayer player)
         {
-            for (int i = 0; i < centurions.Length; i++)
+            try
             {
-                centurions[i] = new GameNPC();
-                centurions[i].Name = "Undead Roman Centurion";
-                centurions[i].Model = 108;
-                centurions[i].Size = 50;
-                centurions[i].Level = 40;
-                centurions[i].Realm = eRealm.None;
-                centurions[i].CurrentRegionID = this.CurrentRegionID;
+                for (int i = 0; i < centurions.Length; i++)
+                {
+                    centurions[i] = new GameNPC();
+                    centurions[i].Name = "Undead Roman Centurion";
+                    centurions[i].Model = 108;
+                    centurions[i].Size = 50;
+                    centurions[i].Level = 40;
+                    centurions[i].Realm = eRealm.None;
+                    centurions[i].CurrentRegionID = this.CurrentRegionID;
 
-                // Position centurions around the arc
-                double angle = (2 * Math.PI * i) / centurions.Length;
-                centurions[i].X = this.X + (int)(100 * Math.Cos(angle));
-                centurions[i].Y = this.Y + (int)(100 * Math.Sin(angle));
-                centurions[i].Z = this.Z;
-                centurions[i].Heading = (ushort)Util.Random(0, 4096);
+                    // Position centurions around the arc
+                    double angle = (2 * Math.PI * i) / centurions.Length;
+                    centurions[i].X = this.X + (int)(100 * Math.Cos(angle));
+                    centurions[i].Y = this.Y + (int)(100 * Math.Sin(angle));
+                    centurions[i].Z = this.Z;
+                    centurions[i].Heading = (ushort)Util.Random(0, 4096);
 
-                centurions[i].MaxHealth = 2000;
-                centurions[i].Health = centurions[i].MaxHealth;
+                    // Set health and other stats
+                    centurions[i].MaxHealth = 1000;
+                    centurions[i].Health = centurions[i].MaxHealth;
 
-                StandardMobBrain brain = new StandardMobBrain();
-                brain.AggroLevel = 90;
-                brain.AggroRange = 500;
-                centurions[i].SetOwnBrain(brain);
+                    // Set basic stats
+                    centurions[i].Strength = 100;
+                    centurions[i].Constitution = 100;
+                    centurions[i].Dexterity = 150;
+                    centurions[i].Quickness = 150;
 
-                centurions[i].AddToWorld();
-                brain.AddToAggroList(player, 100);
+                    StandardMobBrain brain = new StandardMobBrain();
+                    brain.AggroLevel = 90;
+                    brain.AggroRange = 500;
+                    centurions[i].SetOwnBrain(brain);
+
+                    // Add to world
+                    bool addedSuccessfully = centurions[i].AddToWorld();
+
+                    if (addedSuccessfully)
+                    {
+                        // Add to aggro list AFTER successfully adding to world
+                        brain.AddToAggroList(player, 100);
+                        player.Out.SendMessage($"Centurion {i + 1} spawned successfully at {centurions[i].X}, {centurions[i].Y}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    }
+                    else
+                    {
+                        player.Out.SendMessage($"Failed to spawn centurion {i + 1}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    }
+                }
+
+                player.Out.SendMessage("Five undead Roman Centurions emerge from the shadows, guarding the Arc of Ages!", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
             }
-
-            player.Out.SendMessage("Five undead Roman Centurions emerge from the shadows, guarding the Arc of Ages!", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+            catch (System.Exception ex)
+            {
+                player.Out.SendMessage($"Error spawning centurions: {ex.Message}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
         }
 
         public static void KillCenturions()
         {
-            for (int i = 0; i < centurions.Length; i++)
+            try
             {
-                if (centurions[i] != null && centurions[i].IsAlive)
+                for (int i = 0; i < centurions.Length; i++)
                 {
-                    centurions[i].Die(null);
+                    if (centurions[i] != null)
+                    {
+                        if (centurions[i].IsAlive)
+                        {
+                            centurions[i].Die(null);
+                        }
+                        centurions[i].RemoveFromWorld();
+                        centurions[i] = null;
+                    }
                 }
+                centurionsSpawned = false;
             }
-            centurionsSpawned = false;
+            catch (System.Exception ex)
+            {
+                Console.WriteLine($"Error in KillCenturions: {ex.Message}");
+            }
         }
 
         public override bool RemoveFromWorld()
@@ -624,7 +669,7 @@ namespace Blackthorn.GS
             if (args.Target is not GameTrainer trainer)
                 return;
 
-            var currentQuest = wArgs.IsDoingQuest(typeof(Quest_ArcOfAges)) as Quest_ArcOfAges;
+            var currentQuest = wArgs.IsDoingQuest(typeof(Quest_TW_ArcOfAges)) as Quest_TW_ArcOfAges;
             if (currentQuest == null || currentQuest.CurrentGoal != this)
                 return;
 
@@ -693,7 +738,7 @@ namespace Blackthorn.GS
             if (args.Target is not GameNPC npc)
                 return;
 
-            var currentQuest = wArgs.IsDoingQuest(typeof(Quest_ArcOfAges)) as Quest_ArcOfAges;
+            var currentQuest = wArgs.IsDoingQuest(typeof(Quest_TW_ArcOfAges)) as Quest_TW_ArcOfAges;
             if (currentQuest == null || currentQuest.CurrentGoal != this)
                 return;
 
@@ -745,7 +790,7 @@ namespace Blackthorn.GS
                         if (scrollItem != null)
                         {
                             npc.SayTo(wArgs, $"The Lethantis Tower stands within Campacorentin Forest. Look for the ancient " +
-                                             $"platforms that surround it - they hold the key to reaching Lady Nimue. " +
+                                             $"platforms that surround it, they hold the key to reaching Lady Nimue. " +
                                              $"Step upon the [eastern platform] to begin your journey.");
                         }
                         else
@@ -756,7 +801,7 @@ namespace Blackthorn.GS
 
                     case "eastern platform":
                         npc.SayTo(wArgs, $"The eastern platform will transport you to where Lady Nimue awaits. " +
-                                         $"Be prepared - this journey will take you far from familiar lands, and the " +
+                                         $"Be prepared, this journey will take you far from familiar lands, and the " +
                                          $"trials ahead will test every skill you have learned.");
                         this.Quest.AdvanceQuestStep();
                         break;
@@ -883,7 +928,7 @@ namespace Blackthorn.GS
             if (args.Target is not GameNPC npc)
                 return;
 
-            var currentQuest = wArgs.IsDoingQuest(typeof(Quest_ArcOfAges)) as Quest_ArcOfAges;
+            var currentQuest = wArgs.IsDoingQuest(typeof(Quest_TW_ArcOfAges)) as Quest_TW_ArcOfAges;
             if (currentQuest == null || currentQuest.CurrentGoal != this)
                 return;
 
@@ -918,11 +963,12 @@ namespace Blackthorn.GS
                         npc.SayTo(wArgs, $"Once you possess the Staff of Enlightenment, it will guide you to the final " +
                                          $"artifact, the Arc of Ages. But first, you must return to the Lethantis Tower " +
                                          $"and learn what the staff reveals. Go now, and may the ancient wisdom guide you.");
-                        
-                        // Clean up this Nimue instance as the interaction is complete
-                        Quest_ArcOfAges.RemoveLadyNimueForPlayer(wArgs.Name);
-                        
+
                         this.Quest.AdvanceQuestStep();
+
+                        // Clean up this Nimue instance as the interaction is complete
+                        Quest_TW_ArcOfAges.RemoveLadyNimueForPlayer(wArgs.Name);
+                        
                         break;
                 }
             }
@@ -997,7 +1043,7 @@ namespace Blackthorn.GS
                 if (args.Item.Id_nb == "quest_staff_of_enlightenment")
                 {
                     Player.Out.SendMessage("As you wield the Staff of Enlightenment, it whispers ancient secrets to your mind:", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    Player.Out.SendMessage("'Return to Lethantis to discover what lies beyond this first revelation.'", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    Player.Out.SendMessage("'Return to Lethantis to discover what lies beyond this first revelation.'", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                     this.Quest.AdvanceQuestStep();
                 }
             }
@@ -1026,7 +1072,16 @@ namespace Blackthorn.GS
             {
                 if (args.Area.Name.Contains("Lethantis") && args.Area.Name.Contains("North Platform"))
                 {
-                    this.Quest.AdvanceQuestStep();
+                    // Check if player has the staff equipped when entering the area
+                    var staff = Player.Inventory.GetFirstItemByID("quest_staff_of_enlightenment", eInventorySlot.RightHandWeapon, eInventorySlot.TwoHandWeapon);
+                    if (staff != null)
+                    {
+                        this.Quest.AdvanceQuestStep();
+                    }
+                    else
+                    {
+                        Player.Out.SendMessage("You need the Staff of Enlightenment to activate this platform.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    }
                 }
             }
             base.OnDoAction(action, eventArgs);
@@ -1075,7 +1130,7 @@ namespace Blackthorn.GS
         {
             get
             {
-                return "Travel to Hadrian's Wall and find the Arc of Ages near the fallen aqueduct at location 32k, 13k. Survive under the arc for 5 seconds.";
+                return "Travel to Hadrian's Wall and find the Arc of Ages near the fallen aqueduct.";
             }
         }
 
@@ -1128,6 +1183,7 @@ namespace Blackthorn.GS
                 if (args.Area.Name == "Arc of Ages")
                 {
                     Player.Out.SendMessage("You have found the Arc of Ages among the fallen aqueduct!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    StartArcSequence(Player);
                 }
             }
             base.OnDoAction(action, eventArgs);
