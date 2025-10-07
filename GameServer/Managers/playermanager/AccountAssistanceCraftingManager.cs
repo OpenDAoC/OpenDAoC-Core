@@ -4,6 +4,7 @@ using DOL.Logging;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 
 namespace DOL.GS
@@ -14,8 +15,14 @@ namespace DOL.GS
         private static readonly object _lockObject = new object();
         private static AccountAssistanceCraftingManager _instance;
 
-        private readonly ConcurrentDictionary<string, HashSet<string>> _assistanceRegistry;
-        private readonly ConcurrentDictionary<string, bool> _dirtyAccounts;
+        private readonly ConcurrentDictionary<(string AccountId, byte Realm), HashSet<string>> _assistanceRegistry;
+        private readonly ConcurrentDictionary<(string AccountId, byte Realm), bool> _dirtyAccounts;
+
+        private AccountAssistanceCraftingManager()
+        {
+            _assistanceRegistry = new ConcurrentDictionary<(string AccountId, byte Realm), HashSet<string>>();
+            _dirtyAccounts = new ConcurrentDictionary<(string AccountId, byte Realm), bool>();
+        }
 
         public static AccountAssistanceCraftingManager Instance
         {
@@ -32,25 +39,21 @@ namespace DOL.GS
             }
         }
 
-        private AccountAssistanceCraftingManager()
-        {
-            _assistanceRegistry = new ConcurrentDictionary<string, HashSet<string>>();
-            _dirtyAccounts = new ConcurrentDictionary<string, bool>();
-        }
-
         public int SaveDirtyAccounts()
         {
             int count = 0;
-            log.Debug($"saving assistance data...");
-            var dirtyAccountIds = new List<string>(_dirtyAccounts.Keys);
-            foreach (var accountId in dirtyAccountIds)
+            var dirtyEntries = new List<(string AccountId, byte Realm)>(_dirtyAccounts.Keys);
+
+            foreach (var entry in dirtyEntries)
             {
-                log.Debug($"saving assistance data for {accountId}...");
-                if (_assistanceRegistry.TryGetValue(accountId, out var assistedAccounts))
+                if (_assistanceRegistry.TryGetValue(entry, out var assistedAccounts))
                 {
                     try
                     {
-                        var existing = GameServer.Database.SelectObjects<DbAccountAssistanceCrafting>(DB.Column("HelperAccountId").IsEqualTo(accountId));
+                        var existing = GameServer.Database.SelectObjects<DbAccountAssistanceCrafting>(
+                            DB.Column("HelperAccountId").IsEqualTo(entry.AccountId)
+                            .And(DB.Column("Realm").IsEqualTo(entry.Realm)));
+
                         if (existing != null && existing.Count > 0)
                             GameServer.Database.DeleteObject(existing);
 
@@ -58,53 +61,60 @@ namespace DOL.GS
                         {
                             var assistance = new DbAccountAssistanceCrafting
                             {
-                                HelperAccountId = accountId,
-                                HelpedAccountId = helpedId
+                                HelperAccountId = entry.AccountId,
+                                HelpedAccountId = helpedId,
+                                Realm = entry.Realm
                             };
 
                             count++;
                             GameServer.Database.AddObject(assistance);
                         }
 
-                        _dirtyAccounts.TryRemove(accountId, out var removed);
+                        _dirtyAccounts.TryRemove(entry, out var removed);
                     }
                     catch (Exception ex)
                     {
-                        log.Error($"Error saving assistance data for account {accountId}", ex);
+                        log.Error($"Error saving assistance data for account {entry.AccountId} realm {entry.Realm}", ex);
                     }
                 }
             }
-            log.Debug($"saving assistance data complete");
             return count;
         }
 
-        public bool HasHelped(string helperAccountId, string helpedAccountId)
+        public bool HasHelped(string helperAccountId, string helpedAccountId, byte realm)
         {
-            return _assistanceRegistry.TryGetValue(helperAccountId, out var assistedAccounts) && assistedAccounts.Contains(helpedAccountId);
+            return _assistanceRegistry.TryGetValue((helperAccountId, realm), out var assistedAccounts)
+                && assistedAccounts.Contains(helpedAccountId);
         }
 
         public void LoadPlayerAssistanceData(string accountId, IList<DbAccountAssistanceCrafting> accounts)
         {
-            if (ContainsAccount(accountId) == false)
-            {
-                var assistedAccounts = new HashSet<string>();
-                foreach (var assistance in accounts)
-                {
-                    assistedAccounts.Add(assistance.HelpedAccountId);
-                }
+            var accountsByRealm = accounts.GroupBy(a => a.Realm);
 
-                _assistanceRegistry.TryAdd(accountId, assistedAccounts);
+            foreach (var realmGroup in accountsByRealm)
+            {
+                var key = (accountId, realmGroup.Key);
+                if (!_assistanceRegistry.ContainsKey(key))
+                {
+                    var assistedAccounts = new HashSet<string>();
+                    foreach (var assistance in realmGroup)
+                    {
+                        assistedAccounts.Add(assistance.HelpedAccountId);
+                    }
+
+                    _assistanceRegistry.TryAdd(key, assistedAccounts);
+                }
             }
         }
 
-        public bool ContainsAccount(string accountId)
+        public bool ContainsAccount(string accountId, byte realm)
         {
-            return _assistanceRegistry.ContainsKey(accountId);
+            return _assistanceRegistry.ContainsKey((accountId, realm));
         }
 
-        public int GetAccountsHelped(string accountId)
+        public int GetAccountsHelped(string accountId, byte realm)
         {
-            if (_assistanceRegistry.TryGetValue(accountId, out var helpedAccounts))
+            if (_assistanceRegistry.TryGetValue((accountId, realm), out var helpedAccounts))
             {
                 return helpedAccounts.Count;
             }
@@ -112,20 +122,21 @@ namespace DOL.GS
             return 0;
         }
 
-        public void RecordAssistance(string helperAccountId, string helpedAccountId)
+        public void RecordAssistance(string helperAccountId, string helpedAccountId, byte realm)
         {
             if (string.IsNullOrEmpty(helperAccountId) || string.IsNullOrEmpty(helpedAccountId) || helperAccountId == helpedAccountId)
                 return;
 
-            if (_assistanceRegistry.TryGetValue(helperAccountId, out var assistedAccounts) == false)
+            var key = (helperAccountId, realm);
+            if (!_assistanceRegistry.TryGetValue(key, out var assistedAccounts))
             {
                 assistedAccounts = new HashSet<string>();
-                _assistanceRegistry[helperAccountId] = assistedAccounts;
+                _assistanceRegistry[key] = assistedAccounts;
             }
 
             if (assistedAccounts.Add(helpedAccountId))
             {
-                _dirtyAccounts[helperAccountId] = true;
+                _dirtyAccounts[key] = true;
             }
         }
     }

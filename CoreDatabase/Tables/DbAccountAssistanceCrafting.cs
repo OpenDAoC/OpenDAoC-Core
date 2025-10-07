@@ -12,5 +12,8 @@ namespace Core.Database
 
         [DataElement(AllowDbNull = false, Index = true)]
         public string HelpedAccountId { get; set; }
+
+        [DataElement(AllowDbNull = false)]
+        public byte Realm { get; set; }
     }
 }

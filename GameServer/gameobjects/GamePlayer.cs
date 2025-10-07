@@ -11167,7 +11167,7 @@ namespace DOL.GS
             var tasksTask = DOLDB<DbTask>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(InternalID));
             var masterLevelsTask = DOLDB<DbCharacterXMasterLevel>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID));
             var loginRewardsTask = DOLDB<DbCharacterLoginReward>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(InternalID));
-            var accountAssistanceCraftingTask = DOLDB<DbAccountAssistanceCrafting>.SelectObjectsAsync(DB.Column("HelperAccountId").IsEqualTo(AccountName));
+            var accountAssistanceCraftingTask = DOLDB<DbAccountAssistanceCrafting>.SelectObjectsAsync(DB.Column("HelperAccountId").IsEqualTo(AccountName).And(DB.Column("Realm").IsEqualTo((byte)Realm)));
             // [BT] Use sync version to avoid deadlock when called from sync LoadFromDatabase
             List<string> firstTimeMobKills = RedisManager.GetList(FIRST_TIME_KILL_KEY);
 
@@ -11189,7 +11189,7 @@ namespace DOL.GS
             HandleFirstTimeMobKills(firstTimeMobKills);
 
             // No need to do this if the account has already been loaded
-            if (AccountAssistanceCraftingManager.Instance.ContainsAccount(AccountName) == false)
+            if (AccountAssistanceCraftingManager.Instance.ContainsAccount(AccountName, (byte)Realm) == false)
             {
                 HandleAccountAssistanceCrafting(await accountAssistanceCraftingTask);
             }

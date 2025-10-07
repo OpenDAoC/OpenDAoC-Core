@@ -2481,13 +2481,13 @@ namespace DOL.GS.ServerProperties
         /// <summary>
         /// Crafting speed bonus per helped account
         /// </summary>
-        [ServerProperty("craft", "crafting_speed_per_helped_account", "How much crafting speed bonus is gained per helped account. 0.02 = 2%", 0.02)]
+        [ServerProperty("craft", "crafting_speed_per_helped_account", "How much crafting speed bonus is gained per helped account. 0.01 = 1%", 0.01)]
         public static double CRAFTING_SPEED_PER_HELPED_ACCOUNT;
 
         /// <summary>
         /// Max crafting speed bonus from helped accounts
         /// </summary>
-        [ServerProperty("craft", "crafting_speed_cap_from_helped_accounts", "What is the maximum crafting speed bonus you can get from helped accounts. 1 = 100%", 1.0)]
+        [ServerProperty("craft", "crafting_speed_cap_from_helped_accounts", "What is the maximum crafting speed bonus you can get from helped accounts. 3 = 300%", 3.0)]
         public static double CRAFTING_SPEED_CAP_FROM_HELPED_ACCOUNTS;
 
         /// <summary>
