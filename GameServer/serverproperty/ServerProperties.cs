@@ -2478,10 +2478,22 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("craft", "keep_crafting_speed_bonus", "Crafting speed bonus in the keeps; 2 = 2x, 3 = 3x, ..., 1 = standard", 1.0)]
 		public static double KEEP_CRAFTING_SPEED_BONUS;
 
-		/// <summary>
-		/// Allow any realm to craft items with a realm of 0 (no realm)
-		/// </summary>
-		[ServerProperty("craft", "allow_craft_norealm_items", "Allow any realm to craft items with 0 (no) realm.", false)]
+        /// <summary>
+        /// Crafting speed bonus per helped account
+        /// </summary>
+        [ServerProperty("craft", "crafting_speed_per_helped_account", "How much crafting speed bonus is gained per helped account. 0.02 = 2%", 0.02)]
+        public static double CRAFTING_SPEED_PER_HELPED_ACCOUNT;
+
+        /// <summary>
+        /// Max crafting speed bonus from helped accounts
+        /// </summary>
+        [ServerProperty("craft", "crafting_speed_cap_from_helped_accounts", "What is the maximum crafting speed bonus you can get from helped accounts. 1 = 100%", 1.0)]
+        public static double CRAFTING_SPEED_CAP_FROM_HELPED_ACCOUNTS;
+
+        /// <summary>
+        /// Allow any realm to craft items with a realm of 0 (no realm)
+        /// </summary>
+        [ServerProperty("craft", "allow_craft_norealm_items", "Allow any realm to craft items with 0 (no) realm.", false)]
 		public static bool ALLOW_CRAFT_NOREALM_ITEMS;
 
 		/// <summary>

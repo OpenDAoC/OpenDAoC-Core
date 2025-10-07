@@ -16,6 +16,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using DOL.GS.ServerProperties;
 using static DOL.GS.GetEntityInfluence;
 
 namespace DOL.GS
@@ -1334,6 +1335,17 @@ namespace DOL.GS
                             this.Out.SendMessage($"Your influence in {townController.Name} grants you a {Math.Round(influenceBonus * 100)}% crafting speed bonus!", 
                                 eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                         }
+                    }
+                }
+
+                var accountsHelped = AccountAssistanceCraftingManager.Instance.GetAccountsHelped(AccountName);
+                if (accountsHelped > 0)
+                {
+                    double helperBonus = Math.Min(accountsHelped * Properties.CRAFTING_SPEED_PER_HELPED_ACCOUNT, Properties.CRAFTING_SPEED_CAP_FROM_HELPED_ACCOUNTS); // 2% per account helped, max 100%
+                    speed *= (1.0 + helperBonus);
+                    //if (IsCrafting) <--- doesn't work, you aren't crafting yet when this is called. Will change after review
+                    {
+                        Out.SendMessage($"Your assistance in helping other players grants you a {Math.Round(helperBonus * 100)}% crafting speed bonus!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                     }
                 }
                 

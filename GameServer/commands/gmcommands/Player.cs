@@ -67,6 +67,25 @@ namespace DOL.GS.Commands
             {
                 #region name
 
+                // for testing, will remove later
+                case "helper":
+                {
+                    var player = client.Player.TargetObject as GamePlayer;
+                    if (player != null && AccountAssistanceCraftingManager.Instance.HasHelped(client.Player.AccountName, player.AccountName) == false)
+                    {
+                        AccountAssistanceCraftingManager.Instance.RecordAssistance(client.Player.AccountName, player.AccountName);
+                        client.Out.SendMessage("You have now helped that players account.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    }
+                    else if (player == null)
+                    {
+                        client.Out.SendMessage("You don't have a player targetted", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    }
+                    else
+                    {
+                        client.Out.SendMessage("You've already helped that account.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    }
+                    break;
+                }
                 case "name":
                     {
                         var player = client.Player.TargetObject as GamePlayer;

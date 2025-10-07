@@ -1283,6 +1283,7 @@ namespace DOL.GS
 				(int count, long elapsed) guilds = (0, 0);
 				(int count, long elapsed) boats = (0, 0);
 				(int count, long elapsed) factions = (0, 0);
+                (int count, long elapsed) accountAssistanceCrafting = (0, 0);
                 (int count, long elapsed) npcs = (0, 0);
                 (int count, long elapsed) crafting = (0, 0);
 				(int count, long elapsed) appeals = (0, 0);
@@ -1296,6 +1297,7 @@ namespace DOL.GS
 					Save(GuildMgr.SaveAllGuilds, ref guilds);
 					Save(BoatMgr.SaveAllBoats, ref boats);
 					Save(FactionMgr.SaveAllAggroToFaction, ref factions);
+                    Save(AccountAssistanceCraftingManager.Instance.SaveDirtyAccounts, ref accountAssistanceCrafting);
                     Save(NpcMgr.SaveNPCs, ref npcs);
                     // Save(CraftingProgressMgr.Save, ref crafting); [BT] Unused.
                     Save(AppealMgr.Save, ref appeals);
@@ -1317,6 +1319,7 @@ namespace DOL.GS
 					stringBuilder.Append($"   {nameof(appeals)}: {appeals.count} in {appeals.elapsed}ms\n");
                     stringBuilder.Append($"   {nameof(npcs)}: {npcs.count} in {npcs.elapsed}ms\n");
                     stringBuilder.Append($" {nameof(zoneXpItems)}: {zoneXpItems.count} in {zoneXpItems.elapsed}ms");
+                    stringBuilder.Append($" {nameof(accountAssistanceCrafting)}: {accountAssistanceCrafting.count} in {accountAssistanceCrafting.elapsed}ms");
 
                     if (log.IsInfoEnabled)
 						log.Info(stringBuilder.ToString());
