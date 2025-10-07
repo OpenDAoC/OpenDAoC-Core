@@ -1758,7 +1758,9 @@ namespace DOL.GS.Quests
                     //bool canFinish = player != null && a.Target != null && a.Target is GameNPC targetNpc && targetNpc.DoesNPCMatchStartCriteria(this.StartObject, this.ID.ToString());
                     //bool canFinish = player != null && a.Target != null && a.Target is GameNPC n && a.Source is BTPlayer p && n.CanFinishOneQuest(p);
                     //bool canFinish = player != null && a.Target != null && a.Target is GameNPC n && a.Source is BTPlayer p && this.FinisherInternalIDs.Contains(n.InternalID);
-                    bool canFinish = player != null && a.Target != null && a.Target is GameNPC n && a.Source is BTPlayer p && this.CanFinishQuestAtNPC(n, player);
+                  //  bool canFinish = player != null && a.Target != null && a.Target is GameNPC n && a.Source is BTPlayer p && this.CanFinishQuestAtNPC(n, player);
+                  
+                    bool canFinish = player != null && a.Target != null && a.Target is GameNPC n && a.Source is BTPlayer p && n.CanFinishOneQuest(p);
                     if (canFinish)
                     {
                         if (this.GoalsCompleted())

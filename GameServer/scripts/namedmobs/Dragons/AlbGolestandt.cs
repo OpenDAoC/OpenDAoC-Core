@@ -164,8 +164,13 @@ namespace DOL.GS
 				case eDamageType.Thrust: return 40;// dmg reduction for melee dmg
 				default: return 70;// dmg reduction for rest resists
 			}
-		}
-		public override bool HasAbility(string keyName)
+        }
+        public override bool CastSpell(Spell spell, SpellLine line, bool checkLos)
+        {
+            log.Info($"{Name} casting {spell.Name}");
+            return base.CastSpell(spell, line, checkLos);
+        }
+        public override bool HasAbility(string keyName)
 		{
 			if (IsAlive && keyName == GS.Abilities.CCImmunity)
 				return true;

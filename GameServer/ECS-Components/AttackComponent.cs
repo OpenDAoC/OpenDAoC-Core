@@ -1091,15 +1091,15 @@ namespace DOL.GS
             // between the first check and the second check.
             if (!StyleProcessor.CanUseStyle(lastAttackData, owner, style, weapon))
             {
+                successfulStyle = false;
                 // if now it isn't valid, see if the backup is valid
                 // assign the style as the backup style and check again
                 if (attackAction?.StyleComponent != null && attackAction.StyleComponent.NextCombatBackupStyle != null && lastAttackData?.Style?.ID != attackAction.StyleComponent.NextCombatBackupStyle.ID)
                 {
                     ad.Style = attackAction.StyleComponent.NextCombatBackupStyle;
-                    if (!StyleProcessor.CanUseStyle(lastAttackData, owner, style, weapon))
+                    if (StyleProcessor.CanUseStyle(lastAttackData, owner, style, weapon))
                     {
-                        // both are invalid
-                        successfulStyle = false;
+                        successfulStyle = true;
                     }
                 }
             }
