@@ -132,7 +132,7 @@ namespace DOL.GS.SalvageCalc
 {
     public enum ESalvageMaterialType : int
     {
-        Cloth = 1,
+        Cloth = 0,
         Leather = 1,
         Strips = 2,
         Wood = 3,
@@ -2227,17 +2227,14 @@ namespace DOL.GS.SalvageCalc
                         case (int)eInventorySlot.Neck:
                             MaterialType = (int)ESalvageMaterialType.Metal;
                             MaterialSize = 1;
-                            Yield.Count = 1;
                             break;
                         case (int)eInventorySlot.Cloak:
                             MaterialType = (int)ESalvageMaterialType.Cloth;
                             MaterialSize = 1;
-                            Yield.Count = 1;
                             break;
                         case (int)eInventorySlot.Waist:
                             MaterialType = (int)ESalvageMaterialType.Leather;
                             MaterialSize = 1;
-                            Yield.Count = 1;
                             break;
                     }
                     break;
@@ -2422,10 +2419,7 @@ namespace DOL.GS.SalvageCalc
             }
 
             Yield.Count = (int) (Yield.Count * Properties.SALVAGE_YIELD_MULTIPLIER);
-            if (Item.Object_Type == (int)eObjectType.Magical)
-            {
-                Yield.Count = 1;
-            }
+
             if (Yield.Count <= 0 && (GlobalConstants.IsArmor(Item.Object_Type) || GlobalConstants.IsWeapon(Item.Object_Type)))
             {
                 Yield.Count = 1;
