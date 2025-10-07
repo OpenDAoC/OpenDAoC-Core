@@ -1337,7 +1337,7 @@ namespace DOL.GS
                 {
                     double helperBonus = Math.Min(accountsHelped * Properties.CRAFTING_SPEED_PER_HELPED_ACCOUNT, Properties.CRAFTING_SPEED_CAP_FROM_HELPED_ACCOUNTS); // 1% per account helped, max 300%
                     speed *= (1.0 + helperBonus);
-                    Out.SendMessage($"Your assistance in helping other players grants you a {Math.Round(helperBonus * 100)}% crafting speed bonus!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    Out.SendMessage($"Your contribution to the strength of the realm grants you a {Math.Round(helperBonus * 100)}% crafting speed bonus!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 }
                 
                 return speed;
