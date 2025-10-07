@@ -724,6 +724,9 @@ namespace DOL.GS
             if (!string.IsNullOrEmpty(itemData.EnhancedBy))
                 playersToReward.Add(itemData.EnhancedBy);
 
+            if (!string.IsNullOrEmpty(itemData.AccountEnhancedBy))
+                AccountAssistanceCraftingManager.Instance.RecordAssistance(itemData.AccountEnhancedBy, player.AccountName, (byte)player.Realm);
+
             // Award XP to each unique player
             foreach (string playerName in playersToReward)
             {
