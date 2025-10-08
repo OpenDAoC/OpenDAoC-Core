@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -346,10 +347,23 @@ namespace DOL.GS.ServerRules
 		/// <returns>The custom title of the target</returns>
 		public override string GetPlayerTitle(GamePlayer source, GamePlayer target)
 		{
-			if (IsSameRealm(source, target, true))
-				return target.CurrentTitle.GetValue(source, target);
-			
-			return string.Empty;
+			if (!IsSameRealm(source, target, true))
+				return string.Empty;
+
+			string title = target.CurrentTitle.GetValue(source, target);
+            Console.WriteLine($"HC Title Check for source {source} and target {target} | HC Status:  Source {source.HCCompleted} / {source.HCFlag} - Target {target.HCCompleted} / {target.HCFlag} | Title {title}");
+
+			// Add "Hardcore" prefix for players who completed the hardcore challenge or are actively playing hardcore
+			if (target.HCCompleted || target.HCFlag)
+			{
+				// If no title or if the title is explicitly the Hardcore title, just return "Hardcore"
+				if (string.IsNullOrEmpty(title) || title.Equals("Hardcore", System.StringComparison.OrdinalIgnoreCase))
+					return "Hardcore";
+				else
+					return "Hardcore " + title;
+			}
+
+			return title;
 		}
 
 		/// <summary>
