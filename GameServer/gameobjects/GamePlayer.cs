@@ -1,4 +1,5 @@
 using Blackthorn.GS;
+using Core.Database;
 using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -11200,7 +11201,7 @@ namespace DOL.GS
             var tasksTask = DOLDB<DbTask>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(InternalID));
             var masterLevelsTask = DOLDB<DbCharacterXMasterLevel>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID));
             var loginRewardsTask = DOLDB<DbCharacterLoginReward>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(InternalID));
-
+            var accountAssistanceCraftingTask = DOLDB<DbAccountAssistanceCrafting>.SelectObjectsAsync(DB.Column("HelperAccountId").IsEqualTo(AccountName).And(DB.Column("Realm").IsEqualTo((byte)Realm)));
             // [BT] Use sync version to avoid deadlock when called from sync LoadFromDatabase
             List<string> firstTimeMobKills = RedisManager.GetList(FIRST_TIME_KILL_KEY);
 
@@ -11221,11 +11222,17 @@ namespace DOL.GS
             HandleTitles(); // Should be done after loading crafting skills.
             HandleFirstTimeMobKills(firstTimeMobKills);
 
+            // No need to do this if the account has already been loaded
+            if (AccountAssistanceCraftingManager.Instance.ContainsAccount(AccountName, (byte)Realm) == false)
+            {
+                HandleAccountAssistanceCrafting(await accountAssistanceCraftingTask);
+            }
+
             VerifySpecPoints();
             GuildMgr.AddPlayerToGuildMemberViews(this); // Needed for starter guilds since they are forced onto the `DBCharacter`.
             styleComponent.OnPlayerLoadFromDatabase(); // Sets `AutomaticBackupStyle`.
             castingComponent.OnPlayerLoadFromDatabase(); // Sets cast sequences
-
+            
             // [BT] Rewritten
             Task<DQRewardQ[]> LoadDataQuestsAsync()
             {
@@ -11830,6 +11837,11 @@ namespace DOL.GS
                         }
                     }
                 }
+            }
+
+            void HandleAccountAssistanceCrafting(IList<DbAccountAssistanceCrafting> assistanceRecords)
+            {
+                AccountAssistanceCraftingManager.Instance.LoadPlayerAssistanceData(AccountName, assistanceRecords);
             }
 
             void HandleStats()

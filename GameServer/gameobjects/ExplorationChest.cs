@@ -398,14 +398,23 @@ namespace DOL.GS
         {
             if (_sourceMob == null)
                 return 100;
-                
+
+            /*
             int level = Math.Max(_sourceMob.Level, (byte) 1);
             long baseAmount = 50 + (level * level * 2);
             
             if (_sourceMob.IsNamed)
                 baseAmount *= 3;
                 
-            return baseAmount + Util.Random(0, (int)(baseAmount * 0.5));
+            return baseAmount + Util.Random(0, (int)(baseAmount * 0.5));*/
+
+
+            int minLoot = ServerProperties.Properties.LARGECHEST_MULTIPLIER * (_sourceMob.Level * _sourceMob.Level * _sourceMob.Level);
+            long moneyCount = minLoot + Util.Random(minLoot >> 1);
+            moneyCount = (long)((double)moneyCount * ServerProperties.Properties.MONEY_DROP);
+
+            moneyCount = moneyCount / 2;
+            return moneyCount;
         }
 
         public override bool Interact(GamePlayer player)
