@@ -302,6 +302,9 @@ namespace DOL.GS
         /// </summary>
         public static bool HasPlayerReceivedRewardToday(GamePlayer player, string mobName)
         {
+            //For now, return false here; as we don't wanna gate this (for now) - empty oct 9th
+            return false;
+
             lock (_rewardTrackingLock)
             {
                 string today = DateTime.Now.ToString("yyyy-MM-dd");
@@ -370,9 +373,9 @@ namespace DOL.GS
                 DbItemTemplate money = new DbItemTemplate
                 {
                     Model = 488,
-                    Name = "bag of coins",
+                    Name = "small bag of coins",
                     Level = 0,
-                    Price = CalculateMoneyReward()
+                    Price = CalculateMoneyReward() / 4 //If the chest has an item, 
                 };
                 _chestLoot.Add(money);
             }
@@ -388,9 +391,9 @@ namespace DOL.GS
             return new DbItemTemplate
             {
                 Model = 488,
-                Name = "small bag of coins",
+                Name = "bag of coins",
                 Level = 0,
-                Price = CalculateMoneyReward() / 4 // Reduced consolation reward
+                Price = CalculateMoneyReward() // Reduced consolation reward
             };
         }
 
@@ -412,8 +415,7 @@ namespace DOL.GS
             int minLoot = ServerProperties.Properties.LARGECHEST_MULTIPLIER * (_sourceMob.Level * _sourceMob.Level * _sourceMob.Level);
             long moneyCount = minLoot + Util.Random(minLoot >> 1);
             moneyCount = (long)((double)moneyCount * ServerProperties.Properties.MONEY_DROP);
-
-            moneyCount = moneyCount / 2;
+            moneyCount = moneyCount / 10; 
             return moneyCount;
         }
 

@@ -3380,6 +3380,11 @@ namespace DOL.GS
 
 
                 int spawnSeconds = this.CurrentZone.IsDungeon ? 360 : 330;
+				if (this.Level >= 62)
+				{
+					//higher level mobs, longer respawn
+					spawnSeconds *= 2;
+				}
 				if (CurrentRegionID == 238)
 				{
 					spawnSeconds *= 2;
