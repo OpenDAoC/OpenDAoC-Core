@@ -455,7 +455,7 @@ namespace DOL.AI.Brain
             {
 				checkForMessangers = false;
 				DragonBreath();//Method that handle dragon kabooom breaths
-				if(CanThrow == false && !IsRestless)
+				if(CanThrow == false && !IsRestless && Body.HealthPercent > 10)
                 {
 					ECSGameTimer throwPlayer = new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(ThrowPlayer), Util.Random(60000, 80000));//Teleport 2-5 Players every 60-80s
 					Body.TempProperties.SetProperty("gjalpinulva_throw", throwPlayer);
