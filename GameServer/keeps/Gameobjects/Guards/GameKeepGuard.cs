@@ -1027,31 +1027,31 @@ namespace DOL.GS.Keeps
             }
         }
 
-        private static DbSpell LordBaseHealSpell
-        {
-            get
-            {
-                DbSpell spell = BaseHealSpell;
-                spell.CastTime = 2;
-                spell.Target = "Self";
-                spell.Value = 225;
-                if (GameServer.Instance.Configuration.ServerType != EGameServerType.GST_PvE)
-                    spell.Uninterruptible = true;
-                return spell;
-            }
-        }
+		private static DbSpell LordBaseHealSpell
+		{
+			get
+			{
+				DbSpell spell = BaseHealSpell;
+				spell.CastTime = 2;
+				spell.Target = eSpellTarget.SELF.ToString();
+				spell.Value = 225;
+				if (GameServer.Instance.Configuration.ServerType != EGameServerType.GST_PvE)
+					spell.Uninterruptible = true;
+				return spell;
+			}
+		}
 
-        private static DbSpell GuardBaseHealSpell
-        {
-            get
-            {
-                DbSpell spell = BaseHealSpell;
-                spell.CastTime = 2;
-                spell.Value = 200;
-                spell.Target = "Realm";
-                return spell;
-            }
-        }
+		private static DbSpell GuardBaseHealSpell
+		{
+			get
+			{
+				DbSpell spell = BaseHealSpell;
+				spell.CastTime = 2;
+				spell.Value = 200;
+				spell.Target = eSpellTarget.REALM.ToString();
+				return spell;
+			}
+		}
 
         public static Spell AlbLordHealSpell
         {

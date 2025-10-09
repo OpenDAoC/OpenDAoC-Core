@@ -16,6 +16,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using DOL.GS.ServerProperties;
 using static DOL.GS.GetEntityInfluence;
 
 namespace DOL.GS
@@ -1327,14 +1328,16 @@ namespace DOL.GS
                         
                         // Apply the bonus
                         speed *= (1.0 + influenceBonus);
-                        
-                        // Inform the player about the bonus when they start crafting
-                        if (IsCrafting)
-                        {
-                            this.Out.SendMessage($"Your influence in {townController.Name} grants you a {Math.Round(influenceBonus * 100)}% crafting speed bonus!", 
-                                eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                        }
+                        Out.SendMessage($"Your influence in {townController.Name} grants you a {Math.Round(influenceBonus * 100)}% crafting speed bonus!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                     }
+                }
+
+                var accountsHelped = AccountAssistanceCraftingManager.Instance.GetAccountsHelped(AccountName, (byte)Realm);
+                if (accountsHelped > 0)
+                {
+                    double helperBonus = Math.Min(accountsHelped * Properties.CRAFTING_SPEED_PER_HELPED_ACCOUNT, Properties.CRAFTING_SPEED_CAP_FROM_HELPED_ACCOUNTS); // 1% per account helped, max 300%
+                    speed *= (1.0 + helperBonus);
+                    Out.SendMessage($"Your contribution to the strength of the realm grants you a {Math.Round(helperBonus * 100)}% crafting speed bonus!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 }
                 
                 return speed;

@@ -17,6 +17,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using OpenTelemetry.Logs;
 using static DOL.GS.IGameStaticItemOwner;
 using static DOL.GS.ServerRules.IServerRules;
 
@@ -2631,11 +2632,13 @@ namespace DOL.GS.ServerRules
         public virtual string GetPlayerTitle(GamePlayer source, GamePlayer target)
         {
             string title = target.CurrentTitle.GetValue(source, target);
+            
 
-            // Add "Hardcore" prefix for players who completed the hardcore challenge
+            // Add "Hardcore" prefix for players who completed the hardcore challenge or are actively playing hardcore
             if (target.HCCompleted || target.HCFlag)
             {
-                if (string.IsNullOrEmpty(title))
+                // If no title or if the title is explicitly the Hardcore title, just return "Hardcore"
+                if (string.IsNullOrEmpty(title) || title.Equals("Hardcore", StringComparison.OrdinalIgnoreCase))
                     return "Hardcore";
                 else
                     return "Hardcore " + title;

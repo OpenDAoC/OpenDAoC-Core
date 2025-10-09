@@ -49,8 +49,9 @@ namespace DOL.GS.Commands
 		"/player setmlstep <level> <step> [false] - Sets a step for an ML level to finished. 0 to set as unfinished.",
         "/player allchars <PlayerName>", 
         "/player class <list|classID|className> - view a list of classes, or change the targets class.",
-        "/player areas - list all the areas the player is currently inside of "
-		)]
+        "/player areas - list all the areas the player is currently inside of ",
+        "/player helper - Adds you as a helper of the targeted players account. Used for testing the account assistance manager."
+        )]
 	public class PlayerCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
 		private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
@@ -67,6 +68,24 @@ namespace DOL.GS.Commands
             {
                 #region name
 
+                case "helper":
+                {
+                    var player = client.Player.TargetObject as GamePlayer;
+                    if (player != null && AccountAssistanceCraftingManager.Instance.HasHelped(client.Player.AccountName, player.AccountName, (byte)player.Realm) == false)
+                    {
+                        AccountAssistanceCraftingManager.Instance.RecordAssistance(client.Player.AccountName, player.AccountName, (byte)player.Realm);
+                        client.Out.SendMessage("You have now helped that players account.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    }
+                    else if (player == null)
+                    {
+                        client.Out.SendMessage("You don't have a player targeted", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    }
+                    else
+                    {
+                        client.Out.SendMessage("You've already helped that account.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    }
+                    break;
+                }
                 case "name":
                     {
                         var player = client.Player.TargetObject as GamePlayer;
