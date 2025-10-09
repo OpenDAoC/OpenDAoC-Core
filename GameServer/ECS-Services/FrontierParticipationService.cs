@@ -297,7 +297,7 @@ namespace DOL.GS
 
         public static void DiesToPlayer(BTPlayer killer, BTPlayer victim)
         {
-            if(killer == null || victim == null) return;
+            if(killer == null || victim == null || killer.Realm == victim.Realm) return;
             if (victim.CurrentRegionID == 249) return; // Don't count Darkness Falls
             AddPlayerParticipation(killer.FrontierParticipant, victim.FrontierParticipant, eParticipationType.PlayerDeath);
         }
