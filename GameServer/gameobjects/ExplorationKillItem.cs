@@ -209,7 +209,10 @@ namespace DOL.GS
                 Description = $"An echo of your adventures in {zoneName}. This can be consumed for experience.",
                 ClassType = baseTemplate.ClassType,
                 LevelRequirement = Math.Min(49, Math.Max(1, minLevel)),
-                BonusLevel = Math.Min(50, maxLevel)
+                BonusLevel = Math.Min(50, maxLevel),
+                SpellID = 63333,
+                Charges = 1,
+                MaxCharges = 1
             };
             
             // Add to cache immediately
