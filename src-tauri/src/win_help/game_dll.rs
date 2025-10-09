@@ -82,7 +82,7 @@ pub fn start_daoc(
     );
     let game_args = format!(
         "{} {} 42 {} {} {} {}",
-        args.ip,
+        if args.ip.contains("localhost") { "127.0.0.1" } else { &args.ip },
         args.port,
         args.account,
         args.password,
@@ -101,7 +101,7 @@ pub fn start_daoc(
         .collect();
 
     // 2. Create the process in a suspended state
-    log::info!("🛡️ Starting DAOC...");
+    log::info!("🛡️ Starting DAOC...{}", game_args);
     unsafe {
         CreateProcessW(
             PCWSTR::null(),
