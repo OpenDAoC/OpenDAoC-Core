@@ -149,6 +149,9 @@ namespace DOL.GS.PacketHandler.Client.v168
                 client.Player.Z = (int) z;
                 client.Player.Heading = heading;
 
+                // Check for Tir na Nog fall-through issue
+                CheckTirNaNogFallThrough(client.Player);
+
                 // Area.
                 if (client.Player.CurrentRegion.Time > client.Player.AreaUpdateTick)
                 {
@@ -981,6 +984,41 @@ namespace DOL.GS.PacketHandler.Client.v168
             
             btPlayer.Out.SendMessage($"You can now release to {capitalName}!",
                 eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+        }
+
+
+        /// <summary>
+        /// Checks if the player has fallen through the floor in Tir na Nog and teleports them to safety
+        /// </summary>
+        private static void CheckTirNaNogFallThrough(GamePlayer player)
+        {
+            // Check if player is in Tir na Nog (region 201)
+            if (player.CurrentRegionID != 201)
+                return;
+
+            if (player.Z >= 0 && player.Z <= 650)
+            {
+                const int safeX = 34186;
+                const int safeY = 32074;
+                const int safeZ = 8047;
+                const ushort safeHeading = 1041;
+
+                if (log.IsInfoEnabled)
+                    log.Info($"Player {player.Name} fell through floor in Tir na Nog at Z={player.Z}. Teleporting to safety.");
+
+                // Notify the player
+                player.Out.SendMessage("You have fallen through the world! Teleporting you to safety.",
+                    eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+                // Teleport the player to the safe location
+                player.MoveTo(201, safeX, safeY, safeZ, safeHeading);
+
+                // Reset position tracking in movement monitor if available
+                if (player is BTPlayer btPlayer && btPlayer.movementComponent is PlayerMovementComponent movementComponent)
+                {
+                    movementComponent.OnTeleportOrRegionChange();
+                }
+            }
         }
     }
 }
