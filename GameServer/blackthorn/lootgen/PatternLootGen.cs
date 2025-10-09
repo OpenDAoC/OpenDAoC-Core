@@ -36,11 +36,11 @@ namespace DOL.GS
 
             if (patterns == null || patterns.Count == 0)
                 FillPatternCache();
-    
+
             var filteredPatterns = patterns?.Where(x => x.Name.Contains(keyword, StringComparison.CurrentCultureIgnoreCase) && (x.Realm == 0 || x.Realm == (int)realm)).ToList();
             if (filteredPatterns?.Count == 0)
                 return null;
-    
+
             return filteredPatterns?[Util.Random(0, filteredPatterns.Count-1)];
         }
 
@@ -66,33 +66,43 @@ namespace DOL.GS
 
                 if (mobLevel is >= 50 and <= 54 && Util.Chance(isRvR ? 10 : 2))
                 {
-                    loot.AddFixed(CommonPatterns[Util.Random(0, CommonPatterns.Count-1)], 1);
+                    var realmPatterns = CommonPatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
+                    if (realmPatterns.Count > 0) loot.AddFixed(realmPatterns[Util.Random(0, realmPatterns.Count-1)], 1);
                 }
                 else if (mobLevel is >= 55 and <= 59 && Util.Chance(isRvR ? 20 : 5))
                 {
-                    loot.AddFixed(CommonPatterns[Util.Random(0, CommonPatterns.Count-1)], 1);
+                    var realmPatterns = CommonPatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
+                    if (realmPatterns.Count > 0) loot.AddFixed(realmPatterns[Util.Random(0, realmPatterns.Count-1)], 1);
                 }
                 else if (mobLevel is >= 60 and <= 64 && Util.Chance(isRvR ? 30 : 10))
                 {
-                    loot.AddFixed(CommonPatterns[Util.Random(0, CommonPatterns.Count-1)], 1);
+                    var realmPatterns = CommonPatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
+                    if (realmPatterns.Count > 0) loot.AddFixed(realmPatterns[Util.Random(0, realmPatterns.Count-1)], 1);
                 }
                 else if (mobLevel is >= 65 and <= 69 && Util.Chance(isRvR ? 40 : 15))
                 {
-                    loot.AddFixed(CommonPatterns[Util.Random(0, CommonPatterns.Count-1)], 1);
+                    var realmPatterns = CommonPatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
+                    if (realmPatterns.Count > 0) loot.AddFixed(realmPatterns[Util.Random(0, realmPatterns.Count-1)], 1);
                 }
                 else if (mobLevel >= 70)
                 {
                     if (isRvR)
                     {
-                        loot.AddFixed(RarePatterns[Util.Random(0, RarePatterns.Count-1)], 1);
-                        if (Util.Chance(35)) loot.AddFixed(RarePatterns[Util.Random(0, RarePatterns.Count-1)], 1);
-                        if (Util.Chance(10)) loot.AddFixed(RarePatterns[Util.Random(0, RarePatterns.Count-1)], 1);
+                        var realmRarePatterns = RarePatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
+                        if (realmRarePatterns.Count > 0)
+                        {
+                            loot.AddFixed(realmRarePatterns[Util.Random(0, realmRarePatterns.Count-1)], 1);
+                            if (Util.Chance(35)) loot.AddFixed(realmRarePatterns[Util.Random(0, realmRarePatterns.Count-1)], 1);
+                            if (Util.Chance(10)) loot.AddFixed(realmRarePatterns[Util.Random(0, realmRarePatterns.Count-1)], 1);
+                        }
                         if (Util.Chance(2)) loot.AddFixed(GetRandomPattern(ePatternLootRarity.Common, "glow", killer.Realm), 1);
                     }
                     else
                     {
-                        if (Util.Chance(25)) loot.AddFixed(CommonPatterns[Util.Random(0, CommonPatterns.Count-1)], 1);
-                        if (Util.Chance(5)) loot.AddFixed(RarePatterns[Util.Random(0, RarePatterns.Count-1)], 1);
+                        var realmCommonPatterns = CommonPatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
+                        var realmRarePatterns = RarePatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
+                        if (Util.Chance(25) && realmCommonPatterns.Count > 0) loot.AddFixed(realmCommonPatterns[Util.Random(0, realmCommonPatterns.Count-1)], 1);
+                        if (Util.Chance(5) && realmRarePatterns.Count > 0) loot.AddFixed(realmRarePatterns[Util.Random(0, realmRarePatterns.Count-1)], 1);
                     }
                 }
             }
