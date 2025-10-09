@@ -1867,7 +1867,7 @@ namespace DOL.GS
 
             if (missChance > 0)
             {
-                double missRoll = playerAttacker.GetPseudoDouble(RandomDeckEvent.Miss);
+                double missRoll = owner.GetPseudoDouble(RandomDeckEvent.Miss);
 
                 if (playerAttacker != null && playerAttacker.UseDetailedCombatLog)
                 {
