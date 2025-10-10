@@ -10407,6 +10407,10 @@ namespace DOL.GS
 
                 if (item.IsMagical)
                 {
+                    ConColor itemConLevel = ItemConColorGrid.GetItemConColor(Level, item.Level);
+                    if (itemConLevel >= ConColor.PURPLE)
+                        continue;
+
                     if (item.Bonus1 != 0)
                     {
                         ItemBonus[(eProperty) item.Bonus1Type] += item.Bonus1;
