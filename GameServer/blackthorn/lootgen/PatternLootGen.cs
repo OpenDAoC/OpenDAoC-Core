@@ -228,28 +228,15 @@ namespace DOL.GS
 
         /*
          * 1% Exceptional Pattern chance from Legion, Grand Summoner and the Green Knight, Glacial Giant and Evern
-         * One roll per player who participated in the kill
          */
         private void GenerateSpecialNamedLoot(GameNPC mob, GameObject killer, LootList loot)
         {
             if (mob is Legion or GrandSummonerGovannon or OFGreenKnight or GlacierGiant or Evern)
             {
-                var xpGainers = mob.XPGainers;
-                if (xpGainers == null || xpGainers.Count == 0)
-                    return;
-
-                // Only players get a roll
-                var players = xpGainers.Keys.OfType<GamePlayer>().ToList();
-                if (players.Count == 0)
-                    return;
-
-                foreach (var player in players)
+                if (Util.Chance(1))
                 {
-                    if (Util.Chance(1))
-                    {
-                        var realmPatterns = ExceptionalPatterns.Where(x => x.Realm == 0 || x.Realm == (int)player.Realm).ToList();
-                        if (realmPatterns.Count > 0) loot.AddFixed(realmPatterns[Util.Random(0, realmPatterns.Count-1)], 1);
-                    }
+                    var realmPatterns = ExceptionalPatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
+                    if (realmPatterns.Count > 0) loot.AddFixed(realmPatterns[Util.Random(0, realmPatterns.Count-1)], 1);
                 }
             }
         }
