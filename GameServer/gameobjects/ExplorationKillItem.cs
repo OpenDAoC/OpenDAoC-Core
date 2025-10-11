@@ -207,7 +207,7 @@ namespace DOL.GS
                 Quality = baseTemplate.Quality,
                 Bonus = baseTemplate.Bonus,
                 Description = $"An echo of your adventures in {zoneName}. This can be consumed for experience.",
-                ClassType = baseTemplate.ClassType,
+                ClassType = "DOL.GS.ExplorationKillItem",
                 LevelRequirement = Math.Min(49, Math.Max(1, minLevel)),
                 BonusLevel = Math.Min(50, maxLevel),
                 SpellID = 63333,
