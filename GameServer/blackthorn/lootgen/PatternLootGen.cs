@@ -140,34 +140,22 @@ namespace DOL.GS
          */
         private void GenerateDragonLoot(GameNPC mob, GameObject killer, LootList loot)
         {
-            var xpGainers = mob.XPGainers;
-            if (xpGainers == null || xpGainers.Count == 0)
-                return;
-            
-            //only players get a roll
-            var players = xpGainers.Keys.OfType<GamePlayer>().ToList();
-            if (players.Count == 0)
-                return;
-            
-            foreach (var player in players)
-            {
-                int roll = Util.Random(1, 100);
+            int roll = Util.Random(1, 100);
 
-                if (roll == 1) 
-                {
-                    var realmPatterns = ExceptionalPatterns.Where(x => x.Realm == 0 || x.Realm == (int)player.Realm).ToList();
-                    if (realmPatterns.Count > 0) loot.AddFixed(realmPatterns[Util.Random(0, realmPatterns.Count-1)], 1);
-                }
-                else if (roll >= 2 && roll <= 6) 
-                {
-                    var realmPatterns = RarePatterns.Where(x => x.Realm == 0 || x.Realm == (int)player.Realm).ToList();
-                    if (realmPatterns.Count > 0) loot.AddFixed(realmPatterns[Util.Random(0, realmPatterns.Count-1)], 1);
-                }
-                else if (roll >= 7 && roll <= 21) 
-                {
-                    var realmPatterns = CommonPatterns.Where(x => x.Realm == 0 || x.Realm == (int)player.Realm).ToList();
-                    if (realmPatterns.Count > 0) loot.AddFixed(realmPatterns[Util.Random(0, realmPatterns.Count-1)], 1);
-                }
+            if (roll == 1) 
+            {
+                var realmPatterns = ExceptionalPatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
+                if (realmPatterns.Count > 0) loot.AddFixed(realmPatterns[Util.Random(0, realmPatterns.Count-1)], 1);
+            }
+            else if (roll >= 2 && roll <= 6) 
+            {
+                var realmPatterns = RarePatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
+                if (realmPatterns.Count > 0) loot.AddFixed(realmPatterns[Util.Random(0, realmPatterns.Count-1)], 1);
+            }
+            else if (roll >= 7 && roll <= 21) 
+            {
+                var realmPatterns = CommonPatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
+                if (realmPatterns.Count > 0) loot.AddFixed(realmPatterns[Util.Random(0, realmPatterns.Count-1)], 1);
             }
         }
 
