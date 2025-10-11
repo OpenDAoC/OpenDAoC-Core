@@ -10756,6 +10756,12 @@ namespace DOL.GS
                 return;
             }
 
+            if (floorObject is ExplorationChest)
+            {
+                floorObject.Interact(this);
+                return;
+            }
+
             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.CantGetThat"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
             return;
         }
