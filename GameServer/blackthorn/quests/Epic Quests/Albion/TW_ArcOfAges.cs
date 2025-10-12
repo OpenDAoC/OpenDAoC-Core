@@ -183,7 +183,7 @@ namespace Blackthorn.GS
         {
             if (!this.GoalsCompleted()) return false;
 
-            return npc is GameTrainer trainer && trainer.TrainedClass == (eCharacterClass)player.CharacterClass.ID;
+            return npc.Name == "Master Vismer" && npc is GameNPC;
         }
 
         public override void AbortQuest()
