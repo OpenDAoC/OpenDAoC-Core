@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using DOL.AI.Brain;
+using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
@@ -1298,22 +1299,6 @@ namespace DOL.GS
             var preyMessage = GetPreyCounterMessage(activeBounty, trackingStage);
             if (!string.IsNullOrEmpty(preyMessage))
             {
-                // Include hunter's reputation in advanced stages
-                if (trackingStage >= TrackingStage.HotOnTrail)
-                {
-                    var hunterTitle = GetRankTitle(activeBounty.Predator);
-                    var intimidationFactor = GetIntimidationFactor(activeBounty.Predator, activeBounty.Prey);
-
-                    if (intimidationFactor > 1.5)
-                    {
-                        preyMessage = $"{preyMessage} You sense the presence of {hunterTitle} {activeBounty.Predator.Name}!";
-                    }
-                    else if (intimidationFactor > 1.2)
-                    {
-                        preyMessage = $"{preyMessage} Your opponent shows the skill of a {hunterTitle}.";
-                    }
-                }
-                
                 activeBounty.Prey.Out.SendMessage(preyMessage, eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
             }
             }
@@ -1934,6 +1919,121 @@ namespace DOL.GS
             return _combatReputations[key];
         }
 
+        /// <summary>
+        /// Load predator progression data from database when player enters world
+        /// </summary>
+        public static void LoadProgression(GamePlayer player)
+        {
+            try
+            {
+                var dbProgression = GameServer.Database.SelectObject<DbPredatorProgression>(
+                    DB.Column("PlayerName").IsEqualTo(player.Name)
+                    .And(DB.Column("Realm").IsEqualTo((int)player.Realm)));
+
+                if (dbProgression != null)
+                {
+                    string key = $"{player.Name}_{player.Realm}";
+
+                    // Deserialize calling card messages from JSON
+                    List<string> callingCards;
+                    try
+                    {
+                        callingCards = Newtonsoft.Json.JsonConvert.DeserializeObject<List<string>>(dbProgression.CallingCardMessages) ?? new List<string>();
+                    }
+                    catch
+                    {
+                        callingCards = new List<string>();
+                        log.Warn($"[PREDATOR] Failed to deserialize calling cards for {player.Name}, using empty list");
+                    }
+
+                    // Create reputation object from database data
+                    var reputation = new CombatReputation(player.Name, player.Realm)
+                    {
+                        SuccessfulHunts = dbProgression.SuccessfulHunts,
+                        DefensiveVictories = dbProgression.DefensiveVictories,
+                        CurrentStreak = dbProgression.CurrentStreak,
+                        BestStreak = dbProgression.BestStreak,
+                        TotalKills = dbProgression.TotalKills,
+                        TotalDeaths = dbProgression.TotalDeaths,
+                        LastActiveTime = dbProgression.LastActiveTime,
+                        CallingCardMessages = callingCards,
+                        SelectedCallingCard = dbProgression.SelectedCallingCard
+                    };
+
+                    _combatReputations[key] = reputation;
+                    log.Info($"[PREDATOR] Loaded progression for {player.Name}: Rank {reputation.GetCurrentRank()}, {reputation.TotalKills} kills");
+                }
+                else
+                {
+                    log.Debug($"[PREDATOR] No existing progression found for {player.Name}, will create on first activity");
+                }
+            }
+            catch (Exception e)
+            {
+                log.Error($"[PREDATOR] Failed to load progression for {player.Name}: {e.Message}", e);
+            }
+        }
+
+        /// <summary>
+        /// Save predator progression data to database when player leaves world or after significant changes
+        /// </summary>
+        public static void SaveProgression(GamePlayer player)
+        {
+            try
+            {
+                string key = $"{player.Name}_{player.Realm}";
+
+                if (!_combatReputations.TryGetValue(key, out var reputation))
+                {
+                    // No reputation data to save
+                    return;
+                }
+
+                var dbProgression = GameServer.Database.SelectObject<DbPredatorProgression>(
+                    DB.Column("PlayerName").IsEqualTo(player.Name)
+                    .And(DB.Column("Realm").IsEqualTo((int)player.Realm)));
+
+                if (dbProgression == null)
+                {
+                    // Create new record
+                    dbProgression = new DbPredatorProgression
+                    {
+                        PlayerName = player.Name,
+                        Realm = (int)player.Realm
+                    };
+                }
+
+                // Update all fields
+                dbProgression.SuccessfulHunts = reputation.SuccessfulHunts;
+                dbProgression.DefensiveVictories = reputation.DefensiveVictories;
+                dbProgression.CurrentStreak = reputation.CurrentStreak;
+                dbProgression.BestStreak = reputation.BestStreak;
+                dbProgression.TotalKills = reputation.TotalKills;
+                dbProgression.TotalDeaths = reputation.TotalDeaths;
+                dbProgression.LastActiveTime = reputation.LastActiveTime;
+
+                // Serialize calling card messages to JSON
+                dbProgression.CallingCardMessages = Newtonsoft.Json.JsonConvert.SerializeObject(reputation.CallingCardMessages);
+                dbProgression.SelectedCallingCard = reputation.SelectedCallingCard ?? "";
+
+                // Save or add to database
+                if (dbProgression.IsPersisted)
+                {
+                    GameServer.Database.SaveObject(dbProgression);
+                    log.Debug($"[PREDATOR] Updated progression for {player.Name}: Rank {reputation.GetCurrentRank()}, {reputation.TotalKills} kills");
+                }
+                else
+                {
+                    GameServer.Database.AddObject(dbProgression);
+                    log.Info($"[PREDATOR] Created progression record for {player.Name}: Rank {reputation.GetCurrentRank()}, {reputation.TotalKills} kills");
+                }
+            }
+            catch (Exception e)
+            {
+                log.Error($"[PREDATOR] Failed to save progression for {player.Name}: {e.Message}", e);
+            }
+        }
+
         public static void CreateDeathLocation(GamePlayer hunter, GamePlayer victim, Point3D location, ushort zoneID, ushort regionID)
         {
             var reputation = GetOrCreateReputation(hunter);
@@ -2108,38 +2208,87 @@ namespace DOL.GS
             }
         }
 
+        /// <summary>
+        /// Validate that this was a legitimate 1v1 fight between predator and prey
+        /// Allows pets and NPCs, but rejects if other players were involved
+        /// </summary>
+        private static bool IsValid1v1Fight(GamePlayer predator, GamePlayer prey)
+        {
+            var involvedPlayers = new HashSet<string>();
+
+            // Check all damage dealers on the prey
+            if (prey.XPGainers != null)
+            {
+                foreach (var attacker in prey.XPGainers.Keys)
+                {
+                    if (attacker is GamePlayer player)
+                    {
+                        involvedPlayers.Add(player.Name);
+                    }
+                }
+            }
+
+            // Check all damage dealers on the predator
+            if (predator.XPGainers != null)
+            {
+                foreach (var attacker in predator.XPGainers.Keys)
+                {
+                    if (attacker is GamePlayer player)
+                    {
+                        involvedPlayers.Add(player.Name);
+                    }
+                }
+            }
+
+            // Valid 1v1 means exactly 2 players involved: predator and prey
+            // (Pets and NPCs are ignored as they don't count as GamePlayer)
+            return involvedPlayers.Count == 2 &&
+                   involvedPlayers.Contains(predator.Name) &&
+                   involvedPlayers.Contains(prey.Name);
+        }
+
         public static void UpdateCombatReputation(GamePlayer predator, GamePlayer prey, bool predatorWon)
         {
             var predatorRep = GetOrCreateReputation(predator);
             var preyRep = GetOrCreateReputation(prey);
 
+            // Validate this was a true 1v1 fight (no other players involved)
+            // Pets and NPCs are allowed and won't invalidate the fight
+            bool isValid1v1 = IsValid1v1Fight(predator, prey);
+
             if (predatorWon)
             {
                 // Predator successful hunt
                 predatorRep.SuccessfulHunts++;
-                predatorRep.TotalKills++;
-                predatorRep.CurrentStreak++;
-                predatorRep.BestStreak = Math.Max(predatorRep.BestStreak, predatorRep.CurrentStreak);
+                if (isValid1v1)
+                {
+                    predatorRep.TotalKills++; // Only increment for valid 1v1
+                    predatorRep.CurrentStreak++;
+                    predatorRep.BestStreak = Math.Max(predatorRep.BestStreak, predatorRep.CurrentStreak);
+                }
 
                 // Prey defensive loss
                 preyRep.TotalDeaths++;
                 // NOTE: CurrentStreak persists on death - it's cumulative progress
 
-                log.Info($"[PREDATOR] Reputation updated: {predator.Name} successful hunt (Total: {predatorRep.TotalKills}, Rank: {predatorRep.GetCurrentRank()})");
+                log.Info($"[PREDATOR] Reputation updated: {predator.Name} successful hunt (Total: {predatorRep.TotalKills}, Rank: {predatorRep.GetCurrentRank()}, Valid1v1: {isValid1v1})");
             }
             else
             {
                 // Prey defensive victory
                 preyRep.DefensiveVictories++;
-                preyRep.TotalKills++;
-                preyRep.CurrentStreak++;
-                preyRep.BestStreak = Math.Max(preyRep.BestStreak, preyRep.CurrentStreak);
+                if (isValid1v1)
+                {
+                    preyRep.TotalKills++; // Only increment for valid 1v1
+                    preyRep.CurrentStreak++;
+                    preyRep.BestStreak = Math.Max(preyRep.BestStreak, preyRep.CurrentStreak);
+                }
 
                 // Predator hunt failure
                 predatorRep.TotalDeaths++;
                 // NOTE: CurrentStreak persists on death - it's cumulative progress
-                
-                log.Info($"[PREDATOR] Reputation updated: {prey.Name} defensive victory (Total: {preyRep.TotalKills}, Rank: {preyRep.GetCurrentRank()})");
+
+                log.Info($"[PREDATOR] Reputation updated: {prey.Name} defensive victory (Total: {preyRep.TotalKills}, Rank: {preyRep.GetCurrentRank()}, Valid1v1: {isValid1v1})");
             }
         }
 
@@ -2147,23 +2296,6 @@ namespace DOL.GS
         {
             var reputation = GetOrCreateReputation(player);
             return reputation.GetReputationModifier();
-        }
-
-        public static double GetIntimidationFactor(GamePlayer hunter, GamePlayer prey)
-        {
-            var hunterRep = GetOrCreateReputation(hunter);
-            var preyRep = GetOrCreateReputation(prey);
-
-            // Intimidation factor affects how warnings appear to opponents
-            double baseIntimidation = hunterRep.GetIntimidationFactor();
-
-            // Adjust based on prey's experience
-            if (preyRep.DefensiveVictories > hunterRep.SuccessfulHunts)
-            {
-                baseIntimidation *= 0.8; // Experienced defenders are less intimidated
-            }
-
-            return baseIntimidation;
         }
 
         public static string GetRankTitle(GamePlayer player)

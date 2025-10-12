@@ -26,20 +26,20 @@ namespace DOL.GS
     /// </summary>
     public static class CombatRankConfig
     {
-        // Rank requirements - TotalKills needed to achieve each rank
-        // TODO: User will define final values
+        // Rank requirements - TotalKills (valid 1v1 predator kills) needed to achieve each rank
+        // Based on Rank 8 = 2000 kills (similar to "Lone Enforcer" milestone)
         public static readonly Dictionary<CombatRank, int> RankRequirements = new()
         {
             { CombatRank.Rank1, 0 },
-            { CombatRank.Rank2, 5 },
-            { CombatRank.Rank3, 15 },
-            { CombatRank.Rank4, 30 },
-            { CombatRank.Rank5, 50 },
-            { CombatRank.Rank6, 75 },
-            { CombatRank.Rank7, 105 },
-            { CombatRank.Rank8, 140 },
-            { CombatRank.Rank9, 180 },
-            { CombatRank.Rank10, 225 }
+            { CombatRank.Rank2, 10 },
+            { CombatRank.Rank3, 50 },
+            { CombatRank.Rank4, 150 },
+            { CombatRank.Rank5, 350 },
+            { CombatRank.Rank6, 700 },
+            { CombatRank.Rank7, 1200 },
+            { CombatRank.Rank8, 2000 },
+            { CombatRank.Rank9, 3000 },
+            { CombatRank.Rank10, 4500 }
         };
 
         // Realm-specific rank names
@@ -111,20 +111,58 @@ namespace DOL.GS
             { CombatRank.Rank10, 2.00 }
         };
 
-        // Intimidation Factor multipliers per rank (affects opponent awareness/warnings)
-        // TODO: User will define final bonus values
-        public static readonly Dictionary<CombatRank, double> RankIntimidationFactors = new()
+        // Calling Card templates unlocked per rank (realm-specific)
+        // TODO: Design realm-flavored messages for each rank tier
+        public static readonly Dictionary<eRealm, Dictionary<CombatRank, List<string>>> CallingCardTemplates = new()
         {
-            { CombatRank.Rank1, 1.0 },
-            { CombatRank.Rank2, 1.0 },
-            { CombatRank.Rank3, 1.1 },
-            { CombatRank.Rank4, 1.15 },
-            { CombatRank.Rank5, 1.2 },
-            { CombatRank.Rank6, 1.3 },
-            { CombatRank.Rank7, 1.4 },
-            { CombatRank.Rank8, 1.6 },
-            { CombatRank.Rank9, 1.8 },
-            { CombatRank.Rank10, 2.0 }
+            // ALBION - Chivalric/Tournament Theme
+            {
+                eRealm.Albion, new Dictionary<CombatRank, List<string>>
+                {
+                    { CombatRank.Rank1, new List<string> { "TODO: Rank 1 Albion messages" } },
+                    { CombatRank.Rank2, new List<string> { "TODO: Rank 2 Albion messages" } },
+                    { CombatRank.Rank3, new List<string> { "TODO: Rank 3 Albion messages" } },
+                    { CombatRank.Rank4, new List<string> { "TODO: Rank 4 Albion messages" } },
+                    { CombatRank.Rank5, new List<string> { "TODO: Rank 5 Albion messages" } },
+                    { CombatRank.Rank6, new List<string> { "TODO: Rank 6 Albion messages" } },
+                    { CombatRank.Rank7, new List<string> { "TODO: Rank 7 Albion messages" } },
+                    { CombatRank.Rank8, new List<string> { "TODO: Rank 8 Albion messages" } },
+                    { CombatRank.Rank9, new List<string> { "TODO: Rank 9 Albion messages" } },
+                    { CombatRank.Rank10, new List<string> { "TODO: Rank 10 Albion messages" } }
+                }
+            },
+            // HIBERNIA - Celtic/Druidic/Nature Theme
+            {
+                eRealm.Hibernia, new Dictionary<CombatRank, List<string>>
+                {
+                    { CombatRank.Rank1, new List<string> { "TODO: Rank 1 Hibernia messages" } },
+                    { CombatRank.Rank2, new List<string> { "TODO: Rank 2 Hibernia messages" } },
+                    { CombatRank.Rank3, new List<string> { "TODO: Rank 3 Hibernia messages" } },
+                    { CombatRank.Rank4, new List<string> { "TODO: Rank 4 Hibernia messages" } },
+                    { CombatRank.Rank5, new List<string> { "TODO: Rank 5 Hibernia messages" } },
+                    { CombatRank.Rank6, new List<string> { "TODO: Rank 6 Hibernia messages" } },
+                    { CombatRank.Rank7, new List<string> { "TODO: Rank 7 Hibernia messages" } },
+                    { CombatRank.Rank8, new List<string> { "TODO: Rank 8 Hibernia messages" } },
+                    { CombatRank.Rank9, new List<string> { "TODO: Rank 9 Hibernia messages" } },
+                    { CombatRank.Rank10, new List<string> { "TODO: Rank 10 Hibernia messages" } }
+                }
+            },
+            // MIDGARD - Norse/Saga/Warrior Theme
+            {
+                eRealm.Midgard, new Dictionary<CombatRank, List<string>>
+                {
+                    { CombatRank.Rank1, new List<string> { "TODO: Rank 1 Midgard messages" } },
+                    { CombatRank.Rank2, new List<string> { "TODO: Rank 2 Midgard messages" } },
+                    { CombatRank.Rank3, new List<string> { "TODO: Rank 3 Midgard messages" } },
+                    { CombatRank.Rank4, new List<string> { "TODO: Rank 4 Midgard messages" } },
+                    { CombatRank.Rank5, new List<string> { "TODO: Rank 5 Midgard messages" } },
+                    { CombatRank.Rank6, new List<string> { "TODO: Rank 6 Midgard messages" } },
+                    { CombatRank.Rank7, new List<string> { "TODO: Rank 7 Midgard messages" } },
+                    { CombatRank.Rank8, new List<string> { "TODO: Rank 8 Midgard messages" } },
+                    { CombatRank.Rank9, new List<string> { "TODO: Rank 9 Midgard messages" } },
+                    { CombatRank.Rank10, new List<string> { "TODO: Rank 10 Midgard messages" } }
+                }
+            }
         };
     }
 
@@ -157,8 +195,8 @@ namespace DOL.GS
             TotalKills = 0;
             TotalDeaths = 0;
             LastActiveTime = GameLoop.GameLoopTime;
-            CallingCardMessages = GetDefaultCallingCards();
-            SelectedCallingCard = CallingCardMessages[0]; // Default to first message
+            CallingCardMessages = GetUnlockedCallingCards();
+            SelectedCallingCard = CallingCardMessages.Count > 0 ? CallingCardMessages[0] : "The hunt continues.";
         }
 
         /// <summary>
@@ -257,21 +295,6 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Get intimidation factor - affects warnings/messages to opponents
-        /// </summary>
-        public double GetIntimidationFactor()
-        {
-            // Base intimidation on current rank
-            var currentRank = GetCurrentRank();
-            double baseIntimidation = CombatRankConfig.RankIntimidationFactors[currentRank];
-
-            // Small bonus for positive K/D ratio
-            baseIntimidation += Math.Max(0, (TotalKills - TotalDeaths) * 0.01);
-
-            return Math.Min(baseIntimidation, 2.5); // Cap at 250%
-        }
-
-        /// <summary>
         /// Get RP reward multiplier based on rank and performance
         /// </summary>
         public double GetReputationModifier()
@@ -286,26 +309,75 @@ namespace DOL.GS
             return baseMultiplier + defensiveBonus;
         }
 
-        private List<string> GetDefaultCallingCards()
+        /// <summary>
+        /// Get all calling card messages unlocked up to the player's current rank
+        /// Messages unlock progressively as player advances through ranks
+        /// </summary>
+        public List<string> GetUnlockedCallingCards()
         {
-            return new List<string>
+            var unlockedCards = new List<string>();
+            var currentRank = GetCurrentRank();
+
+            // Check if we have templates for this realm
+            if (!CombatRankConfig.CallingCardTemplates.TryGetValue(PlayerRealm, out var realmTemplates))
             {
-                "Another one falls to the hunt.",
-                "The wild claims another soul.",
-                "Nature's justice is swift and merciless.",
-                "The prey becomes the meal.",
-                "The hunt never ends.",
-                "Honor in the kill, respect in the chase.",
-                "Your realm shall know my name.",
-                "The predator's work is never done.",
-                "Today you, tomorrow another.",
-                "The circle of hunt continues.",
-                "May you find peace in defeat.",
-                "Skill over luck, always.",
-                "The strong survive, the weak perish.",
-                "Your sacrifice honors the hunt.",
-                "Better hunters will remember this lesson."
-            };
+                // Fallback if no realm templates found
+                return new List<string> { "The hunt continues." };
+            }
+
+            // Unlock all messages from Rank1 up to current rank
+            for (int rankValue = 1; rankValue <= (int)currentRank; rankValue++)
+            {
+                var rank = (CombatRank)rankValue;
+
+                if (realmTemplates.TryGetValue(rank, out var messages))
+                {
+                    unlockedCards.AddRange(messages);
+                }
+            }
+
+            // Return at least one message if collection is empty
+            if (unlockedCards.Count == 0)
+            {
+                unlockedCards.Add("The hunt continues.");
+            }
+
+            return unlockedCards;
         }
+
+        /// <summary>
+        /// Refresh the calling card list to include newly unlocked messages after rank up
+        /// </summary>
+        public void RefreshUnlockedCallingCards()
+        {
+            var previousSelection = SelectedCallingCard;
+            CallingCardMessages = GetUnlockedCallingCards();
+
+            // Keep previous selection if still available, otherwise default to first
+            if (!CallingCardMessages.Contains(previousSelection))
+            {
+                SelectedCallingCard = CallingCardMessages.Count > 0 ? CallingCardMessages[0] : "The hunt continues.";
+            }
+        }
+
+        /* ========== OLD GENERIC CALLING CARDS (REFERENCE) ==========
+         * These were the original realm-neutral messages. Use as inspiration for realm-flavored templates.
+         *
+         * "Another one falls to the hunt."
+         * "The wild claims another soul."
+         * "Nature's justice is swift and merciless."
+         * "The prey becomes the meal."
+         * "The hunt never ends."
+         * "Honor in the kill, respect in the chase."
+         * "Your realm shall know my name."
+         * "The predator's work is never done."
+         * "Today you, tomorrow another."
+         * "The circle of hunt continues."
+         * "May you find peace in defeat."
+         * "Skill over luck, always."
+         * "The strong survive, the weak perish."
+         * "Your sacrifice honors the hunt."
+         * "Better hunters will remember this lesson."
+         * ========================================================== */
     }
 }

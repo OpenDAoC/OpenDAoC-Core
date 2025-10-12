@@ -8553,6 +8553,9 @@ namespace DOL.GS
             LastPlayerActivityTime = GameLoop.GameLoopTime;
             ClientService.Instance.OnPlayerJoin(this);
 
+            // Load predator progression from database (safe if no progression exists)
+            PredatorService.LoadProgression(this);
+
             if (RestedExperience?.RestedBuffer > 0)
             {
                 // Add rested effect when player enters the world
