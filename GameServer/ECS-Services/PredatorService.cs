@@ -114,7 +114,7 @@ namespace DOL.GS
 
         // Death Location Tracking System
         private static readonly List<PredatorDeathLocation> _deathLocations = new();
-        private static readonly Dictionary<string, HunterReputation> _hunterReputations = new();
+        private static readonly Dictionary<string, CombatReputation> _combatReputations = new();
 
         // Session-based discovery tracking - tracks cards discovered by each player this session
         private static readonly Dictionary<string, List<DiscoveredCard>> _sessionDiscoveries = new();
@@ -1186,10 +1186,8 @@ namespace DOL.GS
 
             log.Info($"[PREDATOR] RP Awards - Prey {prey.Name} defeated {predator.Name}: Prey={preyReward} RP (damage={preyDamagePercent:F2}, rep={preyRepMultiplier:F2}), Predator={predatorReward} RP (damage={predatorDamagePercent:F2}, rep={hunterRepMultiplier:F2})");
 
-            bounty.KillStreak = 0;
-            
             // Update reputation system
-            UpdateHunterReputation(predator, prey, false);
+            UpdateCombatReputation(predator, prey, false);
         }
 
         public static void PredatorKillsPrey(PredatorBounty bounty)
@@ -1247,11 +1245,10 @@ namespace DOL.GS
 
             log.Info($"[PREDATOR] RP Awards - Predator {predator.Name} killed {prey.Name}: Predator={predatorReward} RP (damage={predatorDamagePercent:F2}, rep={hunterRepMultiplier:F2}), Prey={preyReward} RP (damage={preyDamagePercent:F2}, rep={preyRepMultiplier:F2})");
 
-            bounty.KillStreak++;
             bounty.Prey = null;
-            
+
             // Update reputation system and create death location
-            UpdateHunterReputation(predator, prey, true);
+            UpdateCombatReputation(predator, prey, true);
             CreateDeathLocation(predator, prey, new Point3D(prey.X, prey.Y, prey.Z), prey.CurrentZone.ID, prey.CurrentRegionID);
         }
 
@@ -1304,16 +1301,16 @@ namespace DOL.GS
                 // Include hunter's reputation in advanced stages
                 if (trackingStage >= TrackingStage.HotOnTrail)
                 {
-                    var hunterTitle = GetHunterTitle(activeBounty.Predator);
-                    var fearFactor = GetFearFactor(activeBounty.Predator, activeBounty.Prey);
-                    
-                    if (fearFactor > 1.5)
+                    var hunterTitle = GetRankTitle(activeBounty.Predator);
+                    var intimidationFactor = GetIntimidationFactor(activeBounty.Predator, activeBounty.Prey);
+
+                    if (intimidationFactor > 1.5)
                     {
                         preyMessage = $"{preyMessage} You sense the presence of {hunterTitle} {activeBounty.Predator.Name}!";
                     }
-                    else if (fearFactor > 1.2)
+                    else if (intimidationFactor > 1.2)
                     {
-                        preyMessage = $"{preyMessage} Your hunter shows the skill of a {hunterTitle}.";
+                        preyMessage = $"{preyMessage} Your opponent shows the skill of a {hunterTitle}.";
                     }
                 }
                 
@@ -1811,13 +1808,13 @@ namespace DOL.GS
                 var directionInfo = prey.CurrentZone == predator.CurrentZone ? 
                     $" ({GetCardinalDirection(prey.GetHeading(predator))})" : "";
                 
-                var hunterTitle = GetHunterTitle(predator);
+                var rankTitle = GetRankTitle(predator);
                 var nearbyLocations = GetNearbyDeathLocations(predator, 3000);
                 
                 var baseInfo = $"TARGET: {prey.Name} ({prey.RaceName})\n" +
                               $"LOCATION: {prey.CurrentZone.Description}{directionInfo}\n" +
                               $"TRACKING: {stageDescription} {trackingDuration.Minutes}m {trackingDuration.Seconds}s\n" +
-                              $"HUNTER: {hunterTitle}\n" +
+                              $"RANK: {rankTitle}\n" +
                               $"\n" +
                               GetDetailedTrackingInfo(activeBounty);
                 
@@ -1926,25 +1923,25 @@ namespace DOL.GS
             };
         }
         
-        public static HunterReputation GetOrCreateReputation(GamePlayer player)
+        public static CombatReputation GetOrCreateReputation(GamePlayer player)
         {
             string key = $"{player.Name}_{player.Realm}";
-            if (!_hunterReputations.ContainsKey(key))
+            if (!_combatReputations.ContainsKey(key))
             {
-                _hunterReputations[key] = new HunterReputation(player.Name, player.Realm);
+                _combatReputations[key] = new CombatReputation(player.Name, player.Realm);
             }
-            _hunterReputations[key].LastActiveTime = GameLoop.GameLoopTime;
-            return _hunterReputations[key];
+            _combatReputations[key].LastActiveTime = GameLoop.GameLoopTime;
+            return _combatReputations[key];
         }
 
         public static void CreateDeathLocation(GamePlayer hunter, GamePlayer victim, Point3D location, ushort zoneID, ushort regionID)
         {
             var reputation = GetOrCreateReputation(hunter);
             string selectedMessage = reputation.SelectedCallingCard ?? reputation.CallingCardMessages.FirstOrDefault() ?? "The hunt continues.";
-            string hunterTitle = reputation.GetHunterTitle();
+            string rankTitle = reputation.GetRankTitle();
 
             var deathLocation = new PredatorDeathLocation(hunter.Name, hunter.Realm, victim.Name, victim.Realm,
-                selectedMessage, location, zoneID, regionID, hunterTitle);
+                selectedMessage, location, zoneID, regionID, rankTitle);
 
             _deathLocations.Add(deathLocation);
 
@@ -2111,11 +2108,11 @@ namespace DOL.GS
             }
         }
 
-        public static void UpdateHunterReputation(GamePlayer predator, GamePlayer prey, bool predatorWon)
+        public static void UpdateCombatReputation(GamePlayer predator, GamePlayer prey, bool predatorWon)
         {
             var predatorRep = GetOrCreateReputation(predator);
             var preyRep = GetOrCreateReputation(prey);
-            
+
             if (predatorWon)
             {
                 // Predator successful hunt
@@ -2123,12 +2120,12 @@ namespace DOL.GS
                 predatorRep.TotalKills++;
                 predatorRep.CurrentStreak++;
                 predatorRep.BestStreak = Math.Max(predatorRep.BestStreak, predatorRep.CurrentStreak);
-                
+
                 // Prey defensive loss
                 preyRep.TotalDeaths++;
-                preyRep.CurrentStreak = 0;
-                
-                log.Info($"[PREDATOR] Reputation updated: {predator.Name} successful hunt (streak: {predatorRep.CurrentStreak})");
+                // NOTE: CurrentStreak persists on death - it's cumulative progress
+
+                log.Info($"[PREDATOR] Reputation updated: {predator.Name} successful hunt (Total: {predatorRep.TotalKills}, Rank: {predatorRep.GetCurrentRank()})");
             }
             else
             {
@@ -2137,12 +2134,12 @@ namespace DOL.GS
                 preyRep.TotalKills++;
                 preyRep.CurrentStreak++;
                 preyRep.BestStreak = Math.Max(preyRep.BestStreak, preyRep.CurrentStreak);
-                
+
                 // Predator hunt failure
                 predatorRep.TotalDeaths++;
-                predatorRep.CurrentStreak = 0;
+                // NOTE: CurrentStreak persists on death - it's cumulative progress
                 
-                log.Info($"[PREDATOR] Reputation updated: {prey.Name} defensive victory (streak: {preyRep.CurrentStreak})");
+                log.Info($"[PREDATOR] Reputation updated: {prey.Name} defensive victory (Total: {preyRep.TotalKills}, Rank: {preyRep.GetCurrentRank()})");
             }
         }
 
@@ -2152,54 +2149,70 @@ namespace DOL.GS
             return reputation.GetReputationModifier();
         }
 
-        public static double GetFearFactor(GamePlayer hunter, GamePlayer prey)
+        public static double GetIntimidationFactor(GamePlayer hunter, GamePlayer prey)
         {
             var hunterRep = GetOrCreateReputation(hunter);
             var preyRep = GetOrCreateReputation(prey);
-            
-            // Fear factor affects how intimidating the hunter appears to prey
-            double baseFear = hunterRep.GetFearFactor();
-            
+
+            // Intimidation factor affects how warnings appear to opponents
+            double baseIntimidation = hunterRep.GetIntimidationFactor();
+
             // Adjust based on prey's experience
             if (preyRep.DefensiveVictories > hunterRep.SuccessfulHunts)
             {
-                baseFear *= 0.8; // Experienced prey is less intimidated
+                baseIntimidation *= 0.8; // Experienced defenders are less intimidated
             }
-            
-            return baseFear;
+
+            return baseIntimidation;
         }
 
-        public static string GetHunterTitle(GamePlayer player)
+        public static string GetRankTitle(GamePlayer player)
         {
             var reputation = GetOrCreateReputation(player);
-            return reputation.GetHunterTitle();
+            return reputation.GetRankTitle();
         }
 
         public static IList<string> GetReputationStatus(GamePlayer player)
         {
             var result = new List<string>();
-            
+
             // Permission check for non-admin players
             if (!PlayerIsActive(player) && !IsPlayerQueued(player) && player.Client.Account.PrivLevel <= 1)
             {
-                result.Add("You must be participating in the hunt to view reputation information.");
+                result.Add("You must be participating to view combat reputation.");
                 return result;
             }
-            
+
             var reputation = GetOrCreateReputation(player);
-            
-            result.Add($"HUNTER REPUTATION - {reputation.GetHunterTitle()}");
+            var currentRank = reputation.GetCurrentRank();
+            var nextRankName = reputation.GetNextRankName();
+            var killsToNext = reputation.GetKillsToNextRank();
+            var progress = reputation.GetRankProgress();
+
+            result.Add($"COMBAT REPUTATION - {reputation.GetRankTitle()}");
+            result.Add($"");
+            result.Add($"Rank: {(int)currentRank}/10 ({progress * 100:F1}%)");
+            if (killsToNext > 0)
+            {
+                result.Add($"Next Rank: {nextRankName} ({killsToNext} kills needed)");
+            }
+            else
+            {
+                result.Add($"Status: Maximum Rank Achieved!");
+            }
+            result.Add($"");
+            result.Add($"Total Kills: {reputation.TotalKills}");
+            result.Add($"Total Deaths: {reputation.TotalDeaths}");
+            result.Add($"K/D Ratio: {(reputation.TotalDeaths > 0 ? (double)reputation.TotalKills / reputation.TotalDeaths : reputation.TotalKills):F2}");
             result.Add($"");
             result.Add($"Successful Hunts: {reputation.SuccessfulHunts}");
             result.Add($"Defensive Victories: {reputation.DefensiveVictories}");
             result.Add($"Current Streak: {reputation.CurrentStreak}");
             result.Add($"Best Streak: {reputation.BestStreak}");
-            result.Add($"Total K/D: {reputation.TotalKills}/{reputation.TotalDeaths}");
-            result.Add($"Fear Factor: {reputation.GetFearFactor():F2}x");
             result.Add($"");
             result.Add($"Current Calling Card:");
             result.Add($"\"{reputation.SelectedCallingCard ?? "Not set"}\"");
-            
+
             return result;
         }
 
@@ -2520,7 +2533,6 @@ namespace DOL.GS
         public GamePlayer Prey;
         public int Reward;
         public eRealm PrimaryRealm => Predator.Realm;
-        public int KillStreak = 0;
         public long HuntStartTime { get; private set; }
         public long PreyAssignedTime { get; private set; }
 
