@@ -320,6 +320,11 @@ namespace DOL.GS
             {
                 RemovePlayer(bounty.Predator);
             }
+
+            if (lastBoundsCheck + boundsCheckInterval * 1000 <= currentTime)
+            {
+                CleanupSecondaryQueue();
+            }
         }
 
         public static void FullReset()
@@ -774,6 +779,61 @@ namespace DOL.GS
             {
                 _secondaryQueuedPlayers.Remove(invalidPlayer);
                 log.Debug($"[PREDATOR] Removed invalid player {invalidPlayer?.Name ?? "Unknown"} from secondary queue");
+            }
+        }
+
+        private static void CleanupSecondaryQueue()
+        {
+            if (_secondaryQueuedPlayers.Count == 0)
+                return;
+
+            var playersToRemove = new List<GamePlayer>();
+
+            foreach (var player in _secondaryQueuedPlayers)
+            {
+                if (!IsPlayerValid(player))
+                {
+                    playersToRemove.Add(player);
+                    log.Debug($"[PREDATOR] Removing invalid player {player?.Name ?? "Unknown"} from secondary queue");
+                    continue;
+                }
+
+                if (player.CurrentZone.ID == 249)
+                {
+                    playersToRemove.Add(player);
+                    log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (Darkness Falls)");
+                    continue;
+                }
+
+                if (!TaskmasterService.IsTaskmasterActive || TaskmasterService.ActiveTaskmasterBt == null)
+                {
+                    playersToRemove.Add(player);
+                    log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (Taskmaster inactive)");
+                    continue;
+                }
+
+                double distanceFromTaskmaster = player.GetDistanceTo(TaskmasterService.ActiveTaskmasterBt);
+                if (distanceFromTaskmaster > 25000)
+                {
+                    playersToRemove.Add(player);
+                    log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (beyond 25k radius)");
+                    continue;
+                }
+
+                foreach (AbstractGameKeep keep in GameServer.KeepManager.GetKeepsOfRegion(player.CurrentRegionID))
+                {
+                    if (keep.Realm == player.Realm && player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) < 3000)
+                    {
+                        playersToRemove.Add(player);
+                        log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (near friendly keep)");
+                        break;
+                    }
+                }
+            }
+
+            foreach (var player in playersToRemove)
+            {
+                _secondaryQueuedPlayers.Remove(player);
             }
         }
 
