@@ -281,6 +281,13 @@ namespace DOL.GS
                             continue;
                         }
 
+                        if (bounty.Predator.Group != null)
+                        {
+                            HandleCriticalViolation(bounty, bounty.Predator, "Joined a group");
+                            bountiesToRemove.Add(bounty);
+                            continue;
+                        }
+
                         if (IsPlayerOutOfBounds(bounty.Predator))
                         {
                             var severity = GetViolationSeverity(bounty.Predator);
@@ -735,6 +742,15 @@ namespace DOL.GS
                 return;
             }
 
+            // Check if player is in a group - the hunt is solo only
+            if (player.Group != null)
+            {
+                player.Out.SendMessage("The hunt is a solitary pursuit. You must leave your group to participate.",
+                    eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) tried to join but is in a group");
+                return;
+            }
+
             if (PlayersOnCooldown.Keys.Contains(player))
             {
                 if (PlayersOnCooldown[player] + Properties.PREDATOR_DISQUALIFICATION_COOLDOWN * 60000 >=
@@ -892,6 +908,13 @@ namespace DOL.GS
                 {
                     playersToRemove.Add(player);
                     log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (Darkness Falls)");
+                    continue;
+                }
+
+                if (player.Group != null)
+                {
+                    playersToRemove.Add(player);
+                    log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (grouped)");
                     continue;
                 }
 
@@ -1085,8 +1108,12 @@ namespace DOL.GS
         {
             log.Info($"[PREDATOR] CRITICAL violation - {player.Name} ({player.Realm}) - {violationType} - Instant disqualification");
 
+            string message = violationType.Contains("group", StringComparison.OrdinalIgnoreCase)
+                ? "The hunt is a solitary pursuit. Your mark is forfeit."
+                : "You've entered forbidden ground. Your mark is forfeit.";
+
             player.Out.SendMessage(
-                "You've entered forbidden ground. Your mark is forfeit.",
+                message,
                 eChatType.CT_Important,
                 eChatLoc.CL_SystemWindow);
 
