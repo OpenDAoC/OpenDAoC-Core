@@ -162,7 +162,7 @@ namespace Blackthorn.GS
         public override bool CheckQuestQualification(GameObject giver, GamePlayer player)
         {
             if (!base.CheckQuestQualification(giver, player)) return false;
-            
+            /*
             bool hasCompletedLegionePerso = false;
             foreach (AbstractQuest q in player.GetFinishedQuests())
             {
@@ -177,6 +177,8 @@ namespace Blackthorn.GS
                 return false;
 
             return giver is GameTrainer trainer && trainer.TrainedClass == (eCharacterClass)player.CharacterClass.ID;
+            */
+            return true;
         }
 
         public override bool CanFinishQuestAtNPC(GameNPC npc, GamePlayer player)
@@ -482,14 +484,14 @@ namespace Blackthorn.GS
             this.Name = "Arc of Ages";
             this.GuildName = "Ancient Ruins";
             this.Model = 1; // Invisible model
-            this.Size = 150;
+            this.Size = 200; // Increased size to better cover the area
             this.Level = 50;
             this.Realm = eRealm.None;
             this.Flags = GameNPC.eFlags.PEACE | GameNPC.eFlags.INVISIBLETOPLAYERS;
 
-            // Hadrian's Wall fallen aqueduct coordinates
-            this.X = 634098;
-            this.Y = 334984;
+            // Adjusted coordinates to be closer to the reported location
+            this.X = 634103;
+            this.Y = 334977;
             this.Z = 3388;
             this.Heading = 2599;
             this.CurrentRegionID = HADRIANS_WALL_REGION;
@@ -501,7 +503,7 @@ namespace Blackthorn.GS
             if (added)
             {
                 NPCAreaBrain brain = new NPCAreaBrain();
-                brain.AggroRange = 200;
+                brain.AggroRange = 250; // Increased aggro range to match the larger size
                 SetOwnBrain(brain);
             }
             return added;
@@ -528,11 +530,14 @@ namespace Blackthorn.GS
             var quest = player.IsDoingQuest(typeof(Quest_TW_ArcOfAges)) as Quest_TW_ArcOfAges;
             if (quest == null || !(quest.CurrentGoal is Step_FindArcOfAges step)) return;
 
+            // Debug message to confirm area entry
+            player.Out.SendMessage($"DEBUG: Entered Arc of Ages area at {player.X}, {player.Y}, {player.Z}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
             var staff = player.Inventory.GetFirstItemByID("quest_staff_of_enlightenment", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
             if (staff != null)
             {
                 player.Out.SendMessage("You stand before the Arc of Ages! Ancient power courses through the fallen stones.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                
+
                 if (!centurionsSpawned)
                 {
                     SpawnCenturions(player);
@@ -540,6 +545,10 @@ namespace Blackthorn.GS
                 }
 
                 step.StartArcSequence(player);
+            }
+            else
+            {
+                player.Out.SendMessage("You sense ancient power here, but you need the Staff of Enlightenment to access it.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
         }
 
@@ -559,8 +568,8 @@ namespace Blackthorn.GS
 
                     // Position centurions around the arc
                     double angle = (2 * Math.PI * i) / centurions.Length;
-                    centurions[i].X = this.X + (int)(100 * Math.Cos(angle));
-                    centurions[i].Y = this.Y + (int)(100 * Math.Sin(angle));
+                    centurions[i].X = this.X + (int)(400 * Math.Cos(angle));
+                    centurions[i].Y = this.Y + (int)(400 * Math.Sin(angle));
                     centurions[i].Z = this.Z;
                     centurions[i].Heading = (ushort)Util.Random(0, 4096);
 
