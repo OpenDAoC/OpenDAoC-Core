@@ -100,6 +100,7 @@ namespace DOL.GS
                 BlackthornPattern_Glow => HandleGlowPattern(player, targetItem),
                 BlackthornPattern_Masterpiece => HandleMasterpiecePattern(player, targetItem),
                 BlackthornPattern_Level51 => HandleLevel51Pattern(player, targetItem),
+                BlackthornPattern_Level50 => HandleLevel50Pattern(player, targetItem),
                 BlackthornRecharge =>  HandleRecharge(player, targetItem),
                 _ => false
             };
@@ -772,6 +773,36 @@ namespace DOL.GS
             });
         }
 
+        private bool HandleLevel50Pattern(GamePlayer player, DbInventoryItem targetItem)
+        {
+            if (targetItem is not GameInventoryItem playerItem) return false;
+
+            if (playerItem.Level >= 50)
+            {
+                player.Out.SendMessage("This item is already level 50 or higher.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            if (playerItem.Level < 49)
+            {
+                player.Out.SendMessage("This pattern only applies to level 49 items.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            // Capture the DPS_AF before modification for message
+            var before = playerItem.DPS_AF;
+
+            // Use safe modification pattern
+            return SafelyModifyItem(player, playerItem, this, (unique, pattern) =>
+            {
+                unique.Level = 50;
+                // Calculate new DPS_AF after level change
+                var newItem = GameInventoryItem.Create((DbItemTemplate)unique);
+                player.Out.SendMessage($"Item level changed to {unique.Level}. DPS/AF changed from {before} to {newItem.DPS_AF}", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return true;
+            });
+        }
+
         private bool HandleRecharge(GamePlayer player, DbInventoryItem targetItem)
         {
             var playerItem = targetItem as GameInventoryItem;
@@ -1136,10 +1167,37 @@ namespace DOL.GS
             
             return true;
         }
-        
+    }
+
+    public class BlackthornPattern_Level50 : BlackthornPattern
+    {
+        public BlackthornPattern_Level50() { }
+        public BlackthornPattern_Level50(DbItemTemplate template) : base(template) { }
+        public BlackthornPattern_Level50(DbItemUnique template) : base(template) { }
+        public BlackthornPattern_Level50(DbInventoryItem item) : base(item) { }
+
+        public override bool CanApplyToItem(DbInventoryItem targetItem, out string failureReason)
+        {
+            failureReason = string.Empty;
+
+            if (targetItem.Level >= 50)
+            {
+                failureReason = "This item is already level 50 or higher.";
+                return false;
+            }
+
+            if (targetItem.Level < 49)
+            {
+                failureReason = "Level 50 patterns can only be applied to level 49 items.";
+                return false;
+            }
+
+            return true;
+        }
+
         public override string GetCompatibilityDescription()
         {
-            return "Can be applied to level 50 items to upgrade them to level 51.";
+            return "Can be applied to level 49 items to upgrade them to level 50.";
         }
     }
 
