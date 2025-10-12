@@ -14,7 +14,8 @@ namespace DOL.GS
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
         // Collections
-        private static readonly List<GamePlayer> _queuedPlayers = new();
+        private static readonly List<GamePlayer> _queuedPlayers = new(); // Primary queue
+        private static readonly List<GamePlayer> _secondaryQueuedPlayers = new(); // Secondary queue (used when primary is insufficient)
         private static readonly List<PredatorBounty> _bounties = new();
         public static Dictionary<GamePlayer, long> PlayersOnCooldown = new();
         public static Dictionary<GamePlayer, long> HunterMessagingCooldowns = new();
@@ -93,7 +94,7 @@ namespace DOL.GS
 
             // Gracefully shut down Predator system if Taskmaster becomes inactive
             if ((!TaskmasterService.IsTaskmasterActive || TaskmasterService.ActiveTaskmasterBt == null)
-                && (_bounties.Count > 0 || _queuedPlayers.Count > 0))
+                && (_bounties.Count > 0 || _queuedPlayers.Count > 0 || _secondaryQueuedPlayers.Count > 0))
             {
                 log.Info($"[PREDATOR] Taskmaster has become inactive. Gracefully ending all active hunts.");
 
@@ -123,6 +124,7 @@ namespace DOL.GS
                 // Clear all collections without cooldown penalties
                 _bounties.Clear();
                 _queuedPlayers.Clear();
+                _secondaryQueuedPlayers.Clear();
                 PlayersOnCooldown.Clear();
                 HunterMessagingCooldowns.Clear();
                 OutOfBoundsTracking.Clear();
@@ -434,13 +436,8 @@ namespace DOL.GS
             foreach (var currentRealm in realms)
             {
                 var hunters = predatorsByRealm[currentRealm];
-                
-                // Get all potential prey from the other realms (not current realm)
-                var availablePrey = predatorsByRealm
-                    .Where(kvp => kvp.Key != currentRealm)
-                    .SelectMany(kvp => kvp.Value.Select(b => b.Predator))
-                    .Where(p => IsPlayerValid(p))
-                    .ToList();
+
+                var availablePrey = GetExpandedPreyPool(currentRealm);
 
                 if (!availablePrey.Any())
                     continue;
@@ -537,22 +534,14 @@ namespace DOL.GS
 
         private static void AssignPreyFromAllActivePredators(Dictionary<eRealm, List<PredatorBounty>> unassignedPredatorsByRealm)
         {
-            // Get all active predators as potential prey
-            var allActivePredators = _bounties
-                .Where(b => IsPlayerValid(b.Predator))
-                .Select(b => b.Predator)
-                .ToList();
-
-            // Assign prey to all unassigned hunters regardless of realm distribution
             var allUnassignedHunters = unassignedPredatorsByRealm.Values
                 .SelectMany(list => list)
                 .ToList();
 
             foreach (var hunter in allUnassignedHunters)
             {
-                // Get potential prey from other realms
-                var availablePrey = allActivePredators
-                    .Where(p => p.Realm != hunter.Predator.Realm && IsPlayerValid(p))
+                var availablePrey = GetExpandedPreyPool(hunter.Predator.Realm)
+                    .Where(p => IsPlayerValid(p))
                     .ToList();
 
                 if (!availablePrey.Any())
@@ -580,24 +569,20 @@ namespace DOL.GS
 
         private static GamePlayer FindBestPreyMatchFallback(PredatorBounty bounty)
         {
-            var availablePlayers = _bounties
-                .Select(b => b.Predator)
+            var availablePlayers = GetExpandedPreyPool(bounty.PrimaryRealm)
                 .Where(p => p != bounty.Predator)
-                .Where(p => p.Realm != bounty.PrimaryRealm)
                 .Where(p => IsPlayerValid(p))
                 .ToList();
 
             if (!availablePlayers.Any())
                 return null;
 
-            // Score each potential prey with improved balanced scoring
             var scoredPrey = availablePlayers.Select(player => new
             {
                 Player = player,
                 Score = CalculateBalancedPreyScore(bounty.Predator, player)
             }).ToList();
 
-            // Sort by score (higher is better) and get the best match
             return scoredPrey.OrderByDescending(x => x.Score).First().Player;
         }
 
@@ -698,6 +683,7 @@ namespace DOL.GS
             if (player == null) return;
 
             bool wasQueued = _queuedPlayers.Remove(player);
+            bool wasInSecondaryQueue = _secondaryQueuedPlayers.Remove(player);
             bool wasActive = false;
 
             // Check if they're a predator in any bounty
@@ -736,10 +722,14 @@ namespace DOL.GS
             HunterMessagingCooldowns.Remove(player);
             OutOfBoundsTracking.Remove(player);
             OutOfBoundsMessagingCooldowns.Remove(player);
-            
+
             if (wasQueued || wasActive)
             {
                 log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) completely removed from predator system");
+            }
+            else if (wasInSecondaryQueue)
+            {
+                log.Debug($"[PREDATOR] Player {player.Name} ({player.Realm}) removed from secondary queue");
             }
         }
 
@@ -775,6 +765,60 @@ namespace DOL.GS
                 _queuedPlayers.Remove(invalidPlayer);
                 log.Info($"[PREDATOR] Removed invalid player {invalidPlayer?.Name ?? "Unknown"} from queue");
             }
+        }
+
+        private static void CleanupSecondaryQueuedPlayers()
+        {
+            var invalidPlayers = _secondaryQueuedPlayers.Where(p => !IsPlayerValid(p)).ToList();
+            foreach (var invalidPlayer in invalidPlayers)
+            {
+                _secondaryQueuedPlayers.Remove(invalidPlayer);
+                log.Debug($"[PREDATOR] Removed invalid player {invalidPlayer?.Name ?? "Unknown"} from secondary queue");
+            }
+        }
+
+        public static void AddPlayerToSecondaryQueue(GamePlayer player)
+        {
+            if (player == null || !IsPlayerValid(player))
+                return;
+
+            if (_secondaryQueuedPlayers.Contains(player) || _queuedPlayers.Contains(player) || PlayerIsActive(player))
+                return;
+
+            _secondaryQueuedPlayers.Add(player);
+            log.Debug($"[PREDATOR] Player {player.Name} ({player.Realm}) added to secondary queue");
+        }
+
+        public static void RemovePlayerFromSecondaryQueue(GamePlayer player)
+        {
+            if (_secondaryQueuedPlayers.Remove(player))
+            {
+                log.Debug($"[PREDATOR] Player {player?.Name ?? "Unknown"} removed from secondary queue");
+            }
+        }
+
+        public static bool IsPlayerInSecondaryQueue(GamePlayer player)
+        {
+            return _secondaryQueuedPlayers.Contains(player);
+        }
+
+        public static List<GamePlayer> GetSecondaryQueuedPlayers()
+        {
+            return _secondaryQueuedPlayers;
+        }
+
+        private static List<GamePlayer> GetExpandedPreyPool(eRealm excludeRealm)
+        {
+            var activePredators = _bounties
+                .Where(b => IsPlayerValid(b.Predator) && b.Predator.Realm != excludeRealm)
+                .Select(b => b.Predator)
+                .ToList();
+
+            var secondaryTargets = _secondaryQueuedPlayers
+                .Where(p => IsPlayerValid(p) && p.Realm != excludeRealm)
+                .ToList();
+
+            return activePredators.Concat(secondaryTargets).ToList();
         }
 
         public static void DisqualifyPlayer(GamePlayer player)
