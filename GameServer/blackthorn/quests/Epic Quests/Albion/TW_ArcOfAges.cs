@@ -162,7 +162,7 @@ namespace Blackthorn.GS
         public override bool CheckQuestQualification(GameObject giver, GamePlayer player)
         {
             if (!base.CheckQuestQualification(giver, player)) return false;
-            /*
+
             bool hasCompletedLegionePerso = false;
             foreach (AbstractQuest q in player.GetFinishedQuests())
             {
@@ -177,8 +177,6 @@ namespace Blackthorn.GS
                 return false;
 
             return giver is GameTrainer trainer && trainer.TrainedClass == (eCharacterClass)player.CharacterClass.ID;
-            */
-            return true;
         }
 
         public override bool CanFinishQuestAtNPC(GameNPC npc, GamePlayer player)
