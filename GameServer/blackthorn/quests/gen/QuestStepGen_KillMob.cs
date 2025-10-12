@@ -195,7 +195,7 @@ namespace Blackthorn.GS
             string checkType = "default";
             var bosses = potentialStepEnemies.Where(a => a.Level >= levelrange.Max - 1 && a.Level <= levelrange.Max && a.Realm == (byte)eRealm.None && a.Level >= minLevel && a.Level <= maxLevel && a.IsNamed).ToList();
 
-            if (Util.Chance(30) && bosses.Count > 0) //boss
+            if (Util.Chance(20) && bosses.Count > 0) //boss
             {
                 checkType = "boss";
 
@@ -254,8 +254,8 @@ namespace Blackthorn.GS
                     }*/
 
                     // List<GameNPC> sameNamedPotentials = potential.GetNPCsInRadius(30000).Where(a => a.Name == potential.Name).ToList();
-                    List<GameNPC> sameNamedPotentials = potentialStepEnemies.Where(a => a.Name == potential.Name && a.GetDistanceTo(potential) < (WorldMgr.VISIBILITY_DISTANCE * 4)).ToList();
-                    if (sameNamedPotentials.Count < 5)
+                    List<GameNPC> sameNamedPotentials = potentialStepEnemies.Where(a => a.Name == potential.Name && a.GetDistanceTo(potential) < (WorldMgr.VISIBILITY_DISTANCE * 6)).ToList();
+                    if (sameNamedPotentials.Count < 10)
                     {
                         Debug($"snp fail: {sameNamedPotentials.Count} nearby for {potential.Name}");
                         continue;
@@ -273,7 +273,7 @@ namespace Blackthorn.GS
                     }
                     else if (potential.Level < 30)
                     {
-                        count = Util.Random(12, 25);
+                        count = Util.Random(18, 25);
                     }
                     else if (potential.Level < 40)
                     {

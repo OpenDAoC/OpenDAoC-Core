@@ -91,6 +91,10 @@ namespace Blackthorn.GS
                 Body.OnAfterAddToWorld();
             }
             NPCArea npcAreaBody = this.Body as NPCArea;
+            if (npcAreaBody == null)
+            {
+                return;
+            }
             IEnumerable<BTPlayer> newEntitiesInArea = this.Body.GetPlayersInRadius((ushort)this.AggroRange, true).Select(p => p as BTPlayer).Where(p => npcAreaBody.CanEnterArea(p));
             
             foreach (BTPlayer player in newEntitiesInArea)
@@ -118,9 +122,13 @@ namespace Blackthorn.GS
                 {
                     foreach (var quest in player.CurrentQuests)
                     {
-                        if (quest is BlackthornQuest btQuest && btQuest.CurrentGoal is BlackthornQuestStep btQuestStep)
+                        foreach (var step in quest.Goals)
                         {
-                            btQuestStep.OnStayInsideArea(this.Body as NPCArea);
+                            if (step is BlackthornQuestStep bts)
+                            {
+                                bts.OnStayInsideArea(this.Body as NPCArea);
+
+                            }
                         }
                     }
                 }

@@ -238,7 +238,7 @@ namespace DOL.GS.Commands
 						}
 
 						GameKeepComponent component = client.Player.TargetObject as GameKeepComponent;
-                        /*
+						/*
 						if (component != null)
 						{
 							int height = component.Height;
@@ -287,13 +287,17 @@ namespace DOL.GS.Commands
 							if (guard.Component != null && guard.Component.Keep != null)
 								guard.Component.Keep.Guards.Add(DOL.Database.UniqueID.IdGenerator.GenerateID(), guard);
 						}*/
+						guard.Component = component;
 
                         guard.CurrentRegion = client.Player.CurrentRegion;
                         guard.X = client.Player.X;
                         guard.Y = client.Player.Y;
                         guard.Z = client.Player.Z;
                         guard.Heading = client.Player.Heading;
-                        guard.Realm = guard.CurrentZone.Realm;
+						if (guard.CurrentZone != null)
+						{
+							guard.Realm = guard.CurrentZone.Realm;
+						}
                         guard.LoadedFromScript = false;
                         guard.SaveIntoDatabase();
 

@@ -1,9 +1,12 @@
 using DOL.Database;
 using DOL.GS;
+using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
+using NLog.Targets;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 
 namespace Blackthorn.GS
 {
@@ -21,15 +24,69 @@ namespace Blackthorn.GS
         /// <summary>
         /// Creates a kill mobs objective for a realm
         /// </summary>
-        public static RealmWideObjective CreateKillMobsObjective(eRealm realm, string mobType, int targetCount, ConColor minColor, bool addToExisting = true)
+        public static RealmWideObjective CreateKillMobsObjective(eRealm realm, bool addToExisting = true)
         {
+            List<ushort> zoneIds = new List<ushort>()
+            {
+                214
+            };
+            try
+            {
+                zoneIds = DOL.GS.ServerProperties.Properties.REALM_TASK_ZONE_IDS.Split(';').Where(a => a.Length > 0).Select(a => ushort.Parse(a)).ToList();
+            }
+            catch (Exception ex)
+            {
+                log.Error($"CreateKillGuardsObjective failed to parse realm_task_zone_ids serverprop '{DOL.GS.ServerProperties.Properties.REALM_TASK_ZONE_IDS}' - {ex.Message}");
+            }
+
+            List<GameNPC> potentialTargets = new List<GameNPC>();
+            string chosenBodyType = "";
+            int chosenBodyTypeCount = 0;
+            foreach (ushort zoneId in zoneIds)
+            {
+                List<GameNPC> zoneNPCs = NpcMgr.GetNPCOfZoneID(zoneId).ToList();
+                zoneNPCs.Shuffle();
+                Dictionary<string, List<GameNPC>> monstersByBodyType = new Dictionary<string, List<GameNPC>>();
+                foreach (GameNPC npc in zoneNPCs)
+                {
+                    if (npc.Realm != eRealm.None) continue;
+                    if (npc.Level < 45) continue;
+                    foreach (string bodyType in npc.BTBodyTypes)
+                    {
+
+                        if (!monstersByBodyType.ContainsKey(bodyType))
+                        {
+                            monstersByBodyType[bodyType] = new List<GameNPC>();
+                        }
+                        monstersByBodyType[bodyType].Add(npc);
+                    }
+
+
+                }
+                monstersByBodyType = monstersByBodyType.Where(a => a.Value.Count >= 40).ToDictionary(a => a.Key, a => a.Value);
+   
+                if (monstersByBodyType.Count > 0)
+                {
+                    chosenBodyType = monstersByBodyType.FirstOrDefault().Key;
+                    chosenBodyTypeCount = monstersByBodyType.FirstOrDefault().Value.Count;
+                    foreach (var npc in monstersByBodyType.FirstOrDefault().Value)
+                    {
+                    }
+                }
+            }
+
+            var realmPlayersInOF = ClientService.Instance.GetPlayersInOldFrontiers(realm);
+            int countToKill = (int)Math.Max(25, realmPlayersInOF.Count * DOL.GS.ServerProperties.Properties.REALM_TASK_REWARD_KILL_MOBS_COUNT_PER_PLAYER_MULT);
+
+            log.Info($"CreateKillMobsObjective - {realmPlayersInOF.Count} players in OF for {realm}, countToKill {countToKill}");
+
             var objective = new RealmWideObjective
             {
                 ObjectiveType = RealmObjectiveType.KillMobs,
-                MobType = mobType,
-                TargetCount = targetCount,
+                MobType = chosenBodyType,
+                TargetCount = countToKill,
                 RealmCurrentCount = 0,
-                MinColor = minColor
+                MinColor = ConColor.GREEN
             };
 
             if (addToExisting)
@@ -40,7 +97,7 @@ namespace Blackthorn.GS
                 RealmWideTask.SetRealmObjectives(realm, objectives);
             }
 
-            log.Info($"Created KillMobs objective for realm {realm}: {mobType} x{targetCount}");
+            log.Info($"Created KillMobs objective for realm {realm}: {chosenBodyType} x{countToKill}");
             
             return objective;
         }
@@ -50,6 +107,21 @@ namespace Blackthorn.GS
         /// </summary>
         public static RealmWideObjective CreateKillGuardsObjective(eRealm realm, int targetCount, bool addToExisting = true)
         {
+
+            AbstractGameKeep keepToAttack = null;
+            foreach (var keep in GameServer.KeepManager.GetFrontierKeeps())
+            {
+                if (keep.Realm != realm && !keep.IsPortalKeep && keep.CurrentZone != null && ZoneIds.Contains(keep.CurrentZone.ID))
+                {
+                    keepToAttack = keep;
+                }
+            }
+            if (keepToAttack == null)
+            {
+                log.Info($"CreateKillGuardsObjective - no keep to attack for {realm}!");
+                return null;
+            }
+
             var objective = new RealmWideObjective
             {
                 ObjectiveType = RealmObjectiveType.KillGuards,
@@ -74,13 +146,18 @@ namespace Blackthorn.GS
         /// Creates a scout area objective for a realm
         /// Example: Scout "Mile Gates" where players need to stay in the area to earn points
         /// </summary>
-        public static RealmWideObjective CreateScoutAreaObjective(eRealm realm, string areaName, int targetCount = 500, bool addToExisting = true)
+        public static RealmWideObjective CreateScoutAreaObjective(eRealm realm, string areaName, bool addToExisting = true)
         {
+            var realmPlayersInOF = ClientService.Instance.GetPlayersInOldFrontiers(realm);
+            //12 per player default
+            int pointsToGet = (int)Math.Max(120, realmPlayersInOF.Count * DOL.GS.ServerProperties.Properties.REALM_TASK_REWARD_SCOUT_AREA_COUNT_PER_PLAYER_MULT);
+           // pointsToGet = 1;
+
             var objective = new RealmWideObjective
             {
                 ObjectiveType = RealmObjectiveType.ScoutArea,
                 AreaName = areaName,
-                TargetCount = targetCount,
+                TargetCount = pointsToGet,
                 RealmCurrentCount = 0
             };
 
@@ -92,21 +169,43 @@ namespace Blackthorn.GS
                 RealmWideTask.SetRealmObjectives(realm, objectives);
             }
 
-            log.Info($"Created ScoutArea objective for realm {realm}: {areaName} - {targetCount} points");
+            log.Info($"Created ScoutArea objective for realm {realm}: {areaName} - {pointsToGet} points");
             
             return objective;
         }
+        public static List<ushort> ZoneIds = new List<ushort>()
+        {
+            214
+        };
+        public static string REALM_TASK_ZONES_DESCRIPTION = "Emain Macha";
 
         /// <summary>
         /// Creates a kill named mob objective for a realm
         /// </summary>
-        public static RealmWideObjective CreateKillNamedObjective(eRealm realm, string namedMobName, int targetCount, bool addToExisting = true)
+        public static RealmWideObjective CreateKillNamedObjective(eRealm realm, bool addToExisting = true)
         {
+            
+            GameNPC target = null;
+            foreach (ushort zoneId in ZoneIds)
+            {
+                List<GameNPC> zoneNPCs = NpcMgr.GetNPCOfZoneID(zoneId).ToList();
+                zoneNPCs.Shuffle();
+                foreach (GameNPC npc in zoneNPCs)
+                {
+                    if (npc.Realm == eRealm.None && npc.IsNamed && npc.Level >= DOL.GS.ServerProperties.Properties.REALM_TASK_REWARD_KILL_NAMED_MIN_LEVEL)
+                    {
+                        target = npc;
+                        break;
+                    }
+                }
+            }
+            if (target == null) return null;
+
             var objective = new RealmWideObjective
             {
                 ObjectiveType = RealmObjectiveType.KillNamed,
-                MobType = namedMobName,
-                TargetCount = targetCount,
+                MobType = target.Name,
+                TargetCount = 1,
                 RealmCurrentCount = 0,
                 IsNamed = true
             };
@@ -119,7 +218,7 @@ namespace Blackthorn.GS
                 RealmWideTask.SetRealmObjectives(realm, objectives);
             }
 
-            log.Info($"Created KillNamed objective for realm {realm}: {namedMobName} x{targetCount}");
+            log.Info($"Created KillNamed objective for realm {realm}: {target.Name} x1");
             
             return objective;
         }
@@ -129,6 +228,7 @@ namespace Blackthorn.GS
         /// </summary>
         public static void GiveRealmWideTaskToRealm(eRealm realm)
         {
+            if (!DOL.GS.ServerProperties.Properties.REALM_TASK_ENABLED) return;
             var objectives = RealmWideTask.GetRealmObjectives(realm);
             if (objectives == null || objectives.Count == 0)
             {
@@ -140,28 +240,14 @@ namespace Blackthorn.GS
             {
                 if (player.Realm == realm && player is BTPlayer btPlayer)
                 {
-                    // Check if player already has the quest
                     var existingQuest = btPlayer.QuestList.Keys.FirstOrDefault(q => q is RealmWideTask) as RealmWideTask;
-                    
-                    if (existingQuest == null)
+                    if (existingQuest != null)
                     {
-                        // Give the quest to the player
-                        GiveRealmWideTaskToPlayer(btPlayer);
-                        Console.WriteLine($"Existingquest null");
+                        existingQuest.AbortQuest();
                     }
-                    else
-                    {
-                        // Update existing quest with new objectives
-                        Console.WriteLine($"Existingquest nah nahh \"Did the Nazis ask the Jews to leave? Kindly leave, go?\"");
-                        existingQuest.Objectives = objectives;
-                        if (existingQuest.CurrentGoal is Step_RealmWideObjectives step)
-                        {
-                          //  step.Objectives = objectives;
-                        }
-                    }
+                    GiveRealmWideTaskToPlayer(player as BTPlayer);
 
-                    // Notify player
-                    player.Out.SendMessage($"REALM OBJECTIVES UPDATED: {objectives.Count} active objective(s)!", eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
+                    //player.Out.SendMessage($"REALM OBJECTIVES UPDATED: {objectives.Count} active objective(s)!", eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
                 }
             }
 
@@ -209,9 +295,9 @@ namespace Blackthorn.GS
         /// </summary>
         public static void GiveRealmWideTaskToPlayer(BTPlayer player)
         {
+            if (!DOL.GS.ServerProperties.Properties.REALM_TASK_ENABLED) return;
             try
             {
-                Console.WriteLine($"GiveRealmWideTaskToPlayer 1s"); 
                 // Check if player already has the quest
                 var existingQuest = player.QuestList.Keys.FirstOrDefault(q => q is RealmWideTask);
                 if (existingQuest != null)
@@ -227,7 +313,6 @@ namespace Blackthorn.GS
                     log.Error("RealmWideTask template not found in cache");
                     return;
                 }
-                Console.WriteLine($"GiveRealmWideTaskToPlayer 3");
 
                 // Create quest instance for player
                 var charQuest = new DbCharacterXRewardQuest
@@ -266,8 +351,8 @@ namespace Blackthorn.GS
             RealmWideTask.ClearRealmObjectives(realm);
 
             // Create multiple objectives
-            CreateKillGuardsObjective(realm, 50, addToExisting: false); // First one replaces
-            CreateScoutAreaObjective(realm, "Mile Gates", 500, addToExisting: true); // Add to existing
+            CreateKillGuardsObjective(realm, 25, addToExisting: false); // First one replaces
+            CreateScoutAreaObjective(realm, "Mile Gates"); // Add to existing
 
             // Give tasks to all players in the realm
             GiveRealmWideTaskToRealm(realm);
@@ -281,59 +366,85 @@ namespace Blackthorn.GS
         public static void CreateScoutMileGatesObjective(eRealm realm)  
         {
             RealmWideTask.ClearRealmObjectives(realm);
-            CreateScoutAreaObjective(realm, "Mile Gates", 500, addToExisting: false);
+            CreateScoutAreaObjective(realm, "Mile Gates");
             GiveRealmWideTaskToRealm(realm);
         }
 
         /// <summary>
         /// Example method to create random objectives for all realms (1-3 objectives per realm)
         /// </summary>
-        public static void CreateRandomObjectivesForAllRealms()
+        public static void CreateRandomObjectivesForRealm(eRealm realm)
         {
-            var realms = new[] { eRealm.Albion, eRealm.Midgard, eRealm.Hibernia };
+            try
+            {
+                ZoneIds = DOL.GS.ServerProperties.Properties.REALM_TASK_ZONE_IDS.Split(';').Select(a => ushort.Parse(a)).ToList();
+            }
+            catch (Exception ex)
+            {
+                log.Error($"CreateRandomObjectivesForRealm failed to parse realm_task_zone_ids serverprop '{DOL.GS.ServerProperties.Properties.REALM_TASK_ZONE_IDS}' - {ex.Message}");
+            }
+            REALM_TASK_ZONES_DESCRIPTION = DOL.GS.ServerProperties.Properties.REALM_TASK_ZONES_DESCRIPTION;
             var random = new Random();
 
-            foreach (var realm in realms)
+            // Clear existing objectives
+            RealmWideTask.ClearRealmObjectives(realm);
+
+            // Randomly decide how many objectives (1-3)
+            int objectiveCount = 2;
+            var usedTypes = new HashSet<RealmObjectiveType>();
+
+            int created = 0;
+            for (int attempts = 1; attempts <= 100; attempts++)
             {
-                // Clear existing objectives
-                RealmWideTask.ClearRealmObjectives(realm);
+                if (created >= objectiveCount) break;
 
-                // Randomly decide how many objectives (1-3)
-                int objectiveCount = random.Next(1, 4);
-                var usedTypes = new HashSet<RealmObjectiveType>();
-
-                for (int i = 0; i < objectiveCount; i++)
+                RealmObjectiveType objType;
+                // Ensure no duplicate objective types
+                do
                 {
-                    RealmObjectiveType objType;
-                    // Ensure no duplicate objective types
-                    do
-                    {
-                        objType = (RealmObjectiveType)random.Next(4);
-                    } while (usedTypes.Contains(objType));
+                    objType = (RealmObjectiveType)random.Next(4);
+                } while (usedTypes.Contains(objType));
 
-                    usedTypes.Add(objType);
+                usedTypes.Add(objType);
 
-                    switch (objType)
-                    {
-                        case RealmObjectiveType.KillMobs:
-                            CreateKillMobsObjective(realm, "Undead", 100, ConColor.GREEN, addToExisting: i > 0);
+                switch (objType)
+                {
+                    case RealmObjectiveType.KillMobs:
+                        CreateKillMobsObjective(realm);
+                        created += 1;
+                        break;
+                    case RealmObjectiveType.KillGuards:
+                        {
+                            var objective = CreateKillGuardsObjective(realm, 50);
+                            if (objective == null)
+                            {
+                                continue;
+                            }
+                            created += 1;
                             break;
-                        case RealmObjectiveType.KillGuards:
-                            CreateKillGuardsObjective(realm, 50, addToExisting: i > 0);
+                        }
+                    case RealmObjectiveType.ScoutArea:
+                        CreateScoutAreaObjective(realm, "Mile Gates");
+                        created += 1;
+                        break;
+                    case RealmObjectiveType.KillNamed:
+                        {
+                            var objective = CreateKillNamedObjective(realm);
+                            if (objective == null)
+                            {
+                                //This probably needs to be fixed, if a named isnt in any of the zones it could cause isues?
+                                log.Error($"Failed to create named objective for {realm}");
+                                continue;
+                            }
+                            created += 1;
                             break;
-                        case RealmObjectiveType.ScoutArea:
-                            CreateScoutAreaObjective(realm, "Mile Gates", 500, addToExisting: i > 0);
-                            break;
-                        case RealmObjectiveType.KillNamed:
-                            CreateKillNamedObjective(realm, "", 5, addToExisting: i > 0);
-                            break;
-                    }
+                        }
                 }
-
-                GiveRealmWideTaskToRealm(realm);
             }
 
-            log.Info("Random objectives created for all realms");
+            GiveRealmWideTaskToRealm(realm);
+
+            log.Info($"Random objectives created for {realm}");
         }
     }
 }

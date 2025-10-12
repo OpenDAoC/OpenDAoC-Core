@@ -359,7 +359,7 @@ namespace Blackthorn.GS
             {
                 names.Add("ghost");
             }
-            if (mob.Flags.HasFlag(GameNPC.eFlags.FLYING))
+            if (mob.Flags.HasFlag(GameNPC.eFlags.FLYING) || mob.Model == 644)
             {
                 names.Add("flying creature");
             }

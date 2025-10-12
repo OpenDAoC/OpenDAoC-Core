@@ -1,4 +1,5 @@
 using Blackthorn.GS;
+using Core.Database;
 using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -2637,6 +2638,9 @@ namespace DOL.GS
              * Your INNATE strength (the number of attribute points your character has for strength) has no effect at all.
              * Extra points added through ITEMS, however, does increase the size of your power pool.
              */
+
+            // Since 1.62, Augmented Acuity is supposed to increase Nightshade's power pool, but without increasing their actual stat.
+            // This isn't implemented currently.
 
             if (CharacterClass.ManaStat is not eStat.UNDEFINED || (eCharacterClass) CharacterClass.ID is eCharacterClass.Vampiir)
                 maxPower = Math.Max(5, level * 5 + (manaStat - 50));
@@ -7975,7 +7979,7 @@ namespace DOL.GS
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.ApplyPoison.CantPoisonWeapon"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
             }
-            if (envenomSpec < poisonPotion.Level) //add ||Level<poisonPotion.Level to make it not work for higher than player level
+            if (envenomSpec < poisonPotion.Level || BolsterLevel < poisonPotion.Level)
             {
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.ApplyPoison.CantUsePoison"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
@@ -11171,7 +11175,7 @@ namespace DOL.GS
             var tasksTask = DOLDB<DbTask>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(InternalID));
             var masterLevelsTask = DOLDB<DbCharacterXMasterLevel>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID));
             var loginRewardsTask = DOLDB<DbCharacterLoginReward>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(InternalID));
-
+            var accountAssistanceCraftingTask = DOLDB<DbAccountAssistanceCrafting>.SelectObjectsAsync(DB.Column("HelperAccountId").IsEqualTo(AccountName).And(DB.Column("Realm").IsEqualTo((byte)Realm)));
             // [BT] Use sync version to avoid deadlock when called from sync LoadFromDatabase
             List<string> firstTimeMobKills = RedisManager.GetList(FIRST_TIME_KILL_KEY);
 
@@ -11192,11 +11196,17 @@ namespace DOL.GS
             HandleTitles(); // Should be done after loading crafting skills.
             HandleFirstTimeMobKills(firstTimeMobKills);
 
+            // No need to do this if the account has already been loaded
+            if (AccountAssistanceCraftingManager.Instance.ContainsAccount(AccountName, (byte)Realm) == false)
+            {
+                HandleAccountAssistanceCrafting(await accountAssistanceCraftingTask);
+            }
+
             VerifySpecPoints();
             GuildMgr.AddPlayerToGuildMemberViews(this); // Needed for starter guilds since they are forced onto the `DBCharacter`.
             styleComponent.OnPlayerLoadFromDatabase(); // Sets `AutomaticBackupStyle`.
             castingComponent.OnPlayerLoadFromDatabase(); // Sets cast sequences
-
+            
             // [BT] Rewritten
             Task<DQRewardQ[]> LoadDataQuestsAsync()
             {
@@ -11801,6 +11811,11 @@ namespace DOL.GS
                         }
                     }
                 }
+            }
+
+            void HandleAccountAssistanceCrafting(IList<DbAccountAssistanceCrafting> assistanceRecords)
+            {
+                AccountAssistanceCraftingManager.Instance.LoadPlayerAssistanceData(AccountName, assistanceRecords);
             }
 
             void HandleStats()
@@ -12791,7 +12806,6 @@ namespace DOL.GS
             //If its an autocomplete quest, auto give them the quest when theyre chosing a reward
             if (e == GamePlayerEvent.QuestRewardChosen)
             {
-                Console.WriteLine("Tryna auto give quest");
                 /*
                 QuestRewardChosenEventArgs qargs = args as QuestRewardChosenEventArgs;
                 foreach (DQRewardQ quest in GameObject.DataQuestCache)
@@ -12811,7 +12825,6 @@ namespace DOL.GS
            
                     }
                 }*/
-                Console.WriteLine("done trying to auto give quest");
             }
 
             foreach (AbstractQuest quest in QuestList.Keys)

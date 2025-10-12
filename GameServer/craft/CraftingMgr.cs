@@ -287,11 +287,31 @@ namespace DOL.GS
 					return eCraftingSkill.WoodWorking;
 				
 				case (int)eObjectType.Magical:
-					return eCraftingSkill.GemCutting;
+					return getRealMagicalSecondary(item.Item_Type);
 
 				default:
 					return eCraftingSkill.NoCrafting;
 			}
+		}
+
+		private static eCraftingSkill getRealMagicalSecondary(int itemType)
+		{
+			switch(itemType)
+			{
+                case (int)eInventorySlot.LeftRing:
+                case (int)eInventorySlot.RightRing:
+                case (int)eInventorySlot.LeftBracer:
+                case (int)eInventorySlot.RightBracer:
+                case (int)eInventorySlot.Jewelry:
+                case (int)eInventorySlot.Neck:
+					return eCraftingSkill.MetalWorking;
+				case (int)eInventorySlot.Cloak:
+					return eCraftingSkill.ClothWorking;
+				case (int)eInventorySlot.Waist:
+					return eCraftingSkill.LeatherCrafting;
+				default:
+					return eCraftingSkill.NoCrafting;
+            }
 		}
 
 		/// <summary>

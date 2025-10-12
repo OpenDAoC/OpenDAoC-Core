@@ -12,9 +12,11 @@ using DOL.GS.Quests;
 using NLog.Targets;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using DOL.GS.ServerProperties;
 using static DOL.GS.GetEntityInfluence;
 
 namespace DOL.GS
@@ -109,8 +111,6 @@ namespace DOL.GS
         [StringValue("GroupLeaderKillMob")]
         GroupLeaderKillMob = 29,
 
-        [StringValue("ChangeZone")]
-        ChangeZone = 30,
 
         [StringValue("ItemEquipped")]
         ItemEquipped = 31,
@@ -162,6 +162,16 @@ namespace DOL.GS
             WebSocket = new PlayerWebSocket(this);
             ThidParticipant = new ThidParticipant(this); 
             FrontierParticipant = new FrontierParticipant(this);
+        }
+
+        public bool InOldFrontiers
+        {
+            get
+            {
+                if (CurrentZone == null) return false;
+                if (CurrentRegionID == 299) return false;
+                return CurrentZone.IsRvR;
+            }
         }
 
         public override int GetCharacterConLevel(GameObject compare)
@@ -701,43 +711,47 @@ namespace DOL.GS
            
             foreach (var quest in CurrentQuests)
             {
-                if (quest is BlackthornQuest btQuest && btQuest.CurrentGoal is BlackthornQuestStep btQuestStep)
+                if (quest is BlackthornQuest btQuest)
                 {
-                    btQuestStep.OnDoAction(action, eventArgs);
-                    
-                    switch (action)
+                    foreach (BlackthornQuestStep btQuestStep in btQuest.Goals)
                     {
-                        case EPlayerAction.KillPlayer:
-                            btQuestStep.OnKillPlayer(eventArgs as EnemyKilledEventArgs);
-                            break;
-                        case EPlayerAction.KillMob:
-                            btQuestStep.OnKillMob(eventArgs as EnemyKilledEventArgs);
-                            break;
-                        case EPlayerAction.GroupLeaderKillMob:
-                            btQuestStep.OnGroupLeaderKillMob(eventArgs as EnemyKilledEventArgs);
-                            break;
-                        case EPlayerAction.InteractWithNPC:
-                            btQuestStep.OnInteractWithNPC(eventArgs as InteractWithEventArgs);
-                            break;
-                        case EPlayerAction.GiveItemToNPC:
-                            btQuestStep.OnGiveItemToNPC(eventArgs as ReceiveItemEventArgs);
-                            break; 
-                        case EPlayerAction.Say:
-                            btQuestStep.OnSay(eventArgs as SayEventArgs);
-                            break;
-                        case EPlayerAction.WhisperToNPC:
-                            btQuestStep.OnWhisperWithNPC(eventArgs as WhisperEventArgs);
-                            break;
-                        case EPlayerAction.GiveItemToPlayer:
-                            btQuestStep.OnGiveItemToPlayer(eventArgs as ReceiveItemEventArgs);
-                            break;
-                        case EPlayerAction.LootItem:
-                            btQuestStep.OnLootItem(eventArgs as LootItemEventArgs);
-                            break;
-                        case EPlayerAction.ItemEquipped:
-                            btQuestStep.OnItemEquipped(eventArgs as ItemEquippedArgs);
-                            break;
+                        if ((btQuest.CurrentGoal != null && btQuestStep.ID == btQuest.CurrentGoal.ID) || btQuestStep.IsActive)
+                        {
+                            btQuestStep.OnDoAction(action, eventArgs);
+
+                            switch (action)
+                            {
+                                case EPlayerAction.KillPlayer:
+                                    btQuestStep.OnKillPlayer(eventArgs as EnemyKilledEventArgs);
+                                    break;
+                                case EPlayerAction.KillMob:
+                                    btQuestStep.OnKillMob(eventArgs as EnemyKilledEventArgs);
+                                    break;
+                                case EPlayerAction.GroupLeaderKillMob:
+                                    btQuestStep.OnGroupLeaderKillMob(eventArgs as EnemyKilledEventArgs);
+                                    break;
+                                case EPlayerAction.InteractWithNPC:
+                                    btQuestStep.OnInteractWithNPC(eventArgs as InteractWithEventArgs);
+                                    break;
+                                case EPlayerAction.GiveItemToNPC:
+                                    btQuestStep.OnGiveItemToNPC(eventArgs as ReceiveItemEventArgs);
+                                    break;
+                                case EPlayerAction.Say:
+                                    btQuestStep.OnSay(eventArgs as SayEventArgs);
+                                    break;
+                                case EPlayerAction.WhisperToNPC:
+                                    btQuestStep.OnWhisperWithNPC(eventArgs as WhisperEventArgs);
+                                    break;
+                                case EPlayerAction.GiveItemToPlayer:
+                                    btQuestStep.OnGiveItemToPlayer(eventArgs as ReceiveItemEventArgs);
+                                    break;
+                                case EPlayerAction.LootItem:
+                                    btQuestStep.OnLootItem(eventArgs as LootItemEventArgs);
+                                    break;
+                            }
+                        }
                     }
+                    
                 } else
                 {
                     
@@ -759,16 +773,39 @@ namespace DOL.GS
             measure?.End($"AllPlayers");
             measure?.Start($"QuestStep");
 
+            foreach (var bq in QuestList.Keys)
+            {
+                if (bq is DQRewardQ quest)
+                {
+                    foreach (var goal in quest.Goals)
+                    {
+                        if ((quest.CurrentGoal != null && quest.CurrentGoal.ID == goal.ID))
+                        {
+                            foreach (var trigger in goal.Triggers)
+                            {
+                                if (trigger.PlayerAction != action) continue;
+                                anyTriggered |= TryTriggerTrigger(trigger, eventArgs, measure);
+                            }
+                        }
+                    }
+                }
+            }
+            /*
+            Stopwatch oldIdeaWatch = Stopwatch.StartNew();
+            
             if (TriggerManager.TryGetTriggers(ETriggerOwnerType.QuestStep, action, out temp))
             {
+                Out.SendMessage($"temp is {temp.Count} long", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 foreach (Trigger trigger in temp.ToList())
                 {
                     if (CurrentQuestStepIDs.Contains(trigger.OwnerIDInt))
                         anyTriggered |= TryTriggerTrigger(trigger, eventArgs, measure);
                 }
             }
+            oldIdeaWatch.Stop();
+            Out.SendMessage($"Took {oldIdeaWatch.ElapsedMilliseconds}ms for old, ", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);*/
 
-            measure?.Start($"QuestStep");
+            measure?.End($"QuestStep");
 
             return anyTriggered;
         }
@@ -870,7 +907,7 @@ namespace DOL.GS
                     this.OnDoAction(EPlayerAction.GroupLeaderKillMob, new EnemyKilledEventArgs(enemy), measure);
                 }
 
-                    measure?.Start($"OnDoAction");
+                measure?.Start($"OnDoAction");
                 this.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(enemy), measure);
                 measure?.End($"OnDoAction");
 
@@ -1080,6 +1117,21 @@ namespace DOL.GS
                 handler.Execute(null, this);
             }
             PlayerObjectCache.Clear();
+        }
+
+        public void CleanupPreBolsterEffects()
+        {
+            foreach(var item in m_inventory.AllItems)
+            {
+                if(item.PoisonSpellID != 0)
+                {
+                    item.PoisonCharges = 0;
+                    item.PoisonMaxCharges = 0;
+                    item.PoisonSpellID = 0;
+                }
+            }
+
+            Out.SendMessage("Poisons were removed from your items due to effective level adjustment", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
         }
 
 
@@ -1294,14 +1346,16 @@ namespace DOL.GS
                         
                         // Apply the bonus
                         speed *= (1.0 + influenceBonus);
-                        
-                        // Inform the player about the bonus when they start crafting
-                        if (IsCrafting)
-                        {
-                            this.Out.SendMessage($"Your influence in {townController.Name} grants you a {Math.Round(influenceBonus * 100)}% crafting speed bonus!", 
-                                eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                        }
+                        Out.SendMessage($"Your influence in {townController.Name} grants you a {Math.Round(influenceBonus * 100)}% crafting speed bonus!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                     }
+                }
+
+                var accountsHelped = AccountAssistanceCraftingManager.Instance.GetAccountsHelped(AccountName, (byte)Realm);
+                if (accountsHelped > 0)
+                {
+                    double helperBonus = Math.Min(accountsHelped * Properties.CRAFTING_SPEED_PER_HELPED_ACCOUNT, Properties.CRAFTING_SPEED_CAP_FROM_HELPED_ACCOUNTS); // 1% per account helped, max 300%
+                    speed *= (1.0 + helperBonus);
+                    Out.SendMessage($"Your contribution to the strength of the realm grants you a {Math.Round(helperBonus * 100)}% crafting speed bonus!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 }
                 
                 return speed;
@@ -1598,7 +1652,10 @@ namespace DOL.GS
                         Dirty = true
                     });
                 }
-                
+                if (Level > 35)
+                {
+                    RealmWideTaskManager.GiveRealmWideTaskToPlayer(this);
+                }
                 var participant = FrontierCashoutService.GetParticipant(this.Name);
                 if (participant != null)
                 {

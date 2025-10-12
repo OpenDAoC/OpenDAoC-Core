@@ -28,8 +28,11 @@ namespace DOL.GS.Styles
 			if (living.TargetObject is not GameLiving target)
 				return false;
 
-			// Required attack result.
-			eAttackResult requiredAttackResult = eAttackResult.Any;
+            if (style == null)
+                return false;
+
+            // Required attack result.
+            eAttackResult requiredAttackResult = eAttackResult.Any;
 
 			switch (style.AttackResultRequirement)
 			{
@@ -328,7 +331,7 @@ namespace DOL.GS.Styles
             return style;
         }
 
-		public static bool ExecuteStyle(AttackData attackData, double unstyledDamage, double unstyledDamageCap, out double styleDamage, out double styleDamageCap, out int animationId)
+		public static bool ExecuteStyle(AttackData attackData, double unstyledDamage, double unstyledDamageCap, out double styleDamage, out double styleDamageCap, out int animationId, bool successfulStyle)
 		{
 			styleDamage = 0;
 			styleDamageCap = 0;
@@ -347,18 +350,12 @@ namespace DOL.GS.Styles
 			if (weapon != null && player != null)
 				ApplyEnduranceCost(player, weapon, style, false);
 
-			AttackData lastAttackData = living.attackComponent.attackAction.LastAttackData;
-			bool perfect; // Whether this is a perfectly executed style or not.
-
-			if (!CanUseStyle(lastAttackData, living, style, weapon))
+			if (successfulStyle == false)
 			{
-				perfect = false;
 				player?.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "StyleProcessor.ExecuteStyle.ExecuteFail", style.Name), eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
 			}
 			else
 			{
-				perfect = true;
-				
 				double spec = living.GetModifiedSpecLevel(style.Spec);
 
 				// [BT] Stuff
@@ -508,7 +505,7 @@ namespace DOL.GS.Styles
 			else
 				animationId = style.Icon;
 
-			return perfect;
+			return successfulStyle;
 		}
 
 		/// <summary>

@@ -398,51 +398,23 @@ namespace DOL.GS
 
         public void OnSpellHandlerCleanUp(Spell currentSpell, bool isCastSequenceSpell)
         {
-            if (Owner is GamePlayer)
-            {
-                // Telchar: Added IsCastSequenceSpell check otherwise you could spam lots of instant stuff at once and non-sequence spells would remove the next sequence spells.
-                if (isCastSequenceSpell && IsUsingSequence)
-                    FinishCurrentSequenceCast();
+            // Telchar: Added IsCastSequenceSpell check otherwise you could spam lots of instant stuff at once and non-sequence spells would remove the next sequence spells.
+            if (isCastSequenceSpell && IsUsingSequence)
+                FinishCurrentSequenceCast();
 
-                if (currentSpell.CastTime > 0)
-                {
-                    if (QueuedSpellHandler != null)
-                    {
-                        SpellHandler = QueuedSpellHandler;
-                        QueuedSpellHandler = null;
-                    }
-                    else
-                        SpellHandler = null;
-                }
-            }
-            else if (Owner is NecromancerPet necroPet)
-            {
-                if (necroPet.Brain is NecromancerPetBrain necroBrain)
-                {
-                    if (currentSpell.CastTime > 0)
-                    {
-                        necroBrain.CheckAttackSpellQueue();
+            if (currentSpell.CastTime <= 0)
+                return;
 
-                        if (QueuedSpellHandler != null)
-                        {
-                            SpellHandler = QueuedSpellHandler;
-                            QueuedSpellHandler = null;
-                        }
-                        else
-                            SpellHandler = null;
-                    }
-                }
+            if (Owner is NecromancerPet necroPet && necroPet.Brain is NecromancerPetBrain necroBrain)
+                necroBrain.CheckAttackSpellQueue();
+
+            if (QueuedSpellHandler != null)
+            {
+                SpellHandler = QueuedSpellHandler;
+                QueuedSpellHandler = null;
             }
             else
-            {
-                if (QueuedSpellHandler != null)
-                {
-                    SpellHandler = QueuedSpellHandler;
-                    QueuedSpellHandler = null;
-                }
-                else
-                    SpellHandler = null;
-            }
+                SpellHandler = null;
         }
 
         public void OnPlayerSaveIntoDatabase()

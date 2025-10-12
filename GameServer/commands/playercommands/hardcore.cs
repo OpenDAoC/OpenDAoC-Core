@@ -111,10 +111,6 @@ namespace DOL.GS.Commands
 
 namespace DOL.GS.PlayerTitles
 {
-    /// <summary>
-    /// Hardcore title that prefixes the player's chosen title with "Hardcore"
-    /// This is NOT meant to be set as CurrentTitle - it only provides the prefix logic
-    /// </summary>
     public class HardCoreTitle : SimplePlayerTitle
     {
         public override string GetDescription(GamePlayer player)
@@ -124,7 +120,6 @@ namespace DOL.GS.PlayerTitles
 
         public override string GetValue(GamePlayer source, GamePlayer player)
         {
-            // This should not be called directly - hardcore prefix is applied in GamePlayer.GetPlayerTitle()
             return "Hardcore";
         }
 
@@ -135,7 +130,7 @@ namespace DOL.GS.PlayerTitles
 
         public override bool IsSuitable(GamePlayer player)
         {
-            return player.HCCompleted;
+            return player.HCCompleted || player.HCFlag;
         }
     }
 }

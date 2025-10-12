@@ -1711,6 +1711,7 @@ namespace DOL.GS.Quests
         }
         #region Notify
 
+        public const string QUEST_ID_PROPERTY_KEY = "QUEST_ID_PROPERTY";
         /// <summary>
         /// Notify is sent to all quests in the players active quest list
         /// </summary>		
@@ -1757,7 +1758,9 @@ namespace DOL.GS.Quests
                     //bool canFinish = player != null && a.Target != null && a.Target is GameNPC targetNpc && targetNpc.DoesNPCMatchStartCriteria(this.StartObject, this.ID.ToString());
                     //bool canFinish = player != null && a.Target != null && a.Target is GameNPC n && a.Source is BTPlayer p && n.CanFinishOneQuest(p);
                     //bool canFinish = player != null && a.Target != null && a.Target is GameNPC n && a.Source is BTPlayer p && this.FinisherInternalIDs.Contains(n.InternalID);
-                    bool canFinish = player != null && a.Target != null && a.Target is GameNPC n && a.Source is BTPlayer p && this.CanFinishQuestAtNPC(n, player);
+                  //  bool canFinish = player != null && a.Target != null && a.Target is GameNPC n && a.Source is BTPlayer p && this.CanFinishQuestAtNPC(n, player);
+                  
+                    bool canFinish = player != null && a.Target != null && a.Target is GameNPC n && a.Source is BTPlayer p && n.CanFinishOneQuest(p);
                     if (canFinish)
                     {
                         if (this.GoalsCompleted())
@@ -1778,15 +1781,15 @@ namespace DOL.GS.Quests
                     if (WorldMgr.GetObjectByIDFromRegion(player.CurrentRegionID, (ushort)rewardArgs.QuestGiverID) is not GameLiving giver)
                         return;
 
-                    int questIndex = rewardArgs.QuestID;
+                    DQRewardQ questFromArgs = player.TempProperties.GetProperty<DQRewardQ>(DQRewardQ.QUEST_ID_PROPERTY_KEY);
+                  //  int questIndex = rewardArgs.QuestID;
                     
-                    if (questIndex < 0 || giver.DQRewardQList.Count < questIndex)
+                    if (questFromArgs == null)
                     {
-                        log.Error($"questIndex is {questIndex} but giver only has {giver.DQRewardQList.Count} quests, player can not accept quest");
+                        log.Error($"questFromArgs is null  player can not accept quest");
                         return;
                     }
-                    DQRewardQ quest = giver.DQRewardQList[questIndex];
-                    if (quest.ID != this.ID) return;
+                    if (questFromArgs.ID != this.ID) return;
 
                     if (QuestPlayer.HasFinishedQuest(this))
                     {
@@ -1896,21 +1899,23 @@ namespace DOL.GS.Quests
 
                     GamePlayer player = qargs.Player;
                     GameLiving giver = qargs.Source;
-                    int questIndex = qargs.QuestID;
+                    //int questIndex = qargs.QuestID;
 
-                    if (giver.DQRewardQList.Count < questIndex)
+                    DQRewardQ questFromArgs = player.TempProperties.GetProperty<DQRewardQ>(DQRewardQ.QUEST_ID_PROPERTY_KEY);
+
+
+                    if (questFromArgs == null)
                     {
-                        log.Error($"questIndex is {questIndex} but giver only has {giver.DQRewardQList.Count} quests, player can not accept quest");
+                        log.Error($"player can not accept quest");
                         return;
                     }
-                    DQRewardQ quest = giver.DQRewardQList[questIndex];
-                    if (quest.CheckQuestQualification(giver, player))
+                    if (questFromArgs.CheckQuestQualification(giver, player))
                     {
                         using (var measure = BTUtils.MeasurePerformance($"AcceptQuest", 30))
                         {
-                            DbCharacterXRewardQuest charQuest = GetCharacterQuest(player, quest.ID, true);
-                            List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
-                            var dq = QuestManager.GetDQRewardQ(player as BTPlayer, quest, quest.GetType().FullName, charQuest);
+                            DbCharacterXRewardQuest charQuest = GetCharacterQuest(player, questFromArgs.ID, true);
+                            List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == questFromArgs.ID).ToList();
+                            var dq = QuestManager.GetDQRewardQ(player as BTPlayer, questFromArgs, questFromArgs.GetType().FullName, charQuest);
                             dq.Step = 1;
                             player.AddQuest(dq);
 

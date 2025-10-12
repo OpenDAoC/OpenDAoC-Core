@@ -508,7 +508,8 @@ namespace DOL.GS.PacketHandler
             using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.Dialog)))
             {
                 pak.WriteShort((offer) ? (byte)0x22 : (byte)0x21); // Dialog
-				ushort clientQuestId = (ushort)(questGiver.DQRewardQList.FindIndex(a => a.ID == quest.ID));
+				ushort clientQuestId = 1;// (ushort)(questGiver.DQRewardQList.FindIndex(a => a.ID == quest.ID));
+				player.TempProperties.SetProperty(DQRewardQ.QUEST_ID_PROPERTY_KEY, quest);
                 pak.WriteShort(clientQuestId);
                 pak.WriteShort((ushort)questGiver.ObjectID);
                 pak.WriteByte(0x00); // unknown

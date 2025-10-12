@@ -522,12 +522,19 @@ namespace DOL.GS.Quests
                 m_quest = value;
             }
         }
+
+        public bool SuppressAdvanceMessage { get; set; } = false;
+
+
         public void Advance()
         {
             if (Current < Target)
             {
                 Current++;
-                m_quest.QuestPlayer.Out.SendMessage(Description, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                if (!SuppressAdvanceMessage && !string.IsNullOrEmpty(Description))
+                {
+                    m_quest.QuestPlayer.Out.SendMessage(Description, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                }
                 m_quest.QuestPlayer.Out.SendQuestUpdate(m_quest);
 
                 // Check for updates
@@ -589,7 +596,7 @@ namespace DOL.GS.Quests
             set;
         } = new List<Trigger>();
         public List<BTUIMapMarker> MapMarkers { get; set; } = new List<BTUIMapMarker>();
-        public virtual string ReceiveStepMessage { get; }
+        public virtual string ReceiveStepMessage { get; set; }
         public virtual void OnAdvanceToStep(BTPlayer player)
         {
 

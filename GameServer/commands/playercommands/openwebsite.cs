@@ -45,7 +45,7 @@ namespace DOL.GS.Commands
                 case "charplanner":
                 case "planner":
                 case "builder":
-                    OpenWebsite(client, "charbuilder", client.Player.CharacterClass.ClassType.ToString());
+                    OpenWebsite(client, "charbuilder", client.Player.CharacterClass.ID.ToString());
                     break;
                 default:
                     DisplaySyntax(client);

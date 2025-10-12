@@ -164,8 +164,13 @@ namespace DOL.GS
 				case eDamageType.Thrust: return 40;// dmg reduction for melee dmg
 				default: return 70;// dmg reduction for rest resists
 			}
-		}
-		public override bool HasAbility(string keyName)
+        }
+        public override bool CastSpell(Spell spell, SpellLine line, bool checkLos)
+        {
+            log.Info($"{Name} casting {spell.Name}");
+            return base.CastSpell(spell, line, checkLos);
+        }
+        public override bool HasAbility(string keyName)
 		{
 			if (IsAlive && keyName == GS.Abilities.CCImmunity)
 				return true;
@@ -537,8 +542,8 @@ namespace DOL.AI.Brain
 					{
 						foreach (GamePlayer player in randomlyPickedPlayers)
 						{
-							if (player != null && player.IsAlive && player.Client.Account.PrivLevel == 1 && HasAggro && player.IsWithinRadius(Body, 2000))
-							{
+							if (player != null && player.IsAlive && player.Client.Account.PrivLevel == 1 && HasAggro && player.IsWithinRadius(Body, 2000) && Body.TargetObject != player)
+                            {
 								player.Out.SendMessage(Body.Name + " begins flapping his wings violently. You struggle to hold your footing on the ground!", eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
 								switch (Util.Random(1, 5))
 								{
@@ -547,8 +552,9 @@ namespace DOL.AI.Brain
 									case 3: player.MoveTo(Body.CurrentRegionID, 392450, 743176, 1404, 4063); break;
 									case 4: player.MoveTo(Body.CurrentRegionID, 383669, 758112, 1847, 3003); break;
 									case 5: player.MoveTo(Body.CurrentRegionID, 401432, 755310, 1728, 1065); break;
-								}
-							}
+                                }
+                                this.RemoveFromAggroList(player);
+                            }
 						}
 						randomlyPickedPlayers.Clear();//clear list after port
 					}

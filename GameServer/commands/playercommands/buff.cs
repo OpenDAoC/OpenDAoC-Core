@@ -333,11 +333,13 @@ namespace DOL.GS.Commands
             if (buffCommandSpell == null)
                 return;
 
-            foreach ((Spell, SpellLine) buff in buffCommandSpell.BuffsToCast)
+            foreach ((Spell spell, SpellLine spellLine) in buffCommandSpell.BuffsToCast)
             {
-                Spell clonedSpell = buff.Item1.Clone() as Spell;
+                Spell clonedSpell = spell.Clone() as Spell;
                 clonedSpell.CastTime = 0;
-                Caster.CastSpell(clonedSpell, buff.Item2);
+                SpellHandler spellHandler = ScriptMgr.CreateSpellHandler(Caster, clonedSpell, spellLine) as SpellHandler;
+                spellHandler.Target = target;
+                spellHandler.Tick();
             }
         }
     }

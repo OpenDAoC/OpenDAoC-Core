@@ -2478,10 +2478,22 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("craft", "keep_crafting_speed_bonus", "Crafting speed bonus in the keeps; 2 = 2x, 3 = 3x, ..., 1 = standard", 1.0)]
 		public static double KEEP_CRAFTING_SPEED_BONUS;
 
-		/// <summary>
-		/// Allow any realm to craft items with a realm of 0 (no realm)
-		/// </summary>
-		[ServerProperty("craft", "allow_craft_norealm_items", "Allow any realm to craft items with 0 (no) realm.", false)]
+        /// <summary>
+        /// Crafting speed bonus per helped account
+        /// </summary>
+        [ServerProperty("craft", "crafting_speed_per_helped_account", "How much crafting speed bonus is gained per helped account. 0.01 = 1%", 0.01)]
+        public static double CRAFTING_SPEED_PER_HELPED_ACCOUNT;
+
+        /// <summary>
+        /// Max crafting speed bonus from helped accounts
+        /// </summary>
+        [ServerProperty("craft", "crafting_speed_cap_from_helped_accounts", "What is the maximum crafting speed bonus you can get from helped accounts. 3 = 300%", 3.0)]
+        public static double CRAFTING_SPEED_CAP_FROM_HELPED_ACCOUNTS;
+
+        /// <summary>
+        /// Allow any realm to craft items with a realm of 0 (no realm)
+        /// </summary>
+        [ServerProperty("craft", "allow_craft_norealm_items", "Allow any realm to craft items with 0 (no) realm.", false)]
 		public static bool ALLOW_CRAFT_NOREALM_ITEMS;
 
 		/// <summary>
@@ -2673,6 +2685,37 @@ namespace DOL.GS.ServerProperties
         #endregion
         //ENABLE_ITEM_PRICE_UPDATE_SCRIPT
 
+
+        [ServerProperty("blackthorn", "realm_task_reward_scout_area_mult", "realm_task_reward_scout_area_mult", 0.1)]
+        public static double REALM_TASK_REWARD_SCOUT_AREA_MULT;
+
+        [ServerProperty("blackthorn", "realm_task_scout_count_per_player_mult", "realm_task_scout_count_per_player_mult", 12)]
+        public static double REALM_TASK_REWARD_SCOUT_AREA_COUNT_PER_PLAYER_MULT;
+
+        [ServerProperty("blackthorn", "realm_task_reward_kill_guards_mult", "realm_task_reward_kill_guards_mult", 1)]
+        public static double REALM_TASK_REWARD_KILL_GUARDS_MULT;
+
+        [ServerProperty("blackthorn", "realm_task_reward_kill_mobs_mult", "realm_task_reward_kill_mobs_mult", 0.5)]
+        public static double REALM_TASK_REWARD_KILL_MOBS_MULT;
+
+		[ServerProperty("blackthorn", "realm_task_kill_mobs_count_per_player_mult", "realm_task_reward_kill_mobs_count_per_player_mult", 20)]
+		public static double REALM_TASK_REWARD_KILL_MOBS_COUNT_PER_PLAYER_MULT;
+
+
+        [ServerProperty("blackthorn", "realm_task_reward_kill_named_mult", "realm_task_reward_kill_named_mult", 5)]
+        public static double REALM_TASK_REWARD_KILL_NAMED_MULT;
+
+        [ServerProperty("blackthorn", "realm_task_reward_kill_named_min_level", "realm_task_reward_kill_named_min_level", 65)]
+        public static int REALM_TASK_REWARD_KILL_NAMED_MIN_LEVEL;
+
+        [ServerProperty("blackthorn", "realm_task_zone_ids", "; delimited list of the zoneIds the realmtasks take part in", "214;")]
+        public static string REALM_TASK_ZONE_IDS;
+
+        [ServerProperty("blackthorn", "realm_task_zones_description", "text to display in journal", "Emain Macha")]
+        public static string REALM_TASK_ZONES_DESCRIPTION;
+
+        [ServerProperty("blackthorn", "realm_task_quest_enabled", "realm_task_enabled", false)]
+        public static bool REALM_TASK_ENABLED;
 
         [ServerProperty("blackthorn", "group_task_quest_enabled_accounts", "GROUP_TASK_QUEST_ENABLED_ACCOUNTS", "geshi;zyfrig;nyn;fen;endoria")]
         public static string GROUP_TASK_QUEST_ENABLED_ACCOUNTS;

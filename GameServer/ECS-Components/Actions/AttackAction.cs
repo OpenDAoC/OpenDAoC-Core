@@ -29,7 +29,7 @@ namespace DOL.GS
         public AttackData LastAttackData { get; set; }
         public long NextTick => _owner.ActiveWeaponSlot != eActiveWeaponSlot.Distance ? _nextMeleeTick : _nextRangedTick;
         protected AttackComponent AttackComponent => _owner.attackComponent;
-        protected StyleComponent StyleComponent => _owner.styleComponent;
+        public StyleComponent StyleComponent => _owner.styleComponent;
 
         protected AttackAction(GameLiving owner)
         {

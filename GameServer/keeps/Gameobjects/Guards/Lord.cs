@@ -10,6 +10,7 @@ using DOL.GS.ServerProperties;
 using DOL.Language;
 using System;
 using System.Linq;
+using System.Numerics;
 
 namespace DOL.GS.Keeps
 {
@@ -231,6 +232,21 @@ namespace DOL.GS.Keeps
             // Handle taskmaster quest rewards for allied players in range
             var killArg = new EnemyKilledEventArgs(this);
             TaskmasterService.HandleLordKilledInArea(killArg, alliedPlayersInRange);
+
+
+            var realmObjectives = RealmWideTask.GetRealmObjectives(killer.Realm);
+            if (RealmWideTaskManager.ZoneIds.Contains(killer.CurrentZone.ID))
+            {
+                foreach (var obj in realmObjectives)
+                {
+                    if (obj.ObjectiveType == RealmObjectiveType.KillGuards)
+                    {
+                        obj.RealmCurrentCount = obj.TargetCount;
+                        log.Info($"Lord killed - Set killguard obj to {obj.RealmCurrentCount}/{obj.TargetCount}");
+
+                    }
+                }
+            }
 
             base.Die(killer);
 
@@ -584,7 +600,7 @@ namespace DOL.GS.Keeps
 
         protected override void SetName()
         {
-            if (Component == null)
+            if (Component == null && CurrentZone != null)
             {
                 Name = LanguageMgr.GetTranslation(Properties.SERV_LANGUAGE, "SetGuardName.Commander", CurrentZone.Description);
                 return;

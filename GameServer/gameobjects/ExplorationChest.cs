@@ -124,14 +124,15 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Get the appropriate effect size based on player's battlegroup status
+        /// Get the appropriate effect size based on whether chest has a unique item
         /// </summary>
         private byte GetEffectSize(GamePlayer player)
         {
-            if (player?.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY) != null)
-                return 35; // Bigger for battlegroup
+            // Larger effect for chests with unique items
+            if (_parentChest != null && _parentChest.HasUniqueItem)
+                return 35; // Bigger for unique item chests
             else
-                return 15; // Standard size
+                return 15; // Standard size for consolation chests
         }
     }
 
@@ -147,7 +148,13 @@ namespace DOL.GS
         private GamePlayer _intendedPlayer; // The player this chest is meant for
         private bool _hasBeenLooted = false; // Track if this chest has been opened
         private ExplorationChestEffectNPC _effectNPC; // Visual effect NPC
-        
+        private DbItemTemplate _predeterminedUniqueItem; // Predetermined unique item for this chest
+
+        /// <summary>
+        /// Returns true if this chest contains a unique item (not a consolation prize)
+        /// </summary>
+        public bool HasUniqueItem => _predeterminedUniqueItem != null;
+
         // Static tracking to prevent duplicate rewards
         private static readonly Dictionary<string, HashSet<string>> _playerRewardsToday = new();
         private static readonly object _rewardTrackingLock = new();
@@ -159,12 +166,13 @@ namespace DOL.GS
             RemoveDelay = 300000; // 5 minutes
         }
 
-        public ExplorationChest(GameNPC sourceMob, GameObject killer, GamePlayer intendedPlayer, uint vanishTicks = 300000) : base(vanishTicks)
+        public ExplorationChest(GameNPC sourceMob, GameObject killer, GamePlayer intendedPlayer, DbItemTemplate predeterminedUniqueItem = null, uint vanishTicks = 300000) : base(vanishTicks)
         {
             _sourceMob = sourceMob;
             _killer = killer;
             _intendedPlayer = intendedPlayer;
-            Model = GetChestModel(intendedPlayer);
+            _predeterminedUniqueItem = predeterminedUniqueItem;
+            Model = GetChestModel(); // Set model based on whether chest has unique item
             Name = GetChestName(sourceMob);
 
             X = sourceMob.X;
@@ -278,20 +286,21 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Get the appropriate chest model based on player's battlegroup status
+        /// Get the appropriate chest model based on whether chest has a unique item
         /// </summary>
-        private ushort GetChestModel(GamePlayer player)
+        private ushort GetChestModel()
         {
-            if (player?.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY) != null)
-                return 1596; // Battlegroup chest model
+            // Larger chest model for unique items, smaller for consolation prizes
+            if (_predeterminedUniqueItem != null)
+                return 1596; // Large chest model for unique items
             else
-                return 3474; // Standard chest model
+                return 3474; // Small chest model for consolation prizes
         }
 
         /// <summary>
         /// Check if this player has already received rewards from this mob today
         /// </summary>
-        private bool HasPlayerReceivedRewardToday(GamePlayer player, string mobName)
+        public static bool HasPlayerReceivedRewardToday(GamePlayer player, string mobName)
         {
             lock (_rewardTrackingLock)
             {
@@ -352,38 +361,26 @@ namespace DOL.GS
             if (_sourceMob == null || _killer == null || _intendedPlayer == null)
                 return;
 
-            // Check if player already received rewards from this mob today
-            if (HasPlayerReceivedRewardToday(_intendedPlayer, _sourceMob.Name))
+            // If we have a predetermined unique item, add it
+            if (_predeterminedUniqueItem != null)
             {
-                // Still create the chest but with reduced rewards
+                _chestLoot.Add(_predeterminedUniqueItem);
+
+                // Full money reward for unique item chests
+                DbItemTemplate money = new DbItemTemplate
+                {
+                    Model = 488,
+                    Name = "bag of coins",
+                    Level = 0,
+                    Price = CalculateMoneyReward()
+                };
+                _chestLoot.Add(money);
+            }
+            else
+            {
+                // Consolation prize: smaller money reward
                 _chestLoot.Add(CreateConsolationPrize());
-                return;
             }
-
-            // Generate 2-4 items from the mob's loot table (but don't include money or exploration zone items)
-            List<DbItemTemplate> mobLoot = LootMgr.GetLoot(_sourceMob, _intendedPlayer)
-                .Where(item => !GameMoney.IsItemMoney(item.Name))
-                .Where(item => !item.Id_nb.StartsWith("exploration_zone_", StringComparison.OrdinalIgnoreCase))
-                .ToList();
-
-            if (mobLoot.Count > 0)
-            {
-                // Take random items, with named mobs having chance for more items
-                int itemCount = _sourceMob.IsNamed ? Util.Random(1, 2) : Util.Random(1, 1);
-                itemCount = Math.Min(itemCount, mobLoot.Count);
-                
-                _chestLoot = mobLoot.OrderBy(x => Guid.NewGuid()).Take(itemCount).ToList();
-            }
-            
-            // Always add some money
-            DbItemTemplate money = new DbItemTemplate
-            {
-                Model = 488,
-                Name = "bag of coins",
-                Level = 0,
-                Price = CalculateMoneyReward()
-            };
-            _chestLoot.Add(money);
         }
 
         private DbItemTemplate CreateConsolationPrize()
@@ -401,14 +398,23 @@ namespace DOL.GS
         {
             if (_sourceMob == null)
                 return 100;
-                
+
+            /*
             int level = Math.Max(_sourceMob.Level, (byte) 1);
             long baseAmount = 50 + (level * level * 2);
             
             if (_sourceMob.IsNamed)
                 baseAmount *= 3;
                 
-            return baseAmount + Util.Random(0, (int)(baseAmount * 0.5));
+            return baseAmount + Util.Random(0, (int)(baseAmount * 0.5));*/
+
+
+            int minLoot = ServerProperties.Properties.LARGECHEST_MULTIPLIER * (_sourceMob.Level * _sourceMob.Level * _sourceMob.Level);
+            long moneyCount = minLoot + Util.Random(minLoot >> 1);
+            moneyCount = (long)((double)moneyCount * ServerProperties.Properties.MONEY_DROP);
+
+            moneyCount = moneyCount / 2;
+            return moneyCount;
         }
 
         public override bool Interact(GamePlayer player)
@@ -444,9 +450,10 @@ namespace DOL.GS
                 // Show loot window or auto-distribute items
                 DistributeLoot(player);
                 _hasBeenLooted = true;
-                
-                // Mark that this player received rewards from this mob
-                if (_sourceMob != null)
+
+                // Mark that this player received rewards from this mob ONLY if they got a unique item
+                // (not for consolation prizes, so they can still win a unique item on next kill)
+                if (_sourceMob != null && _predeterminedUniqueItem != null)
                 {
                     MarkPlayerRewardReceived(player, _sourceMob.Name);
                 }
@@ -477,7 +484,17 @@ namespace DOL.GS
                     {
                         lootMessages.Add($"You receive {item.GetName(1, false)}!");
                         _chestLoot.Remove(itemTemplate);
-                        
+
+                        // Broadcast to nearby players that this player received a unique item from the chest
+                        List<GamePlayer> nearbyPlayers = player.GetPlayersInRadius(WorldMgr.INFO_DISTANCE);
+                        foreach (GamePlayer nearbyPlayer in nearbyPlayers)
+                        {
+                            if (nearbyPlayer != player)
+                            {
+                                nearbyPlayer.Out.SendMessage($"{player.Name} receives {item.GetName(1, false)} from the chest!", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                            }
+                        }
+
                         // Trigger LootItem action
                         if (player is BTPlayer btPlayer)
                         {
@@ -548,14 +565,14 @@ namespace DOL.GS
         /// <summary>
         /// Create a personalized exploration chest for a specific player
         /// </summary>
-        public static ExplorationChest CreateForPlayer(GameNPC mob, GameObject killer, GamePlayer intendedPlayer)
+        public static ExplorationChest CreateForPlayer(GameNPC mob, GameObject killer, GamePlayer intendedPlayer, DbItemTemplate predeterminedUniqueItem = null)
         {
             if (mob?.CurrentRegion == null || intendedPlayer == null)
                 return null;
 
             try
             {
-                ExplorationChest chest = new ExplorationChest(mob, killer, intendedPlayer);
+                ExplorationChest chest = new ExplorationChest(mob, killer, intendedPlayer, predeterminedUniqueItem);
                 chest.CurrentRegion = mob.CurrentRegion;
                 return chest;
             }

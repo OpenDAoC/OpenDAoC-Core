@@ -41,6 +41,11 @@ namespace DOL.GS
 				dragonName[0]),
 				X, Y, 0, LairRadius + 200));
 		}
+        public override bool CastSpell(Spell spell, SpellLine line, bool checkLos)
+        {
+			log.Info($"{Name} casting {spell.Name}");
+            return base.CastSpell(spell, line, checkLos);
+        }
 		public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
 		{
 			if (source is GamePlayer || source is GameSummonedPet)
@@ -393,7 +398,7 @@ namespace DOL.AI.Brain
 			}
 
 			#region Dragon IsRestless fly route activation
-			if (Body.CurrentRegion.IsPM && Body.CurrentRegion.IsNightTime == false && !LockIsRestless && !Body.InCombatInLast(30000) && _lastRoamIndex < _roamingPathPoints.Count)//Dragon will start roam
+			if (Body.CurrentRegion.IsPM && Body.CurrentRegion.IsNightTime == false && !LockIsRestless && !Body.InCombatInLast(300000) && _lastRoamIndex < _roamingPathPoints.Count)//Dragon will start roam
 			{
 				if (Glare_Enemys.Count > 0)
 					Glare_Enemys.Clear();
@@ -538,7 +543,7 @@ namespace DOL.AI.Brain
 					{
 						foreach (GamePlayer player in randomlyPickedPlayers)
 						{
-							if (player != null && player.IsAlive && player.Client.Account.PrivLevel == 1 && HasAggro && player.IsWithinRadius(Body, 2000))
+							if (player != null && player.IsAlive && player.Client.Account.PrivLevel == 1 && HasAggro && player.IsWithinRadius(Body, 2000) && Body.TargetObject != player)
 							{
 								player.Out.SendMessage(Body.Name + " begins flapping her wings violently. You struggle to hold your footing on the ground!", eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
 								switch (Util.Random(1, 5))
@@ -549,6 +554,7 @@ namespace DOL.AI.Brain
 									case 4: player.MoveTo(100, 705812, 1024952, 3833, 2573); break;
 									case 5: player.MoveTo(100, 706019, 1018867, 3833, 3521); break;
 								}
+								this.RemoveFromAggroList(player);
 							}
 						}
 						randomlyPickedPlayers.Clear();//clear list after port
@@ -748,6 +754,7 @@ namespace DOL.AI.Brain
 
 		private void DragonBreath()
         {
+			log.Info($"Dragon: {this.Body.Name} DragonBreathCheck: {Body.HealthPercent}, IsRestless: {IsRestless}, Casting: {Body.IsCasting}");
 			string message = breath_text[Util.Random(0, breath_text.Count - 1)];
 			if (Body.HealthPercent <= 90 && DragonKaboom1 == false && !Body.IsCasting && !IsRestless)
 			{
@@ -813,7 +820,8 @@ namespace DOL.AI.Brain
 				DragonKaboom9 = true;
 			}
 		}
-		private int DragonCastDebuff(ECSGameTimer timer)
+
+        private int DragonCastDebuff(ECSGameTimer timer)
 		{
 			Body.CastSpell(Dragon_Debuff, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
 			return 0;
