@@ -42,9 +42,95 @@ namespace DOL.GS
             Instance = new();
         }
 
+        // Realm-specific message helper methods
+        private static string GetJoinMessage(eRealm realm)
+        {
+            return realm switch
+            {
+                eRealm.Albion => "You accept the Champion's Challenge. Your opponent will be named.",
+                eRealm.Hibernia => "The druids pull your name from the Dreaming. Your destined foe will be revealed.",
+                eRealm.Midgard => "You swear the Blood Oath before the Aesir. The gods will name your enemy.",
+                _ => "The Taskmaster acknowledges you. Your mark will be assigned soon."
+            };
+        }
+
+        private static string GetAssignmentMessage(eRealm realm, string targetName, string zoneName)
+        {
+            return realm switch
+            {
+                eRealm.Albion => $"{targetName} is named as your opponent. They await in {zoneName}. Prove your worth!",
+                eRealm.Hibernia => $"The seers see {targetName} in the threads. Your fates entwine in {zoneName}.",
+                eRealm.Midgard => $"{targetName} is bound to you by oath. They hide in {zoneName}. Hunt them for glory!",
+                _ => $"Your mark is {targetName}, last seen in {zoneName}."
+            };
+        }
+
+        private static string GetPredatorVictoryBroadcast(eRealm predatorRealm, string predatorName, string preyName, string locationMessage)
+        {
+            return predatorRealm switch
+            {
+                eRealm.Albion => $"{predatorName} proves their worth in the challenge! {preyName} falls in {locationMessage}!",
+                eRealm.Hibernia => $"The threads converge! {predatorName} claims {preyName} as the weave foretold in {locationMessage}!",
+                eRealm.Midgard => $"{predatorName} fulfills their oath! {preyName} falls in {locationMessage}!",
+                _ => $"{predatorName} has defeated {preyName} in {locationMessage}!"
+            };
+        }
+
+        private static string GetPreyVictoryBroadcast(eRealm preyRealm, string preyName, string predatorName, string locationMessage)
+        {
+            return preyRealm switch
+            {
+                eRealm.Albion => $"{preyName} stands triumphant! {predatorName} is bested in {locationMessage}!",
+                eRealm.Hibernia => $"Fate shifts! {preyName} breaks the threads and claims {predatorName} in {locationMessage}!",
+                eRealm.Midgard => $"{preyName} proves the stronger! {predatorName} falls in {locationMessage}!",
+                _ => $"{preyName} has defeated their hunter {predatorName} in {locationMessage}!"
+            };
+        }
+
         public override void Tick()
         {
             long currentTime = GameLoop.GameLoopTime;
+
+            // Gracefully shut down Predator system if Taskmaster becomes inactive
+            if ((!TaskmasterService.IsTaskmasterActive || TaskmasterService.ActiveTaskmasterBt == null)
+                && (_bounties.Count > 0 || _queuedPlayers.Count > 0))
+            {
+                log.Info($"[PREDATOR] Taskmaster has become inactive. Gracefully ending all active hunts.");
+
+                // Notify all active hunters and queued players
+                foreach (var bounty in _bounties)
+                {
+                    if (IsPlayerValid(bounty.Predator))
+                    {
+                        bounty.Predator.Out.SendMessage(
+                            "The Taskmaster withdraws from the frontiers. Your mark fades.",
+                            eChatType.CT_Important,
+                            eChatLoc.CL_SystemWindow);
+                    }
+                }
+
+                foreach (var queuedPlayer in _queuedPlayers)
+                {
+                    if (IsPlayerValid(queuedPlayer))
+                    {
+                        queuedPlayer.Out.SendMessage(
+                            "The Taskmaster withdraws from the frontiers. All marks are suspended.",
+                            eChatType.CT_Important,
+                            eChatLoc.CL_SystemWindow);
+                    }
+                }
+
+                // Clear all collections without cooldown penalties
+                _bounties.Clear();
+                _queuedPlayers.Clear();
+                PlayersOnCooldown.Clear();
+                HunterMessagingCooldowns.Clear();
+                OutOfBoundsTracking.Clear();
+                OutOfBoundsMessagingCooldowns.Clear();
+
+                log.Info($"[PREDATOR] All hunts ended gracefully due to Taskmaster departure");
+                return;
+            }
 
             if (lastMatchTick + Properties.PREDATOR_MATCH_INTERVAL * 1000 <= currentTime) // seconds
             {
@@ -121,7 +207,7 @@ namespace DOL.GS
                                 bounty.InGracePeriod = true;
                                 bounty.ViolationCount++;
 
-                                string severityName = severity == OutOfBoundsSeverity.Severe ? "SEVERE (keep camping)" : "MODERATE (out of RvR)";
+                                string severityName = severity == OutOfBoundsSeverity.Severe ? "SEVERE (keep camping)" : "MODERATE (beyond hunt boundary)";
                                 log.Info($"[PREDATOR] {severityName} violation started - {bounty.Predator.Name} ({bounty.Predator.Realm}) in {bounty.Predator.CurrentZone?.Description ?? "Unknown Zone"}");
                             }
 
@@ -148,7 +234,7 @@ namespace DOL.GS
                                     log.Info($"[PREDATOR] Cumulative OOB limit reached - {bounty.Predator.Name} ({bounty.TotalOutOfBoundsTime}s total)");
 
                                     bounty.Predator.Out.SendMessage(
-                                        "You have exceeded the maximum time outside valid hunting grounds. Your connection to nature's primal forces fades.",
+                                        "You've strayed too far for too long. Your mark is lost.",
                                         eChatType.CT_Important,
                                         eChatLoc.CL_SystemWindow);
 
@@ -159,11 +245,11 @@ namespace DOL.GS
 
                                 if (timeoutElapsed >= activeTimeout)
                                 {
-                                    string severityName = severity == OutOfBoundsSeverity.Severe ? "keep camping" : "leaving RvR zones";
+                                    string severityName = severity == OutOfBoundsSeverity.Severe ? "keep camping" : "leaving hunt boundaries";
                                     log.Info($"[PREDATOR] Active timeout expired - {bounty.Predator.Name} disqualified for {severityName}");
 
                                     bounty.Predator.Out.SendMessage(
-                                        "You have strayed from the hunting grounds for too long. Your connection to nature's primal forces fades.",
+                                        "You've abandoned the field. Your mark slips away.",
                                         eChatType.CT_Important,
                                         eChatLoc.CL_SystemWindow);
 
@@ -175,7 +261,7 @@ namespace DOL.GS
                                 if (OutOfBoundsMessagingCooldowns.GetValueOrDefault(bounty.Predator, 0) + outofBoundsMessageCooldown * 1000 <= currentTime)
                                 {
                                     int timeLeft = activeTimeout - timeoutElapsed;
-                                    string severityDesc = severity == OutOfBoundsSeverity.Severe ? "near a friendly keep" : "outside RvR zones";
+                                    string severityDesc = severity == OutOfBoundsSeverity.Severe ? "near a friendly keep" : "beyond hunt boundaries";
                                     string message = $"WARNING: You are {severityDesc}. Return in {timeLeft}s or be disqualified. (Total OOB: {bounty.TotalOutOfBoundsTime}s / {Properties.PREDATOR_MAX_TOTAL_OOB_TIME}s)";
 
                                     bounty.Predator.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -187,7 +273,7 @@ namespace DOL.GS
                                 if (OutOfBoundsMessagingCooldowns.GetValueOrDefault(bounty.Predator, 0) + outofBoundsMessageCooldown * 1000 <= currentTime)
                                 {
                                     int graceLeft = gracePeriod - elapsedSeconds;
-                                    string severityDesc = severity == OutOfBoundsSeverity.Severe ? "near a friendly keep" : "outside RvR zones";
+                                    string severityDesc = severity == OutOfBoundsSeverity.Severe ? "near a friendly keep" : "beyond hunt boundaries";
                                     string message = $"You are {severityDesc}. Grace period: {graceLeft}s remaining before penalties begin.";
 
                                     bounty.Predator.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -379,11 +465,11 @@ namespace DOL.GS
                         if (!WouldCreateMutualHunt(hunter.Predator, assignedPrey))
                         {
                             hunter.Prey = assignedPrey;
-                            
+
                             // Notify the predator of their new prey
                             hunter.Predator.Out.SendMessage(
-                                $"You catch the scent of {hunter.Prey.Name} on the wind, guiding you to {hunter.Prey.CurrentZone.Description}. Let the hunt begin!", 
-                                eChatType.CT_ScreenCenterSmaller_And_CT_System, 
+                                GetAssignmentMessage(hunter.Predator.Realm, hunter.Prey.Name, hunter.Prey.CurrentZone.Description),
+                                eChatType.CT_ScreenCenterSmaller_And_CT_System,
                                 eChatLoc.CL_SystemWindow);
                         }
                     }
@@ -399,8 +485,8 @@ namespace DOL.GS
                 {
                     hunter.Prey = fallbackPrey;
                     hunter.Predator.Out.SendMessage(
-                        $"You catch the scent of {hunter.Prey.Name} on the wind, guiding you to {hunter.Prey.CurrentZone.Description}. Let the hunt begin!", 
-                        eChatType.CT_ScreenCenterSmaller_And_CT_System, 
+                        GetAssignmentMessage(hunter.Predator.Realm, hunter.Prey.Name, hunter.Prey.CurrentZone.Description),
+                        eChatType.CT_ScreenCenterSmaller_And_CT_System,
                         eChatLoc.CL_SystemWindow);
                 }
             }
@@ -477,7 +563,7 @@ namespace DOL.GS
                 {
                     hunter.AssignPrey(bestPrey);
                     hunter.Predator.Out.SendMessage(
-                        $"You catch the scent of {hunter.Prey.Name} on the wind, guiding you to {hunter.Prey.CurrentZone.Description}. Let the hunt begin!",
+                        GetAssignmentMessage(hunter.Predator.Realm, hunter.Prey.Name, hunter.Prey.CurrentZone.Description),
                         eChatType.CT_ScreenCenterSmaller_And_CT_System,
                         eChatLoc.CL_SystemWindow);
 
@@ -560,6 +646,15 @@ namespace DOL.GS
 
         public static void AddPlayer(GamePlayer player)
         {
+            // Check if Taskmaster is active - cannot join without an active Taskmaster
+            if (!TaskmasterService.IsTaskmasterActive || TaskmasterService.ActiveTaskmasterBt == null)
+            {
+                player.Out.SendMessage("The Taskmaster is not in the field. Return when they establish operations.",
+                    eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) tried to join but Taskmaster is not active");
+                return;
+            }
+
             if (PlayersOnCooldown.Keys.Contains(player))
             {
                 if (PlayersOnCooldown[player] + Properties.PREDATOR_DISQUALIFICATION_COOLDOWN * 60000 >=
@@ -583,9 +678,9 @@ namespace DOL.GS
             if (!_queuedPlayers.Contains(player) && !PlayerIsActive(player))
             {
                 _queuedPlayers.Add(player);
-                player.Out.SendMessage("You tune your senses to the pulse of nature. New prey is sure to arrive soon.", eChatType.CT_ScreenCenterSmaller_And_CT_System,
+                player.Out.SendMessage(GetJoinMessage(player.Realm), eChatType.CT_ScreenCenterSmaller_And_CT_System,
                     eChatLoc.CL_SystemWindow);
-                    
+
                 log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) joined the hunt queue from {player.CurrentZone?.Description ?? "Unknown Zone"}");
             }
             else if (PlayerIsActive(player))
@@ -718,16 +813,21 @@ namespace DOL.GS
 
         private static bool IsPlayerOutOfBounds(GamePlayer player)
         {
-            AbstractArea area = player.CurrentZone.GetAreasOfSpot(player.X, player.Y, player.Z)
-                .FirstOrDefault() as AbstractArea;
-
-            //if user is not in an RvR zone, or is in DF
-            if ((!player.CurrentZone.IsRvR
-                 && area is not {Description: "Druim Ligen"})
-                || player.CurrentZone.ID == 249)
+            // Darkness Falls is always out of bounds (Critical violation)
+            if (player.CurrentZone.ID == 249)
                 return true;
 
-            // Check if player is near a friendly keep
+            // If no active Taskmaster, gracefully handle shutdown (don't mark as out of bounds)
+            // This is handled separately in the Tick() method
+            if (!TaskmasterService.IsTaskmasterActive || TaskmasterService.ActiveTaskmasterBt == null)
+                return false;
+
+            // Check distance from active Taskmaster - must be within 25k units
+            double distanceFromTaskmaster = player.GetDistanceTo(TaskmasterService.ActiveTaskmasterBt);
+            if (distanceFromTaskmaster > 25000)
+                return true;
+
+            // Check if player is near a friendly keep (Severe violation even within 25k radius)
             foreach (AbstractGameKeep keep in GameServer.KeepManager.GetKeepsOfRegion(player.CurrentRegionID))
             {
                 if (keep.Realm == player.Realm && player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) < 3000)
@@ -750,7 +850,7 @@ namespace DOL.GS
                     return OutOfBoundsSeverity.Severe;
             }
 
-            // Default: out of RvR zone = Moderate violation
+            // Default: outside 25k radius from Taskmaster = Moderate violation
             return OutOfBoundsSeverity.Moderate;
         }
 
@@ -792,7 +892,7 @@ namespace DOL.GS
             log.Info($"[PREDATOR] CRITICAL violation - {player.Name} ({player.Realm}) - {violationType} - Instant disqualification");
 
             player.Out.SendMessage(
-                "You have entered a forbidden zone. Your connection to nature's primal forces is severed immediately.",
+                "You've entered forbidden ground. Your mark is forfeit.",
                 eChatType.CT_Important,
                 eChatLoc.CL_SystemWindow);
 
@@ -834,10 +934,11 @@ namespace DOL.GS
 
             string locationMessage = $"{prey.CurrentZone.Description}";
 
+            // Broadcast: Prey defeated their hunter
             foreach (var activeBounty in _bounties)
             {
                 activeBounty.Predator.Out.SendMessage(
-                    $"A primal roar echoes throughout {locationMessage} as {prey.Name} triumphs over their hunter!",
+                    GetPreyVictoryBroadcast(prey.Realm, prey.Name, predator.Name, locationMessage),
                     eChatType.CT_System,
                     eChatLoc.CL_SystemWindow);
             }
@@ -888,11 +989,11 @@ namespace DOL.GS
 
             string locationMessage = $"{prey.CurrentZone.Description}";
 
-            // Broadcast kill message to all active hunters
+            // Broadcast: Predator successfully hunted their prey
             foreach (var activeBounty in _bounties)
             {
                 activeBounty.Predator.Out.SendMessage(
-                    $"A primal roar echoes throughout {locationMessage} as {predator.Name} claims their prey!",
+                    GetPredatorVictoryBroadcast(predator.Realm, predator.Name, prey.Name, locationMessage),
                     eChatType.CT_System,
                     eChatLoc.CL_SystemWindow);
             }
