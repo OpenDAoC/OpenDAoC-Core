@@ -111,6 +111,8 @@ namespace DOL.GS
         [StringValue("GroupLeaderKillMob")]
         GroupLeaderKillMob = 29,
 
+        [StringValue("ChangeZone")]
+        ChangeZone = 30,
 
         [StringValue("ItemEquipped")]
         ItemEquipped = 31,
