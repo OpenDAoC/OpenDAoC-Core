@@ -1,7 +1,9 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using DOL.AI.Brain;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
@@ -9,6 +11,89 @@ using log4net;
 
 namespace DOL.GS
 {
+    /// <summary>
+    /// Boundary marker NPC visible only to active predators
+    /// </summary>
+    public class PredatorBoundaryMarkerNPC : GameNPC
+    {
+        private const ushort MARKER_MODEL = 408;
+        private const byte MARKER_SIZE = 40;
+
+        public PredatorBoundaryMarkerNPC() : base()
+        {
+            // Default constructor
+        }
+
+        public void Initialize()
+        {
+            Model = MARKER_MODEL;
+            Name = "";
+            Level = 1;
+            Size = MARKER_SIZE;
+            Realm = eRealm.None;
+
+            // Basic stats to prevent issues
+            Constitution = 1;
+            Strength = 1;
+            MaxHealth = 1;
+            Health = 1;
+
+            // Make it non-interactable and without nameplate
+            Flags = eFlags.CANTTARGET | eFlags.DONTSHOWNAME | eFlags.PEACE;
+
+            // Set brain to prevent any AI behavior
+            SetOwnBrain(new EffectNPCBrain());
+
+            // Mark as not loaded from script
+            LoadedFromScript = true;
+        }
+
+        /// <summary>
+        /// Override visibility - only active predators can see boundary markers
+        /// </summary>
+        public override bool IsVisibleTo(GameObject player)
+        {
+            return player is GamePlayer gp && PredatorService.PlayerIsActive(gp) && base.IsVisibleTo(player);
+        }
+
+        /// <summary>
+        /// Prevent any interaction
+        /// </summary>
+        public override bool Interact(GamePlayer player)
+        {
+            return false;
+        }
+
+        /// <summary>
+        /// Prevent targeting
+        /// </summary>
+        public override bool IsAttackable => false;
+
+        /// <summary>
+        /// No examine messages
+        /// </summary>
+        public override IList GetExamineMessages(GamePlayer player)
+        {
+            return new ArrayList();
+        }
+
+        /// <summary>
+        /// Override to prevent this NPC from being saved to database
+        /// </summary>
+        public override void SaveIntoDatabase()
+        {
+            // Do nothing - this is a temporary marker NPC
+        }
+
+        /// <summary>
+        /// Override to prevent death processing
+        /// </summary>
+        public override void Die(GameObject killer)
+        {
+            // Do nothing - marker NPCs should not die normally
+        }
+    }
+
     public sealed class PredatorService : GameServiceBase
     {
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
@@ -21,11 +106,16 @@ namespace DOL.GS
         public static Dictionary<GamePlayer, long> HunterMessagingCooldowns = new();
         public static Dictionary<GamePlayer, long> OutOfBoundsTracking = new();
         public static Dictionary<GamePlayer, long> OutOfBoundsMessagingCooldowns = new();
-        
+
+        // Boundary marker system - single set of markers visible to all active predators
+        private static readonly List<PredatorBoundaryMarkerNPC> _boundaryMarkers = new();
+        private const int BOUNDARY_MARKER_COUNT = 1000;
+        private const int BOUNDARY_MARKER_RADIUS = 25000;
+
         // Death Location Tracking System
         private static readonly List<PredatorDeathLocation> _deathLocations = new();
         private static readonly Dictionary<string, HunterReputation> _hunterReputations = new();
-        
+
         // Session-based discovery tracking - tracks cards discovered by each player this session
         private static readonly Dictionary<string, List<DiscoveredCard>> _sessionDiscoveries = new();
 
@@ -931,10 +1021,10 @@ namespace DOL.GS
             if (distanceFromTaskmaster > 25000)
                 return true;
 
-            // Check if player is near a friendly keep (Severe violation even within 25k radius)
+            // Check if player is near a keep (Severe violation even within 25k radius)
             foreach (AbstractGameKeep keep in GameServer.KeepManager.GetKeepsOfRegion(player.CurrentRegionID))
             {
-                if (keep.Realm == player.Realm && player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) < 3000)
+                if (player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) < 3000)
                     return true;
             }
 
@@ -947,10 +1037,10 @@ namespace DOL.GS
             if (player.CurrentZone.ID == 249)
                 return OutOfBoundsSeverity.Critical;
 
-            // Check if player is near a friendly keep = Severe violation
+            // Check if player is near a keep = Severe violation
             foreach (AbstractGameKeep keep in GameServer.KeepManager.GetKeepsOfRegion(player.CurrentRegionID))
             {
-                if (keep.Realm == player.Realm && player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) < 3000)
+                if (player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) < 3000)
                     return OutOfBoundsSeverity.Severe;
             }
 
@@ -2300,6 +2390,100 @@ namespace DOL.GS
                 CardsCreated = cardsCreated,
                 ExampleCard = exampleCard
             };
+        }
+
+        // ============= BOUNDARY MARKER SYSTEM =============
+
+        /// <summary>
+        /// Creates a ring of boundary marker NPCs around the active Taskmaster.
+        /// These markers are visible only to active predators and indicate the 23k radius hunting boundary.
+        /// </summary>
+        public static void CreateBoundaryMarkers()
+        {
+            if (!TaskmasterService.IsTaskmasterActive || TaskmasterService.ActiveTaskmasterBt == null)
+            {
+                log.Warn("[PREDATOR] Cannot create boundary markers - Taskmaster is not active");
+                return;
+            }
+
+            // Clean up any existing markers first
+            DestroyBoundaryMarkers();
+
+            var taskmaster = TaskmasterService.ActiveTaskmasterBt;
+            double angleIncrement = (2 * Math.PI) / BOUNDARY_MARKER_COUNT; // Full circle divided by marker count
+
+            log.Info($"[PREDATOR] Creating {BOUNDARY_MARKER_COUNT} boundary markers at {BOUNDARY_MARKER_RADIUS} unit radius around Taskmaster");
+
+            for (int i = 0; i < BOUNDARY_MARKER_COUNT; i++)
+            {
+                try
+                {
+                    double angle = i * angleIncrement;
+
+                    // Calculate position on circle
+                    int markerX = taskmaster.X + (int)(BOUNDARY_MARKER_RADIUS * Math.Cos(angle));
+                    int markerY = taskmaster.Y + (int)(BOUNDARY_MARKER_RADIUS * Math.Sin(angle));
+                    int markerZ = taskmaster.Z; // Use Taskmaster's Z coordinate
+
+                    // Create and initialize marker
+                    var marker = new PredatorBoundaryMarkerNPC();
+                    marker.Initialize();
+
+                    // Set position
+                    marker.X = markerX;
+                    marker.Y = markerY;
+                    marker.Z = markerZ;
+                    marker.Heading = taskmaster.Heading;
+                    marker.CurrentRegionID = taskmaster.CurrentRegionID;
+
+                    // Add to world
+                    if (marker.AddToWorld())
+                    {
+                        _boundaryMarkers.Add(marker);
+                    }
+                    else
+                    {
+                        log.Warn($"[PREDATOR] Failed to add boundary marker {i} to world");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"[PREDATOR] Error creating boundary marker {i}: {ex.Message}", ex);
+                }
+            }
+
+            log.Info($"[PREDATOR] Successfully created {_boundaryMarkers.Count} boundary markers");
+        }
+
+        /// <summary>
+        /// Destroys all boundary marker NPCs.
+        /// Called when Taskmaster despawns or when recreating markers.
+        /// </summary>
+        public static void DestroyBoundaryMarkers()
+        {
+            if (_boundaryMarkers.Count == 0)
+                return;
+
+            log.Info($"[PREDATOR] Destroying {_boundaryMarkers.Count} boundary markers");
+
+            foreach (var marker in _boundaryMarkers.ToList())
+            {
+                try
+                {
+                    if (marker != null)
+                    {
+                        marker.RemoveFromWorld();
+                        marker.Delete();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"[PREDATOR] Error destroying boundary marker: {ex.Message}", ex);
+                }
+            }
+
+            _boundaryMarkers.Clear();
+            log.Info("[PREDATOR] All boundary markers destroyed");
         }
     }
 
