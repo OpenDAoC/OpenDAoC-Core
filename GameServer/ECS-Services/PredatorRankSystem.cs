@@ -111,7 +111,6 @@ namespace DOL.GS
         };
 
         // Calling Card templates unlocked per rank (realm-specific)
-        // TODO: Design realm-flavored messages for each rank tier
         public static readonly Dictionary<eRealm, Dictionary<CombatRank, List<string>>> CallingCardTemplates = new()
         {
             // ALBION - Chivalric/Tournament Theme
@@ -174,13 +173,11 @@ namespace DOL.GS
         public string PlayerName { get; set; }
         public eRealm PlayerRealm { get; set; }
         public int SuccessfulHunts { get; set; }
-        public int DefensiveVictories { get; set; }
-        public int CurrentStreak { get; set; }
+        public int KillStreak { get; set; }
         public int BestStreak { get; set; }
         public int TotalKills { get; set; }
         public int TotalDeaths { get; set; }
         public long LastActiveTime { get; set; }
-        public List<string> CallingCardMessages { get; set; }
         public string SelectedCallingCard { get; set; }
 
         public CombatReputation(string playerName, eRealm playerRealm)
@@ -188,14 +185,13 @@ namespace DOL.GS
             PlayerName = playerName;
             PlayerRealm = playerRealm;
             SuccessfulHunts = 0;
-            DefensiveVictories = 0;
-            CurrentStreak = 0;
+            KillStreak = 0;
             BestStreak = 0;
             TotalKills = 0;
             TotalDeaths = 0;
             LastActiveTime = GameLoop.GameLoopTime;
-            CallingCardMessages = GetUnlockedCallingCards();
-            SelectedCallingCard = CallingCardMessages.Count > 0 ? CallingCardMessages[CallingCardMessages.Count - 1] : "The hunt continues.";
+            var unlockedCards = GetUnlockedCallingCards();
+            SelectedCallingCard = unlockedCards.Count > 0 ? unlockedCards[unlockedCards.Count - 1] : "The hunt continues.";
         }
 
         /// <summary>
@@ -339,17 +335,17 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Refresh the calling card list to include newly unlocked messages after rank up
+        /// Refresh the calling card selection to use highest unlocked after rank up
         /// </summary>
-        public void RefreshUnlockedCallingCards()
+        public void RefreshCallingCardAfterRankUp()
         {
             var previousSelection = SelectedCallingCard;
-            CallingCardMessages = GetUnlockedCallingCards();
+            var unlockedCards = GetUnlockedCallingCards();
 
             // Keep previous selection if still available, otherwise default to highest unlocked
-            if (!CallingCardMessages.Contains(previousSelection))
+            if (!unlockedCards.Contains(previousSelection))
             {
-                SelectedCallingCard = CallingCardMessages.Count > 0 ? CallingCardMessages[CallingCardMessages.Count - 1] : "The hunt continues.";
+                SelectedCallingCard = unlockedCards.Count > 0 ? unlockedCards[unlockedCards.Count - 1] : "The hunt continues.";
             }
         }
 

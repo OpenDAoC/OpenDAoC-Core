@@ -19,14 +19,12 @@ namespace DOL.Database
 
 		// Combat statistics
 		private int m_successfulHunts;
-		private int m_defensiveVictories;
-		private int m_currentStreak;
+		private int m_killStreak;
 		private int m_bestStreak;
 		private int m_totalKills;
 		private int m_totalDeaths;
 
 		// Calling card system
-		private string m_callingCardMessages; // JSON serialized List<string>
 		private string m_selectedCallingCard;
 
 		// Tracking
@@ -36,12 +34,10 @@ namespace DOL.Database
 		{
 			m_lastActiveTime = 0;
 			m_successfulHunts = 0;
-			m_defensiveVictories = 0;
-			m_currentStreak = 0;
+			m_killStreak = 0;
 			m_bestStreak = 0;
 			m_totalKills = 0;
 			m_totalDeaths = 0;
-			m_callingCardMessages = "[]"; // Empty JSON array
 			m_selectedCallingCard = "";
 		}
 
@@ -102,30 +98,16 @@ namespace DOL.Database
 		}
 
 		/// <summary>
-		/// Number of defensive victories as prey
+		/// Current kill streak (resets on death)
 		/// </summary>
 		[DataElement(AllowDbNull = false)]
-		public int DefensiveVictories
+		public int KillStreak
 		{
-			get { return m_defensiveVictories; }
+			get { return m_killStreak; }
 			set
 			{
 				Dirty = true;
-				m_defensiveVictories = value;
-			}
-		}
-
-		/// <summary>
-		/// Current kill streak
-		/// </summary>
-		[DataElement(AllowDbNull = false)]
-		public int CurrentStreak
-		{
-			get { return m_currentStreak; }
-			set
-			{
-				Dirty = true;
-				m_currentStreak = value;
+				m_killStreak = value;
 			}
 		}
 
@@ -168,20 +150,6 @@ namespace DOL.Database
 			{
 				Dirty = true;
 				m_totalDeaths = value;
-			}
-		}
-
-		/// <summary>
-		/// JSON serialized list of unlocked calling card messages
-		/// </summary>
-		[DataElement(AllowDbNull = true)]
-		public string CallingCardMessages
-		{
-			get { return m_callingCardMessages; }
-			set
-			{
-				Dirty = true;
-				m_callingCardMessages = value;
 			}
 		}
 

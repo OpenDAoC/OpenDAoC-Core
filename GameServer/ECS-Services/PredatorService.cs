@@ -1753,7 +1753,6 @@ namespace DOL.GS
         public static IList<string> GetStatus()
         {
             List<string> temp = new List<string>();
-            temp.Clear();
 
             temp.Add($"Active Hunters: {_bounties.Count} | Queued: {GetQueuedPlayers().Count} | Unhunted: {GetUnhunted().Count} | Overhunted: {GetOverhunted().Count} \n");
 
@@ -1770,7 +1769,6 @@ namespace DOL.GS
             if (!PlayerIsActive(predator)) return null;
 
             List<string> temp = new List<string>();
-            temp.Clear();
 
             PredatorBounty activeBounty = _bounties.First(x => x.Predator == predator);
 
@@ -1934,29 +1932,15 @@ namespace DOL.GS
                 {
                     string key = $"{player.Name}_{player.Realm}";
 
-                    // Deserialize calling card messages from JSON
-                    List<string> callingCards;
-                    try
-                    {
-                        callingCards = Newtonsoft.Json.JsonConvert.DeserializeObject<List<string>>(dbProgression.CallingCardMessages) ?? new List<string>();
-                    }
-                    catch
-                    {
-                        callingCards = new List<string>();
-                        log.Warn($"[PREDATOR] Failed to deserialize calling cards for {player.Name}, using empty list");
-                    }
-
                     // Create reputation object from database data
                     var reputation = new CombatReputation(player.Name, player.Realm)
                     {
                         SuccessfulHunts = dbProgression.SuccessfulHunts,
-                        DefensiveVictories = dbProgression.DefensiveVictories,
-                        CurrentStreak = dbProgression.CurrentStreak,
+                        KillStreak = dbProgression.KillStreak,
                         BestStreak = dbProgression.BestStreak,
                         TotalKills = dbProgression.TotalKills,
                         TotalDeaths = dbProgression.TotalDeaths,
                         LastActiveTime = dbProgression.LastActiveTime,
-                        CallingCardMessages = callingCards,
                         SelectedCallingCard = dbProgression.SelectedCallingCard
                     };
 
@@ -2005,15 +1989,11 @@ namespace DOL.GS
 
                 // Update all fields
                 dbProgression.SuccessfulHunts = reputation.SuccessfulHunts;
-                dbProgression.DefensiveVictories = reputation.DefensiveVictories;
-                dbProgression.CurrentStreak = reputation.CurrentStreak;
+                dbProgression.KillStreak = reputation.KillStreak;
                 dbProgression.BestStreak = reputation.BestStreak;
                 dbProgression.TotalKills = reputation.TotalKills;
                 dbProgression.TotalDeaths = reputation.TotalDeaths;
                 dbProgression.LastActiveTime = reputation.LastActiveTime;
-
-                // Serialize calling card messages to JSON
-                dbProgression.CallingCardMessages = Newtonsoft.Json.JsonConvert.SerializeObject(reputation.CallingCardMessages);
                 dbProgression.SelectedCallingCard = reputation.SelectedCallingCard ?? "";
 
                 // Save or add to database
@@ -2037,7 +2017,8 @@ namespace DOL.GS
         public static void CreateDeathLocation(GamePlayer hunter, GamePlayer victim, Point3D location, ushort zoneID, ushort regionID)
         {
             var reputation = GetOrCreateReputation(hunter);
-            string selectedMessage = reputation.SelectedCallingCard ?? reputation.CallingCardMessages.FirstOrDefault() ?? "The hunt continues.";
+            var unlockedCards = reputation.GetUnlockedCallingCards();
+            string selectedMessage = reputation.SelectedCallingCard ?? unlockedCards.FirstOrDefault() ?? "The hunt continues.";
             string rankTitle = reputation.GetRankTitle();
 
             var deathLocation = new PredatorDeathLocation(hunter.Name, hunter.Realm, victim.Name, victim.Realm,
@@ -2263,32 +2244,31 @@ namespace DOL.GS
                 if (isValid1v1)
                 {
                     predatorRep.TotalKills++; // Only increment for valid 1v1
-                    predatorRep.CurrentStreak++;
-                    predatorRep.BestStreak = Math.Max(predatorRep.BestStreak, predatorRep.CurrentStreak);
+                    predatorRep.KillStreak++;
+                    predatorRep.BestStreak = Math.Max(predatorRep.BestStreak, predatorRep.KillStreak);
                 }
 
-                // Prey defensive loss
+                // Prey defensive loss - reset kill streak
                 preyRep.TotalDeaths++;
-                // NOTE: CurrentStreak persists on death - it's cumulative progress
+                preyRep.KillStreak = 0;
 
-                log.Info($"[PREDATOR] Reputation updated: {predator.Name} successful hunt (Total: {predatorRep.TotalKills}, Rank: {predatorRep.GetCurrentRank()}, Valid1v1: {isValid1v1})");
+                log.Info($"[PREDATOR] Reputation updated: {predator.Name} successful hunt (Total: {predatorRep.TotalKills}, Rank: {predatorRep.GetCurrentRank()}, Streak: {predatorRep.KillStreak}, Valid1v1: {isValid1v1})");
             }
             else
             {
                 // Prey defensive victory
-                preyRep.DefensiveVictories++;
                 if (isValid1v1)
                 {
                     preyRep.TotalKills++; // Only increment for valid 1v1
-                    preyRep.CurrentStreak++;
-                    preyRep.BestStreak = Math.Max(preyRep.BestStreak, preyRep.CurrentStreak);
+                    preyRep.KillStreak++;
+                    preyRep.BestStreak = Math.Max(preyRep.BestStreak, preyRep.KillStreak);
                 }
 
-                // Predator hunt failure
+                // Predator hunt failure - reset kill streak
                 predatorRep.TotalDeaths++;
-                // NOTE: CurrentStreak persists on death - it's cumulative progress
+                predatorRep.KillStreak = 0;
 
-                log.Info($"[PREDATOR] Reputation updated: {prey.Name} defensive victory (Total: {preyRep.TotalKills}, Rank: {preyRep.GetCurrentRank()}, Valid1v1: {isValid1v1})");
+                log.Info($"[PREDATOR] Reputation updated: {prey.Name} defensive victory (Total: {preyRep.TotalKills}, Rank: {preyRep.GetCurrentRank()}, Streak: {preyRep.KillStreak}, Valid1v1: {isValid1v1})");
             }
         }
 
@@ -2338,8 +2318,7 @@ namespace DOL.GS
             result.Add($"K/D Ratio: {(reputation.TotalDeaths > 0 ? (double)reputation.TotalKills / reputation.TotalDeaths : reputation.TotalKills):F2}");
             result.Add($"");
             result.Add($"Successful Hunts: {reputation.SuccessfulHunts}");
-            result.Add($"Defensive Victories: {reputation.DefensiveVictories}");
-            result.Add($"Current Streak: {reputation.CurrentStreak}");
+            result.Add($"Kill Streak: {reputation.KillStreak}");
             result.Add($"Best Streak: {reputation.BestStreak}");
             result.Add($"");
             result.Add($"Current Calling Card:");
@@ -2355,13 +2334,14 @@ namespace DOL.GS
             {
                 return false;
             }
-            
+
             var reputation = GetOrCreateReputation(player);
-            
-            if (templateNumber < 1 || templateNumber > reputation.CallingCardMessages.Count)
+            var unlockedCards = reputation.GetUnlockedCallingCards();
+
+            if (templateNumber < 1 || templateNumber > unlockedCards.Count)
                 return false;
-                
-            reputation.SelectedCallingCard = reputation.CallingCardMessages[templateNumber - 1];
+
+            reputation.SelectedCallingCard = unlockedCards[templateNumber - 1];
             log.Info($"[PREDATOR] {player.Name} selected template #{templateNumber}: '{reputation.SelectedCallingCard}'");
             return true;
         }
@@ -2369,30 +2349,31 @@ namespace DOL.GS
         public static IList<string> GetCallingCardOptions(GamePlayer player)
         {
             var result = new List<string>();
-            
+
             // Permission check for non-admin players
             if (!PlayerIsActive(player) && !IsPlayerQueued(player) && player.Client.Account.PrivLevel <= 1)
             {
                 result.Add("You must be participating in the hunt to manage calling card messages.");
                 return result;
             }
-            
+
             var reputation = GetOrCreateReputation(player);
-            
+            var unlockedCards = reputation.GetUnlockedCallingCards();
+
             result.Add("AVAILABLE CALLING CARD MESSAGES:");
             result.Add("");
             result.Add("Use '/predator message #<number>' to select your calling card:");
             result.Add("");
-            
-            for (int i = 0; i < reputation.CallingCardMessages.Count; i++)
+
+            for (int i = 0; i < unlockedCards.Count; i++)
             {
-                string prefix = reputation.SelectedCallingCard == reputation.CallingCardMessages[i] ? "*" : " ";
-                result.Add($"{prefix}{i + 1}. \"{reputation.CallingCardMessages[i]}\"");
+                string prefix = reputation.SelectedCallingCard == unlockedCards[i] ? "*" : " ";
+                result.Add($"{prefix}{i + 1}. \"{unlockedCards[i]}\"");
             }
-            
+
             result.Add("");
             result.Add($"Current message: \"{reputation.SelectedCallingCard ?? "Not set"}\"");
-            
+
             return result;
         }
 
