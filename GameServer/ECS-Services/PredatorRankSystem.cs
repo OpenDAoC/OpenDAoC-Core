@@ -195,7 +195,7 @@ namespace DOL.GS
             TotalDeaths = 0;
             LastActiveTime = GameLoop.GameLoopTime;
             CallingCardMessages = GetUnlockedCallingCards();
-            SelectedCallingCard = CallingCardMessages.Count > 0 ? CallingCardMessages[0] : "The hunt continues.";
+            SelectedCallingCard = CallingCardMessages.Count > 0 ? CallingCardMessages[CallingCardMessages.Count - 1] : "The hunt continues.";
         }
 
         /// <summary>
@@ -346,10 +346,10 @@ namespace DOL.GS
             var previousSelection = SelectedCallingCard;
             CallingCardMessages = GetUnlockedCallingCards();
 
-            // Keep previous selection if still available, otherwise default to first
+            // Keep previous selection if still available, otherwise default to highest unlocked
             if (!CallingCardMessages.Contains(previousSelection))
             {
-                SelectedCallingCard = CallingCardMessages.Count > 0 ? CallingCardMessages[0] : "The hunt continues.";
+                SelectedCallingCard = CallingCardMessages.Count > 0 ? CallingCardMessages[CallingCardMessages.Count - 1] : "The hunt continues.";
             }
         }
 
