@@ -82,7 +82,7 @@ namespace DOL.GS
                 eRealm.Midgard, new Dictionary<CombatRank, string>
                 {
                     { CombatRank.Rank1, "Unproven Blade" },
-                    { CombatRank.Rank2, "Shield-Biter" },
+                    { CombatRank.Rank2, "Frostborn" },
                     { CombatRank.Rank3, "Saga-Maker" },
                     { CombatRank.Rank4, "Blood Eagle" },
                     { CombatRank.Rank5, "Berserker" },
@@ -95,20 +95,19 @@ namespace DOL.GS
             }
         };
 
-        // RP Multipliers per rank
-        // TODO: User will define final bonus values
+        // RP Multipliers per rank - 50% max bonus evenly distributed
         public static readonly Dictionary<CombatRank, double> RankRPMultipliers = new()
         {
             { CombatRank.Rank1, 1.00 },
-            { CombatRank.Rank2, 1.05 },
-            { CombatRank.Rank3, 1.10 },
-            { CombatRank.Rank4, 1.15 },
-            { CombatRank.Rank5, 1.20 },
-            { CombatRank.Rank6, 1.30 },
-            { CombatRank.Rank7, 1.40 },
-            { CombatRank.Rank8, 1.50 },
-            { CombatRank.Rank9, 1.65 },
-            { CombatRank.Rank10, 2.00 }
+            { CombatRank.Rank2, 1.06 },
+            { CombatRank.Rank3, 1.11 },
+            { CombatRank.Rank4, 1.17 },
+            { CombatRank.Rank5, 1.22 },
+            { CombatRank.Rank6, 1.28 },
+            { CombatRank.Rank7, 1.33 },
+            { CombatRank.Rank8, 1.39 },
+            { CombatRank.Rank9, 1.44 },
+            { CombatRank.Rank10, 1.50 }
         };
 
         // Calling Card templates unlocked per rank (realm-specific)
@@ -119,48 +118,48 @@ namespace DOL.GS
             {
                 eRealm.Albion, new Dictionary<CombatRank, List<string>>
                 {
-                    { CombatRank.Rank1, new List<string> { "TODO: Rank 1 Albion messages" } },
-                    { CombatRank.Rank2, new List<string> { "TODO: Rank 2 Albion messages" } },
-                    { CombatRank.Rank3, new List<string> { "TODO: Rank 3 Albion messages" } },
-                    { CombatRank.Rank4, new List<string> { "TODO: Rank 4 Albion messages" } },
-                    { CombatRank.Rank5, new List<string> { "TODO: Rank 5 Albion messages" } },
-                    { CombatRank.Rank6, new List<string> { "TODO: Rank 6 Albion messages" } },
-                    { CombatRank.Rank7, new List<string> { "TODO: Rank 7 Albion messages" } },
-                    { CombatRank.Rank8, new List<string> { "TODO: Rank 8 Albion messages" } },
-                    { CombatRank.Rank9, new List<string> { "TODO: Rank 9 Albion messages" } },
-                    { CombatRank.Rank10, new List<string> { "TODO: Rank 10 Albion messages" } }
+                    { CombatRank.Rank1, new List<string> { "My first mark for Camelot." } },
+                    { CombatRank.Rank2, new List<string> { "The challenge is answered." } },
+                    { CombatRank.Rank3, new List<string> { "I've unhorsed better knights." } },
+                    { CombatRank.Rank4, new List<string> { "In Arthur's name, I claim this field." } },
+                    { CombatRank.Rank5, new List<string> { "Your skill was admirable. Mine was greater." } },
+                    { CombatRank.Rank6, new List<string> { "Honor and steel—I have both." } },
+                    { CombatRank.Rank7, new List<string> { "I am the point of Camelot's spear." } },
+                    { CombatRank.Rank8, new List<string> { "I have felled greater beasts than you." } },
+                    { CombatRank.Rank9, new List<string> { "The throne sends its regards." } },
+                    { CombatRank.Rank10, new List<string> { "Camelot's dream endures in my blade." } }
                 }
             },
             // HIBERNIA - Celtic/Druidic/Nature Theme
             {
                 eRealm.Hibernia, new Dictionary<CombatRank, List<string>>
                 {
-                    { CombatRank.Rank1, new List<string> { "TODO: Rank 1 Hibernia messages" } },
-                    { CombatRank.Rank2, new List<string> { "TODO: Rank 2 Hibernia messages" } },
-                    { CombatRank.Rank3, new List<string> { "TODO: Rank 3 Hibernia messages" } },
-                    { CombatRank.Rank4, new List<string> { "TODO: Rank 4 Hibernia messages" } },
-                    { CombatRank.Rank5, new List<string> { "TODO: Rank 5 Hibernia messages" } },
-                    { CombatRank.Rank6, new List<string> { "TODO: Rank 6 Hibernia messages" } },
-                    { CombatRank.Rank7, new List<string> { "TODO: Rank 7 Hibernia messages" } },
-                    { CombatRank.Rank8, new List<string> { "TODO: Rank 8 Hibernia messages" } },
-                    { CombatRank.Rank9, new List<string> { "TODO: Rank 9 Hibernia messages" } },
-                    { CombatRank.Rank10, new List<string> { "TODO: Rank 10 Hibernia messages" } }
+                    { CombatRank.Rank1, new List<string> { "The wilds taught me well." } },
+                    { CombatRank.Rank2, new List<string> { "Every path in the Green leads to me." } },
+                    { CombatRank.Rank3, new List<string> { "Next time, hide better." } },
+                    { CombatRank.Rank4, new List<string> { "I am thorn and claw alike." } },
+                    { CombatRank.Rank5, new List<string> { "The hunt is sacred. You were not." } },
+                    { CombatRank.Rank6, new List<string> { "The forest whispers. I listen." } },
+                    { CombatRank.Rank7, new List<string> { "Old magic cuts deeper." } },
+                    { CombatRank.Rank8, new List<string> { "Dream well. You've earned the rest." } },
+                    { CombatRank.Rank9, new List<string> { "The Otherworld takes what it wants." } },
+                    { CombatRank.Rank10, new List<string> { "Nature abhors weakness. So do I." } }
                 }
             },
             // MIDGARD - Norse/Saga/Warrior Theme
             {
                 eRealm.Midgard, new Dictionary<CombatRank, List<string>>
                 {
-                    { CombatRank.Rank1, new List<string> { "TODO: Rank 1 Midgard messages" } },
-                    { CombatRank.Rank2, new List<string> { "TODO: Rank 2 Midgard messages" } },
-                    { CombatRank.Rank3, new List<string> { "TODO: Rank 3 Midgard messages" } },
-                    { CombatRank.Rank4, new List<string> { "TODO: Rank 4 Midgard messages" } },
-                    { CombatRank.Rank5, new List<string> { "TODO: Rank 5 Midgard messages" } },
-                    { CombatRank.Rank6, new List<string> { "TODO: Rank 6 Midgard messages" } },
-                    { CombatRank.Rank7, new List<string> { "TODO: Rank 7 Midgard messages" } },
-                    { CombatRank.Rank8, new List<string> { "TODO: Rank 8 Midgard messages" } },
-                    { CombatRank.Rank9, new List<string> { "TODO: Rank 9 Midgard messages" } },
-                    { CombatRank.Rank10, new List<string> { "TODO: Rank 10 Midgard messages" } }
+                    { CombatRank.Rank1, new List<string> { "Every legend starts somewhere." } },
+                    { CombatRank.Rank2, new List<string> { "You wouldn't have survived the winter anyway." } },
+                    { CombatRank.Rank3, new List<string> { "Your death earns me a verse." } },
+                    { CombatRank.Rank4, new List<string> { "I've painted better art on weaker canvas." } },
+                    { CombatRank.Rank5, new List<string> { "You mistook fury for madness." } },
+                    { CombatRank.Rank6, new List<string> { "The Jarl's table has no seat for you." } },
+                    { CombatRank.Rank7, new List<string> { "The skalds will skip your name in my saga." } },
+                    { CombatRank.Rank8, new List<string> { "The wolf's teeth find every throat eventually." } },
+                    { CombatRank.Rank9, new List<string> { "The Allfather's spear finds all targets." } },
+                    { CombatRank.Rank10, new List<string> { "Thor himself couldn't save you from me." } }
                 }
             }
         };
@@ -295,18 +294,12 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Get RP reward multiplier based on rank and performance
+        /// Get RP reward multiplier based on rank
         /// </summary>
         public double GetReputationModifier()
         {
-            // Get base multiplier from rank
             var currentRank = GetCurrentRank();
-            double baseMultiplier = CombatRankConfig.RankRPMultipliers[currentRank];
-
-            // Small bonus for defensive victories (encourages defense)
-            double defensiveBonus = DefensiveVictories * 0.02;
-
-            return baseMultiplier + defensiveBonus;
+            return CombatRankConfig.RankRPMultipliers[currentRank];
         }
 
         /// <summary>
