@@ -315,7 +315,17 @@ namespace DOL.GS
 
                     if (lastBoundsCheck + boundsCheckInterval * 1000 <= currentTime)
                     {
-                        if (bounty.Predator == null || bounty.Predator.Client?.Account == null || !bounty.Predator.Client.IsPlaying)
+                        if (bounty.Predator == null || bounty.Predator.ObjectState == GameObject.eObjectState.Deleted)
+                        {
+                            HandleCriticalViolation(bounty, bounty.Predator, "Player disconnected/offline");
+                            bountiesToRemove.Add(bounty);
+                            continue;
+                        }
+
+                        if (bounty.Predator.ObjectState != GameObject.eObjectState.Active)
+                            continue;
+
+                        if (bounty.Predator.Client?.Account == null || !bounty.Predator.Client.IsPlaying)
                         {
                             HandleCriticalViolation(bounty, bounty.Predator, "Player disconnected/offline");
                             bountiesToRemove.Add(bounty);
@@ -329,7 +339,8 @@ namespace DOL.GS
                             bounty.IsPaused = true;
                             bounty.PauseStartTime = currentTime;
                             bounty.LastPauseNotificationTime = currentTime;
-                            log.Info($"[PREDATOR] {bounty.Predator.Name} hunt paused due to death");
+                            bounty.Prey = null;
+                            log.Info($"[PREDATOR] {bounty.Predator.Name} hunt paused due to death, target cleared");
 
                             bounty.Predator.Out.SendMessage(
                                 "Your hunt has been paused. Respawn and return to the hunt zone to resume.",
@@ -393,7 +404,7 @@ namespace DOL.GS
                             continue;
                         }
 
-                        if (IsPlayerOutOfBounds(bounty.Predator))
+                        if (!bounty.IsPaused && IsPlayerOutOfBounds(bounty.Predator))
                         {
                             var severity = GetViolationSeverity(bounty.Predator);
 
@@ -683,15 +694,19 @@ namespace DOL.GS
                     
                     // Try to find a suitable prey using weighted random selection
                     var assignedPrey = SelectOptimalPreyRandomly(hunter, availablePrey);
-                    
+
                     if (assignedPrey != null)
                     {
-                        // Only assign if not creating a mutual hunt (A hunts B, B hunts A)
-                        if (!WouldCreateMutualHunt(hunter.Predator, assignedPrey))
+                        bool isMutualHunt = WouldCreateMutualHunt(hunter.Predator, assignedPrey);
+                        bool allowMutualHunt = availablePrey.Count == 1;
+
+                        if (!isMutualHunt || allowMutualHunt)
                         {
                             hunter.Prey = assignedPrey;
 
-                            // Notify the predator of their new prey
+                            if (isMutualHunt && allowMutualHunt)
+                                log.Info($"[PREDATOR] Allowing mutual hunt {hunter.Predator.Name} <-> {assignedPrey.Name} (only available pair)");
+
                             hunter.Predator.Out.SendMessage(
                                 GetAssignmentMessage(hunter.Predator.Realm, hunter.Prey.Name, hunter.Prey.CurrentZone.Description),
                                 eChatType.CT_ScreenCenterSmaller_And_CT_System,
@@ -776,15 +791,25 @@ namespace DOL.GS
                     continue;
 
                 var bestPrey = SelectOptimalPreyRandomly(hunter, availablePrey);
-                if (bestPrey != null && !WouldCreateMutualHunt(hunter.Predator, bestPrey))
+                if (bestPrey != null)
                 {
-                    hunter.AssignPrey(bestPrey);
-                    hunter.Predator.Out.SendMessage(
-                        GetAssignmentMessage(hunter.Predator.Realm, hunter.Prey.Name, hunter.Prey.CurrentZone.Description),
-                        eChatType.CT_ScreenCenterSmaller_And_CT_System,
-                        eChatLoc.CL_SystemWindow);
+                    bool isMutualHunt = WouldCreateMutualHunt(hunter.Predator, bestPrey);
+                    bool allowMutualHunt = availablePrey.Count == 1;
 
-                    log.Info($"[PREDATOR] Single-realm assigned {hunter.Prey.Name} as prey for {hunter.Predator.Name}");
+                    if (!isMutualHunt || allowMutualHunt)
+                    {
+                        hunter.AssignPrey(bestPrey);
+
+                        if (isMutualHunt && allowMutualHunt)
+                            log.Info($"[PREDATOR] Allowing mutual hunt (fallback) {hunter.Predator.Name} <-> {bestPrey.Name} (only available pair)");
+
+                        hunter.Predator.Out.SendMessage(
+                            GetAssignmentMessage(hunter.Predator.Realm, hunter.Prey.Name, hunter.Prey.CurrentZone.Description),
+                            eChatType.CT_ScreenCenterSmaller_And_CT_System,
+                            eChatLoc.CL_SystemWindow);
+
+                        log.Info($"[PREDATOR] Single-realm assigned {hunter.Prey.Name} as prey for {hunter.Predator.Name}");
+                    }
                 }
             }
         }
@@ -1180,6 +1205,9 @@ namespace DOL.GS
 
         private static bool IsPlayerOutOfBounds(GamePlayer player)
         {
+            if (player.CurrentZone == null || player.ObjectState != GameObject.eObjectState.Active)
+                return false;
+
             // Darkness Falls is always out of bounds (Critical violation)
             if (player.CurrentZone.ID == 249)
                 return true;
@@ -1207,7 +1235,7 @@ namespace DOL.GS
         private static OutOfBoundsSeverity GetViolationSeverity(GamePlayer player)
         {
             // Darkness Falls = instant disqualification (Critical)
-            if (player.CurrentZone.ID == 249)
+            if (player.CurrentZone != null && player.CurrentZone.ID == 249)
                 return OutOfBoundsSeverity.Critical;
 
             // Check if player is near a keep = Severe violation
@@ -2441,12 +2469,15 @@ namespace DOL.GS
 
             if (predatorWon)
             {
-                // Check if this is predator's first participation (before incrementing)
-                bool predatorFirstParticipation = (predatorRep.TotalKills == 0 && predatorRep.TotalDeaths == 0);
-                bool preyFirstParticipation = (preyRep.TotalKills == 0 && preyRep.TotalDeaths == 0);
+                // Check if this is first valid kill (before incrementing)
+                bool predatorFirstKill = (predatorRep.TotalKills == 0);
+                bool preyFirstKill = (preyRep.TotalKills == 0);
 
                 // Predator successful hunt
                 predatorRep.SuccessfulHunts++;
+
+                var previousRank = predatorRep.GetCurrentRank();
+
                 if (isValid1v1)
                 {
                     predatorRep.TotalKills++; // Only increment for valid 1v1
@@ -2454,12 +2485,18 @@ namespace DOL.GS
                     predatorRep.BestStreak = Math.Max(predatorRep.BestStreak, predatorRep.KillStreak);
                 }
 
+                var newRank = predatorRep.GetCurrentRank();
+                bool rankedUp = newRank > previousRank;
+
                 // Prey defensive loss - reset kill streak
-                preyRep.TotalDeaths++;
+                if (isValid1v1)
+                {
+                    preyRep.TotalDeaths++;
+                }
                 preyRep.KillStreak = 0;
 
-                // Grant titles for first-time participation
-                if (predatorFirstParticipation && predator is BTPlayer btPredator)
+                // Grant titles for first-time participation (only on valid 1v1)
+                if (predatorFirstParticipation && isValid1v1 && predator is BTPlayer btPredator)
                 {
                     var predatorTitle = new DOL.GS.PlayerTitles.PredatorTitle();
                     btPredator.AddTitle(predatorTitle);
@@ -2468,14 +2505,13 @@ namespace DOL.GS
                         eChatType.CT_ScreenCenterSmaller,
                         eChatLoc.CL_SystemWindow);
                 }
-                if (preyFirstParticipation && prey is BTPlayer btPrey)
+                else if (rankedUp && predator is BTPlayer btPredatorRankUp)
                 {
-                    var preyTitle = new DOL.GS.PlayerTitles.PredatorTitle();
-                    btPrey.AddTitle(preyTitle);
-                    btPrey.Out.SendMessage(
-                        $"You have entered the Predator system. Title unlocked: {preyRep.GetRankTitle()}!",
+                    btPredatorRankUp.Out.SendMessage(
+                        $"You have advanced to rank {(int)newRank}: {predatorRep.GetRankTitle()}!",
                         eChatType.CT_ScreenCenterSmaller,
                         eChatLoc.CL_SystemWindow);
+                    log.Info($"[PREDATOR] {predator.Name} advanced to rank {(int)newRank}: {predatorRep.GetRankTitle()}");
                 }
 
                 log.Info($"[PREDATOR] Reputation updated: {predator.Name} successful hunt (Total: {predatorRep.TotalKills}, Rank: {predatorRep.GetCurrentRank()}, Streak: {predatorRep.KillStreak}, Valid1v1: {isValid1v1})");
@@ -2486,6 +2522,8 @@ namespace DOL.GS
                 bool preyFirstParticipation = (preyRep.TotalKills == 0 && preyRep.TotalDeaths == 0);
                 bool predatorFirstParticipation = (predatorRep.TotalKills == 0 && predatorRep.TotalDeaths == 0);
 
+                var previousRank = preyRep.GetCurrentRank();
+
                 // Prey defensive victory
                 if (isValid1v1)
                 {
@@ -2494,12 +2532,18 @@ namespace DOL.GS
                     preyRep.BestStreak = Math.Max(preyRep.BestStreak, preyRep.KillStreak);
                 }
 
+                var newRank = preyRep.GetCurrentRank();
+                bool rankedUp = newRank > previousRank;
+
                 // Predator hunt failure - reset kill streak
-                predatorRep.TotalDeaths++;
+                if (isValid1v1)
+                {
+                    predatorRep.TotalDeaths++;
+                }
                 predatorRep.KillStreak = 0;
 
-                // Grant titles for first-time participation
-                if (preyFirstParticipation && prey is BTPlayer btPrey)
+                // Grant titles for first-time participation (only on valid 1v1)
+                if (preyFirstParticipation && isValid1v1 && prey is BTPlayer btPrey)
                 {
                     var preyTitle = new DOL.GS.PlayerTitles.PredatorTitle();
                     btPrey.AddTitle(preyTitle);
@@ -2508,14 +2552,13 @@ namespace DOL.GS
                         eChatType.CT_ScreenCenterSmaller,
                         eChatLoc.CL_SystemWindow);
                 }
-                if (predatorFirstParticipation && predator is BTPlayer btPredator)
+                else if (rankedUp && prey is BTPlayer btPreyRankUp)
                 {
-                    var predatorTitle = new DOL.GS.PlayerTitles.PredatorTitle();
-                    btPredator.AddTitle(predatorTitle);
-                    btPredator.Out.SendMessage(
-                        $"You have entered the Predator system. Title unlocked: {predatorRep.GetRankTitle()}!",
+                    btPreyRankUp.Out.SendMessage(
+                        $"You have advanced to rank {(int)newRank}: {preyRep.GetRankTitle()}!",
                         eChatType.CT_ScreenCenterSmaller,
                         eChatLoc.CL_SystemWindow);
+                    log.Info($"[PREDATOR] {prey.Name} advanced to rank {(int)newRank}: {preyRep.GetRankTitle()}");
                 }
 
                 log.Info($"[PREDATOR] Reputation updated: {prey.Name} defensive victory (Total: {preyRep.TotalKills}, Rank: {preyRep.GetCurrentRank()}, Streak: {preyRep.KillStreak}, Valid1v1: {isValid1v1})");
