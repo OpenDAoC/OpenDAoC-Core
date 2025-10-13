@@ -1342,27 +1342,27 @@ namespace DOL.GS
                     eChatLoc.CL_SystemWindow);
             }
 
-            // Award full reward to prey for successful defense (with reputation bonus)
-            var preyRepMultiplier = GetReputationMultiplier(prey);
-            var hunterRepMultiplier = GetReputationMultiplier(predator);
-            
-            // Prey gets full base reward for successful defense, scaled by damage and reputation
-            int preyReward = CalculateRPReward(bounty.Reward, preyDamagePercent, preyRepMultiplier);
+            // Award full reward to prey for successful defense (with rank bonus)
+            var preyRankMultiplier = GetRankMultiplier(prey);
+            var hunterRankMultiplier = GetRankMultiplier(predator);
+
+            // Prey gets full base reward for successful defense, scaled by damage and rank bonus
+            int preyReward = CalculateRPReward(bounty.Reward, preyDamagePercent, preyRankMultiplier);
             prey.GainRealmPoints(preyReward, false, false);
             prey.Out.SendMessage(
-                $"You receive {preyReward} realm points for defeating your hunter! (Rep bonus: {preyRepMultiplier:F2}x)", 
+                $"You receive {preyReward} realm points for defeating your hunter! (Rank bonus: {preyRankMultiplier:F2}x)", 
                 eChatType.CT_Important, 
                 eChatLoc.CL_SystemWindow);
                 
-            // Predator gets partial reward for their efforts, scaled by damage and reputation
-            int predatorReward = CalculateRPReward(bounty.Reward, predatorDamagePercent, hunterRepMultiplier, 0.5);
+            // Predator gets partial reward for their efforts, scaled by damage and rank bonus
+            int predatorReward = CalculateRPReward(bounty.Reward, predatorDamagePercent, hunterRankMultiplier, 0.5);
             predator.GainRealmPoints(predatorReward, false, false);
             predator.Out.SendMessage(
-                $"Your hunt fails, but you receive {predatorReward} realm points for your efforts! (Rep bonus: {hunterRepMultiplier:F2}x)", 
+                $"Your hunt fails, but you receive {predatorReward} realm points for your efforts! (Rank bonus: {hunterRankMultiplier:F2}x)", 
                 eChatType.CT_Important, 
                 eChatLoc.CL_SystemWindow);
 
-            log.Info($"[PREDATOR] RP Awards - Prey {prey.Name} defeated {predator.Name}: Prey={preyReward} RP (damage={preyDamagePercent:F2}, rep={preyRepMultiplier:F2}), Predator={predatorReward} RP (damage={predatorDamagePercent:F2}, rep={hunterRepMultiplier:F2})");
+            log.Info($"[PREDATOR] RP Awards - Prey {prey.Name} defeated {predator.Name}: Prey={preyReward} RP (damage={preyDamagePercent:F2}, rank={preyRankMultiplier:F2}), Predator={predatorReward} RP (damage={predatorDamagePercent:F2}, rank={hunterRankMultiplier:F2})");
 
             // Update reputation system
             UpdateCombatReputation(predator, prey, false);
@@ -1395,33 +1395,33 @@ namespace DOL.GS
                     eChatLoc.CL_SystemWindow);
             }
 
-            // Streamlined RP award system - base reward scaled by participation and reputation
-            var hunterRepMultiplier = GetReputationMultiplier(predator);
-            var preyRepMultiplier = GetReputationMultiplier(prey);
-            
-            // Predator gets full base reward for successful hunt, scaled by damage and reputation
-            int predatorReward = CalculateRPReward(bounty.Reward, predatorDamagePercent, hunterRepMultiplier);
+            // Streamlined RP award system - base reward scaled by participation and rank bonus
+            var hunterRankMultiplier = GetRankMultiplier(predator);
+            var preyRankMultiplier = GetRankMultiplier(prey);
+
+            // Predator gets full base reward for successful hunt, scaled by damage and rank bonus
+            int predatorReward = CalculateRPReward(bounty.Reward, predatorDamagePercent, hunterRankMultiplier);
             if (predatorReward > 0)
             {
                 predator.GainRealmPoints(predatorReward, false, false);
                 predator.Out.SendMessage(
-                    $"You receive {predatorReward} realm points for slaying your prey! (Rep bonus: {hunterRepMultiplier:F2}x)", 
+                    $"You receive {predatorReward} realm points for slaying your prey! (Rank bonus: {hunterRankMultiplier:F2}x)", 
                     eChatType.CT_Important, 
                     eChatLoc.CL_SystemWindow);
             }
 
-            // Prey gets partial reward for defensive efforts, scaled by damage and reputation
-            int preyReward = CalculateRPReward(bounty.Reward, preyDamagePercent, preyRepMultiplier, 0.75);
+            // Prey gets partial reward for defensive efforts, scaled by damage and rank bonus
+            int preyReward = CalculateRPReward(bounty.Reward, preyDamagePercent, preyRankMultiplier, 0.75);
             if (preyReward > 0)
             {
                 prey.GainRealmPoints(preyReward, false, false);
                 prey.Out.SendMessage(
-                    $"You receive {preyReward} realm points for a valiant defense! (Rep bonus: {preyRepMultiplier:F2}x)", 
+                    $"You receive {preyReward} realm points for a valiant defense! (Rank bonus: {preyRankMultiplier:F2}x)", 
                     eChatType.CT_Important, 
                     eChatLoc.CL_SystemWindow);
             }
 
-            log.Info($"[PREDATOR] RP Awards - Predator {predator.Name} killed {prey.Name}: Predator={predatorReward} RP (damage={predatorDamagePercent:F2}, rep={hunterRepMultiplier:F2}), Prey={preyReward} RP (damage={preyDamagePercent:F2}, rep={preyRepMultiplier:F2})");
+            log.Info($"[PREDATOR] RP Awards - Predator {predator.Name} killed {prey.Name}: Predator={predatorReward} RP (damage={predatorDamagePercent:F2}, rank={hunterRankMultiplier:F2}), Prey={preyReward} RP (damage={preyDamagePercent:F2}, rank={preyRankMultiplier:F2})");
 
             bounty.Prey = null;
 
@@ -1431,20 +1431,20 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Calculate RP reward based on base reward, damage percentage, reputation multiplier, and optional scaling factor
+        /// Calculate RP reward based on base reward, damage percentage, rank multiplier, and optional scaling factor
         /// </summary>
         /// <param name="baseReward">Base RP reward amount</param>
         /// <param name="damagePercent">Percentage of damage dealt (0.0 to 1.0)</param>
-        /// <param name="reputationMultiplier">Reputation bonus multiplier</param>
+        /// <param name="rankMultiplier">Rank bonus multiplier</param>
         /// <param name="scalingFactor">Optional scaling factor (default 1.0 for full reward)</param>
         /// <returns>Calculated RP reward</returns>
-        private static int CalculateRPReward(int baseReward, double damagePercent, double reputationMultiplier, double scalingFactor = 1.0)
+        private static int CalculateRPReward(int baseReward, double damagePercent, double rankMultiplier, double scalingFactor = 1.0)
         {
             // Ensure damage percentage is within valid range
             damagePercent = Math.Max(0.0, Math.Min(1.0, damagePercent));
-            
-            // Calculate reward: Base * Damage * Reputation * Scaling
-            double calculatedReward = baseReward * damagePercent * reputationMultiplier * scalingFactor;
+
+            // Calculate reward: Base * Damage * Rank Bonus * Scaling
+            double calculatedReward = baseReward * damagePercent * rankMultiplier * scalingFactor;
             
             // Ensure minimum reward of 1 RP if any damage was dealt
             if (damagePercent > 0 && calculatedReward < 1)
@@ -2565,10 +2565,10 @@ namespace DOL.GS
             }
         }
 
-        public static double GetReputationMultiplier(GamePlayer player)
+        public static double GetRankMultiplier(GamePlayer player)
         {
             var reputation = GetOrCreateReputation(player);
-            return reputation.GetReputationModifier();
+            return reputation.GetRankMultiplier();
         }
 
         public static string GetRankTitle(GamePlayer player)

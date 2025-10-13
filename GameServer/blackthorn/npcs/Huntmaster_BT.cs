@@ -360,7 +360,7 @@ namespace DOL.GS
                 : reputation.TotalKills;
 
             statsMessage += $"Kill/Death Ratio: {kdr}\n" +
-                          $"RP Bonus: {((reputation.GetReputationModifier() - 1.0) * 100):F0}%\n\n" +
+                          $"Rank Bonus: +{((reputation.GetRankMultiplier() - 1.0) * 100):F0}% RP\n\n" +
                           "===========================";
 
             player.Out.SendMessage(statsMessage, eChatType.CT_System, eChatLoc.CL_PopupWindow);
@@ -567,7 +567,7 @@ namespace DOL.GS
             message += "YOUR STANDING:\n";
             message += $"{reputation.GetRankTitle()}\n";
             message += $"{reputation.TotalKills} victories claimed\n";
-            message += $"+{((reputation.GetReputationModifier() - 1.0) * 100):F0}% bonus to all realm point gains\n\n";
+            message += $"+{((reputation.GetRankMultiplier() - 1.0) * 100):F0}% bonus to all realm point gains\n\n";
 
             if (currentRank < CombatRank.Rank10)
             {
@@ -728,8 +728,8 @@ namespace DOL.GS
             message += "COMBAT SPOILS:\n";
             message += "Slay your marked prey or defend yourself against hunters for realm points. Rewards scale with your participation in the kill.\n\n";
 
-            message += $"Your current rank bonus: +{((reputation.GetReputationModifier() - 1.0) * 100):F0}%\n";
-            message += $"(750 base RP becomes {(int)(750 * reputation.GetReputationModifier())} RP for you)\n\n";
+            message += $"Your current rank bonus: +{((reputation.GetRankMultiplier() - 1.0) * 100):F0}%\n";
+            message += $"(750 base RP becomes {(int)(750 * reputation.GetRankMultiplier())} RP for you)\n\n";
 
             message += "RANK ADVANCEMENT:\n";
             message += "Each rank grants immediate RP and BP rewards, plus a permanent bonus to all future hunt award earnings .\n\n";

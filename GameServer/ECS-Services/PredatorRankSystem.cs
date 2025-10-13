@@ -292,7 +292,7 @@ namespace DOL.GS
         /// <summary>
         /// Get RP reward multiplier based on rank
         /// </summary>
-        public double GetReputationModifier()
+        public double GetRankMultiplier()
         {
             var currentRank = GetCurrentRank();
             return CombatRankConfig.RankRPMultipliers[currentRank];
