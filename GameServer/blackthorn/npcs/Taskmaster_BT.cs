@@ -23,7 +23,7 @@ namespace DOL.GS
             return realm switch
             {
                 eRealm.Albion => "Take Up the King's Blade",
-                eRealm.Hibernia => "Accept the Weaving",
+                eRealm.Hibernia => "Join the Severing",
                 eRealm.Midgard => "Swear the Oath",
                 _ => "Join the Hunt"
             };
@@ -123,7 +123,7 @@ namespace DOL.GS
                     break;
 
                 case "take up the king's blade":
-                case "accept the weaving":
+                case "join the severing":
                 case "swear the oath":
                 case "join the hunt":
                     SayTo(btPlayer, "Ah, you wish to test your mettle in the proving grounds.\n\n" +

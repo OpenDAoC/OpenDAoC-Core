@@ -147,7 +147,7 @@ namespace DOL.GS
             return realm switch
             {
                 eRealm.Albion => "You take up the King's Blade. The throne will name your mark.",
-                eRealm.Hibernia => "The druids pull your name from the Dreaming. Your destined foe will be revealed.",
+                eRealm.Hibernia => "You join the Severing. The druids will mark a thread to cut.",
                 eRealm.Midgard => "You swear the Blood Oath before the Aesir. The gods will name your enemy.",
                 _ => "The Taskmaster acknowledges you. Your mark will be assigned soon."
             };
@@ -158,7 +158,7 @@ namespace DOL.GS
             return realm switch
             {
                 eRealm.Albion => $"The King names {targetName} as your mark. Strike them down in {zoneName}!",
-                eRealm.Hibernia => $"The seers see {targetName} in the threads. Your fates entwine in {zoneName}.",
+                eRealm.Hibernia => $"The seers have woven {targetName}'s fate. Sever their thread in {zoneName}.",
                 eRealm.Midgard => $"{targetName} is bound to you by oath. They hide in {zoneName}. Hunt them for glory!",
                 _ => $"Your mark is {targetName}, last seen in {zoneName}."
             };
@@ -169,7 +169,7 @@ namespace DOL.GS
             return predatorRealm switch
             {
                 eRealm.Albion => $"The King's Blade strikes! {predatorName} claims {preyName} in {locationMessage}!",
-                eRealm.Hibernia => $"The threads converge! {predatorName} claims {preyName} as the weave foretold in {locationMessage}!",
+                eRealm.Hibernia => $"Thread severed! {predatorName} cuts {preyName}'s fate in {locationMessage}!",
                 eRealm.Midgard => $"{predatorName} fulfills their oath! {preyName} falls in {locationMessage}!",
                 _ => $"{predatorName} has defeated {preyName} in {locationMessage}!"
             };
@@ -180,7 +180,7 @@ namespace DOL.GS
             return preyRealm switch
             {
                 eRealm.Albion => $"The blade breaks! {preyName} shatters {predatorName} in {locationMessage}!",
-                eRealm.Hibernia => $"Fate shifts! {preyName} breaks the threads and claims {predatorName} in {locationMessage}!",
+                eRealm.Hibernia => $"The thread tangles! {preyName} severs {predatorName} instead in {locationMessage}!",
                 eRealm.Midgard => $"{preyName} proves the stronger! {predatorName} falls in {locationMessage}!",
                 _ => $"{preyName} has defeated their hunter {predatorName} in {locationMessage}!"
             };

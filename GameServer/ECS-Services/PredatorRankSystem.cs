@@ -61,20 +61,20 @@ namespace DOL.GS
                     { CombatRank.Rank10, "Lionheart" }
                 }
             },
-            // HIBERNIA - Celtic/Druidic/Nature Theme
+            // HIBERNIA - The Severing Theme
             {
                 eRealm.Hibernia, new Dictionary<CombatRank, string>
                 {
-                    { CombatRank.Rank1, "Wildling" },
+                    { CombatRank.Rank1, "Greenblade" },
                     { CombatRank.Rank2, "Pathwalker" },
                     { CombatRank.Rank3, "Moonstalker" },
-                    { CombatRank.Rank4, "Thornweaver" },
-                    { CombatRank.Rank5, "Stag's Herald" },
-                    { CombatRank.Rank6, "Raven's Shadow" },
+                    { CombatRank.Rank4, "Nature's Scythe" },
+                    { CombatRank.Rank5, "Threadbreaker" },
+                    { CombatRank.Rank6, "Blade of the Otherworlds" },
                     { CombatRank.Rank7, "Druid's Fang" },
-                    { CombatRank.Rank8, "Dreamweaver" },
+                    { CombatRank.Rank8, "The Dark Harvest" },
                     { CombatRank.Rank9, "Sidhe Hunter" },
-                    { CombatRank.Rank10, "Wild King" }
+                    { CombatRank.Rank10, "Fate's Blade" }
                 }
             },
             // MIDGARD - Norse/Saga/Warrior Theme
@@ -129,20 +129,20 @@ namespace DOL.GS
                     { CombatRank.Rank10, new List<string> { "Camelot's dream endures in my blade." } }
                 }
             },
-            // HIBERNIA - Celtic/Druidic/Nature Theme
+            // HIBERNIA - The Severing Theme
             {
                 eRealm.Hibernia, new Dictionary<CombatRank, List<string>>
                 {
                     { CombatRank.Rank1, new List<string> { "The wilds taught me well." } },
                     { CombatRank.Rank2, new List<string> { "Every path in the Green leads to me." } },
                     { CombatRank.Rank3, new List<string> { "Next time, hide better." } },
-                    { CombatRank.Rank4, new List<string> { "I am thorn and claw alike." } },
-                    { CombatRank.Rank5, new List<string> { "The hunt is sacred. You were not." } },
-                    { CombatRank.Rank6, new List<string> { "The forest whispers. I listen." } },
+                    { CombatRank.Rank4, new List<string> { "The garden is cleaner without you." } },
+                    { CombatRank.Rank5, new List<string> { "Fragile threads deserve to break." } },
+                    { CombatRank.Rank6, new List<string> { "Two worlds, one blade, no mercy." } },
                     { CombatRank.Rank7, new List<string> { "Old magic cuts deeper." } },
-                    { CombatRank.Rank8, new List<string> { "Dream well. You've earned the rest." } },
+                    { CombatRank.Rank8, new List<string> { "The harvest takes all in time." } },
                     { CombatRank.Rank9, new List<string> { "The Otherworld takes what it wants." } },
-                    { CombatRank.Rank10, new List<string> { "Nature abhors weakness. So do I." } }
+                    { CombatRank.Rank10, new List<string> { "You were a dull blade in a sharp world." } }
                 }
             },
             // MIDGARD - Norse/Saga/Warrior Theme

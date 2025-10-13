@@ -30,7 +30,7 @@ namespace DOL.GS
             GuildName = Realm switch
             {
                 eRealm.Albion => "The King's Blade",
-                eRealm.Hibernia => "Keeper of Threads",
+                eRealm.Hibernia => "The Severing",
                 eRealm.Midgard => "The Oath-Keeper",
                 _ => "Huntmaster"
             };
@@ -46,7 +46,7 @@ namespace DOL.GS
             return realm switch
             {
                 eRealm.Albion => "Hail, warrior. I am the Master of the Blade, keeper of the King's marks.",
-                eRealm.Hibernia => "Well met, hunter. I am the Keeper of Threads, guardian of the Weaving's wisdom.",
+                eRealm.Hibernia => "Well met, hunter. I am the Thread Keeper, guardian of the Severing.",
                 eRealm.Midgard => "Well met. I am the Oath-Keeper, chronicler of blood and honor.",
                 _ => "Greetings, hunter. I maintain the records of the hunt."
             };
@@ -60,7 +60,7 @@ namespace DOL.GS
             return realm switch
             {
                 eRealm.Albion => "My Record",
-                eRealm.Hibernia => "My Thread",
+                eRealm.Hibernia => "My Cuts",
                 eRealm.Midgard => "My Saga",
                 _ => "My Stats"
             };
@@ -74,7 +74,7 @@ namespace DOL.GS
             return realm switch
             {
                 eRealm.Albion => "Prove My Worth",
-                eRealm.Hibernia => "Weave New Fate",
+                eRealm.Hibernia => "Claim My Edge",
                 eRealm.Midgard => "Swear Higher Oath",
                 _ => "Claim Rank"
             };
@@ -191,7 +191,7 @@ namespace DOL.GS
             string lowerText = text.ToLower();
 
             // Handle stats viewing - match clickable link text
-            if (lowerText.Contains("my record") || lowerText.Contains("my thread") ||
+            if (lowerText.Contains("my record") || lowerText.Contains("my cuts") ||
                 lowerText.Contains("my saga") || lowerText.Contains("my stats"))
             {
                 ShowPlayerStats(btPlayer, reputation);
@@ -227,7 +227,7 @@ namespace DOL.GS
             }
 
             // Handle rank claim - match clickable link text
-            if (lowerText.Contains("prove my worth") || lowerText.Contains("weave new fate") ||
+            if (lowerText.Contains("prove my worth") || lowerText.Contains("claim my edge") ||
                 lowerText.Contains("swear higher oath") || lowerText.Contains("claim rank"))
             {
                 HandleRankClaim(btPlayer, reputation);
@@ -548,7 +548,7 @@ namespace DOL.GS
             return realm switch
             {
                 eRealm.Albion => $"The King's will is done. You have proven yourself worthy of the title {newRankTitle}. The throne acknowledges you!",
-                eRealm.Hibernia => $"The threads align. You have woven yourself into the title of {newRankTitle}. The Green recognizes your prowess!",
+                eRealm.Hibernia => $"Your blade cuts true. The druids name you {newRankTitle}. The Green recognizes its sharpest edge!",
                 eRealm.Midgard => $"Your saga grows! You have earned the right to be called {newRankTitle}. The Aesir honor your strength!",
                 _ => $"You have advanced to {newRankTitle}!"
             };
@@ -628,7 +628,7 @@ namespace DOL.GS
             return realm switch
             {
                 eRealm.Albion => "The King's Blade is Camelot's judgment made steel. The throne names its enemies, and you become the weapon that strikes them down.",
-                eRealm.Hibernia => "The hunt follows the old ways. When you enter the weaving, the threads bind you to a destined foe. Trust in the Green.",
+                eRealm.Hibernia => "The Severing follows the old ways. The druids weave the threads of fate, and you cut them. Each thread severed honors the Green.",
                 eRealm.Midgard => "The Blood Oath is sacred. When you swear before the gods, they name your enemy. Hunt with honor, die with glory.",
                 _ => "The hunt is a test of individual combat prowess. Enter at your own risk."
             };
