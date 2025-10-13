@@ -2547,19 +2547,6 @@ namespace DOL.GS
 		}
 
 		/// <summary>
-		/// The default frequency of regenerating power in milliseconds
-		/// </summary>
-		protected const ushort m_powerRegenerationPeriod = 6000;
-
-		/// <summary>
-		/// Interval for power regeneration tics
-		/// </summary>
-		protected virtual ushort PowerRegenerationPeriod
-		{
-			get { return m_powerRegenerationPeriod; }
-		}
-
-		/// <summary>
 		/// The default frequency of regenerating endurance in milliseconds
 		/// </summary>
 		protected const ushort m_enduranceRegenerationPeriod = 1000;
@@ -2672,10 +2659,10 @@ namespace DOL.GS
 				ChangeMana(this, eManaChangeType.Regenerate, GetModified(eProperty.PowerRegenerationAmount));
 			}
 
-			int totalRegenPeriod = PowerRegenerationPeriod;
+			int totalRegenPeriod = Properties.POWER_REGEN_TIMER;
 
-			if (InCombat)
-				totalRegenPeriod *= 2;
+            if (InCombat)
+                totalRegenPeriod = Properties.POWER_REGEN_TIMER_COMBAT;
 
 			if (IsSitting)
 				totalRegenPeriod /= 2;

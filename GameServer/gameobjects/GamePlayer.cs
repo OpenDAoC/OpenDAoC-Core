@@ -2491,7 +2491,7 @@ namespace DOL.GS
             else if (m_powerRegenerationTimer.IsAlive)
                 return;
 
-            m_powerRegenerationTimer.Start(m_powerRegenerationPeriod);
+            m_powerRegenerationTimer.Start(Properties.POWER_REGEN_TIMER);
         }
 
         public override void StartEnduranceRegeneration()
