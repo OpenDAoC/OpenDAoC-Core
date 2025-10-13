@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.Keeps;
@@ -120,6 +121,12 @@ namespace DOL.GS
         // Session-based discovery tracking - tracks cards discovered by each player this session
         private static readonly Dictionary<string, List<DiscoveredCard>> _sessionDiscoveries = new();
 
+        // Thread safety locks - protects collections from concurrent access between Tick() and external calls
+        private static readonly Lock _queueLock = new();
+        private static readonly Lock _bountyLock = new();
+        private static readonly Lock _deathLocationsLock = new();
+        private static readonly Lock _reputationsLock = new();
+
         // Timing variables
         private static long lastMatchTick = 0;
         private static long lastResetTick = 0;
@@ -183,14 +190,33 @@ namespace DOL.GS
         {
             long currentTime = GameLoop.GameLoopTime;
 
-            // Gracefully shut down Predator system if Taskmaster becomes inactive
-            if ((!TaskmasterService.IsTaskmasterActive || TaskmasterService.ActiveTaskmasterBt == null)
-                && (_bounties.Count > 0 || _queuedPlayers.Count > 0 || _secondaryQueuedPlayers.Count > 0))
+            if (!TaskmasterService.IsTaskmasterActive || TaskmasterService.ActiveTaskmasterBt == null)
             {
+                List<PredatorBounty> bountiesToNotify;
+                List<GamePlayer> queuedToNotify;
+
+                lock (_bountyLock)
+                {
+                    if (_bounties.Count == 0)
+                    {
+                        lock (_queueLock)
+                        {
+                            if (_queuedPlayers.Count == 0 && _secondaryQueuedPlayers.Count == 0)
+                                goto SkipShutdown;
+                        }
+                    }
+
+                    bountiesToNotify = new List<PredatorBounty>(_bounties);
+                }
+
+                lock (_queueLock)
+                {
+                    queuedToNotify = new List<GamePlayer>(_queuedPlayers);
+                }
+
                 log.Info($"[PREDATOR] Taskmaster has become inactive. Gracefully ending all active hunts.");
 
-                // Notify all active hunters and queued players
-                foreach (var bounty in _bounties)
+                foreach (var bounty in bountiesToNotify)
                 {
                     if (IsPlayerValid(bounty.Predator))
                     {
@@ -201,7 +227,7 @@ namespace DOL.GS
                     }
                 }
 
-                foreach (var queuedPlayer in _queuedPlayers)
+                foreach (var queuedPlayer in queuedToNotify)
                 {
                     if (IsPlayerValid(queuedPlayer))
                     {
@@ -212,10 +238,17 @@ namespace DOL.GS
                     }
                 }
 
-                // Clear all collections without cooldown penalties
-                _bounties.Clear();
-                _queuedPlayers.Clear();
-                _secondaryQueuedPlayers.Clear();
+                lock (_bountyLock)
+                {
+                    _bounties.Clear();
+                }
+
+                lock (_queueLock)
+                {
+                    _queuedPlayers.Clear();
+                    _secondaryQueuedPlayers.Clear();
+                }
+
                 PlayersOnCooldown.Clear();
                 HunterMessagingCooldowns.Clear();
                 OutOfBoundsTracking.Clear();
@@ -224,6 +257,8 @@ namespace DOL.GS
                 log.Info($"[PREDATOR] All hunts ended gracefully due to Taskmaster departure");
                 return;
             }
+
+            SkipShutdown:
 
             if (lastMatchTick + Properties.PREDATOR_MATCH_INTERVAL * 1000 <= currentTime) // seconds
             {
@@ -254,12 +289,17 @@ namespace DOL.GS
                 lastResetTick = currentTime;
             }
 
-            // Clean up expired death locations
             CleanupExpiredDeathLocations();
+
+            List<PredatorBounty> bountiesToProcess;
+            lock (_bountyLock)
+            {
+                bountiesToProcess = new List<PredatorBounty>(_bounties);
+            }
 
             var bountiesToRemove = new List<PredatorBounty>();
 
-            foreach (var bounty in _bounties)
+            foreach (var bounty in bountiesToProcess)
             {
                 try
                 {
@@ -491,77 +531,98 @@ namespace DOL.GS
 
         public static void FullReset()
         {
-            log.Info($"[PREDATOR] Performing full reset - {_bounties.Count} active hunters, {_queuedPlayers.Count} queued players");
-
-            //if anyone is currently hunting, put them back in the queue if they're still valid
-            foreach (var active in _bounties)
+            List<PredatorBounty> bountySnapshot;
+            lock (_bountyLock)
             {
-                if (IsPlayerValid(active.Predator) && !_queuedPlayers.Contains(active.Predator))
-                {
-                    _queuedPlayers.Add(active.Predator);
-                }
-                else if (!IsPlayerValid(active.Predator))
-                {
-                    log.Info($"[PREDATOR] Not re-queueing invalid player {active.Predator?.Name ?? "Unknown"} during reset");
-                }
+                bountySnapshot = new List<PredatorBounty>(_bounties);
             }
 
-            _bounties.Clear();
+            int queuedCount;
+            lock (_queueLock)
+            {
+                queuedCount = _queuedPlayers.Count;
+            }
 
-            // Clean up invalid players from queue
-            CleanupQueuedPlayers();
+            log.Info($"[PREDATOR] Performing full reset - {bountySnapshot.Count} active hunters, {queuedCount} queued players");
+
+            lock (_queueLock)
+            {
+                foreach (var active in bountySnapshot)
+                {
+                    if (IsPlayerValid(active.Predator) && !_queuedPlayers.Contains(active.Predator))
+                    {
+                        _queuedPlayers.Add(active.Predator);
+                    }
+                    else if (!IsPlayerValid(active.Predator))
+                    {
+                        log.Info($"[PREDATOR] Not re-queueing invalid player {active.Predator?.Name ?? "Unknown"} during reset");
+                    }
+                }
+
+                CleanupQueuedPlayers();
+            }
+
+            lock (_bountyLock)
+            {
+                _bounties.Clear();
+            }
 
             FillWaitingPlayers();
             MatchPlayers();
 
-            log.Info($"[PREDATOR] Reset completed - {_bounties.Count} active hunters, {_queuedPlayers.Count} queued players");
+            log.Info($"[PREDATOR] Reset completed");
         }
 
         public static void FillWaitingPlayers()
         {
-            if (_queuedPlayers.Count < 1)
-                return;
+            List<GamePlayer> queueSnapshot;
 
-            // First, clean up any invalid players from the queue
-            CleanupQueuedPlayers();
-
-            if (_queuedPlayers.Count < 1)
-                return;
-
-            List<GamePlayer> playersToRemove = new List<GamePlayer>();
-
-            foreach (var queuedPlayer in _queuedPlayers)
+            lock (_queueLock)
             {
-                // Double-check player is still valid before creating bounty
+                if (_queuedPlayers.Count < 1)
+                    return;
+
+                CleanupQueuedPlayers();
+
+                if (_queuedPlayers.Count < 1)
+                    return;
+
+                queueSnapshot = new List<GamePlayer>(_queuedPlayers);
+                _queuedPlayers.Clear();
+            }
+
+            foreach (var queuedPlayer in queueSnapshot)
+            {
                 if (IsPlayerValid(queuedPlayer) && GetBountyForPredator(queuedPlayer) == null)
                 {
-                    _bounties.Add(new PredatorBounty(queuedPlayer, null));
+                    lock (_bountyLock)
+                    {
+                        _bounties.Add(new PredatorBounty(queuedPlayer, null));
+                    }
                     log.Info($"[PREDATOR] Moved {queuedPlayer.Name} ({queuedPlayer.Realm}) from queue to active hunt");
                 }
                 else if (!IsPlayerValid(queuedPlayer))
                 {
                     log.Info($"[PREDATOR] Skipping invalid queued player {queuedPlayer?.Name ?? "Unknown"}");
                 }
-
-                playersToRemove.Add(queuedPlayer);
-            }
-
-            foreach (var player in playersToRemove)
-            {
-                _queuedPlayers.Remove(player);
             }
         }
 
         public static void MatchPlayers()
         {
-            // Only assign prey to hunters who don't already have targets and aren't paused
-            var unassignedPredators = _bounties
+            List<PredatorBounty> bountySnapshot;
+            lock (_bountyLock)
+            {
+                bountySnapshot = new List<PredatorBounty>(_bounties);
+            }
+
+            var unassignedPredators = bountySnapshot
                 .Where(b => IsPlayerValid(b.Predator) && b.Prey == null && !b.IsPaused)
                 .GroupBy(b => b.Predator.Realm)
                 .ToDictionary(g => g.Key, g => g.ToList());
 
             var totalUnassigned = unassignedPredators.Values.SelectMany(list => list).Count();
-            var totalActive = _bounties.Count(b => IsPlayerValid(b.Predator) && !b.IsPaused);
+            var totalActive = bountySnapshot.Count(b => IsPlayerValid(b.Predator) && !b.IsPaused);
 
             if (totalUnassigned == 0)
             {
@@ -836,21 +897,26 @@ namespace DOL.GS
                 log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) cooldown expired, allowing rejoin");
             }
 
-            if (!_queuedPlayers.Contains(player) && !PlayerIsActive(player))
-            {
-                _queuedPlayers.Add(player);
-                player.Out.SendMessage(GetJoinMessage(player.Realm), eChatType.CT_ScreenCenterSmaller_And_CT_System,
-                    eChatLoc.CL_SystemWindow);
+            bool isActive = PlayerIsActive(player);
 
-                log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) joined the hunt queue from {player.CurrentZone?.Description ?? "Unknown Zone"}");
-            }
-            else if (PlayerIsActive(player))
+            lock (_queueLock)
             {
-                log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) tried to join but is already active");
-            }
-            else if (_queuedPlayers.Contains(player))
-            {
-                log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) tried to join but is already queued");
+                if (!_queuedPlayers.Contains(player) && !isActive)
+                {
+                    _queuedPlayers.Add(player);
+                    player.Out.SendMessage(GetJoinMessage(player.Realm), eChatType.CT_ScreenCenterSmaller_And_CT_System,
+                        eChatLoc.CL_SystemWindow);
+
+                    log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) joined the hunt queue from {player.CurrentZone?.Description ?? "Unknown Zone"}");
+                }
+                else if (isActive)
+                {
+                    log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) tried to join but is already active");
+                }
+                else if (_queuedPlayers.Contains(player))
+                {
+                    log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) tried to join but is already queued");
+                }
             }
         }
 
@@ -858,28 +924,39 @@ namespace DOL.GS
         {
             if (player == null) return;
 
-            bool wasQueued = _queuedPlayers.Remove(player);
-            bool wasInSecondaryQueue = _secondaryQueuedPlayers.Remove(player);
-            bool wasActive = false;
-
-            // Check if they're a predator in any bounty
-            var predatorBounty = GetBountyForPredator(player);
-            if (predatorBounty != null)
+            bool wasQueued;
+            bool wasInSecondaryQueue;
+            lock (_queueLock)
             {
-                _bounties.Remove(predatorBounty);
-                wasActive = true;
-                log.Info($"[PREDATOR] Removed {player.Name} ({player.Realm}) as active predator");
+                wasQueued = _queuedPlayers.Remove(player);
+                wasInSecondaryQueue = _secondaryQueuedPlayers.Remove(player);
             }
 
-            // Check if they're prey in any bounty
-            var preyBounties = _bounties.Where(b => b.Prey == player).ToList();
+            bool wasActive = false;
+            PredatorBounty predatorBounty;
+            List<PredatorBounty> preyBounties;
+
+            lock (_bountyLock)
+            {
+                predatorBounty = _bounties.FirstOrDefault(b => b.Predator == player);
+                if (predatorBounty != null)
+                {
+                    _bounties.Remove(predatorBounty);
+                    wasActive = true;
+                }
+
+                preyBounties = _bounties.Where(b => b.Prey == player).ToList();
+            }
+
+            if (predatorBounty != null)
+                log.Info($"[PREDATOR] Removed {player.Name} ({player.Realm}) as active predator");
+
             foreach (var bounty in preyBounties)
             {
-                bounty.Prey = null; // Remove them as prey
+                bounty.Prey = null;
                 wasActive = true;
                 log.Info($"[PREDATOR] Removed {player.Name} ({player.Realm}) as prey for {bounty.Predator.Name}");
 
-                // Try to find a new prey for this predator
                 var bestPrey = FindBestPreyMatchFallback(bounty);
                 if (bestPrey != null)
                 {
@@ -894,7 +971,6 @@ namespace DOL.GS
                 }
             }
 
-            // Clean up all tracking for this player
             HunterMessagingCooldowns.Remove(player);
             OutOfBoundsTracking.Remove(player);
             OutOfBoundsMessagingCooldowns.Remove(player);
@@ -1068,19 +1144,28 @@ namespace DOL.GS
 
         public static bool PlayerIsActive(GamePlayer player)
         {
-            return (_bounties.FirstOrDefault(bounty => bounty.Predator == player) != null ||
-                    _bounties.FirstOrDefault(bounty => bounty.Prey == player) != null);
+            lock (_bountyLock)
+            {
+                return _bounties.FirstOrDefault(bounty => bounty.Predator == player) != null ||
+                       _bounties.FirstOrDefault(bounty => bounty.Prey == player) != null;
+            }
         }
 
 
         public static List<GamePlayer> GetQueuedPlayers()
         {
-            return _queuedPlayers;
+            lock (_queueLock)
+            {
+                return new List<GamePlayer>(_queuedPlayers);
+            }
         }
 
         public static bool IsPlayerQueued(GamePlayer player)
         {
-            return _queuedPlayers.Contains(player);
+            lock (_queueLock)
+            {
+                return _queuedPlayers.Contains(player);
+            }
         }
 
         private static bool IsPlayerValid(GamePlayer player)
@@ -1782,45 +1867,69 @@ namespace DOL.GS
 
         public static PredatorBounty GetBountyForPredator(GamePlayer predator)
         {
-            return _bounties.FirstOrDefault(bounty => bounty.Predator == predator);
+            lock (_bountyLock)
+            {
+                return _bounties.FirstOrDefault(bounty => bounty.Predator == predator);
+            }
         }
 
         public static List<GamePlayer> GetHuntersFor(GamePlayer prey)
         {
-            return _bounties.Where(bounty => bounty.Prey == prey).Select(bounty => bounty.Predator).ToList();
+            lock (_bountyLock)
+            {
+                return _bounties.Where(bounty => bounty.Prey == prey).Select(bounty => bounty.Predator).ToList();
+            }
         }
 
         public static IEnumerable<PredatorBounty> GetBountiesNeedingPrey()
         {
-            return _bounties.Where(bounty => bounty.Prey == null);
+            lock (_bountyLock)
+            {
+                return _bounties.Where(bounty => bounty.Prey == null).ToList();
+            }
         }
 
         public static IEnumerable<PredatorBounty> GetAllBounties()
         {
-            return _bounties;
+            lock (_bountyLock)
+            {
+                return new List<PredatorBounty>(_bounties);
+            }
         }
 
         public static List<GamePlayer> GetUnhunted()
         {
-            var huntedPrey = _bounties.Where(b => b.Prey != null).Select(b => b.Prey).ToList();
-            return _bounties.Select(b => b.Predator).Where(p => !huntedPrey.Contains(p)).ToList();
+            lock (_bountyLock)
+            {
+                var huntedPrey = _bounties.Where(b => b.Prey != null).Select(b => b.Prey).ToList();
+                return _bounties.Select(b => b.Predator).Where(p => !huntedPrey.Contains(p)).ToList();
+            }
         }
 
         public static List<GamePlayer> GetOverhunted()
         {
-            return _bounties.GroupBy(b => b.Prey)
-                .Where(g => g.Count() > 1)
-                .Select(g => g.Key)
-                .ToList();
+            lock (_bountyLock)
+            {
+                return _bounties.GroupBy(b => b.Prey)
+                    .Where(g => g.Count() > 1)
+                    .Select(g => g.Key)
+                    .ToList();
+            }
         }
 
         public static IList<string> GetStatus()
         {
             List<string> temp = new List<string>();
+            List<PredatorBounty> bountySnapshot;
 
-            temp.Add($"Active Hunters: {_bounties.Count} | Queued: {GetQueuedPlayers().Count} | Unhunted: {GetUnhunted().Count} | Overhunted: {GetOverhunted().Count} \n");
+            lock (_bountyLock)
+            {
+                bountySnapshot = new List<PredatorBounty>(_bounties);
+            }
 
-            foreach (var activeBounty in _bounties)
+            temp.Add($"Active Hunters: {bountySnapshot.Count} | Queued: {GetQueuedPlayers().Count} | Unhunted: {GetUnhunted().Count} | Overhunted: {GetOverhunted().Count} \n");
+
+            foreach (var activeBounty in bountySnapshot)
             {
                 temp.Add($"Predator: {activeBounty.Predator?.Name} | Prey: {activeBounty.Prey?.Name} | Reward: {activeBounty.Reward}");
             }
@@ -1834,7 +1943,13 @@ namespace DOL.GS
 
             List<string> temp = new List<string>();
 
-            PredatorBounty activeBounty = _bounties.First(x => x.Predator == predator);
+            PredatorBounty activeBounty;
+            lock (_bountyLock)
+            {
+                activeBounty = _bounties.FirstOrDefault(x => x.Predator == predator);
+            }
+
+            if (activeBounty == null) return null;
 
             if (activeBounty.Prey == null)
             {
@@ -1973,12 +2088,15 @@ namespace DOL.GS
         public static CombatReputation GetOrCreateReputation(GamePlayer player)
         {
             string key = $"{player.Name}_{player.Realm}";
-            if (!_combatReputations.ContainsKey(key))
+            lock (_reputationsLock)
             {
-                _combatReputations[key] = new CombatReputation(player.Name, player.Realm);
+                if (!_combatReputations.ContainsKey(key))
+                {
+                    _combatReputations[key] = new CombatReputation(player.Name, player.Realm);
+                }
+                _combatReputations[key].LastActiveTime = GameLoop.GameLoopTime;
+                return _combatReputations[key];
             }
-            _combatReputations[key].LastActiveTime = GameLoop.GameLoopTime;
-            return _combatReputations[key];
         }
 
         /// <summary>
@@ -2088,7 +2206,10 @@ namespace DOL.GS
             var deathLocation = new PredatorDeathLocation(hunter.Name, hunter.Realm, victim.Name, victim.Realm,
                 selectedMessage, location, zoneID, regionID, rankTitle);
 
-            _deathLocations.Add(deathLocation);
+            lock (_deathLocationsLock)
+            {
+                _deathLocations.Add(deathLocation);
+            }
 
             // Spawn decorative objects at death location
             deathLocation.SpawnDecorativeObjects();
@@ -2100,11 +2221,19 @@ namespace DOL.GS
 
         private static void CleanupExpiredDeathLocations()
         {
-            var expiredLocations = _deathLocations.Where(loc => loc.IsExpired()).ToList();
+            List<PredatorDeathLocation> expiredLocations;
+            lock (_deathLocationsLock)
+            {
+                expiredLocations = _deathLocations.Where(loc => loc.IsExpired()).ToList();
+                foreach (var expiredLocation in expiredLocations)
+                {
+                    _deathLocations.Remove(expiredLocation);
+                }
+            }
+
             foreach (var expiredLocation in expiredLocations)
             {
                 expiredLocation.DestroyDecorativeObjects();
-                _deathLocations.Remove(expiredLocation);
                 log.Debug($"[PREDATOR] Removed expired death location {expiredLocation.ID}");
             }
         }
@@ -2115,13 +2244,16 @@ namespace DOL.GS
         /// </summary>
         public static List<PredatorDeathLocation> GetNearbyDeathLocations(GameObject source, int radius = 2000)
         {
-            return _deathLocations
-                .Where(loc => loc.RegionID == source.CurrentRegionID) // Filter by region first
-                .Select(loc => new { Location = loc, Distance = source.GetDistanceTo(loc.Location) })
-                .Where(x => x.Distance <= radius)
-                .OrderBy(x => x.Distance)
-                .Select(x => x.Location)
-                .ToList();
+            lock (_deathLocationsLock)
+            {
+                return _deathLocations
+                    .Where(loc => loc.RegionID == source.CurrentRegionID)
+                    .Select(loc => new { Location = loc, Distance = source.GetDistanceTo(loc.Location) })
+                    .Where(x => x.Distance <= radius)
+                    .OrderBy(x => x.Distance)
+                    .Select(x => x.Location)
+                    .ToList();
+            }
         }
 
         public static IList<string> GetDeathLocationStatus(GamePlayer player)
