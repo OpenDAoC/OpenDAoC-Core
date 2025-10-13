@@ -1092,7 +1092,7 @@ namespace DOL.GS
                 if (enhancer == null && (isPrimary && string.IsNullOrEmpty(item.ItemData?.AccountEnhancedBy) == false) || (isPrimary == false && string.IsNullOrEmpty(item.ItemData?.AccountSecondaryEnhancedBy) == false))
                 {
                     var enhancerClient = ClientService.Instance.GetClientFromAccountName(isPrimary ? item.ItemData.AccountEnhancedBy : item.ItemData?.AccountSecondaryEnhancedBy);
-                    if (enhancerClient != null && enhancerClient.IsPlaying && enhancerClient.Player != null)
+                    if (enhancerClient != null && enhancerClient.IsPlaying && enhancerClient.Player != null && enhancerClient.Player.Realm == currentPlayer.Realm)
                     {
                         enhancer = enhancerClient.Player;
                     }
@@ -1185,7 +1185,7 @@ namespace DOL.GS
                 if (crafter == null && string.IsNullOrEmpty(itemData.AccountCraftedBy) == false)
                 {
                     var crafterClient = ClientService.Instance.GetClientFromAccountName(itemData.AccountCraftedBy);
-                    if (crafterClient != null && crafterClient.IsPlaying && crafterClient.Player != null)
+                    if (crafterClient != null && crafterClient.IsPlaying && crafterClient.Player != null && crafterClient.Player.Realm == currentPlayer.Realm)
                     {
                         crafter = crafterClient.Player;
                     }
