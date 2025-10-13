@@ -45,17 +45,17 @@ namespace DOL.GS
         // Realm-specific rank names
         public static readonly Dictionary<eRealm, Dictionary<CombatRank, string>> RankNames = new()
         {
-            // ALBION - Chivalric/Tournament Theme
+            // ALBION - King's Blade Theme
             {
                 eRealm.Albion, new Dictionary<CombatRank, string>
                 {
-                    { CombatRank.Rank1, "Squire of the Challenge" },
-                    { CombatRank.Rank2, "Challenger" },
-                    { CombatRank.Rank3, "Tourney Knight" },
+                    { CombatRank.Rank1, "King's Recruit" },
+                    { CombatRank.Rank2, "King's Edge" },
+                    { CombatRank.Rank3, "King's Steel" },
                     { CombatRank.Rank4, "Champion's Blade" },
                     { CombatRank.Rank5, "Master of Arms" },
-                    { CombatRank.Rank6, "Knight Exemplar" },
-                    { CombatRank.Rank7, "Lance of the Realm" },
+                    { CombatRank.Rank6, "Royal Executioner" },
+                    { CombatRank.Rank7, "Blade of the Realm" },
                     { CombatRank.Rank8, "Dragonslayer" },
                     { CombatRank.Rank9, "King's Champion" },
                     { CombatRank.Rank10, "Lionheart" }
@@ -113,17 +113,17 @@ namespace DOL.GS
         // Calling Card templates unlocked per rank (realm-specific)
         public static readonly Dictionary<eRealm, Dictionary<CombatRank, List<string>>> CallingCardTemplates = new()
         {
-            // ALBION - Chivalric/Tournament Theme
+            // ALBION - King's Blade Theme
             {
                 eRealm.Albion, new Dictionary<CombatRank, List<string>>
                 {
                     { CombatRank.Rank1, new List<string> { "My first mark for Camelot." } },
-                    { CombatRank.Rank2, new List<string> { "The challenge is answered." } },
-                    { CombatRank.Rank3, new List<string> { "I've unhorsed better knights." } },
+                    { CombatRank.Rank2, new List<string> { "The edge finds its bite." } },
+                    { CombatRank.Rank3, new List<string> { "You tested my steel. It held." } },
                     { CombatRank.Rank4, new List<string> { "In Arthur's name, I claim this field." } },
                     { CombatRank.Rank5, new List<string> { "Your skill was admirable. Mine was greater." } },
-                    { CombatRank.Rank6, new List<string> { "Honor and steel—I have both." } },
-                    { CombatRank.Rank7, new List<string> { "I am the point of Camelot's spear." } },
+                    { CombatRank.Rank6, new List<string> { "Sentenced. Executed. Forgotten." } },
+                    { CombatRank.Rank7, new List<string> { "I am the King's Blade." } },
                     { CombatRank.Rank8, new List<string> { "I have felled greater beasts than you." } },
                     { CombatRank.Rank9, new List<string> { "The throne sends its regards." } },
                     { CombatRank.Rank10, new List<string> { "Camelot's dream endures in my blade." } }

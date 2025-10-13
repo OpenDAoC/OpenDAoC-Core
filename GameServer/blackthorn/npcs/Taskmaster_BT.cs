@@ -22,7 +22,7 @@ namespace DOL.GS
         {
             return realm switch
             {
-                eRealm.Albion => "Join the Challenge",
+                eRealm.Albion => "Take Up the King's Blade",
                 eRealm.Hibernia => "Accept the Weaving",
                 eRealm.Midgard => "Swear the Oath",
                 _ => "Join the Hunt"
@@ -122,7 +122,7 @@ namespace DOL.GS
                     HandleBPCashIn(btPlayer);
                     break;
 
-                case "join the challenge":
+                case "take up the king's blade":
                 case "accept the weaving":
                 case "swear the oath":
                 case "join the hunt":

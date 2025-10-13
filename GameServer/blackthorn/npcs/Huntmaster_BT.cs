@@ -17,14 +17,25 @@ namespace DOL.GS
         {
             // Set some basic properties to ensure proper functioning
             this.Level = 50;
-            this.Model = 99; // TODO: Set proper realm-specific models
+            this.Model = 99; // Will be overridden by database entry
             this.Size = 80;
             this.MaxSpeedBase = 0;
-            this.RespawnInterval = -1; // No auto-respawn, managed by service
+            this.RespawnInterval = -1; // No auto-respawn
             this.Flags = GameNPC.eFlags.PEACE; // Cannot be attacked
+        }
 
-            // TODO: Set proper names based on realm when spawned
-            // TODO: Set proper locations for each realm (placeholder coordinates for now)
+        public override bool AddToWorld()
+        {
+            // Set realm-specific guild name based on hunt theming
+            GuildName = Realm switch
+            {
+                eRealm.Albion => "The King's Blade",
+                eRealm.Hibernia => "Keeper of Threads",
+                eRealm.Midgard => "The Oath-Keeper",
+                _ => "Huntmaster"
+            };
+
+            return base.AddToWorld();
         }
 
         /// <summary>
@@ -34,7 +45,7 @@ namespace DOL.GS
         {
             return realm switch
             {
-                eRealm.Albion => "Hail, warrior. I am the Master of the Hunt, keeper of the Challenge records.",
+                eRealm.Albion => "Hail, warrior. I am the Master of the Blade, keeper of the King's marks.",
                 eRealm.Hibernia => "Well met, hunter. I am the Keeper of Threads, guardian of the Weaving's wisdom.",
                 eRealm.Midgard => "Well met. I am the Oath-Keeper, chronicler of blood and honor.",
                 _ => "Greetings, hunter. I maintain the records of the hunt."
@@ -48,7 +59,7 @@ namespace DOL.GS
         {
             return realm switch
             {
-                eRealm.Albion => "Challenge Record",
+                eRealm.Albion => "My Record",
                 eRealm.Hibernia => "My Thread",
                 eRealm.Midgard => "My Saga",
                 _ => "My Stats"
@@ -62,7 +73,7 @@ namespace DOL.GS
         {
             return realm switch
             {
-                eRealm.Albion => "Claim New Rank",
+                eRealm.Albion => "Prove My Worth",
                 eRealm.Hibernia => "Weave New Fate",
                 eRealm.Midgard => "Swear Higher Oath",
                 _ => "Claim Rank"
@@ -180,7 +191,7 @@ namespace DOL.GS
             string lowerText = text.ToLower();
 
             // Handle stats viewing - match clickable link text
-            if (lowerText.Contains("challenge record") || lowerText.Contains("my thread") ||
+            if (lowerText.Contains("my record") || lowerText.Contains("my thread") ||
                 lowerText.Contains("my saga") || lowerText.Contains("my stats"))
             {
                 ShowPlayerStats(btPlayer, reputation);
@@ -216,7 +227,7 @@ namespace DOL.GS
             }
 
             // Handle rank claim - match clickable link text
-            if (lowerText.Contains("claim new rank") || lowerText.Contains("weave new fate") ||
+            if (lowerText.Contains("prove my worth") || lowerText.Contains("weave new fate") ||
                 lowerText.Contains("swear higher oath") || lowerText.Contains("claim rank"))
             {
                 HandleRankClaim(btPlayer, reputation);
@@ -536,7 +547,7 @@ namespace DOL.GS
         {
             return realm switch
             {
-                eRealm.Albion => $"By your deeds in the Challenge, you have earned the title of {newRankTitle}. May your blade remain sharp!",
+                eRealm.Albion => $"The King's will is done. You have proven yourself worthy of the title {newRankTitle}. The throne acknowledges you!",
                 eRealm.Hibernia => $"The threads align. You have woven yourself into the title of {newRankTitle}. The Green recognizes your prowess!",
                 eRealm.Midgard => $"Your saga grows! You have earned the right to be called {newRankTitle}. The Aesir honor your strength!",
                 _ => $"You have advanced to {newRankTitle}!"
@@ -616,7 +627,7 @@ namespace DOL.GS
         {
             return realm switch
             {
-                eRealm.Albion => "The Challenge is a test of skill and valor. Warriors from all realms enter the lists, and only the worthy prevail.",
+                eRealm.Albion => "The King's Blade is Camelot's judgment made steel. The throne names its enemies, and you become the weapon that strikes them down.",
                 eRealm.Hibernia => "The hunt follows the old ways. When you enter the weaving, the threads bind you to a destined foe. Trust in the Green.",
                 eRealm.Midgard => "The Blood Oath is sacred. When you swear before the gods, they name your enemy. Hunt with honor, die with glory.",
                 _ => "The hunt is a test of individual combat prowess. Enter at your own risk."
