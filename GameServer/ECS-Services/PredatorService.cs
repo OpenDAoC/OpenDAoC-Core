@@ -358,7 +358,7 @@ namespace DOL.GS
                                 log.Info($"[PREDATOR] {bounty.Predator.Name} hunt resumed after {pauseDuration}s pause");
 
                                 bounty.Predator.Out.SendMessage(
-                                    "Your hunt has resumed. The trail continues...",
+                                    "Your hunt begins. The trail awaits...",
                                     eChatType.CT_Important,
                                     eChatLoc.CL_SystemWindow);
 
@@ -387,10 +387,22 @@ namespace DOL.GS
 
                             if (bounty.LastPauseNotificationTime + 30000 <= currentTime)
                             {
-                                bounty.Predator.Out.SendMessage(
-                                    "Your hunt remains paused. Respawn and return to the hunt zone to resume.",
-                                    eChatType.CT_System,
-                                    eChatLoc.CL_SystemWindow);
+                                // Determine why they're paused and show appropriate message
+                                if (!bounty.Predator.IsAlive)
+                                {
+                                    bounty.Predator.Out.SendMessage(
+                                        "Your hunt remains paused. Respawn and return to the hunt zone to resume.",
+                                        eChatType.CT_System,
+                                        eChatLoc.CL_SystemWindow);
+                                }
+                                else if (IsPlayerOutOfBounds(bounty.Predator))
+                                {
+                                    bounty.Predator.Out.SendMessage(
+                                        "Your hunt remains paused. Travel to the Taskmaster's location to begin.",
+                                        eChatType.CT_System,
+                                        eChatLoc.CL_SystemWindow);
+                                }
+
                                 bounty.LastPauseNotificationTime = currentTime;
                             }
 
@@ -606,11 +618,32 @@ namespace DOL.GS
             {
                 if (IsPlayerValid(queuedPlayer) && GetBountyForPredator(queuedPlayer) == null)
                 {
+                    var newBounty = new PredatorBounty(queuedPlayer, null);
+
+                    // Check if player is out of bounds - if so, start them paused
+                    bool isOutOfBounds = IsPlayerOutOfBounds(queuedPlayer);
+                    if (isOutOfBounds)
+                    {
+                        newBounty.IsPaused = true;
+                        newBounty.PauseStartTime = GameLoop.GameLoopTime;
+                        newBounty.LastPauseNotificationTime = GameLoop.GameLoopTime;
+
+                        queuedPlayer.Out.SendMessage(
+                            "You have joined the hunt, but you are outside the hunting grounds. Travel to the Taskmaster's location to begin.",
+                            eChatType.CT_Important,
+                            eChatLoc.CL_SystemWindow);
+
+                        log.Info($"[PREDATOR] {queuedPlayer.Name} ({queuedPlayer.Realm}) activated but paused (out of bounds)");
+                    }
+                    else
+                    {
+                        log.Info($"[PREDATOR] Moved {queuedPlayer.Name} ({queuedPlayer.Realm}) from queue to active hunt");
+                    }
+
                     lock (_bountyLock)
                     {
-                        _bounties.Add(new PredatorBounty(queuedPlayer, null));
+                        _bounties.Add(newBounty);
                     }
-                    log.Info($"[PREDATOR] Moved {queuedPlayer.Name} ({queuedPlayer.Realm}) from queue to active hunt");
                 }
                 else if (!IsPlayerValid(queuedPlayer))
                 {
@@ -884,13 +917,12 @@ namespace DOL.GS
 
         public static void AddPlayer(GamePlayer player)
         {
-            // Check if Taskmaster is active - cannot join without an active Taskmaster
+            // Check if Taskmaster is active - can join queue anytime, but won't be active until Taskmaster arrives
             if (!TaskmasterService.IsTaskmasterActive || TaskmasterService.ActiveTaskmasterBt == null)
             {
-                player.Out.SendMessage("The Taskmaster is not in the field. Return when they establish operations.",
+                player.Out.SendMessage("The Taskmaster is not yet in the field. You have joined the queue and will be activated when they establish operations.",
                     eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) tried to join but Taskmaster is not active");
-                return;
+                log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) joined queue while Taskmaster inactive");
             }
 
             // Check if player is in a group - the hunt is solo only
