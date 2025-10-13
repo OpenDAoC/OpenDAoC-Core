@@ -95,24 +95,62 @@ namespace DOL.GS
             // Greeting
             SayTo(btPlayer, GetGreeting(btPlayer.Realm));
 
-            // Show current rank
-            SayTo(btPlayer, $"You stand as {reputation.GetRankTitle()} with {reputation.TotalKills} confirmed kills.");
+            // Contextual greeting based on player experience
+            if (reputation.TotalKills == 0)
+            {
+                // First-time player - orient them
+                SayTo(btPlayer, "I see you are new to our ways. The hunt is a trial of individual prowess - you face enemy champions alone, tracked by instinct and cunning.");
+                SayTo(btPlayer, "Many have risen to legend through these trials. Will you join them?");
+            }
+            else
+            {
+                // Veteran player - acknowledge status
+                SayTo(btPlayer, $"{reputation.GetRankTitle()}, with {reputation.TotalKills} victories claimed.");
 
-            // Build interaction options as clickable links
-            var options = new List<string>();
-            options.Add($"[{GetStatsOptionText(btPlayer.Realm)}]");
-            options.Add("[Calling Cards]");
+                if (canClaimRank)
+                {
+                    SayTo(btPlayer, "Your deeds have earned recognition. A new rank awaits.");
+                }
+                else if (killsToNext > 0 && killsToNext <= 10)
+                {
+                    SayTo(btPlayer, $"{killsToNext} more victories will carry you to {reputation.GetNextRankName()}.");
+                }
+                else if (currentRank == CombatRank.Rank10)
+                {
+                    SayTo(btPlayer, "You have reached the pinnacle. Few can claim such mastery.");
+                }
+            }
 
+            // Build contextual menu
+            var mainOptions = new List<string>();
+
+            // Priority action if available
             if (canClaimRank)
             {
-                options.Add($"[{GetRankClaimOptionText(btPlayer.Realm)}]");
-            }
-            else if (killsToNext > 0)
-            {
-                SayTo(btPlayer, $"You need {killsToNext} more kills to advance to {reputation.GetNextRankName()}.");
+                mainOptions.Add($"[{GetRankClaimOptionText(btPlayer.Realm)}]");
             }
 
-            SayTo(btPlayer, "What would you like to know? " + string.Join(", ", options));
+            // Core options for all players
+            if (reputation.TotalKills > 0)
+            {
+                mainOptions.Add($"[{GetStatsOptionText(btPlayer.Realm)}]"); // Stats first for veterans
+                mainOptions.Add("[Calling Cards]");
+            }
+
+            mainOptions.Add("[What Can I Earn?]");
+
+            if (reputation.TotalKills == 0)
+            {
+                mainOptions.Add("[How Does This Work?]"); // Explanation first for new players
+            }
+            else
+            {
+                mainOptions.Add("[The Rules]");
+            }
+
+            mainOptions.Add("[Recent Kills Nearby]");
+
+            SayTo(btPlayer, string.Join(", ", mainOptions));
 
             return true;
         }
@@ -156,11 +194,57 @@ namespace DOL.GS
                 return true;
             }
 
+            // Handle "What Can I Earn?" - replaces Ranks & Rewards
+            if (lowerText.Contains("what can i earn") || lowerText.Contains("earn"))
+            {
+                ShowRanksAndRewards(btPlayer, reputation);
+                return true;
+            }
+
+            // Handle "How Does This Work?" and "The Rules"
+            if (lowerText.Contains("how does this work") || lowerText.Contains("the rules") || lowerText.Contains("rules"))
+            {
+                ShowHuntExplanation(btPlayer, reputation);
+                return true;
+            }
+
+            // Handle "Recent Kills Nearby"
+            if (lowerText.Contains("recent") || lowerText.Contains("kills nearby") || lowerText.Contains("nearby"))
+            {
+                ShowRecentActivity(btPlayer);
+                return true;
+            }
+
             // Handle rank claim - match clickable link text
             if (lowerText.Contains("claim new rank") || lowerText.Contains("weave new fate") ||
                 lowerText.Contains("swear higher oath") || lowerText.Contains("claim rank"))
             {
                 HandleRankClaim(btPlayer, reputation);
+                return true;
+            }
+
+            // Handle sub-menu navigation
+            if (lowerText.Contains("getting started"))
+            {
+                ShowHowItWorks(btPlayer);
+                return true;
+            }
+
+            if (lowerText.Contains("hunting grounds"))
+            {
+                ShowBoundariesAndRules(btPlayer);
+                return true;
+            }
+
+            if (lowerText.Contains("finding your prey") || lowerText.Contains("finding prey"))
+            {
+                ShowTrackingSystem(btPlayer);
+                return true;
+            }
+
+            if (lowerText.Contains("all rewards"))
+            {
+                ShowRewardsBreakdown(btPlayer, reputation);
                 return true;
             }
 
@@ -457,6 +541,277 @@ namespace DOL.GS
                 eRealm.Midgard => $"Your saga grows! You have earned the right to be called {newRankTitle}. The Aesir honor your strength!",
                 _ => $"You have advanced to {newRankTitle}!"
             };
+        }
+
+        /// <summary>
+        /// Display comprehensive rank progression and reward information
+        /// </summary>
+        private void ShowRanksAndRewards(BTPlayer player, CombatReputation reputation)
+        {
+            var currentRank = reputation.GetCurrentRank();
+            var progress = reputation.GetRankProgress();
+            var progressPercent = (int)(progress * 100);
+
+            string message = "\\n=== WHAT CAN I EARN? ===\\n\\n";
+            message += $"YOUR STANDING:\\n";
+            message += $"{reputation.GetRankTitle()}\\n";
+            message += $"{reputation.TotalKills} victories claimed\\n";
+            message += $"+{((reputation.GetReputationModifier() - 1.0) * 100):F0}% bonus to all realm point gains\\n\\n";
+
+            if (currentRank < CombatRank.Rank10)
+            {
+                var nextRank = (CombatRank)((int)currentRank + 1);
+                var nextRankName = reputation.GetNextRankName();
+                var killsNeeded = reputation.GetKillsToNextRank();
+                var nextRankRP = GetRankRPReward(nextRank);
+                var nextRankBP = GetRankBPReward(nextRank);
+
+                message += $"PATH TO {nextRankName.ToUpper()}:\\n";
+                message += $"{killsNeeded} more victories needed\\n";
+                message += $"Rewards: {nextRankRP} RP, {nextRankBP} BP\\n\\n";
+            }
+            else
+            {
+                message += "You stand at the pinnacle of mastery.\\n\\n";
+            }
+
+            message += "THE PATH OF MASTERY:\\n";
+
+            // Show progression table with realm-specific names
+            for (int rank = 1; rank <= 10; rank++)
+            {
+                var combatRank = (CombatRank)rank;
+                var rankName = CombatRankConfig.RankNames[player.Realm][combatRank];
+                var killsRequired = CombatRankConfig.RankRequirements[combatRank];
+                var rpBonus = ((CombatRankConfig.RankRPMultipliers[combatRank] - 1.0) * 100);
+
+                string marker = rank == (int)currentRank ? " <-" : "";
+                string achieved = reputation.TotalKills >= killsRequired ? "*" : " ";
+
+                message += $"[{achieved}] {rankName} ({killsRequired} kills, +{rpBonus:F0}%){marker}\\n";
+            }
+
+            message += "\\n============================";
+
+            player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_PopupWindow);
+        }
+
+        /// <summary>
+        /// Main explanation menu for the hunt system
+        /// </summary>
+        private void ShowHuntExplanation(BTPlayer player, CombatReputation reputation)
+        {
+            SayTo(player, GetHuntIntroMessage(player.Realm));
+
+            var options = new List<string>();
+            options.Add("[Getting Started]");
+            options.Add("[Hunting Grounds]");
+            options.Add("[Finding Your Prey]");
+            options.Add("[All Rewards]");
+
+            SayTo(player, "What would you like to know? " + string.Join(", ", options));
+        }
+
+        private string GetHuntIntroMessage(eRealm realm)
+        {
+            return realm switch
+            {
+                eRealm.Albion => "The Challenge is a test of skill and valor. Warriors from all realms enter the lists, and only the worthy prevail.",
+                eRealm.Hibernia => "The hunt follows the old ways. When you enter the weaving, the threads bind you to a destined foe. Trust in the Green.",
+                eRealm.Midgard => "The Blood Oath is sacred. When you swear before the gods, they name your enemy. Hunt with honor, die with glory.",
+                _ => "The hunt is a test of individual combat prowess. Enter at your own risk."
+            };
+        }
+
+        /// <summary>
+        /// Explain basic hunt mechanics
+        /// </summary>
+        private void ShowHowItWorks(BTPlayer player)
+        {
+            string message = "\\n=== GETTING STARTED ===\\n\\n";
+
+            message += "THE BASICS:\\n";
+            message += "The hunt is solo combat. No groups, no allies.\\n";
+            message += "Speak to the Taskmaster in the frontiers to\\n";
+            message += "enter.\\n\\n";
+
+            message += "Once active, you're assigned a target from an\\n";
+            message += "enemy realm. Other hunters may be assigned to\\n";
+            message += "hunt YOU. Tracking information comes regularly\\n";
+            message += "to help you find your prey.\\n\\n";
+
+            message += "HOW IT WORKS:\\n";
+            message += "• You face enemies from other realms\\n";
+            message += "• New targets assigned regularly\\n";
+            message += "• Multiple hunters may target the same prey\\n";
+            message += "• You can be hunter and hunted at once\\n\\n";
+
+            message += "OBJECTIVES:\\n";
+            message += "• Kill your assigned target for best rewards\\n";
+            message += "• Defend yourself from your hunters\\n";
+            message += "• Build kill streaks for reputation\\n";
+            message += "• Advance through ten ranks\\n\\n";
+
+            message += "LEAVING:\\n";
+            message += "Return to the Taskmaster to leave. Breaking\\n";
+            message += "rules removes you from the hunt and requires\\n";
+            message += "cooldown time before rejoining.\\n";
+            message += "========================";
+
+            player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_PopupWindow);
+        }
+
+        /// <summary>
+        /// Explain boundaries, rules, and violations
+        /// </summary>
+        private void ShowBoundariesAndRules(BTPlayer player)
+        {
+            string message = "\\n=== HUNTING GROUNDS ===\\n\\n";
+
+            message += "VALID TERRITORY:\\n";
+            message += "The Taskmaster establishes a hunting zone in\\n";
+            message += "the frontiers. Active hunters see boundary\\n";
+            message += "markers showing the edges.\\n\\n";
+
+            message += "Stay within 30,000 units of the Taskmaster.\\n\\n";
+
+            message += "RESTRICTED AREAS:\\n\\n";
+
+            message += "• Near Keeps - 30 second grace period, then\\n";
+            message += "  60 seconds to leave before removal.\\n\\n";
+
+            message += "• Beyond Boundaries - 60 second grace period,\\n";
+            message += "  then 2 minutes to return before removal.\\n\\n";
+
+            message += "Repeat violations reduce grace periods.\\n";
+            message += "Time in restricted areas is tracked.\\n\\n";
+
+            message += "OTHER RULES:\\n";
+            message += "• No groups - solo only\\n";
+            message += "• Death pauses your hunt\\n";
+            message += "• Return within 15 minutes to resume\\n";
+            message += "• Stay mobile, avoid keep camping\\n\\n";
+
+            message += "Breaking these rules ends your hunt.\\n";
+            message += "===========================";
+
+            player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_PopupWindow);
+        }
+
+        /// <summary>
+        /// Explain the progressive tracking system
+        /// </summary>
+        private void ShowTrackingSystem(BTPlayer player)
+        {
+            string message = "\\n=== FINDING YOUR PREY ===\\n\\n";
+
+            message += "HOW TRACKING WORKS:\\n";
+            message += "The longer you hunt the same target, the more\\n";
+            message += "details you learn about their location and\\n";
+            message += "activities. Information comes gradually.\\n\\n";
+
+            message += "Early on, you know which region they're in.\\n";
+            message += "As time passes, you learn specific areas, their\\n";
+            message += "current activities, and eventually precise\\n";
+            message += "details about their state and position.\\n\\n";
+
+            message += "Updates arrive more frequently as you close in -\\n";
+            message += "from once per minute early on, to every 15\\n";
+            message += "seconds as the hunt progresses.\\n\\n";
+
+            message += "COUNTER-TRACKING:\\n";
+            message += "As you get closer, your prey receives warnings\\n";
+            message += "of your approach. Both sides have information.\\n";
+            message += "========================";
+
+            player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_PopupWindow);
+        }
+
+        /// <summary>
+        /// Show detailed rewards breakdown
+        /// </summary>
+        private void ShowRewardsBreakdown(BTPlayer player, CombatReputation reputation)
+        {
+            string message = "\\n=== ALL REWARDS ===\\n\\n";
+
+            message += "COMBAT SPOILS:\\n";
+            message += "Slay your marked prey or defend yourself\\n";
+            message += "against hunters for realm points. Rewards\\n";
+            message += "scale with your participation in the kill.\\n\\n";
+
+            message += $"Your current rank bonus: +{((reputation.GetReputationModifier() - 1.0) * 100):F0}%\\n";
+            message += $"(1000 base RP becomes {(int)(1000 * reputation.GetReputationModifier())} RP for you)\\n\\n";
+
+            message += "RANK ADVANCEMENT:\\n";
+            message += "Each rank grants immediate RP and BP rewards,\\n";
+            message += "plus a permanent bonus to all future earnings.\\n\\n";
+
+            message += "Rank 2:  500 RP,   1,500 BP  (+6%)\\n";
+            message += "Rank 3:  1,000 RP, 2,500 BP  (+11%)\\n";
+            message += "Rank 4:  2,000 RP, 4,000 BP  (+17%)\\n";
+            message += "Rank 5:  3,000 RP, 6,000 BP  (+22%)\\n";
+            message += "Rank 6:  5,000 RP, 9,000 BP  (+28%)\\n";
+            message += "Rank 7:  7,500 RP, 13,000 BP (+33%)\\n";
+            message += "Rank 8:  10,000 RP, 17,500 BP (+39%)\\n";
+            message += "Rank 9:  15,000 RP, 21,000 BP (+44%)\\n";
+            message += "Rank 10: 20,000 RP, 25,000 BP (+50%)\\n\\n";
+
+            message += "OTHER HONORS:\\n";
+            message += "• Predator Title matching your rank\\n";
+            message += "• Calling Cards (taunt messages on kills)\\n";
+            message += $"• You currently have {reputation.GetUnlockedCallingCards().Count} cards unlocked\\n";
+            message += "===========================";
+
+            player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_PopupWindow);
+        }
+
+        /// <summary>
+        /// Show recent predator activity in the hunting grounds
+        /// </summary>
+        private void ShowRecentActivity(BTPlayer player)
+        {
+            // Check if Taskmaster is active to determine bounds
+            if (!TaskmasterService.IsTaskmasterActive || TaskmasterService.ActiveTaskmasterBt == null)
+            {
+                SayTo(player, "The Taskmaster is not currently active. No hunting grounds established.");
+                return;
+            }
+
+            // Get all deaths within the hunting boundary (30,000 units from Taskmaster)
+            var boundsDeaths = PredatorService.GetNearbyDeathLocations(TaskmasterService.ActiveTaskmasterBt, 30000);
+
+            if (!boundsDeaths.Any())
+            {
+                SayTo(player, "No recent kills in the hunting grounds. The hunt is quiet today.");
+                return;
+            }
+
+            string message = "\\n=== RECENT KILLS IN HUNTING GROUNDS ===\\n\\n";
+            message += $"Recent predator kills ({boundsDeaths.Count()} total):\\n\\n";
+
+            int count = 0;
+            foreach (var death in boundsDeaths.Take(10))
+            {
+                count++;
+                var distance = (int)player.GetDistanceTo(death.Location);
+                var timeAgo = TimeSpan.FromMilliseconds(GameLoop.GameLoopTime - death.CreatedTime);
+                var timeDesc = timeAgo.TotalHours >= 1
+                    ? $"{timeAgo.Hours}h {timeAgo.Minutes}m ago"
+                    : $"{timeAgo.Minutes}m ago";
+
+                message += $"[{distance} units from you - {timeDesc}]\\n";
+                message += $"{death.GetBriefSummary()}\\n";
+                message += $"\\\"{death.Message}\\\"\\n\\n";
+            }
+
+            if (boundsDeaths.Count() > 10)
+            {
+                message += $"...and {boundsDeaths.Count() - 10} more.\\n";
+            }
+
+            message += "========================================";
+
+            player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_PopupWindow);
         }
     }
 }
