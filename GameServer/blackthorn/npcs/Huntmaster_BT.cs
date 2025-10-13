@@ -326,31 +326,31 @@ namespace DOL.GS
             var progressPercent = (int)(progress * 100);
             var killsToNext = reputation.GetKillsToNextRank();
 
-            string statsMessage = $"\\n=== PREDATOR STATISTICS ===\\n" +
-                                 $"Rank: {reputation.GetRankTitle()}\\n" +
-                                 $"Total Kills: {reputation.TotalKills}\\n" +
-                                 $"Total Deaths: {reputation.TotalDeaths}\\n" +
-                                 $"Current Streak: {reputation.KillStreak}\\n" +
-                                 $"Best Streak: {reputation.BestStreak}\\n" +
-                                 $"Successful Hunts: {reputation.SuccessfulHunts}\\n";
+            string statsMessage = "=== PREDATOR STATISTICS ===\n\n" +
+                                 $"Rank: {reputation.GetRankTitle()}\n" +
+                                 $"Total Kills: {reputation.TotalKills}\n" +
+                                 $"Total Deaths: {reputation.TotalDeaths}\n" +
+                                 $"Current Streak: {reputation.KillStreak}\n" +
+                                 $"Best Streak: {reputation.BestStreak}\n" +
+                                 $"Successful Hunts: {reputation.SuccessfulHunts}\n";
 
             if (killsToNext > 0)
             {
-                statsMessage += $"\\nNext Rank: {reputation.GetNextRankName()}\\n" +
-                              $"Progress: {progressPercent}% ({killsToNext} kills needed)\\n";
+                statsMessage += $"\nNext Rank: {reputation.GetNextRankName()}\n" +
+                              $"Progress: {progressPercent}% ({killsToNext} kills needed)\n";
             }
             else
             {
-                statsMessage += $"\\nYou have achieved the highest rank!\\n";
+                statsMessage += "\nYou have achieved the highest rank!\n";
             }
 
             double kdr = reputation.TotalDeaths > 0
                 ? Math.Round((double)reputation.TotalKills / reputation.TotalDeaths, 2)
                 : reputation.TotalKills;
 
-            statsMessage += $"Kill/Death Ratio: {kdr}\\n" +
-                          $"RP Bonus: {((reputation.GetReputationModifier() - 1.0) * 100):F0}%\\n" +
-                          $"===========================";
+            statsMessage += $"Kill/Death Ratio: {kdr}\n" +
+                          $"RP Bonus: {((reputation.GetReputationModifier() - 1.0) * 100):F0}%\n\n" +
+                          "===========================";
 
             player.Out.SendMessage(statsMessage, eChatType.CT_System, eChatLoc.CL_PopupWindow);
         }
@@ -363,14 +363,14 @@ namespace DOL.GS
             var unlockedCards = reputation.GetUnlockedCallingCards();
             var selectedCard = reputation.SelectedCallingCard ?? "The hunt continues.";
 
-            SayTo(player, $"Your current calling card: \\\"{selectedCard}\\\"");
+            SayTo(player, $"Your current calling card: \"{selectedCard}\"");
             SayTo(player, "You have unlocked the following calling cards:");
 
             // Show cards as clickable options
             for (int i = 0; i < unlockedCards.Count; i++)
             {
                 string marker = unlockedCards[i] == selectedCard ? " (ACTIVE)" : "";
-                SayTo(player, $"[{i + 1}]: \\\"{unlockedCards[i]}\\\"{marker}");
+                SayTo(player, $"[{i + 1}]: \"{unlockedCards[i]}\"{marker}");
             }
 
             SayTo(player, "Whisper the number to select a calling card.");
@@ -399,7 +399,7 @@ namespace DOL.GS
             // Save to database
             PredatorService.SaveProgression(player);
 
-            SayTo(player, $"Your calling card is now: \\\"{selectedCard}\\\"");
+            SayTo(player, $"Your calling card is now: \"{selectedCard}\"");
         }
 
         /// <summary>
@@ -552,11 +552,11 @@ namespace DOL.GS
             var progress = reputation.GetRankProgress();
             var progressPercent = (int)(progress * 100);
 
-            string message = "\\n=== WHAT CAN I EARN? ===\\n\\n";
-            message += $"YOUR STANDING:\\n";
-            message += $"{reputation.GetRankTitle()}\\n";
-            message += $"{reputation.TotalKills} victories claimed\\n";
-            message += $"+{((reputation.GetReputationModifier() - 1.0) * 100):F0}% bonus to all realm point gains\\n\\n";
+            string message = "=== WHAT CAN I EARN? ===\n\n";
+            message += "YOUR STANDING:\n";
+            message += $"{reputation.GetRankTitle()}\n";
+            message += $"{reputation.TotalKills} victories claimed\n";
+            message += $"+{((reputation.GetReputationModifier() - 1.0) * 100):F0}% bonus to all realm point gains\n\n";
 
             if (currentRank < CombatRank.Rank10)
             {
@@ -566,16 +566,16 @@ namespace DOL.GS
                 var nextRankRP = GetRankRPReward(nextRank);
                 var nextRankBP = GetRankBPReward(nextRank);
 
-                message += $"PATH TO {nextRankName.ToUpper()}:\\n";
-                message += $"{killsNeeded} more victories needed\\n";
-                message += $"Rewards: {nextRankRP} RP, {nextRankBP} BP\\n\\n";
+                message += $"PATH TO {nextRankName.ToUpper()}:\n";
+                message += $"{killsNeeded} more victories needed\n";
+                message += $"Rewards: {nextRankRP} RP, {nextRankBP} BP\n\n";
             }
             else
             {
-                message += "You stand at the pinnacle of mastery.\\n\\n";
+                message += "You stand at the pinnacle of mastery.\n\n";
             }
 
-            message += "THE PATH OF MASTERY:\\n";
+            message += "THE PATH OF MASTERY:\n";
 
             // Show progression table with realm-specific names
             for (int rank = 1; rank <= 10; rank++)
@@ -588,10 +588,10 @@ namespace DOL.GS
                 string marker = rank == (int)currentRank ? " <-" : "";
                 string achieved = reputation.TotalKills >= killsRequired ? "*" : " ";
 
-                message += $"[{achieved}] {rankName} ({killsRequired} kills, +{rpBonus:F0}%){marker}\\n";
+                message += $"[{achieved}] {rankName} ({killsRequired} kills, +{rpBonus:F0}%){marker}\n";
             }
 
-            message += "\\n============================";
+            message += "\n============================";
 
             player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_PopupWindow);
         }
@@ -628,34 +628,27 @@ namespace DOL.GS
         /// </summary>
         private void ShowHowItWorks(BTPlayer player)
         {
-            string message = "\\n=== GETTING STARTED ===\\n\\n";
+            string message = "=== GETTING STARTED ===\n\n";
 
-            message += "THE BASICS:\\n";
-            message += "The hunt is solo combat. No groups, no allies.\\n";
-            message += "Speak to the Taskmaster in the frontiers to\\n";
-            message += "enter.\\n\\n";
+            message += "THE BASICS:\n";
+            message += "The hunt is solo combat. No groups, no allies. Speak to the Taskmaster in the frontiers to enter.\n\n";
 
-            message += "Once active, you're assigned a target from an\\n";
-            message += "enemy realm. Other hunters may be assigned to\\n";
-            message += "hunt YOU. Tracking information comes regularly\\n";
-            message += "to help you find your prey.\\n\\n";
+            message += "Once active, you're assigned a target from an enemy realm. Other hunters may be assigned to hunt YOU. Tracking information comes regularly to help you find your prey.\n\n";
 
-            message += "HOW IT WORKS:\\n";
-            message += "• You face enemies from other realms\\n";
-            message += "• New targets assigned regularly\\n";
-            message += "• Multiple hunters may target the same prey\\n";
-            message += "• You can be hunter and hunted at once\\n\\n";
+            message += "HOW IT WORKS:\n";
+            message += "• You face enemies from other realms\n";
+            message += "• New targets assigned regularly\n";
+            message += "• Multiple hunters may target the same prey\n";
+            message += "• You can be hunter and hunted at once\n\n";
 
-            message += "OBJECTIVES:\\n";
-            message += "• Kill your assigned target for best rewards\\n";
-            message += "• Defend yourself from your hunters\\n";
-            message += "• Build kill streaks for reputation\\n";
-            message += "• Advance through ten ranks\\n\\n";
+            message += "OBJECTIVES:\n";
+            message += "• Kill your assigned target for best rewards\n";
+            message += "• Defend yourself from your hunters\n";
+            message += "• Build kill streaks for reputation\n";
+            message += "• Advance through ten ranks\n\n";
 
-            message += "LEAVING:\\n";
-            message += "Return to the Taskmaster to leave. Breaking\\n";
-            message += "rules removes you from the hunt and requires\\n";
-            message += "cooldown time before rejoining.\\n";
+            message += "LEAVING:\n";
+            message += "Return to the Taskmaster to leave. Breaking rules removes you from the hunt and requires cooldown time before rejoining.\n\n";
             message += "========================";
 
             player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_PopupWindow);
@@ -666,33 +659,28 @@ namespace DOL.GS
         /// </summary>
         private void ShowBoundariesAndRules(BTPlayer player)
         {
-            string message = "\\n=== HUNTING GROUNDS ===\\n\\n";
+            string message = "=== HUNTING GROUNDS ===\n\n";
 
-            message += "VALID TERRITORY:\\n";
-            message += "The Taskmaster establishes a hunting zone in\\n";
-            message += "the frontiers. Active hunters see boundary\\n";
-            message += "markers showing the edges.\\n\\n";
+            message += "VALID TERRITORY:\n";
+            message += "The Taskmaster establishes a hunting zone in the frontiers. Active hunters see boundary markers showing the edges.\n\n";
 
-            message += "Stay within 30,000 units of the Taskmaster.\\n\\n";
+            message += "Stay within 30,000 units of the Taskmaster.\n\n";
 
-            message += "RESTRICTED AREAS:\\n\\n";
+            message += "RESTRICTED AREAS:\n\n";
 
-            message += "• Near Keeps - 30 second grace period, then\\n";
-            message += "  60 seconds to leave before removal.\\n\\n";
+            message += "• Near Keeps - 30 second grace period, then 60 seconds to leave before removal.\n\n";
 
-            message += "• Beyond Boundaries - 60 second grace period,\\n";
-            message += "  then 2 minutes to return before removal.\\n\\n";
+            message += "• Beyond Boundaries - 60 second grace period, then 2 minutes to return before removal.\n\n";
 
-            message += "Repeat violations reduce grace periods.\\n";
-            message += "Time in restricted areas is tracked.\\n\\n";
+            message += "Repeat violations reduce grace periods. Time in restricted areas is tracked.\n\n";
 
-            message += "OTHER RULES:\\n";
-            message += "• No groups - solo only\\n";
-            message += "• Death pauses your hunt\\n";
-            message += "• Return within 15 minutes to resume\\n";
-            message += "• Stay mobile, avoid keep camping\\n\\n";
+            message += "OTHER RULES:\n";
+            message += "• No groups - solo only\n";
+            message += "• Death pauses your hunt\n";
+            message += "• Return within 15 minutes to resume\n";
+            message += "• Stay mobile, avoid keep camping\n\n";
 
-            message += "Breaking these rules ends your hunt.\\n";
+            message += "Breaking these rules ends your hunt.\n\n";
             message += "===========================";
 
             player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_PopupWindow);
@@ -703,25 +691,17 @@ namespace DOL.GS
         /// </summary>
         private void ShowTrackingSystem(BTPlayer player)
         {
-            string message = "\\n=== FINDING YOUR PREY ===\\n\\n";
+            string message = "=== FINDING YOUR PREY ===\n\n";
 
-            message += "HOW TRACKING WORKS:\\n";
-            message += "The longer you hunt the same target, the more\\n";
-            message += "details you learn about their location and\\n";
-            message += "activities. Information comes gradually.\\n\\n";
+            message += "HOW TRACKING WORKS:\n";
+            message += "The longer you hunt the same target, the more details you learn about their location and activities. Information comes gradually.\n\n";
 
-            message += "Early on, you know which region they're in.\\n";
-            message += "As time passes, you learn specific areas, their\\n";
-            message += "current activities, and eventually precise\\n";
-            message += "details about their state and position.\\n\\n";
+            message += "Early on, you know which region they're in. As time passes, you learn specific areas, their current activities, and eventually precise details about their state and position.\n\n";
 
-            message += "Updates arrive more frequently as you close in -\\n";
-            message += "from once per minute early on, to every 15\\n";
-            message += "seconds as the hunt progresses.\\n\\n";
+            message += "Updates arrive more frequently as you close in - from once per minute early on, to every 15 seconds as the hunt progresses.\n\n";
 
-            message += "COUNTER-TRACKING:\\n";
-            message += "As you get closer, your prey receives warnings\\n";
-            message += "of your approach. Both sides have information.\\n";
+            message += "COUNTER-TRACKING:\n";
+            message += "As you get closer, your prey receives warnings of your approach. Both sides have information.\n\n";
             message += "========================";
 
             player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_PopupWindow);
@@ -732,34 +712,31 @@ namespace DOL.GS
         /// </summary>
         private void ShowRewardsBreakdown(BTPlayer player, CombatReputation reputation)
         {
-            string message = "\\n=== ALL REWARDS ===\\n\\n";
+            string message = "=== ALL REWARDS ===\n\n";
 
-            message += "COMBAT SPOILS:\\n";
-            message += "Slay your marked prey or defend yourself\\n";
-            message += "against hunters for realm points. Rewards\\n";
-            message += "scale with your participation in the kill.\\n\\n";
+            message += "COMBAT SPOILS:\n";
+            message += "Slay your marked prey or defend yourself against hunters for realm points. Rewards scale with your participation in the kill.\n\n";
 
-            message += $"Your current rank bonus: +{((reputation.GetReputationModifier() - 1.0) * 100):F0}%\\n";
-            message += $"(1000 base RP becomes {(int)(1000 * reputation.GetReputationModifier())} RP for you)\\n\\n";
+            message += $"Your current rank bonus: +{((reputation.GetReputationModifier() - 1.0) * 100):F0}%\n";
+            message += $"(750 base RP becomes {(int)(750 * reputation.GetReputationModifier())} RP for you)\n\n";
 
-            message += "RANK ADVANCEMENT:\\n";
-            message += "Each rank grants immediate RP and BP rewards,\\n";
-            message += "plus a permanent bonus to all future earnings.\\n\\n";
+            message += "RANK ADVANCEMENT:\n";
+            message += "Each rank grants immediate RP and BP rewards, plus a permanent bonus to all future hunt award earnings .\n\n";
 
-            message += "Rank 2:  500 RP,   1,500 BP  (+6%)\\n";
-            message += "Rank 3:  1,000 RP, 2,500 BP  (+11%)\\n";
-            message += "Rank 4:  2,000 RP, 4,000 BP  (+17%)\\n";
-            message += "Rank 5:  3,000 RP, 6,000 BP  (+22%)\\n";
-            message += "Rank 6:  5,000 RP, 9,000 BP  (+28%)\\n";
-            message += "Rank 7:  7,500 RP, 13,000 BP (+33%)\\n";
-            message += "Rank 8:  10,000 RP, 17,500 BP (+39%)\\n";
-            message += "Rank 9:  15,000 RP, 21,000 BP (+44%)\\n";
-            message += "Rank 10: 20,000 RP, 25,000 BP (+50%)\\n\\n";
+            message += "Rank 2:  500 RP,   1,500 BP  (+6%)\n";
+            message += "Rank 3:  1,000 RP, 2,500 BP  (+11%)\n";
+            message += "Rank 4:  2,000 RP, 4,000 BP  (+17%)\n";
+            message += "Rank 5:  3,000 RP, 6,000 BP  (+22%)\n";
+            message += "Rank 6:  5,000 RP, 9,000 BP  (+28%)\n";
+            message += "Rank 7:  7,500 RP, 13,000 BP (+33%)\n";
+            message += "Rank 8:  10,000 RP, 17,500 BP (+39%)\n";
+            message += "Rank 9:  15,000 RP, 21,000 BP (+44%)\n";
+            message += "Rank 10: 20,000 RP, 25,000 BP (+50%)\n\n";
 
-            message += "OTHER HONORS:\\n";
-            message += "• Predator Title matching your rank\\n";
-            message += "• Calling Cards (taunt messages on kills)\\n";
-            message += $"• You currently have {reputation.GetUnlockedCallingCards().Count} cards unlocked\\n";
+            message += "OTHER HONORS:\n";
+            message += "• Predator Title matching your rank\n";
+            message += "• Calling Cards (taunt messages on kills)\n";
+            message += $"• You currently have {reputation.GetUnlockedCallingCards().Count} cards unlocked\n\n";
             message += "===========================";
 
             player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_PopupWindow);
@@ -786,8 +763,8 @@ namespace DOL.GS
                 return;
             }
 
-            string message = "\\n=== RECENT KILLS IN HUNTING GROUNDS ===\\n\\n";
-            message += $"Recent predator kills ({boundsDeaths.Count()} total):\\n\\n";
+            string message = "=== RECENT KILLS IN HUNTING GROUNDS ===\n\n";
+            message += $"Recent predator kills ({boundsDeaths.Count()} total):\n\n";
 
             int count = 0;
             foreach (var death in boundsDeaths.Take(10))
@@ -799,14 +776,14 @@ namespace DOL.GS
                     ? $"{timeAgo.Hours}h {timeAgo.Minutes}m ago"
                     : $"{timeAgo.Minutes}m ago";
 
-                message += $"[{distance} units from you - {timeDesc}]\\n";
-                message += $"{death.GetBriefSummary()}\\n";
-                message += $"\\\"{death.Message}\\\"\\n\\n";
+                message += $"[{distance} units from you - {timeDesc}]\n";
+                message += $"{death.GetBriefSummary()}\n";
+                message += $"\"{death.Message}\"\n\n";
             }
 
             if (boundsDeaths.Count() > 10)
             {
-                message += $"...and {boundsDeaths.Count() - 10} more.\\n";
+                message += $"...and {boundsDeaths.Count() - 10} more.\n\n";
             }
 
             message += "========================================";
