@@ -2109,12 +2109,18 @@ namespace DOL.GS
             }
         }
 
-        public static List<PredatorDeathLocation> GetNearbyDeathLocations(GamePlayer player, int radius = 2000)
+        /// <summary>
+        /// Get death locations near a game object within specified radius
+        /// Optimized to calculate distance only once per location
+        /// </summary>
+        public static List<PredatorDeathLocation> GetNearbyDeathLocations(GameObject source, int radius = 2000)
         {
             return _deathLocations
-                .Where(loc => loc.ZoneID == player.CurrentZone.ID)
-                .Where(loc => player.GetDistanceTo(loc.Location) <= radius)
-                .OrderBy(loc => player.GetDistanceTo(loc.Location))
+                .Where(loc => loc.RegionID == source.CurrentRegionID) // Filter by region first
+                .Select(loc => new { Location = loc, Distance = source.GetDistanceTo(loc.Location) })
+                .Where(x => x.Distance <= radius)
+                .OrderBy(x => x.Distance)
+                .Select(x => x.Location)
                 .ToList();
         }
 
