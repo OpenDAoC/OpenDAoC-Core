@@ -110,8 +110,8 @@ namespace DOL.GS
             if (reputation.TotalKills == 0)
             {
                 // First-time player - orient them
-                SayTo(btPlayer, "I see you are new to our ways. The hunt is a trial of individual prowess - you face enemy champions alone, tracked by instinct and cunning.");
-                SayTo(btPlayer, "Many have risen to legend through these trials. Will you join them?");
+                SayTo(btPlayer, "I see you are new to our ways. The hunt is a trial of individual prowess - you face enemy champions alone.");
+                SayTo(btPlayer, "Earn kills to advance your rank and increase your RP rewards from future hunts.");
             }
             else
             {
@@ -360,7 +360,7 @@ namespace DOL.GS
                 : reputation.TotalKills;
 
             statsMessage += $"Kill/Death Ratio: {kdr}\n" +
-                          $"Rank Bonus: +{((reputation.GetRankMultiplier() - 1.0) * 100):F0}% RP\n\n" +
+                          $"Hunt Rank Bonus: +{((reputation.GetRankMultiplier() - 1.0) * 100):F0}% to predator RP\n\n" +
                           "===========================";
 
             player.Out.SendMessage(statsMessage, eChatType.CT_System, eChatLoc.CL_PopupWindow);
@@ -567,7 +567,7 @@ namespace DOL.GS
             message += "YOUR STANDING:\n";
             message += $"{reputation.GetRankTitle()}\n";
             message += $"{reputation.TotalKills} victories claimed\n";
-            message += $"+{((reputation.GetRankMultiplier() - 1.0) * 100):F0}% bonus to all realm point gains\n\n";
+            message += $"+{((reputation.GetRankMultiplier() - 1.0) * 100):F0}% bonus to RP earned from predator hunts\n\n";
 
             if (currentRank < CombatRank.Rank10)
             {
@@ -728,11 +728,12 @@ namespace DOL.GS
             message += "COMBAT SPOILS:\n";
             message += "Slay your marked prey or defend yourself against hunters for realm points. Rewards scale with your participation in the kill.\n\n";
 
-            message += $"Your current rank bonus: +{((reputation.GetRankMultiplier() - 1.0) * 100):F0}%\n";
-            message += $"(750 base RP becomes {(int)(750 * reputation.GetRankMultiplier())} RP for you)\n\n";
+            message += $"Your current hunt rank bonus: +{((reputation.GetRankMultiplier() - 1.0) * 100):F0}%\n";
+            message += $"This bonus ONLY applies to RP earned from predator kills.\n";
+            message += $"Example: 750 base predator RP becomes {(int)(750 * reputation.GetRankMultiplier())} RP for you.\n\n";
 
             message += "RANK ADVANCEMENT:\n";
-            message += "Each rank grants immediate RP and BP rewards, plus a permanent bonus to all future hunt award earnings .\n\n";
+            message += "Each rank grants immediate RP and BP rewards, plus a permanent bonus to all future predator hunt RP earnings.\n\n";
 
             message += "Rank 2:  500 RP,   1,500 BP  (+6%)\n";
             message += "Rank 3:  1,000 RP, 2,500 BP  (+11%)\n";
