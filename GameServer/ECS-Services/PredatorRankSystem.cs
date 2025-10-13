@@ -65,7 +65,7 @@ namespace DOL.GS
             {
                 eRealm.Hibernia, new Dictionary<CombatRank, string>
                 {
-                    { CombatRank.Rank1, "Cub of the Wild" },
+                    { CombatRank.Rank1, "Wildling" },
                     { CombatRank.Rank2, "Pathwalker" },
                     { CombatRank.Rank3, "Moonstalker" },
                     { CombatRank.Rank4, "Thornweaver" },
