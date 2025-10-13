@@ -2496,7 +2496,7 @@ namespace DOL.GS
                 preyRep.KillStreak = 0;
 
                 // Grant titles for first-time participation (only on valid 1v1)
-                if (predatorFirstParticipation && isValid1v1 && predator is BTPlayer btPredator)
+                if (predatorFirstKill && isValid1v1 && predator is BTPlayer btPredator)
                 {
                     var predatorTitle = new DOL.GS.PlayerTitles.PredatorTitle();
                     btPredator.AddTitle(predatorTitle);
