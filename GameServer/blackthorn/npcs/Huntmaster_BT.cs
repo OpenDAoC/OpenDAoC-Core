@@ -31,7 +31,7 @@ namespace DOL.GS
             {
                 eRealm.Albion => "The King's Blade",
                 eRealm.Hibernia => "The Severing",
-                eRealm.Midgard => "The Oath-Keeper",
+                eRealm.Midgard => "Winter's Teeth",
                 _ => "Huntmaster"
             };
 
@@ -47,7 +47,7 @@ namespace DOL.GS
             {
                 eRealm.Albion => "Hail, warrior. I am the Master of the Blade, keeper of the King's marks.",
                 eRealm.Hibernia => "Well met, hunter. I am the Thread Keeper, guardian of the Severing.",
-                eRealm.Midgard => "Well met. I am the Oath-Keeper, chronicler of blood and honor.",
+                eRealm.Midgard => "Well met. I am the Frost-Keeper, chronicler of Winter's Teeth.",
                 _ => "Greetings, hunter. I maintain the records of the hunt."
             };
         }
@@ -61,7 +61,7 @@ namespace DOL.GS
             {
                 eRealm.Albion => "My Record",
                 eRealm.Hibernia => "My Cuts",
-                eRealm.Midgard => "My Saga",
+                eRealm.Midgard => "My Hunts",
                 _ => "My Stats"
             };
         }
@@ -75,7 +75,7 @@ namespace DOL.GS
             {
                 eRealm.Albion => "Prove My Worth",
                 eRealm.Hibernia => "Claim My Edge",
-                eRealm.Midgard => "Swear Higher Oath",
+                eRealm.Midgard => "Sharpen My Fangs",
                 _ => "Claim Rank"
             };
         }
@@ -192,7 +192,7 @@ namespace DOL.GS
 
             // Handle stats viewing - match clickable link text
             if (lowerText.Contains("my record") || lowerText.Contains("my cuts") ||
-                lowerText.Contains("my saga") || lowerText.Contains("my stats"))
+                lowerText.Contains("my hunts") || lowerText.Contains("my stats"))
             {
                 ShowPlayerStats(btPlayer, reputation);
                 return true;
@@ -228,7 +228,7 @@ namespace DOL.GS
 
             // Handle rank claim - match clickable link text
             if (lowerText.Contains("prove my worth") || lowerText.Contains("claim my edge") ||
-                lowerText.Contains("swear higher oath") || lowerText.Contains("claim rank"))
+                lowerText.Contains("sharpen my fangs") || lowerText.Contains("claim rank"))
             {
                 HandleRankClaim(btPlayer, reputation);
                 return true;
@@ -549,7 +549,7 @@ namespace DOL.GS
             {
                 eRealm.Albion => $"The King's will is done. You have proven yourself worthy of the title {newRankTitle}. The throne acknowledges you!",
                 eRealm.Hibernia => $"Your blade cuts true. The druids name you {newRankTitle}. The Green recognizes its sharpest edge!",
-                eRealm.Midgard => $"Your saga grows! You have earned the right to be called {newRankTitle}. The Aesir honor your strength!",
+                eRealm.Midgard => $"Winter howls your name! You have earned the title {newRankTitle}. The frost gods claim you as their own!",
                 _ => $"You have advanced to {newRankTitle}!"
             };
         }
@@ -629,7 +629,7 @@ namespace DOL.GS
             {
                 eRealm.Albion => "The King's Blade is Camelot's judgment made steel. The throne names its enemies, and you become the weapon that strikes them down.",
                 eRealm.Hibernia => "The Severing follows the old ways. The druids weave the threads of fate, and you cut them. Each thread severed honors the Green.",
-                eRealm.Midgard => "The Blood Oath is sacred. When you swear before the gods, they name your enemy. Hunt with honor, die with glory.",
+                eRealm.Midgard => "Winter's Teeth is the pact between Skadi, Fenris, and Hel. The frost gods mark your prey, lend you their fangs, and claim the souls you deliver. Each kill denies your enemy Valhalla.",
                 _ => "The hunt is a test of individual combat prowess. Enter at your own risk."
             };
         }

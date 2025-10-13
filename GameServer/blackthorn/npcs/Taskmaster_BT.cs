@@ -24,7 +24,7 @@ namespace DOL.GS
             {
                 eRealm.Albion => "Take Up the King's Blade",
                 eRealm.Hibernia => "Join the Severing",
-                eRealm.Midgard => "Swear the Oath",
+                eRealm.Midgard => "Take the Frost Pact",
                 _ => "Join the Hunt"
             };
         }
@@ -124,7 +124,7 @@ namespace DOL.GS
 
                 case "take up the king's blade":
                 case "join the severing":
-                case "swear the oath":
+                case "take the frost pact":
                 case "join the hunt":
                     SayTo(btPlayer, "Ah, you wish to test your mettle in the proving grounds.\n\n" +
                         "Listen carefully. I will mark an enemy champion as your quarry - track them through these lands and strike them down. " +

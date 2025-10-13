@@ -77,20 +77,20 @@ namespace DOL.GS
                     { CombatRank.Rank10, "Fate's Blade" }
                 }
             },
-            // MIDGARD - Norse/Saga/Warrior Theme
+            // MIDGARD - Winter's Teeth Theme
             {
                 eRealm.Midgard, new Dictionary<CombatRank, string>
                 {
-                    { CombatRank.Rank1, "Unproven Blade" },
+                    { CombatRank.Rank1, "First Fang" },
                     { CombatRank.Rank2, "Frostborn" },
-                    { CombatRank.Rank3, "Saga-Maker" },
-                    { CombatRank.Rank4, "Blood Eagle" },
-                    { CombatRank.Rank5, "Berserker" },
-                    { CombatRank.Rank6, "Jarl's Wrath" },
-                    { CombatRank.Rank7, "Einherjar" },
-                    { CombatRank.Rank8, "Fenris-Born" },
-                    { CombatRank.Rank9, "Odin's Spear" },
-                    { CombatRank.Rank10, "Valhalla-Bound" }
+                    { CombatRank.Rank3, "Rimeblade" },
+                    { CombatRank.Rank4, "Ice Wolf" },
+                    { CombatRank.Rank5, "The Pale Death" },
+                    { CombatRank.Rank6, "Dread Lord" },
+                    { CombatRank.Rank7, "The Devourer" },
+                    { CombatRank.Rank8, "World-Breaker" },
+                    { CombatRank.Rank9, "The Killing Frost" },
+                    { CombatRank.Rank10, "Winter's King" }
                 }
             }
         };
@@ -145,20 +145,20 @@ namespace DOL.GS
                     { CombatRank.Rank10, new List<string> { "You were a dull blade in a sharp world." } }
                 }
             },
-            // MIDGARD - Norse/Saga/Warrior Theme
+            // MIDGARD - Winter's Teeth Theme
             {
                 eRealm.Midgard, new Dictionary<CombatRank, List<string>>
                 {
-                    { CombatRank.Rank1, new List<string> { "Every legend starts somewhere." } },
+                    { CombatRank.Rank1, new List<string> { "Fresh fangs, soft prey." } },
                     { CombatRank.Rank2, new List<string> { "You wouldn't have survived the winter anyway." } },
-                    { CombatRank.Rank3, new List<string> { "Your death earns me a verse." } },
-                    { CombatRank.Rank4, new List<string> { "I've painted better art on weaker canvas." } },
-                    { CombatRank.Rank5, new List<string> { "You mistook fury for madness." } },
-                    { CombatRank.Rank6, new List<string> { "The Jarl's table has no seat for you." } },
-                    { CombatRank.Rank7, new List<string> { "The skalds will skip your name in my saga." } },
+                    { CombatRank.Rank3, new List<string> { "Cold steel finds warm flesh." } },
+                    { CombatRank.Rank4, new List<string> { "The pack has no room for weakness." } },
+                    { CombatRank.Rank5, new List<string> { "Cold suits the dead." } },
+                    { CombatRank.Rank6, new List<string> { "Should've trusted that fear." } },
+                    { CombatRank.Rank7, new List<string> { "Consumed and forgotten." } },
                     { CombatRank.Rank8, new List<string> { "The wolf's teeth find every throat eventually." } },
-                    { CombatRank.Rank9, new List<string> { "The Allfather's spear finds all targets." } },
-                    { CombatRank.Rank10, new List<string> { "Thor himself couldn't save you from me." } }
+                    { CombatRank.Rank9, new List<string> { "No one outruns winter." } },
+                    { CombatRank.Rank10, new List<string> { "Bow before winter's throne." } }
                 }
             }
         };

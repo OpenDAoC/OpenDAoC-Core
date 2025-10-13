@@ -148,7 +148,7 @@ namespace DOL.GS
             {
                 eRealm.Albion => "You take up the King's Blade. The throne will name your mark.",
                 eRealm.Hibernia => "You join the Severing. The druids will mark a thread to cut.",
-                eRealm.Midgard => "You swear the Blood Oath before the Aesir. The gods will name your enemy.",
+                eRealm.Midgard => "You take the Frost Pact. Skadi will mark your prey, Fenris will sharpen your bite, and Hel awaits their soul.",
                 _ => "The Taskmaster acknowledges you. Your mark will be assigned soon."
             };
         }
@@ -159,7 +159,7 @@ namespace DOL.GS
             {
                 eRealm.Albion => $"The King names {targetName} as your mark. Strike them down in {zoneName}!",
                 eRealm.Hibernia => $"The seers have woven {targetName}'s fate. Sever their thread in {zoneName}.",
-                eRealm.Midgard => $"{targetName} is bound to you by oath. They hide in {zoneName}. Hunt them for glory!",
+                eRealm.Midgard => $"Skadi marks {targetName} as your prey. Hunt them in {zoneName} and send them to Hel's halls.",
                 _ => $"Your mark is {targetName}, last seen in {zoneName}."
             };
         }
@@ -170,7 +170,7 @@ namespace DOL.GS
             {
                 eRealm.Albion => $"The King's Blade strikes! {predatorName} claims {preyName} in {locationMessage}!",
                 eRealm.Hibernia => $"Thread severed! {predatorName} cuts {preyName}'s fate in {locationMessage}!",
-                eRealm.Midgard => $"{predatorName} fulfills their oath! {preyName} falls in {locationMessage}!",
+                eRealm.Midgard => $"Winter's Teeth claim another! {predatorName} drags {preyName} to Hel's frozen realm in {locationMessage}!",
                 _ => $"{predatorName} has defeated {preyName} in {locationMessage}!"
             };
         }
@@ -181,7 +181,7 @@ namespace DOL.GS
             {
                 eRealm.Albion => $"The blade breaks! {preyName} shatters {predatorName} in {locationMessage}!",
                 eRealm.Hibernia => $"The thread tangles! {preyName} severs {predatorName} instead in {locationMessage}!",
-                eRealm.Midgard => $"{preyName} proves the stronger! {predatorName} falls in {locationMessage}!",
+                eRealm.Midgard => $"The tooth breaks! {preyName} shatters {predatorName} and defies winter's claim in {locationMessage}!",
                 _ => $"{preyName} has defeated their hunter {predatorName} in {locationMessage}!"
             };
         }
