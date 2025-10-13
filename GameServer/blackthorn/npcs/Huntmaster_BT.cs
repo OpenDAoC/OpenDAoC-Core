@@ -365,8 +365,28 @@ namespace DOL.GS
         private void AwardRankRewards(BTPlayer player, CombatReputation reputation, CombatRank newRank)
         {
             // TODO: Add item rewards
-            // TODO: Add title rewards
             // TODO: Add crafting patterns at high ranks
+
+            // Add/update Predator title (title is dynamic and shows current rank)
+            var predatorTitle = new DOL.GS.PlayerTitles.PredatorTitle();
+            bool alreadyHasTitle = player.Titles.Any(t => t.GetType() == typeof(DOL.GS.PlayerTitles.PredatorTitle));
+
+            if (!alreadyHasTitle)
+            {
+                player.AddTitle(predatorTitle);
+                player.Out.SendMessage(
+                    $"You have unlocked the Predator title: {reputation.GetRankTitle()}!",
+                    eChatType.CT_ScreenCenterSmaller,
+                    eChatLoc.CL_SystemWindow);
+            }
+            else
+            {
+                // Title already unlocked, just notify of rank change
+                player.Out.SendMessage(
+                    $"Your Predator title has advanced to: {reputation.GetRankTitle()}!",
+                    eChatType.CT_ScreenCenterSmaller,
+                    eChatLoc.CL_SystemWindow);
+            }
 
             int rpReward = GetRankRPReward(newRank);
             if (rpReward > 0)

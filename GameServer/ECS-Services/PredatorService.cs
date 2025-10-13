@@ -275,10 +275,74 @@ namespace DOL.GS
 
                     if (lastBoundsCheck + boundsCheckInterval * 1000 <= currentTime)
                     {
-                        if (!IsPlayerValid(bounty.Predator))
+                        if (bounty.Predator == null || bounty.Predator.Client?.Account == null || !bounty.Predator.Client.IsPlaying)
                         {
-                            HandleCriticalViolation(bounty, bounty.Predator, "Player invalid (offline/dead/disconnected)");
+                            HandleCriticalViolation(bounty, bounty.Predator, "Player disconnected/offline");
                             bountiesToRemove.Add(bounty);
+                            continue;
+                        }
+
+                        bool playerIsDead = !bounty.Predator.IsAlive;
+
+                        if (playerIsDead && !bounty.IsPaused)
+                        {
+                            bounty.IsPaused = true;
+                            bounty.PauseStartTime = currentTime;
+                            bounty.LastPauseNotificationTime = currentTime;
+                            log.Info($"[PREDATOR] {bounty.Predator.Name} hunt paused due to death");
+
+                            bounty.Predator.Out.SendMessage(
+                                "Your hunt has been paused. Respawn and return to the hunt zone to resume.",
+                                eChatType.CT_Important,
+                                eChatLoc.CL_SystemWindow);
+                        }
+                        else if (!playerIsDead && bounty.IsPaused)
+                        {
+                            bool isInBounds = !IsPlayerOutOfBounds(bounty.Predator);
+
+                            if (isInBounds)
+                            {
+                                bounty.IsPaused = false;
+                                long pauseDuration = (currentTime - bounty.PauseStartTime) / 1000;
+                                log.Info($"[PREDATOR] {bounty.Predator.Name} hunt resumed after {pauseDuration}s pause");
+
+                                bounty.Predator.Out.SendMessage(
+                                    "Your hunt has resumed. The trail continues...",
+                                    eChatType.CT_Important,
+                                    eChatLoc.CL_SystemWindow);
+
+                                bounty.CurrentViolationStartTime = 0;
+                                bounty.InGracePeriod = false;
+                            }
+                        }
+
+                        if (bounty.IsPaused)
+                        {
+                            long pauseDuration = currentTime - bounty.PauseStartTime;
+
+                            if (pauseDuration >= 900000)
+                            {
+                                log.Info($"[PREDATOR] {bounty.Predator.Name} exceeded 15 minute pause limit - removing from queue");
+
+                                bounty.Predator.Out.SendMessage(
+                                    "You have been paused too long. Your hunt has ended.",
+                                    eChatType.CT_Important,
+                                    eChatLoc.CL_SystemWindow);
+
+                                CleanupAndDisqualifyPlayer(bounty.Predator, null);
+                                bountiesToRemove.Add(bounty);
+                                continue;
+                            }
+
+                            if (bounty.LastPauseNotificationTime + 30000 <= currentTime)
+                            {
+                                bounty.Predator.Out.SendMessage(
+                                    "Your hunt remains paused. Respawn and return to the hunt zone to resume.",
+                                    eChatType.CT_System,
+                                    eChatLoc.CL_SystemWindow);
+                                bounty.LastPauseNotificationTime = currentTime;
+                            }
+
                             continue;
                         }
 
@@ -490,14 +554,14 @@ namespace DOL.GS
 
         public static void MatchPlayers()
         {
-            // Only assign prey to hunters who don't already have targets
+            // Only assign prey to hunters who don't already have targets and aren't paused
             var unassignedPredators = _bounties
-                .Where(b => IsPlayerValid(b.Predator) && b.Prey == null)
+                .Where(b => IsPlayerValid(b.Predator) && b.Prey == null && !b.IsPaused)
                 .GroupBy(b => b.Predator.Realm)
                 .ToDictionary(g => g.Key, g => g.ToList());
 
             var totalUnassigned = unassignedPredators.Values.SelectMany(list => list).Count();
-            var totalActive = _bounties.Count(b => IsPlayerValid(b.Predator));
+            var totalActive = _bounties.Count(b => IsPlayerValid(b.Predator) && !b.IsPaused);
 
             if (totalUnassigned == 0)
             {
@@ -984,7 +1048,7 @@ namespace DOL.GS
         private static List<GamePlayer> GetExpandedPreyPool(eRealm excludeRealm)
         {
             var activePredators = _bounties
-                .Where(b => IsPlayerValid(b.Predator) && b.Predator.Realm != excludeRealm)
+                .Where(b => IsPlayerValid(b.Predator) && !b.IsPaused && b.Predator.Realm != excludeRealm)
                 .Select(b => b.Predator)
                 .ToList();
 
@@ -1788,10 +1852,10 @@ namespace DOL.GS
                 var trackingDuration = activeBounty.GetPreyTrackingDuration();
                 var stageDescription = GetTrackingStageDescription(trackingStage);
 
-                var directionInfo = prey.CurrentZone == predator.CurrentZone ? 
+                var directionInfo = prey.CurrentZone == predator.CurrentZone ?
                     $" ({GetCardinalDirection(prey.GetHeading(predator))})" : "";
-                
-                var rankTitle = GetRankTitle(predator);
+
+                var rankTitle = GetRankTitle(prey);
                 var nearbyLocations = GetNearbyDeathLocations(predator, 3000);
                 
                 var baseInfo = $"TARGET: {prey.Name} ({prey.RaceName})\n" +
@@ -2239,6 +2303,10 @@ namespace DOL.GS
 
             if (predatorWon)
             {
+                // Check if this is predator's first participation (before incrementing)
+                bool predatorFirstParticipation = (predatorRep.TotalKills == 0 && predatorRep.TotalDeaths == 0);
+                bool preyFirstParticipation = (preyRep.TotalKills == 0 && preyRep.TotalDeaths == 0);
+
                 // Predator successful hunt
                 predatorRep.SuccessfulHunts++;
                 if (isValid1v1)
@@ -2252,10 +2320,34 @@ namespace DOL.GS
                 preyRep.TotalDeaths++;
                 preyRep.KillStreak = 0;
 
+                // Grant titles for first-time participation
+                if (predatorFirstParticipation && predator is BTPlayer btPredator)
+                {
+                    var predatorTitle = new DOL.GS.PlayerTitles.PredatorTitle();
+                    btPredator.AddTitle(predatorTitle);
+                    btPredator.Out.SendMessage(
+                        $"You have unlocked the Predator title: {predatorRep.GetRankTitle()}!",
+                        eChatType.CT_ScreenCenterSmaller,
+                        eChatLoc.CL_SystemWindow);
+                }
+                if (preyFirstParticipation && prey is BTPlayer btPrey)
+                {
+                    var preyTitle = new DOL.GS.PlayerTitles.PredatorTitle();
+                    btPrey.AddTitle(preyTitle);
+                    btPrey.Out.SendMessage(
+                        $"You have entered the Predator system. Title unlocked: {preyRep.GetRankTitle()}!",
+                        eChatType.CT_ScreenCenterSmaller,
+                        eChatLoc.CL_SystemWindow);
+                }
+
                 log.Info($"[PREDATOR] Reputation updated: {predator.Name} successful hunt (Total: {predatorRep.TotalKills}, Rank: {predatorRep.GetCurrentRank()}, Streak: {predatorRep.KillStreak}, Valid1v1: {isValid1v1})");
             }
             else
             {
+                // Check if this is prey's first participation (before incrementing)
+                bool preyFirstParticipation = (preyRep.TotalKills == 0 && preyRep.TotalDeaths == 0);
+                bool predatorFirstParticipation = (predatorRep.TotalKills == 0 && predatorRep.TotalDeaths == 0);
+
                 // Prey defensive victory
                 if (isValid1v1)
                 {
@@ -2267,6 +2359,26 @@ namespace DOL.GS
                 // Predator hunt failure - reset kill streak
                 predatorRep.TotalDeaths++;
                 predatorRep.KillStreak = 0;
+
+                // Grant titles for first-time participation
+                if (preyFirstParticipation && prey is BTPlayer btPrey)
+                {
+                    var preyTitle = new DOL.GS.PlayerTitles.PredatorTitle();
+                    btPrey.AddTitle(preyTitle);
+                    btPrey.Out.SendMessage(
+                        $"You have unlocked the Predator title: {preyRep.GetRankTitle()}!",
+                        eChatType.CT_ScreenCenterSmaller,
+                        eChatLoc.CL_SystemWindow);
+                }
+                if (predatorFirstParticipation && predator is BTPlayer btPredator)
+                {
+                    var predatorTitle = new DOL.GS.PlayerTitles.PredatorTitle();
+                    btPredator.AddTitle(predatorTitle);
+                    btPredator.Out.SendMessage(
+                        $"You have entered the Predator system. Title unlocked: {predatorRep.GetRankTitle()}!",
+                        eChatType.CT_ScreenCenterSmaller,
+                        eChatLoc.CL_SystemWindow);
+                }
 
                 log.Info($"[PREDATOR] Reputation updated: {prey.Name} defensive victory (Total: {preyRep.TotalKills}, Rank: {preyRep.GetCurrentRank()}, Streak: {preyRep.KillStreak}, Valid1v1: {isValid1v1})");
             }
@@ -2648,6 +2760,11 @@ namespace DOL.GS
         public eRealm PrimaryRealm => Predator.Realm;
         public long HuntStartTime { get; private set; }
         public long PreyAssignedTime { get; private set; }
+
+        // Pause state - hunter is alive but temporarily inactive (death/respawn)
+        public bool IsPaused = false;
+        public long PauseStartTime = 0;
+        public long LastPauseNotificationTime = 0;
 
         // Out-of-bounds tracking fields for tiered violation system
         public int ViolationCount = 0;
