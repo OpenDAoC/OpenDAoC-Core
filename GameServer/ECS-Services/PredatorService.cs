@@ -111,7 +111,7 @@ namespace DOL.GS
         // Boundary marker system - single set of markers visible to all active predators
         private static readonly List<PredatorBoundaryMarkerNPC> _boundaryMarkers = new();
         private const int BOUNDARY_MARKER_COUNT = 1000;
-        private const int BOUNDARY_MARKER_RADIUS = 25000;
+        private const int BOUNDARY_MARKER_RADIUS = 30000;
 
         // Death Location Tracking System
         private static readonly List<PredatorDeathLocation> _deathLocations = new();
@@ -991,10 +991,10 @@ namespace DOL.GS
                 }
 
                 double distanceFromTaskmaster = player.GetDistanceTo(TaskmasterService.ActiveTaskmasterBt);
-                if (distanceFromTaskmaster > 25000)
+                if (distanceFromTaskmaster > BOUNDARY_MARKER_RADIUS)
                 {
                     playersToRemove.Add(player);
-                    log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (beyond 25k radius)");
+                    log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (beyond {BOUNDARY_MARKER_RADIUS} unit radius)");
                     continue;
                 }
 
@@ -1104,12 +1104,12 @@ namespace DOL.GS
             if (!TaskmasterService.IsTaskmasterActive || TaskmasterService.ActiveTaskmasterBt == null)
                 return false;
 
-            // Check distance from active Taskmaster - must be within 25k units
+            // Check distance from active Taskmaster
             double distanceFromTaskmaster = player.GetDistanceTo(TaskmasterService.ActiveTaskmasterBt);
-            if (distanceFromTaskmaster > 25000)
+            if (distanceFromTaskmaster > BOUNDARY_MARKER_RADIUS)
                 return true;
 
-            // Check if player is near a keep (Severe violation even within 25k radius)
+            // Check if player is near a keep (Severe violation even within boundary radius)
             foreach (AbstractGameKeep keep in GameServer.KeepManager.GetKeepsOfRegion(player.CurrentRegionID))
             {
                 if (player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) < 3000)
