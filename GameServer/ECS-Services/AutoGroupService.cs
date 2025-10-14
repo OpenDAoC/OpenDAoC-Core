@@ -69,6 +69,7 @@ namespace DOL.GS
                                 SendAutogroupInvite(autogroup.Leader, supportPlayer.Key);
                                 addedSomeone = true;
                                 PlayerQueue.Remove(supportPlayer.Key);
+                                PlayerMessagingCooldown.Remove(supportPlayer.Key); // Clean up cooldown dictionary
                             }
                         }
 
@@ -86,6 +87,7 @@ namespace DOL.GS
                                 SendAutogroupInvite(autogroup.Leader, tankPlayer.Key);
                                 addedSomeone = true;
                                 PlayerQueue.Remove(tankPlayer.Key);
+                                PlayerMessagingCooldown.Remove(tankPlayer.Key); // Clean up cooldown dictionary
                             }
                         }
 
@@ -103,6 +105,7 @@ namespace DOL.GS
                                 SendAutogroupInvite(autogroup.Leader, speedPlayer.Key);
                                 addedSomeone = true;
                                 PlayerQueue.Remove(speedPlayer.Key);
+                                PlayerMessagingCooldown.Remove(speedPlayer.Key); // Clean up cooldown dictionary
                             }
                         }
 
@@ -120,6 +123,7 @@ namespace DOL.GS
                                 SendAutogroupInvite(autogroup.Leader, speedPlayer.Key);
                                 addedSomeone = true;
                                 PlayerQueue.Remove(speedPlayer.Key);
+                                PlayerMessagingCooldown.Remove(speedPlayer.Key); // Clean up cooldown dictionary
                             }
                         }
 
@@ -145,6 +149,7 @@ namespace DOL.GS
                                 {
                                     SendAutogroupInvite(autogroup.Leader, player.Key);
                                     PlayerQueue.Remove(player.Key);
+                                    PlayerMessagingCooldown.Remove(player.Key); // Clean up cooldown dictionary
                                 }
                             }
                         }
@@ -187,6 +192,7 @@ namespace DOL.GS
 
                                 // Don't create the group yet - let DialogResponseHandler create it when the invite is accepted
                                 PlayerQueue.Remove(secondMember.Key);
+                                PlayerMessagingCooldown.Remove(secondMember.Key); // Clean up cooldown dictionary
                                 SendAutogroupInvite(leader.Key, secondMember.Key);
                             }
                             catch (Exception e)
@@ -231,6 +237,7 @@ namespace DOL.GS
                 foreach (var player in playersToRemove)
                 {
                     PlayerQueue.Remove(player.Key);
+                    PlayerMessagingCooldown.Remove(player.Key); // Clean up cooldown dictionary to prevent memory leak
                 }
             }
         }
@@ -277,15 +284,26 @@ namespace DOL.GS
         public static void DequeuePlayer(GamePlayer player)
         {
             if(player == null || !PlayerQueue.ContainsKey(player)) return;
-            PlayerQueue.Remove(player);
+
+            lock (QueueLock)
+            {
+                PlayerQueue.Remove(player);
+                PlayerMessagingCooldown.Remove(player); // Clean up cooldown dictionary to prevent memory leak
+            }
+
             player.Out.SendMessage($"You have been removed from the autogroup queue.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
         
         public static void UpdateLeaderChoice(GamePlayer player, bool isLeader)
         {
             if(player == null || !PlayerQueue.ContainsKey(player)) return;
-            var (_, groupType) = PlayerQueue[player];
-            PlayerQueue[player] = (isLeader, groupType);
+
+            lock (QueueLock)
+            {
+                var (_, groupType) = PlayerQueue[player];
+                PlayerQueue[player] = (isLeader, groupType);
+            }
+
             player.Out.SendMessage($"You have updated your autogroup leader candidacy to {isLeader}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 

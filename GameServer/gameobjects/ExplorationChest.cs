@@ -537,8 +537,7 @@ namespace DOL.GS
 
         public override TryPickUpResult TryPickUp(GamePlayer source, IGameStaticItemOwner itemOwner)
         {
-            // Handled by Interact method
-            return TryPickUpResult.DoesNotWant;
+            return Interact(source) ? TryPickUpResult.Success : TryPickUpResult.DoesNotWant;
         }
 
         public override IList GetExamineMessages(GamePlayer player)
