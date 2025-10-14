@@ -4060,7 +4060,7 @@ namespace DOL.GS
 
                 if (ServerProperties.Properties.ENABLE_ZONE_BONUSES)
                 {
-                    int zoneBonus = (((int)amount * ZoneBonus.GetRPBonus(this)) / 100);
+                    int zoneBonus = (((int)amount * ZoneBonus.GetRPBonus(CurrentZone)) / 100);
                     if (zoneBonus > 0)
                     {
                         Out.SendMessage(ZoneBonus.GetBonusMessage(this, (int)(zoneBonus * ServerProperties.Properties.RP_RATE), ZoneBonusType.Rp),
@@ -4249,7 +4249,7 @@ namespace DOL.GS
 
                 if (ServerProperties.Properties.ENABLE_ZONE_BONUSES)
                 {
-                    int zoneBonus = (((int)amount * ZoneBonus.GetBPBonus(this)) / 100);
+                    int zoneBonus = (((int)amount * ZoneBonus.GetBPBonus(CurrentZone)) / 100);
                     if (zoneBonus > 0)
                     {
                         Out.SendMessage(ZoneBonus.GetBonusMessage(this, (int)(zoneBonus * ServerProperties.Properties.BP_RATE), ZoneBonusType.Bp),
@@ -4892,8 +4892,8 @@ namespace DOL.GS
             long zoneBonus = 0;
             if (arguments.AllowMultiply && Properties.ENABLE_ZONE_BONUSES)
             {
-                zoneXpPercent = ZoneBonus.GetXPBonus(this) * 0.01;
-                zoneBonus = baseXp * ZoneBonus.GetXPBonus(this) / 100;
+                zoneXpPercent = ZoneBonus.GetXPBonus(CurrentZone) * 0.01;
+                zoneBonus = baseXp * ZoneBonus.GetXPBonus(CurrentZone) / 100;
                 if (zoneBonus > 0)
                 {
                     // This just says a generic message, not a number.
