@@ -138,6 +138,11 @@ namespace DOL.GS.RealmAbilities
         protected override string ValueUnit { get { return "%"; } }
         public override int GetAmountForLevel(int level) { return AtlasRAHelpers.BlackthornMasteryHelperLowScaling(level); }
         public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetNNFUpgradeCostFor9LevelRA(level); }
+
+        // Ugly but necessary fix.
+        // This prevents the client (1.127) from applying Mastery of Water itself with very weird values,
+        // and allows us to handle it properly via `WaterSpeedCalculator`.
+        public override eSkillPage SkillType => eSkillPage.Abilities;
     }
 
     /// <summary>
