@@ -111,7 +111,14 @@ namespace DOL.GS
         [StringValue("GroupLeaderKillMob")]
         GroupLeaderKillMob = 29,
 
+        [StringValue("ChangeZone")]
+        ChangeZone = 30,
 
+        [StringValue("ItemEquipped")]
+        ItemEquipped = 31,
+
+        [StringValue("RealmRankUp")]
+        RealmRankUp = 31,
     }
     public enum BTPlayerType : int
     {
@@ -662,7 +669,21 @@ namespace DOL.GS
                 //Console.WriteLine($"Sending {markers.Count} dynamic markers");
 
             }
+            
+            // Check for zone change and fire event
+            Zone currentZone = this.CurrentZone;
+            if (currentZone != _lastZone && _lastZone != null)
+            {
+                var changeZoneArgs = new ChangeZoneEventArgs(this, _lastZone, currentZone);
+                
+                // Fire the OnDoAction event for any listening quest steps
+                this.OnDoAction(EPlayerAction.ChangeZone, changeZoneArgs);
+            }
+            
+            _lastZone = currentZone;
         }
+
+        private Zone _lastZone;
 
         //public event EventHandler<CraftItemEventArgs> OnItemCrafted;
         /*
@@ -1794,7 +1815,62 @@ namespace DOL.GS
             }
 
         }
-        
+
+        /// <summary>
+        /// Override RealmLevel property to detect realm rank increases
+        /// </summary>
+        public override int RealmLevel
+        {
+            get => base.RealmLevel;
+            set
+            {
+                int oldRealmLevel = base.RealmLevel;
+                base.RealmLevel = value;
+
+                // Check if realm level actually increased
+                if (value > oldRealmLevel)
+                {
+                    OnRealmRankUp(oldRealmLevel);
+                }
+            }
+        }
+        /// <summary>
+        /// Called when player's realm rank increases
+        /// </summary>
+        /// <param name="previousRealmLevel">The previous realm level</param>
+        public virtual void OnRealmRankUp(int previousRealmLevel)
+        {
+            OnDoAction(EPlayerAction.RealmRankUp, new RealmRankUpEventArgs(Name, RealmLevel, previousRealmLevel, RealmPoints, Realm));
+
+            const int OLD_THID_REALM_CAP = 25;
+
+            // Check if player is in Thidranki and has exceeded MaxRealmLevel
+            if (CurrentZone != null && CurrentZone.ID == 299)
+            {
+                CheckBattlegroundRealmLevelCap(OLD_THID_REALM_CAP);
+            }
+        }
+
+        /// <summary>
+        /// Checks if the player has exceeded the MaxRealmLevel cap for the current battleground
+        /// </summary>
+        private void CheckBattlegroundRealmLevelCap(int maxRealmLevel)
+        {
+            if (CurrentRegion == null) return;
+
+            // 3L5 Thidranki
+            var pRRank = maxRealmLevel / 10 + 1;
+
+            if (RealmLevel > maxRealmLevel)
+            {
+                string message = $"You have exceeded the maximum realm rank ({pRRank}) allowed in this battleground! You will be removed in 30 minutes.";
+                Out.SendMessage(message, eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+
+                // Start the removal timer - first warning at 10 minutes (20 min remaining)
+                _thidrankiRemovalTimer = new ThidrankiRemovalTimer(this);
+            }
+        }
+
         private ThidrankiRemovalTimer _thidrankiRemovalTimer;
         
         public class ThidrankiRemovalTimer : ECSGameTimerWrapperBase

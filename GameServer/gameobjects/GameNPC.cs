@@ -3208,6 +3208,16 @@ namespace DOL.GS
                 Delete();
 				TempProperties.RemoveAllProperties();
 				StartRespawn();
+
+				// [BT] Temporary debug
+				if (log.IsDebugEnabled && (this is GameEpicNPC || IsNamed))
+				{
+					ECSGameTimer respawnTimer = m_respawnTimer;
+					bool timerRunning = respawnTimer?.IsAlive == true;
+					int interval = timerRunning ? respawnTimer.Interval : -1;
+					log.Debug($"{Name} killed. Respawn timer running: {timerRunning} Interval: {interval}");
+				}
+
                 performanceMeasurer?.End("Stage2");
             }
 			finally

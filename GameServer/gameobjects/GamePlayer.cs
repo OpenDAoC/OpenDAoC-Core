@@ -2493,7 +2493,7 @@ namespace DOL.GS
             else if (m_powerRegenerationTimer.IsAlive)
                 return;
 
-            m_powerRegenerationTimer.Start(m_powerRegenerationPeriod);
+            m_powerRegenerationTimer.Start(Properties.POWER_REGEN_TIMER);
         }
 
         public override void StartEnduranceRegeneration()
@@ -4062,7 +4062,7 @@ namespace DOL.GS
 
                 if (ServerProperties.Properties.ENABLE_ZONE_BONUSES)
                 {
-                    int zoneBonus = (((int)amount * ZoneBonus.GetRPBonus(this)) / 100);
+                    int zoneBonus = (((int)amount * ZoneBonus.GetRPBonus(CurrentZone)) / 100);
                     if (zoneBonus > 0)
                     {
                         Out.SendMessage(ZoneBonus.GetBonusMessage(this, (int)(zoneBonus * ServerProperties.Properties.RP_RATE), ZoneBonusType.Rp),
@@ -4251,7 +4251,7 @@ namespace DOL.GS
 
                 if (ServerProperties.Properties.ENABLE_ZONE_BONUSES)
                 {
-                    int zoneBonus = (((int)amount * ZoneBonus.GetBPBonus(this)) / 100);
+                    int zoneBonus = (((int)amount * ZoneBonus.GetBPBonus(CurrentZone)) / 100);
                     if (zoneBonus > 0)
                     {
                         Out.SendMessage(ZoneBonus.GetBonusMessage(this, (int)(zoneBonus * ServerProperties.Properties.BP_RATE), ZoneBonusType.Bp),
@@ -4894,8 +4894,8 @@ namespace DOL.GS
             long zoneBonus = 0;
             if (arguments.AllowMultiply && Properties.ENABLE_ZONE_BONUSES)
             {
-                zoneXpPercent = ZoneBonus.GetXPBonus(this) * 0.01;
-                zoneBonus = baseXp * ZoneBonus.GetXPBonus(this) / 100;
+                zoneXpPercent = ZoneBonus.GetXPBonus(CurrentZone) * 0.01;
+                zoneBonus = baseXp * ZoneBonus.GetXPBonus(CurrentZone) / 100;
                 if (zoneBonus > 0)
                 {
                     // This just says a generic message, not a number.
@@ -8555,6 +8555,9 @@ namespace DOL.GS
             LastPlayerActivityTime = GameLoop.GameLoopTime;
             ClientService.Instance.OnPlayerJoin(this);
 
+            // Load predator progression from database (safe if no progression exists)
+            PredatorService.LoadProgression(this);
+
             if (RestedExperience?.RestedBuffer > 0)
             {
                 // Add rested effect when player enters the world
@@ -9878,7 +9881,12 @@ namespace DOL.GS
                 if (item.ExtraBonus != 0)
                     ItemBonus[(eProperty)item.ExtraBonusType] += item.ExtraBonus;
             }
-           
+
+            if (this is BTPlayer btPlayer)
+            {
+                var itemEquippedArgs = new ItemEquippedArgs(item, slot);
+                btPlayer.OnDoAction(EPlayerAction.ItemEquipped, itemEquippedArgs);
+            }
 
             if ((ePrivLevel) Client.Account.PrivLevel == ePrivLevel.Player && Client.Player != null && Client.Player.ObjectState == eObjectState.Active)
             {
@@ -10409,6 +10417,10 @@ namespace DOL.GS
 
                 if (item.IsMagical)
                 {
+                    ConColor itemConLevel = ItemConColorGrid.GetItemConColor(Level, item.Level);
+                    if (itemConLevel >= ConColor.PURPLE)
+                        continue;
+
                     if (item.Bonus1 != 0)
                     {
                         ItemBonus[(eProperty) item.Bonus1Type] += item.Bonus1;
@@ -10751,6 +10763,12 @@ namespace DOL.GS
             if ((floorObject is GameNPC || floorObject is GameStaticItem) && floorObject.CurrentHouse != null)
             {
                 floorObject.CurrentHouse.EmptyHookpoint(this, floorObject);
+                return;
+            }
+
+            if (floorObject is ExplorationChest)
+            {
+                floorObject.Interact(this);
                 return;
             }
 

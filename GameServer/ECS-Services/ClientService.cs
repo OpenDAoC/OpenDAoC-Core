@@ -272,6 +272,9 @@ namespace DOL.GS
         public void OnPlayerLeave(GamePlayer player)
         {
             _playerNameTrie.Remove(player.Name, player);
+
+            // Save predator progression on logout
+            PredatorService.SaveProgression(player);
         }
 
         public GamePlayer GetPlayer<T>(CheckPlayerAction<T> action)
@@ -631,7 +634,12 @@ namespace DOL.GS
             List<GamePlayer> players = GetPlayers();
 
             foreach (GamePlayer player in players)
+            {
                 player.SaveIntoDatabase();
+
+                // Save predator progression during periodic save
+                PredatorService.SaveProgression(player);
+            }
 
             return players.Count;
         }

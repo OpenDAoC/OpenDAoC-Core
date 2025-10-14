@@ -73,19 +73,15 @@ namespace DOL.GS.Scripts
                     return;
                 }
 
-                AbstractArea area = client.Player.CurrentZone.GetAreasOfSpot(client.Player.X, client.Player.Y, client.Player.Z)
-                    .FirstOrDefault() as AbstractArea;
-
-                //if user is not in an RvR zone, or is in DF
-                if ((!client.Player.CurrentZone.IsRvR 
-                     && area is not {Description: "Druim Ligen"}) 
-                    || client.Player.CurrentZone.ID == 249)
+                // Darkness Falls is prohibited
+                if (client.Player.CurrentZone.ID == 249)
                 {
-                    client.Out.SendMessage("You must be in an Old Frontiers zone to join the hunt.", eChatType.CT_Important,
+                    client.Out.SendMessage("The Taskmaster's reach does not extend into these cursed depths.", eChatType.CT_Important,
                         eChatLoc.CL_SystemWindow);
                     return;
                 }
-                
+
+                // AddPlayer will check for Taskmaster and valid hunting area
                 PredatorService.AddPlayer(client.Player);
             }
             else if (args[1] == "reset" && client.Account.PrivLevel > 1)

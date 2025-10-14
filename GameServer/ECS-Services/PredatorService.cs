@@ -1,7 +1,11 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
+using DOL.AI.Brain;
+using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
@@ -9,24 +13,119 @@ using log4net;
 
 namespace DOL.GS
 {
+    /// <summary>
+    /// Boundary marker NPC visible only to active predators
+    /// </summary>
+    public class PredatorBoundaryMarkerNPC : GameNPC
+    {
+        private const ushort MARKER_MODEL = 408;
+        private const byte MARKER_SIZE = 40;
+
+        public PredatorBoundaryMarkerNPC() : base()
+        {
+            // Default constructor
+        }
+
+        public void Initialize()
+        {
+            Model = MARKER_MODEL;
+            Name = "";
+            Level = 1;
+            Size = MARKER_SIZE;
+            Realm = eRealm.None;
+
+            // Basic stats to prevent issues
+            Constitution = 1;
+            Strength = 1;
+            MaxHealth = 1;
+            Health = 1;
+
+            // Make it non-interactable and without nameplate
+            Flags = eFlags.CANTTARGET | eFlags.DONTSHOWNAME | eFlags.PEACE;
+
+            // Set brain to prevent any AI behavior
+            SetOwnBrain(new EffectNPCBrain());
+
+            // Mark as not loaded from script
+            LoadedFromScript = true;
+        }
+
+        /// <summary>
+        /// Override visibility - only active predators can see boundary markers
+        /// </summary>
+        public override bool IsVisibleTo(GameObject player)
+        {
+            return player is GamePlayer gp && PredatorService.PlayerIsActive(gp) && base.IsVisibleTo(player);
+        }
+
+        /// <summary>
+        /// Prevent any interaction
+        /// </summary>
+        public override bool Interact(GamePlayer player)
+        {
+            return false;
+        }
+
+        /// <summary>
+        /// Prevent targeting
+        /// </summary>
+        public override bool IsAttackable => false;
+
+        /// <summary>
+        /// No examine messages
+        /// </summary>
+        public override IList GetExamineMessages(GamePlayer player)
+        {
+            return new ArrayList();
+        }
+
+        /// <summary>
+        /// Override to prevent this NPC from being saved to database
+        /// </summary>
+        public override void SaveIntoDatabase()
+        {
+            // Do nothing - this is a temporary marker NPC
+        }
+
+        /// <summary>
+        /// Override to prevent death processing
+        /// </summary>
+        public override void Die(GameObject killer)
+        {
+            // Do nothing - marker NPCs should not die normally
+        }
+    }
+
     public sealed class PredatorService : GameServiceBase
     {
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
         // Collections
-        private static readonly List<GamePlayer> _queuedPlayers = new();
+        private static readonly List<GamePlayer> _queuedPlayers = new(); // Primary queue
+        private static readonly List<GamePlayer> _secondaryQueuedPlayers = new(); // Secondary queue (used when primary is insufficient)
         private static readonly List<PredatorBounty> _bounties = new();
         public static Dictionary<GamePlayer, long> PlayersOnCooldown = new();
         public static Dictionary<GamePlayer, long> HunterMessagingCooldowns = new();
         public static Dictionary<GamePlayer, long> OutOfBoundsTracking = new();
         public static Dictionary<GamePlayer, long> OutOfBoundsMessagingCooldowns = new();
-        
+
+        // Boundary marker system - single set of markers visible to all active predators
+        private static readonly List<PredatorBoundaryMarkerNPC> _boundaryMarkers = new();
+        private const int BOUNDARY_MARKER_COUNT = 1000;
+        private const int BOUNDARY_MARKER_RADIUS = 27500;
+
         // Death Location Tracking System
         private static readonly List<PredatorDeathLocation> _deathLocations = new();
-        private static readonly Dictionary<string, HunterReputation> _hunterReputations = new();
-        
+        private static readonly Dictionary<string, CombatReputation> _combatReputations = new();
+
         // Session-based discovery tracking - tracks cards discovered by each player this session
         private static readonly Dictionary<string, List<DiscoveredCard>> _sessionDiscoveries = new();
+
+        // Thread safety locks - protects collections from concurrent access between Tick() and external calls
+        private static readonly Lock _queueLock = new();
+        private static readonly Lock _bountyLock = new();
+        private static readonly Lock _deathLocationsLock = new();
+        private static readonly Lock _reputationsLock = new();
 
         // Timing variables
         private static long lastMatchTick = 0;
@@ -42,9 +141,124 @@ namespace DOL.GS
             Instance = new();
         }
 
+        // Realm-specific message helper methods
+        private static string GetJoinMessage(eRealm realm)
+        {
+            return realm switch
+            {
+                eRealm.Albion => "You take up the King's Blade. The throne will name your mark.",
+                eRealm.Hibernia => "You join the Severing. The druids will mark a thread to cut.",
+                eRealm.Midgard => "You take the Frost Pact. Skadi will mark your prey, Fenris will sharpen your bite, and Hel awaits their soul.",
+                _ => "The Taskmaster acknowledges you. Your mark will be assigned soon."
+            };
+        }
+
+        private static string GetAssignmentMessage(eRealm realm, string targetName, string zoneName)
+        {
+            return realm switch
+            {
+                eRealm.Albion => $"The King names {targetName} as your mark. Strike them down in {zoneName}!",
+                eRealm.Hibernia => $"The seers have woven {targetName}'s fate. Sever their thread in {zoneName}.",
+                eRealm.Midgard => $"Skadi marks {targetName} as your prey. Hunt them in {zoneName} and send them to Hel's halls.",
+                _ => $"Your mark is {targetName}, last seen in {zoneName}."
+            };
+        }
+
+        private static string GetPredatorVictoryBroadcast(eRealm predatorRealm, string predatorName, string preyName, string locationMessage)
+        {
+            return predatorRealm switch
+            {
+                eRealm.Albion => $"The King's Blade strikes! {predatorName} claims {preyName} in {locationMessage}!",
+                eRealm.Hibernia => $"Thread severed! {predatorName} cuts {preyName}'s fate in {locationMessage}!",
+                eRealm.Midgard => $"Winter's Teeth claim another! {predatorName} drags {preyName} to Hel's frozen realm in {locationMessage}!",
+                _ => $"{predatorName} has defeated {preyName} in {locationMessage}!"
+            };
+        }
+
+        private static string GetPreyVictoryBroadcast(eRealm preyRealm, string preyName, string predatorName, string locationMessage)
+        {
+            return preyRealm switch
+            {
+                eRealm.Albion => $"The blade breaks! {preyName} shatters {predatorName} in {locationMessage}!",
+                eRealm.Hibernia => $"The thread tangles! {preyName} severs {predatorName} instead in {locationMessage}!",
+                eRealm.Midgard => $"The tooth breaks! {preyName} shatters {predatorName} and defies winter's claim in {locationMessage}!",
+                _ => $"{preyName} has defeated their hunter {predatorName} in {locationMessage}!"
+            };
+        }
+
         public override void Tick()
         {
             long currentTime = GameLoop.GameLoopTime;
+
+            if (!TaskmasterService.IsTaskmasterActive || TaskmasterService.ActiveTaskmasterBt == null)
+            {
+                List<PredatorBounty> bountiesToNotify;
+                List<GamePlayer> queuedToNotify;
+
+                lock (_bountyLock)
+                {
+                    if (_bounties.Count == 0)
+                    {
+                        lock (_queueLock)
+                        {
+                            if (_queuedPlayers.Count == 0 && _secondaryQueuedPlayers.Count == 0)
+                                goto SkipShutdown;
+                        }
+                    }
+
+                    bountiesToNotify = new List<PredatorBounty>(_bounties);
+                }
+
+                lock (_queueLock)
+                {
+                    queuedToNotify = new List<GamePlayer>(_queuedPlayers);
+                }
+
+                log.Info($"[PREDATOR] Taskmaster has become inactive. Gracefully ending all active hunts.");
+
+                foreach (var bounty in bountiesToNotify)
+                {
+                    if (IsPlayerValid(bounty.Predator))
+                    {
+                        bounty.Predator.Out.SendMessage(
+                            "The Taskmaster withdraws from the frontiers. Your mark fades.",
+                            eChatType.CT_Important,
+                            eChatLoc.CL_SystemWindow);
+                    }
+                }
+
+                foreach (var queuedPlayer in queuedToNotify)
+                {
+                    if (IsPlayerValid(queuedPlayer))
+                    {
+                        queuedPlayer.Out.SendMessage(
+                            "The Taskmaster withdraws from the frontiers. All marks are suspended.",
+                            eChatType.CT_Important,
+                            eChatLoc.CL_SystemWindow);
+                    }
+                }
+
+                lock (_bountyLock)
+                {
+                    _bounties.Clear();
+                }
+
+                lock (_queueLock)
+                {
+                    _queuedPlayers.Clear();
+                    _secondaryQueuedPlayers.Clear();
+                }
+
+                PlayersOnCooldown.Clear();
+                HunterMessagingCooldowns.Clear();
+                OutOfBoundsTracking.Clear();
+                OutOfBoundsMessagingCooldowns.Clear();
+
+                log.Info($"[PREDATOR] All hunts ended gracefully due to Taskmaster departure");
+                return;
+            }
+
+            SkipShutdown:
 
             if (lastMatchTick + Properties.PREDATOR_MATCH_INTERVAL * 1000 <= currentTime) // seconds
             {
@@ -75,12 +289,17 @@ namespace DOL.GS
                 lastResetTick = currentTime;
             }
 
-            // Clean up expired death locations
             CleanupExpiredDeathLocations();
+
+            List<PredatorBounty> bountiesToProcess;
+            lock (_bountyLock)
+            {
+                bountiesToProcess = new List<PredatorBounty>(_bounties);
+            }
 
             var bountiesToRemove = new List<PredatorBounty>();
 
-            foreach (var bounty in _bounties)
+            foreach (var bounty in bountiesToProcess)
             {
                 try
                 {
@@ -96,14 +315,108 @@ namespace DOL.GS
 
                     if (lastBoundsCheck + boundsCheckInterval * 1000 <= currentTime)
                     {
-                        if (!IsPlayerValid(bounty.Predator))
+                        if (bounty.Predator == null || bounty.Predator.ObjectState == GameObject.eObjectState.Deleted)
                         {
-                            HandleCriticalViolation(bounty, bounty.Predator, "Player invalid (offline/dead/disconnected)");
+                            HandleCriticalViolation(bounty, bounty.Predator, "Player disconnected/offline");
                             bountiesToRemove.Add(bounty);
                             continue;
                         }
 
-                        if (IsPlayerOutOfBounds(bounty.Predator))
+                        if (bounty.Predator.ObjectState != GameObject.eObjectState.Active)
+                            continue;
+
+                        if (bounty.Predator.Client?.Account == null || !bounty.Predator.Client.IsPlaying)
+                        {
+                            HandleCriticalViolation(bounty, bounty.Predator, "Player disconnected/offline");
+                            bountiesToRemove.Add(bounty);
+                            continue;
+                        }
+
+                        bool playerIsDead = !bounty.Predator.IsAlive;
+
+                        if (playerIsDead && !bounty.IsPaused)
+                        {
+                            bounty.IsPaused = true;
+                            bounty.PauseStartTime = currentTime;
+                            bounty.LastPauseNotificationTime = currentTime;
+                            bounty.Prey = null;
+                            log.Info($"[PREDATOR] {bounty.Predator.Name} hunt paused due to death, target cleared");
+
+                            bounty.Predator.Out.SendMessage(
+                                "Your hunt has been paused. Respawn and return to the hunt zone to resume.",
+                                eChatType.CT_Important,
+                                eChatLoc.CL_SystemWindow);
+                        }
+                        else if (!playerIsDead && bounty.IsPaused)
+                        {
+                            bool isInBounds = !IsPlayerOutOfBounds(bounty.Predator);
+
+                            if (isInBounds)
+                            {
+                                bounty.IsPaused = false;
+                                long pauseDuration = (currentTime - bounty.PauseStartTime) / 1000;
+                                log.Info($"[PREDATOR] {bounty.Predator.Name} hunt resumed after {pauseDuration}s pause");
+
+                                bounty.Predator.Out.SendMessage(
+                                    "Your hunt begins. The trail awaits...",
+                                    eChatType.CT_Important,
+                                    eChatLoc.CL_SystemWindow);
+
+                                bounty.CurrentViolationStartTime = 0;
+                                bounty.InGracePeriod = false;
+                            }
+                        }
+
+                        if (bounty.IsPaused)
+                        {
+                            long pauseDuration = currentTime - bounty.PauseStartTime;
+
+                            if (pauseDuration >= 900000)
+                            {
+                                log.Info($"[PREDATOR] {bounty.Predator.Name} exceeded 15 minute pause limit - removing from queue");
+
+                                bounty.Predator.Out.SendMessage(
+                                    "You have been paused too long. Your hunt has ended.",
+                                    eChatType.CT_Important,
+                                    eChatLoc.CL_SystemWindow);
+
+                                CleanupAndDisqualifyPlayer(bounty.Predator, null);
+                                bountiesToRemove.Add(bounty);
+                                continue;
+                            }
+
+                            if (bounty.LastPauseNotificationTime + 30000 <= currentTime)
+                            {
+                                // Determine why they're paused and show appropriate message
+                                if (!bounty.Predator.IsAlive)
+                                {
+                                    bounty.Predator.Out.SendMessage(
+                                        "Your hunt remains paused. Respawn and return to the hunt zone to resume.",
+                                        eChatType.CT_System,
+                                        eChatLoc.CL_SystemWindow);
+                                }
+                                else if (IsPlayerOutOfBounds(bounty.Predator))
+                                {
+                                    bounty.Predator.Out.SendMessage(
+                                        "Your hunt remains paused. Travel to the Taskmaster's location to begin.",
+                                        eChatType.CT_System,
+                                        eChatLoc.CL_SystemWindow);
+                                }
+
+                                bounty.LastPauseNotificationTime = currentTime;
+                            }
+
+                            continue;
+                        }
+
+                        if (bounty.Predator.Group != null)
+                        {
+                            HandleCriticalViolation(bounty, bounty.Predator, "Joined a group");
+                            bountiesToRemove.Add(bounty);
+                            continue;
+                        }
+
+                        if (!bounty.IsPaused && IsPlayerOutOfBounds(bounty.Predator))
                         {
                             var severity = GetViolationSeverity(bounty.Predator);
 
@@ -121,7 +434,7 @@ namespace DOL.GS
                                 bounty.InGracePeriod = true;
                                 bounty.ViolationCount++;
 
-                                string severityName = severity == OutOfBoundsSeverity.Severe ? "SEVERE (keep camping)" : "MODERATE (out of RvR)";
+                                string severityName = severity == OutOfBoundsSeverity.Severe ? "SEVERE (keep camping)" : "MODERATE (beyond hunt boundary)";
                                 log.Info($"[PREDATOR] {severityName} violation started - {bounty.Predator.Name} ({bounty.Predator.Realm}) in {bounty.Predator.CurrentZone?.Description ?? "Unknown Zone"}");
                             }
 
@@ -148,7 +461,7 @@ namespace DOL.GS
                                     log.Info($"[PREDATOR] Cumulative OOB limit reached - {bounty.Predator.Name} ({bounty.TotalOutOfBoundsTime}s total)");
 
                                     bounty.Predator.Out.SendMessage(
-                                        "You have exceeded the maximum time outside valid hunting grounds. Your connection to nature's primal forces fades.",
+                                        "You've strayed too far for too long. Your mark is lost.",
                                         eChatType.CT_Important,
                                         eChatLoc.CL_SystemWindow);
 
@@ -159,11 +472,11 @@ namespace DOL.GS
 
                                 if (timeoutElapsed >= activeTimeout)
                                 {
-                                    string severityName = severity == OutOfBoundsSeverity.Severe ? "keep camping" : "leaving RvR zones";
+                                    string severityName = severity == OutOfBoundsSeverity.Severe ? "keep camping" : "leaving hunt boundaries";
                                     log.Info($"[PREDATOR] Active timeout expired - {bounty.Predator.Name} disqualified for {severityName}");
 
                                     bounty.Predator.Out.SendMessage(
-                                        "You have strayed from the hunting grounds for too long. Your connection to nature's primal forces fades.",
+                                        "You've abandoned the field. Your mark slips away.",
                                         eChatType.CT_Important,
                                         eChatLoc.CL_SystemWindow);
 
@@ -175,7 +488,7 @@ namespace DOL.GS
                                 if (OutOfBoundsMessagingCooldowns.GetValueOrDefault(bounty.Predator, 0) + outofBoundsMessageCooldown * 1000 <= currentTime)
                                 {
                                     int timeLeft = activeTimeout - timeoutElapsed;
-                                    string severityDesc = severity == OutOfBoundsSeverity.Severe ? "near a friendly keep" : "outside RvR zones";
+                                    string severityDesc = severity == OutOfBoundsSeverity.Severe ? "near a friendly keep" : "beyond hunt boundaries";
                                     string message = $"WARNING: You are {severityDesc}. Return in {timeLeft}s or be disqualified. (Total OOB: {bounty.TotalOutOfBoundsTime}s / {Properties.PREDATOR_MAX_TOTAL_OOB_TIME}s)";
 
                                     bounty.Predator.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -187,7 +500,7 @@ namespace DOL.GS
                                 if (OutOfBoundsMessagingCooldowns.GetValueOrDefault(bounty.Predator, 0) + outofBoundsMessageCooldown * 1000 <= currentTime)
                                 {
                                     int graceLeft = gracePeriod - elapsedSeconds;
-                                    string severityDesc = severity == OutOfBoundsSeverity.Severe ? "near a friendly keep" : "outside RvR zones";
+                                    string severityDesc = severity == OutOfBoundsSeverity.Severe ? "near a friendly keep" : "beyond hunt boundaries";
                                     string message = $"You are {severityDesc}. Grace period: {graceLeft}s remaining before penalties begin.";
 
                                     bounty.Predator.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -232,81 +545,128 @@ namespace DOL.GS
             {
                 RemovePlayer(bounty.Predator);
             }
+
+            if (lastBoundsCheck + boundsCheckInterval * 1000 <= currentTime)
+            {
+                CleanupSecondaryQueue();
+            }
         }
 
         public static void FullReset()
         {
-            log.Info($"[PREDATOR] Performing full reset - {_bounties.Count} active hunters, {_queuedPlayers.Count} queued players");
-
-            //if anyone is currently hunting, put them back in the queue if they're still valid
-            foreach (var active in _bounties)
+            List<PredatorBounty> bountySnapshot;
+            lock (_bountyLock)
             {
-                if (IsPlayerValid(active.Predator) && !_queuedPlayers.Contains(active.Predator))
-                {
-                    _queuedPlayers.Add(active.Predator);
-                }
-                else if (!IsPlayerValid(active.Predator))
-                {
-                    log.Info($"[PREDATOR] Not re-queueing invalid player {active.Predator?.Name ?? "Unknown"} during reset");
-                }
+                bountySnapshot = new List<PredatorBounty>(_bounties);
             }
 
-            _bounties.Clear();
+            int queuedCount;
+            lock (_queueLock)
+            {
+                queuedCount = _queuedPlayers.Count;
+            }
 
-            // Clean up invalid players from queue
-            CleanupQueuedPlayers();
+            log.Info($"[PREDATOR] Performing full reset - {bountySnapshot.Count} active hunters, {queuedCount} queued players");
+
+            lock (_queueLock)
+            {
+                foreach (var active in bountySnapshot)
+                {
+                    if (IsPlayerValid(active.Predator) && !_queuedPlayers.Contains(active.Predator))
+                    {
+                        _queuedPlayers.Add(active.Predator);
+                    }
+                    else if (!IsPlayerValid(active.Predator))
+                    {
+                        log.Info($"[PREDATOR] Not re-queueing invalid player {active.Predator?.Name ?? "Unknown"} during reset");
+                    }
+                }
+
+                CleanupQueuedPlayers();
+            }
+
+            lock (_bountyLock)
+            {
+                _bounties.Clear();
+            }
 
             FillWaitingPlayers();
             MatchPlayers();
 
-            log.Info($"[PREDATOR] Reset completed - {_bounties.Count} active hunters, {_queuedPlayers.Count} queued players");
+            log.Info($"[PREDATOR] Reset completed");
         }
 
         public static void FillWaitingPlayers()
         {
-            if (_queuedPlayers.Count < 1)
-                return;
+            List<GamePlayer> queueSnapshot;
 
-            // First, clean up any invalid players from the queue
-            CleanupQueuedPlayers();
-
-            if (_queuedPlayers.Count < 1)
-                return;
-
-            List<GamePlayer> playersToRemove = new List<GamePlayer>();
-
-            foreach (var queuedPlayer in _queuedPlayers)
+            lock (_queueLock)
             {
-                // Double-check player is still valid before creating bounty
+                if (_queuedPlayers.Count < 1)
+                    return;
+
+                CleanupQueuedPlayers();
+
+                if (_queuedPlayers.Count < 1)
+                    return;
+
+                queueSnapshot = new List<GamePlayer>(_queuedPlayers);
+                _queuedPlayers.Clear();
+            }
+
+            foreach (var queuedPlayer in queueSnapshot)
+            {
                 if (IsPlayerValid(queuedPlayer) && GetBountyForPredator(queuedPlayer) == null)
                 {
-                    _bounties.Add(new PredatorBounty(queuedPlayer, null));
-                    log.Info($"[PREDATOR] Moved {queuedPlayer.Name} ({queuedPlayer.Realm}) from queue to active hunt");
+                    var newBounty = new PredatorBounty(queuedPlayer, null);
+
+                    // Check if player is out of bounds - if so, start them paused
+                    bool isOutOfBounds = IsPlayerOutOfBounds(queuedPlayer);
+                    if (isOutOfBounds)
+                    {
+                        newBounty.IsPaused = true;
+                        newBounty.PauseStartTime = GameLoop.GameLoopTime;
+                        newBounty.LastPauseNotificationTime = GameLoop.GameLoopTime;
+
+                        queuedPlayer.Out.SendMessage(
+                            "You have joined the hunt, but you are outside the hunting grounds. Travel to the Taskmaster's location to begin.",
+                            eChatType.CT_Important,
+                            eChatLoc.CL_SystemWindow);
+
+                        log.Info($"[PREDATOR] {queuedPlayer.Name} ({queuedPlayer.Realm}) activated but paused (out of bounds)");
+                    }
+                    else
+                    {
+                        log.Info($"[PREDATOR] Moved {queuedPlayer.Name} ({queuedPlayer.Realm}) from queue to active hunt");
+                    }
+
+                    lock (_bountyLock)
+                    {
+                        _bounties.Add(newBounty);
+                    }
                 }
                 else if (!IsPlayerValid(queuedPlayer))
                 {
                     log.Info($"[PREDATOR] Skipping invalid queued player {queuedPlayer?.Name ?? "Unknown"}");
                 }
-
-                playersToRemove.Add(queuedPlayer);
-            }
-
-            foreach (var player in playersToRemove)
-            {
-                _queuedPlayers.Remove(player);
             }
         }
 
         public static void MatchPlayers()
         {
-            // Only assign prey to hunters who don't already have targets
-            var unassignedPredators = _bounties
-                .Where(b => IsPlayerValid(b.Predator) && b.Prey == null)
+            List<PredatorBounty> bountySnapshot;
+            lock (_bountyLock)
+            {
+                bountySnapshot = new List<PredatorBounty>(_bounties);
+            }
+
+            var unassignedPredators = bountySnapshot
+                .Where(b => IsPlayerValid(b.Predator) && b.Prey == null && !b.IsPaused)
                 .GroupBy(b => b.Predator.Realm)
                 .ToDictionary(g => g.Key, g => g.ToList());
 
             var totalUnassigned = unassignedPredators.Values.SelectMany(list => list).Count();
-            var totalActive = _bounties.Count(b => IsPlayerValid(b.Predator));
+            var totalActive = bountySnapshot.Count(b => IsPlayerValid(b.Predator) && !b.IsPaused);
 
             if (totalUnassigned == 0)
             {
@@ -348,13 +708,8 @@ namespace DOL.GS
             foreach (var currentRealm in realms)
             {
                 var hunters = predatorsByRealm[currentRealm];
-                
-                // Get all potential prey from the other realms (not current realm)
-                var availablePrey = predatorsByRealm
-                    .Where(kvp => kvp.Key != currentRealm)
-                    .SelectMany(kvp => kvp.Value.Select(b => b.Predator))
-                    .Where(p => IsPlayerValid(p))
-                    .ToList();
+
+                var availablePrey = GetExpandedPreyPool(currentRealm);
 
                 if (!availablePrey.Any())
                     continue;
@@ -372,18 +727,22 @@ namespace DOL.GS
                     
                     // Try to find a suitable prey using weighted random selection
                     var assignedPrey = SelectOptimalPreyRandomly(hunter, availablePrey);
-                    
+
                     if (assignedPrey != null)
                     {
-                        // Only assign if not creating a mutual hunt (A hunts B, B hunts A)
-                        if (!WouldCreateMutualHunt(hunter.Predator, assignedPrey))
+                        bool isMutualHunt = WouldCreateMutualHunt(hunter.Predator, assignedPrey);
+                        bool allowMutualHunt = availablePrey.Count == 1;
+
+                        if (!isMutualHunt || allowMutualHunt)
                         {
                             hunter.Prey = assignedPrey;
-                            
-                            // Notify the predator of their new prey
+
+                            if (isMutualHunt && allowMutualHunt)
+                                log.Info($"[PREDATOR] Allowing mutual hunt {hunter.Predator.Name} <-> {assignedPrey.Name} (only available pair)");
+
                             hunter.Predator.Out.SendMessage(
-                                $"You catch the scent of {hunter.Prey.Name} on the wind, guiding you to {hunter.Prey.CurrentZone.Description}. Let the hunt begin!", 
-                                eChatType.CT_ScreenCenterSmaller_And_CT_System, 
+                                GetAssignmentMessage(hunter.Predator.Realm, hunter.Prey.Name, hunter.Prey.CurrentZone.Description),
+                                eChatType.CT_ScreenCenterSmaller_And_CT_System,
                                 eChatLoc.CL_SystemWindow);
                         }
                     }
@@ -399,8 +758,8 @@ namespace DOL.GS
                 {
                     hunter.Prey = fallbackPrey;
                     hunter.Predator.Out.SendMessage(
-                        $"You catch the scent of {hunter.Prey.Name} on the wind, guiding you to {hunter.Prey.CurrentZone.Description}. Let the hunt begin!", 
-                        eChatType.CT_ScreenCenterSmaller_And_CT_System, 
+                        GetAssignmentMessage(hunter.Predator.Realm, hunter.Prey.Name, hunter.Prey.CurrentZone.Description),
+                        eChatType.CT_ScreenCenterSmaller_And_CT_System,
                         eChatLoc.CL_SystemWindow);
                 }
             }
@@ -451,37 +810,39 @@ namespace DOL.GS
 
         private static void AssignPreyFromAllActivePredators(Dictionary<eRealm, List<PredatorBounty>> unassignedPredatorsByRealm)
         {
-            // Get all active predators as potential prey
-            var allActivePredators = _bounties
-                .Where(b => IsPlayerValid(b.Predator))
-                .Select(b => b.Predator)
-                .ToList();
-
-            // Assign prey to all unassigned hunters regardless of realm distribution
             var allUnassignedHunters = unassignedPredatorsByRealm.Values
                 .SelectMany(list => list)
                 .ToList();
 
             foreach (var hunter in allUnassignedHunters)
             {
-                // Get potential prey from other realms
-                var availablePrey = allActivePredators
-                    .Where(p => p.Realm != hunter.Predator.Realm && IsPlayerValid(p))
+                var availablePrey = GetExpandedPreyPool(hunter.Predator.Realm)
+                    .Where(p => IsPlayerValid(p))
                     .ToList();
 
                 if (!availablePrey.Any())
                     continue;
 
                 var bestPrey = SelectOptimalPreyRandomly(hunter, availablePrey);
-                if (bestPrey != null && !WouldCreateMutualHunt(hunter.Predator, bestPrey))
+                if (bestPrey != null)
                 {
-                    hunter.AssignPrey(bestPrey);
-                    hunter.Predator.Out.SendMessage(
-                        $"You catch the scent of {hunter.Prey.Name} on the wind, guiding you to {hunter.Prey.CurrentZone.Description}. Let the hunt begin!",
-                        eChatType.CT_ScreenCenterSmaller_And_CT_System,
-                        eChatLoc.CL_SystemWindow);
+                    bool isMutualHunt = WouldCreateMutualHunt(hunter.Predator, bestPrey);
+                    bool allowMutualHunt = availablePrey.Count == 1;
 
-                    log.Info($"[PREDATOR] Single-realm assigned {hunter.Prey.Name} as prey for {hunter.Predator.Name}");
+                    if (!isMutualHunt || allowMutualHunt)
+                    {
+                        hunter.AssignPrey(bestPrey);
+
+                        if (isMutualHunt && allowMutualHunt)
+                            log.Info($"[PREDATOR] Allowing mutual hunt (fallback) {hunter.Predator.Name} <-> {bestPrey.Name} (only available pair)");
+
+                        hunter.Predator.Out.SendMessage(
+                            GetAssignmentMessage(hunter.Predator.Realm, hunter.Prey.Name, hunter.Prey.CurrentZone.Description),
+                            eChatType.CT_ScreenCenterSmaller_And_CT_System,
+                            eChatLoc.CL_SystemWindow);
+
+                        log.Info($"[PREDATOR] Single-realm assigned {hunter.Prey.Name} as prey for {hunter.Predator.Name}");
+                    }
                 }
             }
         }
@@ -494,24 +855,20 @@ namespace DOL.GS
 
         private static GamePlayer FindBestPreyMatchFallback(PredatorBounty bounty)
         {
-            var availablePlayers = _bounties
-                .Select(b => b.Predator)
+            var availablePlayers = GetExpandedPreyPool(bounty.PrimaryRealm)
                 .Where(p => p != bounty.Predator)
-                .Where(p => p.Realm != bounty.PrimaryRealm)
                 .Where(p => IsPlayerValid(p))
                 .ToList();
 
             if (!availablePlayers.Any())
                 return null;
 
-            // Score each potential prey with improved balanced scoring
             var scoredPrey = availablePlayers.Select(player => new
             {
                 Player = player,
                 Score = CalculateBalancedPreyScore(bounty.Predator, player)
             }).ToList();
 
-            // Sort by score (higher is better) and get the best match
             return scoredPrey.OrderByDescending(x => x.Score).First().Player;
         }
 
@@ -560,6 +917,23 @@ namespace DOL.GS
 
         public static void AddPlayer(GamePlayer player)
         {
+            // Check if Taskmaster is active - can join queue anytime, but won't be active until Taskmaster arrives
+            if (!TaskmasterService.IsTaskmasterActive || TaskmasterService.ActiveTaskmasterBt == null)
+            {
+                player.Out.SendMessage("The Taskmaster is not yet in the field. You have joined the queue and will be activated when they establish operations.",
+                    eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) joined queue while Taskmaster inactive");
+            }
+
+            // Check if player is in a group - the hunt is solo only
+            if (player.Group != null)
+            {
+                player.Out.SendMessage("The hunt is a solitary pursuit. You must leave your group to participate.",
+                    eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) tried to join but is in a group");
+                return;
+            }
+
             if (PlayersOnCooldown.Keys.Contains(player))
             {
                 if (PlayersOnCooldown[player] + Properties.PREDATOR_DISQUALIFICATION_COOLDOWN * 60000 >=
@@ -580,21 +954,26 @@ namespace DOL.GS
                 log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) cooldown expired, allowing rejoin");
             }
 
-            if (!_queuedPlayers.Contains(player) && !PlayerIsActive(player))
+            bool isActive = PlayerIsActive(player);
+
+            lock (_queueLock)
             {
-                _queuedPlayers.Add(player);
-                player.Out.SendMessage("You tune your senses to the pulse of nature. New prey is sure to arrive soon.", eChatType.CT_ScreenCenterSmaller_And_CT_System,
-                    eChatLoc.CL_SystemWindow);
-                    
-                log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) joined the hunt queue from {player.CurrentZone?.Description ?? "Unknown Zone"}");
-            }
-            else if (PlayerIsActive(player))
-            {
-                log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) tried to join but is already active");
-            }
-            else if (_queuedPlayers.Contains(player))
-            {
-                log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) tried to join but is already queued");
+                if (!_queuedPlayers.Contains(player) && !isActive)
+                {
+                    _queuedPlayers.Add(player);
+                    player.Out.SendMessage(GetJoinMessage(player.Realm), eChatType.CT_ScreenCenterSmaller_And_CT_System,
+                        eChatLoc.CL_SystemWindow);
+
+                    log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) joined the hunt queue from {player.CurrentZone?.Description ?? "Unknown Zone"}");
+                }
+                else if (isActive)
+                {
+                    log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) tried to join but is already active");
+                }
+                else if (_queuedPlayers.Contains(player))
+                {
+                    log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) tried to join but is already queued");
+                }
             }
         }
 
@@ -602,27 +981,39 @@ namespace DOL.GS
         {
             if (player == null) return;
 
-            bool wasQueued = _queuedPlayers.Remove(player);
-            bool wasActive = false;
-
-            // Check if they're a predator in any bounty
-            var predatorBounty = GetBountyForPredator(player);
-            if (predatorBounty != null)
+            bool wasQueued;
+            bool wasInSecondaryQueue;
+            lock (_queueLock)
             {
-                _bounties.Remove(predatorBounty);
-                wasActive = true;
-                log.Info($"[PREDATOR] Removed {player.Name} ({player.Realm}) as active predator");
+                wasQueued = _queuedPlayers.Remove(player);
+                wasInSecondaryQueue = _secondaryQueuedPlayers.Remove(player);
             }
 
-            // Check if they're prey in any bounty
-            var preyBounties = _bounties.Where(b => b.Prey == player).ToList();
+            bool wasActive = false;
+            PredatorBounty predatorBounty;
+            List<PredatorBounty> preyBounties;
+
+            lock (_bountyLock)
+            {
+                predatorBounty = _bounties.FirstOrDefault(b => b.Predator == player);
+                if (predatorBounty != null)
+                {
+                    _bounties.Remove(predatorBounty);
+                    wasActive = true;
+                }
+
+                preyBounties = _bounties.Where(b => b.Prey == player).ToList();
+            }
+
+            if (predatorBounty != null)
+                log.Info($"[PREDATOR] Removed {player.Name} ({player.Realm}) as active predator");
+
             foreach (var bounty in preyBounties)
             {
-                bounty.Prey = null; // Remove them as prey
+                bounty.Prey = null;
                 wasActive = true;
                 log.Info($"[PREDATOR] Removed {player.Name} ({player.Realm}) as prey for {bounty.Predator.Name}");
 
-                // Try to find a new prey for this predator
                 var bestPrey = FindBestPreyMatchFallback(bounty);
                 if (bestPrey != null)
                 {
@@ -637,14 +1028,17 @@ namespace DOL.GS
                 }
             }
 
-            // Clean up all tracking for this player
             HunterMessagingCooldowns.Remove(player);
             OutOfBoundsTracking.Remove(player);
             OutOfBoundsMessagingCooldowns.Remove(player);
-            
+
             if (wasQueued || wasActive)
             {
                 log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) completely removed from predator system");
+            }
+            else if (wasInSecondaryQueue)
+            {
+                log.Debug($"[PREDATOR] Player {player.Name} ({player.Realm}) removed from secondary queue");
             }
         }
 
@@ -682,6 +1076,122 @@ namespace DOL.GS
             }
         }
 
+        private static void CleanupSecondaryQueuedPlayers()
+        {
+            var invalidPlayers = _secondaryQueuedPlayers.Where(p => !IsPlayerValid(p)).ToList();
+            foreach (var invalidPlayer in invalidPlayers)
+            {
+                _secondaryQueuedPlayers.Remove(invalidPlayer);
+                log.Debug($"[PREDATOR] Removed invalid player {invalidPlayer?.Name ?? "Unknown"} from secondary queue");
+            }
+        }
+
+        private static void CleanupSecondaryQueue()
+        {
+            if (_secondaryQueuedPlayers.Count == 0)
+                return;
+
+            var playersToRemove = new List<GamePlayer>();
+
+            foreach (var player in _secondaryQueuedPlayers)
+            {
+                if (!IsPlayerValid(player))
+                {
+                    playersToRemove.Add(player);
+                    log.Debug($"[PREDATOR] Removing invalid player {player?.Name ?? "Unknown"} from secondary queue");
+                    continue;
+                }
+
+                if (player.CurrentZone.ID == 249)
+                {
+                    playersToRemove.Add(player);
+                    log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (Darkness Falls)");
+                    continue;
+                }
+
+                if (player.Group != null)
+                {
+                    playersToRemove.Add(player);
+                    log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (grouped)");
+                    continue;
+                }
+
+                if (!TaskmasterService.IsTaskmasterActive || TaskmasterService.ActiveTaskmasterBt == null)
+                {
+                    playersToRemove.Add(player);
+                    log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (Taskmaster inactive)");
+                    continue;
+                }
+
+                double distanceFromTaskmaster = player.GetDistanceTo(TaskmasterService.ActiveTaskmasterBt);
+                if (distanceFromTaskmaster > BOUNDARY_MARKER_RADIUS)
+                {
+                    playersToRemove.Add(player);
+                    log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (beyond {BOUNDARY_MARKER_RADIUS} unit radius)");
+                    continue;
+                }
+
+                foreach (AbstractGameKeep keep in GameServer.KeepManager.GetKeepsOfRegion(player.CurrentRegionID))
+                {
+                    if (keep.Realm == player.Realm && player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) < 3000)
+                    {
+                        playersToRemove.Add(player);
+                        log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (near friendly keep)");
+                        break;
+                    }
+                }
+            }
+
+            foreach (var player in playersToRemove)
+            {
+                _secondaryQueuedPlayers.Remove(player);
+            }
+        }
+
+        public static void AddPlayerToSecondaryQueue(GamePlayer player)
+        {
+            if (player == null || !IsPlayerValid(player))
+                return;
+
+            if (_secondaryQueuedPlayers.Contains(player) || _queuedPlayers.Contains(player) || PlayerIsActive(player))
+                return;
+
+            _secondaryQueuedPlayers.Add(player);
+            log.Debug($"[PREDATOR] Player {player.Name} ({player.Realm}) added to secondary queue");
+        }
+
+        public static void RemovePlayerFromSecondaryQueue(GamePlayer player)
+        {
+            if (_secondaryQueuedPlayers.Remove(player))
+            {
+                log.Debug($"[PREDATOR] Player {player?.Name ?? "Unknown"} removed from secondary queue");
+            }
+        }
+
+        public static bool IsPlayerInSecondaryQueue(GamePlayer player)
+        {
+            return _secondaryQueuedPlayers.Contains(player);
+        }
+
+        public static List<GamePlayer> GetSecondaryQueuedPlayers()
+        {
+            return _secondaryQueuedPlayers;
+        }
+
+        private static List<GamePlayer> GetExpandedPreyPool(eRealm excludeRealm)
+        {
+            var activePredators = _bounties
+                .Where(b => IsPlayerValid(b.Predator) && !b.IsPaused && b.Predator.Realm != excludeRealm)
+                .Select(b => b.Predator)
+                .ToList();
+
+            var secondaryTargets = _secondaryQueuedPlayers
+                .Where(p => IsPlayerValid(p) && p.Realm != excludeRealm)
+                .ToList();
+
+            return activePredators.Concat(secondaryTargets).ToList();
+        }
+
         public static void DisqualifyPlayer(GamePlayer player)
         {
             log.Info($"[PREDATOR] Manually disqualifying player {player.Name} ({player.Realm}) - User abandoned hunt");
@@ -691,19 +1201,28 @@ namespace DOL.GS
 
         public static bool PlayerIsActive(GamePlayer player)
         {
-            return (_bounties.FirstOrDefault(bounty => bounty.Predator == player) != null ||
-                    _bounties.FirstOrDefault(bounty => bounty.Prey == player) != null);
+            lock (_bountyLock)
+            {
+                return _bounties.FirstOrDefault(bounty => bounty.Predator == player) != null ||
+                       _bounties.FirstOrDefault(bounty => bounty.Prey == player) != null;
+            }
         }
 
 
         public static List<GamePlayer> GetQueuedPlayers()
         {
-            return _queuedPlayers;
+            lock (_queueLock)
+            {
+                return new List<GamePlayer>(_queuedPlayers);
+            }
         }
 
         public static bool IsPlayerQueued(GamePlayer player)
         {
-            return _queuedPlayers.Contains(player);
+            lock (_queueLock)
+            {
+                return _queuedPlayers.Contains(player);
+            }
         }
 
         private static bool IsPlayerValid(GamePlayer player)
@@ -718,19 +1237,27 @@ namespace DOL.GS
 
         private static bool IsPlayerOutOfBounds(GamePlayer player)
         {
-            AbstractArea area = player.CurrentZone.GetAreasOfSpot(player.X, player.Y, player.Z)
-                .FirstOrDefault() as AbstractArea;
+            if (player.CurrentZone == null || player.ObjectState != GameObject.eObjectState.Active)
+                return false;
 
-            //if user is not in an RvR zone, or is in DF
-            if ((!player.CurrentZone.IsRvR
-                 && area is not {Description: "Druim Ligen"})
-                || player.CurrentZone.ID == 249)
+            // Darkness Falls is always out of bounds (Critical violation)
+            if (player.CurrentZone.ID == 249)
                 return true;
 
-            // Check if player is near a friendly keep
+            // If no active Taskmaster, gracefully handle shutdown (don't mark as out of bounds)
+            // This is handled separately in the Tick() method
+            if (!TaskmasterService.IsTaskmasterActive || TaskmasterService.ActiveTaskmasterBt == null)
+                return false;
+
+            // Check distance from active Taskmaster
+            double distanceFromTaskmaster = player.GetDistanceTo(TaskmasterService.ActiveTaskmasterBt);
+            if (distanceFromTaskmaster > BOUNDARY_MARKER_RADIUS)
+                return true;
+
+            // Check if player is near a keep (Severe violation even within boundary radius)
             foreach (AbstractGameKeep keep in GameServer.KeepManager.GetKeepsOfRegion(player.CurrentRegionID))
             {
-                if (keep.Realm == player.Realm && player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) < 3000)
+                if (player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) < 3000)
                     return true;
             }
 
@@ -740,17 +1267,17 @@ namespace DOL.GS
         private static OutOfBoundsSeverity GetViolationSeverity(GamePlayer player)
         {
             // Darkness Falls = instant disqualification (Critical)
-            if (player.CurrentZone.ID == 249)
+            if (player.CurrentZone != null && player.CurrentZone.ID == 249)
                 return OutOfBoundsSeverity.Critical;
 
-            // Check if player is near a friendly keep = Severe violation
+            // Check if player is near a keep = Severe violation
             foreach (AbstractGameKeep keep in GameServer.KeepManager.GetKeepsOfRegion(player.CurrentRegionID))
             {
-                if (keep.Realm == player.Realm && player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) < 3000)
+                if (player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) < 3000)
                     return OutOfBoundsSeverity.Severe;
             }
 
-            // Default: out of RvR zone = Moderate violation
+            // Default: outside 25k radius from Taskmaster = Moderate violation
             return OutOfBoundsSeverity.Moderate;
         }
 
@@ -791,8 +1318,12 @@ namespace DOL.GS
         {
             log.Info($"[PREDATOR] CRITICAL violation - {player.Name} ({player.Realm}) - {violationType} - Instant disqualification");
 
+            string message = violationType.Contains("group", StringComparison.OrdinalIgnoreCase)
+                ? "The hunt is a solitary pursuit. Your mark is forfeit."
+                : "You've entered forbidden ground. Your mark is forfeit.";
+
             player.Out.SendMessage(
-                "You have entered a forbidden zone. Your connection to nature's primal forces is severed immediately.",
+                message,
                 eChatType.CT_Important,
                 eChatLoc.CL_SystemWindow);
 
@@ -834,40 +1365,39 @@ namespace DOL.GS
 
             string locationMessage = $"{prey.CurrentZone.Description}";
 
+            // Broadcast: Prey defeated their hunter
             foreach (var activeBounty in _bounties)
             {
                 activeBounty.Predator.Out.SendMessage(
-                    $"A primal roar echoes throughout {locationMessage} as {prey.Name} triumphs over their hunter!",
+                    GetPreyVictoryBroadcast(prey.Realm, prey.Name, predator.Name, locationMessage),
                     eChatType.CT_System,
                     eChatLoc.CL_SystemWindow);
             }
 
-            // Award full reward to prey for successful defense (with reputation bonus)
-            var preyRepMultiplier = GetReputationMultiplier(prey);
-            var hunterRepMultiplier = GetReputationMultiplier(predator);
-            
-            // Prey gets full base reward for successful defense, scaled by damage and reputation
-            int preyReward = CalculateRPReward(bounty.Reward, preyDamagePercent, preyRepMultiplier);
+            // Award full reward to prey for successful defense (with rank bonus)
+            var preyRankMultiplier = GetRankMultiplier(prey);
+            var hunterRankMultiplier = GetRankMultiplier(predator);
+
+            // Prey gets full base reward for successful defense, scaled by damage and rank bonus
+            int preyReward = CalculateRPReward(bounty.Reward, preyDamagePercent, preyRankMultiplier);
             prey.GainRealmPoints(preyReward, false, false);
             prey.Out.SendMessage(
-                $"You receive {preyReward} realm points for defeating your hunter! (Rep bonus: {preyRepMultiplier:F2}x)", 
+                $"You receive {preyReward} realm points for defeating your hunter! (Rank bonus: {preyRankMultiplier:F2}x)", 
                 eChatType.CT_Important, 
                 eChatLoc.CL_SystemWindow);
                 
-            // Predator gets partial reward for their efforts, scaled by damage and reputation
-            int predatorReward = CalculateRPReward(bounty.Reward, predatorDamagePercent, hunterRepMultiplier, 0.5);
+            // Predator gets partial reward for their efforts, scaled by damage and rank bonus
+            int predatorReward = CalculateRPReward(bounty.Reward, predatorDamagePercent, hunterRankMultiplier, 0.5);
             predator.GainRealmPoints(predatorReward, false, false);
             predator.Out.SendMessage(
-                $"Your hunt fails, but you receive {predatorReward} realm points for your efforts! (Rep bonus: {hunterRepMultiplier:F2}x)", 
+                $"Your hunt fails, but you receive {predatorReward} realm points for your efforts! (Rank bonus: {hunterRankMultiplier:F2}x)", 
                 eChatType.CT_Important, 
                 eChatLoc.CL_SystemWindow);
 
-            log.Info($"[PREDATOR] RP Awards - Prey {prey.Name} defeated {predator.Name}: Prey={preyReward} RP (damage={preyDamagePercent:F2}, rep={preyRepMultiplier:F2}), Predator={predatorReward} RP (damage={predatorDamagePercent:F2}, rep={hunterRepMultiplier:F2})");
+            log.Info($"[PREDATOR] RP Awards - Prey {prey.Name} defeated {predator.Name}: Prey={preyReward} RP (damage={preyDamagePercent:F2}, rank={preyRankMultiplier:F2}), Predator={predatorReward} RP (damage={predatorDamagePercent:F2}, rank={hunterRankMultiplier:F2})");
 
-            bounty.KillStreak = 0;
-            
             // Update reputation system
-            UpdateHunterReputation(predator, prey, false);
+            UpdateCombatReputation(predator, prey, false);
         }
 
         public static void PredatorKillsPrey(PredatorBounty bounty)
@@ -888,66 +1418,65 @@ namespace DOL.GS
 
             string locationMessage = $"{prey.CurrentZone.Description}";
 
-            // Broadcast kill message to all active hunters
+            // Broadcast: Predator successfully hunted their prey
             foreach (var activeBounty in _bounties)
             {
                 activeBounty.Predator.Out.SendMessage(
-                    $"A primal roar echoes throughout {locationMessage} as {predator.Name} claims their prey!",
+                    GetPredatorVictoryBroadcast(predator.Realm, predator.Name, prey.Name, locationMessage),
                     eChatType.CT_System,
                     eChatLoc.CL_SystemWindow);
             }
 
-            // Streamlined RP award system - base reward scaled by participation and reputation
-            var hunterRepMultiplier = GetReputationMultiplier(predator);
-            var preyRepMultiplier = GetReputationMultiplier(prey);
-            
-            // Predator gets full base reward for successful hunt, scaled by damage and reputation
-            int predatorReward = CalculateRPReward(bounty.Reward, predatorDamagePercent, hunterRepMultiplier);
+            // Streamlined RP award system - base reward scaled by participation and rank bonus
+            var hunterRankMultiplier = GetRankMultiplier(predator);
+            var preyRankMultiplier = GetRankMultiplier(prey);
+
+            // Predator gets full base reward for successful hunt, scaled by damage and rank bonus
+            int predatorReward = CalculateRPReward(bounty.Reward, predatorDamagePercent, hunterRankMultiplier);
             if (predatorReward > 0)
             {
                 predator.GainRealmPoints(predatorReward, false, false);
                 predator.Out.SendMessage(
-                    $"You receive {predatorReward} realm points for slaying your prey! (Rep bonus: {hunterRepMultiplier:F2}x)", 
+                    $"You receive {predatorReward} realm points for slaying your prey! (Rank bonus: {hunterRankMultiplier:F2}x)", 
                     eChatType.CT_Important, 
                     eChatLoc.CL_SystemWindow);
             }
 
-            // Prey gets partial reward for defensive efforts, scaled by damage and reputation
-            int preyReward = CalculateRPReward(bounty.Reward, preyDamagePercent, preyRepMultiplier, 0.75);
+            // Prey gets partial reward for defensive efforts, scaled by damage and rank bonus
+            int preyReward = CalculateRPReward(bounty.Reward, preyDamagePercent, preyRankMultiplier, 0.75);
             if (preyReward > 0)
             {
                 prey.GainRealmPoints(preyReward, false, false);
                 prey.Out.SendMessage(
-                    $"You receive {preyReward} realm points for a valiant defense! (Rep bonus: {preyRepMultiplier:F2}x)", 
+                    $"You receive {preyReward} realm points for a valiant defense! (Rank bonus: {preyRankMultiplier:F2}x)", 
                     eChatType.CT_Important, 
                     eChatLoc.CL_SystemWindow);
             }
 
-            log.Info($"[PREDATOR] RP Awards - Predator {predator.Name} killed {prey.Name}: Predator={predatorReward} RP (damage={predatorDamagePercent:F2}, rep={hunterRepMultiplier:F2}), Prey={preyReward} RP (damage={preyDamagePercent:F2}, rep={preyRepMultiplier:F2})");
+            log.Info($"[PREDATOR] RP Awards - Predator {predator.Name} killed {prey.Name}: Predator={predatorReward} RP (damage={predatorDamagePercent:F2}, rank={hunterRankMultiplier:F2}), Prey={preyReward} RP (damage={preyDamagePercent:F2}, rank={preyRankMultiplier:F2})");
 
-            bounty.KillStreak++;
             bounty.Prey = null;
-            
+
             // Update reputation system and create death location
-            UpdateHunterReputation(predator, prey, true);
+            UpdateCombatReputation(predator, prey, true);
             CreateDeathLocation(predator, prey, new Point3D(prey.X, prey.Y, prey.Z), prey.CurrentZone.ID, prey.CurrentRegionID);
         }
 
         /// <summary>
-        /// Calculate RP reward based on base reward, damage percentage, reputation multiplier, and optional scaling factor
+        /// Calculate RP reward based on base reward, damage percentage, rank multiplier, and optional scaling factor
         /// </summary>
         /// <param name="baseReward">Base RP reward amount</param>
         /// <param name="damagePercent">Percentage of damage dealt (0.0 to 1.0)</param>
-        /// <param name="reputationMultiplier">Reputation bonus multiplier</param>
+        /// <param name="rankMultiplier">Rank bonus multiplier</param>
         /// <param name="scalingFactor">Optional scaling factor (default 1.0 for full reward)</param>
         /// <returns>Calculated RP reward</returns>
-        private static int CalculateRPReward(int baseReward, double damagePercent, double reputationMultiplier, double scalingFactor = 1.0)
+        private static int CalculateRPReward(int baseReward, double damagePercent, double rankMultiplier, double scalingFactor = 1.0)
         {
             // Ensure damage percentage is within valid range
             damagePercent = Math.Max(0.0, Math.Min(1.0, damagePercent));
-            
-            // Calculate reward: Base * Damage * Reputation * Scaling
-            double calculatedReward = baseReward * damagePercent * reputationMultiplier * scalingFactor;
+
+            // Calculate reward: Base * Damage * Rank Bonus * Scaling
+            double calculatedReward = baseReward * damagePercent * rankMultiplier * scalingFactor;
             
             // Ensure minimum reward of 1 RP if any damage was dealt
             if (damagePercent > 0 && calculatedReward < 1)
@@ -979,22 +1508,6 @@ namespace DOL.GS
             var preyMessage = GetPreyCounterMessage(activeBounty, trackingStage);
             if (!string.IsNullOrEmpty(preyMessage))
             {
-                // Include hunter's reputation in advanced stages
-                if (trackingStage >= TrackingStage.HotOnTrail)
-                {
-                    var hunterTitle = GetHunterTitle(activeBounty.Predator);
-                    var fearFactor = GetFearFactor(activeBounty.Predator, activeBounty.Prey);
-                    
-                    if (fearFactor > 1.5)
-                    {
-                        preyMessage = $"{preyMessage} You sense the presence of {hunterTitle} {activeBounty.Predator.Name}!";
-                    }
-                    else if (fearFactor > 1.2)
-                    {
-                        preyMessage = $"{preyMessage} Your hunter shows the skill of a {hunterTitle}.";
-                    }
-                }
-                
                 activeBounty.Prey.Out.SendMessage(preyMessage, eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
             }
             }
@@ -1414,46 +1927,69 @@ namespace DOL.GS
 
         public static PredatorBounty GetBountyForPredator(GamePlayer predator)
         {
-            return _bounties.FirstOrDefault(bounty => bounty.Predator == predator);
+            lock (_bountyLock)
+            {
+                return _bounties.FirstOrDefault(bounty => bounty.Predator == predator);
+            }
         }
 
         public static List<GamePlayer> GetHuntersFor(GamePlayer prey)
         {
-            return _bounties.Where(bounty => bounty.Prey == prey).Select(bounty => bounty.Predator).ToList();
+            lock (_bountyLock)
+            {
+                return _bounties.Where(bounty => bounty.Prey == prey).Select(bounty => bounty.Predator).ToList();
+            }
         }
 
         public static IEnumerable<PredatorBounty> GetBountiesNeedingPrey()
         {
-            return _bounties.Where(bounty => bounty.Prey == null);
+            lock (_bountyLock)
+            {
+                return _bounties.Where(bounty => bounty.Prey == null).ToList();
+            }
         }
 
         public static IEnumerable<PredatorBounty> GetAllBounties()
         {
-            return _bounties;
+            lock (_bountyLock)
+            {
+                return new List<PredatorBounty>(_bounties);
+            }
         }
 
         public static List<GamePlayer> GetUnhunted()
         {
-            var huntedPrey = _bounties.Where(b => b.Prey != null).Select(b => b.Prey).ToList();
-            return _bounties.Select(b => b.Predator).Where(p => !huntedPrey.Contains(p)).ToList();
+            lock (_bountyLock)
+            {
+                var huntedPrey = _bounties.Where(b => b.Prey != null).Select(b => b.Prey).ToList();
+                return _bounties.Select(b => b.Predator).Where(p => !huntedPrey.Contains(p)).ToList();
+            }
         }
 
         public static List<GamePlayer> GetOverhunted()
         {
-            return _bounties.GroupBy(b => b.Prey)
-                .Where(g => g.Count() > 1)
-                .Select(g => g.Key)
-                .ToList();
+            lock (_bountyLock)
+            {
+                return _bounties.GroupBy(b => b.Prey)
+                    .Where(g => g.Count() > 1)
+                    .Select(g => g.Key)
+                    .ToList();
+            }
         }
 
         public static IList<string> GetStatus()
         {
             List<string> temp = new List<string>();
-            temp.Clear();
+            List<PredatorBounty> bountySnapshot;
 
-            temp.Add($"Active Hunters: {_bounties.Count} | Queued: {GetQueuedPlayers().Count} | Unhunted: {GetUnhunted().Count} | Overhunted: {GetOverhunted().Count} \n");
+            lock (_bountyLock)
+            {
+                bountySnapshot = new List<PredatorBounty>(_bounties);
+            }
 
-            foreach (var activeBounty in _bounties)
+            temp.Add($"Active Hunters: {bountySnapshot.Count} | Queued: {GetQueuedPlayers().Count} | Unhunted: {GetUnhunted().Count} | Overhunted: {GetOverhunted().Count} \n");
+
+            foreach (var activeBounty in bountySnapshot)
             {
                 temp.Add($"Predator: {activeBounty.Predator?.Name} | Prey: {activeBounty.Prey?.Name} | Reward: {activeBounty.Reward}");
             }
@@ -1466,9 +2002,14 @@ namespace DOL.GS
             if (!PlayerIsActive(predator)) return null;
 
             List<string> temp = new List<string>();
-            temp.Clear();
 
-            PredatorBounty activeBounty = _bounties.First(x => x.Predator == predator);
+            PredatorBounty activeBounty;
+            lock (_bountyLock)
+            {
+                activeBounty = _bounties.FirstOrDefault(x => x.Predator == predator);
+            }
+
+            if (activeBounty == null) return null;
 
             if (activeBounty.Prey == null)
             {
@@ -1486,16 +2027,16 @@ namespace DOL.GS
                 var trackingDuration = activeBounty.GetPreyTrackingDuration();
                 var stageDescription = GetTrackingStageDescription(trackingStage);
 
-                var directionInfo = prey.CurrentZone == predator.CurrentZone ? 
+                var directionInfo = prey.CurrentZone == predator.CurrentZone ?
                     $" ({GetCardinalDirection(prey.GetHeading(predator))})" : "";
-                
-                var hunterTitle = GetHunterTitle(predator);
+
+                var rankTitle = GetRankTitle(prey);
                 var nearbyLocations = GetNearbyDeathLocations(predator, 3000);
                 
                 var baseInfo = $"TARGET: {prey.Name} ({prey.RaceName})\n" +
                               $"LOCATION: {prey.CurrentZone.Description}{directionInfo}\n" +
                               $"TRACKING: {stageDescription} {trackingDuration.Minutes}m {trackingDuration.Seconds}s\n" +
-                              $"HUNTER: {hunterTitle}\n" +
+                              $"RANK: {rankTitle}\n" +
                               $"\n" +
                               GetDetailedTrackingInfo(activeBounty);
                 
@@ -1604,27 +2145,132 @@ namespace DOL.GS
             };
         }
         
-        public static HunterReputation GetOrCreateReputation(GamePlayer player)
+        public static CombatReputation GetOrCreateReputation(GamePlayer player)
         {
             string key = $"{player.Name}_{player.Realm}";
-            if (!_hunterReputations.ContainsKey(key))
+            lock (_reputationsLock)
             {
-                _hunterReputations[key] = new HunterReputation(player.Name, player.Realm);
+                if (!_combatReputations.ContainsKey(key))
+                {
+                    _combatReputations[key] = new CombatReputation(player.Name, player.Realm);
+                }
+                _combatReputations[key].LastActiveTime = GameLoop.GameLoopTime;
+                return _combatReputations[key];
             }
-            _hunterReputations[key].LastActiveTime = GameLoop.GameLoopTime;
-            return _hunterReputations[key];
+        }
+
+        /// <summary>
+        /// Load predator progression data from database when player enters world
+        /// </summary>
+        public static void LoadProgression(GamePlayer player)
+        {
+            try
+            {
+                var dbProgression = GameServer.Database.SelectObject<DbPredatorProgression>(
+                    DB.Column("PlayerName").IsEqualTo(player.Name)
+                    .And(DB.Column("Realm").IsEqualTo((int)player.Realm)));
+
+                if (dbProgression != null)
+                {
+                    string key = $"{player.Name}_{player.Realm}";
+
+                    // Create reputation object from database data
+                    var reputation = new CombatReputation(player.Name, player.Realm)
+                    {
+                        SuccessfulHunts = dbProgression.SuccessfulHunts,
+                        KillStreak = dbProgression.KillStreak,
+                        BestStreak = dbProgression.BestStreak,
+                        TotalKills = dbProgression.TotalKills,
+                        TotalDeaths = dbProgression.TotalDeaths,
+                        LastActiveTime = dbProgression.LastActiveTime,
+                        SelectedCallingCard = dbProgression.SelectedCallingCard
+                    };
+
+                    _combatReputations[key] = reputation;
+                    log.Info($"[PREDATOR] Loaded progression for {player.Name}: Rank {reputation.GetCurrentRank()}, {reputation.TotalKills} kills");
+                }
+                else
+                {
+                    log.Debug($"[PREDATOR] No existing progression found for {player.Name}, will create on first activity");
+                }
+            }
+            catch (Exception e)
+            {
+                log.Error($"[PREDATOR] Failed to load progression for {player.Name}: {e.Message}", e);
+            }
+        }
+
+        /// <summary>
+        /// Save predator progression data to database when player leaves world or after significant changes
+        /// </summary>
+        public static void SaveProgression(GamePlayer player)
+        {
+            try
+            {
+                string key = $"{player.Name}_{player.Realm}";
+
+                if (!_combatReputations.TryGetValue(key, out var reputation))
+                {
+                    // No reputation data to save
+                    return;
+                }
+
+                var dbProgression = GameServer.Database.SelectObject<DbPredatorProgression>(
+                    DB.Column("PlayerName").IsEqualTo(player.Name)
+                    .And(DB.Column("Realm").IsEqualTo((int)player.Realm)));
+
+                if (dbProgression == null)
+                {
+                    // Create new record
+                    dbProgression = new DbPredatorProgression
+                    {
+                        PlayerName = player.Name,
+                        Realm = (int)player.Realm
+                    };
+                }
+
+                // Update all fields
+                dbProgression.SuccessfulHunts = reputation.SuccessfulHunts;
+                dbProgression.KillStreak = reputation.KillStreak;
+                dbProgression.BestStreak = reputation.BestStreak;
+                dbProgression.TotalKills = reputation.TotalKills;
+                dbProgression.TotalDeaths = reputation.TotalDeaths;
+                dbProgression.LastActiveTime = reputation.LastActiveTime;
+                dbProgression.SelectedCallingCard = reputation.SelectedCallingCard ?? "";
+
+                // Save or add to database
+                if (dbProgression.IsPersisted)
+                {
+                    GameServer.Database.SaveObject(dbProgression);
+                    log.Debug($"[PREDATOR] Updated progression for {player.Name}: Rank {reputation.GetCurrentRank()}, {reputation.TotalKills} kills");
+                }
+                else
+                {
+                    GameServer.Database.AddObject(dbProgression);
+                    log.Info($"[PREDATOR] Created progression record for {player.Name}: Rank {reputation.GetCurrentRank()}, {reputation.TotalKills} kills");
+                }
+            }
+            catch (Exception e)
+            {
+                log.Error($"[PREDATOR] Failed to save progression for {player.Name}: {e.Message}", e);
+            }
         }
 
         public static void CreateDeathLocation(GamePlayer hunter, GamePlayer victim, Point3D location, ushort zoneID, ushort regionID)
         {
             var reputation = GetOrCreateReputation(hunter);
-            string selectedMessage = reputation.SelectedCallingCard ?? reputation.CallingCardMessages.FirstOrDefault() ?? "The hunt continues.";
-            string hunterTitle = reputation.GetHunterTitle();
+            var unlockedCards = reputation.GetUnlockedCallingCards();
+            string selectedMessage = reputation.SelectedCallingCard ?? unlockedCards.FirstOrDefault() ?? "The hunt continues.";
+            string rankTitle = reputation.GetRankTitle();
+            int rank = (int)reputation.GetCurrentRank();
 
             var deathLocation = new PredatorDeathLocation(hunter.Name, hunter.Realm, victim.Name, victim.Realm,
-                selectedMessage, location, zoneID, regionID, hunterTitle);
+                selectedMessage, location, zoneID, regionID, rankTitle, rank);
 
-            _deathLocations.Add(deathLocation);
+            lock (_deathLocationsLock)
+            {
+                _deathLocations.Add(deathLocation);
+            }
 
             // Spawn decorative objects at death location
             deathLocation.SpawnDecorativeObjects();
@@ -1636,22 +2282,39 @@ namespace DOL.GS
 
         private static void CleanupExpiredDeathLocations()
         {
-            var expiredLocations = _deathLocations.Where(loc => loc.IsExpired()).ToList();
+            List<PredatorDeathLocation> expiredLocations;
+            lock (_deathLocationsLock)
+            {
+                expiredLocations = _deathLocations.Where(loc => loc.IsExpired()).ToList();
+                foreach (var expiredLocation in expiredLocations)
+                {
+                    _deathLocations.Remove(expiredLocation);
+                }
+            }
+
             foreach (var expiredLocation in expiredLocations)
             {
                 expiredLocation.DestroyDecorativeObjects();
-                _deathLocations.Remove(expiredLocation);
                 log.Debug($"[PREDATOR] Removed expired death location {expiredLocation.ID}");
             }
         }
 
-        public static List<PredatorDeathLocation> GetNearbyDeathLocations(GamePlayer player, int radius = 2000)
+        /// <summary>
+        /// Get death locations near a game object within specified radius
+        /// Optimized to calculate distance only once per location
+        /// </summary>
+        public static List<PredatorDeathLocation> GetNearbyDeathLocations(GameObject source, int radius = 2000)
         {
-            return _deathLocations
-                .Where(loc => loc.ZoneID == player.CurrentZone.ID)
-                .Where(loc => player.GetDistanceTo(loc.Location) <= radius)
-                .OrderBy(loc => player.GetDistanceTo(loc.Location))
-                .ToList();
+            lock (_deathLocationsLock)
+            {
+                return _deathLocations
+                    .Where(loc => loc.RegionID == source.CurrentRegionID)
+                    .Select(loc => new { Location = loc, Distance = source.GetDistanceTo(loc.Location) })
+                    .Where(x => x.Distance <= radius)
+                    .OrderBy(x => x.Distance)
+                    .Select(x => x.Location)
+                    .ToList();
+            }
         }
 
         public static IList<string> GetDeathLocationStatus(GamePlayer player)
@@ -1789,95 +2452,204 @@ namespace DOL.GS
             }
         }
 
-        public static void UpdateHunterReputation(GamePlayer predator, GamePlayer prey, bool predatorWon)
+        /// <summary>
+        /// Validate that this was a legitimate 1v1 fight between predator and prey
+        /// Allows pets and NPCs, but rejects if other players were involved
+        /// </summary>
+        private static bool IsValid1v1Fight(GamePlayer predator, GamePlayer prey)
+        {
+            var involvedPlayers = new HashSet<string>();
+
+            // Check all damage dealers on the prey
+            if (prey.XPGainers != null)
+            {
+                foreach (var attacker in prey.XPGainers.Keys)
+                {
+                    if (attacker is GamePlayer player)
+                    {
+                        involvedPlayers.Add(player.Name);
+                    }
+                }
+            }
+
+            // Check all damage dealers on the predator
+            if (predator.XPGainers != null)
+            {
+                foreach (var attacker in predator.XPGainers.Keys)
+                {
+                    if (attacker is GamePlayer player)
+                    {
+                        involvedPlayers.Add(player.Name);
+                    }
+                }
+            }
+
+            // Valid 1v1 means exactly 2 players involved: predator and prey
+            // (Pets and NPCs are ignored as they don't count as GamePlayer)
+            return involvedPlayers.Count == 2 &&
+                   involvedPlayers.Contains(predator.Name) &&
+                   involvedPlayers.Contains(prey.Name);
+        }
+
+        public static void UpdateCombatReputation(GamePlayer predator, GamePlayer prey, bool predatorWon)
         {
             var predatorRep = GetOrCreateReputation(predator);
             var preyRep = GetOrCreateReputation(prey);
-            
+
+            // Validate this was a true 1v1 fight (no other players involved)
+            // Pets and NPCs are allowed and won't invalidate the fight
+            bool isValid1v1 = IsValid1v1Fight(predator, prey);
+
             if (predatorWon)
             {
+                // Check if this is first valid kill (before incrementing)
+                bool predatorFirstKill = (predatorRep.TotalKills == 0);
+                bool preyFirstKill = (preyRep.TotalKills == 0);
+
                 // Predator successful hunt
                 predatorRep.SuccessfulHunts++;
-                predatorRep.TotalKills++;
-                predatorRep.CurrentStreak++;
-                predatorRep.BestStreak = Math.Max(predatorRep.BestStreak, predatorRep.CurrentStreak);
-                
-                // Prey defensive loss
-                preyRep.TotalDeaths++;
-                preyRep.CurrentStreak = 0;
-                
-                log.Info($"[PREDATOR] Reputation updated: {predator.Name} successful hunt (streak: {predatorRep.CurrentStreak})");
+
+                var previousRank = predatorRep.GetCurrentRank();
+
+                if (isValid1v1)
+                {
+                    predatorRep.TotalKills++; // Only increment for valid 1v1
+                    predatorRep.KillStreak++;
+                    predatorRep.BestStreak = Math.Max(predatorRep.BestStreak, predatorRep.KillStreak);
+                }
+
+                var newRank = predatorRep.GetCurrentRank();
+                bool rankedUp = newRank > previousRank;
+
+                // Prey defensive loss - reset kill streak
+                if (isValid1v1)
+                {
+                    preyRep.TotalDeaths++;
+                }
+                preyRep.KillStreak = 0;
+
+                // Grant titles for first-time participation (only on valid 1v1)
+                if (predatorFirstKill && isValid1v1 && predator is BTPlayer btPredator)
+                {
+                    var predatorTitle = new DOL.GS.PlayerTitles.PredatorTitle();
+                    btPredator.AddTitle(predatorTitle);
+                    btPredator.Out.SendMessage(
+                        $"You have unlocked the Predator title: {predatorRep.GetRankTitle()}!",
+                        eChatType.CT_ScreenCenterSmaller,
+                        eChatLoc.CL_SystemWindow);
+                }
+                else if (rankedUp && predator is BTPlayer btPredatorRankUp)
+                {
+                    btPredatorRankUp.Out.SendMessage(
+                        $"You have advanced to rank {(int)newRank}: {predatorRep.GetRankTitle()}!",
+                        eChatType.CT_ScreenCenterSmaller,
+                        eChatLoc.CL_SystemWindow);
+                    log.Info($"[PREDATOR] {predator.Name} advanced to rank {(int)newRank}: {predatorRep.GetRankTitle()}");
+                }
+
+                log.Info($"[PREDATOR] Reputation updated: {predator.Name} successful hunt (Total: {predatorRep.TotalKills}, Rank: {predatorRep.GetCurrentRank()}, Streak: {predatorRep.KillStreak}, Valid1v1: {isValid1v1})");
             }
             else
             {
+                // Check if this is prey's first participation (before incrementing)
+                bool preyFirstParticipation = (preyRep.TotalKills == 0 && preyRep.TotalDeaths == 0);
+                bool predatorFirstParticipation = (predatorRep.TotalKills == 0 && predatorRep.TotalDeaths == 0);
+
+                var previousRank = preyRep.GetCurrentRank();
+
                 // Prey defensive victory
-                preyRep.DefensiveVictories++;
-                preyRep.TotalKills++;
-                preyRep.CurrentStreak++;
-                preyRep.BestStreak = Math.Max(preyRep.BestStreak, preyRep.CurrentStreak);
-                
-                // Predator hunt failure
-                predatorRep.TotalDeaths++;
-                predatorRep.CurrentStreak = 0;
-                
-                log.Info($"[PREDATOR] Reputation updated: {prey.Name} defensive victory (streak: {preyRep.CurrentStreak})");
+                if (isValid1v1)
+                {
+                    preyRep.TotalKills++; // Only increment for valid 1v1
+                    preyRep.KillStreak++;
+                    preyRep.BestStreak = Math.Max(preyRep.BestStreak, preyRep.KillStreak);
+                }
+
+                var newRank = preyRep.GetCurrentRank();
+                bool rankedUp = newRank > previousRank;
+
+                // Predator hunt failure - reset kill streak
+                if (isValid1v1)
+                {
+                    predatorRep.TotalDeaths++;
+                }
+                predatorRep.KillStreak = 0;
+
+                // Grant titles for first-time participation (only on valid 1v1)
+                if (preyFirstParticipation && isValid1v1 && prey is BTPlayer btPrey)
+                {
+                    var preyTitle = new DOL.GS.PlayerTitles.PredatorTitle();
+                    btPrey.AddTitle(preyTitle);
+                    btPrey.Out.SendMessage(
+                        $"You have unlocked the Predator title: {preyRep.GetRankTitle()}!",
+                        eChatType.CT_ScreenCenterSmaller,
+                        eChatLoc.CL_SystemWindow);
+                }
+                else if (rankedUp && prey is BTPlayer btPreyRankUp)
+                {
+                    btPreyRankUp.Out.SendMessage(
+                        $"You have advanced to rank {(int)newRank}: {preyRep.GetRankTitle()}!",
+                        eChatType.CT_ScreenCenterSmaller,
+                        eChatLoc.CL_SystemWindow);
+                    log.Info($"[PREDATOR] {prey.Name} advanced to rank {(int)newRank}: {preyRep.GetRankTitle()}");
+                }
+
+                log.Info($"[PREDATOR] Reputation updated: {prey.Name} defensive victory (Total: {preyRep.TotalKills}, Rank: {preyRep.GetCurrentRank()}, Streak: {preyRep.KillStreak}, Valid1v1: {isValid1v1})");
             }
         }
 
-        public static double GetReputationMultiplier(GamePlayer player)
+        public static double GetRankMultiplier(GamePlayer player)
         {
             var reputation = GetOrCreateReputation(player);
-            return reputation.GetReputationModifier();
+            return reputation.GetRankMultiplier();
         }
 
-        public static double GetFearFactor(GamePlayer hunter, GamePlayer prey)
-        {
-            var hunterRep = GetOrCreateReputation(hunter);
-            var preyRep = GetOrCreateReputation(prey);
-            
-            // Fear factor affects how intimidating the hunter appears to prey
-            double baseFear = hunterRep.GetFearFactor();
-            
-            // Adjust based on prey's experience
-            if (preyRep.DefensiveVictories > hunterRep.SuccessfulHunts)
-            {
-                baseFear *= 0.8; // Experienced prey is less intimidated
-            }
-            
-            return baseFear;
-        }
-
-        public static string GetHunterTitle(GamePlayer player)
+        public static string GetRankTitle(GamePlayer player)
         {
             var reputation = GetOrCreateReputation(player);
-            return reputation.GetHunterTitle();
+            return reputation.GetRankTitle();
         }
 
         public static IList<string> GetReputationStatus(GamePlayer player)
         {
             var result = new List<string>();
-            
+
             // Permission check for non-admin players
             if (!PlayerIsActive(player) && !IsPlayerQueued(player) && player.Client.Account.PrivLevel <= 1)
             {
-                result.Add("You must be participating in the hunt to view reputation information.");
+                result.Add("You must be participating to view combat reputation.");
                 return result;
             }
-            
+
             var reputation = GetOrCreateReputation(player);
-            
-            result.Add($"HUNTER REPUTATION - {reputation.GetHunterTitle()}");
+            var currentRank = reputation.GetCurrentRank();
+            var nextRankName = reputation.GetNextRankName();
+            var killsToNext = reputation.GetKillsToNextRank();
+            var progress = reputation.GetRankProgress();
+
+            result.Add($"COMBAT REPUTATION - {reputation.GetRankTitle()}");
+            result.Add($"");
+            result.Add($"Rank: {(int)currentRank}/10 ({progress * 100:F1}%)");
+            if (killsToNext > 0)
+            {
+                result.Add($"Next Rank: {nextRankName} ({killsToNext} kills needed)");
+            }
+            else
+            {
+                result.Add($"Status: Maximum Rank Achieved!");
+            }
+            result.Add($"");
+            result.Add($"Total Kills: {reputation.TotalKills}");
+            result.Add($"Total Deaths: {reputation.TotalDeaths}");
+            result.Add($"K/D Ratio: {(reputation.TotalDeaths > 0 ? (double)reputation.TotalKills / reputation.TotalDeaths : reputation.TotalKills):F2}");
             result.Add($"");
             result.Add($"Successful Hunts: {reputation.SuccessfulHunts}");
-            result.Add($"Defensive Victories: {reputation.DefensiveVictories}");
-            result.Add($"Current Streak: {reputation.CurrentStreak}");
+            result.Add($"Kill Streak: {reputation.KillStreak}");
             result.Add($"Best Streak: {reputation.BestStreak}");
-            result.Add($"Total K/D: {reputation.TotalKills}/{reputation.TotalDeaths}");
-            result.Add($"Fear Factor: {reputation.GetFearFactor():F2}x");
             result.Add($"");
             result.Add($"Current Calling Card:");
             result.Add($"\"{reputation.SelectedCallingCard ?? "Not set"}\"");
-            
+
             return result;
         }
 
@@ -1888,13 +2660,14 @@ namespace DOL.GS
             {
                 return false;
             }
-            
+
             var reputation = GetOrCreateReputation(player);
-            
-            if (templateNumber < 1 || templateNumber > reputation.CallingCardMessages.Count)
+            var unlockedCards = reputation.GetUnlockedCallingCards();
+
+            if (templateNumber < 1 || templateNumber > unlockedCards.Count)
                 return false;
-                
-            reputation.SelectedCallingCard = reputation.CallingCardMessages[templateNumber - 1];
+
+            reputation.SelectedCallingCard = unlockedCards[templateNumber - 1];
             log.Info($"[PREDATOR] {player.Name} selected template #{templateNumber}: '{reputation.SelectedCallingCard}'");
             return true;
         }
@@ -1902,30 +2675,31 @@ namespace DOL.GS
         public static IList<string> GetCallingCardOptions(GamePlayer player)
         {
             var result = new List<string>();
-            
+
             // Permission check for non-admin players
             if (!PlayerIsActive(player) && !IsPlayerQueued(player) && player.Client.Account.PrivLevel <= 1)
             {
                 result.Add("You must be participating in the hunt to manage calling card messages.");
                 return result;
             }
-            
+
             var reputation = GetOrCreateReputation(player);
-            
+            var unlockedCards = reputation.GetUnlockedCallingCards();
+
             result.Add("AVAILABLE CALLING CARD MESSAGES:");
             result.Add("");
             result.Add("Use '/predator message #<number>' to select your calling card:");
             result.Add("");
-            
-            for (int i = 0; i < reputation.CallingCardMessages.Count; i++)
+
+            for (int i = 0; i < unlockedCards.Count; i++)
             {
-                string prefix = reputation.SelectedCallingCard == reputation.CallingCardMessages[i] ? "*" : " ";
-                result.Add($"{prefix}{i + 1}. \"{reputation.CallingCardMessages[i]}\"");
+                string prefix = reputation.SelectedCallingCard == unlockedCards[i] ? "*" : " ";
+                result.Add($"{prefix}{i + 1}. \"{unlockedCards[i]}\"");
             }
-            
+
             result.Add("");
             result.Add($"Current message: \"{reputation.SelectedCallingCard ?? "Not set"}\"");
-            
+
             return result;
         }
 
@@ -2022,10 +2796,11 @@ namespace DOL.GS
                 var victimRealm = testRealms[Util.Random(testRealms.Length-1)];
                 var message = testMessages[Util.Random(testMessages.Length-1)];
                 var title = testTitles[Util.Random(testTitles.Length-1)];
-                
+                var rank = Util.Random(1, 10); // Random rank between 1-10 for test data
+
                 // Create the test death location with random age (0-30 minutes ago)
-                var deathLocation = new PredatorDeathLocation(hunterName, hunterRealm, victimName, victimRealm, 
-                                          message, npcLocation, admin.CurrentZone.ID, admin.CurrentRegionID, title);
+                var deathLocation = new PredatorDeathLocation(hunterName, hunterRealm, victimName, victimRealm,
+                                          message, npcLocation, admin.CurrentZone.ID, admin.CurrentRegionID, title, rank);
                 
                 // Make some locations appear older for testing
                 deathLocation.CreatedTime = GameLoop.GameLoopTime - Util.Random(0, 30 * 60 * 1000); // 0-30 minutes ago
@@ -2065,10 +2840,11 @@ namespace DOL.GS
                 var victimRealm = testRealms[Util.Random(testRealms.Length-1)];
                 var message = testMessages[Util.Random(testMessages.Length-1)];
                 var title = testTitles[Util.Random(testTitles.Length-1)];
-                
+                var rank = Util.Random(1, 10); // Random rank between 1-10 for test data
+
                 // Create the test death location with random age (0-30 minutes ago)
-                var deathLocation = new PredatorDeathLocation(hunterName, hunterRealm, victimName, victimRealm, 
-                                          message, cardLocation, admin.CurrentZone.ID, admin.CurrentRegionID, title);
+                var deathLocation = new PredatorDeathLocation(hunterName, hunterRealm, victimName, victimRealm,
+                                          message, cardLocation, admin.CurrentZone.ID, admin.CurrentRegionID, title, rank);
                 
                 // Make some locations appear older for testing
                 deathLocation.CreatedTime = GameLoop.GameLoopTime - Util.Random(0, 30 * 60 * 1000); // 0-30 minutes ago
@@ -2096,6 +2872,100 @@ namespace DOL.GS
                 ExampleCard = exampleCard
             };
         }
+
+        // ============= BOUNDARY MARKER SYSTEM =============
+
+        /// <summary>
+        /// Creates a ring of boundary marker NPCs around the active Taskmaster.
+        /// These markers are visible only to active predators and indicate the 23k radius hunting boundary.
+        /// </summary>
+        public static void CreateBoundaryMarkers()
+        {
+            if (!TaskmasterService.IsTaskmasterActive || TaskmasterService.ActiveTaskmasterBt == null)
+            {
+                log.Warn("[PREDATOR] Cannot create boundary markers - Taskmaster is not active");
+                return;
+            }
+
+            // Clean up any existing markers first
+            DestroyBoundaryMarkers();
+
+            var taskmaster = TaskmasterService.ActiveTaskmasterBt;
+            double angleIncrement = (2 * Math.PI) / BOUNDARY_MARKER_COUNT; // Full circle divided by marker count
+
+            log.Info($"[PREDATOR] Creating {BOUNDARY_MARKER_COUNT} boundary markers at {BOUNDARY_MARKER_RADIUS} unit radius around Taskmaster");
+
+            for (int i = 0; i < BOUNDARY_MARKER_COUNT; i++)
+            {
+                try
+                {
+                    double angle = i * angleIncrement;
+
+                    // Calculate position on circle
+                    int markerX = taskmaster.X + (int)(BOUNDARY_MARKER_RADIUS * Math.Cos(angle));
+                    int markerY = taskmaster.Y + (int)(BOUNDARY_MARKER_RADIUS * Math.Sin(angle));
+                    int markerZ = taskmaster.Z; // Use Taskmaster's Z coordinate
+
+                    // Create and initialize marker
+                    var marker = new PredatorBoundaryMarkerNPC();
+                    marker.Initialize();
+
+                    // Set position
+                    marker.X = markerX;
+                    marker.Y = markerY;
+                    marker.Z = markerZ;
+                    marker.Heading = taskmaster.Heading;
+                    marker.CurrentRegionID = taskmaster.CurrentRegionID;
+
+                    // Add to world
+                    if (marker.AddToWorld())
+                    {
+                        _boundaryMarkers.Add(marker);
+                    }
+                    else
+                    {
+                        log.Warn($"[PREDATOR] Failed to add boundary marker {i} to world");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"[PREDATOR] Error creating boundary marker {i}: {ex.Message}", ex);
+                }
+            }
+
+            log.Info($"[PREDATOR] Successfully created {_boundaryMarkers.Count} boundary markers");
+        }
+
+        /// <summary>
+        /// Destroys all boundary marker NPCs.
+        /// Called when Taskmaster despawns or when recreating markers.
+        /// </summary>
+        public static void DestroyBoundaryMarkers()
+        {
+            if (_boundaryMarkers.Count == 0)
+                return;
+
+            log.Info($"[PREDATOR] Destroying {_boundaryMarkers.Count} boundary markers");
+
+            foreach (var marker in _boundaryMarkers.ToList())
+            {
+                try
+                {
+                    if (marker != null)
+                    {
+                        marker.RemoveFromWorld();
+                        marker.Delete();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"[PREDATOR] Error destroying boundary marker: {ex.Message}", ex);
+                }
+            }
+
+            _boundaryMarkers.Clear();
+            log.Info("[PREDATOR] All boundary markers destroyed");
+        }
     }
 
     public class PredatorBounty
@@ -2104,9 +2974,13 @@ namespace DOL.GS
         public GamePlayer Prey;
         public int Reward;
         public eRealm PrimaryRealm => Predator.Realm;
-        public int KillStreak = 0;
         public long HuntStartTime { get; private set; }
         public long PreyAssignedTime { get; private set; }
+
+        // Pause state - hunter is alive but temporarily inactive (death/respawn)
+        public bool IsPaused = false;
+        public long PauseStartTime = 0;
+        public long LastPauseNotificationTime = 0;
 
         // Out-of-bounds tracking fields for tiered violation system
         public int ViolationCount = 0;
@@ -2182,13 +3056,14 @@ namespace DOL.GS
         public ushort RegionID { get; set; }
         public long CreatedTime { get; set; }
         public string HunterTitle { get; set; }
+        public int HunterRank { get; set; }
         
         // Decorative objects
         public PredatorSkeletonObject SkeletonObject { get; set; }
         public PredatorOrbNPC OrbNPC { get; set; }
 
-        public PredatorDeathLocation(string hunterName, eRealm hunterRealm, string victimName, eRealm victimRealm, 
-                          string message, Point3D location, ushort zoneID, ushort regionID, string hunterTitle)
+        public PredatorDeathLocation(string hunterName, eRealm hunterRealm, string victimName, eRealm victimRealm,
+                          string message, Point3D location, ushort zoneID, ushort regionID, string hunterTitle, int hunterRank)
         {
             ID = $"{hunterName}_{victimName}_{GameLoop.GameLoopTime}_{Util.Random(1000)}";
             HunterName = hunterName;
@@ -2201,6 +3076,7 @@ namespace DOL.GS
             RegionID = regionID;
             CreatedTime = GameLoop.GameLoopTime;
             HunterTitle = hunterTitle;
+            HunterRank = hunterRank;
         }
 
         public bool IsExpired()
@@ -2211,17 +3087,17 @@ namespace DOL.GS
 
         public string GetBriefSummary()
         {
-            return $"{HunterTitle} {HunterName} -> {VictimName}";
+            return $"{HunterTitle} ({HunterRank}) {HunterName} -> {VictimName}";
         }
         
         public string GetDisplayMessage()
         {
             var timeAgo = TimeSpan.FromMilliseconds(GameLoop.GameLoopTime - CreatedTime);
-            var timeDesc = timeAgo.TotalHours >= 1 
+            var timeDesc = timeAgo.TotalHours >= 1
                 ? $"{timeAgo.Hours}h {timeAgo.Minutes}m ago"
                 : $"{timeAgo.Minutes}m ago";
-                
-            return $"{HunterTitle} {HunterName} ({PredatorService.GetRealmDisplayName(HunterRealm)}) claimed {VictimName} ({PredatorService.GetRealmDisplayName(VictimRealm)}) {timeDesc}\n\"{Message}\"";
+
+            return $"{HunterTitle} ({HunterRank}) {HunterName} ({PredatorService.GetRealmDisplayName(HunterRealm)}) claimed {VictimName} ({PredatorService.GetRealmDisplayName(VictimRealm)}) {timeDesc}\n\"{Message}\"";
         }
         
         public void SpawnDecorativeObjects()
@@ -2494,85 +3370,6 @@ namespace DOL.GS
                 eRealm.Albion => "Albion Spirit",
                 eRealm.Midgard => "Midgard Spirit",
                 _ => "Ancient Spirit"
-            };
-        }
-    }
-
-    public class HunterReputation
-    {
-        public string PlayerName { get; set; }
-        public eRealm PlayerRealm { get; set; }
-        public int SuccessfulHunts { get; set; }
-        public int DefensiveVictories { get; set; }
-        public int CurrentStreak { get; set; }
-        public int BestStreak { get; set; }
-        public int TotalKills { get; set; }
-        public int TotalDeaths { get; set; }
-        public long LastActiveTime { get; set; }
-        public List<string> CallingCardMessages { get; set; }
-        public string SelectedCallingCard { get; set; }
-
-        public HunterReputation(string playerName, eRealm playerRealm)
-        {
-            PlayerName = playerName;
-            PlayerRealm = playerRealm;
-            SuccessfulHunts = 0;
-            DefensiveVictories = 0;
-            CurrentStreak = 0;
-            BestStreak = 0;
-            TotalKills = 0;
-            TotalDeaths = 0;
-            LastActiveTime = GameLoop.GameLoopTime;
-            CallingCardMessages = GetDefaultCallingCards();
-            SelectedCallingCard = CallingCardMessages[0]; // Default to first message
-        }
-
-        public string GetHunterTitle()
-        {
-            if (BestStreak >= 15) return "Apex Predator";
-            if (BestStreak >= 10) return "Master Hunter";
-            if (BestStreak >= 7) return "Veteran Stalker";
-            if (BestStreak >= 5) return "Skilled Hunter";
-            if (BestStreak >= 3) return "Experienced Tracker";
-            if (SuccessfulHunts >= 1) return "Proven Hunter";
-            return "Novice Hunter";
-        }
-
-        public double GetFearFactor()
-        {
-            // Higher values make this hunter more intimidating
-            double base_fear = 1.0;
-            base_fear += (BestStreak * 0.1); // +10% per best streak kill
-            base_fear += (SuccessfulHunts * 0.02); // +2% per total successful hunt
-            base_fear += Math.Max(0, (TotalKills - TotalDeaths) * 0.05); // +5% per positive K/D difference
-            return Math.Min(base_fear, 2.5); // Cap at 250%
-        }
-
-        public double GetReputationModifier()
-        {
-            // Affects rewards and tracking bonuses
-            return 1.0 + (BestStreak * 0.05) + (DefensiveVictories * 0.03);
-        }
-
-        private List<string> GetDefaultCallingCards()
-        {
-            return new List<string>
-            {
-                "Another one falls to the hunt.",
-                "The wild claims another soul.",
-                "Nature's justice is swift and merciless.",
-                "The prey becomes the meal.",
-                "The hunt never ends.",
-                "Honor in the kill, respect in the chase.",
-                "Your realm shall know my name.",
-                "The predator's work is never done.",
-                "Today you, tomorrow another.",
-                "The circle of hunt continues.",
-                "May you find peace in defeat.",
-                "Skill over luck, always.",
-                "The strong survive, the weak perish.",
-                "Your sacrifice honors the hunt.",
-                "Better hunters will remember this lesson."
             };
         }
     }

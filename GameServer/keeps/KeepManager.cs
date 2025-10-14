@@ -926,6 +926,8 @@ namespace DOL.GS.Keeps
 					player.MoveTo((ushort)t.RegionID, t.X, t.Y, t.Z, (ushort)t.Heading);
 			}
 		}
+
+		public virtual List<DbBattleground> Battlegrounds => m_battlegrounds;
 		
 		public virtual AbstractGameKeep GetKeepByShortName(string shortname)
 		{

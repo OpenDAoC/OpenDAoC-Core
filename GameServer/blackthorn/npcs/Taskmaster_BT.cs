@@ -18,6 +18,17 @@ namespace DOL.GS
             this.Flags = GameNPC.eFlags.PEACE; // Cannot be attacked
         }
 
+        private string GetPredatorJoinOption(eRealm realm)
+        {
+            return realm switch
+            {
+                eRealm.Albion => "Take Up the King's Blade",
+                eRealm.Hibernia => "Join the Severing",
+                eRealm.Midgard => "Take the Frost Pact",
+                _ => "Join the Hunt"
+            };
+        }
+
         public override bool Interact(GamePlayer player)
         {
             if (!base.Interact(player)) return false;
@@ -47,9 +58,8 @@ namespace DOL.GS
                 }
                 else
                 {
-                    // Player has no task, offer one or BP cash-in
                     SayTo(btPlayer, "Greetings, warrior. Your realm needs your aid.");
-                    SayTo(btPlayer, "You may [Accept Task] or [Cash In Bounty Points].");
+                    SayTo(btPlayer, $"You may [Accept Task], [{GetPredatorJoinOption(btPlayer.Realm)}], or [Cash In Bounty Points].");
                 }
                 return true;
             }
@@ -110,6 +120,24 @@ namespace DOL.GS
                 
                 case "cash in bounty points":
                     HandleBPCashIn(btPlayer);
+                    break;
+
+                case "take up the king's blade":
+                case "join the severing":
+                case "take the frost pact":
+                case "join the hunt":
+                    SayTo(btPlayer, "Ah, you wish to test your mettle in the proving grounds.\n\n" +
+                        "Listen carefully. I will mark an enemy champion as your quarry - track them through these lands and strike them down. " +
+                        "As you draw near, I will send word of your progress.\n\n" +
+                        "But make no mistake - while you hunt, you ARE hunted. An enemy champion stalks you even now, closing in with every step you take.\n\n" +
+                        "The conditions are non-negotiable: You hunt alone. Stay within range of my position and away from the safety of friendly keeps. " +
+                        "Break these rules and you forfeit everything.\n\n" +
+                        "Those who prevail earn renown among their peers and substantial rewards from the realm.\n\n" +
+                        "Steel yourself. Will you [Begin the Hunt]?");
+                    break;
+
+                case "begin the hunt":
+                    PredatorService.AddPlayer(btPlayer);
                     break;
 
                 default:

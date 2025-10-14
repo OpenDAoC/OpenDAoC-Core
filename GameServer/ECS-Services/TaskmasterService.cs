@@ -405,15 +405,21 @@ namespace DOL.GS
                 Level = 50
             };
             taskmaster.AddToWorld();
-            
+
             ActiveTaskmasterBt = taskmaster;
             IsTaskmasterActive = true;
             _lastStealthTick = GameLoop.GameLoopTime; // Initialize stealth tick timing
             log.Info($"Taskmaster spawned for {realm} in region {regionId}.");
+
+            // Create predator boundary markers when Taskmaster spawns
+            PredatorService.CreateBoundaryMarkers();
         }
 
         private static void DespawnTaskmaster(bool cancelQuests = true)
         {
+            // Destroy predator boundary markers when Taskmaster despawns
+            PredatorService.DestroyBoundaryMarkers();
+
             if (ActiveTaskmasterBt != null)
             {
                 ActiveTaskmasterBt.Delete();
