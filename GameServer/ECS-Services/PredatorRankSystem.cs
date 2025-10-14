@@ -52,7 +52,7 @@ namespace DOL.GS
                     { CombatRank.Rank1, "King's Recruit" },
                     { CombatRank.Rank2, "King's Edge" },
                     { CombatRank.Rank3, "King's Steel" },
-                    { CombatRank.Rank4, "Champion's Blade" },
+                    { CombatRank.Rank4, "King's Blade" },
                     { CombatRank.Rank5, "Master of Arms" },
                     { CombatRank.Rank6, "Royal Executioner" },
                     { CombatRank.Rank7, "Blade of the Realm" },
