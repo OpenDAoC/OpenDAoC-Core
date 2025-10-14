@@ -1610,7 +1610,7 @@ namespace DOL.GS
                 return $"Your prey lurks somewhere in {prey.CurrentZone.Description}";
 
             if (inVisibilityRange)
-                return $"Your prey is {bounty.Predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(prey.GetHeading(bounty.Predator))}"; 
+                return $"Your prey is {bounty.Predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(bounty.Predator.GetHeading(prey))}";
 
             return $"You sense your prey somewhere in this region";
         }
