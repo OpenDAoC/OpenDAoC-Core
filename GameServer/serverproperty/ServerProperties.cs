@@ -2866,7 +2866,7 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("predator", "predator_match_interval", "How long in seconds between predator matchmaking ticks", 30)]
         public static int PREDATOR_MATCH_INTERVAL;
 
-        [ServerProperty("predator", "predator_base_reward", "How many RPs to award as base value", 750)]
+        [ServerProperty("predator", "predator_base_reward", "How many RPs to award as base value", 600)]
         public static int PREDATOR_BASE_REWARD;
 
         [ServerProperty("blackthorn", "town_supply_merchant_level_range", "Number of levels below the town supply merchant's level to include items from", 16)]

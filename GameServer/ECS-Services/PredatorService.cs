@@ -112,7 +112,7 @@ namespace DOL.GS
         // Boundary marker system - single set of markers visible to all active predators
         private static readonly List<PredatorBoundaryMarkerNPC> _boundaryMarkers = new();
         private const int BOUNDARY_MARKER_COUNT = 1000;
-        private const int BOUNDARY_MARKER_RADIUS = 30000;
+        private const int BOUNDARY_MARKER_RADIUS = 27500;
 
         // Death Location Tracking System
         private static readonly List<PredatorDeathLocation> _deathLocations = new();

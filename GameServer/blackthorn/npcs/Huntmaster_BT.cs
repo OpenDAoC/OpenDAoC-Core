@@ -516,11 +516,11 @@ namespace DOL.GS
                 CombatRank.Rank3 => 1000,
                 CombatRank.Rank4 => 2000,
                 CombatRank.Rank5 => 3000,
-                CombatRank.Rank6 => 5000,
-                CombatRank.Rank7 => 7500,
-                CombatRank.Rank8 => 10000,
-                CombatRank.Rank9 => 15000,
-                CombatRank.Rank10 => 20000,
+                CombatRank.Rank6 => 4000,
+                CombatRank.Rank7 => 6000,
+                CombatRank.Rank8 => 8000,
+                CombatRank.Rank9 => 10000,
+                CombatRank.Rank10 => 15000,
                 _ => 0
             };
         }
@@ -529,15 +529,15 @@ namespace DOL.GS
         {
             return rank switch
             {
-                CombatRank.Rank2 => 1500,
-                CombatRank.Rank3 => 2500,
-                CombatRank.Rank4 => 4000,
-                CombatRank.Rank5 => 6000,
-                CombatRank.Rank6 => 9000,
-                CombatRank.Rank7 => 13000,
-                CombatRank.Rank8 => 17500,
-                CombatRank.Rank9 => 21000,
-                CombatRank.Rank10 => 25000,
+                CombatRank.Rank2 => 1000,
+                CombatRank.Rank3 => 2000,
+                CombatRank.Rank4 => 3000,
+                CombatRank.Rank5 => 4000,
+                CombatRank.Rank6 => 5000,
+                CombatRank.Rank7 => 6500,
+                CombatRank.Rank8 => 9000,
+                CombatRank.Rank9 => 11000,
+                CombatRank.Rank10 => 15000,
                 _ => 0
             };
         }
