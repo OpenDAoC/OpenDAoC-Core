@@ -2949,11 +2949,11 @@ namespace DOL.GS.ServerProperties
         public static int RA_COOLDOWN_MAX;
 
         // Number of milliseconds between power regen ticks, out of combat, standing
-        [ServerProperty("blackthorn", "power_regen_timer", "Number of milliseconds between power regen ticks, out of combat, standing", 6000)]
+        [ServerProperty("blackthorn", "power_regen_timer", "Number of milliseconds between power regen ticks, out of combat, standing", (ushort)6000)]
         public static ushort POWER_REGEN_TIMER;
 
         // Number of milliseconds between power regen ticks, in combat
-        [ServerProperty("blackthorn", "power_regen_timer_combat", "Number of milliseconds between power regen ticks, in combat, standing", 10000)]
+        [ServerProperty("blackthorn", "power_regen_timer_combat", "Number of milliseconds between power regen ticks, in combat, standing", (ushort)10000)]
         public static ushort POWER_REGEN_TIMER_COMBAT;
 
         #region ENHANCEMENT
