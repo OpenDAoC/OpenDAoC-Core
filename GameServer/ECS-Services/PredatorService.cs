@@ -520,6 +520,59 @@ namespace DOL.GS
                                 OutOfBoundsMessagingCooldowns.Remove(bounty.Predator);
                             }
                         }
+
+                        // Validate assigned prey is still valid
+                        if (bounty.Prey != null)
+                        {
+                            bool preyIsOffline = !IsPlayerValid(bounty.Prey);
+                            bool preyIsOOB = IsPlayerOutOfBounds(bounty.Prey);
+
+                            // Immediately remove offline prey
+                            if (preyIsOffline)
+                            {
+                                log.Info($"[PREDATOR] Prey {bounty.Prey.Name} disconnected - clearing from {bounty.Predator.Name}'s hunt");
+                                bounty.Prey = null;
+                            }
+                            // Check if OOB prey
+                            else if (preyIsOOB)
+                            {
+                                var preyBounty = GetBountyForPredator(bounty.Prey);
+
+                                if (preyBounty != null)
+                                {
+                                    // Prey is an active predator - ensure their bounty is tracking OOB
+                                    if (preyBounty.CurrentViolationStartTime == 0)
+                                    {
+                                        // Not tracking yet - start OOB tracking on their predator bounty
+                                        preyBounty.CurrentViolationStartTime = currentTime;
+                                        preyBounty.CurrentSeverity = GetViolationSeverity(bounty.Prey);
+                                        preyBounty.InGracePeriod = true;
+                                        preyBounty.ViolationCount++;
+
+                                        string severityName = preyBounty.CurrentSeverity == OutOfBoundsSeverity.Severe ? "SEVERE (keep camping)" : "MODERATE (beyond hunt boundary)";
+                                        log.Info($"[PREDATOR] {severityName} violation started for prey-predator {bounty.Prey.Name} ({bounty.Prey.Realm}) in {bounty.Prey.CurrentZone?.Description ?? "Unknown Zone"}");
+                                    }
+                                    else
+                                    {
+                                        // Already tracking - check if grace period expired
+                                        long oobDuration = (currentTime - preyBounty.CurrentViolationStartTime) / 1000;
+                                        int gracePeriod = GetGracePeriod(preyBounty.CurrentSeverity, preyBounty);
+
+                                        if (oobDuration >= gracePeriod)
+                                        {
+                                            log.Info($"[PREDATOR] Prey-predator {bounty.Prey.Name} exceeded OOB grace ({oobDuration}s) - removing as prey from {bounty.Predator.Name}");
+                                            bounty.Prey = null;
+                                        }
+                                    }
+                                }
+                                else
+                                {
+                                    // Prey is from secondary queue - immediately remove if OOB
+                                    log.Info($"[PREDATOR] Secondary queue prey {bounty.Prey.Name} is OOB - immediately removing from {bounty.Predator.Name}'s hunt");
+                                    bounty.Prey = null;
+                                }
+                            }
+                        }
                     }
                 }
                 catch (Exception e)
@@ -881,7 +934,7 @@ namespace DOL.GS
                 return -9999;
             }
 
-            if (!IsPlayerValid(potentialPrey))
+            if (!IsValidPrey(potentialPrey))
             {
                 RemovePlayer(potentialPrey);
                 return -9999;
@@ -1181,12 +1234,12 @@ namespace DOL.GS
         private static List<GamePlayer> GetExpandedPreyPool(eRealm excludeRealm)
         {
             var activePredators = _bounties
-                .Where(b => IsPlayerValid(b.Predator) && !b.IsPaused && b.Predator.Realm != excludeRealm)
+                .Where(b => IsValidPrey(b.Predator) && !b.IsPaused && b.Predator.Realm != excludeRealm)
                 .Select(b => b.Predator)
                 .ToList();
 
             var secondaryTargets = _secondaryQueuedPlayers
-                .Where(p => IsPlayerValid(p) && p.Realm != excludeRealm)
+                .Where(p => IsValidPrey(p) && p.Realm != excludeRealm)
                 .ToList();
 
             return activePredators.Concat(secondaryTargets).ToList();
@@ -1233,6 +1286,12 @@ namespace DOL.GS
             if (!player.Client.IsPlaying) return false;
 
             return true;
+        }
+
+        private static bool IsValidPrey(GamePlayer player)
+        {
+            // Must be connected, alive, and IN BOUNDS to be valid prey
+            return IsPlayerValid(player) && !IsPlayerOutOfBounds(player);
         }
 
         private static bool IsPlayerOutOfBounds(GamePlayer player)
