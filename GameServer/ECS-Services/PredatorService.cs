@@ -2262,9 +2262,10 @@ namespace DOL.GS
             var unlockedCards = reputation.GetUnlockedCallingCards();
             string selectedMessage = reputation.SelectedCallingCard ?? unlockedCards.FirstOrDefault() ?? "The hunt continues.";
             string rankTitle = reputation.GetRankTitle();
+            int rank = (int)reputation.GetCurrentRank();
 
             var deathLocation = new PredatorDeathLocation(hunter.Name, hunter.Realm, victim.Name, victim.Realm,
-                selectedMessage, location, zoneID, regionID, rankTitle);
+                selectedMessage, location, zoneID, regionID, rankTitle, rank);
 
             lock (_deathLocationsLock)
             {
@@ -2795,10 +2796,11 @@ namespace DOL.GS
                 var victimRealm = testRealms[Util.Random(testRealms.Length-1)];
                 var message = testMessages[Util.Random(testMessages.Length-1)];
                 var title = testTitles[Util.Random(testTitles.Length-1)];
-                
+                var rank = Util.Random(1, 10); // Random rank between 1-10 for test data
+
                 // Create the test death location with random age (0-30 minutes ago)
-                var deathLocation = new PredatorDeathLocation(hunterName, hunterRealm, victimName, victimRealm, 
-                                          message, npcLocation, admin.CurrentZone.ID, admin.CurrentRegionID, title);
+                var deathLocation = new PredatorDeathLocation(hunterName, hunterRealm, victimName, victimRealm,
+                                          message, npcLocation, admin.CurrentZone.ID, admin.CurrentRegionID, title, rank);
                 
                 // Make some locations appear older for testing
                 deathLocation.CreatedTime = GameLoop.GameLoopTime - Util.Random(0, 30 * 60 * 1000); // 0-30 minutes ago
@@ -2838,10 +2840,11 @@ namespace DOL.GS
                 var victimRealm = testRealms[Util.Random(testRealms.Length-1)];
                 var message = testMessages[Util.Random(testMessages.Length-1)];
                 var title = testTitles[Util.Random(testTitles.Length-1)];
-                
+                var rank = Util.Random(1, 10); // Random rank between 1-10 for test data
+
                 // Create the test death location with random age (0-30 minutes ago)
-                var deathLocation = new PredatorDeathLocation(hunterName, hunterRealm, victimName, victimRealm, 
-                                          message, cardLocation, admin.CurrentZone.ID, admin.CurrentRegionID, title);
+                var deathLocation = new PredatorDeathLocation(hunterName, hunterRealm, victimName, victimRealm,
+                                          message, cardLocation, admin.CurrentZone.ID, admin.CurrentRegionID, title, rank);
                 
                 // Make some locations appear older for testing
                 deathLocation.CreatedTime = GameLoop.GameLoopTime - Util.Random(0, 30 * 60 * 1000); // 0-30 minutes ago
@@ -3053,13 +3056,14 @@ namespace DOL.GS
         public ushort RegionID { get; set; }
         public long CreatedTime { get; set; }
         public string HunterTitle { get; set; }
+        public int HunterRank { get; set; }
         
         // Decorative objects
         public PredatorSkeletonObject SkeletonObject { get; set; }
         public PredatorOrbNPC OrbNPC { get; set; }
 
-        public PredatorDeathLocation(string hunterName, eRealm hunterRealm, string victimName, eRealm victimRealm, 
-                          string message, Point3D location, ushort zoneID, ushort regionID, string hunterTitle)
+        public PredatorDeathLocation(string hunterName, eRealm hunterRealm, string victimName, eRealm victimRealm,
+                          string message, Point3D location, ushort zoneID, ushort regionID, string hunterTitle, int hunterRank)
         {
             ID = $"{hunterName}_{victimName}_{GameLoop.GameLoopTime}_{Util.Random(1000)}";
             HunterName = hunterName;
@@ -3072,6 +3076,7 @@ namespace DOL.GS
             RegionID = regionID;
             CreatedTime = GameLoop.GameLoopTime;
             HunterTitle = hunterTitle;
+            HunterRank = hunterRank;
         }
 
         public bool IsExpired()
@@ -3082,17 +3087,17 @@ namespace DOL.GS
 
         public string GetBriefSummary()
         {
-            return $"{HunterTitle} {HunterName} -> {VictimName}";
+            return $"{HunterTitle} ({HunterRank}) {HunterName} -> {VictimName}";
         }
         
         public string GetDisplayMessage()
         {
             var timeAgo = TimeSpan.FromMilliseconds(GameLoop.GameLoopTime - CreatedTime);
-            var timeDesc = timeAgo.TotalHours >= 1 
+            var timeDesc = timeAgo.TotalHours >= 1
                 ? $"{timeAgo.Hours}h {timeAgo.Minutes}m ago"
                 : $"{timeAgo.Minutes}m ago";
-                
-            return $"{HunterTitle} {HunterName} ({PredatorService.GetRealmDisplayName(HunterRealm)}) claimed {VictimName} ({PredatorService.GetRealmDisplayName(VictimRealm)}) {timeDesc}\n\"{Message}\"";
+
+            return $"{HunterTitle} ({HunterRank}) {HunterName} ({PredatorService.GetRealmDisplayName(HunterRealm)}) claimed {VictimName} ({PredatorService.GetRealmDisplayName(VictimRealm)}) {timeDesc}\n\"{Message}\"";
         }
         
         public void SpawnDecorativeObjects()

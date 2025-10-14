@@ -103,32 +103,31 @@ namespace DOL.GS
             // Check if player can claim a rank advancement
             bool canClaimRank = CanClaimRankAdvancement(btPlayer, reputation);
 
-            // Greeting
-            SayTo(btPlayer, GetGreeting(btPlayer.Realm));
+            // Build the complete message
+            string message = GetGreeting(btPlayer.Realm);
 
             // Contextual greeting based on player experience
             if (reputation.TotalKills == 0)
             {
                 // First-time player - orient them
-                SayTo(btPlayer, "I see you are new to our ways. The hunt is a trial of individual prowess - you face enemy champions alone.");
-                SayTo(btPlayer, "Earn kills to advance your rank and increase your RP rewards from future hunts.");
+                message += "\n\nI see you are new to our ways. The hunt is a trial of individual prowess. \n You must face enemy champions alone. Earn kills to advance your rank and increase your RP rewards from future hunts.";
             }
             else
             {
                 // Veteran player - acknowledge status
-                SayTo(btPlayer, $"{reputation.GetRankTitle()}, with {reputation.TotalKills} victories claimed.");
+                message += $"\n\n{reputation.GetRankTitle()}, with {reputation.TotalKills} victories claimed.";
 
                 if (canClaimRank)
                 {
-                    SayTo(btPlayer, "Your deeds have earned recognition. A new rank awaits.");
+                    message += " Your deeds have earned recognition. A new rank awaits.";
                 }
                 else if (killsToNext > 0 && killsToNext <= 10)
                 {
-                    SayTo(btPlayer, $"{killsToNext} more victories will carry you to {reputation.GetNextRankName()}.");
+                    message += $" {killsToNext} more victories will carry you to {reputation.GetNextRankName()}.";
                 }
                 else if (currentRank == CombatRank.Rank10)
                 {
-                    SayTo(btPlayer, "You have reached the pinnacle. Few can claim such mastery.");
+                    message += " You have reached the pinnacle. Few can claim such mastery.";
                 }
             }
 
@@ -161,7 +160,10 @@ namespace DOL.GS
 
             mainOptions.Add("[Recent Kills Nearby]");
 
-            SayTo(btPlayer, string.Join(", ", mainOptions));
+            message += "\n\n" + string.Join(", ", mainOptions);
+
+            // Send the complete message
+            SayTo(btPlayer, message);
 
             return true;
         }
