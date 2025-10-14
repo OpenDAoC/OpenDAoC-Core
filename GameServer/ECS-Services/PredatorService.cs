@@ -1610,7 +1610,7 @@ namespace DOL.GS
                 return $"Your prey lurks somewhere in {prey.CurrentZone.Description}";
 
             if (inVisibilityRange)
-                return $"Your prey is {bounty.Predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(bounty.Predator.GetHeading(prey))}";
+                return $"Your prey is {bounty.Predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(prey.GetHeading(bounty.Predator))}";
 
             return $"You sense your prey somewhere in this region";
         }
@@ -1631,10 +1631,10 @@ namespace DOL.GS
             }
 
             if (inVisibilityRange)
-                return $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(predator.GetHeading(prey))}";
+                return $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(prey.GetHeading(predator))}";
 
             // Same zone but not visible - give general direction
-            return $"You sense your prey to the {GetCardinalDirection(predator.GetHeading(prey))} in this region";
+            return $"You sense your prey to the {GetCardinalDirection(prey.GetHeading(predator))} in this region";
         }
 
         private static string GetGettingWarmerTrackingMessage(PredatorBounty bounty, bool sameZone, bool inVisibilityRange)
@@ -1662,7 +1662,7 @@ namespace DOL.GS
             if (inVisibilityRange)
             {
                 var activityHint = GetPreyActivityHint(prey);
-                string baseMessage = $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(predator.GetHeading(prey))}";
+                string baseMessage = $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(prey.GetHeading(predator))}";
                 if (!string.IsNullOrEmpty(activityHint))
                     baseMessage += $" - {activityHint.ToLower()}";
                 return baseMessage;
@@ -1671,9 +1671,9 @@ namespace DOL.GS
             // Enhanced same-zone tracking
             preyArea = GetPreyAreaDescription(prey);
             if (!string.IsNullOrEmpty(preyArea))
-                return $"Your prey prowls {preyArea}, somewhere to the {GetCardinalDirection(predator.GetHeading(prey))}";
+                return $"Your prey prowls {preyArea}, somewhere to the {GetCardinalDirection(prey.GetHeading(predator))}";
 
-            return $"The scent grows stronger - your prey is {GetCardinalDirection(predator.GetHeading(prey))} of your position";
+            return $"The scent grows stronger - your prey is {GetCardinalDirection(prey.GetHeading(predator))} of your position";
         }
 
         private static string GetHotOnTrailTrackingMessage(PredatorBounty bounty, bool sameZone, bool inVisibilityRange)
@@ -1705,7 +1705,7 @@ namespace DOL.GS
             if (inVisibilityRange)
             {
                 var behaviorHint = GetPreyBehaviorHint(prey);
-                string baseMessage = $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(predator.GetHeading(prey))}";
+                string baseMessage = $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(prey.GetHeading(predator))}";
                 if (!string.IsNullOrEmpty(behaviorHint))
                     baseMessage += $" - Status: {behaviorHint.ToLower()}";
                 return baseMessage;
@@ -1715,7 +1715,7 @@ namespace DOL.GS
             var nearbyArea = GetPreyAreaDescription(prey);
             var behavior = GetPreyBehaviorHint(prey);
 
-            string message = $"The trail is hot! Your prey lurks {GetCardinalDirection(predator.GetHeading(prey))}";
+            string message = $"The trail is hot! Your prey lurks {GetCardinalDirection(prey.GetHeading(predator))}";
             if (!string.IsNullOrEmpty(nearbyArea))
                 message += $" near {nearbyArea}";
             if (!string.IsNullOrEmpty(behavior))
@@ -1761,7 +1761,7 @@ namespace DOL.GS
                 if (!string.IsNullOrEmpty(behaviorHint)) allHints.Add(behaviorHint.ToLower());
                 if (!string.IsNullOrEmpty(stealthHint)) allHints.Add(stealthHint.ToLower());
 
-                string baseMessage = $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(predator.GetHeading(prey))}";
+                string baseMessage = $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(prey.GetHeading(predator))}";
                 if (allHints.Any())
                     baseMessage += $" - {string.Join(", ", allHints)}";
 
@@ -1780,7 +1780,7 @@ namespace DOL.GS
             if (!string.IsNullOrEmpty(stealth)) allBehaviorHints.Add(stealth.ToLower());
             if (!string.IsNullOrEmpty(proximity)) allBehaviorHints.Add(proximity.ToLower());
 
-            string message = $"Almost upon them! Your prey is {GetCardinalDirection(predator.GetHeading(prey))}";
+            string message = $"Almost upon them! Your prey is {GetCardinalDirection(prey.GetHeading(predator))}";
             if (!string.IsNullOrEmpty(nearbyArea))
                 message += $" in {nearbyArea}";
             if (allBehaviorHints.Any())
@@ -2407,14 +2407,14 @@ namespace DOL.GS
                 {
                     var distance = player.GetDistanceTo(location.Location);
                     var heading = GetCardinalDirection(location.Location.GetHeading(player));
-                    
+
                     string locationInfo = $"[{heading}";
                     if (distance <= 10000)
                     {
                         locationInfo += $" - {distance:N0}u";
                     }
                     locationInfo += "] Undiscovered Hunt Trace";
-                    
+
                     result.Add(locationInfo);
                 }
                 result.Add("");
