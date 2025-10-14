@@ -485,6 +485,14 @@ namespace Blackthorn.GS
                                 if (goal.Objective.MobType == realmObjective.MobType)
                                 {
                                     goal.Advance();
+
+                                    if ((playerToReward.Group == null || playerToReward.Group.MemberCount <= 1) &&
+                                        TaskmasterService.IsTaskmasterActive &&
+                                        TaskmasterService.ActiveTaskmasterBt != null &&
+                                        playerToReward.GetDistanceTo(TaskmasterService.ActiveTaskmasterBt) <= 25000)
+                                    {
+                                        PredatorService.AddPlayerToSecondaryQueue(playerToReward);
+                                    }
                                 }
                             }
                         }
@@ -513,6 +521,14 @@ namespace Blackthorn.GS
                             if (goal.Objective.MobType == realmObjective.MobType)
                             {
                                 goal.Advance();
+
+                                if ((btPlayer.Group == null || btPlayer.Group.MemberCount <= 1) &&
+                                    TaskmasterService.IsTaskmasterActive &&
+                                    TaskmasterService.ActiveTaskmasterBt != null &&
+                                    btPlayer.GetDistanceTo(TaskmasterService.ActiveTaskmasterBt) <= 25000)
+                                {
+                                    PredatorService.AddPlayerToSecondaryQueue(btPlayer);
+                                }
                             }
                         }
                     }
