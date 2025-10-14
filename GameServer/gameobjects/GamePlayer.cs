@@ -69,7 +69,9 @@ namespace DOL.GS
             get
             {
                 if (CurrentRegionID == 238) return 35; //thidranki
-                if (DownLevelTo > 0)
+
+                var downLevelEffect = EffectListService.GetEffectOnTarget(this, eEffect.DownLevel);
+                if (DownLevelTo > 0 && downLevelEffect != null)
                 {
                     return DownLevelTo;
                 }

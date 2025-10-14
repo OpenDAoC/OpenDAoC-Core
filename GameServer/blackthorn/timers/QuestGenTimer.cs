@@ -1,6 +1,7 @@
 ﻿using DOL.Database;
 using DOL.GS;
 using DOL.GS.API;
+using DOL.GS.GameEvents;
 using DOL.GS.Quests;
 using Google.Api;
 using Newtonsoft.Json;
@@ -163,6 +164,7 @@ namespace Blackthorn.GS
             }
 
 
+
             if (!linkedZonePoints)
             {
                 log.Info($"Linking zonepoints together, so they can be used for dungeon finding");
@@ -182,6 +184,7 @@ namespace Blackthorn.GS
                 }
                 linkedZonePoints = true;
             }
+            CreateMobTypeQuests.Create();
 
             if (isTryGenerateRunning)
             {

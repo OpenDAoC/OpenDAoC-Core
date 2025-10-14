@@ -111,6 +111,12 @@ namespace DOL.GS.Quests
             get;
             set;
         }
+
+        public virtual bool HideFromJournal
+        {
+            get;
+            set;
+        }
         /// <summary>
         /// How does this quest start
         /// </summary>

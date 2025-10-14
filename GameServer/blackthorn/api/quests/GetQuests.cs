@@ -1,19 +1,20 @@
-using System.IO;
-using System.Linq;
-using System.Reflection;
-using System.Collections.Generic;
-using System.Threading.Tasks;
+using Blackthorn.GS;
 using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
 using DOL.GS.Quests;
-using System;
-using Microsoft.CodeAnalysis;
-using Blackthorn.GS;
 using log4net;
 using Microsoft.AspNetCore.Http;
+using Microsoft.CodeAnalysis;
 using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading.Tasks;
+using static Google.Rpc.Context.AttributeContext.Types;
 
 namespace DOL.GS
 {
@@ -92,6 +93,18 @@ namespace DOL.GS
                     });
                 }
                 btQuests.Add(btQuest);
+
+            }
+            if (false) {
+            BTUIQuest mobTypeContainerQuest = new BTUIQuest()
+            {
+                ID = 9999990,
+                Name = $"Mob Slaying Tasks",
+                CustomDesign = $"mobslaying",
+                Steps = new List<BTUIQuestStep>(),
+                Markers = new List<BTUIMapMarker>()
+            };
+            btQuests.Add(mobTypeContainerQuest);
 
             }
 

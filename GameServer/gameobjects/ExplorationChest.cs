@@ -415,7 +415,13 @@ namespace DOL.GS
             int minLoot = ServerProperties.Properties.LARGECHEST_MULTIPLIER * (_sourceMob.Level * _sourceMob.Level * _sourceMob.Level);
             long moneyCount = minLoot + Util.Random(minLoot >> 1);
             moneyCount = (long)((double)moneyCount * ServerProperties.Properties.MONEY_DROP);
-            moneyCount = moneyCount / 10; 
+            moneyCount = moneyCount / 5;
+
+            if (CurrentRegionID == 249) // DF
+            {
+                moneyCount = moneyCount / 4;
+            }
+
             return moneyCount;
         }
 
