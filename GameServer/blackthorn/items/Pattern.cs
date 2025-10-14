@@ -100,6 +100,7 @@ namespace DOL.GS
                 BlackthornPattern_Glow => HandleGlowPattern(player, targetItem),
                 BlackthornPattern_Masterpiece => HandleMasterpiecePattern(player, targetItem),
                 BlackthornPattern_Level51 => HandleLevel51Pattern(player, targetItem),
+                BlackthornPattern_Level50 => HandleLevel50Pattern(player, targetItem),
                 BlackthornRecharge =>  HandleRecharge(player, targetItem),
                 _ => false
             };
@@ -238,32 +239,46 @@ namespace DOL.GS
             if (targetItem is not GameInventoryItem weaponOrArmor) return false;
 
             var patternSpell = SkillBase.GetSpellByID(SpellID);
-            var existingSpell = weaponOrArmor.ProcSpellID != 0 ? SkillBase.GetSpellByID(weaponOrArmor.ProcSpellID) : weaponOrArmor.SpellID != 0 ? SkillBase.GetSpellByID(weaponOrArmor.SpellID) : null;
-            if (existingSpell == null)
+
+            // Check both proc and charge spells separately
+            Spell procSpell = weaponOrArmor.ProcSpellID != 0 ? SkillBase.GetSpellByID(weaponOrArmor.ProcSpellID) : null;
+            Spell chargeSpell = weaponOrArmor.SpellID != 0 ? SkillBase.GetSpellByID(weaponOrArmor.SpellID) : null;
+
+            if (procSpell == null && chargeSpell == null)
             {
                 player.Out.SendMessage("Could not find a valid proc or charge to upgrade.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return false;
             }
 
-            if (existingSpell.SpellType != patternSpell.SpellType)
+            // Determine which effects match the pattern spell type
+            bool procMatches = procSpell != null && procSpell.SpellType == patternSpell.SpellType;
+            bool chargeMatches = chargeSpell != null && chargeSpell.SpellType == patternSpell.SpellType;
+
+            if (!procMatches && !chargeMatches)
             {
                 player.Out.SendMessage("This pattern does not apply to this item.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return false;
             }
 
             bool isRare = Name.Contains("rare", StringComparison.CurrentCultureIgnoreCase);
-            bool isProc = targetItem.ProcSpellID != 0;
-            bool isCharge = targetItem.SpellID != 0;
+            // Only upgrade the effects that match the pattern
+            bool isProc = procMatches;
+            bool isCharge = chargeMatches;
 
             List<int> optionsToUpgrade = new List<int>();
             //1 = proc chance/max charge , 2 = damage, 3 = value
             if (isProc && weaponOrArmor.ProcChance < 12) optionsToUpgrade.Add(1);
             if (isCharge && weaponOrArmor.MaxCharges < 20) optionsToUpgrade.Add(1);
 
-            if (existingSpell.Damage != 0 && existingSpell.Damage < BlackthornPatternHelper.GetMaxDamageForSpellType(existingSpell.SpellType)) optionsToUpgrade.Add(2);
-            //use absolute value check for lifedrain since it uses negative value key
-            if (existingSpell.Value != 0 && (existingSpell.SpellType == eSpellType.Lifedrain ? Math.Abs(existingSpell.Value) : existingSpell.Value) < BlackthornPatternHelper.GetMaxValueForSpellType(existingSpell.SpellType))
-                optionsToUpgrade.Add(3);
+            // Check damage upgrade possibilities for both spells if they exist
+            bool canUpgradeProcDamage = isProc && procSpell.Damage != 0 && procSpell.Damage < BlackthornPatternHelper.GetMaxDamageForSpellType(procSpell.SpellType, procSpell.Radius > 0);
+            bool canUpgradeChargeDamage = isCharge && chargeSpell.Damage != 0 && chargeSpell.Damage < BlackthornPatternHelper.GetMaxDamageForSpellType(chargeSpell.SpellType, chargeSpell.Radius > 0);
+            if (canUpgradeProcDamage || canUpgradeChargeDamage) optionsToUpgrade.Add(2);
+
+            // Check value upgrade possibilities for both spells if they exist
+            bool canUpgradeProcValue = isProc && procSpell.Value != 0 && (procSpell.SpellType == eSpellType.Lifedrain ? Math.Abs(procSpell.Value) : procSpell.Value) < BlackthornPatternHelper.GetMaxValueForSpellType(procSpell.SpellType);
+            bool canUpgradeChargeValue = isCharge && chargeSpell.Value != 0 && (chargeSpell.SpellType == eSpellType.Lifedrain ? Math.Abs(chargeSpell.Value) : chargeSpell.Value) < BlackthornPatternHelper.GetMaxValueForSpellType(chargeSpell.SpellType);
+            if (canUpgradeProcValue || canUpgradeChargeValue) optionsToUpgrade.Add(3);
 
             if (!optionsToUpgrade.Any())
             {
@@ -273,37 +288,50 @@ namespace DOL.GS
 
             int selectedOption = optionsToUpgrade[Util.Random(0, optionsToUpgrade.Count - 1)];
 
-            return SafelyModifyItem(player, targetItem, this, (unique, pattern) => 
+            return SafelyModifyItem(player, targetItem, this, (unique, pattern) =>
             {
                 //0x02 = fail, 0x03 = success, 0x04 = masterpiece
                 ushort soundToPlay = 0x02;
                 List<string> upgradeMessages = new List<string>();
-                Spell newSpell = null;
+                Spell newProcSpell = null;
+                Spell newChargeSpell = null;
                 bool upgraded = false;
 
                 if (isRare)
                 {
                     player.Out.SendMessage($"The potent energies of this pattern unlock greater possibilities and all aspects of {targetItem.Name} will attempt to be upgraded!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    upgraded |= HandleCountOrChanceUpgrade() 
-                                || (existingSpell.Damage != 0 && existingSpell.Damage < BlackthornPatternHelper.GetMaxDamageForSpellType(existingSpell.SpellType) && HandleDamageUpgrade()) 
-                                || (existingSpell.Value != 0 && (existingSpell.SpellType == eSpellType.Lifedrain ? Math.Abs(existingSpell.Value) : existingSpell.Value) < BlackthornPatternHelper.GetMaxValueForSpellType(existingSpell.SpellType) && HandleValueUpgrade());
+                    upgraded |= HandleCountOrChanceUpgrade()
+                                || (canUpgradeProcDamage && HandleDamageUpgrade(true))
+                                || (canUpgradeChargeDamage && HandleDamageUpgrade(false))
+                                || (canUpgradeProcValue && HandleValueUpgrade(true))
+                                || (canUpgradeChargeValue && HandleValueUpgrade(false));
                 }
                 else
                 {
-                    player.Out.SendMessage($"The runes on the pattern form into the shape of: {(selectedOption == 1 ? (isProc ? "Proc Chance" : "Max Charges") : selectedOption == 2 ? "Damage" : "Value")}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    upgraded |= (selectedOption == 1 && HandleCountOrChanceUpgrade()) 
-                                || (selectedOption == 2 && HandleDamageUpgrade()) 
-                                || (selectedOption == 3 && HandleValueUpgrade());
+                    string upgradeType = selectedOption switch
+                    {
+                        1 => isProc && isCharge ? "Proc Chance and Max Charges" : isProc ? "Proc Chance" : "Max Charges",
+                        2 => "Damage",
+                        3 => "Value",
+                        _ => "Unknown"
+                    };
+                    player.Out.SendMessage($"The runes on the pattern form into the shape of: {upgradeType}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    upgraded |= (selectedOption == 1 && HandleCountOrChanceUpgrade())
+                                || (selectedOption == 2 && (canUpgradeProcDamage && HandleDamageUpgrade(true) | canUpgradeChargeDamage && HandleDamageUpgrade(false)))
+                                || (selectedOption == 3 && (canUpgradeProcValue && HandleValueUpgrade(true) | canUpgradeChargeValue && HandleValueUpgrade(false)));
                 }
-                
+
                 if (!upgraded)
                 {
                     player.Out.SendMessage($"However fortune was not on your side and no upgrade was applied to {targetItem.Name}. The energy binding the pattern together dissipates, and it crumbles into dust.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                     return false;
                 }
 
-                if (newSpell != null)
-                    unique.ProcSpellID = newSpell.ID;
+                // Apply the new spell IDs if they were upgraded
+                if (newProcSpell != null)
+                    unique.ProcSpellID = newProcSpell.ID;
+                if (newChargeSpell != null)
+                    unique.SpellID = newChargeSpell.ID;
 
                 player.Out.SendPlaySound(eSoundType.Craft, soundToPlay);
                 player.Out.SendMessage($"The arcane energy of the pattern surges through your {unique.Name}, enchanting it with new powers!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -312,11 +340,13 @@ namespace DOL.GS
                     foreach (var message in upgradeMessages)
                         player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 }
-                    
+
                 return true;
 
                 bool HandleCountOrChanceUpgrade()
                 {
+                    bool procUpgraded = false;
+                    bool chargeUpgraded = false;
                     int lowUpgradeChance = isRare ? 50 : 15;
                     int highUpgradeChance = isRare ? 10 : 1;
 
@@ -330,19 +360,14 @@ namespace DOL.GS
                             if (newProcChance == 12)
                             {
                                 soundToPlay = 0x04;
-                                upgradeMessages.Add($"Lucky! Proc chance upgraded to the maximum value of {newProcChance}%.");
+                                upgradeMessages.Add($"Lucky! {(isProc && isCharge ? "Proc " : "")}Proc chance upgraded to the maximum value of {newProcChance}%.");
                             }
                             else
                             {
                                 soundToPlay = 0x03;
-                                upgradeMessages.Add($"Proc chance upgraded to {newProcChance}%.");    
+                                upgradeMessages.Add($"{(isProc && isCharge ? "Proc " : "")}Proc chance upgraded to {newProcChance}%.");
                             }
-                            
-                        }
-                        else
-                        {
-                            player.Out.SendPlaySound(eSoundType.Craft, 0x02);
-                            return false;
+                            procUpgraded = true;
                         }
                     }
 
@@ -356,76 +381,99 @@ namespace DOL.GS
                             if (newMaxCharges == 20)
                             {
                                 soundToPlay = 0x04;
-                                upgradeMessages.Add($"Lucky! Charge count upgraded to the maximum value of {newMaxCharges}%.");
+                                upgradeMessages.Add($"Lucky! {(isProc && isCharge ? "Charge " : "")}Charge count upgraded to the maximum value of {newMaxCharges}.");
                             }
                             else
                             {
                                 soundToPlay = 0x03;
-                                upgradeMessages.Add($"Max charges upgraded to {newMaxCharges}.");    
+                                upgradeMessages.Add($"{(isProc && isCharge ? "Charge " : "")}Max charges upgraded to {newMaxCharges}.");
                             }
-                        }
-                        else
-                        {
-                            player.Out.SendPlaySound(eSoundType.Craft, 0x02);
-                            return false;
+                            chargeUpgraded = true;
                         }
                     }
 
-                    return true;
-                }
-
-                bool HandleDamageUpgrade()
-                {
-                    var newDamage = BlackthornPatternHelper.GenerateUpgradeForSpellType(existingSpell.SpellType, isRare, existingSpell.Radius > 0);
-                    if (newDamage <= existingSpell.Damage)
+                    // Only fail if neither was upgraded
+                    if (!procUpgraded && !chargeUpgraded)
                     {
                         player.Out.SendPlaySound(eSoundType.Craft, 0x02);
                         return false;
                     }
 
-                    newSpell = SkillBase.GetSpellByAttributes(existingSpell.SpellType, newDamage, existingSpell.Value, existingSpell.DamageType);
-                    if(newSpell == null)
-                    {
-                        log.Error($"Error trying to upgrade spell {existingSpell.ID} querying for damage {newDamage} and value {existingSpell.Value} and DamageType {existingSpell.DamageType} for player {player.Name}.");
-                        return false;
-                    }
-
-                    if (Math.Abs(newSpell.Damage - BlackthornPatternHelper.GetMaxDamageForSpellType(newSpell.SpellType)) < .05)
-                    {
-                        soundToPlay = 0x04;
-                        upgradeMessages.Add($"Lucky! Damage upgraded to the maximum value of {newSpell.Damage}.");
-                    } else
-                    {
-                        soundToPlay = 0x03;
-                        upgradeMessages.Add($"Damage upgraded to {newSpell.Damage}.");
-                    }
                     return true;
                 }
 
-                bool HandleValueUpgrade()
+                bool HandleDamageUpgrade(bool isUpgradingProc)
                 {
-                    var newValue = BlackthornPatternHelper.GenerateUpgradeForSpellType(existingSpell.SpellType, isRare, existingSpell.Radius > 0);
-                    if (newValue <= existingSpell.Value)
-                    { 
+                    Spell spellToUpgrade = isUpgradingProc ? procSpell : chargeSpell;
+                    if (spellToUpgrade == null) return false;
+
+                    var newDamage = BlackthornPatternHelper.GenerateUpgradeForSpellType(spellToUpgrade.SpellType, isRare, spellToUpgrade.Radius > 0);
+                    if (newDamage <= spellToUpgrade.Damage)
+                    {
                         player.Out.SendPlaySound(eSoundType.Craft, 0x02);
                         return false;
                     }
 
-                    newSpell = SkillBase.GetSpellByAttributes(existingSpell.SpellType, existingSpell.Damage, newValue, existingSpell.DamageType);
-                    if(newSpell == null)
+                    Spell upgradedSpell = SkillBase.GetSpellByAttributes(spellToUpgrade.SpellType, newDamage, spellToUpgrade.Value, spellToUpgrade.DamageType);
+                    if(upgradedSpell == null)
                     {
-                        log.Error($"Error trying to upgrade spell {existingSpell.ID} querying for damage {existingSpell.Damage} and value {newValue} and DamageType {existingSpell.DamageType} for player {player.Name}.");
+                        log.Error($"Error trying to upgrade spell {spellToUpgrade.ID} querying for damage {newDamage} and value {spellToUpgrade.Value} and DamageType {spellToUpgrade.DamageType} for player {player.Name}.");
                         return false;
                     }
-                    
-                    if (Math.Abs(newSpell.Value - BlackthornPatternHelper.GetMaxValueForSpellType(newSpell.SpellType)) < .05)
+
+                    // Assign to the appropriate spell slot
+                    if (isUpgradingProc)
+                        newProcSpell = upgradedSpell;
+                    else
+                        newChargeSpell = upgradedSpell;
+
+                    string effectType = isUpgradingProc ? "proc" : "charge";
+                    if (Math.Abs(upgradedSpell.Damage - BlackthornPatternHelper.GetMaxDamageForSpellType(upgradedSpell.SpellType)) < .05)
                     {
                         soundToPlay = 0x04;
-                        upgradeMessages.Add($"Lucky! Value upgraded to the maximum value of {newSpell.Value}.");
+                        upgradeMessages.Add($"Lucky! {(isProc && isCharge ? effectType + " " : "")}Damage upgraded to the maximum value of {upgradedSpell.Damage}.");
                     } else
                     {
                         soundToPlay = 0x03;
-                        upgradeMessages.Add($"Value upgraded to {newSpell.Value}.");
+                        upgradeMessages.Add($"{(isProc && isCharge ? effectType + " " : "")}Damage upgraded to {upgradedSpell.Damage}.");
+                    }
+                    return true;
+                }
+
+                bool HandleValueUpgrade(bool isUpgradingProc)
+                {
+                    Spell spellToUpgrade = isUpgradingProc ? procSpell : chargeSpell;
+                    if (spellToUpgrade == null) return false;
+
+                    var newValue = BlackthornPatternHelper.GenerateUpgradeForSpellType(spellToUpgrade.SpellType, isRare, spellToUpgrade.Radius > 0);
+                    if (newValue <= spellToUpgrade.Value)
+                    {
+                        player.Out.SendPlaySound(eSoundType.Craft, 0x02);
+                        return false;
+                    }
+
+                    Spell upgradedSpell = SkillBase.GetSpellByAttributes(spellToUpgrade.SpellType, spellToUpgrade.Damage, newValue, spellToUpgrade.DamageType);
+                    if(upgradedSpell == null)
+                    {
+                        log.Error($"Error trying to upgrade spell {spellToUpgrade.ID} querying for damage {spellToUpgrade.Damage} and value {newValue} and DamageType {spellToUpgrade.DamageType} for player {player.Name}.");
+                        return false;
+                    }
+
+                    // Assign to the appropriate spell slot
+                    if (isUpgradingProc)
+                        newProcSpell = upgradedSpell;
+                    else
+                        newChargeSpell = upgradedSpell;
+
+                    string effectType = isUpgradingProc ? "proc" : "charge";
+                    if (Math.Abs(upgradedSpell.Value - BlackthornPatternHelper.GetMaxValueForSpellType(upgradedSpell.SpellType)) < .05)
+                    {
+                        soundToPlay = 0x04;
+                        upgradeMessages.Add($"Lucky! {(isProc && isCharge ? effectType + " " : "")}Value upgraded to the maximum value of {upgradedSpell.Value}.");
+                    } else
+                    {
+                        soundToPlay = 0x03;
+                        upgradeMessages.Add($"{(isProc && isCharge ? effectType + " " : "")}Value upgraded to {upgradedSpell.Value}.");
                     }
                     return true;
                 }
@@ -725,6 +773,36 @@ namespace DOL.GS
             });
         }
 
+        private bool HandleLevel50Pattern(GamePlayer player, DbInventoryItem targetItem)
+        {
+            if (targetItem is not GameInventoryItem playerItem) return false;
+
+            if (playerItem.Level >= 50)
+            {
+                player.Out.SendMessage("This item is already level 50 or higher.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            if (playerItem.Level < 49)
+            {
+                player.Out.SendMessage("This pattern only applies to level 49 items.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            // Capture the DPS_AF before modification for message
+            var before = playerItem.DPS_AF;
+
+            // Use safe modification pattern
+            return SafelyModifyItem(player, playerItem, this, (unique, pattern) =>
+            {
+                unique.Level = 50;
+                // Calculate new DPS_AF after level change
+                var newItem = GameInventoryItem.Create((DbItemTemplate)unique);
+                player.Out.SendMessage($"Item level changed to {unique.Level}. DPS/AF changed from {before} to {newItem.DPS_AF}", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return true;
+            });
+        }
+
         private bool HandleRecharge(GamePlayer player, DbInventoryItem targetItem)
         {
             var playerItem = targetItem as GameInventoryItem;
@@ -849,23 +927,41 @@ namespace DOL.GS
         public override bool CanApplyToItem(DbInventoryItem targetItem, out string failureReason)
         {
             failureReason = string.Empty;
-            
+
             if (targetItem.ProcSpellID == 0 && targetItem.SpellID == 0)
             {
                 failureReason = "Amplification patterns can only be applied to items with procs or charges.";
                 return false;
             }
-            
-            var existingSpell = targetItem.ProcSpellID != 0 ? SkillBase.GetSpellByID(targetItem.ProcSpellID) : 
-                               targetItem.SpellID != 0 ? SkillBase.GetSpellByID(targetItem.SpellID) : null;
+
+            Spell procSpell = targetItem.ProcSpellID != 0 ? SkillBase.GetSpellByID(targetItem.ProcSpellID) : null;
+            Spell chargeSpell = targetItem.SpellID != 0 ? SkillBase.GetSpellByID(targetItem.SpellID) : null;
             var patternSpell = SkillBase.GetSpellByID(this.SpellID);
-            
-            if (existingSpell != null && patternSpell != null && existingSpell.SpellType != patternSpell.SpellType)
+
+            if (patternSpell == null)
             {
-                failureReason = $"This {patternSpell.SpellType} amplification pattern does not match the item's {existingSpell.SpellType} effect.";
+                failureReason = "This amplification pattern is invalid.";
                 return false;
             }
-            
+
+            // Check if at least one effect matches the pattern spell type
+            bool procMatches = procSpell != null && procSpell.SpellType == patternSpell.SpellType;
+            bool chargeMatches = chargeSpell != null && chargeSpell.SpellType == patternSpell.SpellType;
+
+            if (!procMatches && !chargeMatches)
+            {
+                string itemEffectTypes = "";
+                if (procSpell != null && chargeSpell != null)
+                    itemEffectTypes = $"{procSpell.SpellType} proc and {chargeSpell.SpellType} charge";
+                else if (procSpell != null)
+                    itemEffectTypes = $"{procSpell.SpellType} proc";
+                else
+                    itemEffectTypes = $"{chargeSpell.SpellType} charge";
+
+                failureReason = $"This {patternSpell.SpellType} amplification pattern does not match the item's {itemEffectTypes}.";
+                return false;
+            }
+
             return true;
         }
         
@@ -1071,10 +1167,37 @@ namespace DOL.GS
             
             return true;
         }
-        
+    }
+
+    public class BlackthornPattern_Level50 : BlackthornPattern
+    {
+        public BlackthornPattern_Level50() { }
+        public BlackthornPattern_Level50(DbItemTemplate template) : base(template) { }
+        public BlackthornPattern_Level50(DbItemUnique template) : base(template) { }
+        public BlackthornPattern_Level50(DbInventoryItem item) : base(item) { }
+
+        public override bool CanApplyToItem(DbInventoryItem targetItem, out string failureReason)
+        {
+            failureReason = string.Empty;
+
+            if (targetItem.Level >= 50)
+            {
+                failureReason = "This item is already level 50 or higher.";
+                return false;
+            }
+
+            if (targetItem.Level < 49)
+            {
+                failureReason = "Level 50 patterns can only be applied to level 49 items.";
+                return false;
+            }
+
+            return true;
+        }
+
         public override string GetCompatibilityDescription()
         {
-            return "Can be applied to level 50 items to upgrade them to level 51.";
+            return "Can be applied to level 49 items to upgrade them to level 50.";
         }
     }
 
