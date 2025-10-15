@@ -1604,6 +1604,12 @@ namespace DOL.GS
                 {
                     this.BTPlayerType = BTPlayerType.LoadTestWizard;
                 }
+
+                if (CurrentZone != null && CurrentZone.ID == 299)
+                {
+                    CheckBattlegroundRealmLevelCap(Properties.Old_Thid_MaxRealmLevel);
+                }
+
                 var doneOrInProgressDbQuestIds = this.GetFinishedQuests().Where(a => a is DQRewardQ).Select(a => a as DQRewardQ).Select(a => a.DBDataQuest.ID).ToList();
                 foreach (var quest in this.QuestList.Keys)
                 {
@@ -1611,12 +1617,12 @@ namespace DOL.GS
                     {
                         doneOrInProgressDbQuestIds.Add(rquest.ID);
                     }
-                } 
+                }
                 foreach (var questId in GetQuests.INTRODUCTION_QUEST_IDs)
                 {
                     if (!doneOrInProgressDbQuestIds.Contains(questId))
                     {
-                       // GiveQuest(questId);
+                        // GiveQuest(questId);
                     }
                 }
 
@@ -1682,7 +1688,7 @@ namespace DOL.GS
                     int accountVersion = Launcher.GetAccountVersion(Client.Account.Name);
 
                     int latestLauncher = LauncherVersionTimer.LauncherVersion;
-                  //  Out.SendMessage($"Latest launcher version: {latestLauncher}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    //  Out.SendMessage($"Latest launcher version: {latestLauncher}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
 
                     if (latestLauncher > accountVersion)
                     {
@@ -1845,6 +1851,14 @@ namespace DOL.GS
 
             if (RealmLevel > maxRealmLevel)
             {
+                // Check if a timer is already running
+                if (_thidrankiRemovalTimer != null)
+                {
+                    // Timer already exists, inform player about existing countdown
+                    Out.SendMessage($"You have exceeded the maximum realm rank ({pRRank}) allowed in this battleground!", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
                 string message = $"You have exceeded the maximum realm rank ({pRRank}) allowed in this battleground! You will be removed in 30 minutes.";
                 Out.SendMessage(message, eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
 
