@@ -1,53 +1,44 @@
-using System.Net;
-using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace DOL.GS.Commands
 {
-    [CmdAttribute(
+    [Cmd(
          "&sameip",
          ePrivLevel.GM,
-         "Find the double logins",
+         "Find players who share the same IP",
          "/sameip")]
-    public class DoubleIPCommandHandler : AbstractCommandHandler, ICommandHandler
+    public class MultiIPCommandHandler : AbstractCommandHandler, ICommandHandler
     {
-        public void OnCommand(GameClient client, string[] args)
+        public void OnCommand( GameClient client, string[] args )
         {
-            int i = 1;
-            List<string> output = new();
-            Hashtable ip = new();
-            string accountIp;
+            uint count = 0;
+            List<string> output = [];
 
-            foreach (GameClient otherClient in ClientService.Instance.GetClients())
+            foreach( var group in ClientService.Instance.GetClients().GroupBy( cl => cl.TcpEndpointAddress ) )
             {
-                if (otherClient.Account.PrivLevel > 1)
-                    continue;
-
-                accountIp = otherClient.TcpEndpointAddress;
-
-                if (!ip.Contains(accountIp))
-                    ip.Add(accountIp, otherClient);
-                else
+                if( group.Count() >= 2 && group.All( cl => cl.Account.PrivLevel == (uint) ePrivLevel.Player ) )
                 {
-                    GameClient cls = (GameClient)ip[accountIp];
+                    output.Add( $"Same IP violation - IP: {group.Key}" );
 
-                    string name1 = otherClient.Player != null ? otherClient.Player.Name : "Entering game...";
-                    string ip1 = ((IPEndPoint)otherClient.Socket.RemoteEndPoint).Address.ToString();
-                    string name2 = cls.Player != null ? cls.Player.Name : "Entering game...";
-                    string ip2 = ((IPEndPoint)cls.Socket.RemoteEndPoint).Address.ToString();
+                    foreach( (int index, GameClient cl) in group.Index() )
+                    {
+                        string name = cl.Player?.Name ?? "Entering game...";
+                        output.Add( $"Acc {index + 1}: {cl.Account.Name} ({name}  L{cl.Player?.Level} {cl.Player?.CharacterClass.Name} in {cl.Player?.CurrentZone.Description})" );
+                    }
 
-                    output.Add($"Same IP violation #{i} - IP: {accountIp}");
-                    output.Add($"Acc 1: {otherClient.Account.Name} ({name1}  L{otherClient.Player?.Level} {otherClient.Player?.CharacterClass.Name} in {otherClient.Player?.CurrentZone.Description})");
-                    output.Add($"Acc 2: {cls.Account.Name} ({name2} L{cls.Player?.Level} {cls.Player?.CharacterClass.Name} in {cls.Player?.CurrentZone.Description})");
-                    output.Add("\n");
-                    i++;
+                    ++count;
+                    output.Add( "\n" );
                 }
             }
 
-            DisplayMessage(client, $"{i - 1} double IP found.");
+            if( output.Count > 0 )
+            {
+                output.RemoveAt( output.Count - 1 );
+                client.Out.SendCustomTextWindow( $"{count} multi-IPs found", output );
+            }
 
-            if (i - 1 > 0)
-                client.Out.SendCustomTextWindow($"{i - 1} double IP found", output);
+            DisplayMessage( client, $"{count} multi-IPs found." );
         }
     }
 }
