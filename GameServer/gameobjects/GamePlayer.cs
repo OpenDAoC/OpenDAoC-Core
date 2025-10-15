@@ -1133,7 +1133,7 @@ namespace DOL.GS
             DbBattleground battleground = GameServer.KeepManager.GetBattleground(CurrentRegionID);
             if (battleground != null && (ePrivLevel) Client.Account.PrivLevel is ePrivLevel.Player)
             {
-                if (Level > battleground.MaxLevel || RealmLevel >= battleground.MaxRealmLevel)
+                if (Level > battleground.MaxLevel || RealmLevel > battleground.MaxRealmLevel)
                     GameServer.KeepManager.ExitBattleground(this);
             }
 
