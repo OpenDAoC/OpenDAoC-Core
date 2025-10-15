@@ -710,6 +710,11 @@ namespace DOL.GS
                 return false;
             }
 
+            if(playerItem.Quality < 99)
+            {
+                player.Out.SendMessage("An item must be 99% quality to be enhanced to a masterpiece with this pattern.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            }
+
             // Use safe modification pattern
             return SafelyModifyItem(player, playerItem, this, (unique, pattern) =>
             {
