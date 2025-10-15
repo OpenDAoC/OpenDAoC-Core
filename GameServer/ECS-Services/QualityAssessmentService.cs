@@ -307,7 +307,12 @@ namespace DOL.GS
 
                 // Check if quality assessment is completed
                 CheckAndAwardSkillPoints(player, item, itemData, oldExp, true); // true = primary
-                if (itemData.QualityAssessmentXP >= pointsNeeded || item.Level >= Properties.ENHANCE_ITEM_LEVEL_MAX) // auto complete if hitting 49
+                if (item.Level >= Properties.ENHANCE_ITEM_LEVEL_MAX)
+                {
+                    itemData.QualityAssessmentXP = pointsNeeded; // auto complete if hitting 49
+                }
+
+                if (itemData.QualityAssessmentXP >= pointsNeeded)
                 {
                     CompleteQualityAssessment(player as BTPlayer, item, itemData, true); // true = primary
                 }
@@ -329,8 +334,13 @@ namespace DOL.GS
                 int pointsNeeded = GetPointsNeededForCompletion(itemData.ItemLevelPreEnhancement) * 100; // Convert to same scale
 
                 CheckAndAwardSkillPoints(player, item, itemData, oldSecondaryExp, false); // false = secondary
+                if (item.Level >= Properties.ENHANCE_ITEM_LEVEL_MAX)
+                {
+                    itemData.SecondaryQualityAssessmentXP = pointsNeeded; // auto complete if hitting 49
+                }
+
                 // Check if secondary quality assessment is completed
-                if (itemData.SecondaryQualityAssessmentXP >= pointsNeeded || item.Level >= Properties.ENHANCE_ITEM_LEVEL_MAX) // auto complete if hitting 49)
+                if (itemData.SecondaryQualityAssessmentXP >= pointsNeeded)
                 {
                     CompleteQualityAssessment(player as BTPlayer, item, itemData, false); // false = secondary
                 } 

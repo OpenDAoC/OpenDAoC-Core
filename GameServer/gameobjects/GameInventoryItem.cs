@@ -499,13 +499,14 @@ namespace DOL.GS
             }
 
             // Enhance delve bottom
-            if (ItemData != null && !string.IsNullOrEmpty(ItemData.EnhancedBy))
+            if (ItemData != null && 
+                (!string.IsNullOrEmpty(ItemData.EnhancedBy) && ItemData.QualityAssessmentCompleted == false) || (!string.IsNullOrEmpty(ItemData.SecondaryEnhancedBy) && ItemData.SecondaryQualityAssessmentCompleted == false))
             {
                 delve.Add(" ");
                 var thresholds = QualityAssessmentService.GetItemThresholds(ItemData.ItemLevelPreEnhancement);
                 delve.Add($"Kill monsters or players to fully enhance this item!");
                 double rewardPercent = 100 / thresholds.totalTicks;
-                delve.Add($"Your item will receive extra quality and an extra level every {rewardPercent}%!");
+                delve.Add($"Your item will receive extra quality and an extra level every {rewardPercent}%.");
                 eCraftingSkill skill = (eCraftingSkill)ItemData.EnhancementType;
 
                 // Build list of unique players who will receive rewards
@@ -547,7 +548,7 @@ namespace DOL.GS
                         int lastComma = playersText.LastIndexOf(", ");
                         playersText = playersText.Substring(0, lastComma) + " and " + playersText.Substring(lastComma + 2);
                     }
-                    delve.Add($"{playersText} will also gain a {CraftingMgr.GetSkillFriendlyName(skill)} pt every {rewardPercent}%");
+                    delve.Add($"{playersText} will also gain a {CraftingMgr.GetSkillFriendlyName(skill)} point every {rewardPercent}%.");
                 }
 
                 // Show experience rewards
@@ -559,7 +560,7 @@ namespace DOL.GS
                         int lastComma = expPlayersText.LastIndexOf(", ");
                         expPlayersText = expPlayersText.Substring(0, lastComma) + " and " + expPlayersText.Substring(lastComma + 2);
                     }
-                    delve.Add($"At 100% enhancement, {expPlayersText} will gain Experience");
+                    delve.Add($"At 100% enhancement, {expPlayersText} will gain Experience.");
                 }
             }
 
