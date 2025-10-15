@@ -1,4 +1,6 @@
 using System;
+using DOL.GS.Keeps;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS.PropertyCalc
 {
@@ -9,6 +11,11 @@ namespace DOL.GS.PropertyCalc
 
         public override int CalcValue(GameLiving living, eProperty property)
         {
+            if (living is GameKeepDoor)
+            {
+                return (int)(Properties.KEEP_DOOR_ABSORPTION * 100);
+            }
+
             int absorb = living.BaseBuffBonusCategory[property];
             absorb -= Math.Abs(living.DebuffCategory[property]);
             absorb += living.ItemBonus[property];
