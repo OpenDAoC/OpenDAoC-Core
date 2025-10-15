@@ -1186,10 +1186,10 @@ namespace DOL.GS
 
                 foreach (AbstractGameKeep keep in GameServer.KeepManager.GetKeepsOfRegion(player.CurrentRegionID))
                 {
-                    if (keep.Realm == player.Realm && player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) < 3000)
+                    if (player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) < 3000)
                     {
                         playersToRemove.Add(player);
-                        log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (near friendly keep)");
+                        log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (near keep)");
                         break;
                     }
                 }
@@ -1233,12 +1233,24 @@ namespace DOL.GS
 
         private static List<GamePlayer> GetExpandedPreyPool(eRealm excludeRealm)
         {
-            var activePredators = _bounties
+            List<PredatorBounty> bountySnapshot;
+            lock (_bountyLock)
+            {
+                bountySnapshot = new List<PredatorBounty>(_bounties);
+            }
+
+            var activePredators = bountySnapshot
                 .Where(b => IsValidPrey(b.Predator) && !b.IsPaused && b.Predator.Realm != excludeRealm)
                 .Select(b => b.Predator)
                 .ToList();
 
-            var secondaryTargets = _secondaryQueuedPlayers
+            List<GamePlayer> secondarySnapshot;
+            lock (_queueLock)
+            {
+                secondarySnapshot = new List<GamePlayer>(_secondaryQueuedPlayers);
+            }
+
+            var secondaryTargets = secondarySnapshot
                 .Where(p => IsValidPrey(p) && p.Realm != excludeRealm)
                 .ToList();
 
