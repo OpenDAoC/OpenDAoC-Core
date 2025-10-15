@@ -1825,12 +1825,12 @@ namespace DOL.GS
         {
             OnDoAction(EPlayerAction.RealmRankUp, new RealmRankUpEventArgs(Name, RealmLevel, previousRealmLevel, RealmPoints, Realm));
 
-            const int OLD_THID_REALM_CAP = 25;
+            var thidCap = Properties.Old_Thid_MaxRealmLevel;
 
             // Check if player is in Thidranki and has exceeded MaxRealmLevel
             if (CurrentZone != null && CurrentZone.ID == 299)
             {
-                CheckBattlegroundRealmLevelCap(OLD_THID_REALM_CAP);
+                CheckBattlegroundRealmLevelCap(thidCap);
             }
         }
 
@@ -1841,7 +1841,6 @@ namespace DOL.GS
         {
             if (CurrentRegion == null) return;
 
-            // 3L5 Thidranki
             var pRRank = maxRealmLevel / 10 + 1;
 
             if (RealmLevel > maxRealmLevel)
