@@ -118,7 +118,7 @@ namespace DOL.GS
         ItemEquipped = 31,
 
         [StringValue("RealmRankUp")]
-        RealmRankUp = 31,
+        RealmRankUp = 32,
     }
     public enum BTPlayerType : int
     {
