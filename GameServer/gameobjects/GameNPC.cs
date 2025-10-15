@@ -3208,6 +3208,16 @@ namespace DOL.GS
                 Delete();
 				TempProperties.RemoveAllProperties();
 				StartRespawn();
+
+				// [BT] Temporary debug
+				if (log.IsDebugEnabled && (this is GameEpicNPC || IsNamed))
+				{
+					ECSGameTimer respawnTimer = m_respawnTimer;
+					bool timerRunning = respawnTimer?.IsAlive == true;
+					int interval = timerRunning ? respawnTimer.Interval : -1;
+					log.Debug($"{Name} killed. Respawn timer running: {timerRunning} Interval: {interval}");
+				}
+
                 performanceMeasurer?.End("Stage2");
             }
 			finally
@@ -3295,17 +3305,6 @@ namespace DOL.GS
 		}
 
 		/// <summary>
-		/// Calculates how many times left hand swings
-		/// </summary>
-		/// <returns></returns>
-		public int CalculateLeftHandSwingCount()
-		{
-			if (Util.Chance(m_leftHandSwingChance))
-				return 1;
-			return 0;
-		}
-
-		/// <summary>
 		/// Checks whether Living has ability to use lefthanded weapons
 		/// </summary>
 		public bool CanUseLefthandedWeapon
@@ -3380,6 +3379,11 @@ namespace DOL.GS
 
 
                 int spawnSeconds = this.CurrentZone.IsDungeon ? 360 : 330;
+				if (this.Level >= 62)
+				{
+					//higher level mobs, longer respawn
+					spawnSeconds *= 2;
+				}
 				if (CurrentRegionID == 238)
 				{
 					spawnSeconds *= 2;

@@ -198,9 +198,11 @@ namespace DOL.GS
                 for (eProperty resist = eProperty.Resist_First; resist <= eProperty.Resist_Last; resist++)
                 {
                     int diff = maxResist - OwnerPlayer.ItemBonus[resist];
-                    
-                    OwnerPlayer.AbilityBonus[resist] += maxResist;
-                    AddGivenAbilityBonus(resist, maxResist);
+                    if (diff > 0)
+                    {
+                        OwnerPlayer.AbilityBonus[resist] += diff;
+                        AddGivenAbilityBonus(resist, diff);
+                    }
                 }
 
                 /*

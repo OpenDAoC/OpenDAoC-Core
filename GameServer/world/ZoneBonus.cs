@@ -6,30 +6,30 @@ namespace DOL.GS
 {
     public class ZoneBonus
     {
-        public static int GetXPBonus(GamePlayer player)
+        public static int GetXPBonus( Zone zone )
         {
-            if (FrontierPortalService.IsPrimaryZone(player.CurrentZone) || FrontierPortalService.IsSecondaryZone(player.CurrentZone))
-                return (int)(player.CurrentZone.BonusExperience * Properties.FRONTIER_DYNAMIC_ZONE_XPMODIFIER);
+            if (FrontierPortalService.IsPrimaryZone( zone ) || FrontierPortalService.IsSecondaryZone( zone ))
+                return (int)(zone.BonusExperience * Properties.FRONTIER_DYNAMIC_ZONE_XPMODIFIER);
             
-            return player.CurrentZone.BonusExperience;
+            return zone.BonusExperience;
         }
 
-        public static int GetRPBonus(GamePlayer player)
+        public static int GetRPBonus( Zone zone )
         {
-            return player.CurrentZone.BonusRealmpoints;
+            return zone.BonusRealmpoints;
         }
 
-        public static int GetBPBonus(GamePlayer player)
+        public static int GetBPBonus( Zone zone )
         {
-            if (FrontierPortalService.IsPrimaryZone(player.CurrentZone) || FrontierPortalService.IsSecondaryZone(player.CurrentZone))
-                return player.CurrentZone.BonusBountypoints + Properties.FRONTIER_DYNAMIC_ZONE_BPBONUS;
+            if (FrontierPortalService.IsPrimaryZone( zone ) || FrontierPortalService.IsSecondaryZone( zone ))
+                return zone.BonusBountypoints + Properties.FRONTIER_DYNAMIC_ZONE_BPBONUS;
             
-            return player.CurrentZone.BonusBountypoints;
+            return zone.BonusBountypoints;
         }
 
-        public static int GetCoinBonus(GamePlayer player)
+        public static int GetCoinBonus( Zone zone )
         {
-            return player.CurrentZone.BonusCoin;
+            return zone.BonusCoin;
         }
 
         public static string GetBonusMessage(GamePlayer player, long bonusAmount, ZoneBonusType type)

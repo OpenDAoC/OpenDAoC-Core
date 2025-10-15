@@ -2866,7 +2866,7 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("predator", "predator_match_interval", "How long in seconds between predator matchmaking ticks", 30)]
         public static int PREDATOR_MATCH_INTERVAL;
 
-        [ServerProperty("predator", "predator_base_reward", "How many RPs to award as base value", 750)]
+        [ServerProperty("predator", "predator_base_reward", "How many RPs to award as base value", 600)]
         public static int PREDATOR_BASE_REWARD;
 
         [ServerProperty("blackthorn", "town_supply_merchant_level_range", "Number of levels below the town supply merchant's level to include items from", 16)]
@@ -2951,6 +2951,13 @@ namespace DOL.GS.ServerProperties
         // Realmlevel / 10 + 1, so realmlevel 20 = RR3L0
         [ServerProperty("blackthorn", "old_thid_max_realm_level", "The maximum realm level for the Battleground Old Thidranki.", 20)]
         public static int Old_Thid_MaxRealmLevel;
+        // Number of milliseconds between power regen ticks, out of combat, standing
+        [ServerProperty("blackthorn", "power_regen_timer", "Number of milliseconds between power regen ticks, out of combat, standing", (ushort)6000)]
+        public static ushort POWER_REGEN_TIMER;
+
+        // Number of milliseconds between power regen ticks, in combat
+        [ServerProperty("blackthorn", "power_regen_timer_combat", "Number of milliseconds between power regen ticks, in combat, standing", (ushort)10000)]
+        public static ushort POWER_REGEN_TIMER_COMBAT;
 
         #region ENHANCEMENT
         [ServerProperty("enhancement", "util_item_level_factor", "When adding a stat from enhancement, how much util should be considered the max by multiplying this by the item's level.", 0.5)]

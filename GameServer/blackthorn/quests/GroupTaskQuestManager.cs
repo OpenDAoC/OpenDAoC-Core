@@ -451,7 +451,11 @@ namespace Blackthorn.GS
                     names.Add("leprechaun");
                     break;
             }
-            names.Add(bodyType);
+           
+            if (mob.BodyType > 0)
+            {
+                names.Add(bodyType);
+            }
             return names;
             /*
             if (mob.Name.StartsWith("tomte"))

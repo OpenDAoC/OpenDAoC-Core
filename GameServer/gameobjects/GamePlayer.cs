@@ -69,7 +69,9 @@ namespace DOL.GS
             get
             {
                 if (CurrentRegionID == 238) return 35; //thidranki
-                if (DownLevelTo > 0)
+
+                var downLevelEffect = EffectListService.GetEffectOnTarget(this, eEffect.DownLevel);
+                if (DownLevelTo > 0 && downLevelEffect != null)
                 {
                     return DownLevelTo;
                 }
@@ -203,7 +205,39 @@ namespace DOL.GS
 
         public override int TargetInViewAlwaysTrueMinRange => (TargetObject is GamePlayer targetPlayer && targetPlayer.IsMoving) ? 100 : 64;
 
-        public RandomDeck RandomDeck { get; set; }
+        private Dictionary<RandomDeckEvent, RandomDeck> _randomDecks = new();
+
+        public override bool Chance(RandomDeckEvent deckEvent, int chancePercent)
+        {
+            return !Properties.OVERRIDE_DECK_RNG && _randomDecks.TryGetValue(deckEvent, out RandomDeck deck) ?
+                deck.Draw() < chancePercent :
+                base.Chance(deckEvent, chancePercent);
+        }
+
+        public override bool Chance(RandomDeckEvent deckEvent, double chancePercent)
+        {
+            return GetPseudoDouble(deckEvent) < chancePercent;
+        }
+
+        public override double GetPseudoDouble(RandomDeckEvent deckEvent)
+        {
+            return !Properties.OVERRIDE_DECK_RNG && _randomDecks.TryGetValue(deckEvent, out RandomDeck deck) ?
+                (deck.Draw() + Util.RandomDouble()) / 100.0 :
+                base.GetPseudoDouble(deckEvent);
+        }
+
+        public override double GetPseudoDoubleIncl(RandomDeckEvent deckEvent)
+        {
+            return !Properties.OVERRIDE_DECK_RNG && _randomDecks.TryGetValue(deckEvent, out RandomDeck deck) ?
+                (deck.Draw() + Util.RandomDoubleIncl()) / 100.0 :
+                base.GetPseudoDoubleIncl(deckEvent);
+        }
+
+        public void InitializeRandomDecks()
+        {
+            foreach (RandomDeckEvent deckEvent in Enum.GetValues<RandomDeckEvent>())
+                _randomDecks[deckEvent] = new();
+        }
 
         /// <summary>
         /// Holds the ground target visibility flag
@@ -1099,7 +1133,7 @@ namespace DOL.GS
             DbBattleground battleground = GameServer.KeepManager.GetBattleground(CurrentRegionID);
             if (battleground != null && (ePrivLevel) Client.Account.PrivLevel is ePrivLevel.Player)
             {
-                if (Level > battleground.MaxLevel || RealmLevel >= battleground.MaxRealmLevel)
+                if (Level > battleground.MaxLevel || RealmLevel > battleground.MaxRealmLevel)
                     GameServer.KeepManager.ExitBattleground(this);
             }
 
@@ -2459,7 +2493,7 @@ namespace DOL.GS
             else if (m_powerRegenerationTimer.IsAlive)
                 return;
 
-            m_powerRegenerationTimer.Start(m_powerRegenerationPeriod);
+            m_powerRegenerationTimer.Start(Properties.POWER_REGEN_TIMER);
         }
 
         public override void StartEnduranceRegeneration()
@@ -4028,7 +4062,7 @@ namespace DOL.GS
 
                 if (ServerProperties.Properties.ENABLE_ZONE_BONUSES)
                 {
-                    int zoneBonus = (((int)amount * ZoneBonus.GetRPBonus(this)) / 100);
+                    int zoneBonus = (((int)amount * ZoneBonus.GetRPBonus(CurrentZone)) / 100);
                     if (zoneBonus > 0)
                     {
                         Out.SendMessage(ZoneBonus.GetBonusMessage(this, (int)(zoneBonus * ServerProperties.Properties.RP_RATE), ZoneBonusType.Rp),
@@ -4217,7 +4251,7 @@ namespace DOL.GS
 
                 if (ServerProperties.Properties.ENABLE_ZONE_BONUSES)
                 {
-                    int zoneBonus = (((int)amount * ZoneBonus.GetBPBonus(this)) / 100);
+                    int zoneBonus = (((int)amount * ZoneBonus.GetBPBonus(CurrentZone)) / 100);
                     if (zoneBonus > 0)
                     {
                         Out.SendMessage(ZoneBonus.GetBonusMessage(this, (int)(zoneBonus * ServerProperties.Properties.BP_RATE), ZoneBonusType.Bp),
@@ -4860,8 +4894,8 @@ namespace DOL.GS
             long zoneBonus = 0;
             if (arguments.AllowMultiply && Properties.ENABLE_ZONE_BONUSES)
             {
-                zoneXpPercent = ZoneBonus.GetXPBonus(this) * 0.01;
-                zoneBonus = baseXp * ZoneBonus.GetXPBonus(this) / 100;
+                zoneXpPercent = ZoneBonus.GetXPBonus(CurrentZone) * 0.01;
+                zoneBonus = baseXp * ZoneBonus.GetXPBonus(CurrentZone) / 100;
                 if (zoneBonus > 0)
                 {
                     // This just says a generic message, not a number.
@@ -8521,6 +8555,9 @@ namespace DOL.GS
             LastPlayerActivityTime = GameLoop.GameLoopTime;
             ClientService.Instance.OnPlayerJoin(this);
 
+            // Load predator progression from database (safe if no progression exists)
+            PredatorService.LoadProgression(this);
+
             if (RestedExperience?.RestedBuffer > 0)
             {
                 // Add rested effect when player enters the world
@@ -10380,6 +10417,10 @@ namespace DOL.GS
 
                 if (item.IsMagical)
                 {
+                    ConColor itemConLevel = ItemConColorGrid.GetItemConColor(Level, item.Level);
+                    if (itemConLevel >= ConColor.PURPLE)
+                        continue;
+
                     if (item.Bonus1 != 0)
                     {
                         ItemBonus[(eProperty) item.Bonus1Type] += item.Bonus1;
@@ -10722,6 +10763,12 @@ namespace DOL.GS
             if ((floorObject is GameNPC || floorObject is GameStaticItem) && floorObject.CurrentHouse != null)
             {
                 floorObject.CurrentHouse.EmptyHookpoint(this, floorObject);
+                return;
+            }
+
+            if (floorObject is ExplorationChest)
+            {
+                floorObject.Interact(this);
                 return;
             }
 
@@ -11163,7 +11210,6 @@ namespace DOL.GS
             m_previousLoginDate = DBCharacter.LastPlayed;
             DBCharacter.LastPlayed = DateTime.Now; // Has to be updated on load to ensure time offline isn't added to character /played.
             IsMuted = Client.Account.IsMuted; // Account mutes are persistent.
-            RandomDeck = new RandomDeck(this); // Not async yet, needs to be updated.
 
             // Prepare the tasks.
             var moneyForRealmTask = DOLDB<DbAccountXMoney>.SelectObjectAsync(DB.Column("AccountID").IsEqualTo(Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo(Realm)));
@@ -11886,8 +11932,6 @@ namespace DOL.GS
         {
             try
             {
-                RandomDeck.SaveDeck();
-
                 // [BT] GoldEvents
                 /*
                 if (GoldEvents != null)
@@ -12363,7 +12407,7 @@ namespace DOL.GS
 
                     double chanceToUncover = 0.1 + (npc.Level - stealthLevel) * 0.01 * chanceMod;
 
-                    if (Util.ChanceDouble(chanceToUncover))
+                    if (Util.Chance(chanceToUncover))
                     {
                         if (canSeePlayer)
                             player.Out.SendCheckLos(player, npc, new CheckLosResponse(player.UncoverLosHandler));
@@ -15035,6 +15079,7 @@ namespace DOL.GS
             }));
 
             m_drowningTimer = new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(DrowningTimerCallback));
+            InitializeRandomDecks();
         }
 
         /// <summary>

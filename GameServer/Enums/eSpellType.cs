@@ -440,5 +440,6 @@ namespace DOL.GS
         Macro,
         ExtraCraftPoints, // [BT] Extra craft points spell
         SpeedGem,
+        SimpleUseItem,
     }
 }

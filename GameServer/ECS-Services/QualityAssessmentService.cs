@@ -1,9 +1,9 @@
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using DOL.GS.ServerProperties;
 
 namespace DOL.GS
 {
@@ -155,6 +155,7 @@ namespace DOL.GS
             // Calculate XP value based on mob color and experience value
             double xpValue = CalculateQualityAssessmentXP(player, killedLiving);
             // Update XP for all equipped enhanced items
+            
             foreach (var item in enhancedItems)
             {
                 UpdateQualityAssessmentXP(player, item, xpValue);
@@ -844,7 +845,7 @@ namespace DOL.GS
             if (lackingStatData.property != eProperty.Undefined)
             {
                 // Add the stat to the item
-                AddStatToItem(item, lackingStatData.property, lackingStatData.value);
+                AddStatToItem(item, lackingStatData.property, lackingStatData.value, player);
                 player.Out.SendInventoryItemsUpdate([item]);
                 player.Out.SendMessage($"Your {item.Name} has gained +{lackingStatData.value} {lackingStatData.propertyName}!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
@@ -857,8 +858,9 @@ namespace DOL.GS
         /// <summary>
         /// Adds a stat to an item
         /// </summary>
-        private static void AddStatToItem(DbInventoryItem item, eProperty property, int value)
+        private static void AddStatToItem(DbInventoryItem item, eProperty property, int value, BTPlayer player)
         {
+            bool added = false;
             if (item.IsCrafted)
             {
                 // Find first empty bonus slot, if it's crafted the valid slots are 1-4
@@ -868,7 +870,8 @@ namespace DOL.GS
                     {
                         SetBonusType(item, i, (int)property);
                         SetBonus(item, i, value);
-                        return;
+                        added = true;
+                        break;
                     }
                 }
             }
@@ -881,9 +884,16 @@ namespace DOL.GS
                     {
                         SetBonusType(item, i, (int)property);
                         SetBonus(item, i, value);
-                        return;
+                        added = true;
+                        break;
                     }
                 }
+            }
+
+            if (added)
+            {
+                // triggers stat update to client
+                player.OnItemEquipped(item, (eInventorySlot)item.SlotPosition);
             }
         }
 
@@ -1092,7 +1102,7 @@ namespace DOL.GS
                 if (enhancer == null && (isPrimary && string.IsNullOrEmpty(item.ItemData?.AccountEnhancedBy) == false) || (isPrimary == false && string.IsNullOrEmpty(item.ItemData?.AccountSecondaryEnhancedBy) == false))
                 {
                     var enhancerClient = ClientService.Instance.GetClientFromAccountName(isPrimary ? item.ItemData.AccountEnhancedBy : item.ItemData?.AccountSecondaryEnhancedBy);
-                    if (enhancerClient != null && enhancerClient.IsPlaying && enhancerClient.Player != null)
+                    if (enhancerClient != null && enhancerClient.IsPlaying && enhancerClient.Player != null && enhancerClient.Player.Realm == currentPlayer.Realm)
                     {
                         enhancer = enhancerClient.Player;
                     }
@@ -1185,7 +1195,7 @@ namespace DOL.GS
                 if (crafter == null && string.IsNullOrEmpty(itemData.AccountCraftedBy) == false)
                 {
                     var crafterClient = ClientService.Instance.GetClientFromAccountName(itemData.AccountCraftedBy);
-                    if (crafterClient != null && crafterClient.IsPlaying && crafterClient.Player != null)
+                    if (crafterClient != null && crafterClient.IsPlaying && crafterClient.Player != null && crafterClient.Player.Realm == currentPlayer.Realm)
                     {
                         crafter = crafterClient.Player;
                     }

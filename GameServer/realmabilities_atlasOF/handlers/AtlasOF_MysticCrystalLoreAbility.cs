@@ -1,7 +1,4 @@
-using System;
-using System.Collections.Generic;
 using DOL.Database;
-using DOL.GS.PacketHandler;
 
 namespace DOL.GS.RealmAbilities
 {
@@ -19,7 +16,7 @@ namespace DOL.GS.RealmAbilities
         
         public override int GetReUseDelay(int level)
         {
-            return 300;
+            return 180;
         }
     }
 }

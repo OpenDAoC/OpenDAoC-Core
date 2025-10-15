@@ -1110,10 +1110,14 @@ namespace DOL.GS
 
         public void StartDownLevelEffect()
         {
+            byte prevDownLevelTo = DownLevelTo;
+            
             ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.DownLevel);
             if (bolsterEffect != null)
                 bolsterEffect.Stop();
+             
 
+            DownLevelTo = prevDownLevelTo;
             IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler(Abilities.Blackthorn_DownLevel);
             if (handler != null)
             {
@@ -1624,6 +1628,19 @@ namespace DOL.GS
                     {
                         // GiveQuest(questId);
                     }
+                }
+
+                if (false)
+                {
+                    foreach (var quest in GameObject.DataQuestCache)
+                    {
+                        if (quest is MobTypeQuest mobtypequest && mobtypequest.Realm == this.Realm)
+                        {
+                            GiveQuest(mobtypequest.ID, true, false);
+
+                        }
+                    }
+
                 }
 
                 //Probably a weird way but will be cooler ingame? lol - empty

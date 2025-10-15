@@ -84,6 +84,7 @@ namespace DOL.GS.Keeps
 		void UpdateBaseLevels();
 		DbBattleground GetBattleground(ushort region);
 		void ExitBattleground(GamePlayer player);
-		AbstractGameKeep GetKeepByShortName(string keepname);
+        List<DbBattleground> Battlegrounds { get; }
+        AbstractGameKeep GetKeepByShortName(string keepname);
 	}
 }

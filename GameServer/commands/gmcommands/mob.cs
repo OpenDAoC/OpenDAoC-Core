@@ -1256,6 +1256,7 @@ namespace DOL.GS.Commands
 
 		private void kill(GameClient client, GameNPC targetMob, string[] args)
 		{
+			if (targetMob == null) return;
 			try
 			{
 				lock (targetMob.XpGainersLock)

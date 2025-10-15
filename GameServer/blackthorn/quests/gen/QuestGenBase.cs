@@ -341,13 +341,12 @@ namespace Blackthorn.GS
 
         #region Quest Saving and Rewards
 
-        protected static int SaveQuestIntoDB(DBRewardQuest dbQuest, GameNPC questGiver, List<DBRewardQuestStep> questSteps, List<DbItemTemplate> optionalItems)
+        public static int SaveQuestIntoDB(DBRewardQuest dbQuest, List<DBRewardQuestStep> questSteps, List<DbItemTemplate> optionalItems)
         {
-            dbQuest.Creator = $"Generator";
             string uuid = System.Guid.NewGuid().ToString().Replace("-", "");
-            string sql = "insert into rewardquest (Name, StartObject, Summary, StoryText, AcceptText, MaxCount, MinLevel, MaxLevel, RewardMoney, RewardXP, FinishType, Type, StartTime, Metadata, UUID, NumberOfOptionalRewards, Creator, FinishInternalIDs) values (";
+            string sql = "insert into rewardquest (Name, StartObject, Summary, StoryText, AcceptText, MaxCount, MinLevel, MaxLevel, RewardMoney, RewardXP, FinishType, Type, StartTime, Metadata, UUID, NumberOfOptionalRewards, Creator, FinishInternalIDs, ClassType, Category, CustomDesign) values (";
             sql += $"'{GameServer.Database.Escape(dbQuest.Name)}', '{GameServer.Database.Escape(dbQuest.StartObject.ToString())}', '{GameServer.Database.Escape(dbQuest.Summary)}', '{GameServer.Database.Escape(dbQuest.StoryText)}',  '{GameServer.Database.Escape(dbQuest.AcceptText)}',";
-            sql += $" {dbQuest.MaxCount}, {dbQuest.MinLevel}, {dbQuest.MaxLevel}, {dbQuest.RewardMoney}, {dbQuest.RewardXP}, {dbQuest.FinishType}, {(int)EQuestType.DynamicTimed}, now(), '{GameServer.Database.Escape(Newtonsoft.Json.JsonConvert.SerializeObject(dbQuest.Metadata))}', '{uuid}', {dbQuest.NumberOfOptionalRewards}, '{GameServer.Database.Escape(dbQuest.Creator)}', '{dbQuest.FinishInternalIDs}'";
+            sql += $" {dbQuest.MaxCount}, {dbQuest.MinLevel}, {dbQuest.MaxLevel}, {dbQuest.RewardMoney}, {dbQuest.RewardXP}, {dbQuest.FinishType}, {(int)EQuestType.DynamicTimed}, now(), '{GameServer.Database.Escape(Newtonsoft.Json.JsonConvert.SerializeObject(dbQuest.Metadata))}', '{uuid}', {dbQuest.NumberOfOptionalRewards}, '{GameServer.Database.Escape(dbQuest.Creator)}', '{dbQuest.FinishInternalIDs}', '{dbQuest.ClassType}', '{dbQuest.Category}', '{dbQuest.CustomDesign}'";
             sql += ");";
             Debug(sql);
             GameServer.Database.ExecuteNonQuery(sql);
@@ -910,7 +909,9 @@ namespace Blackthorn.GS
             dbQuest.RewardMoney = moneyCount;
 
             log.Info($"Saving quest into database {dbQuest.Name}, rewardXp: {dbQuest.RewardXP}, stepCount: {steps.Count}, xpStepMult: {config.XpStepMultiplier}, expMult: {expMult}, config.XpMultiplier: {config.XpMultiplier}, livingXp: {livingXp:N0}, questLevel: {questLevel}, questMaxXp: {questMaxXp:N0}");
-            int insertedQuestId = SaveQuestIntoDB(dbQuest, QuestGiver, steps.Select(A => A.DBStep).ToList(), optionalItems);
+
+            dbQuest.Creator = $"Generator";
+            int insertedQuestId = SaveQuestIntoDB(dbQuest , steps.Select(A => A.DBStep).ToList(), optionalItems);
             if (insertedQuestId == 0)
             {
                 Error($"Failed to insert quest into db");

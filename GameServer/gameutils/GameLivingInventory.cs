@@ -1004,6 +1004,12 @@ namespace DOL.GS
 							{
 								item = GameInventoryItem.Create(sourceItem);
 							}
+							else if (sourceItem is GameInventoryItem)
+							{
+								// sourceItem is already a GameInventoryItem instance (e.g., ExplorationKillItem)
+								// Create from sourceItem to preserve the class type via item.Template.ClassType
+								item = GameInventoryItem.Create(sourceItem);
+							}
 							else
 							{
 								item = GameInventoryItem.Create(sourceItem.Template);

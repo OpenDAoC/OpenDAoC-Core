@@ -806,6 +806,7 @@ namespace DOL.GS.PacketHandler
             else if (quest is DQRewardQ)
             {
                 DQRewardQ rquest = quest as DQRewardQ;
+				if (rquest.HideFromJournal) return;
 				using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.QuestEntry)))
                 {
                     pak.WriteByte((byte)index);

@@ -94,6 +94,13 @@ namespace DOL.GS.Commands
                             client.Player.Out.SendMessage($"You can't downlevel to a level under 10", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                             return;
                         }
+
+                        if (player.InCombatInLast(1000 * 60 * 2))
+                        {
+                            client.Player.Out.SendMessage($"You can not use this command whilst in combat.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                            return;
+
+                        }
                         player.EffectList.CancelAll();
                         if (player.ControlledBrain != null)
                         {
@@ -111,7 +118,6 @@ namespace DOL.GS.Commands
                                 npc.Die(npc);
                             }
                         }
-
 
                         player.DownLevelTo = level;
                         player.StartDownLevelEffect();

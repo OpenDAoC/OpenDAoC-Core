@@ -172,7 +172,7 @@ namespace DOL.GS.Spells
                 isImmune = true;
             else
             {
-                if (target is GamePlayer)
+                if (target is GamePlayer || target is NecromancerPet)
                     isImmune = target.effectListComponent.ContainsEffectForEffectType(eEffect.Mez);
                 else if (EffectListService.GetEffectOnTarget(target, eEffect.NPCMezImmunity) is NpcMezImmunityEffect immunityEffect)
                     isImmune = !immunityEffect.CanApplyNewEffect(base.CalculateEffectDuration(target));
@@ -291,7 +291,7 @@ namespace DOL.GS.Spells
                 isImmune = true;
             else
             {
-                if (target is GamePlayer)
+                if (target is GamePlayer || target is NecromancerPet)
                     isImmune = target.effectListComponent.ContainsEffectForEffectType(eEffect.Stun);
                 else if (EffectListService.GetEffectOnTarget(target, eEffect.NPCStunImmunity) is NpcStunImmunityEffect immunityEffect)
                     isImmune = !immunityEffect.CanApplyNewEffect(base.CalculateEffectDuration(target));
