@@ -1,15 +1,16 @@
+using Blackthorn.GS;
+using DOL.Database;
+using DOL.Events;
+using DOL.GS.PacketHandler;
+using DOL.Language;
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Linq;
 using System.Threading;
-using DOL.Database;
-using DOL.Events;
-using DOL.GS.PacketHandler;
-using DOL.Language;
+using static DOL.GS.GameObject;
 using static DOL.GS.IGameStaticItemOwner;
-using Blackthorn.GS;
 
 namespace DOL.GS
 {
@@ -35,7 +36,7 @@ namespace DOL.GS
         protected bool recordingRolls;
         protected int rollRecordThreshold;
 
-        bool battlegroupLootType = false;
+        eBGLootType battlegroupLootType = eBGLootType.Normal;
         GamePlayer battlegroupTreasurer = null;
         int battlegroupLootTypeThreshold = 0;
 
@@ -44,7 +45,7 @@ namespace DOL.GS
 		/// </summary>
 		public BattleGroup()
 		{
-            battlegroupLootType = false;
+            battlegroupLootType = eBGLootType.Normal;
             battlegroupTreasurer = null;
             m_battlegroupLeader = null;
 		}
@@ -121,7 +122,7 @@ namespace DOL.GS
             }
         }
 
-        public bool GetBGLootType()
+        public eBGLootType GetBGLootType()
         {
             return battlegroupLootType;
         }
@@ -273,7 +274,7 @@ namespace DOL.GS
             }
         }
 
-        public void SetBGLootType(bool type)
+        public void SetBGLootType(eBGLootType type)
         {
             battlegroupLootType = type;
         }
@@ -281,7 +282,7 @@ namespace DOL.GS
         public void SetBGTreasurer(GamePlayer treasurer)
         {
             battlegroupTreasurer = treasurer;
-            battlegroupLootType = treasurer != null;
+            battlegroupLootType = treasurer != null ? eBGLootType.Treasurer : eBGLootType.Normal;
         }
 
         public int PlayerCount
@@ -317,11 +318,16 @@ namespace DOL.GS
 		{
 			item.AssertLockAcquisition();
 
+			if(GetBGLootType() == eBGLootType.Split)
+			{
+				return TryBGAutosplitItem(item);
+			}
+
 			// A battlegroup is only able to pick up items if it has a treasurer, otherwise it's supposed to fallback to group then solo logic.
 			// There is no range check. If you're in a BG, every item goes to the treasurer or stay on the ground.
 			// If his inventory is full, the item should simply stay on the ground until he makes some room, or another treasurer is appointed.
 			// Items discarded by players can only be picked up by those same players.
-			if (!GetBGLootType() || battlegroupTreasurer == null || item.IsPlayerDiscarded)
+			if (!(GetBGLootType() == eBGLootType.Treasurer) || battlegroupTreasurer == null || item.IsPlayerDiscarded)
 				return TryPickUpResult.DoesNotWant;
 
 			if (!GiveItem(battlegroupTreasurer, item.Item))
@@ -351,12 +357,80 @@ namespace DOL.GS
 			}
 		}
 
-		/// <summary>
-		/// Removes a player from the group
-		/// </summary>
-		/// <param name="player">GamePlayer to be removed</param>
-		/// <returns>true if removed, false if not</returns>
-		public virtual bool RemoveBattlePlayer(GamePlayer player)
+		public TryPickUpResult TryBGAutosplitItem(WorldInventoryItem item)
+		{
+			List<GamePlayer> eligibleMembers = new(Members.Count);
+
+			foreach (GamePlayer member in Members.Keys)
+			{
+                if (member.ObjectState is eObjectState.Active && member.AutoSplitLoot && member.CanSeeObject(item))
+                    eligibleMembers.Add(member);
+            }
+
+            if (eligibleMembers.Count == 0)
+            {
+				if(Leader != null && Leader is BTPlayer btp)
+					btp.Out.SendMessage(LanguageMgr.GetTranslation(btp.Client.Account.Language, "GamePlayer.PickupObject.NoOneWantsThis", item.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                
+				return TryPickUpResult.Blocked;
+            }
+
+            if (!GiveItemToRandomEligibleMember(eligibleMembers, item.Item, out GamePlayer eligibleMember))
+                return TryPickUpResult.Blocked;
+
+            // Only trigger for items that came from mobs
+            if (eligibleMember is BTPlayer btPlayer && !string.IsNullOrEmpty(item.Item.Creator) && !item.Item.IsCrafted)
+            {
+                btPlayer.OnDoAction(EPlayerAction.LootItem, new LootItemEventArgs(item.Item));
+            }
+
+            Message.SystemToOthers(eligibleMember, LanguageMgr.GetTranslation(eligibleMember.Client.Account.Language, "GamePlayer.PickupObject.GroupMemberPicksUp", Name, item.Item.GetName(1, false)), eChatType.CT_System);
+            SendMessageToBattleGroupMembers(LanguageMgr.GetTranslation(eligibleMember.Client.Account.Language, "GamePlayer.PickupObject.Autosplit", item.Item.GetName(1, true), eligibleMember.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            InventoryLogging.LogInventoryAction("(ground)", eligibleMember, eInventoryActionType.Loot, item.Item.Template, item.Item.IsStackable ? item.Item.Count : 1);
+            _ = item.RemoveFromWorld();
+            return TryPickUpResult.Success;
+
+            static bool GiveItemToRandomEligibleMember(List<GamePlayer> eligibleMembers, DbInventoryItem item, out GamePlayer eligibleMember)
+            {
+                int randomIndex;
+                int lastIndex;
+
+                do
+                {
+                    lastIndex = eligibleMembers.Count - 1;
+                    randomIndex = Util.Random(0, lastIndex);
+                    eligibleMember = eligibleMembers[randomIndex];
+
+                    if (GiveItem(eligibleMember, item))
+                        return true;
+
+                    eligibleMember.Out.SendMessage(LanguageMgr.GetTranslation(eligibleMember.Client.Account.Language, "GamePlayer.PickupObject.BackpackFull"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    eligibleMembers.SwapRemoveAt(randomIndex);
+                } while (eligibleMembers.Count > 0);
+
+                return false;
+
+                static bool GiveItem(GamePlayer player, DbInventoryItem item)
+                {
+                    return item.IsStackable ?
+                        player.Inventory.AddTemplate(item, item.Count, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack) :
+                        player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, item);
+                }
+            }
+        }
+
+        public virtual void SendMessageToBattleGroupMembers(string msg, eChatType type, eChatLoc loc)
+        {
+            foreach (GamePlayer player in Members.Keys)
+                player.Out.SendMessage(msg, type, loc);
+        }
+
+        /// <summary>
+        /// Removes a player from the group
+        /// </summary>
+        /// <param name="player">GamePlayer to be removed</param>
+        /// <returns>true if removed, false if not</returns>
+        public virtual bool RemoveBattlePlayer(GamePlayer player)
 		{
 			if (player == null) return false;
 			lock (_battlegroupMembersLock)
