@@ -70,6 +70,8 @@ namespace DOL.GS
             {
                 if (CurrentRegionID == 238) return 35; //thidranki
 
+                if (ShouldApplyOFBolster()) return 50; //old frontiers
+
                 var downLevelEffect = EffectListService.GetEffectOnTarget(this, eEffect.DownLevel);
                 if (DownLevelTo > 0 && downLevelEffect != null)
                 {
@@ -77,6 +79,29 @@ namespace DOL.GS
                 }
                 return Level;
             }
+        }
+
+        public virtual bool ShouldApplyOFBolster()
+        {
+            // Check if player is in level range for OF bolster
+            if (Level < 36 || Level >= 50)
+                return false;
+
+            // Check if in Old Frontiers zone
+            if (CurrentZone == null || !CurrentZone.IsOF)
+                return false;
+
+            // Check if in mainland regions (Albion, Midgard, Hibernia)
+            if (CurrentRegionID != 239 && CurrentRegionID != 240 && CurrentRegionID != 241)
+                return false;
+
+            // Check if player has OF bolster enabled (BTPlayer specific)
+            if (this is BTPlayer btPlayer && btPlayer.Settings != null)
+            {
+                return btPlayer.Settings.OFBolsterEnabled;
+            }
+
+            return false;
         }
 
         public void GMDebug(string msg)
@@ -15212,6 +15237,7 @@ namespace DOL.GS
             get
             {
                 if (this.CurrentRegionID == 238) return EBolsterType.Thidranki;
+                if (ShouldApplyOFBolster()) return EBolsterType.OldFrontiers;
                 if (DownLevelTo > 0) return EBolsterType.DownLevel;
                 return EBolsterType.None;
             }
@@ -15275,7 +15301,8 @@ namespace DOL.GS
     {
         None = 0,
         Thidranki = 1,
-        DownLevel = 2
+        DownLevel = 2,
+        OldFrontiers = 3
     }
 
     public class PlayerObjectCache
