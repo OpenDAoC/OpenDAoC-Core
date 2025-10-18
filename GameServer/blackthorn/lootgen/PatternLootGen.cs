@@ -119,7 +119,8 @@ namespace DOL.GS
                         if (Util.Chance(35)) loot.AddFixed(realmRarePatterns[Util.Random(0, realmRarePatterns.Count-1)], 1);
                         if (Util.Chance(10)) loot.AddFixed(realmRarePatterns[Util.Random(0, realmRarePatterns.Count-1)], 1);
                     }
-                    if (Util.Chance(2)) loot.AddFixed(GetRandomPattern(ePatternLootRarity.Common, "glow", killer.Realm), 1);
+                    if (Util.Chance(1)) loot.AddFixed(GetRandomPattern(ePatternLootRarity.Common, "glow", killer.Realm), 1);
+                    
                 }
                 else
                 {
@@ -226,6 +227,16 @@ namespace DOL.GS
                     var realmPatterns = ExceptionalPatterns.Where(x => x.Realm == 0 || x.Realm == (int)killer.Realm).ToList();
                     if (realmPatterns.Count > 0) loot.AddFixed(realmPatterns[Util.Random(0, realmPatterns.Count-1)], 1);
                 }
+            }
+
+            if (mob is Legion or AlbGolestandt or MidGjalpinulva or HibCuuldurach)
+            {
+                if (Util.Chance(3)) loot.AddFixed(GetRandomPattern(ePatternLootRarity.Common, "glow", killer.Realm), 1);
+            }
+
+            if (mob is GrandSummonerGovannon or Evern or GlacierGiant or OFGreenKnight)
+            {
+                if (Util.Chance(2)) loot.AddFixed(GetRandomPattern(ePatternLootRarity.Common, "glow", killer.Realm), 1);
             }
         }
     }
