@@ -1196,8 +1196,7 @@ namespace DOL.GS.PacketHandler
 				ushort maxSpeedPercent = (ushort) m_gameClient.Player.movementComponent.MaxSpeedPercent;
 				pak.WriteShort(maxSpeedPercent);
 				pak.WriteByte((byte) (m_gameClient.Player.IsTurningDisabled ? 0x01 : 0x00));
-				// water speed in % of land speed if its over 0 i think
-				pak.WriteByte((byte) Math.Min(byte.MaxValue, maxSpeedPercent * m_gameClient.Player.GetModified(eProperty.WaterSpeed) * 0.01));
+				pak.WriteByte((byte) m_gameClient.Player.GetModified(eProperty.WaterSpeed));
 				SendTCP(pak);
 			}
 		}
@@ -3173,7 +3172,7 @@ namespace DOL.GS.PacketHandler
 				pak.WriteByte(0x00);
 				pak.WriteByte(0x00);
 				pak.WriteByte((byte) house.Model);
-				pak.WriteByte(0x00);
+				pak.WriteByte((byte) house.DoorMaterial);
 				pak.WriteByte(0x00);
 				pak.WriteByte(0x00);
 				pak.WriteByte((byte) house.Rug1Color);
