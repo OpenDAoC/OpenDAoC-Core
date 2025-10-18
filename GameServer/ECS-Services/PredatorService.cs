@@ -112,7 +112,23 @@ namespace DOL.GS
         // Boundary marker system - single set of markers visible to all active predators
         private static readonly List<PredatorBoundaryMarkerNPC> _boundaryMarkers = new();
         private const int BOUNDARY_MARKER_COUNT = 1000;
-        private const int BOUNDARY_MARKER_RADIUS = 27500;
+
+        // Zone-based boundaries: Emain Macha (214) and Breifine (212)
+        private const ushort ZONE_EMAIN_MACHA = 214;
+        private const ushort ZONE_BREIFINE = 212;
+
+        // Zone boundaries in game units (OffsetX/Y * 8192)
+        // Emain Macha: OffsetX=51, OffsetY=35, Width=8, Height=8
+        private const int EMAIN_MIN_X = 417792;  // 51 * 8192
+        private const int EMAIN_MAX_X = 483328;  // 59 * 8192
+        private const int EMAIN_MIN_Y = 286720;  // 35 * 8192
+        private const int EMAIN_MAX_Y = 352256;  // 43 * 8192
+
+        // Breifine: OffsetX=47, OffsetY=43, Width=8, Height=8
+        private const int BREIFINE_MIN_X = 385146;  // Adjusted west boundary (moved ~634 units east)
+        private const int BREIFINE_MAX_X = 450048;  // 55 * 8192
+        private const int BREIFINE_MIN_Y = 352256;  // 43 * 8192
+        private const int BREIFINE_MAX_Y = 417792;  // 51 * 8192
 
         // Death Location Tracking System
         private static readonly List<PredatorDeathLocation> _deathLocations = new();
@@ -398,7 +414,7 @@ namespace DOL.GS
                                 else if (IsPlayerOutOfBounds(bounty.Predator))
                                 {
                                     bounty.Predator.Out.SendMessage(
-                                        "Your hunt remains paused. Travel to the Taskmaster's location to begin.",
+                                        "Your hunt remains paused. Return to the hunting grounds (Emain Macha or Breifine) to begin.",
                                         eChatType.CT_System,
                                         eChatLoc.CL_SystemWindow);
                                 }
@@ -520,6 +536,59 @@ namespace DOL.GS
                                 OutOfBoundsMessagingCooldowns.Remove(bounty.Predator);
                             }
                         }
+
+                        // Validate assigned prey is still valid
+                        if (bounty.Prey != null)
+                        {
+                            bool preyIsOffline = !IsPlayerValid(bounty.Prey);
+                            bool preyIsOOB = IsPlayerOutOfBounds(bounty.Prey);
+
+                            // Immediately remove offline prey
+                            if (preyIsOffline)
+                            {
+                                log.Info($"[PREDATOR] Prey {bounty.Prey.Name} disconnected - clearing from {bounty.Predator.Name}'s hunt");
+                                bounty.Prey = null;
+                            }
+                            // Check if OOB prey
+                            else if (preyIsOOB)
+                            {
+                                var preyBounty = GetBountyForPredator(bounty.Prey);
+
+                                if (preyBounty != null)
+                                {
+                                    // Prey is an active predator - ensure their bounty is tracking OOB
+                                    if (preyBounty.CurrentViolationStartTime == 0)
+                                    {
+                                        // Not tracking yet - start OOB tracking on their predator bounty
+                                        preyBounty.CurrentViolationStartTime = currentTime;
+                                        preyBounty.CurrentSeverity = GetViolationSeverity(bounty.Prey);
+                                        preyBounty.InGracePeriod = true;
+                                        preyBounty.ViolationCount++;
+
+                                        string severityName = preyBounty.CurrentSeverity == OutOfBoundsSeverity.Severe ? "SEVERE (keep camping)" : "MODERATE (beyond hunt boundary)";
+                                        log.Info($"[PREDATOR] {severityName} violation started for prey-predator {bounty.Prey.Name} ({bounty.Prey.Realm}) in {bounty.Prey.CurrentZone?.Description ?? "Unknown Zone"}");
+                                    }
+                                    else
+                                    {
+                                        // Already tracking - check if grace period expired
+                                        long oobDuration = (currentTime - preyBounty.CurrentViolationStartTime) / 1000;
+                                        int gracePeriod = GetGracePeriod(preyBounty.CurrentSeverity, preyBounty);
+
+                                        if (oobDuration >= gracePeriod)
+                                        {
+                                            log.Info($"[PREDATOR] Prey-predator {bounty.Prey.Name} exceeded OOB grace ({oobDuration}s) - removing as prey from {bounty.Predator.Name}");
+                                            bounty.Prey = null;
+                                        }
+                                    }
+                                }
+                                else
+                                {
+                                    // Prey is from secondary queue - immediately remove if OOB
+                                    log.Info($"[PREDATOR] Secondary queue prey {bounty.Prey.Name} is OOB - immediately removing from {bounty.Predator.Name}'s hunt");
+                                    bounty.Prey = null;
+                                }
+                            }
+                        }
                     }
                 }
                 catch (Exception e)
@@ -629,7 +698,7 @@ namespace DOL.GS
                         newBounty.LastPauseNotificationTime = GameLoop.GameLoopTime;
 
                         queuedPlayer.Out.SendMessage(
-                            "You have joined the hunt, but you are outside the hunting grounds. Travel to the Taskmaster's location to begin.",
+                            "You have joined the hunt, but you are outside the hunting grounds. Enter Emain Macha or Breifine to begin.",
                             eChatType.CT_Important,
                             eChatLoc.CL_SystemWindow);
 
@@ -881,7 +950,7 @@ namespace DOL.GS
                 return -9999;
             }
 
-            if (!IsPlayerValid(potentialPrey))
+            if (!IsValidPrey(potentialPrey))
             {
                 RemovePlayer(potentialPrey);
                 return -9999;
@@ -1123,20 +1192,19 @@ namespace DOL.GS
                     continue;
                 }
 
-                double distanceFromTaskmaster = player.GetDistanceTo(TaskmasterService.ActiveTaskmasterBt);
-                if (distanceFromTaskmaster > BOUNDARY_MARKER_RADIUS)
+                if (!IsPlayerInValidZone(player))
                 {
                     playersToRemove.Add(player);
-                    log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (beyond {BOUNDARY_MARKER_RADIUS} unit radius)");
+                    log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (outside valid zones)");
                     continue;
                 }
 
                 foreach (AbstractGameKeep keep in GameServer.KeepManager.GetKeepsOfRegion(player.CurrentRegionID))
                 {
-                    if (keep.Realm == player.Realm && player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) < 3000)
+                    if (player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) < 3000)
                     {
                         playersToRemove.Add(player);
-                        log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (near friendly keep)");
+                        log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (near keep)");
                         break;
                     }
                 }
@@ -1180,13 +1248,25 @@ namespace DOL.GS
 
         private static List<GamePlayer> GetExpandedPreyPool(eRealm excludeRealm)
         {
-            var activePredators = _bounties
-                .Where(b => IsPlayerValid(b.Predator) && !b.IsPaused && b.Predator.Realm != excludeRealm)
+            List<PredatorBounty> bountySnapshot;
+            lock (_bountyLock)
+            {
+                bountySnapshot = new List<PredatorBounty>(_bounties);
+            }
+
+            var activePredators = bountySnapshot
+                .Where(b => IsValidPrey(b.Predator) && !b.IsPaused && b.Predator.Realm != excludeRealm)
                 .Select(b => b.Predator)
                 .ToList();
 
-            var secondaryTargets = _secondaryQueuedPlayers
-                .Where(p => IsPlayerValid(p) && p.Realm != excludeRealm)
+            List<GamePlayer> secondarySnapshot;
+            lock (_queueLock)
+            {
+                secondarySnapshot = new List<GamePlayer>(_secondaryQueuedPlayers);
+            }
+
+            var secondaryTargets = secondarySnapshot
+                .Where(p => IsValidPrey(p) && p.Realm != excludeRealm)
                 .ToList();
 
             return activePredators.Concat(secondaryTargets).ToList();
@@ -1235,6 +1315,24 @@ namespace DOL.GS
             return true;
         }
 
+        private static bool IsValidPrey(GamePlayer player)
+        {
+            // Must be connected, alive, and IN BOUNDS to be valid prey
+            return IsPlayerValid(player) && !IsPlayerOutOfBounds(player);
+        }
+
+        /// <summary>
+        /// Checks if a player is within the allowed hunting zones (Emain Macha or Breifine)
+        /// </summary>
+        private static bool IsPlayerInValidZone(GamePlayer player)
+        {
+            if (player.CurrentZone == null)
+                return false;
+
+            // Check if player is in Emain Macha (214) or Breifine (212)
+            return player.CurrentZone.ID == ZONE_EMAIN_MACHA || player.CurrentZone.ID == ZONE_BREIFINE;
+        }
+
         private static bool IsPlayerOutOfBounds(GamePlayer player)
         {
             if (player.CurrentZone == null || player.ObjectState != GameObject.eObjectState.Active)
@@ -1249,12 +1347,11 @@ namespace DOL.GS
             if (!TaskmasterService.IsTaskmasterActive || TaskmasterService.ActiveTaskmasterBt == null)
                 return false;
 
-            // Check distance from active Taskmaster
-            double distanceFromTaskmaster = player.GetDistanceTo(TaskmasterService.ActiveTaskmasterBt);
-            if (distanceFromTaskmaster > BOUNDARY_MARKER_RADIUS)
+            // Check if player is in valid hunting zones (Emain Macha or Breifine)
+            if (!IsPlayerInValidZone(player))
                 return true;
 
-            // Check if player is near a keep (Severe violation even within boundary radius)
+            // Check if player is near a keep (Severe violation even within valid zones)
             foreach (AbstractGameKeep keep in GameServer.KeepManager.GetKeepsOfRegion(player.CurrentRegionID))
             {
                 if (player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) < 3000)
@@ -1551,7 +1648,7 @@ namespace DOL.GS
                 return $"Your prey lurks somewhere in {prey.CurrentZone.Description}";
 
             if (inVisibilityRange)
-                return $"Your prey is {bounty.Predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(prey.GetHeading(bounty.Predator))}"; 
+                return $"Your prey is {bounty.Predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(prey.GetHeading(bounty.Predator))}";
 
             return $"You sense your prey somewhere in this region";
         }
@@ -1572,10 +1669,10 @@ namespace DOL.GS
             }
 
             if (inVisibilityRange)
-                return $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(predator.GetHeading(prey))}";
+                return $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(prey.GetHeading(predator))}";
 
             // Same zone but not visible - give general direction
-            return $"You sense your prey to the {GetCardinalDirection(predator.GetHeading(prey))} in this region";
+            return $"You sense your prey to the {GetCardinalDirection(prey.GetHeading(predator))} in this region";
         }
 
         private static string GetGettingWarmerTrackingMessage(PredatorBounty bounty, bool sameZone, bool inVisibilityRange)
@@ -1603,7 +1700,7 @@ namespace DOL.GS
             if (inVisibilityRange)
             {
                 var activityHint = GetPreyActivityHint(prey);
-                string baseMessage = $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(predator.GetHeading(prey))}";
+                string baseMessage = $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(prey.GetHeading(predator))}";
                 if (!string.IsNullOrEmpty(activityHint))
                     baseMessage += $" - {activityHint.ToLower()}";
                 return baseMessage;
@@ -1612,9 +1709,9 @@ namespace DOL.GS
             // Enhanced same-zone tracking
             preyArea = GetPreyAreaDescription(prey);
             if (!string.IsNullOrEmpty(preyArea))
-                return $"Your prey prowls {preyArea}, somewhere to the {GetCardinalDirection(predator.GetHeading(prey))}";
+                return $"Your prey prowls {preyArea}, somewhere to the {GetCardinalDirection(prey.GetHeading(predator))}";
 
-            return $"The scent grows stronger - your prey is {GetCardinalDirection(predator.GetHeading(prey))} of your position";
+            return $"The scent grows stronger - your prey is {GetCardinalDirection(prey.GetHeading(predator))} of your position";
         }
 
         private static string GetHotOnTrailTrackingMessage(PredatorBounty bounty, bool sameZone, bool inVisibilityRange)
@@ -1646,7 +1743,7 @@ namespace DOL.GS
             if (inVisibilityRange)
             {
                 var behaviorHint = GetPreyBehaviorHint(prey);
-                string baseMessage = $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(predator.GetHeading(prey))}";
+                string baseMessage = $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(prey.GetHeading(predator))}";
                 if (!string.IsNullOrEmpty(behaviorHint))
                     baseMessage += $" - Status: {behaviorHint.ToLower()}";
                 return baseMessage;
@@ -1656,7 +1753,7 @@ namespace DOL.GS
             var nearbyArea = GetPreyAreaDescription(prey);
             var behavior = GetPreyBehaviorHint(prey);
 
-            string message = $"The trail is hot! Your prey lurks {GetCardinalDirection(predator.GetHeading(prey))}";
+            string message = $"The trail is hot! Your prey lurks {GetCardinalDirection(prey.GetHeading(predator))}";
             if (!string.IsNullOrEmpty(nearbyArea))
                 message += $" near {nearbyArea}";
             if (!string.IsNullOrEmpty(behavior))
@@ -1702,7 +1799,7 @@ namespace DOL.GS
                 if (!string.IsNullOrEmpty(behaviorHint)) allHints.Add(behaviorHint.ToLower());
                 if (!string.IsNullOrEmpty(stealthHint)) allHints.Add(stealthHint.ToLower());
 
-                string baseMessage = $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(predator.GetHeading(prey))}";
+                string baseMessage = $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(prey.GetHeading(predator))}";
                 if (allHints.Any())
                     baseMessage += $" - {string.Join(", ", allHints)}";
 
@@ -1721,7 +1818,7 @@ namespace DOL.GS
             if (!string.IsNullOrEmpty(stealth)) allBehaviorHints.Add(stealth.ToLower());
             if (!string.IsNullOrEmpty(proximity)) allBehaviorHints.Add(proximity.ToLower());
 
-            string message = $"Almost upon them! Your prey is {GetCardinalDirection(predator.GetHeading(prey))}";
+            string message = $"Almost upon them! Your prey is {GetCardinalDirection(prey.GetHeading(predator))}";
             if (!string.IsNullOrEmpty(nearbyArea))
                 message += $" in {nearbyArea}";
             if (allBehaviorHints.Any())
@@ -2348,14 +2445,14 @@ namespace DOL.GS
                 {
                     var distance = player.GetDistanceTo(location.Location);
                     var heading = GetCardinalDirection(location.Location.GetHeading(player));
-                    
+
                     string locationInfo = $"[{heading}";
                     if (distance <= 10000)
                     {
                         locationInfo += $" - {distance:N0}u";
                     }
                     locationInfo += "] Undiscovered Hunt Trace";
-                    
+
                     result.Add(locationInfo);
                 }
                 result.Add("");
@@ -2876,8 +2973,9 @@ namespace DOL.GS
         // ============= BOUNDARY MARKER SYSTEM =============
 
         /// <summary>
-        /// Creates a ring of boundary marker NPCs around the active Taskmaster.
-        /// These markers are visible only to active predators and indicate the 23k radius hunting boundary.
+        /// Creates boundary marker NPCs around the perimeter of Emain Macha and Breifine zones.
+        /// These markers are visible only to active predators and indicate the hunting zone boundaries.
+        /// The perimeter forms an L-shape since Breifine and Emain are adjacent but not perfectly aligned.
         /// </summary>
         public static void CreateBoundaryMarkers()
         {
@@ -2891,49 +2989,77 @@ namespace DOL.GS
             DestroyBoundaryMarkers();
 
             var taskmaster = TaskmasterService.ActiveTaskmasterBt;
-            double angleIncrement = (2 * Math.PI) / BOUNDARY_MARKER_COUNT; // Full circle divided by marker count
 
-            log.Info($"[PREDATOR] Creating {BOUNDARY_MARKER_COUNT} boundary markers at {BOUNDARY_MARKER_RADIUS} unit radius around Taskmaster");
-
-            for (int i = 0; i < BOUNDARY_MARKER_COUNT; i++)
+            var perimeterEdges = new List<(int startX, int startY, int endX, int endY, string edgeName)>
             {
-                try
+                (BREIFINE_MIN_X, BREIFINE_MIN_Y, BREIFINE_MIN_X, BREIFINE_MAX_Y, "West edge of Breifine"),
+                (BREIFINE_MIN_X, BREIFINE_MAX_Y, BREIFINE_MAX_X, BREIFINE_MAX_Y, "North edge of Breifine"),
+                (BREIFINE_MAX_X, BREIFINE_MAX_Y, BREIFINE_MAX_X, BREIFINE_MIN_Y, "East edge of Breifine"),
+                (BREIFINE_MAX_X, EMAIN_MAX_Y, EMAIN_MAX_X, EMAIN_MAX_Y, "North edge of Emain (east)"),
+                (EMAIN_MAX_X, EMAIN_MAX_Y, EMAIN_MAX_X, EMAIN_MIN_Y, "East edge of Emain"),
+                (EMAIN_MAX_X, EMAIN_MIN_Y, EMAIN_MIN_X, EMAIN_MIN_Y, "South edge of Emain"),
+                (EMAIN_MIN_X, EMAIN_MIN_Y, EMAIN_MIN_X, EMAIN_MAX_Y, "West edge of Emain"),
+                (EMAIN_MIN_X, BREIFINE_MIN_Y, BREIFINE_MIN_X, BREIFINE_MIN_Y, "South edge of Breifine (west)"),
+            };
+
+            // Calculate total perimeter length
+            double totalPerimeter = 0;
+            foreach (var edge in perimeterEdges)
+            {
+                double length = Math.Sqrt(Math.Pow(edge.endX - edge.startX, 2) + Math.Pow(edge.endY - edge.startY, 2));
+                totalPerimeter += length;
+            }
+
+            log.Info($"[PREDATOR] Creating {BOUNDARY_MARKER_COUNT} boundary markers around Emain Macha and Breifine zones (total perimeter: {totalPerimeter:N0} units)");
+
+            int markersCreated = 0;
+
+            // Distribute markers proportionally along each edge
+            foreach (var edge in perimeterEdges)
+            {
+                double edgeLength = Math.Sqrt(Math.Pow(edge.endX - edge.startX, 2) + Math.Pow(edge.endY - edge.startY, 2));
+                int markersForThisEdge = Math.Max(1, (int)(BOUNDARY_MARKER_COUNT * (edgeLength / totalPerimeter)));
+
+                for (int i = 0; i <= markersForThisEdge; i++)
                 {
-                    double angle = i * angleIncrement;
-
-                    // Calculate position on circle
-                    int markerX = taskmaster.X + (int)(BOUNDARY_MARKER_RADIUS * Math.Cos(angle));
-                    int markerY = taskmaster.Y + (int)(BOUNDARY_MARKER_RADIUS * Math.Sin(angle));
-                    int markerZ = taskmaster.Z; // Use Taskmaster's Z coordinate
-
-                    // Create and initialize marker
-                    var marker = new PredatorBoundaryMarkerNPC();
-                    marker.Initialize();
-
-                    // Set position
-                    marker.X = markerX;
-                    marker.Y = markerY;
-                    marker.Z = markerZ;
-                    marker.Heading = taskmaster.Heading;
-                    marker.CurrentRegionID = taskmaster.CurrentRegionID;
-
-                    // Add to world
-                    if (marker.AddToWorld())
+                    try
                     {
-                        _boundaryMarkers.Add(marker);
+                        // Calculate position along this edge
+                        double t = i / (double)markersForThisEdge;
+                        int markerX = edge.startX + (int)((edge.endX - edge.startX) * t);
+                        int markerY = edge.startY + (int)((edge.endY - edge.startY) * t);
+                        int markerZ = taskmaster.Z; // Use Taskmaster's Z coordinate
+
+                        // Create and initialize marker
+                        var marker = new PredatorBoundaryMarkerNPC();
+                        marker.Initialize();
+
+                        // Set position
+                        marker.X = markerX;
+                        marker.Y = markerY;
+                        marker.Z = markerZ;
+                        marker.Heading = 0;
+                        marker.CurrentRegionID = taskmaster.CurrentRegionID;
+
+                        // Add to world
+                        if (marker.AddToWorld())
+                        {
+                            _boundaryMarkers.Add(marker);
+                            markersCreated++;
+                        }
+                        else
+                        {
+                            log.Warn($"[PREDATOR] Failed to add boundary marker on {edge.edgeName}");
+                        }
                     }
-                    else
+                    catch (Exception ex)
                     {
-                        log.Warn($"[PREDATOR] Failed to add boundary marker {i} to world");
+                        log.Error($"[PREDATOR] Error creating boundary marker on {edge.edgeName}: {ex.Message}", ex);
                     }
-                }
-                catch (Exception ex)
-                {
-                    log.Error($"[PREDATOR] Error creating boundary marker {i}: {ex.Message}", ex);
                 }
             }
 
-            log.Info($"[PREDATOR] Successfully created {_boundaryMarkers.Count} boundary markers");
+            log.Info($"[PREDATOR] Successfully created {markersCreated} boundary markers around zone perimeter");
         }
 
         /// <summary>
