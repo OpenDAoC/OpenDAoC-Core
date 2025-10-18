@@ -18,6 +18,7 @@
  */
 
 using System;
+using System.Linq;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Commands
@@ -75,6 +76,13 @@ namespace DOL.GS.Commands
             if (player.InCombatInLast(1000 * 60 * 2) && player.Client.Account.PrivLevel == (uint) ePrivLevel.Player)
             {
                 client.Out.SendMessage("You cannot use this command while in combat.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            // Must be in a border keep or within 1500 units of a friendly keep
+            if (!IsInBorderKeepOrNearFriendlyKeep(player) && player.Client.Account.PrivLevel == (uint)ePrivLevel.Player)
+            {
+                client.Out.SendMessage("You must be in a border keep or near a friendly keep to use this command.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 
@@ -152,6 +160,33 @@ namespace DOL.GS.Commands
                 player.Settings.OFBolsterEnabled = enableBolster;
                 player.Settings.Dirty = true;
             }
+        }
+
+        private static bool IsInBorderKeepOrNearFriendlyKeep(BTPlayer player)
+        {
+            // Check if player is in any of the border keep areas
+            foreach (var area in player.CurrentAreas.OfType<AbstractArea>())
+            {
+                switch (area.Description)
+                {
+                    case "Castle Sauvage":
+                    case "Snowdonia Fortress":
+                    case "Svasud Faste":
+                    case "Vindsaul Faste":
+                    case "Druim Ligen":
+                    case "Druim Cain":
+                        return true;
+                }
+            }
+
+            // Check if player is within 1500 units of a friendly keep
+            var nearbyKeep = GameServer.KeepManager.GetKeepCloseToSpot(player.CurrentRegionID, player, 1500);
+            if (nearbyKeep != null && nearbyKeep.Realm == player.Realm)
+            {
+                return true;
+            }
+
+            return false;
         }
     }
 }

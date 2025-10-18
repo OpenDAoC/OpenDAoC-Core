@@ -4904,7 +4904,7 @@ namespace DOL.GS
                 GamePlayer higherPlayer = null;
                 foreach (var player in this.Group.GetPlayersInTheGroup())
                 {
-                    if (player.LevelToUse > this.LevelToUse + 5) 
+                    if (player.LevelToUse > this.LevelToUse + 5)
                     {
                         expTotal = 0;
                         higherPlayer = player;
@@ -4913,6 +4913,12 @@ namespace DOL.GS
 
                 if (expTotal == 0 && higherPlayer != null)
                     this.Out.SendMessage($"This kill was not hardcore enough to gain experience. ${higherPlayer.Name} is higher than you by {higherPlayer.LevelToUse - this.LevelToUse} levels.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+
+            // Reduce NPC kill experience by 90% when bolstered in Old Frontiers
+            if (BolsterType == EBolsterType.OldFrontiers && arguments.XPSource == eXPSource.NPC)
+            {
+                expTotal = (long)(expTotal * 0.10); // Keep only 10% of exp (90% reduction)
             }
 
             long baseXp = arguments.ExpBase;
