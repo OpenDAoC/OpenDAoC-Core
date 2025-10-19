@@ -70,6 +70,8 @@ namespace DOL.GS
             {
                 if (CurrentRegionID == 238) return 35; //thidranki
 
+                if (ShouldApplyOFBolster()) return 50; //old frontiers
+
                 var downLevelEffect = EffectListService.GetEffectOnTarget(this, eEffect.DownLevel);
                 if (DownLevelTo > 0 && downLevelEffect != null)
                 {
@@ -77,6 +79,29 @@ namespace DOL.GS
                 }
                 return Level;
             }
+        }
+
+        public virtual bool ShouldApplyOFBolster()
+        {
+            // Check if player is in level range for OF bolster
+            if (Level < 36 || Level >= 50)
+                return false;
+
+            // Check if in Old Frontiers zone
+            if (CurrentZone == null || !CurrentZone.IsOF)
+                return false;
+
+            // Check if in mainland regions (Albion, Midgard, Hibernia)
+            if (CurrentRegionID != 239 && CurrentRegionID != 240 && CurrentRegionID != 241)
+                return false;
+
+            // Check if player has OF bolster enabled (BTPlayer specific)
+            if (this is BTPlayer btPlayer && btPlayer.Settings != null)
+            {
+                return btPlayer.Settings.OFBolsterEnabled;
+            }
+
+            return false;
         }
 
         public void GMDebug(string msg)
@@ -4879,7 +4904,7 @@ namespace DOL.GS
                 GamePlayer higherPlayer = null;
                 foreach (var player in this.Group.GetPlayersInTheGroup())
                 {
-                    if (player.LevelToUse > this.LevelToUse + 5) 
+                    if (player.LevelToUse > this.LevelToUse + 5)
                     {
                         expTotal = 0;
                         higherPlayer = player;
@@ -4888,6 +4913,12 @@ namespace DOL.GS
 
                 if (expTotal == 0 && higherPlayer != null)
                     this.Out.SendMessage($"This kill was not hardcore enough to gain experience. ${higherPlayer.Name} is higher than you by {higherPlayer.LevelToUse - this.LevelToUse} levels.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+
+            // Reduce NPC kill experience by 90% when bolstered in Old Frontiers
+            if (BolsterType == EBolsterType.OldFrontiers && arguments.XPSource == eXPSource.NPC)
+            {
+                expTotal = (long)(expTotal * 0.10); // Keep only 10% of exp (90% reduction)
             }
 
             long baseXp = arguments.ExpBase;
@@ -15212,6 +15243,7 @@ namespace DOL.GS
             get
             {
                 if (this.CurrentRegionID == 238) return EBolsterType.Thidranki;
+                if (ShouldApplyOFBolster()) return EBolsterType.OldFrontiers;
                 if (DownLevelTo > 0) return EBolsterType.DownLevel;
                 return EBolsterType.None;
             }
@@ -15275,7 +15307,8 @@ namespace DOL.GS
     {
         None = 0,
         Thidranki = 1,
-        DownLevel = 2
+        DownLevel = 2,
+        OldFrontiers = 3
     }
 
     public class PlayerObjectCache

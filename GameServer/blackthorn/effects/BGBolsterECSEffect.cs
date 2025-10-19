@@ -17,7 +17,7 @@ namespace DOL.GS
         }
 
         public override ushort Icon { get { return 3092; } }
-        public override string Name { get { return LanguageMgr.GetTranslation(OwnerPlayer.Client, "Thidranki Bolster"); } }
+        public override string Name { get { return $"Level {OwnerPlayer?.BolsterLevel} Bolster"; } }
         public override bool HasPositiveEffect { get { return true; } }
 
         readonly List<eProperty> statProperties = new List<eProperty>()
@@ -218,6 +218,8 @@ namespace DOL.GS
                 OwnerPlayer.Say($"giving {afBuff} AF");*/
 
                 OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumberance | EffectHelper.PlayerUpdate.Resists);
+                OwnerPlayer.Out.SendUpdatePlayer();
+                OwnerPlayer.Out.SendUpdatePlayerSkills(true);
             }
         }
 
@@ -246,8 +248,11 @@ namespace DOL.GS
                 OwnerPlayer.AbilityBonus[(int)property] -= toaToGive;
             }*/
 
-        //    OwnerPlayer.Out.SendUpdatePlayer(); 
-            OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumberance); 
+        //    OwnerPlayer.Out.SendUpdatePlayer();
+            OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumberance | EffectHelper.PlayerUpdate.Resists);
+            OwnerPlayer.Out.SendUpdatePlayer();
+            OwnerPlayer.Out.SendUpdatePlayerSkills(true);
+            OwnerPlayer.PlayerObjectCache.Clear();
 
         }
 

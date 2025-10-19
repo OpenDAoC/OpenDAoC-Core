@@ -675,12 +675,66 @@ namespace DOL.GS
             if (currentZone != _lastZone && _lastZone != null)
             {
                 var changeZoneArgs = new ChangeZoneEventArgs(this, _lastZone, currentZone);
-                
+
                 // Fire the OnDoAction event for any listening quest steps
                 this.OnDoAction(EPlayerAction.ChangeZone, changeZoneArgs);
+
+                // Handle OF bolster auto-apply/remove on zone change
+                HandleOFBolsterZoneChange(currentZone, _lastZone);
             }
-            
+
             _lastZone = currentZone;
+        }
+
+        private void HandleOFBolsterZoneChange(Zone newZone, Zone oldZone)
+        {
+            // Only process if player has OF bolster enabled in settings
+            if (Settings == null || !Settings.OFBolsterEnabled)
+                return;
+
+            // Check if player is in level range for OF bolster
+            if (Level < 36 || Level > 50)
+                return;
+
+            // Determine if we should have bolster in new zone
+            bool shouldHaveBolsterInNewZone = newZone != null && newZone.IsOF &&
+                                               (CurrentRegionID == 239 || CurrentRegionID == 240 || CurrentRegionID == 241);
+
+            // Determine if we had bolster in old zone
+            bool hadBolsterInOldZone = oldZone != null && oldZone.IsOF &&
+                                       (CurrentRegionID == 239 || CurrentRegionID == 240 || CurrentRegionID == 241);
+
+            // Get current bolster effect
+            ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
+            bool currentlyBolstered = bolsterEffect != null;
+
+            // Apply bolster if entering OF zone and not already bolstered
+            if (shouldHaveBolsterInNewZone && !currentlyBolstered)
+            {
+                StartOFBolsterEffect();
+            }
+            // Remove bolster if leaving OF zone and currently bolstered by OF (not Thidranki)
+            else if (!shouldHaveBolsterInNewZone && currentlyBolstered && BolsterType == EBolsterType.OldFrontiers)
+            {
+                bolsterEffect.Stop();
+                PlayerObjectCache.Clear();
+                Out.SendMessage("You have left the Old Frontiers. Your bolster has been removed.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+        }
+
+        public void StartOFBolsterEffect()
+        {
+            // Cancel existing bolster effects first
+            ECSGameEffect existingBolster = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
+            if (existingBolster != null)
+                existingBolster.Stop();
+
+            // Create and apply the bolster effect (200 hours duration like Thidranki)
+            const int DURATION = 200 * 60 * 60 * 1000;
+            ECSGameEffectFactory.Create(new(this, DURATION, 1), static (in ECSGameEffectInitParams i) => new Blackthorn_BGBolsterECSEffect(i));
+
+            // Clear NPC cache so con colors recalculate based on new level
+            PlayerObjectCache.Clear();
         }
 
         private Zone _lastZone;
@@ -1099,6 +1153,9 @@ namespace DOL.GS
                             PlayerObjectCache.Clear();
                         }
                     }
+                    break;
+                case EBolsterType.OldFrontiers:
+                    StartOFBolsterEffect();
                     break;
                 case EBolsterType.DownLevel:
                     {

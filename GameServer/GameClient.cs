@@ -72,8 +72,14 @@ namespace DOL.GS
                         }
                         Player.PlayerObjectCache.Clear();
                     }
+                    else if (Player is BTPlayer btPlayer && btPlayer.ShouldApplyOFBolster())
+                    {
+                        // Auto-apply OF bolster on login if enabled and in eligible zone
+                        btPlayer.StartOFBolsterEffect();
+                    }
                     else
                     {
+                        // Remove bolster if not in any bolster zone
                         ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(Player, eEffect.BGBolster);
                         if (bolsterEffect != null)
                             bolsterEffect.Stop();
