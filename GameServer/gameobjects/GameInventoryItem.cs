@@ -500,7 +500,7 @@ namespace DOL.GS
 
             // Enhance delve bottom
             if (ItemData != null && 
-                (!string.IsNullOrEmpty(ItemData.EnhancedBy) && ItemData.QualityAssessmentCompleted == false) || (!string.IsNullOrEmpty(ItemData.SecondaryEnhancedBy) && ItemData.SecondaryQualityAssessmentCompleted == false))
+                ((!string.IsNullOrEmpty(ItemData.EnhancedBy) && ItemData.QualityAssessmentCompleted == false) || (!string.IsNullOrEmpty(ItemData.SecondaryEnhancedBy) && ItemData.SecondaryQualityAssessmentCompleted == false)))
             {
                 delve.Add(" ");
                 var thresholds = QualityAssessmentService.GetItemThresholds(ItemData.ItemLevelPreEnhancement);
