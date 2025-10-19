@@ -724,16 +724,19 @@ namespace DOL.GS.Commands
                         {
                             mybattlegroup.SetBGLootType(eBGLootType.Normal);
                             client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.BattleGroupLootNormal"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            mybattlegroup.SendMessageToBattleGroupMembers(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Autosplit.Off"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         }
                         else if (args[2] == "treasurer" || args[2] == "treasure" || args[2] == "t" || args[2] == "T" || args[2] == "Treasurer" || args[2] == "Treasure")
                         {
                             mybattlegroup.SetBGLootType(eBGLootType.Treasurer);
                             client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.BattleGroupLootTreasurer"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            mybattlegroup.SendMessageToBattleGroupMembers(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Autosplit.Off"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         }
                         else if (args[2] == "split" || args[2] == "auto" || args[2] == "autosplit" || args[2] == "s" || args[2] == "S" || args[2] == "Split" || args[2] == "Auto" || args[2] == "Autosplit")
                             {
                             mybattlegroup.SetBGLootType(eBGLootType.Split);
                             client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Battlegroup.BattleGroupLootAutoSplit"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            mybattlegroup.SendMessageToBattleGroupMembers(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Autosplit.On"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         }
                     }
                     break;
