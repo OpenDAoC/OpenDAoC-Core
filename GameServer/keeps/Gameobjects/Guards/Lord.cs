@@ -473,7 +473,7 @@ namespace DOL.GS.Keeps
                     SayTo(player, $"You do not have any Frontier Monster Slaying Points!\nI've heard rumours that they can be obtained by completing Monster Slaying Tasks!");
                     return true;
                 }
-                int minUtility = player.Level + (points / 3);
+                int minUtility = (player.Level - 5) + (points / 3);
 
                 DbItemTemplate chosenReward = null;
                 if (Util.Chance(10) && points >= 10)
@@ -490,7 +490,7 @@ namespace DOL.GS.Keeps
                     foreach (var item in LootGeneratorTemplateSets.GetAllItems())
                     {
                         if (!BTUtils.IsItemGoodForPlayer(player as BTPlayer, item)) continue;
-                        if (item.Level < player.Level) continue;
+                        if (item.Level < player.Level - 1) continue;
                         // if (item.Level > player.Level + 10) continue;
                         if (item.Realm != (int)player.Realm) continue;
                         if (item.Utility < minUtility) continue;

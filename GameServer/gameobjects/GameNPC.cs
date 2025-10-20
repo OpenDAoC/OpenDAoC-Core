@@ -3542,9 +3542,10 @@ namespace DOL.GS
 			m_z = m_spawnPoint.Z;
 			Heading = m_spawnHeading;
 			SpawnTick = GameLoop.GameLoopTime;
+			m_AoEDotDamageReceived = 0;
 
-			// Set stealth back on respawn instead of when the NPC is dying to prevent the corpse from immediately disappearing.
-			if (WasStealthed)
+            // Set stealth back on respawn instead of when the NPC is dying to prevent the corpse from immediately disappearing.
+            if (WasStealthed)
 				Flags |= eFlags.STEALTH;
 
 			AddToWorld();

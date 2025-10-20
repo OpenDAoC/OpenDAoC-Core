@@ -2648,9 +2648,10 @@ namespace DOL.GS
 				lock (XpGainersLock)
 				{
 					m_xpGainers.Clear();
-				}
+                }
+                m_AoEDotDamageReceived = 0;
 
-				return 0;
+                return 0;
 			}
 
 			ChangeHealth(this, eHealthChangeType.Regenerate, GetModified(eProperty.HealthRegenerationAmount));
@@ -2772,7 +2773,9 @@ namespace DOL.GS
 					{
 						m_xpGainers.Clear();
 					}
-				}
+					m_AoEDotDamageReceived = 0;
+
+                }
 				else
 					m_health = Math.Max(0, value);
 

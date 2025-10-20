@@ -144,6 +144,7 @@ namespace Blackthorn.GS
         {
             log.Info($"QuestGenTimer fired");
 
+            CreateMobTypeQuests.Create();
             if (!DOL.GS.ServerProperties.Properties.ENABLE_DYNAMIC_QUEST_GEN)
             {
                 return;
@@ -184,7 +185,6 @@ namespace Blackthorn.GS
                 }
                 linkedZonePoints = true;
             }
-            CreateMobTypeQuests.Create();
 
             if (isTryGenerateRunning)
             {

@@ -62,6 +62,7 @@ namespace DOL.GS
                     {
                         m_xpGainers.Clear();
                     }
+                    m_AoEDotDamageReceived = 0;
                 }
                 else
                     m_health = value > 0 ? value : 0;
