@@ -1358,7 +1358,7 @@ namespace DOL.GS
             }
 
             // [BT] we should probably have something similar for downlevel
-            if (owner is GamePlayer player && player.Bolstered && player.BolsterType == EBolsterType.Thidranki && target && target is GameNPC)
+            if (owner is GamePlayer player && player.Bolstered && player.BolsterType == EBolsterType.Thidranki && target != null && target is GameNPC)
             {
                 double mult =  1 + (1 - (((double)player.Level  - 10) / 25));
                 effectiveness *= mult;
