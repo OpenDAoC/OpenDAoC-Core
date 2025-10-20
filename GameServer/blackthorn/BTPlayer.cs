@@ -700,9 +700,10 @@ namespace DOL.GS
             bool shouldHaveBolsterInNewZone = newZone != null && newZone.IsOF &&
                                                (CurrentRegionID == 239 || CurrentRegionID == 240 || CurrentRegionID == 241);
 
-            // Determine if we had bolster in old zone
+            // Determine if we had bolster in old zone (check the old zone's region, not current region)
             bool hadBolsterInOldZone = oldZone != null && oldZone.IsOF &&
-                                       (CurrentRegionID == 239 || CurrentRegionID == 240 || CurrentRegionID == 241);
+                                       oldZone.ZoneRegion != null &&
+                                       (oldZone.ZoneRegion.ID == 239 || oldZone.ZoneRegion.ID == 240 || oldZone.ZoneRegion.ID == 241);
 
             // Get current bolster effect
             ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
@@ -713,8 +714,9 @@ namespace DOL.GS
             {
                 StartOFBolsterEffect();
             }
-            // Remove bolster if leaving OF zone and currently bolstered by OF (not Thidranki)
-            else if (!shouldHaveBolsterInNewZone && currentlyBolstered && BolsterType == EBolsterType.OldFrontiers)
+            // Remove bolster if leaving OF zone and currently bolstered
+            // Check if we HAD bolster in the old zone (not BolsterType, which reflects current zone)
+            else if (!shouldHaveBolsterInNewZone && currentlyBolstered && hadBolsterInOldZone)
             {
                 bolsterEffect.Stop();
                 PlayerObjectCache.Clear();
