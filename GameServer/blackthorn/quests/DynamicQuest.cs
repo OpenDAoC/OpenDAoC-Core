@@ -32,7 +32,7 @@ namespace Blackthorn.GS
         static DynamicQuest()
         {
             int startID = 1000000;
-            for (int i = 0; i < 100000; i++)
+            for (int i = 0; i < 10000000; i++)
             {
                 AVAILABLE_IDS.Add(startID + i);
             }
