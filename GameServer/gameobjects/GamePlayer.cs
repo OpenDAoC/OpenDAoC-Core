@@ -2541,11 +2541,11 @@ namespace DOL.GS
             if (Health >= maxHealth)
             {
                 Health = maxHealth;
-
                 lock (XpGainersLock)
                 {
                     m_xpGainers.Clear();
                 }
+                m_AoEDotDamageReceived = 0;
 
                 return 0;
             }
@@ -9820,7 +9820,7 @@ namespace DOL.GS
 
             // Check if item is purple con to the player - if so, don't apply bonuses
             ConColor itemConLevel = ItemConColorGrid.GetItemConColor(Level, item.Level);
-            if (itemConLevel >= ConColor.PURPLE)
+            if (itemConLevel >= ConColor.PURPLE && Level < 36)
             { 
                 Out.SendMessage("This item is too powerful for you to benefit from its magical properties!", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
             }
@@ -10224,7 +10224,7 @@ namespace DOL.GS
                 return;
 
             ConColor itemConLevel = ItemConColorGrid.GetItemConColor(Level, item.Level);
-            if (itemConLevel < ConColor.PURPLE)
+            if (itemConLevel < ConColor.PURPLE || Level >= 36)
             {
                 if (item.Bonus1 != 0)
                 {
@@ -10449,7 +10449,7 @@ namespace DOL.GS
                 if (item.IsMagical)
                 {
                     ConColor itemConLevel = ItemConColorGrid.GetItemConColor(Level, item.Level);
-                    if (itemConLevel >= ConColor.PURPLE)
+                    if (itemConLevel >= ConColor.PURPLE && Level < 36)
                         continue;
 
                     if (item.Bonus1 != 0)

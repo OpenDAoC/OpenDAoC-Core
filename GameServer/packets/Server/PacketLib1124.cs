@@ -1,14 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net;
-using System.Reflection;
+﻿using Blackthorn.GS;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.Behaviour;
 using DOL.GS.Keeps;
 using DOL.GS.Quests;
 using DOL.Language;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net;
+using System.Reflection;
 
 namespace DOL.GS.PacketHandler
 {
@@ -788,8 +789,9 @@ namespace DOL.GS.PacketHandler
         }
 
         protected override void SendQuestPacket(AbstractQuest quest, byte index)
-		{
-			if (quest == null)
+        {
+            if (quest is MobTypeQuest) return;
+            if (quest == null)
 			{
 				using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.QuestEntry)))
 				{

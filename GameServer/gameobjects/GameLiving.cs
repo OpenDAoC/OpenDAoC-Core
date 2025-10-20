@@ -178,10 +178,15 @@ namespace DOL.GS
 		public readonly Lock XpGainersLock = new();
 		public Dictionary<GameLiving, double> XPGainers => m_xpGainers;
 
-		/// <summary>
-		/// Holds the weaponslot to be used
-		/// </summary>
-		protected eActiveWeaponSlot m_activeWeaponSlot;
+
+		protected double m_AoEDotDamageReceived = 0;
+        //public readonly Lock m_AoEDotDamageReceivedLock = new();
+        public double AoEDotDamageReceived => m_AoEDotDamageReceived;
+
+        /// <summary>
+        /// Holds the weaponslot to be used
+        /// </summary>
+        protected eActiveWeaponSlot m_activeWeaponSlot;
 		/// <summary>
 		/// AttackAction used for making an attack every weapon speed intervals
 		/// </summary>
@@ -1411,6 +1416,29 @@ namespace DOL.GS
 			}
 		}
 
+        public override void TakeDamage(AttackData ad)
+        {
+            base.TakeDamage(ad);
+			if (ad.Attacker != null && ad.SpellHandler != null && (ad.SpellHandler.Spell.SpellType == eSpellType.DamageOverTime || ad.SpellHandler.Spell.SpellType == eSpellType.DamageOverTimeNoVariance))
+            {
+                double damageDealt = ad.Damage + ad.CriticalDamage;
+
+				/*lock (m_AoEDotDamageReceivedLock)
+				{
+					m_AoEDotDamageReceived[ad.Attacker] = m_AoEDotDamageReceived.TryGetValue(ad.Attacker, out double value) ? value + damageDealt : damageDealt;
+				}*/
+				m_AoEDotDamageReceived += damageDealt;
+			}
+
+
+        }
+		public double AoEDoTDamageReceivedPercent
+		{
+			get
+			{
+				return AoEDotDamageReceived / MaxHealth;
+			}
+		}
 		private readonly Lock _dieLock = new();
 
 		/// <summary>

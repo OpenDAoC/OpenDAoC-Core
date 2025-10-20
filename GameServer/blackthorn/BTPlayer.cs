@@ -1689,13 +1689,14 @@ namespace DOL.GS
                     }
                 }
 
-                if (false)
+                if (true)
                 {
                     foreach (var quest in GameObject.DataQuestCache)
                     {
                         if (quest is MobTypeQuest mobtypequest && mobtypequest.Realm == this.Realm)
                         {
                             GiveQuest(mobtypequest.ID, true, false);
+                             
 
                         }
                     }
@@ -1752,13 +1753,13 @@ namespace DOL.GS
                     receivedEntryMessage = true;
 
 
-                    /*string message = $"Welcome to the final Blackthorn Alpha Phase!\nNew things to test:\nCrafted items will now gain levels and quality as they're used, they'll also reward the crafter with skill points!\nKilling a monster for the first time will grant you 3x extra experience.";
+                    string message = $"Welcome to the Blackthorn Beta!\nTry out our new Frontier Monster Slaying Tasks - use /fms for more information";
                     foreach (string msg in message.Split('\n'))
                     {
                         Out.SendMessage(msg, eChatType.CT_BattleGroup, eChatLoc.CL_ChatWindow);
 
-                    } */
-                    string message = $"Welcome to the Blackthorn Beta!";
+                    } 
+                  //  string message = $"Welcome to the Blackthorn Beta!";
 
                     Out.SendMessage(message, eChatType.CT_BattleGroup, eChatLoc.CL_ChatWindow);
                     int accountVersion = Launcher.GetAccountVersion(Client.Account.Name);

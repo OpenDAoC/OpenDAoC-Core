@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Reflection;
+using Blackthorn.GS;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.Effects;
@@ -3787,6 +3788,8 @@ namespace DOL.GS.PacketHandler
 
 		protected virtual void SendQuestPacket(AbstractQuest quest, byte index)
 		{
+			if (quest is MobTypeQuest) return;
+
 			using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.QuestEntry)))
 			{
 				pak.WriteByte(index);

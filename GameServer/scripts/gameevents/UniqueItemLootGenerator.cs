@@ -48,6 +48,7 @@ namespace DOL.GS
                             item.AllowAdd = true;
                             item.IsTradable = false;
                             item.Price = 1;
+                            item.Level = player.Level;
                             //item.CapUtility(81);
                             DbInventoryItem invitem = GameInventoryItem.Create<DbItemUnique>(item);
                             player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, invitem);
@@ -99,6 +100,7 @@ namespace DOL.GS
                             }
 
                             item.AllowAdd = true;
+                            item.Level = client.Player.Level;
                             DbInventoryItem invitem = GameInventoryItem.Create<DbItemUnique>(item);
                             client.Player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, invitem);
                             client.Player.Out.SendMessage("Generated: " + item.Name, eChatType.CT_System,

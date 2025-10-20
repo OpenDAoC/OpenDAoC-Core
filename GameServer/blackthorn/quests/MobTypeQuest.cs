@@ -20,11 +20,44 @@ namespace Blackthorn.GS
     {
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
+        private int m_tier;
 
         public eRealm Realm
         {
             get;
             set;
+        }
+        public string MobType
+        {
+            get;
+            set;
+        }
+        public virtual int Tier
+        {
+            get
+            {
+                if (QuestPlayer == null)
+                    return m_tier;
+                String propertyValue = GetDQCustomProperty("Tier");
+                if (propertyValue == null)
+                {
+                    Tier = 1;
+                    return 1;
+                }
+                return Int32.Parse(propertyValue);
+            }
+            set
+            {
+                if (QuestPlayer == null)
+                {
+                    m_tier = value;
+                }
+                else
+                {
+                    SetDQCustomProperty("Tier", value.ToString());
+                    SaveIntoDatabase();
+                }
+            }
         }
 
         // Load from database (on initial server load, player doesn't exist)
@@ -32,12 +65,35 @@ namespace Blackthorn.GS
         {
             QuestMetadata metadata = JsonConvert.DeserializeObject<QuestMetadata>(dataQuest.Metadata.ToString());
             Realm = (eRealm)metadata.Realm;
+            MobType = metadata.MobType;
+            m_tier = metadata.Tier > 0 ? metadata.Tier : 1; // Default to tier 1 if not set
         }
 
         // Player is getting the quest
         public MobTypeQuest(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest)
             : base(questingPlayer, charQuest, baseQuest)
         {
+            if (baseQuest is MobTypeQuest mtq)
+            {
+                MobType = mtq.MobType;
+            }
+        }
+        
+        /// <summary>
+        /// Calculate the target based on the tier
+        /// Tier 1: 10, Tier 2: 15, Tier 3: 22, etc. (each tier increases by 50%)
+        /// </summary>
+        public int CalculateTargetForTier()
+        {
+            if (Tier <= 1) return 10;
+            
+            double target = 10.0;
+            for (int i = 1; i < Tier; i++)
+            {
+                target *= 1.5;
+            }
+            
+            return (int)Math.Ceiling(target);
         }
 
         public override long RewardXP  
@@ -45,7 +101,7 @@ namespace Blackthorn.GS
             get
             {
                 if (QuestPlayer == null) return 1;
-                return GameServer.ServerRules.GetExperienceForLiving(QuestPlayer.Level) * DOL.GS.ServerProperties.Properties.GROUP_TASK_QUEST_REWARD_YELLOWS_WORTH;
+                return GameServer.ServerRules.GetExperienceForLiving(QuestPlayer.Level) * 15;// DOL.GS.ServerProperties.Properties.GROUP_TASK_QUEST_REWARD_YELLOWS_WORTH;
             }
         }
 
@@ -95,9 +151,15 @@ namespace Blackthorn.GS
     /// </summary>
     public class Step_MobTypeQuest : BlackthornQuestStep
     { 
+        public MobTypeQuest Quest
+        {
+            get;
+            set;
+        }
         public Step_MobTypeQuest(BTPlayer player, MobTypeQuest quest) : base(player, quest)
         {
-            Target = 10; // Complete all objectives
+            Quest = quest;
+            Target = quest.CalculateTargetForTier();
             Current = 0;
         }
 
@@ -106,7 +168,7 @@ namespace Blackthorn.GS
         {
             get
             {
-                return "fill description";
+                return $"[Tier {Quest.Tier}] Kill {Quest.MobType} mobs in RvR zones ({Current}/{Target})";
             }
         }
 
@@ -115,7 +177,37 @@ namespace Blackthorn.GS
 
         public override void OnKillMob(EnemyKilledEventArgs args)
         {
-            Advance();
+            ConColor color = (ConColor)GameObject.GetCharacterConLevel(Quest.QuestPlayer.LevelToUse, args.Target.LevelToUse);
+            if (color >= ConColor.BLUE && args.Target is GameNPC npc && npc.BTBodyTypes.Contains(Quest.MobType) && npc.CurrentZone.IsRvR && npc.CurrentRegionID != 238 && npc.CurrentRegionID != 249)
+            {
+                if (npc.AoEDoTDamageReceivedPercent >= 0.6 && Util.Chance(80))
+                {
+                    Quest.QuestPlayer?.Out.SendMessage($"{npc.Name} is too feeble to gain task credit from.", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                    return;
+                }
+                Advance();
+                
+                // Check if tier is complete
+                if (Current >= Target)
+                {
+                    Quest.QuestPlayer.GainExperience(eXPSource.Quest, Quest.RewardXP);
+                    // Increment tier (setter automatically saves to database)
+                    Quest.Tier++;
+                    
+                    // Reset progress and increase target by 50%
+                    Current = 0;
+                    Target = Quest.CalculateTargetForTier();
+
+                    (Quest.QuestPlayer as BTPlayer).Settings.FrontierMonsterSlayingPoints += 1;
+                    Quest.QuestPlayer.Out.SendMessage($"You now have {(Quest.QuestPlayer as BTPlayer).Settings.FrontierMonsterSlayingPoints} frontier slaying points, for more information, use /fms", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+
+                    // Notify player
+                    if (Player != null)
+                    {
+                        Player.Out.SendMessage($"Tier {Quest.Tier - 1} completed! Now on Tier {Quest.Tier} - Kill {Target} {Quest.MobType} mobs.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    }
+                }
+            }
         }
 
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)

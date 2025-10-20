@@ -67,6 +67,45 @@ namespace DOL.GS.Commands
                         break;
                     }*/
 
+                case "givept":
+                    {
+                        player.Settings.FrontierMonsterSlayingPoints += 1;
+                        break;
+                    }
+                case "gearme":
+                    {
+                        List<string> keysGiven = new List<string>();
+                        foreach (var item2 in LootGeneratorTemplateSets.GetAllItems())
+                        {
+                            if (!BTUtils.IsItemGoodForPlayer(player as BTPlayer, item2)) continue;
+                            if (item2.Utility < 60) continue;
+                            string key = item2.Object_Type + "_" + item2.Item_Type;
+                            if (keysGiven.Contains(key)) continue;
+                            keysGiven.Add(key);
+
+
+                            DbInventoryItem invitem = GameInventoryItem.Create(item2);
+                            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, invitem);
+
+                        }
+                        break;
+                    }
+                case "cmtq":
+                    {
+                        CreateMobTypeQuests.Create();
+                        break;
+                    }
+                case "ce":
+                    {
+                        byte ll = player.TargetObject.Level;
+                        int minLoot = ServerProperties.Properties.LARGECHEST_MULTIPLIER * (ll * ll * ll);
+                        long moneyCount = minLoot + Util.Random(minLoot >> 1);
+                        moneyCount = (long)((double)moneyCount * ServerProperties.Properties.MONEY_DROP);
+                        moneyCount = moneyCount / 2;
+                        player.Out.SendMessage($"moneyCount: {moneyCount}    .... {Money.GetShortString(moneyCount)}", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+
+                        break;
+                    }
                 case "realmtaskalb":
                     RealmWideTaskManager.CreateRandomObjectivesForRealm(eRealm.Albion);
                     player.Out.SendMessage($"Created objectives for alb", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
@@ -99,6 +138,7 @@ namespace DOL.GS.Commands
                     {
                         p.Emote(eEmote.Dance);
                     }
+                    GameLiving f;
                     break;
                 case "who":
                     {

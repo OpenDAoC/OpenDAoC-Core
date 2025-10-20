@@ -118,7 +118,7 @@ namespace DOL.GS.GameEvents
                             NumberOfOptionalRewards = 0,
                             Metadata = new
                             {
-                                type = bodyType,
+                                MobType = bodyType,
                                 Realm = (int)GetRealm(realmRegionId),
                                 realmRegionId = realmRegionId
                             },

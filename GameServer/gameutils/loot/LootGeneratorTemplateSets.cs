@@ -98,6 +98,10 @@ namespace DOL.GS
             if (LootListSets.ContainsKey(name.ToLower())) return LootListSets[name.ToLower()];
             return null;
         }
+        public static List<DbItemTemplate> GetAllItems()
+        {
+            return LootListSets.Values.SelectMany(A => A.Items).Select(a => a.Item).ToList();
+        }
         public static void ReloadLootTemplates()
         {
             m_lootTemplates = null;

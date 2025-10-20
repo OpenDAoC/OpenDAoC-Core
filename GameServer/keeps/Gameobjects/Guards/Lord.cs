@@ -8,12 +8,47 @@ using DOL.GS.PacketHandler;
 using DOL.GS.PlayerClass;
 using DOL.GS.ServerProperties;
 using DOL.Language;
+using NLog.Targets;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 
 namespace DOL.GS.Keeps
 {
+    public class MonsterSlayingReward
+    {
+        public string Id_nb
+        {
+            get;
+            set;
+        }
+        public int PointCost
+        {
+            get;
+            set;
+        }
+        public int MinimumLevel
+        {
+            get;
+            set;
+        } = 1;
+        public int MinCount
+        {
+            get;
+            set;
+        } = 1;
+        public int MaxCount
+        {
+            get;
+            set;
+        } = 1;
+        public eRealm Realm
+        {
+            get;
+            set;
+        } = eRealm.None;
+    }
     public class GuardLord : GameKeepGuard
     {
         private static new readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
@@ -276,6 +311,7 @@ namespace DOL.GS.Keeps
                 return false;
             }
 
+
             string message = "";
             bool hasOptions = false;
 
@@ -301,6 +337,22 @@ namespace DOL.GS.Keeps
                     message += $"You can also [turn in skull] for rewards. You have {skulls.Count} skull(s) to turn in.";
                     hasOptions = true;
                 }
+            }
+            BTPlayer btp = player as BTPlayer;
+            int points = btp.Settings.FrontierMonsterSlayingPoints;
+            if (points <= 0)
+            {
+                message += $"\n\nYou do not have any Frontier Monster Slaying Points!\nI've heard rumours that they can be obtained by completing Monster Slaying Tasks!";
+                hasOptions = true;
+            } else if (HAND_IN_POINTS_KEEP_IDs.Contains(Component.Keep.KeepID))
+            {
+                message += $"\n\nIt appears you have some Monster Slaying Points! do you want to [exchange them] for a random item reward? I'll try hand you something that you need! The more points that you exchange, the better the reward!";
+                hasOptions = true;
+            } else
+            {
+
+                message += $"\n\nYou can exchange your Frontier Monster Slaying Points at Thidranki Faste, Caer Benowyc, Bledmeer Faste or Dun Crauchon.";
+                hasOptions = true;
             }
 
             if (hasOptions)
@@ -396,13 +448,101 @@ namespace DOL.GS.Keeps
             }
         }
 
+        static List<int> HAND_IN_POINTS_KEEP_IDs = new List<int>()
+        {
+            129, //thid 
+            50,  //beno
+            75, // bled
+            100, //crauc
+
+        };
         public override bool WhisperReceive(GameLiving source, string str)
         {
             if (InCombat) return false;
             if (Component == null) return false;
             if (!base.WhisperReceive(source, str)) return false;
             if (!(source is GamePlayer)) return false;
-            GamePlayer player = (GamePlayer)source;
+            BTPlayer player = (BTPlayer)source;
+
+            if (str == "exchange them" && this.Component?.Keep != null && HAND_IN_POINTS_KEEP_IDs.Contains(Component.Keep.KeepID))
+            {
+
+                int points = player.Settings.FrontierMonsterSlayingPoints;
+                if (points <= 0)
+                {
+                    SayTo(player, $"You do not have any Frontier Monster Slaying Points!\nI've heard rumours that they can be obtained by completing Monster Slaying Tasks!");
+                    return true;
+                }
+                int minUtility = player.Level + (points / 3);
+
+                DbItemTemplate chosenReward = null;
+                if (Util.Chance(10) && points >= 10)
+                {
+                    List<DbItemTemplate> patterns = PatternLootGen.RarePatterns.Where(A => A.Realm == 0 || A.Realm == (int)player.Realm).ToList();
+
+                    chosenReward = patterns[Util.Random(0, patterns.Count - 1)];
+                   
+                }
+                else
+                {
+
+                    List<DbItemTemplate> potentialRewards2 = new List<DbItemTemplate>();
+                    foreach (var item in LootGeneratorTemplateSets.GetAllItems())
+                    {
+                        if (!BTUtils.IsItemGoodForPlayer(player as BTPlayer, item)) continue;
+                        if (item.Level < player.Level) continue;
+                        // if (item.Level > player.Level + 10) continue;
+                        if (item.Realm != (int)player.Realm) continue;
+                        if (item.Utility < minUtility) continue;
+
+                        //  Console.WriteLine($"{item.Name}!");
+                        potentialRewards2.Add(item);
+                    }
+                    if (potentialRewards2.Count == 0)
+                    {
+                        SayTo(player, $"Something went wrong");
+                        return true;
+                    }
+                    chosenReward = potentialRewards2[Util.Random(0, potentialRewards2.Count - 1)];
+
+                }
+                
+                if (chosenReward != null)
+                {
+                    DbInventoryItem invitem = GameInventoryItem.Create(chosenReward);
+                    player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, invitem);
+
+
+                    player.Out.SendMessage($"You receive {chosenReward.Name} in exchange for your {player.Settings.FrontierMonsterSlayingPoints} points!", eChatType.CT_Loot, eChatLoc.CL_ChatWindow);
+                    foreach (var p2 in ClientService.Instance.GetPlayers())
+                    {
+                        if (p2.Realm != player.Realm) continue;
+                        p2.Out.SendMessage($"{player.Name} received {invitem.Name} from {this.Name} in exchange for {player.Settings.FrontierMonsterSlayingPoints} monster slaying points!", eChatType.CT_Loot, eChatLoc.CL_ChatWindow);
+                    }
+                    player.Settings.FrontierMonsterSlayingPoints = 0;
+
+
+                    var mobTypeQuests = player.QuestList.Keys
+                        .OfType<MobTypeQuest>()
+                        .OrderBy(q => q.MobType)
+                        .ToList();
+
+                    foreach (var qq in mobTypeQuests)
+                    {
+                        MobTypeQuest quest = qq as MobTypeQuest;
+                        quest.Tier = 0;
+                        
+                        foreach (var goal in qq.Goals)
+                        {
+                            goal.Current = 0;
+                            goal.Target = quest.CalculateTargetForTier();
+                        }
+                    }
+
+                }
+
+                return true;
+            }
 
             // Check if player is trying to turn in a skull (handle this first, before checking claim permissions)
             if (str.StartsWith("turn in skull", StringComparison.OrdinalIgnoreCase))

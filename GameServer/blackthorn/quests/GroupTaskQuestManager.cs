@@ -291,7 +291,7 @@ namespace Blackthorn.GS
             {
                 names.Add("tomte");
             }
-            if (mob.Name.Contains("goblin"))
+            if (mob.Name.Contains("goblin") || mob.Model == 579)
             {
                 names.Add("goblin");
             }
@@ -400,6 +400,7 @@ namespace Blackthorn.GS
                     break;
                 case 465:
                 case 134:
+                case 100:
                     names.Add("cat");
                     break;
                 case 626:

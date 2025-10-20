@@ -49,10 +49,11 @@ namespace DOL.GS
                 });
             */
             List<BTUIQuest> btQuests = new List<BTUIQuest>();
-            foreach (var quest in player.QuestList.Keys.Where(a => a is DQRewardQ))
+            foreach (var quest in player.QuestList.Keys.Where(a => a is DQRewardQ).OrderBy(a => a.Name))
             {
                 if (quest == null) continue;
                 DQRewardQ dataQuest = quest as DQRewardQ;
+                //if (dataQuest is MobTypeQuest) continue;
 
                 if (dataQuest.Category == "ingameonly") continue;
 
@@ -95,16 +96,16 @@ namespace DOL.GS
                 btQuests.Add(btQuest);
 
             }
-            if (false) {
-            BTUIQuest mobTypeContainerQuest = new BTUIQuest()
-            {
-                ID = 9999990,
-                Name = $"Mob Slaying Tasks",
-                CustomDesign = $"mobslaying",
-                Steps = new List<BTUIQuestStep>(),
-                Markers = new List<BTUIMapMarker>()
-            };
-            btQuests.Add(mobTypeContainerQuest);
+            if (true) {
+                BTUIQuest mobTypeContainerQuest = new BTUIQuest()
+                {
+                    ID = 9999990,
+                    Name = $"Frontiers Mob Slaying Tasks",
+                    CustomDesign = $"mobslaying",
+                    Steps = new List<BTUIQuestStep>(),
+                    Markers = new List<BTUIMapMarker>()
+                };
+                btQuests.Add(mobTypeContainerQuest);
 
             }
 

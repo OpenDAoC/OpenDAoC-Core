@@ -389,6 +389,16 @@ namespace DOL.Database
             get;
             set;
         }
+        public string MobType
+        {
+            get;
+            set;
+        }
+        public int Tier
+        {
+            get;
+            set;
+        }
     }
     public enum eQuestFinishType
     {

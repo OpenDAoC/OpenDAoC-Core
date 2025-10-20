@@ -1173,7 +1173,7 @@ namespace DOL.GS
                     // * They stack multiplicatively. Assuming a GR of 0, two 10% bonuses result in the attack doing 21% more damage.
                     // * The higher the GR, the lower their contribution to total damage is (since GR is actually ignored).
 
-                    effectiveness *= CalculateEffectiveness(weapon); // Augment the passed effectiveness with the weapon's effectiveness (ToA bonuses, etc.).
+                    effectiveness *= CalculateEffectiveness(weapon, ad.Target); // Augment the passed effectiveness with the weapon's effectiveness (ToA bonuses, etc.).
                     double preEffectivenessDamage = damage; // Damage snapshot before applying effectiveness, to be used to calculate style damage.
                     double preEffectivenessBaseDamageCap = baseDamageCap; // Damage cap snapshot before applying effectiveness, to be used to calculate style damage.
                     damage *= effectiveness;
@@ -1340,7 +1340,7 @@ namespace DOL.GS
             return ad;
         }
 
-        public double CalculateEffectiveness(DbInventoryItem weapon)
+        public double CalculateEffectiveness(DbInventoryItem weapon, GameLiving target)
         {
             double effectiveness = 100;
 
@@ -1358,7 +1358,7 @@ namespace DOL.GS
             }
 
             // [BT] we should probably have something similar for downlevel
-            if (owner is GamePlayer player && player.Bolstered && player.BolsterType == EBolsterType.Thidranki && player.TargetObject != null && player.TargetObject is GameNPC)
+            if (owner is GamePlayer player && player.Bolstered && player.BolsterType == EBolsterType.Thidranki && target && target is GameNPC)
             {
                 double mult =  1 + (1 - (((double)player.Level  - 10) / 25));
                 effectiveness *= mult;

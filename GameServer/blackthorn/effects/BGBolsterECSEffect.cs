@@ -96,7 +96,7 @@ namespace DOL.GS
                         //mult = (double)(spellLine.Level / OwnerPlayer.Level);
                     }
 
-                    double maxSpellLevel = mult * 35;
+                    double maxSpellLevel = mult * OwnerPlayer.BolsterLevel;
 
 
                     List<Spell> allSpells = SkillBase.GetSpellList(spellLine.KeyName).Where(a => a.SpellType.ToString().Contains("Summon") == false).ToList();
@@ -124,12 +124,12 @@ namespace DOL.GS
                             //current 1 should be [3]
                             //current 2 should become [4]
                             //Console.WriteLine("loop " + i + " " + grp.Key.SpellType + " grp: " + grp.Key.Group + "  -- grpAvailableSpells:" + grpAvailableSpells.ToList().Count + " available grpCurrentSpells:" + grpCurrentSpells.ToList().Count);
+                            //Consolls {grpAvailableSpells.Count}, grpCurrentSpells {grpCurrentSpells.Count},  i: {i}");
                             var upgradedSpell = grpAvailableSpells[(grpAvailableSpells.Count - grpCurrentSpells.Count) + i];
                             //OwnerPlayer.Say($"{spell.Name} upgraded to {upgradedSpell.Name}");
                             //var upgradedSpell = grpAvailableSpells[grpAvailableSpells.Count - (i + 1)];
                             spellMapping.TryAdd(spell.ID, upgradedSpell);
                         }
-                        
 
                         //index += 1;
                     }/*

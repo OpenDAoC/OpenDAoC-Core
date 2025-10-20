@@ -310,6 +310,7 @@ namespace DOL.GS
         //
         public static bool IsItemGoodForPlayer(BTPlayer player, DbItemTemplate item)
         {
+            if (item.Object_Type == 0) return false;
             if (GlobalConstants.IsArmor(item.Object_Type))
             {
                 eObjectType playerArmorType = LootGeneratorUniqueItem.GetArmorType(player.Realm, (eCharacterClass)player.CharacterClass.ID, player.Level);

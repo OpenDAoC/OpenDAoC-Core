@@ -182,6 +182,13 @@ namespace DOL.Database
         [DataElement(AllowDbNull = false)]
         public bool OFBolsterEnabled { get; set; }
 
+        [DataElement(AllowDbNull = false)]
+        public int FrontierMonsterSlayingPoints
+        {
+            get;
+            set;
+        }
+
         [ScriptLoadedEvent]
         public static void OnScriptCompiled(DOLEvent e, object sender, EventArgs args)
         {

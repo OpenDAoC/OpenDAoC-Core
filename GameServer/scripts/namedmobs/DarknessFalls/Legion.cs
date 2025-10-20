@@ -537,7 +537,7 @@ namespace DOL.AI.Brain
                     adds19 = true;
                 }
                 #endregion
-                if (!CanThrow)
+                if (!CanThrow && Body.HealthPercent > 10)
                 {
                     ECSGameTimer throwPlayer = new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(ThrowPlayer), Util.Random(40000, 65000));//throw players
                     Body.TempProperties.SetProperty("legion_throw", throwPlayer);

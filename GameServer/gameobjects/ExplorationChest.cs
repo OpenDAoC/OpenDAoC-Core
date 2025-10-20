@@ -163,7 +163,7 @@ namespace DOL.GS
         {
             Model = 3474; // Updated chest model
             Name = "exploration chest";
-            RemoveDelay = 300000; // 5 minutes
+            RemoveDelay = 600000; // 10 minutes
         }
 
         public ExplorationChest(GameNPC sourceMob, GameObject killer, GamePlayer intendedPlayer, DbItemTemplate predeterminedUniqueItem = null, uint vanishTicks = 300000) : base(vanishTicks)
