@@ -54,20 +54,43 @@ namespace DOL.GS
                             DB.Column("HelperAccountId").IsEqualTo(entry.AccountId)
                             .And(DB.Column("Realm").IsEqualTo(entry.Realm)));
 
-                        if (existing != null && existing.Count > 0)
-                            GameServer.Database.DeleteObject(existing);
+                        var existingHelped = existing?.ToDictionary(x => x.HelpedAccountId, x => x);
+                        var currentHelped = assistedAccounts.ToHashSet();
 
-                        foreach (var helpedId in assistedAccounts)
+                        if (existing != null)
                         {
-                            var assistance = new DbAccountAssistanceCrafting
+                            foreach (var helpedId in currentHelped)
                             {
-                                HelperAccountId = entry.AccountId,
-                                HelpedAccountId = helpedId,
-                                Realm = entry.Realm
-                            };
+                                if (existingHelped.ContainsKey(helpedId))
+                                    continue; // Skip if already exists
 
-                            count++;
-                            GameServer.Database.AddObject(assistance);
+                                // Add new records
+                                var assistance = new DbAccountAssistanceCrafting
+                                {
+                                    HelperAccountId = entry.AccountId,
+                                    HelpedAccountId = helpedId,
+                                    Realm = entry.Realm
+                                };
+
+                                count++;
+                                GameServer.Database.AddObject(assistance);
+                            }
+                        }
+                        else
+                        {
+                            // No existing records, just add all current ones
+                            foreach (var helpedId in currentHelped)
+                            {
+                                var assistance = new DbAccountAssistanceCrafting
+                                {
+                                    HelperAccountId = entry.AccountId,
+                                    HelpedAccountId = helpedId,
+                                    Realm = entry.Realm
+                                };
+
+                                count++;
+                                GameServer.Database.AddObject(assistance);
+                            }
                         }
 
                         _dirtyAccounts.TryRemove(entry, out var removed);

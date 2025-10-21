@@ -10,7 +10,7 @@ namespace DOL.GS.PacketHandler
         /// 1127 login granted packet unchanged, work around for server type
         public override void SendLoginGranted(byte color)
         {
-            byte serverId = 0x05;
+            byte serverId = 0x06;
 
             if (m_gameClient.Player is BTPlayer player)
             {

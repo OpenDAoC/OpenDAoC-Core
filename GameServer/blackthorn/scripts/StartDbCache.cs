@@ -27,7 +27,7 @@ namespace DOL.GS.Scripts
         [ScriptLoadedEvent]
         public static async void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
-            log.Info("Loading db cache");
+            //log.Info("Loading db cache");
             if (Items == null)
             {
                 Items = GameServer.Database.SelectAllObjects<DbItemTemplate>().ToList();
