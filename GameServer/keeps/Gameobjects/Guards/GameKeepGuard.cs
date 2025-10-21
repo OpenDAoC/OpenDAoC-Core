@@ -594,11 +594,15 @@ namespace DOL.GS.Keeps
                         Component.Keep.Guards[m_dataObjectID] = this;
                     }
 
-                    break;
-                }
-            }
-            RefreshTemplate();			
-        }		
+					break;
+				}
+			}
+
+			RefreshTemplate();
+
+			// Guards are immune to confusion effects.
+			AddAbility(SkillBase.GetAbility(GS.Abilities.ConfusionImmunity));
+		}
 
         public void DeleteObject()
         {
