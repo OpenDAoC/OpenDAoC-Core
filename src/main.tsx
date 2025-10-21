@@ -26,7 +26,7 @@ import { isInExecutable } from "./http/http";
 
 export const getBTToken = async (): Promise<string> => {
     const defaultToken =
-        "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3NTYwNTU5MTQsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjAuNS4yIn0.D3__Atz1v6ur4D_2GDmKG4pfGN71Dv3Mn5y2Ux9Ul7aqqkY-HAj_eOrUcMbRr_h1yMaUbO51ugioxBYwpDdui4PC5EE4XIrANeaQxrwLbUlfYCTc-98-NKqqOQBvQ3pOateO8LfrF5m8dsnAjnWtchnrWCir6bUCuLYvZHV2MAqVqOU3znCDOCwSAtnqbrc26TzX-zI_MSZau0by_EifkNLHNbBucGrZSI-0rvnhjK_MOi7MRNztsNt1f7KZ0Rs4yF_YQtXSmU6QyoRrKHbR2l_jewQa3cNqsag7Ot57gvd-9KN1j4a1-pxcWu1SYoD_c0QThJ3qxw4l0jK6XbFtnw";
+        "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3NjEwNjQ5NzgsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjAuOC4yIn0.bhdIl0Qn8b3lyeuqadM2ggqxM4ia5vZx7cFwb2H8T5JezFzco5eO4PUkRvfPR3xMIm76fbUiLVMuJPtGIhb1r2dhsiu1QDx2XirHsbdHtvZ4esNGyrCYxw-vcoPr7E-ggD2hxEMzpnIxXaSCDgYule5k7yIR2m8mnrPmM3n9rHawVbRMEjo6LGv_LYMXxfgAJoqYH_B8gx5PWTEBCVOKw_tGywHiShdNOmUynkcPPeruh7PFWY9Hh4LbC1KZqo0Rd_x7dtICu-lV61lTX8Z8QXF9AM4dPp33iYM9sF9fzc1h3fSvh6VTuJAVy8jNfebplc_xJnfgz9Oov0ZDkKIfOQ";
     try {
         return (await invoke("get_token")) || defaultToken;
     } catch (e) {

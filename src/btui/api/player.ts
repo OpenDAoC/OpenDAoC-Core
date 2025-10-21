@@ -25,6 +25,7 @@ export class PlayerInfo {
     currentGameLoopTime: number = 0;
     regionName?: string;
     zoneName?: string;
+    frontierMonsterSlayingPoints?: number;
     heatmap?: {
         x: number;
         y: number;
@@ -147,6 +148,29 @@ export const getEchoesOfZone = async (zoneId: number) => {
 export const getLootRecommendations = async (zoneId: number) => {
     let data = await httpPost(`http://${CONFIG.SERVER_IP}:5000/player/loot-recommendations`, {
         zoneId,
+    });
+    return data;
+};
+
+export const getQuestMapMarkers = async (questId: number) => {
+    let data = await httpPost(`http://${CONFIG.SERVER_IP}:5000/map/map-markers`, {
+        questId,
+        type: "quest",
+    });
+    return data;
+};
+export interface MobSlayingGroup {
+    bodyType: string;
+    minLevel: number;
+    maxLevel: number;
+    conColors: string[]
+}
+export interface MobSlayingResponse {
+    groups: MobSlayingGroup[];
+}
+export const getMobSlayingGroups = async (): Promise<MobSlayingResponse> => {
+    let data = await httpPost(`http://${CONFIG.SERVER_IP}:5000/map/map-markers`, {
+        type: "mobslaying",
     });
     return data;
 };

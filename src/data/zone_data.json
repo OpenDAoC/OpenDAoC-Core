@@ -153,7 +153,7 @@
         "ZoneName": "Forest Sauvage",
         "OffsetX": 69,
         "OffsetY": 51,
-        "Realm": 1,
+        "Realm": 0,
         "RegionID": 239,
         "ZoneType": "frontiers"
     },
@@ -163,7 +163,7 @@
         "ZoneName": "Snowdonia",
         "OffsetX": 61,
         "OffsetY": 37,
-        "Realm": 1,
+        "Realm": 0,
         "RegionID": 239,
         "ZoneType": "frontiers"
     },
@@ -173,7 +173,7 @@
         "ZoneName": "Pennine Mountains",
         "OffsetX": 69,
         "OffsetY": 43,
-        "Realm": 1,
+        "Realm": 0,
         "RegionID": 239,
         "ZoneType": "frontiers"
     },
@@ -183,7 +183,7 @@
         "ZoneName": "Hadrian's Wall",
         "OffsetX": 73,
         "OffsetY": 35,
-        "Realm": 1,
+        "Realm": 0,
         "RegionID": 239,
         "ZoneType": "frontiers"
     },
@@ -322,7 +322,7 @@
         "ZoneName": "Uppland",
         "OffsetX": 88,
         "OffsetY": 74,
-        "Realm": 2,
+        "Realm": 0,
         "RegionID": 240,
         "ZoneType": "frontiers"
     },
@@ -332,7 +332,7 @@
         "ZoneName": "Yggdra Forest",
         "OffsetX": 80,
         "OffsetY": 82,
-        "Realm": 2,
+        "Realm": 0,
         "RegionID": 240,
         "ZoneType": "frontiers"
     },
@@ -342,7 +342,7 @@
         "ZoneName": "Jamtland Mountains",
         "OffsetX": 80,
         "OffsetY": 74,
-        "Realm": 2,
+        "Realm": 0,
         "RegionID": 240,
         "ZoneType": "frontiers"
     },
@@ -352,7 +352,7 @@
         "ZoneName": "Odin's Gate",
         "OffsetX": 72,
         "OffsetY": 70,
-        "Realm": 2,
+        "Realm": 0,
         "RegionID": 240,
         "ZoneType": "frontiers"
     },
@@ -453,7 +453,7 @@
         "ZoneName": "Mount Collory",
         "OffsetX": 47,
         "OffsetY": 51,
-        "Realm": 3,
+        "Realm": 0,
         "RegionID": 241,
         "ZoneType": "frontiers"
     },
@@ -463,7 +463,7 @@
         "ZoneName": "Cruachan Gorge",
         "OffsetX": 39,
         "OffsetY": 43,
-        "Realm": 3,
+        "Realm": 0,
         "RegionID": 241,
         "ZoneType": "frontiers"
     },
@@ -473,7 +473,7 @@
         "ZoneName": "Breifine",
         "OffsetX": 47,
         "OffsetY": 43,
-        "Realm": 3,
+        "Realm": 0,
         "RegionID": 241,
         "ZoneType": "frontiers"
     },
@@ -483,7 +483,7 @@
         "ZoneName": "Emain Macha",
         "OffsetX": 51,
         "OffsetY": 35,
-        "Realm": 3,
+        "Realm": 0,
         "RegionID": 241,
         "ZoneType": "frontiers"
     },

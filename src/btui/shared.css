@@ -298,6 +298,35 @@ input[type="number"] {
     color: #ad29f2;
 }
 
+/* bgs */
+.bg-daoc-gray {
+    background-color: #a5a5a5;
+}
+
+.bg-daoc-yellow {
+    background-color: #f6ef00;
+}
+
+.bg-daoc-green {
+    background-color: #94ef7b;
+}
+
+.bg-daoc-blue {
+    background-color: #6363fb;
+}
+
+.bg-daoc-orange {
+    background-color: #fe8331;
+}
+
+.bg-daoc-red {
+    background-color: #f50000;
+}
+
+.bg-daoc-purple {
+    background-color: #ad29f2;
+}
+
 .bg_80p {
     background: url(/client/bg_80p.jpg);
     background-size: cover;
