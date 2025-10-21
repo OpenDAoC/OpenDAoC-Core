@@ -1034,6 +1034,43 @@ namespace DOL.GS
             this.OnQuestsChanged();
         }
 
+
+        public void GiveQuests(List<int> questIds, bool isSilent = false, bool isRepeatable = false)
+        {
+            foreach (int questId in questIds)
+            {
+                DQRewardQ baseQuest = GameObject.DataQuestCache.Where(a => a.ID == questId).FirstOrDefault();
+                if (baseQuest == null)
+                {
+                    log.Error($"Dynamic quests can't find questId: {questId}");
+                    return;
+                }
+                if (baseQuest.DBDataQuest == null)
+                {
+                    log.Error($"GiveQuest - there's no dbdataquest, we need to fix this, we shouldnt reply on the dbquest");
+                    return;
+                }
+
+                DbCharacterXRewardQuest charQuest = isRepeatable ? DQRewardQ.CreateNewCharacterQuest(this, questId, true) : DQRewardQ.GetCharacterQuest(this, questId, true);
+                List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == questId).ToList();
+
+               
+                DQRewardQ dq = QuestManager.GetDQRewardQ(this as BTPlayer, baseQuest, baseQuest.GetType().FullName, charQuest);
+
+                dq.Step = 1;
+                this.AddQuest(dq);
+                if (!isSilent)
+                {
+                    this.Out.SendSoundEffect(7, 0, 0, 0, 0, 0);
+                    this.Out.SendMessage("You have acquired the quest: " + dq.Name, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                }
+
+                // Fire the GiveQuest action for triggers
+                OnDoAction(EPlayerAction.GiveQuest, new GiveQuestEventArgs(questId, null, isSilent));
+            }
+            this.OnQuestsChanged();
+        }
+
         /*public List<Trigger> Triggers
         {
             get;
@@ -1691,15 +1728,19 @@ namespace DOL.GS
 
                 if (true)
                 {
+                    Console.WriteLine($"AddToWorld give the quests");
+                    List<MobTypeQuest> questsToGive = new List<MobTypeQuest>();
                     foreach (var quest in GameObject.DataQuestCache)
                     {
                         if (quest is MobTypeQuest mobtypequest && mobtypequest.Realm == this.Realm)
                         {
-                            GiveQuest(mobtypequest.ID, true, false);
+                            questsToGive.Add(mobtypequest);
+                            //GiveQuest(mobtypequest.ID, true, false);
                              
 
                         }
                     }
+                    GiveQuests(questsToGive.Select(a => a.ID).ToList(), true, false);
 
                 }
 

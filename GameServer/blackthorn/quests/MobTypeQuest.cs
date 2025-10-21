@@ -81,7 +81,7 @@ namespace Blackthorn.GS
         
         /// <summary>
         /// Calculate the target based on the tier
-        /// Tier 1: 10, Tier 2: 15, Tier 3: 22, etc. (each tier increases by 50%)
+        /// Tier 1: 10, Tier 2: 15, Tier 3: 22, etc. (each tier increases by 100%)
         /// </summary>
         public int CalculateTargetForTier()
         {
@@ -90,7 +90,8 @@ namespace Blackthorn.GS
             double target = 10.0;
             for (int i = 1; i < Tier; i++)
             {
-                target *= 1.5;
+                if (target > 500) continue;
+                target *= 2;
             }
             
             return (int)Math.Ceiling(target);

@@ -22,9 +22,11 @@ namespace DOL.GS.GameEvents
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
-        static bool ran = false;
+        public static bool ran = false;
         public static void Create()
         {
+            return;
+
             if (ran) return;
 
             ran = true;

@@ -473,7 +473,7 @@ namespace DOL.GS.Keeps
                     SayTo(player, $"You do not have any Frontier Monster Slaying Points!\nI've heard rumours that they can be obtained by completing Monster Slaying Tasks!");
                     return true;
                 }
-                int minUtility = (player.Level - 5) + (points / 3);
+                int minUtility = Math.Min(65, (player.Level - 5) + (points / 3));
 
                 DbItemTemplate chosenReward = null;
                 if (Util.Chance(10) && points >= 10)
@@ -494,6 +494,7 @@ namespace DOL.GS.Keeps
                         // if (item.Level > player.Level + 10) continue;
                         if (item.Realm != (int)player.Realm) continue;
                         if (item.Utility < minUtility) continue;
+                        if (item.Utility > minUtility + 5) continue;
 
                         //  Console.WriteLine($"{item.Name}!");
                         potentialRewards2.Add(item);
@@ -517,6 +518,8 @@ namespace DOL.GS.Keeps
                     foreach (var p2 in ClientService.Instance.GetPlayers())
                     {
                         if (p2.Realm != player.Realm) continue;
+                        bool turnedOn = p2.TempProperties.GetProperty<bool>("FMS_SEE_LOOT");
+                        if (!turnedOn) continue;
                         p2.Out.SendMessage($"{player.Name} received {invitem.Name} from {this.Name} in exchange for {player.Settings.FrontierMonsterSlayingPoints} monster slaying points!", eChatType.CT_Loot, eChatLoc.CL_ChatWindow);
                     }
                     player.Settings.FrontierMonsterSlayingPoints = 0;

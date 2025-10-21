@@ -13,6 +13,7 @@ using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
+using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.ConstrainedExecution;
@@ -153,7 +154,13 @@ namespace DOL.GS.Quests
 
             } else
             {
+                /*
+                Stopwatch w2 = Stopwatch.StartNew();
                 m_id = DynamicQuest.GetAvailableID();
+                w2.Stop();
+                Console.WriteLine($"Id grab took {w2.ElapsedMilliseconds}ms");*/
+
+                m_id = quest.Goals.Count + 1;
             }
             
             m_current = 0;

@@ -6,6 +6,7 @@ using Google.Api;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using System.Text;
@@ -57,6 +58,12 @@ namespace Blackthorn.GS
         {
             if (player == null) return;
 
+            //stupid workaround as this code is kinda slow
+            if (this is MobTypeQuest)
+            {
+                AddStep(new Step_MobTypeQuest(player, this as MobTypeQuest));
+                return;
+            }
             var questType = this.GetType();
             var stepAttributes = questType.GetCustomAttributes<QuestStepAttribute>();
 

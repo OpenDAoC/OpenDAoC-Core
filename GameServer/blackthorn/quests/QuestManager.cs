@@ -224,6 +224,10 @@ namespace Blackthorn.GS
             {
                 return new DQRewardQ(player, characterQuestInfo, baseQuest);
             }
+            else if (classType == typeof(MobTypeQuest).FullName)
+            {
+                return new MobTypeQuest(player, characterQuestInfo, baseQuest as BlackthornQuest);
+            }
             else
             {
 

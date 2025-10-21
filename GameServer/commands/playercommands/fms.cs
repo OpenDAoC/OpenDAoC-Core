@@ -28,6 +28,22 @@ namespace DOL.GS.Commands
 				return;
 			}
 
+			if (args[2] == "loot")
+            {
+                bool turnedOn = btPlayer.TempProperties.GetProperty<bool>("FMS_SEE_LOOT");
+				btPlayer.TempProperties.SetProperty("FMS_SEE_LOOT", !turnedOn);
+				bool newValue = !turnedOn;
+				if (newValue)
+				{
+					btPlayer.Out.SendMessage($"You will now see what loot other players get!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+				} else
+                {
+                    btPlayer.Out.SendMessage($"You will no longer see what loot other players get!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+
+                }
+
+            }
+
 			List<string> msgs = new List<string>()
 			{
 				"=== Frontier Monster Slaying ==="

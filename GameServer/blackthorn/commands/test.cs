@@ -72,6 +72,12 @@ namespace DOL.GS.Commands
                         player.Settings.FrontierMonsterSlayingPoints += 1;
                         break;
                     }
+                case "givepts":
+                    {
+                        int pts = int.Parse(args[2]);
+                        player.Settings.FrontierMonsterSlayingPoints = pts;
+                        break;
+                    }
                 case "gearme":
                     {
                         List<string> keysGiven = new List<string>();
