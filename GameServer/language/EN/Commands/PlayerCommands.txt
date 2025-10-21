@@ -149,6 +149,7 @@ Scripts.Players.Battlegroup.Private:			The battlegroup is now private.
 Scripts.Players.Battlegroup.Public:			The battlegroup is now public.
 Scripts.Players.Battlegroup.BattlegroupCount:		There are currently {0} members in your battlegroup.
 Scripts.Players.Battlegroup.BattleGroupLootNormal:	The battlegroup loot type is set to normal.
+Scripts.Players.Battlegroup.BattleGroupLootAutoSplit: The battlegroup loot type is set to autosplit.
 Scripts.Players.Battlegroup.BattlegroupLootThresholdOff:The battlegroup lootlevel is currently off.
 Scripts.Players.Battlegroup.BattlegroupLootThresholdOn:	The battlegroup lootlevel is currently {0}.
 Scripts.Players.Battlegroup.BattleGroupLootTreasurer:	The battlegroup loot type is set to go to the treasurer.
