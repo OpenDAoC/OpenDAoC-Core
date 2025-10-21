@@ -13440,14 +13440,18 @@ namespace DOL.GS
         /// </summary>
         public virtual void CommandNpcRelease(bool force = false)
         {
-			IControlledBrain npc = ControlledBrain;
+            IControlledBrain npc = ControlledBrain;
 
-			if (!force && npc != null && npc.Body.IsConfused)
-			{
-				Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CommandNpcAttack.IsConfused", npc.Body.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
-			}
-			CharacterClass.CommandNpcRelease();
+            if (npc == null)
+                return;
+
+            if (!force && npc.Body.effectListComponent.ContainsEffectForEffectType(eEffect.SeveringTheTether))
+            {
+                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CommandNpcAttack.IsConfused", npc.Body.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            CharacterClass.CommandNpcRelease();
         }
 
         /// <summary>
@@ -13459,6 +13463,12 @@ namespace DOL.GS
 
             if (npc == null || !GameServer.ServerRules.IsAllowedToAttack(this, TargetObject as GameLiving, false))
                 return;
+
+            if (npc.Body.effectListComponent.ContainsEffectForEffectType(eEffect.SeveringTheTether))
+            {
+                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CommandNpcAttack.IsConfused", npc.Body.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
 
             if (!IsWithinRadius(TargetObject, 2000))
             {
@@ -13482,6 +13492,12 @@ namespace DOL.GS
             if (npc == null)
                 return;
 
+            if (npc.Body.effectListComponent.ContainsEffectForEffectType(eEffect.SeveringTheTether))
+            {
+                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CommandNpcAttack.IsConfused", npc.Body.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CommandNpcAttack.FollowYou", npc.Body.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
             npc.CheckAggressionStateOnPlayerOrder();
             npc.Disengage();
@@ -13497,6 +13513,12 @@ namespace DOL.GS
 
             if (npc == null)
                 return;
+
+            if (npc.Body.effectListComponent.ContainsEffectForEffectType(eEffect.SeveringTheTether))
+            {
+                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CommandNpcAttack.IsConfused", npc.Body.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
 
             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CommandNpcAttack.Stay", npc.Body.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
             npc.CheckAggressionStateOnPlayerOrder();
@@ -13514,6 +13536,12 @@ namespace DOL.GS
             if (npc == null)
                 return;
 
+            if (npc.Body.effectListComponent.ContainsEffectForEffectType(eEffect.SeveringTheTether))
+            {
+                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CommandNpcAttack.IsConfused", npc.Body.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CommandNpcAttack.ComeHere", npc.Body.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
             npc.CheckAggressionStateOnPlayerOrder();
             npc.Disengage();
@@ -13529,6 +13557,12 @@ namespace DOL.GS
 
             if (npc == null)
                 return;
+
+            if (npc.Body.effectListComponent.ContainsEffectForEffectType(eEffect.SeveringTheTether))
+            {
+                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CommandNpcAttack.IsConfused", npc.Body.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
 
             GameObject target = TargetObject;
 
@@ -13566,6 +13600,12 @@ namespace DOL.GS
             if (npc == null)
                 return;
 
+            if (npc.Body.effectListComponent.ContainsEffectForEffectType(eEffect.SeveringTheTether))
+            {
+                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CommandNpcAttack.IsConfused", npc.Body.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CommandNpcAttack.Passive", npc.Body.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
             npc.SetAggressionState(eAggressionState.Passive);
         }
@@ -13580,6 +13620,12 @@ namespace DOL.GS
             if (npc == null)
                 return;
 
+            if (npc.Body.effectListComponent.ContainsEffectForEffectType(eEffect.SeveringTheTether))
+            {
+                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CommandNpcAttack.IsConfused", npc.Body.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CommandNpcAttack.Aggressive", npc.Body.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
             npc.SetAggressionState(eAggressionState.Aggressive);
         }
@@ -13593,6 +13639,12 @@ namespace DOL.GS
 
             if (npc == null)
                 return;
+
+            if (npc.Body.effectListComponent.ContainsEffectForEffectType(eEffect.SeveringTheTether))
+            {
+                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CommandNpcAttack.IsConfused", npc.Body.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
 
             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CommandNpcAttack.Defensive", npc.Body.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
             npc.SetAggressionState(eAggressionState.Defensive);
