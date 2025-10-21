@@ -28,7 +28,7 @@ namespace DOL.GS.Commands
 				return;
 			}
 
-			if (args[2] == "loot")
+			if (args.Length >= 3 && args[2] == "loot")
             {
                 bool turnedOn = btPlayer.TempProperties.GetProperty<bool>("FMS_SEE_LOOT");
 				btPlayer.TempProperties.SetProperty("FMS_SEE_LOOT", !turnedOn);
