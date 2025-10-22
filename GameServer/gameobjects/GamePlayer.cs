@@ -13440,15 +13440,15 @@ namespace DOL.GS
         /// </summary>
         public virtual void CommandNpcRelease(bool force = false)
         {
-            IControlledBrain npc = ControlledBrain;
-
-            if (npc == null)
-                return;
-
-            if (!force && npc.Body.effectListComponent.ContainsEffectForEffectType(eEffect.SeveringTheTether))
+            if (!force)
             {
-                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CommandNpcAttack.IsConfused", npc.Body.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return;
+                IControlledBrain npc = ControlledBrain;
+
+                if (npc != null && npc.Body.effectListComponent.ContainsEffectForEffectType(eEffect.SeveringTheTether))
+                {
+                    Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CommandNpcAttack.IsConfused", npc.Body.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
             }
 
             CharacterClass.CommandNpcRelease();
