@@ -44,10 +44,6 @@ public class TurretMainPetBrain : TurretBrain
         else if (brain.AggressionState == eAggressionState.Passive && brain.FSM.GetCurrentState().StateType != eFSMStateType.PASSIVE)
             brain.FSM.SetCurrentState(eFSMStateType.PASSIVE);
 
-        // Handle pet movement.
-        if (Awakened && brain.WalkState == eWalkState.Follow && brain.Owner != null)
-            brain.Follow(brain.Owner);
-
         // Cast defensive spells if applicable.
         brain.CheckSpells(StandardMobBrain.eCheckSpellType.Defensive);
         
