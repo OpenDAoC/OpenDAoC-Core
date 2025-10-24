@@ -10,6 +10,7 @@ using DOL.AI.Brain;
 using DOL.Config;
 using DOL.Events;
 using DOL.GS.Commands;
+using DOL.GS.PacketHandler;
 using DOL.GS.ServerRules;
 using DOL.GS.Spells;
 
@@ -268,6 +269,14 @@ namespace DOL.GS
 
                 if (client.Account.PrivLevel < myCommand.m_lvl && !SinglePermission.HasPermission(client.Player, pars[0].Substring(1, pars[0].Length - 1)))
                     return false;
+
+                // Check if account is blocked from using this command
+                string commandName = pars[0].Substring(1, pars[0].Length - 1); // Remove leading / or &
+                if (CommandBlocklist.IsCommandBlocked(client, commandName))
+                {
+                    client.Out.SendMessage($"You are not allowed to use the command '{pars[0]}'.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return true; // Return true to prevent "command not found" message
+                }
 
                 ExecuteCommand(client, myCommand, pars);
             }
