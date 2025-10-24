@@ -18,17 +18,29 @@ namespace DOL.GS
     /// </summary>
     public class PredatorBoundaryMarkerNPC : GameNPC
     {
-        private const ushort MARKER_MODEL = 408;
         private const byte MARKER_SIZE = 40;
+
+        // Realm-specific models
+        private const ushort ALBION_MARKER_MODEL = 408;
+        private const ushort MIDGARD_MARKER_MODEL = 410;
+        private const ushort HIBERNIA_MARKER_MODEL = 411;
 
         public PredatorBoundaryMarkerNPC() : base()
         {
             // Default constructor
         }
 
-        public void Initialize()
+        public void Initialize(eRealm realm)
         {
-            Model = MARKER_MODEL;
+            // Select model based on realm
+            Model = realm switch
+            {
+                eRealm.Albion => ALBION_MARKER_MODEL,
+                eRealm.Midgard => MIDGARD_MARKER_MODEL,
+                eRealm.Hibernia => HIBERNIA_MARKER_MODEL,
+                _ => HIBERNIA_MARKER_MODEL // Default fallback
+            };
+
             Name = "";
             Level = 1;
             Size = MARKER_SIZE;
@@ -113,11 +125,21 @@ namespace DOL.GS
         private static readonly List<PredatorBoundaryMarkerNPC> _boundaryMarkers = new();
         private const int BOUNDARY_MARKER_COUNT = 1000;
 
-        // Zone-based boundaries: Emain Macha (214) and Breifine (212)
+        // Zone-based boundaries
+        // Hibernia: Emain Macha (214) and Breifine (212)
         private const ushort ZONE_EMAIN_MACHA = 214;
         private const ushort ZONE_BREIFINE = 212;
 
+        // Albion: Pennine Mountains (14) and Hadrian's Wall (15)
+        private const ushort ZONE_PENNINE = 14;
+        private const ushort ZONE_HADRIANS_WALL = 15;
+
+        // Midgard: Jamtland Mountains (113) and Odin's Gate (115)
+        private const ushort ZONE_JAMTLAND = 113;
+        private const ushort ZONE_ODINS_GATE = 115;
+
         // Zone boundaries in game units (OffsetX/Y * 8192)
+        // Hibernia zones:
         // Emain Macha: OffsetX=51, OffsetY=35, Width=8, Height=8
         private const int EMAIN_MIN_X = 417792;  // 51 * 8192
         private const int EMAIN_MAX_X = 483328;  // 59 * 8192
@@ -129,6 +151,32 @@ namespace DOL.GS
         private const int BREIFINE_MAX_X = 450048;  // 55 * 8192
         private const int BREIFINE_MIN_Y = 352256;  // 43 * 8192
         private const int BREIFINE_MAX_Y = 417792;  // 51 * 8192
+
+        // Albion zones:
+        // Pennine Mountains: OffsetX=69, OffsetY=43, Width=8, Height=8
+        private const int PENNINE_MIN_X = 565248;  // 69 * 8192
+        private const int PENNINE_MAX_X = 630784;  // 77 * 8192
+        private const int PENNINE_MIN_Y = 352256;  // 43 * 8192
+        private const int PENNINE_MAX_Y = 417792;  // 51 * 8192
+
+        // Hadrian's Wall: OffsetX=73, OffsetY=35, Width=8, Height=8
+        private const int HADRIANS_MIN_X = 598016;  // 73 * 8192
+        private const int HADRIANS_MAX_X = 663552;  // 81 * 8192
+        private const int HADRIANS_MIN_Y = 286720;  // 35 * 8192
+        private const int HADRIANS_MAX_Y = 352256;  // 43 * 8192
+
+        // Midgard zones:
+        // Jamtland Mountains: OffsetX=80, OffsetY=74, Width=8, Height=8
+        private const int JAMTLAND_MIN_X = 655360;  // 80 * 8192
+        private const int JAMTLAND_MAX_X = 720896;  // 88 * 8192
+        private const int JAMTLAND_MIN_Y = 606208;  // 74 * 8192
+        private const int JAMTLAND_MAX_Y = 671744;  // 82 * 8192
+
+        // Odin's Gate: OffsetX=72, OffsetY=70, Width=8, Height=8
+        private const int ODINS_MIN_X = 589824;  // 72 * 8192
+        private const int ODINS_MAX_X = 655360;  // 80 * 8192
+        private const int ODINS_MIN_Y = 573440;  // 70 * 8192
+        private const int ODINS_MAX_Y = 638976;  // 78 * 8192
 
         // Death Location Tracking System
         private static readonly List<PredatorDeathLocation> _deathLocations = new();
@@ -1311,6 +1359,9 @@ namespace DOL.GS
             if (!player.IsAlive) return false;
             if (player.Client?.Account == null) return false;
             if (!player.Client.IsPlaying) return false;
+            if (player.LevelToUse != 50) return false;
+            if (player.Group != null) return false;
+            if (player.CurrentZone is {IsOF: false}) return false;
 
             return true;
         }
@@ -1322,15 +1373,28 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Checks if a player is within the allowed hunting zones (Emain Macha or Breifine)
+        /// Checks if a player is within the allowed hunting zones
         /// </summary>
         private static bool IsPlayerInValidZone(GamePlayer player)
         {
             if (player.CurrentZone == null)
                 return false;
 
-            // Check if player is in Emain Macha (214) or Breifine (212)
-            return player.CurrentZone.ID == ZONE_EMAIN_MACHA || player.CurrentZone.ID == ZONE_BREIFINE;
+            var zoneId = player.CurrentZone.ID;
+
+            // Hibernia zones
+            if (zoneId == ZONE_EMAIN_MACHA || zoneId == ZONE_BREIFINE)
+                return true;
+
+            // Albion zones
+            if (zoneId == ZONE_PENNINE || zoneId == ZONE_HADRIANS_WALL)
+                return true;
+
+            // Midgard zones
+            if (zoneId == ZONE_JAMTLAND || zoneId == ZONE_ODINS_GATE)
+                return true;
+
+            return false;
         }
 
         private static bool IsPlayerOutOfBounds(GamePlayer player)
@@ -2973,93 +3037,123 @@ namespace DOL.GS
         // ============= BOUNDARY MARKER SYSTEM =============
 
         /// <summary>
-        /// Creates boundary marker NPCs around the perimeter of Emain Macha and Breifine zones.
+        /// Creates boundary marker NPCs around the perimeter of all hunting zones across all realms.
         /// These markers are visible only to active predators and indicate the hunting zone boundaries.
-        /// The perimeter forms an L-shape since Breifine and Emain are adjacent but not perfectly aligned.
+        /// Markers are realm-specific and always active.
         /// </summary>
         public static void CreateBoundaryMarkers()
         {
-            if (!TaskmasterService.IsTaskmasterActive || TaskmasterService.ActiveTaskmasterBt == null)
-            {
-                log.Warn("[PREDATOR] Cannot create boundary markers - Taskmaster is not active");
-                return;
-            }
-
             // Clean up any existing markers first
             DestroyBoundaryMarkers();
 
-            var taskmaster = TaskmasterService.ActiveTaskmasterBt;
+            int totalMarkersCreated = 0;
 
-            var perimeterEdges = new List<(int startX, int startY, int endX, int endY, string edgeName)>
+            // Define realm-specific boundary zones
+            var realmBoundaries = new List<(eRealm realm, ushort regionID, List<(int startX, int startY, int endX, int endY, string edgeName)> edges)>
             {
-                (BREIFINE_MIN_X, BREIFINE_MIN_Y, BREIFINE_MIN_X, BREIFINE_MAX_Y, "West edge of Breifine"),
-                (BREIFINE_MIN_X, BREIFINE_MAX_Y, BREIFINE_MAX_X, BREIFINE_MAX_Y, "North edge of Breifine"),
-                (BREIFINE_MAX_X, BREIFINE_MAX_Y, BREIFINE_MAX_X, BREIFINE_MIN_Y, "East edge of Breifine"),
-                (BREIFINE_MAX_X, EMAIN_MAX_Y, EMAIN_MAX_X, EMAIN_MAX_Y, "North edge of Emain (east)"),
-                (EMAIN_MAX_X, EMAIN_MAX_Y, EMAIN_MAX_X, EMAIN_MIN_Y, "East edge of Emain"),
-                (EMAIN_MAX_X, EMAIN_MIN_Y, EMAIN_MIN_X, EMAIN_MIN_Y, "South edge of Emain"),
-                (EMAIN_MIN_X, EMAIN_MIN_Y, EMAIN_MIN_X, EMAIN_MAX_Y, "West edge of Emain"),
-                (EMAIN_MIN_X, BREIFINE_MIN_Y, BREIFINE_MIN_X, BREIFINE_MIN_Y, "South edge of Breifine (west)"),
+                // Hibernia - Emain Macha & Breifine
+                (eRealm.Hibernia, 241, new List<(int, int, int, int, string)>
+                {
+                    (BREIFINE_MIN_X, BREIFINE_MIN_Y, BREIFINE_MIN_X, BREIFINE_MAX_Y, "West edge of Breifine"),
+                    (BREIFINE_MIN_X, BREIFINE_MAX_Y, BREIFINE_MAX_X, BREIFINE_MAX_Y, "North edge of Breifine"),
+                    (BREIFINE_MAX_X, BREIFINE_MAX_Y, BREIFINE_MAX_X, BREIFINE_MIN_Y, "East edge of Breifine"),
+                    (BREIFINE_MAX_X, EMAIN_MAX_Y, EMAIN_MAX_X, EMAIN_MAX_Y, "North edge of Emain (east)"),
+                    (EMAIN_MAX_X, EMAIN_MAX_Y, EMAIN_MAX_X, EMAIN_MIN_Y, "East edge of Emain"),
+                    (EMAIN_MAX_X, EMAIN_MIN_Y, EMAIN_MIN_X, EMAIN_MIN_Y, "South edge of Emain"),
+                    (EMAIN_MIN_X, EMAIN_MIN_Y, EMAIN_MIN_X, EMAIN_MAX_Y, "West edge of Emain"),
+                    (EMAIN_MIN_X, BREIFINE_MIN_Y, BREIFINE_MIN_X, BREIFINE_MIN_Y, "South edge of Breifine (west)"),
+                }),
+
+                // Albion - Pennine Mountains & Hadrian's Wall
+                (eRealm.Albion, 239, new List<(int, int, int, int, string)>
+                {
+                    // Pennine - South and West only (East is natural wall, North connects to Hadrian)
+                    (PENNINE_MIN_X, PENNINE_MAX_Y, PENNINE_MAX_X, PENNINE_MAX_Y, "South edge of Pennine"),
+                    (PENNINE_MIN_X, PENNINE_MIN_Y, PENNINE_MIN_X, PENNINE_MAX_Y, "West edge of Pennine"),
+                    // Hadrian's Wall - East, North, and West only (South connects to Pennine)
+                    (HADRIANS_MAX_X, HADRIANS_MIN_Y, HADRIANS_MAX_X, HADRIANS_MAX_Y, "East edge of Hadrian's Wall"),
+                    (HADRIANS_MAX_X, HADRIANS_MAX_Y, HADRIANS_MIN_X, HADRIANS_MAX_Y, "North edge of Hadrian's Wall"),
+                    (HADRIANS_MIN_X, HADRIANS_MAX_Y, HADRIANS_MIN_X, HADRIANS_MIN_Y, "West edge of Hadrian's Wall"),
+                }),
+
+                // Midgard - Jamtland Mountains & Odin's Gate
+                (eRealm.Midgard, 240, new List<(int, int, int, int, string)>
+                {
+                    // Jamtland - East and South only (North is natural wall, West connects to Odin)
+                    (JAMTLAND_MAX_X, JAMTLAND_MIN_Y, JAMTLAND_MAX_X, JAMTLAND_MAX_Y, "East edge of Jamtland"),
+                    (JAMTLAND_MIN_X, JAMTLAND_MAX_Y, JAMTLAND_MAX_X, JAMTLAND_MAX_Y, "South edge of Jamtland"),
+                    // Odin's Gate - South, North, and West only (East connects to Jamtland)
+                    (ODINS_MIN_X, ODINS_MIN_Y, ODINS_MAX_X, ODINS_MIN_Y, "South edge of Odin's Gate"),
+                    (ODINS_MAX_X, ODINS_MAX_Y, ODINS_MIN_X, ODINS_MAX_Y, "North edge of Odin's Gate"),
+                    (ODINS_MIN_X, ODINS_MAX_Y, ODINS_MIN_X, ODINS_MIN_Y, "West edge of Odin's Gate"),
+                })
             };
 
-            // Calculate total perimeter length
-            double totalPerimeter = 0;
-            foreach (var edge in perimeterEdges)
+            log.Info($"[PREDATOR] Creating boundary markers for all three realms ({BOUNDARY_MARKER_COUNT} per realm)");
+
+            // Create markers for each realm
+            foreach (var (realm, regionID, edges) in realmBoundaries)
             {
-                double length = Math.Sqrt(Math.Pow(edge.endX - edge.startX, 2) + Math.Pow(edge.endY - edge.startY, 2));
-                totalPerimeter += length;
-            }
-
-            log.Info($"[PREDATOR] Creating {BOUNDARY_MARKER_COUNT} boundary markers around Emain Macha and Breifine zones (total perimeter: {totalPerimeter:N0} units)");
-
-            int markersCreated = 0;
-
-            // Distribute markers proportionally along each edge
-            foreach (var edge in perimeterEdges)
-            {
-                double edgeLength = Math.Sqrt(Math.Pow(edge.endX - edge.startX, 2) + Math.Pow(edge.endY - edge.startY, 2));
-                int markersForThisEdge = Math.Max(1, (int)(BOUNDARY_MARKER_COUNT * (edgeLength / totalPerimeter)));
-
-                for (int i = 0; i <= markersForThisEdge; i++)
+                // Calculate total perimeter for this realm
+                double totalPerimeter = 0;
+                foreach (var edge in edges)
                 {
-                    try
+                    double length = Math.Sqrt(Math.Pow(edge.endX - edge.startX, 2) + Math.Pow(edge.endY - edge.startY, 2));
+                    totalPerimeter += length;
+                }
+
+                int markersForRealm = 0;
+
+                // Distribute markers proportionally along each edge
+                foreach (var edge in edges)
+                {
+                    double edgeLength = Math.Sqrt(Math.Pow(edge.endX - edge.startX, 2) + Math.Pow(edge.endY - edge.startY, 2));
+                    int markersForThisEdge = Math.Max(1, (int)(BOUNDARY_MARKER_COUNT * (edgeLength / totalPerimeter)));
+
+                    for (int i = 0; i <= markersForThisEdge; i++)
                     {
-                        // Calculate position along this edge
-                        double t = i / (double)markersForThisEdge;
-                        int markerX = edge.startX + (int)((edge.endX - edge.startX) * t);
-                        int markerY = edge.startY + (int)((edge.endY - edge.startY) * t);
-                        int markerZ = taskmaster.Z; // Use Taskmaster's Z coordinate
-
-                        // Create and initialize marker
-                        var marker = new PredatorBoundaryMarkerNPC();
-                        marker.Initialize();
-
-                        // Set position
-                        marker.X = markerX;
-                        marker.Y = markerY;
-                        marker.Z = markerZ;
-                        marker.Heading = 0;
-                        marker.CurrentRegionID = taskmaster.CurrentRegionID;
-
-                        // Add to world
-                        if (marker.AddToWorld())
+                        try
                         {
-                            _boundaryMarkers.Add(marker);
-                            markersCreated++;
+                            // Calculate position along this edge
+                            double t = i / (double)markersForThisEdge;
+                            int markerX = edge.startX + (int)((edge.endX - edge.startX) * t);
+                            int markerY = edge.startY + (int)((edge.endY - edge.startY) * t);
+                            int markerZ = 0; // Ground level
+
+                            // Create and initialize marker with realm-specific model
+                            var marker = new PredatorBoundaryMarkerNPC();
+                            marker.Initialize(realm);
+
+                            // Set position
+                            marker.X = markerX;
+                            marker.Y = markerY;
+                            marker.Z = markerZ;
+                            marker.Heading = 0;
+                            marker.CurrentRegionID = regionID;
+
+                            // Add to world
+                            if (marker.AddToWorld())
+                            {
+                                _boundaryMarkers.Add(marker);
+                                markersForRealm++;
+                            }
+                            else
+                            {
+                                log.Warn($"[PREDATOR] Failed to add {realm} boundary marker on {edge.edgeName}");
+                            }
                         }
-                        else
+                        catch (Exception ex)
                         {
-                            log.Warn($"[PREDATOR] Failed to add boundary marker on {edge.edgeName}");
+                            log.Error($"[PREDATOR] Error creating {realm} boundary marker on {edge.edgeName}: {ex.Message}", ex);
                         }
-                    }
-                    catch (Exception ex)
-                    {
-                        log.Error($"[PREDATOR] Error creating boundary marker on {edge.edgeName}: {ex.Message}", ex);
                     }
                 }
+
+                totalMarkersCreated += markersForRealm;
+                log.Info($"[PREDATOR] Created {markersForRealm} boundary markers for {realm}");
             }
 
-            log.Info($"[PREDATOR] Successfully created {markersCreated} boundary markers around zone perimeter");
+            log.Info($"[PREDATOR] Successfully created {totalMarkersCreated} total boundary markers across all realms");
         }
 
         /// <summary>
