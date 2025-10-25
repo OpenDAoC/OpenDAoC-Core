@@ -30,7 +30,7 @@ namespace DOL.GS.RealmAbilities.Statics
 			dbs.Target = eSpellTarget.ENEMY.ToString();
 			dbs.Radius = 0;
 			dbs.Type = eSpellType.DamageSpeedDecrease.ToString();
-			dbs.Value = 50;
+			dbs.Value = 35;
 			dbs.Duration = 5;
 			dbs.Pulse = 0;
 			dbs.PulsePower = 0;
