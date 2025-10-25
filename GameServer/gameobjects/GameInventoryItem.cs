@@ -500,6 +500,9 @@ namespace DOL.GS
                 DelveShieldStats(delve, player.Client);
             }
 
+            // Display applied patterns
+            WriteAppliedPatterns(delve, player.Client);
+
             // Enhance delve bottom
             if (ItemData != null && 
                 ((!string.IsNullOrEmpty(ItemData.EnhancedBy) && ItemData.QualityAssessmentCompleted == false) || (!string.IsNullOrEmpty(ItemData.SecondaryEnhancedBy) && ItemData.SecondaryQualityAssessmentCompleted == false)))
@@ -1520,6 +1523,35 @@ namespace DOL.GS
             {
                 //- Body Magic: 4 lvls
                 list.Add(string.Format("- {0}: {1} lvls", SkillBase.GetPropertyName((eProperty)focusCat), focusLevel));
+            }
+        }
+
+        /// <summary>
+        /// Writes information about applied speed patterns to the delve
+        /// </summary>
+        protected virtual void WriteAppliedPatterns(List<string> output, GameClient client)
+        {
+            // Check for speed patterns
+            bool hasMinusTwoSpeed = (Flags & (int)eItemFlags.MinusTwoSpeedApplication) == (int)eItemFlags.MinusTwoSpeedApplication;
+            bool hasMinusOneSpeed = (Flags & (int)eItemFlags.MinusOneSpeedApplication) == (int)eItemFlags.MinusOneSpeedApplication;
+            bool hasPlusOneSpeed = (Flags & (int)eItemFlags.PlusOneSpeedApplication) == (int)eItemFlags.PlusOneSpeedApplication;
+            bool hasPlusTwoSpeed = (Flags & (int)eItemFlags.PlusTwoSpeedApplication) == (int)eItemFlags.PlusTwoSpeedApplication;
+
+            if (hasMinusTwoSpeed || hasMinusOneSpeed || hasPlusOneSpeed || hasPlusTwoSpeed)
+            {
+                output.Add(" ");
+                output.Add("Applied Patterns:");
+
+                if (hasMinusTwoSpeed)
+                    output.Add("- Acceleration Pattern: -0.2 seconds");
+                else if (hasMinusOneSpeed)
+                    output.Add("- Acceleration Pattern: -0.1 seconds");
+                else if (hasPlusOneSpeed)
+                    output.Add("- Deceleration Pattern: +0.1 seconds");
+                else if (hasPlusTwoSpeed)
+                    output.Add("- Deceleration Pattern: +0.2 seconds");
+
+                output.Add(" ");
             }
         }
 
