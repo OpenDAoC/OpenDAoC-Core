@@ -18,11 +18,6 @@ namespace DOL.GS.RealmAbilities
 			if (caster == null)
 				return;
 
-			if (caster.IsMoving)
-			{
-				caster.Out.SendMessage("You must be standing still to use this ability!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
-			}
 
 			if (caster.GroundTarget == null )
             {
