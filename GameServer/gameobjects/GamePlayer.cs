@@ -7244,7 +7244,7 @@ namespace DOL.GS
                         {
                             if (ServerProperties.Properties.ENABLE_MOUNTS)
                             {
-                                if (Level < useItem.Level)
+                                if (LevelToUse < useItem.Level)
                                 {
                                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.SummonHorseLevel"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                     return;
@@ -7285,7 +7285,7 @@ namespace DOL.GS
                             }
                             else
                             {
-                                if (Level < useItem.Level)
+                                if (LevelToUse < useItem.Level)
                                 {
                                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.HorseItemLevel", useItem.Level), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                     return;
@@ -7833,7 +7833,7 @@ namespace DOL.GS
         {
             int requiredLevel = useItem.Template.LevelRequirement > 0 ? useItem.Template.LevelRequirement : Math.Min(MAX_LEVEL, useItem.Level);
 
-            if (requiredLevel > Level)
+            if (requiredLevel > LevelToUse)
             {
                 Out.SendMessage("You are not powerful enough to use this item's spell.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
@@ -7976,7 +7976,7 @@ namespace DOL.GS
                 {
                     int requiredLevel = item.Template.LevelRequirement > 0 ? item.Template.LevelRequirement : Math.Min(MAX_LEVEL, item.Level);
 
-                    if (requiredLevel > Level)
+                    if (requiredLevel > LevelToUse)
                     {
                         Out.SendMessage("You are not powerful enough to use this item's spell.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return false;
