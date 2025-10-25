@@ -118,19 +118,7 @@ namespace DOL.GS
         
         private static void DecayParticipation(FrontierParticipant part)
         {
-            if (part.TotalEffort == 100) part.TotalEffort += 50; //add bonus award for being max participation
-            if (part.Participator != null && !part.Participator.CurrentZone.IsRvR)
-            {
-                part.TotalEffort /= 4;
-            }
-            else
-            {
-                part.TotalEffort /= 2;
-            }
-            if (part.TotalEffort < 3)
-            {
-                part.TotalEffort = 0;
-            }
+            part.ApplyDecay(part.Participator != null && !part.Participator.CurrentZone.IsRvR);
             part.ResetKills();
         }
 
@@ -142,50 +130,56 @@ namespace DOL.GS
             {
                 case eParticipationType.Player:
                     if (victim == null) return;
-                    before = killer.TotalEffort;
-                    killer.TotalEffort += CalculateAwardFromParticipation(killer, partType, victim);
                     activeParticipant = killer;
-                    killer.PlayerKills++;
+                    int awardAmount = CalculateAwardFromParticipation(killer, partType, victim);
+                    before = killer.TotalEffort;
+                    killer.AddEffort(awardAmount);
+                    killer.IncrementKill(partType);
                     break;
                 case eParticipationType.Lord:
-                    before = killer.TotalEffort;
-                    killer.TotalEffort += CalculateAwardFromParticipation(killer, partType);
                     activeParticipant = killer;
-                    killer.LordKills++;
+                    awardAmount = CalculateAwardFromParticipation(killer, partType);
+                    before = killer.TotalEffort;
+                    killer.AddEffort(awardAmount);
+                    killer.IncrementKill(partType);
                     break;
                 case eParticipationType.Guard:
-                    before = killer.TotalEffort;
-                    killer.TotalEffort += CalculateAwardFromParticipation(killer, partType);
                     activeParticipant = killer;
-                    killer.GuardKills++;
+                    awardAmount = CalculateAwardFromParticipation(killer, partType);
+                    before = killer.TotalEffort;
+                    killer.AddEffort(awardAmount);
+                    killer.IncrementKill(partType);
                     break;
                 case eParticipationType.Mob:
-                    before = killer.TotalEffort;
-                    killer.TotalEffort += CalculateAwardFromParticipation(killer, partType);
                     activeParticipant = killer;
-                    killer.MobKills++;
+                    awardAmount = CalculateAwardFromParticipation(killer, partType);
+                    before = killer.TotalEffort;
+                    killer.AddEffort(awardAmount);
+                    killer.IncrementKill(partType);
                     break;
                 case eParticipationType.PlayerDeath:
                     if (victim == null) return;
-                    before = victim.TotalEffort;
-                    victim.TotalEffort += CalculateAwardFromParticipation(killer, partType, victim);
                     activeParticipant = victim;
+                    awardAmount = CalculateAwardFromParticipation(killer, partType, victim);
+                    before = victim.TotalEffort;
+                    victim.AddEffort(awardAmount);
                     break;
                 case eParticipationType.GuardDeath:
                     if (victim == null) return;
-                    before = victim.TotalEffort;
-                    victim.TotalEffort += CalculateAwardFromParticipation(victim, partType);
                     activeParticipant = victim;
+                    awardAmount = CalculateAwardFromParticipation(victim, partType);
+                    before = victim.TotalEffort;
+                    victim.AddEffort(awardAmount);
                     break;
                 case eParticipationType.WallRepair:
-                    before = killer.TotalEffort;
-                    killer.TotalEffort += CalculateAwardFromParticipation(killer, partType);
                     activeParticipant = killer;
+                    awardAmount = CalculateAwardFromParticipation(killer, partType);
+                    before = killer.TotalEffort;
+                    killer.AddEffort(awardAmount);
                     break;
             }
             if(activeParticipant == null) return;
-            if(activeParticipant.TotalEffort > 100) activeParticipant.TotalEffort = 100;
-            
+
             int gained = activeParticipant.TotalEffort - before;
             if (gained > 0)
             {
@@ -230,7 +224,7 @@ namespace DOL.GS
                     
                     if(killer.Participator.Level < 50) levelBonus = Math.Min((int)(value * (50 - killer.Participator.Level) * 0.1), value); //bonus awards cap at 100% of base value
                     
-                    groupDifference = victim?.Participator.Group?.MemberCount ?? 1 - (killer.Participator.Group?.MemberCount ?? 1);
+                    groupDifference = (victim?.Participator.Group?.MemberCount ?? 1) - (killer.Participator.Group?.MemberCount ?? 1);
                     if(groupDifference is > 0) groupBonus = Math.Min((int)(value * (groupDifference * 0.2)), value);
                     
                     value += levelBonus + groupBonus;
@@ -247,12 +241,12 @@ namespace DOL.GS
                     if(victim == null) return 0;
                     if(victim.Participator.Level < killer.Participator.Level) valueScalar *= 2;
                     if(victim.Participator.Level < 35) valueScalar *= 0.5;
-                    
+
                     value = (int)Math.Round(DIE_TO_PLAYER_CONTRIBUTION * valueScalar);
+
+                    if(victim.Participator.Level < 50) levelBonus = Math.Min((int)(value * (50 - victim.Participator.Level) * 0.1), value); // Low level victims get more bonus
                     
-                    if(victim.Participator.Level < 50) levelBonus = Math.Min((int)(value * (50 - killer.Participator.Level) * 0.1), value);
-                    
-                    groupDifference = killer.Participator.Group?.MemberCount ?? 1 - (victim.Participator.Group?.MemberCount ?? 1);
+                    groupDifference = (killer.Participator.Group?.MemberCount ?? 1) - (victim.Participator.Group?.MemberCount ?? 1);
                     if(groupDifference is > 0) groupBonus = Math.Min((int)(value * (groupDifference * 0.2)), value);
                     
                     value += levelBonus + groupBonus;
@@ -320,10 +314,9 @@ namespace DOL.GS
         {
             if (player == null || amount < 1) return;
             var gained = (int)(amount * 0.1);
-            var actualGained = player.FrontierParticipant.TotalEffort + gained > 100 ? 100 - player.FrontierParticipant.TotalEffort : gained;
-            player.FrontierParticipant.TotalEffort = Math.Min(player.FrontierParticipant.TotalEffort + gained, 100);
+            var actualGained = player.FrontierParticipant.AddEffortAndGetGained(gained);
             SendContributionUpdateMessage(player.FrontierParticipant, actualGained);
-            
+
             if (player.Settings != null)
             {
                 player.Settings.PersonalBountyPool = player.FrontierParticipant.PersonalBountyPool;
@@ -337,62 +330,198 @@ namespace DOL.GS
     
     public class FrontierParticipant
     {
-        public GamePlayer Participator { get; private set; }
-        public int PlayerKills = 0;
-        public int LordKills = 0;
-        public int GuardKills = 0;
-        public int MobKills = 0;
-        public int TotalEffort = 0;
-        public long PersonalBountyPool = 0;
-        public long StealableBountyPool = 0;
+        private readonly object _lock = new object();
 
+        public GamePlayer Participator { get; private set; }
+
+        private int _playerKills;
+        private int _lordKills;
+        private int _guardKills;
+        private int _mobKills;
+        private int _totalEffort;
+        private long _personalBountyPool;
+        private long _stealableBountyPool;
+
+        // Thread-safe properties with consistent locking
+        public int PlayerKills
+        {
+            get { lock (_lock) return _playerKills; }
+        }
+
+        public int LordKills
+        {
+            get { lock (_lock) return _lordKills; }
+        }
+
+        public int GuardKills
+        {
+            get { lock (_lock) return _guardKills; }
+        }
+
+        public int MobKills
+        {
+            get { lock (_lock) return _mobKills; }
+        }
+
+        public int TotalEffort
+        {
+            get { lock (_lock) return _totalEffort; }
+        }
+
+        public long PersonalBountyPool
+        {
+            get { lock (_lock) return _personalBountyPool; }
+        }
+
+        public long StealableBountyPool
+        {
+            get { lock (_lock) return _stealableBountyPool; }
+        }
 
         public FrontierParticipant(GamePlayer participant)
         {
-            Initialize(participant);
+            Participator = participant;
         }
 
-
-        private void Initialize(GamePlayer participator)
+        // Thread-safe operations
+        public void IncrementKill(eParticipationType type)
         {
-            Participator = participator;
-            TotalEffort = 0;
-            PlayerKills = 0;
-            LordKills = 0;
-            GuardKills = 0;
-            MobKills = 0;
-            PersonalBountyPool = 0;
-            StealableBountyPool = 0;
+            lock (_lock)
+            {
+                switch (type)
+                {
+                    case eParticipationType.Player: _playerKills++; break;
+                    case eParticipationType.Lord: _lordKills++; break;
+                    case eParticipationType.Guard: _guardKills++; break;
+                    case eParticipationType.Mob: _mobKills++; break;
+                }
+            }
+        }
+
+        public void AddEffort(int amount)
+        {
+            lock (_lock)
+            {
+                _totalEffort = Math.Min(_totalEffort + amount, 100);
+            }
+        }
+
+        public int AddEffortAndGetGained(int amount)
+        {
+            lock (_lock)
+            {
+                int before = _totalEffort;
+                _totalEffort = Math.Min(_totalEffort + amount, 100);
+                return _totalEffort - before;
+            }
+        }
+
+        public void ApplyDecay(bool notInRvR)
+        {
+            lock (_lock)
+            {
+                if (_totalEffort == 100) _totalEffort += 50; // Bonus for max participation
+                _totalEffort = notInRvR ? _totalEffort / 4 : _totalEffort / 2;
+                if (_totalEffort < 3) _totalEffort = 0;
+            }
         }
 
         public void ResetParticipation()
         {
-            TotalEffort = 0;
-            PlayerKills = 0;
-            LordKills = 0;
-            GuardKills = 0;
-            MobKills = 0;
+            lock (_lock)
+            {
+                _totalEffort = 0;
+                _playerKills = 0;
+                _lordKills = 0;
+                _guardKills = 0;
+                _mobKills = 0;
+            }
         }
 
         public void ResetKills()
         {
-            PlayerKills = 0;
-            LordKills = 0;
-            GuardKills = 0;
-            MobKills = 0;
+            lock (_lock)
+            {
+                _playerKills = 0;
+                _lordKills = 0;
+                _guardKills = 0;
+                _mobKills = 0;
+            }
         }
-        
+
         public void ResetBountyPool()
         {
-            PersonalBountyPool = 0;
-            StealableBountyPool = 0;
-            
+            lock (_lock)
+            {
+                _personalBountyPool = 0;
+                _stealableBountyPool = 0;
+            }
+
             if (Participator is BTPlayer btPlayer && btPlayer.Settings != null)
             {
-                btPlayer.Settings.PersonalBountyPool = PersonalBountyPool;
-                btPlayer.Settings.StealableBountyPool = StealableBountyPool;
+                btPlayer.Settings.PersonalBountyPool = 0;
+                btPlayer.Settings.StealableBountyPool = 0;
                 btPlayer.Settings.LastBountyUpdate = DateTime.UtcNow;
                 btPlayer.Settings.Dirty = true;
+            }
+        }
+
+        public void SetBountyPools(long personalPool, long stealablePool)
+        {
+            lock (_lock)
+            {
+                _personalBountyPool = personalPool;
+                _stealableBountyPool = stealablePool;
+            }
+        }
+
+        public void SetTotalEffort(int effort)
+        {
+            lock (_lock)
+            {
+                _totalEffort = effort;
+            }
+        }
+
+        public void AddToBountyPools(long amount)
+        {
+            lock (_lock)
+            {
+                _personalBountyPool += amount;
+                _stealableBountyPool += amount;
+            }
+        }
+
+        public void SubtractFromStealableBounty(long amount)
+        {
+            lock (_lock)
+            {
+                _stealableBountyPool = Math.Max(0, _stealableBountyPool - amount);
+            }
+        }
+
+        public void ClearStealableBounty()
+        {
+            lock (_lock)
+            {
+                _stealableBountyPool = 0;
+            }
+        }
+
+        // Compound atomic reads for consistent snapshots
+        public (long personal, long stealable) GetBountyPools()
+        {
+            lock (_lock)
+            {
+                return (_personalBountyPool, _stealableBountyPool);
+            }
+        }
+
+        public (int effort, int playerKills, int lordKills, int guardKills, int mobKills) GetAllStats()
+        {
+            lock (_lock)
+            {
+                return (_totalEffort, _playerKills, _lordKills, _guardKills, _mobKills);
             }
         }
     }

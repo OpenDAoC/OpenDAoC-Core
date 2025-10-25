@@ -2186,7 +2186,7 @@ namespace DOL.GS.ServerRules
                 if (killedPlayer is BTPlayer {FrontierParticipant.StealableBountyPool: > 0} deadguy)
                 {
                     stolenBountyDividend = deadguy.FrontierParticipant.StealableBountyPool / 2;
-                    deadguy.FrontierParticipant.StealableBountyPool -= stolenBountyDividend;
+                    deadguy.FrontierParticipant.SubtractFromStealableBounty(stolenBountyDividend);
                     
                     if (deadguy.Settings != null)
                     {
