@@ -10382,6 +10382,32 @@ namespace DOL.GS
             effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spellID)?.Stop();
         }
 
+        /// <summary>
+        /// Cancels all buffs cast by the player themselves.
+        /// This should be called when bolster level changes or downlevel changes to prevent
+        /// players from keeping buffs cast at a different effective level.
+        /// This includes class buffs, stat potions, item charge buffs, etc.
+        /// </summary>
+        public void CancelBolsterSensitiveBuffs()
+        {
+            // Get all active spell effects where the caster is the player themselves
+            var effectsToCancel = effectListComponent.GetSpellEffects()
+                .Where(e => e.SpellHandler?.Caster == this)
+                .ToList();
+
+            // Cancel each effect
+            foreach (var effect in effectsToCancel)
+            {
+                effect.Stop();
+            }
+
+            if (effectsToCancel.Count > 0)
+            {
+                Out.SendMessage($"Your self-cast buffs have been cancelled due to your effective level changing.",
+                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+        }
+
         public virtual void RefreshItemBonuses()
         {
             ItemBonus.Clear();

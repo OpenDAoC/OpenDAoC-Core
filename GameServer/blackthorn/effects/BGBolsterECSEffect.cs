@@ -82,6 +82,9 @@ namespace DOL.GS
                 System.Diagnostics.Debug.WriteLine($"Starting bolster");
                 OwnerPlayer.Out.SendMessage($"Your stats and abilities have been enhanced to that of a power greater than your own!", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
 
+                // Cancel buff barrels and item charge buffs that count against the 2-of cap
+                OwnerPlayer.CancelBolsterSensitiveBuffs();
+
                 ConcurrentDictionary<int, Spell> spellMapping = new ConcurrentDictionary<int, Spell>();
 
                 foreach (var spellLine in OwnerPlayer.GetSpellLines()) 
@@ -225,6 +228,9 @@ namespace DOL.GS
 
         public override void OnStopEffect()
         {
+            // Cancel buff barrels and item charge buffs when bolster ends
+            OwnerPlayer.CancelBolsterSensitiveBuffs();
+
             foreach (var kvp in givenAbilityBonuses)
             {
                 OwnerPlayer.AbilityBonus[kvp.Key] -= kvp.Value;
