@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Threading;
 using DOL.Database;
@@ -208,6 +209,23 @@ namespace DOL.GS
 
             var recipe = new Recipe(product, ingredients, (eCraftingSkill)dbRecipe.CraftingSkillType, dbRecipe.CraftingLevel, dbRecipe.MakeTemplated);
             return recipe;
+        }
+
+        /// <summary>
+        /// Returns a random recipe with the given parameters
+        /// </summary>
+        /// <param name="realm">Realm of the recipe</param>
+        /// <param name="skill">The skill this recipe is part of</param>
+        /// <param name="minLevel">Minimum level inclusive</param>
+        /// <param name="maxLevel">Maximum level inclusive</param>
+        /// <returns>A random recipe among all the possibilities or null if none is available</returns>
+        public static Recipe FindRandomRecipeForLevel( eRealm realm, eCraftingSkill skill, int minLevel, int maxLevel )
+        {
+            var recipes = recipeCache.Values.Where( r => r.RequiredCraftingSkill == skill && r.Level >= minLevel && r.Level <= maxLevel && r.Product.Realm == (int) realm ).ToArray();
+            if( recipes.Length <= 0 )
+                return null;
+
+            return recipes[Util.Random( recipes.Length - 1 )];
         }
     }
 }

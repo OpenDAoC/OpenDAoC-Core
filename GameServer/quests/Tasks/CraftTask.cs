@@ -149,11 +149,8 @@ namespace DOL.GS.Quests
 			int lowLevel = mediumCraftingLevel - 30;
 			int highLevel = mediumCraftingLevel + 30;
 
-            var craftitem = DOLDB<DbCraftedItem>.SelectObjects(DB.Column("CraftingSkillType").IsEqualTo((int)player.CraftingPrimarySkill)
-                .And(DB.Column("CraftingLevel").IsGreaterThan(lowLevel).And(DB.Column("CraftingLevel").IsLessThan(highLevel))));
-            int craftrnd = Util.Random(craftitem.Count);
-            DbItemTemplate template = GameServer.Database.FindObjectByKey<DbItemTemplate>(craftitem[craftrnd].Id_nb);
-			return template;
+            Recipe recipe = RecipeDB.FindRandomRecipeForLevel( player.Realm, player.CraftingPrimarySkill, lowLevel, highLevel );
+            return recipe?.Product;
 		}
 
         /// <summary>
