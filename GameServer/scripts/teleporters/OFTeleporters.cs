@@ -298,13 +298,13 @@ namespace DOL.GS.Scripts
                                         }
                                         else
                                         {
-                                            player.Out.SendMessage("You cannot use this", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                            player.Out.SendMessage("You don't meet the requirements to enter this battleground.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                         }
                                     }
                                     else
                                     {
                                         // Battleground not found in database - send error message
-                                        player.Out.SendMessage("You cannot use this", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                        player.Out.SendMessage("BG NOT FOUND: You cannot port to battleground.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                     }
                                     break;
                                 case DarknessFallsID:
@@ -423,13 +423,13 @@ namespace DOL.GS.Scripts
                                         }
                                         else
                                         {
-                                            player.Out.SendMessage("You cannot use this", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                            player.Out.SendMessage("You don't meet the requirements to enter this battleground.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                         }
                                     }
                                     else
                                     {
                                         // Battleground not found in database - send error message
-                                        player.Out.SendMessage("You cannot use this", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                        player.Out.SendMessage("BG NOT FOUND: You cannot port to battleground.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                     }
                                     break;
                                 case DarknessFallsID:
@@ -549,13 +549,13 @@ namespace DOL.GS.Scripts
                                         }
                                         else
                                         {
-                                            player.Out.SendMessage("You cannot use this", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                            player.Out.SendMessage("You don't meet the requirements to enter this battleground.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                         }
                                     }
                                     else
                                     {
                                         // Battleground not found in database - send error message
-                                        player.Out.SendMessage("You cannot use this", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                        player.Out.SendMessage("BG NOT FOUND: You cannot port to battleground.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                     }
                                     break;
                                 case DarknessFallsID:
