@@ -4320,8 +4320,7 @@ namespace DOL.GS
             if (this is BTPlayer btPlayer && btPlayer.FrontierParticipant != null)
             {
                 var BPAmount = (long)Math.Round(finalAmount * 0.25);
-                btPlayer.FrontierParticipant.PersonalBountyPool += BPAmount; // when you cash in, this will be reset right after
-                btPlayer.FrontierParticipant.StealableBountyPool += BPAmount;
+                btPlayer.FrontierParticipant.AddToBountyPools(BPAmount); // when you cash in, this will be reset right after
                 
                 if (btPlayer.Settings != null)
                 {
@@ -5132,7 +5131,7 @@ namespace DOL.GS
 
             if (this is BTPlayer btPlayer && btPlayer.FrontierParticipant != null)
             {
-                btPlayer.FrontierParticipant.StealableBountyPool = 0;
+                btPlayer.FrontierParticipant.ClearStealableBounty();
                 
                 if (btPlayer.Settings != null)
                 {

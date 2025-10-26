@@ -324,6 +324,22 @@ namespace DOL.GS.Commands
                         info.Add("  - Stealable Bounty Points: " + bt.FrontierParticipant.StealableBountyPool);
                     }
 					info.Add(" ");
+					info.Add("--FRONTIER PARTICIPATION--");
+					if (target is BTPlayer bt2)
+					{
+						info.Add("  - Total Effort: " + bt2.FrontierParticipant.TotalEffort);
+						info.Add("  - Player Kills: " + bt2.FrontierParticipant.PlayerKills);
+						info.Add("  - Lord Kills: " + bt2.FrontierParticipant.LordKills);
+						info.Add("  - Guard Kills: " + bt2.FrontierParticipant.GuardKills);
+						info.Add("  - Mob Kills: " + bt2.FrontierParticipant.MobKills);
+					}
+					info.Add(" ");
+					info.Add("--FRONTIER MONSTER SLAYING--");
+					if (target is BTPlayer bt3)
+					{
+						info.Add("  - FMS Points: " + (bt3.Settings?.FrontierMonsterSlayingPoints ?? 0));
+					}
+					info.Add(" ");
 					info.Add("--CUSTOM PARAMS-- ");
 					var customParams = target.Client.Account.CustomParams;
 					if (customParams != null)

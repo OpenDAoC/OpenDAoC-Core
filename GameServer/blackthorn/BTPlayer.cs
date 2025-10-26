@@ -2147,9 +2147,8 @@ namespace DOL.GS
                 // Reset values on error
                 if (FrontierParticipant != null)
                 {
-                    FrontierParticipant.PersonalBountyPool = 0;
-                    FrontierParticipant.StealableBountyPool = 0;
-                    FrontierParticipant.TotalEffort = 0;
+                    FrontierParticipant.ResetBountyPool();
+                    FrontierParticipant.SetTotalEffort(0);
                 }
                 else
                 {
@@ -2188,11 +2187,10 @@ namespace DOL.GS
                 Settings.Dirty = true;
                 return;
             }
-            
-            
-            FrontierParticipant.PersonalBountyPool = Settings.PersonalBountyPool;
-            FrontierParticipant.StealableBountyPool = Settings.StealableBountyPool;
-            FrontierParticipant.TotalEffort = Settings.TotalEffort;
+
+
+            FrontierParticipant.SetBountyPools(Settings.PersonalBountyPool, Settings.StealableBountyPool);
+            FrontierParticipant.SetTotalEffort(Settings.TotalEffort);
 
             log.Debug($"Loaded frontier data for {Name}: BP={Settings.PersonalBountyPool}, SBP={Settings.StealableBountyPool}, Effort={Settings.TotalEffort}");
         }
