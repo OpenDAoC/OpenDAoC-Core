@@ -187,14 +187,20 @@ namespace Blackthorn.GS
                     return;
                 }
                 Advance();
-                
+
+                // Add player to secondary predator queue when they kill FMS mobs
+                if (Quest.QuestPlayer != null && Quest.QuestPlayer.Group == null)
+                {
+                    PredatorService.AddPlayerToSecondaryQueue(Quest.QuestPlayer);
+                }
+
                 // Check if tier is complete
                 if (Current >= Target)
                 {
                     Quest.QuestPlayer.GainExperience(eXPSource.Quest, Quest.RewardXP);
                     // Increment tier (setter automatically saves to database)
                     Quest.Tier++;
-                    
+
                     // Reset progress and increase target by 50%
                     Current = 0;
                     Target = Quest.CalculateTargetForTier();
