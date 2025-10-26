@@ -41,4 +41,5 @@ export interface Config {
         map: string;
         journal: string;
     };
+    autoLogin?: boolean;
 }

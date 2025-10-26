@@ -410,7 +410,7 @@ export default function BTUIWindow({
     //     invoke("set_game_focused");
     // };
 
-    const debugWindowState = config?.devMode;
+    const debugWindowState = false;//= config?.devMode;
     return (
         <>
             {debugWindowState && (

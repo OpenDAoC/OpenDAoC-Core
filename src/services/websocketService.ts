@@ -6,7 +6,7 @@ import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 import { CONFIG } from "../config";
 import { getDevMode } from "../util";
 //import { invoke } from "@tauri-apps/api/core";
-import { Config } from "../models/config";
+import { Config, LogFilter } from "../models/config";
 import { readTextFile, BaseDirectory } from "@tauri-apps/plugin-fs";
 
 // type MajorEvents =
@@ -34,9 +34,20 @@ export class WebSocketService {
     private gotTyping = false;
     private pingInterval: number | null = null;
     config: Config = {
-        devMode: false,
+        //devMode: false,
         gamePath: "",
-        autoLogin: false,
+        devOptions: {
+            logLevel: LogFilter.Info,
+            localServer: false,
+        },
+        loginOptions: {
+            autoLogin: false,
+        },
+        keyBindings: {
+            craft: "C",
+            map: "M",
+            journal: "J",
+        }
     };
 
     constructor() {}

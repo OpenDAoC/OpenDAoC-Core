@@ -4,8 +4,7 @@ import "./styles.css";
 import AuctionHouse from "./btui/auctionhouse";
 import LauncherProvider from "./components/LauncherProvider";
 import ErrorBoundary from "./components/ErrorBoundary";
-import RouterErrorBoundary from "./components/RouterErrorBoundary";
-import { error, debug, trace, info, warn } from "@tauri-apps/plugin-log";
+import RouterErrorBoundary from "./components/RouterErrorBoundary"; 
 import "./services/errorReportingService"; // Initialize error reporting service
 import Login from "./Login";
 import { invoke } from "@tauri-apps/api/core";
@@ -22,7 +21,6 @@ import MyTest from "./btui/mytest";
 import MiniMenu from "./btui/minimenu";
 import MyRefreshTest from "./btui/myrefreshtest";
 import DelveWindow from "./btui/delve-window";
-import { isInExecutable } from "./http/http";
 
 export const getBTToken = async (): Promise<string> => {
     const defaultToken =

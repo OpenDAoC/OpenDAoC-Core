@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {   useEffect, useRef, useState } from "react";
 import "./Login.css";
 import { LogicalSize } from "@tauri-apps/api/window";
 
@@ -104,7 +104,7 @@ function Login() {
     const [cVersion, setCVersion] = useState<string>("Error getting client version");
     const [executablePath, setExecutablePath] = useState<string>("notfound");
     const executableDirectory = useRef<string>("");
-    const [app_debug, setDebug] = useState<string>("Nothing");
+    const [ , setDebug] = useState<string>("Nothing");
     const [checkForLauncherUpdatesMessage, setCheckForLauncherUpdatesMessage] = useState<string>(
         "Check for launcher updates",
     );
@@ -115,10 +115,10 @@ function Login() {
             username: last_username,
             password: "",
         };
-        setDetails((d) => (d = dets));
+        setDetails(dets);
         const appVersion = await getVersion();
 
-        setVersion((ver) => (ver = appVersion));
+        setVersion(appVersion);
         if (!(await exists(`data`, { baseDir: BaseDirectory.Resource }))) {
             await mkdir(`data`, { baseDir: BaseDirectory.Resource });
         }
@@ -155,7 +155,7 @@ function Login() {
             });
         }
 
-        setExecutablePath((exePath) => (exePath = executableDirPath));
+        setExecutablePath(executableDirPath);
         const contents = await readTextFile("config.json", {
             baseDir: BaseDirectory.Resource,
         });
@@ -169,7 +169,7 @@ function Login() {
         });
 
         console.debug("[Login] HWID: ", hwinfo);
-        setHWID((hwid) => (hwid = hwinfo));
+        setHWID(hwinfo);
         if (!conf.devOptions) {
             conf.devOptions = {
                 logLevel: LogFilter.Info,
@@ -186,20 +186,20 @@ function Login() {
             await saveConfig(conf);
         }
 
-        setConfig((cnf) => (cnf = conf));
+        setConfig(conf);
         // Load key bindings from config or use defaults
         if (conf.keyBindings) {
-            setKeyBindings((k) => (k = conf.keyBindings));
+            setKeyBindings(conf.keyBindings);
         }
 
         if (false && (!conf.lastPatchVersion || conf.lastPatchVersion !== appVersion)) {
             //alert(`${conf.lastPatchVersion} !== ${appVersion}`);
-            setState((state) => (state = "patching"));
+            setState("patching");
         } else if (dllGood) {
-            setState((state) => (state = "ready to login"));
+            setState("ready to login");
             //setState("patching")
         } else {
-            setPathError((pathErr) => (pathErr = "Please select a valid Blackthorn directory"));
+            setPathError("Please select a valid Blackthorn directory");
         }
     }
 
@@ -210,7 +210,7 @@ function Login() {
 
     const [state, setState] = useState<LoginState>("settings");
 
-    const [hwid, setHWID] = useState<string>("");
+    const [, setHWID] = useState<string>("");
 
     const [error, setError] = useState<string>("");
     const setUsername = (username: string) => {
@@ -237,7 +237,7 @@ function Login() {
 
             if (update === null) {
                 console.log("No update available");
-                setCheckForLauncherUpdatesMessage((m) => (m = "Your launcher is up to date"));
+                setCheckForLauncherUpdatesMessage("Your launcher is up to date");
                 return;
             } else if (update?.available) {
                 const yes = await ask(
@@ -727,7 +727,7 @@ function Login() {
 
     const getClientVersion = async (selectedPath: string) => {
         console.debug(`[Login] Getting client version at "${selectedPath}"`);
-        setCVersion((c) => (c = "0"));
+        setCVersion("0");
         if (selectedPath) {
             const clientVersion: number = await invoke("get_client_version", {
                 gamePath: await path.join(selectedPath),
@@ -745,20 +745,18 @@ function Login() {
             let data = await response.json();
             console.debug("[Login] data json", JSON.stringify(data));
             const minVersion = data.version;
-            setCVersion((c) => (c = clientVersion.toString()));
+            setCVersion(clientVersion.toString());
             if (clientVersion < minVersion) {
                 console.log("[Login] clientVersion < minVersion", clientVersion, minVersion);
                 //await message(`Please update your client to the latest version, download it on the main Blackthorn DAoC website`, "Blackthorn");
                 setPathError(
-                    (p) =>
-                        (p =
-                            "Please update your client to the latest version, download it on the Blackthorn DAoC website. If may have selected an invalid Blackthorn Client Directory"),
+                    "Please update your client to the latest version, download it on the Blackthorn DAoC website. If may have selected an invalid Blackthorn Client Directory"
                 );
                 return false;
             }
             return true;
         } else {
-            setCVersion((c) => (c = "0"));
+            setCVersion("0");
             return false;
         }
     };
@@ -775,15 +773,13 @@ function Login() {
 
         if (selectedPath && (await !getExeExists(selectedPath))) {
             // await message(`Please select a valid Blackthorn directory`, "Blackthorn");
-            setPathError((p) => (p = "Please select a valid Blackthorn directory"));
+            setPathError("Please select a valid Blackthorn directory");
             return;
         }
 
         if (selectedPath && (await !getClientVersion(selectedPath))) {
             setPathError(
-                (p) =>
-                    (p =
-                        "Please select a valid Blackthorn directory with the latest client version"),
+                "Please select a valid Blackthorn directory with the latest client version"
             );
             return;
         }
@@ -793,10 +789,10 @@ function Login() {
             gamePath: selectedPath ? await path.join(selectedPath) : "",
         };
         const oldPath = conf.gamePath;
-        setConfig((c) => (c = conf));
+        setConfig(conf);
         saveConfig(conf);
         console.log("Done", selectedPath?.toString());
-        setPathError((c) => (c = ""));
+        setPathError("");
         if (oldPath !== conf.gamePath) {
             //setState("patching")
         }

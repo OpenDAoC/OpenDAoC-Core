@@ -1,16 +1,14 @@
 import Tooltip from "rc-tooltip";
-import { InventoryItem } from "../auctionhouse";
-import BoringCheckbox from "./BoringCheckbox";
+import { InventoryItem } from "../auctionhouse"; 
 import DAoCGold from "./DAoCGold";
 import ExperienceBar from "./ExperienceBar";
-import { getConLevel, getItemImageUrl2, groupByKey } from "../../util";
+import {   getItemImageUrl2, groupByKey } from "../../util";
 import ItemTooltip from "./ItemTooltip";
 import DAoCButton from "./DAoCButton";
-import { abandonQuest, completeQuest, getMobSlayingGroups, PlayerInfo } from "../api/player";
+import { abandonQuest, completeQuest, PlayerInfo } from "../api/player";
 import ConfirmDialog from "./ConfirmDialog";
 import { useState, useEffect, useMemo } from "react";
-import { MapMarker, Quest, QuestStep } from "../../models/Quest";
-import { useQuery } from "@tanstack/react-query";
+import { MapMarker, Quest, QuestStep } from "../../models/Quest"; 
 import { MapZone } from "../../models/MapZone";
 
 
@@ -27,7 +25,7 @@ interface Props {
     questMapMarkers: MapMarker[];
     setOverrideMapZone: (zone: MapZone) => void;
 }
-export default function DetailedQuestMobslaying({ quest, inventoryItems, allQuests, allZones, refetchQuests, onClickBack, onSelectQuest, setOverrideMapZone, questMapMarkers, playerInfo }: Props) {
+export default function DetailedQuestMobslaying({ quest, allZones, refetchQuests, onClickBack, setOverrideMapZone, questMapMarkers }: Props) {
 
 
     const mapMarkersByZone = useMemo(() => {
@@ -47,52 +45,7 @@ export default function DetailedQuestMobslaying({ quest, inventoryItems, allQues
 
         return items;
     }, [questMapMarkers, quest]);
-
-    const renderStepDescription = (step: QuestStep) => {
-
-        if (true) {
-
-            return (
-                <div className="flex justify-start items-center gap-1 flex-wrap w-full leading-none">
-                    {step.description.split(' ').map((word) => {
-                        if (word === "{trashloot}") {
-
-                            const trashloot = inventoryItems.find(item => item.isTrash);
-                            if (trashloot) {
-                                return (
-                                    <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={<ItemTooltip playerLevel={12} showIcon={false} item={trashloot} />}>
-                                        <div className="flex justify-start items-center">
-                                            <div style={{ background: getItemImageUrl2(trashloot.model, 1) }} className="mr-1 rounded-lg cursor-pointer border border-transparent w-[33px] h-[32px]"></div>
-                                            <div>{trashloot.name}</div>
-                                        </div>
-                                    </Tooltip>
-                                )
-                            }
-                            return <div>you need to find some trash loot</div>
-                        }
-                        return <div>{word}</div>;
-                    })}
-                </div>
-            )
-
-        }
-
-        return step.description;/*
-    return (
-      <div className="flex justify-start items-center gap-1">
-        <div>Salvage the </div>
-        <div className=''>
-          <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={<ItemTooltip playerLevel={12} showIcon={false} item={item} />}>
-            <div  className="flex justify-start items-center">
-              <div style={{ background: getItemImageUrl2(113, 1) }} className="mr-1 rounded-lg cursor-pointer border border-transparent w-[33px] h-[32px]"></div>
-              <div>{item.name}</div>
-            </div>
-          </Tooltip>
-        </div>
-        <div>in your inventory</div>
-      </div >
-    )*/
-    }
+ 
 
     const tryAbandonQuest = () => {
         setShowAbandonDialog(true);
@@ -154,7 +107,7 @@ export default function DetailedQuestMobslaying({ quest, inventoryItems, allQues
     const getQuestMax = (quest: Quest) => {
         return quest.steps[0].max;;
     }
-    const currentStep = quest?.steps?.find(step => step.id === quest?.currentStepId);
+    //const currentStep = quest?.steps?.find(step => step.id === quest?.currentStepId);
 
     let mobType = quest.name.replace("Slay ", "");
 

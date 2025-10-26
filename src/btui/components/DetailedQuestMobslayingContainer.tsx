@@ -1,9 +1,7 @@
 import Tooltip from "rc-tooltip";
 import { InventoryItem } from "../auctionhouse";
 import BoringCheckbox from "./BoringCheckbox";
-import DAoCGold from "./DAoCGold";
-import ExperienceBar from "./ExperienceBar";
-import { getConLevel, getItemImageUrl2 } from "../../util";
+import { getItemImageUrl2 } from "../../util";
 import ItemTooltip from "./ItemTooltip";
 import DAoCButton from "./DAoCButton";
 import { abandonQuest, completeQuest, getMobSlayingGroups, PlayerInfo } from "../api/player";
@@ -102,6 +100,7 @@ export default function DetailedQuestMobslayingContainer({ quest, inventoryItems
         setSelectedOptionalRewards([]);
     }, [quest?.id]);
 
+    /*
     const handleOptionalRewardSelection = (rewardId: string) => {
         if (selectedOptionalRewards.includes(rewardId)) {
             setSelectedOptionalRewards(prev => prev.filter(id => id !== rewardId));
@@ -112,7 +111,7 @@ export default function DetailedQuestMobslayingContainer({ quest, inventoryItems
             }
         }
     };
-
+*/
     const canCompleteQuest = allStepsComplete &&
         (quest?.optionalRewards?.length === 0 ||
             selectedOptionalRewards.length === (quest?.numOptionalRewardsChoice || 0));
