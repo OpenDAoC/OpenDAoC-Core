@@ -972,6 +972,13 @@ namespace DOL.GS
                 fromItem.SlotPosition > (int) eInventorySlot.LastBackpack)
                 return false;
 
+            // If user dragged a non-pattern item onto a pattern, swap them
+            // so the pattern's Combine() method is called correctly
+            if (fromItem is not BlackthornPattern && toItem is BlackthornPattern)
+            {
+                (fromItem, toItem) = (toItem, fromItem);
+            }
+
             if (fromItem is IGameInventoryItem gameInventoryItem && gameInventoryItem.Combine(m_player, toItem))
                 return true;
 
