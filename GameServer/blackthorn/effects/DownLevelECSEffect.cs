@@ -107,6 +107,8 @@ namespace DOL.GS
                     btp.CleanupPreBolsterEffects();
                 }
 
+                // Cancel buff barrels and item charge buffs that count against the 2-of cap
+                OwnerPlayer.CancelBolsterSensitiveBuffs();
 
                 ConcurrentDictionary<int, Spell> spellMapping = new ConcurrentDictionary<int, Spell>();
 
@@ -287,6 +289,9 @@ namespace DOL.GS
 
         public override void OnStopEffect()
         {
+            // Cancel buff barrels and item charge buffs when downlevel ends
+            OwnerPlayer.CancelBolsterSensitiveBuffs();
+
             foreach (var kvp in givenAbilityBonuses)
             {
                 OwnerPlayer.BlackthornCategory[kvp.Key] -= kvp.Value;

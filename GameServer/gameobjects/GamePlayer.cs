@@ -7244,7 +7244,7 @@ namespace DOL.GS
                         {
                             if (ServerProperties.Properties.ENABLE_MOUNTS)
                             {
-                                if (Level < useItem.Level)
+                                if (LevelToUse < useItem.Level)
                                 {
                                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.SummonHorseLevel"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                     return;
@@ -7285,7 +7285,7 @@ namespace DOL.GS
                             }
                             else
                             {
-                                if (Level < useItem.Level)
+                                if (LevelToUse < useItem.Level)
                                 {
                                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.HorseItemLevel", useItem.Level), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                     return;
@@ -7833,7 +7833,7 @@ namespace DOL.GS
         {
             int requiredLevel = useItem.Template.LevelRequirement > 0 ? useItem.Template.LevelRequirement : Math.Min(MAX_LEVEL, useItem.Level);
 
-            if (requiredLevel > Level)
+            if (requiredLevel > LevelToUse)
             {
                 Out.SendMessage("You are not powerful enough to use this item's spell.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
@@ -7976,7 +7976,7 @@ namespace DOL.GS
                 {
                     int requiredLevel = item.Template.LevelRequirement > 0 ? item.Template.LevelRequirement : Math.Min(MAX_LEVEL, item.Level);
 
-                    if (requiredLevel > Level)
+                    if (requiredLevel > LevelToUse)
                     {
                         Out.SendMessage("You are not powerful enough to use this item's spell.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return false;
@@ -10380,6 +10380,32 @@ namespace DOL.GS
         private void CancelChargeBuff(int spellID)
         {
             effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spellID)?.Stop();
+        }
+
+        /// <summary>
+        /// Cancels all buffs cast by the player themselves.
+        /// This should be called when bolster level changes or downlevel changes to prevent
+        /// players from keeping buffs cast at a different effective level.
+        /// This includes class buffs, stat potions, item charge buffs, etc.
+        /// </summary>
+        public void CancelBolsterSensitiveBuffs()
+        {
+            // Get all active spell effects where the caster is the player themselves
+            var effectsToCancel = effectListComponent.GetSpellEffects()
+                .Where(e => e.SpellHandler?.Caster == this)
+                .ToList();
+
+            // Cancel each effect
+            foreach (var effect in effectsToCancel)
+            {
+                effect.Stop();
+            }
+
+            if (effectsToCancel.Count > 0)
+            {
+                Out.SendMessage($"Your self-cast buffs have been cancelled due to your effective level changing.",
+                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
         }
 
         public virtual void RefreshItemBonuses()
