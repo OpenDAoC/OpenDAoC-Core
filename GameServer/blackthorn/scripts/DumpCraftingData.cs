@@ -70,6 +70,7 @@ namespace DOL.GS.GameEvents
             List<DbItemTemplate> ingredientItems = GameServer.Database.SelectObjectsRaw<DbItemTemplate>($"Id_nb in (SELECT IngredientId_nb AS id_nb FROM craftedxitem)");
             List<DbItemTemplate> craftedItems = GameServer.Database.SelectObjectsRaw<DbItemTemplate>($"Id_nb in (SELECT Id_nb AS id_nb FROM crafteditem)");
             List<DbItemTemplate> allItems = new List<DbItemTemplate>();
+      
             allItems.AddRange(ingredientItems);
             allItems.AddRange(craftedItems); 
             foreach (var item in allItems)

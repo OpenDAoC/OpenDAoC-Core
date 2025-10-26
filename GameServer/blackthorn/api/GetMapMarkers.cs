@@ -101,14 +101,13 @@ namespace DOL.GS
                 case "mobslaying":
                     {
                         List<MobSlayingItem> objs = new List<MobSlayingItem>();
-                        foreach (GameNPC npc in NpcMgr.GetNPCs())
+                        foreach (GameNPC npc in NpcMgr.GetFrontiersNPCs())
                         {
                             if (npc.Realm != eRealm.None) continue;
                             if (npc.LevelToUse < player.LevelToUse - 5) continue;
                             if (npc.LevelToUse > player.LevelToUse + 10) continue;
                             if (!validRegionIds.Contains(npc.CurrentRegionID)) continue;
                             if (npc.CurrentZone == null) continue;
-                            if (!npc.CurrentZone.IsRvR || npc.CurrentRegionID == 238 || npc.CurrentRegionID == 249) continue;
                             ConColor color = (ConColor)GameObject.GetCharacterConLevel(player.LevelToUse, npc.LevelToUse);
                             if (color < ConColor.GREY) continue;
                             foreach (var bodytype in npc.BTBodyTypes)
@@ -160,7 +159,7 @@ namespace DOL.GS
                         if (quest is MobTypeQuest mobquest)
                         {
                             List<BTUIMapMarker> markers = new List<BTUIMapMarker>();
-                            foreach (GameNPC npc in NpcMgr.GetNPCs())
+                            foreach (GameNPC npc in NpcMgr.GetFrontiersNPCs())
                             {
                                 if (!npc.BTBodyTypes.Contains(mobquest.MobType)) continue;
                                 if (npc.Realm != eRealm.None) continue;
@@ -168,7 +167,6 @@ namespace DOL.GS
                                 if (npc.LevelToUse > player.LevelToUse + 10) continue;
                                 if (!validRegionIds.Contains(npc.CurrentRegionID)) continue;    
                                 if (npc.CurrentZone == null) continue;
-                                if (!npc.CurrentZone.IsRvR || npc.CurrentRegionID == 238 || npc.CurrentRegionID == 249) continue;
 
 
                                 ConColor color = (ConColor)GameObject.GetCharacterConLevel(player.LevelToUse, npc.LevelToUse);

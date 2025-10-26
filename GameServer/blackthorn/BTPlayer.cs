@@ -423,7 +423,8 @@ namespace DOL.GS
                 currentGameLoopTime = GameLoop.GameLoopTime,
                 cellSize,
                 heatmap,
-                exploreZones = ExploreZones
+                exploreZones = ExploreZones,
+                frontierMonsterSlayingPoints = Settings.FrontierMonsterSlayingPoints
             };
         }
 

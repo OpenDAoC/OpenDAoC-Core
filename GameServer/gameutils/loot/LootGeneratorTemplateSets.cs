@@ -102,6 +102,10 @@ namespace DOL.GS
         {
             return LootListSets.Values.SelectMany(A => A.Items).Select(a => a.Item).ToList();
         }
+        public static Dictionary<string, LootListSet> GetAllSets()
+        {
+            return LootListSets;
+        }
         public static void ReloadLootTemplates()
         {
             m_lootTemplates = null;

@@ -1419,7 +1419,7 @@ namespace DOL.GS
         public override void TakeDamage(AttackData ad)
         {
             base.TakeDamage(ad);
-			if (ad.Attacker != null && ad.SpellHandler != null && (ad.SpellHandler.Spell.SpellType == eSpellType.DamageOverTime || ad.SpellHandler.Spell.SpellType == eSpellType.DamageOverTimeNoVariance))
+			if (ad.Attacker != null && ad.SpellHandler != null && ad.SpellHandler.Spell.Radius > 0 && (ad.SpellHandler.Spell.SpellType == eSpellType.DamageOverTime || ad.SpellHandler.Spell.SpellType == eSpellType.DamageOverTimeNoVariance))
             {
                 double damageDealt = ad.Damage + ad.CriticalDamage;
 

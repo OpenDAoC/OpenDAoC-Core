@@ -10,6 +10,7 @@ namespace DOL.GS
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
+        static readonly List<GameNPC> m_frontiersNPCs = new();
         static readonly List<GameNPC> m_npcs = new();
 
 		static ConcurrentDictionary<ushort, List<GameNPC>> zoneXNPCs = new ConcurrentDictionary<ushort, List<GameNPC>>();
@@ -25,6 +26,11 @@ namespace DOL.GS
 					zoneXNPCs.TryAdd(npc.CurrentZone.ID, new List<GameNPC>());
 				}
 				zoneXNPCs[npc.CurrentZone.ID].Add(npc);
+
+				if (npc.CurrentZone.IsRvR && npc.CurrentRegionID != 238 && npc.CurrentRegionID != 249)
+				{
+					m_frontiersNPCs.Add(npc);
+				}
 			}
         }
 
@@ -38,6 +44,7 @@ namespace DOL.GS
         }
 
 		public static List<GameNPC> GetNPCs() => m_npcs;
+        public static List<GameNPC> GetFrontiersNPCs() => m_frontiersNPCs;
         public static List<GameNPC> GetNPCOfZoneID(ushort zoneId) => zoneXNPCs[zoneId];
 
         // Dirty is currently only set for LastKillTime, NOTHING else - 2nd August 2025

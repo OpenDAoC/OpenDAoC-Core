@@ -1490,6 +1490,13 @@ namespace DOL.GS
 		public virtual double GetPseudoDoubleIncl(RandomDeckEvent deckEvent)
 		{
 			return Util.RandomDoubleIncl();
-		}
-	}
+        }
+        public void ClearChat(GamePlayer player)
+        {
+            GameObject obj = player.TargetObject;
+            player.Out.SendChangeTarget(player);
+            player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+            player.Out.SendChangeTarget(obj);
+        }
+    }
 }

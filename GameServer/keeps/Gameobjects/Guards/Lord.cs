@@ -310,6 +310,7 @@ namespace DOL.GS.Keeps
                 player.Out.SendMessage("You can't talk to the lord while under siege.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
             }
+            ClearChat(player);
 
 
             string message = "";
@@ -346,8 +347,17 @@ namespace DOL.GS.Keeps
                 hasOptions = true;
             } else if (HAND_IN_POINTS_KEEP_IDs.Contains(Component.Keep.KeepID))
             {
-                message += $"\n\nIt appears you have some Monster Slaying Points! do you want to [exchange them] for a random item reward? I'll try hand you something that you need! The more points that you exchange, the better the reward!";
-                hasOptions = true;
+                if (points >= 3)
+                {
+                    message += $"\n\nIt appears you have some Monster Slaying Points! do you want to [exchange them] for a random item reward? I'll try hand you something that you need! The more points that you exchange, the better the reward!";
+                    hasOptions = true;
+                }
+                else
+                {
+                    message += $"\n\nWhen you have at least 3 Monster Slaying Points, I'll hand you a reward in exchange for them!";
+                    hasOptions = true;
+                }
+
             } else
             {
 
@@ -473,7 +483,12 @@ namespace DOL.GS.Keeps
                     SayTo(player, $"You do not have any Frontier Monster Slaying Points!\nI've heard rumours that they can be obtained by completing Monster Slaying Tasks!");
                     return true;
                 }
-                int minUtility = Math.Min(65, (player.Level - 5) + (points / 3));
+                if (points < 3)
+                {
+                    SayTo(player, $"Come back when you have at least 3 Frontier Monster Slaying points!");
+                    return true;
+                }
+                int minUtility = Math.Min(65, (50 - 5) + (points / 3));
 
                 DbItemTemplate chosenReward = null;
                 if (Util.Chance(10) && points >= 10)
@@ -487,6 +502,8 @@ namespace DOL.GS.Keeps
                 {
 
                     List<DbItemTemplate> potentialRewards2 = new List<DbItemTemplate>();
+
+                
                     foreach (var item in LootGeneratorTemplateSets.GetAllItems())
                     {
                         if (!BTUtils.IsItemGoodForPlayer(player as BTPlayer, item)) continue;
