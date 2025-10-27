@@ -3152,9 +3152,9 @@ namespace DOL.GS
         {
             try
             {
-                // Gather all players involved in the kill
-                var friendlyParticipants = new List<string>();
-                var enemyParticipants = new List<string>();
+                // Gather all accounts involved in the kill
+                var friendlyAccounts = new List<string>();
+                var enemyAccounts = new List<string>();
 
                 // Analyze killer's side (their allies who damaged the victim)
                 if (victim.XPGainers != null)
@@ -3163,7 +3163,12 @@ namespace DOL.GS
                     {
                         if (attacker is GamePlayer player && player.Realm == killer.Realm)
                         {
-                            friendlyParticipants.Add(player.Name);
+                            // Track account name for accomplice tracking
+                            string accountName = player.Client?.Account?.Name;
+                            if (!string.IsNullOrEmpty(accountName))
+                            {
+                                friendlyAccounts.Add(accountName);
+                            }
                         }
                     }
                 }
@@ -3175,13 +3180,17 @@ namespace DOL.GS
                     {
                         if (attacker is GamePlayer player && player.Realm == victim.Realm)
                         {
-                            enemyParticipants.Add(player.Name);
+                            string accountName = player.Client?.Account?.Name;
+                            if (!string.IsNullOrEmpty(accountName))
+                            {
+                                enemyAccounts.Add(accountName);
+                            }
                         }
                     }
                 }
 
-                int friendlyCount = friendlyParticipants.Count;
-                int enemyCount = enemyParticipants.Count;
+                int friendlyCount = friendlyAccounts.Count;
+                int enemyCount = enemyAccounts.Count;
                 int outnumberRatio = friendlyCount - enemyCount;
 
                 // Only track if the killer's side outnumbered the victim's side
@@ -3191,7 +3200,7 @@ namespace DOL.GS
                     return;
                 }
 
-                // Log the suspicious kill to database
+                // Log the suspicious kill to database (with account names for better tracking)
                 var killRecord = new DbPredatorKillParticipation
                 {
                     PredatorName = killer.Name,
@@ -3199,9 +3208,9 @@ namespace DOL.GS
                     PreyName = victim.Name,
                     PreyRealm = (int)victim.Realm,
                     KillTimestamp = GetCurrentUnixTimestamp(),
-                    FriendlyParticipants = string.Join(",", friendlyParticipants),
+                    FriendlyParticipants = string.Join(",", friendlyAccounts),
                     FriendlyCount = friendlyCount,
-                    EnemyParticipants = string.Join(",", enemyParticipants),
+                    EnemyParticipants = string.Join(",", enemyAccounts),
                     EnemyCount = enemyCount,
                     OutnumberRatio = outnumberRatio,
                     ZoneID = victim.CurrentZone?.ID ?? 0,
@@ -3215,10 +3224,10 @@ namespace DOL.GS
                 GameServer.Database.AddObject(killRecord);
 
                 log.Info($"[PREDATOR-ABUSE] Suspicious kill logged: {killer.Name} ({friendlyCount}) vs {victim.Name} ({enemyCount}) - Ratio: +{outnumberRatio}");
-                log.Info($"[PREDATOR-ABUSE] Participants - Friendly: [{string.Join(", ", friendlyParticipants)}] vs Enemy: [{string.Join(", ", enemyParticipants)}]");
+                log.Info($"[PREDATOR-ABUSE] Participants - Friendly Accounts: [{string.Join(", ", friendlyAccounts)}] vs Enemy Accounts: [{string.Join(", ", enemyAccounts)}]");
 
-                // Update abuse record for the killer
-                UpdateAbuseRecord(killer, friendlyParticipants, outnumberRatio);
+                // Update abuse record for the killer (pass accomplice account names)
+                UpdateAbuseRecord(killer, friendlyAccounts, outnumberRatio);
             }
             catch (Exception ex)
             {
@@ -3233,16 +3242,23 @@ namespace DOL.GS
         {
             try
             {
-                // Load or create abuse record
+                string accountName = player.Client?.Account?.Name;
+                if (string.IsNullOrEmpty(accountName))
+                {
+                    log.Error($"[PREDATOR-ABUSE] Cannot track abuse for {player.Name} - account name is null or empty");
+                    return;
+                }
+
+                // Load or create abuse record (account-level tracking)
                 var abuseRecord = GameServer.Database.SelectObject<DbPredatorAbuseRecord>(
-                    DB.Column("PlayerName").IsEqualTo(player.Name)
+                    DB.Column("AccountName").IsEqualTo(accountName)
                     .And(DB.Column("PlayerRealm").IsEqualTo((int)player.Realm)));
 
                 if (abuseRecord == null)
                 {
                     abuseRecord = new DbPredatorAbuseRecord
                     {
-                        PlayerName = player.Name,
+                        AccountName = accountName,
                         PlayerRealm = (int)player.Realm
                     };
                     GameServer.Database.AddObject(abuseRecord);
@@ -3258,8 +3274,8 @@ namespace DOL.GS
                 if (outnumberRatio >= 3)
                     abuseRecord.ExtremeViolations++; // 4v1 or worse
 
-                // Track accomplices (remove the player themselves from the list)
-                var actualAccomplices = accomplices.Where(name => name != player.Name).ToList();
+                // Track accomplice accounts (remove the player's own account from the list)
+                var actualAccomplices = accomplices.Where(acct => acct != accountName).ToList();
                 if (actualAccomplices.Any())
                 {
                     UpdateAccompliceTracking(abuseRecord, actualAccomplices);
@@ -3270,7 +3286,7 @@ namespace DOL.GS
                 // Check thresholds and issue warnings/disqualifications
                 CheckAbuseThresholds(player, abuseRecord);
 
-                log.Info($"[PREDATOR-ABUSE] Updated abuse record for {player.Name}: Total={abuseRecord.TotalViolations}, Severe={abuseRecord.SevereViolations}, Extreme={abuseRecord.ExtremeViolations}");
+                log.Info($"[PREDATOR-ABUSE] Updated abuse record for account '{accountName}' (character: {player.Name}): Total={abuseRecord.TotalViolations}, Severe={abuseRecord.SevereViolations}, Extreme={abuseRecord.ExtremeViolations}");
             }
             catch (Exception ex)
             {
@@ -3279,11 +3295,11 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Update the list of frequent accomplices for pattern detection
+        /// Update the list of frequent accomplice accounts for pattern detection
         /// </summary>
         private static void UpdateAccompliceTracking(DbPredatorAbuseRecord record, List<string> newAccomplices)
         {
-            // Parse existing accomplices (format: "name1:count,name2:count")
+            // Parse existing accomplices (format: "accountname1:count,accountname2:count")
             var accompliceDict = new Dictionary<string, int>();
 
             if (!string.IsNullOrEmpty(record.FrequentAccomplices))
@@ -3438,8 +3454,15 @@ namespace DOL.GS
 
             try
             {
+                string accountName = player.Client?.Account?.Name;
+                if (string.IsNullOrEmpty(accountName))
+                {
+                    log.Error($"[PREDATOR-ABUSE] Cannot check ban status for {player.Name} - account name is null or empty");
+                    return false; // Allow them to play if we can't verify - safer than blocking legitimate players
+                }
+
                 var abuseRecord = GameServer.Database.SelectObject<DbPredatorAbuseRecord>(
-                    DB.Column("PlayerName").IsEqualTo(player.Name)
+                    DB.Column("AccountName").IsEqualTo(accountName)
                     .And(DB.Column("PlayerRealm").IsEqualTo((int)player.Realm)));
 
                 if (abuseRecord == null)
@@ -3454,18 +3477,19 @@ namespace DOL.GS
                     abuseRecord.IsBanned = false;
                     abuseRecord.BanExpiryTime = 0;
                     GameServer.Database.SaveObject(abuseRecord);
+                    log.Info($"[PREDATOR-ABUSE] Temp ban expired for account '{accountName}' (character: {player.Name})");
                     return false;
                 }
 
                 // Still banned
                 if (abuseRecord.BanExpiryTime == 0)
                 {
-                    banReason = "You are permanently banned from the predator system for repeated abuse.";
+                    banReason = "Your account is permanently banned from the predator system for repeated abuse.";
                 }
                 else
                 {
                     var timeRemaining = TimeSpan.FromSeconds(abuseRecord.BanExpiryTime - GetCurrentUnixTimestamp());
-                    banReason = $"You are temporarily banned from the predator system. Ban expires in {timeRemaining.Hours}h {timeRemaining.Minutes}m.";
+                    banReason = $"Your account is temporarily banned from the predator system. Ban expires in {timeRemaining.Hours}h {timeRemaining.Minutes}m.";
                 }
 
                 return true;
@@ -3486,17 +3510,25 @@ namespace DOL.GS
 
             try
             {
+                string accountName = player.Client?.Account?.Name;
+                if (string.IsNullOrEmpty(accountName))
+                {
+                    result.Add($"Cannot retrieve abuse statistics - account name is unavailable.");
+                    return result;
+                }
+
                 var abuseRecord = GameServer.Database.SelectObject<DbPredatorAbuseRecord>(
-                    DB.Column("PlayerName").IsEqualTo(player.Name)
+                    DB.Column("AccountName").IsEqualTo(accountName)
                     .And(DB.Column("PlayerRealm").IsEqualTo((int)player.Realm)));
 
                 if (abuseRecord == null)
                 {
-                    result.Add($"No abuse record found for {player.Name}.");
+                    result.Add($"No abuse record found for account '{accountName}'.");
                     return result;
                 }
 
-                result.Add($"ABUSE RECORD FOR {player.Name} ({PredatorService.GetRealmDisplayName(player.Realm)})");
+                result.Add($"ABUSE RECORD FOR ACCOUNT: {accountName}");
+                result.Add($"Character: {player.Name} ({PredatorService.GetRealmDisplayName(player.Realm)})");
                 result.Add("");
                 result.Add($"Total Violations: {abuseRecord.TotalViolations}");
                 result.Add($"Severe Violations (3+v1): {abuseRecord.SevereViolations}");
@@ -3614,15 +3646,22 @@ namespace DOL.GS
         {
             try
             {
+                string accountName = player.Client?.Account?.Name;
+                if (string.IsNullOrEmpty(accountName))
+                {
+                    log.Error($"[PREDATOR-ABUSE] Cannot ban {player.Name} - account name is null or empty");
+                    return false;
+                }
+
                 var abuseRecord = GameServer.Database.SelectObject<DbPredatorAbuseRecord>(
-                    DB.Column("PlayerName").IsEqualTo(player.Name)
+                    DB.Column("AccountName").IsEqualTo(accountName)
                     .And(DB.Column("PlayerRealm").IsEqualTo((int)player.Realm)));
 
                 if (abuseRecord == null)
                 {
                     abuseRecord = new DbPredatorAbuseRecord
                     {
-                        PlayerName = player.Name,
+                        AccountName = accountName,
                         PlayerRealm = (int)player.Realm
                     };
                     GameServer.Database.AddObject(abuseRecord);
@@ -3634,8 +3673,8 @@ namespace DOL.GS
                 abuseRecord.LastReviewTime = GetCurrentUnixTimestamp();
 
                 string noteText = hours == 0
-                    ? $"[{DateTime.UtcNow:yyyy-MM-dd HH:mm}] Permanently banned by {adminName}"
-                    : $"[{DateTime.UtcNow:yyyy-MM-dd HH:mm}] Banned for {hours} hours by {adminName}";
+                    ? $"[{DateTime.UtcNow:yyyy-MM-dd HH:mm}] Permanently banned by {adminName} (Character: {player.Name})"
+                    : $"[{DateTime.UtcNow:yyyy-MM-dd HH:mm}] Banned for {hours} hours by {adminName} (Character: {player.Name})";
 
                 if (string.IsNullOrEmpty(abuseRecord.AdminNotes))
                     abuseRecord.AdminNotes = noteText;
@@ -3650,7 +3689,7 @@ namespace DOL.GS
                     RemovePlayer(player);
                 }
 
-                log.Warn($"[PREDATOR-ABUSE] GM {adminName} manually banned {player.Name} for {(hours == 0 ? "permanent" : $"{hours} hours")}");
+                log.Warn($"[PREDATOR-ABUSE] GM {adminName} manually banned account '{accountName}' (character: {player.Name}) for {(hours == 0 ? "permanent" : $"{hours} hours")}");
                 return true;
             }
             catch (Exception ex)
@@ -3670,8 +3709,15 @@ namespace DOL.GS
         {
             try
             {
+                string accountName = player.Client?.Account?.Name;
+                if (string.IsNullOrEmpty(accountName))
+                {
+                    log.Error($"[PREDATOR-ABUSE] Cannot unban {player.Name} - account name is null or empty");
+                    return false;
+                }
+
                 var abuseRecord = GameServer.Database.SelectObject<DbPredatorAbuseRecord>(
-                    DB.Column("PlayerName").IsEqualTo(player.Name)
+                    DB.Column("AccountName").IsEqualTo(accountName)
                     .And(DB.Column("PlayerRealm").IsEqualTo((int)player.Realm)));
 
                 if (abuseRecord == null || !abuseRecord.IsBanned)
@@ -3682,7 +3728,7 @@ namespace DOL.GS
                 abuseRecord.AdminReviewed = true;
                 abuseRecord.LastReviewTime = GetCurrentUnixTimestamp();
 
-                string noteText = $"[{DateTime.UtcNow:yyyy-MM-dd HH:mm}] Ban lifted by {adminName}";
+                string noteText = $"[{DateTime.UtcNow:yyyy-MM-dd HH:mm}] Ban lifted by {adminName} (Character: {player.Name})";
                 if (string.IsNullOrEmpty(abuseRecord.AdminNotes))
                     abuseRecord.AdminNotes = noteText;
                 else
@@ -3690,7 +3736,7 @@ namespace DOL.GS
 
                 GameServer.Database.SaveObject(abuseRecord);
 
-                log.Info($"[PREDATOR-ABUSE] GM {adminName} manually unbanned {player.Name}");
+                log.Info($"[PREDATOR-ABUSE] GM {adminName} manually unbanned account '{accountName}' (character: {player.Name})");
                 return true;
             }
             catch (Exception ex)
@@ -3710,8 +3756,15 @@ namespace DOL.GS
         {
             try
             {
+                string accountName = player.Client?.Account?.Name;
+                if (string.IsNullOrEmpty(accountName))
+                {
+                    log.Error($"[PREDATOR-ABUSE] Cannot clear violations for {player.Name} - account name is null or empty");
+                    return false;
+                }
+
                 var abuseRecord = GameServer.Database.SelectObject<DbPredatorAbuseRecord>(
-                    DB.Column("PlayerName").IsEqualTo(player.Name)
+                    DB.Column("AccountName").IsEqualTo(accountName)
                     .And(DB.Column("PlayerRealm").IsEqualTo((int)player.Realm)));
 
                 if (abuseRecord == null)
@@ -3731,7 +3784,7 @@ namespace DOL.GS
                 abuseRecord.AdminReviewed = true;
                 abuseRecord.LastReviewTime = GetCurrentUnixTimestamp();
 
-                string noteText = $"[{DateTime.UtcNow:yyyy-MM-dd HH:mm}] Violations cleared by {adminName} (was {oldTotal} total, {oldSevere} severe, {oldExtreme} extreme)";
+                string noteText = $"[{DateTime.UtcNow:yyyy-MM-dd HH:mm}] Violations cleared by {adminName} (was {oldTotal} total, {oldSevere} severe, {oldExtreme} extreme) (Character: {player.Name})";
                 if (string.IsNullOrEmpty(abuseRecord.AdminNotes))
                     abuseRecord.AdminNotes = noteText;
                 else
@@ -3739,7 +3792,7 @@ namespace DOL.GS
 
                 GameServer.Database.SaveObject(abuseRecord);
 
-                log.Info($"[PREDATOR-ABUSE] GM {adminName} cleared violations for {player.Name} (Total: {oldTotal}, Severe: {oldSevere}, Extreme: {oldExtreme})");
+                log.Info($"[PREDATOR-ABUSE] GM {adminName} cleared violations for account '{accountName}' (character: {player.Name}) (Total: {oldTotal}, Severe: {oldSevere}, Extreme: {oldExtreme})");
                 return true;
             }
             catch (Exception ex)
@@ -3760,15 +3813,22 @@ namespace DOL.GS
         {
             try
             {
+                string accountName = player.Client?.Account?.Name;
+                if (string.IsNullOrEmpty(accountName))
+                {
+                    log.Error($"[PREDATOR-ABUSE] Cannot add note for {player.Name} - account name is null or empty");
+                    return false;
+                }
+
                 var abuseRecord = GameServer.Database.SelectObject<DbPredatorAbuseRecord>(
-                    DB.Column("PlayerName").IsEqualTo(player.Name)
+                    DB.Column("AccountName").IsEqualTo(accountName)
                     .And(DB.Column("PlayerRealm").IsEqualTo((int)player.Realm)));
 
                 if (abuseRecord == null)
                 {
                     abuseRecord = new DbPredatorAbuseRecord
                     {
-                        PlayerName = player.Name,
+                        AccountName = accountName,
                         PlayerRealm = (int)player.Realm
                     };
                     GameServer.Database.AddObject(abuseRecord);
@@ -3777,7 +3837,7 @@ namespace DOL.GS
                 abuseRecord.AdminReviewed = true;
                 abuseRecord.LastReviewTime = GetCurrentUnixTimestamp();
 
-                string formattedNote = $"[{DateTime.UtcNow:yyyy-MM-dd HH:mm}] {adminName}: {noteText}";
+                string formattedNote = $"[{DateTime.UtcNow:yyyy-MM-dd HH:mm}] {adminName}: {noteText} (Character: {player.Name})";
                 if (string.IsNullOrEmpty(abuseRecord.AdminNotes))
                     abuseRecord.AdminNotes = formattedNote;
                 else
@@ -3785,7 +3845,7 @@ namespace DOL.GS
 
                 GameServer.Database.SaveObject(abuseRecord);
 
-                log.Info($"[PREDATOR-ABUSE] GM {adminName} added note to {player.Name}: {noteText}");
+                log.Info($"[PREDATOR-ABUSE] GM {adminName} added note to account '{accountName}' (character: {player.Name}): {noteText}");
                 return true;
             }
             catch (Exception ex)

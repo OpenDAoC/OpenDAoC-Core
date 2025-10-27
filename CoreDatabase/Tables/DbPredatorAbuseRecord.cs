@@ -4,8 +4,9 @@ using DOL.Database.Attributes;
 namespace DOL.Database
 {
 	/// <summary>
-	/// Tracks predator system abuse violations for players
+	/// Tracks predator system abuse violations for accounts
 	/// Used to detect patterns, issue warnings, and automatically disqualify repeat offenders
+	/// Account-level tracking prevents ban evasion via alt characters
 	/// </summary>
 	[DataTable(TableName = "PredatorAbuseRecord")]
 	public class DbPredatorAbuseRecord : DataObject
@@ -13,8 +14,8 @@ namespace DOL.Database
 		// Primary key
 		private int m_abuseRecord_ID;
 
-		// Player identification
-		private string m_playerName;
+		// Account identification (account-level tracking to prevent alt abuse)
+		private string m_accountName;
 		private int m_playerRealm;
 
 		// Violation tracking
@@ -70,16 +71,17 @@ namespace DOL.Database
 		}
 
 		/// <summary>
-		/// Player Name - indexed for fast lookups
+		/// Account Name - indexed for fast lookups
+		/// Tracks violations at account level to prevent ban evasion via alts
 		/// </summary>
 		[DataElement(AllowDbNull = false, Index = true, Varchar = 255)]
-		public string PlayerName
+		public string AccountName
 		{
-			get { return m_playerName; }
+			get { return m_accountName; }
 			set
 			{
 				Dirty = true;
-				m_playerName = value;
+				m_accountName = value;
 			}
 		}
 
@@ -140,7 +142,8 @@ namespace DOL.Database
 		}
 
 		/// <summary>
-		/// Comma-separated list of frequent accomplices (playername:count,playername:count)
+		/// Comma-separated list of frequent accomplice accounts (accountname:count,accountname:count)
+		/// Tracks which accounts this account frequently ganks with
 		/// </summary>
 		[DataElement(AllowDbNull = true)]
 		public string FrequentAccomplices
@@ -154,7 +157,7 @@ namespace DOL.Database
 		}
 
 		/// <summary>
-		/// How many unique players have they ganked with?
+		/// How many unique accounts have they ganked with?
 		/// </summary>
 		[DataElement(AllowDbNull = false)]
 		public int UniqueAccompliceCount
