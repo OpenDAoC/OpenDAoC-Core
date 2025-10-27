@@ -1007,6 +1007,17 @@ namespace DOL.GS
 
             double score = 100; // Base score
 
+            // LOCALITY BONUSES - Prioritize same zone/region matches heavily
+            bool sameZone = hunter.CurrentZone?.ID == potentialPrey.CurrentZone?.ID;
+            bool sameRegion = hunter.CurrentRegionID == potentialPrey.CurrentRegionID;
+
+            if (sameZone)
+                score += 1000; // Same zone = MASSIVE bonus (prioritize local fights)
+            else if (sameRegion)
+                score += 500; // Same region but different zone = Large bonus
+            else
+                score -= 200; // Cross-region = Penalty (only use as last resort)
+
             // Heavily penalize if the prey is already hunting the hunter (mutual hunt)
             if (IsHunting(potentialPrey, hunter))
                 score -= 1000;
@@ -1027,8 +1038,8 @@ namespace DOL.GS
             int hunterCount = GetHuntersFor(potentialPrey).Count;
             score -= hunterCount * 50;
 
-            // Add randomness to prevent static patterns
-            score += Util.RandomDouble() * 50;
+            // Add randomness to prevent static patterns (smaller range to preserve locality priority)
+            score += Util.RandomDouble() * 25;
 
             return score;
         }
