@@ -498,7 +498,8 @@ namespace DOL.GS
                                 bounty.InGracePeriod = true;
                                 bounty.ViolationCount++;
 
-                                string severityName = severity == OutOfBoundsSeverity.Severe ? "SEVERE (keep camping)" : "MODERATE (beyond hunt boundary)";
+                                string violationDesc = GetViolationDescription(bounty.Predator);
+                                string severityName = severity == OutOfBoundsSeverity.Severe ? $"SEVERE ({violationDesc})" : "MODERATE (beyond hunt boundary)";
                                 log.Info($"[PREDATOR] {severityName} violation started - {bounty.Predator.Name} ({bounty.Predator.Realm}) in {bounty.Predator.CurrentZone?.Description ?? "Unknown Zone"}");
                             }
 
@@ -536,8 +537,8 @@ namespace DOL.GS
 
                                 if (timeoutElapsed >= activeTimeout)
                                 {
-                                    string severityName = severity == OutOfBoundsSeverity.Severe ? "keep camping" : "leaving hunt boundaries";
-                                    log.Info($"[PREDATOR] Active timeout expired - {bounty.Predator.Name} disqualified for {severityName}");
+                                    string violationDesc = GetViolationDescription(bounty.Predator);
+                                    log.Info($"[PREDATOR] Active timeout expired - {bounty.Predator.Name} disqualified for {violationDesc}");
 
                                     bounty.Predator.Out.SendMessage(
                                         "You've abandoned the field. Your mark slips away.",
@@ -552,8 +553,8 @@ namespace DOL.GS
                                 if (OutOfBoundsMessagingCooldowns.GetValueOrDefault(bounty.Predator, 0) + outofBoundsMessageCooldown * 1000 <= currentTime)
                                 {
                                     int timeLeft = activeTimeout - timeoutElapsed;
-                                    string severityDesc = severity == OutOfBoundsSeverity.Severe ? "near a friendly keep" : "beyond hunt boundaries";
-                                    string message = $"WARNING: You are {severityDesc}. Return in {timeLeft}s or be disqualified. (Total OOB: {bounty.TotalOutOfBoundsTime}s / {Properties.PREDATOR_MAX_TOTAL_OOB_TIME}s)";
+                                    string violationDesc = GetViolationDescription(bounty.Predator);
+                                    string message = $"WARNING: You are {violationDesc}. Return in {timeLeft}s or be disqualified. (Total OOB: {bounty.TotalOutOfBoundsTime}s / {Properties.PREDATOR_MAX_TOTAL_OOB_TIME}s)";
 
                                     bounty.Predator.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                                     OutOfBoundsMessagingCooldowns[bounty.Predator] = currentTime;
@@ -564,8 +565,8 @@ namespace DOL.GS
                                 if (OutOfBoundsMessagingCooldowns.GetValueOrDefault(bounty.Predator, 0) + outofBoundsMessageCooldown * 1000 <= currentTime)
                                 {
                                     int graceLeft = gracePeriod - elapsedSeconds;
-                                    string severityDesc = severity == OutOfBoundsSeverity.Severe ? "near a friendly keep" : "beyond hunt boundaries";
-                                    string message = $"You are {severityDesc}. Grace period: {graceLeft}s remaining before penalties begin.";
+                                    string violationDesc = GetViolationDescription(bounty.Predator);
+                                    string message = $"You are {violationDesc}. Grace period: {graceLeft}s remaining before penalties begin.";
 
                                     bounty.Predator.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                     OutOfBoundsMessagingCooldowns[bounty.Predator] = currentTime;
@@ -1264,6 +1265,21 @@ namespace DOL.GS
                         break;
                     }
                 }
+
+                // Check if player is near a friendly guard
+                if (!playersToRemove.Contains(player))
+                {
+                    var nearbyGuards = player.GetNPCsInRadius(1000)
+                        .OfType<GameGuard>()
+                        .Where(guard => guard.Realm == player.Realm)
+                        .ToList();
+
+                    if (nearbyGuards.Any())
+                    {
+                        playersToRemove.Add(player);
+                        log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (near friendly guard)");
+                    }
+                }
             }
 
             foreach (var player in playersToRemove)
@@ -1430,6 +1446,15 @@ namespace DOL.GS
                     return true;
             }
 
+            // Check if player is near a friendly guard NPC (Severe violation - guard camping)
+            var nearbyGuards = player.GetNPCsInRadius(1000)
+                .OfType<GameGuard>()
+                .Where(guard => guard.Realm == player.Realm)
+                .ToList();
+
+            if (nearbyGuards.Any())
+                return true;
+
             return false;
         }
 
@@ -1446,8 +1471,42 @@ namespace DOL.GS
                     return OutOfBoundsSeverity.Severe;
             }
 
+            // Check if player is near a friendly guard NPC = Severe violation (guard camping)
+            var nearbyGuards = player.GetNPCsInRadius(1000)
+                .OfType<GameGuard>()
+                .Where(guard => guard.Realm == player.Realm)
+                .ToList();
+
+            if (nearbyGuards.Any())
+                return OutOfBoundsSeverity.Severe;
+
             // Default: outside 25k radius from Taskmaster = Moderate violation
             return OutOfBoundsSeverity.Moderate;
+        }
+
+        /// <summary>
+        /// Get human-readable description of why player is out of bounds
+        /// </summary>
+        private static string GetViolationDescription(GamePlayer player)
+        {
+            // Check guards first (most specific)
+            var nearbyGuards = player.GetNPCsInRadius(1000)
+                .OfType<GameGuard>()
+                .Where(guard => guard.Realm == player.Realm)
+                .ToList();
+
+            if (nearbyGuards.Any())
+                return "near a friendly guard";
+
+            // Check keeps
+            foreach (AbstractGameKeep keep in GameServer.KeepManager.GetKeepsOfRegion(player.CurrentRegionID))
+            {
+                if (player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) < 3000)
+                    return "near a friendly keep";
+            }
+
+            // Default to general boundary violation
+            return "beyond hunt boundaries";
         }
 
         private static int GetGracePeriod(OutOfBoundsSeverity severity, PredatorBounty bounty)
