@@ -178,6 +178,30 @@ namespace Blackthorn.GS
 
         public override void OnKillMob(EnemyKilledEventArgs args)
         {
+            // If player is in a Group, verify someone from their GROUP attacked the mob
+            // (this prevents battlegroup-only credit from counting)
+            if (Quest.QuestPlayer?.Group != null)
+            {
+                bool groupMemberAttacked = false;
+                if (args.Target?.attackComponent?.AttackerTracker != null)
+                {
+                    foreach (GamePlayer groupMember in Quest.QuestPlayer.Group.GetPlayersInTheGroup())
+                    {
+                        if (args.Target.attackComponent.AttackerTracker.ContainsAttacker(groupMember))
+                        {
+                            groupMemberAttacked = true;
+                            break;
+                        }
+                    }
+                }
+
+                // If no one in the player's group attacked, don't give credit
+                if (!groupMemberAttacked)
+                {
+                    return;
+                }
+            }
+
             ConColor color = (ConColor)GameObject.GetCharacterConLevel(Quest.QuestPlayer.LevelToUse, args.Target.LevelToUse);
             if (color >= ConColor.BLUE && args.Target is GameNPC npc && npc.BTBodyTypes.Contains(Quest.MobType) && npc.CurrentZone.IsRvR && npc.CurrentRegionID != 238 && npc.CurrentRegionID != 249)
             {
