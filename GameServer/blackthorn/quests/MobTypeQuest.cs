@@ -207,6 +207,21 @@ namespace Blackthorn.GS
                     return;
                 }
             }
+            else
+            {
+                // Player is solo (not in a group)
+                // If they're in a battlegroup but didn't personally attack, no credit
+                BattleGroup battlegroup = Quest.QuestPlayer?.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
+                if (battlegroup != null)
+                {
+                    // In a battlegroup without a group - must have personally attacked
+                    if (args.Target?.attackComponent?.AttackerTracker != null &&
+                        !args.Target.attackComponent.AttackerTracker.ContainsAttacker(Quest.QuestPlayer))
+                    {
+                        return; // Solo battlegroup player didn't attack - no credit
+                    }
+                }
+            }
 
             ConColor color = (ConColor)GameObject.GetCharacterConLevel(Quest.QuestPlayer.LevelToUse, args.Target.LevelToUse);
             if (color >= ConColor.BLUE && args.Target is GameNPC npc && npc.BTBodyTypes.Contains(Quest.MobType) && npc.CurrentZone.IsRvR && npc.CurrentRegionID != 238 && npc.CurrentRegionID != 249)
