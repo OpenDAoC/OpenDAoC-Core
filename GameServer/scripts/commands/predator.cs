@@ -11,20 +11,7 @@ namespace DOL.GS.Scripts
     [CmdAttribute(
         "&predator",
         ePrivLevel.Player,
-        "Join the hunt or view your current prey",
-        "/predator join",
-        "/predator prey",
-        "/predator abandon",
-        "/predator reputation",
-        "/predator cards",
-        "/predator message",
-        "GM Commands:",
-        "/predator abuse <playername> - View abuse record",
-        "/predator kills [limit] - View recent suspicious kills",
-        "/predator ban <playername> <hours> - Manual ban",
-        "/predator unban <playername> - Remove ban",
-        "/predator clear <playername> - Clear violations",
-        "/predator note <playername> <text> - Add admin notes")]
+        "Join the hunt or view your current prey. Use '/predator help' for all commands.")]
     public class PredatorCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         private int amount;
@@ -38,10 +25,16 @@ namespace DOL.GS.Scripts
 
             if (args.Length < 2)
             {
-                DisplaySyntax(client);
+                ShowAvailableCommands(client);
                 return;
             }
-            
+
+            if (args[1] == "help")
+            {
+                ShowAvailableCommands(client);
+                return;
+            }
+
             if (args[1] == "prey")
             {
                 if (!PredatorService.PlayerIsActive(client.Player))
@@ -381,8 +374,43 @@ namespace DOL.GS.Scripts
             }
             else
             {
-                DisplaySyntax(client);
+                ShowAvailableCommands(client);
             }
+        }
+
+        private void ShowAvailableCommands(GameClient client)
+        {
+            var commands = new List<string>();
+            bool isGM = client.Account.PrivLevel > 1;
+
+            commands.Add("PREDATOR SYSTEM COMMANDS");
+            commands.Add("");
+            commands.Add("Player Commands:");
+            commands.Add("  /predator join - Join the hunt");
+            commands.Add("  /predator prey - View your current prey");
+            commands.Add("  /predator abandon - Leave the hunt");
+            commands.Add("  /predator reputation - View your hunter reputation");
+            commands.Add("  /predator cards - View nearby calling cards");
+            commands.Add("  /predator message [number] - Select calling card message");
+            commands.Add("  /predator help - Show this help");
+
+            if (isGM)
+            {
+                commands.Add("");
+                commands.Add("GM Commands:");
+                commands.Add("  /predator abuse <playername> - View abuse record");
+                commands.Add("  /predator kills [limit] - View recent suspicious kills");
+                commands.Add("  /predator ban <playername> <hours> - Ban account (0 = permanent)");
+                commands.Add("  /predator unban <playername> - Remove ban from account");
+                commands.Add("  /predator clear <playername> - Clear violations");
+                commands.Add("  /predator note <playername> <text> - Add admin notes");
+                commands.Add("  /predator reset - Full system reset");
+                commands.Add("  /predator insert - Force player matching");
+                commands.Add("  /predator status - View active hunts");
+                commands.Add("  /predator testcards [count] - Create test calling cards");
+            }
+
+            client.Out.SendCustomTextWindow("Predator System Help", commands);
         }
     }
 }
