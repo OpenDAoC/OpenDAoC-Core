@@ -250,6 +250,17 @@ namespace DOL.GS
             };
         }
 
+        private static string GetValidZoneNamesForRealm(eRealm realm)
+        {
+            return realm switch
+            {
+                eRealm.Albion => "Pennine Mountains or Hadrian's Wall",
+                eRealm.Hibernia => "Emain Macha or Breifine",
+                eRealm.Midgard => "Jamtland Mountains or Odin's Gate",
+                _ => "valid hunting zones"
+            };
+        }
+
         public override void Tick()
         {
             long currentTime = GameLoop.GameLoopTime;
@@ -747,7 +758,7 @@ namespace DOL.GS
                         newBounty.LastPauseNotificationTime = GameLoop.GameLoopTime;
 
                         queuedPlayer.Out.SendMessage(
-                            "You have joined the hunt, but you are outside the hunting grounds. Enter Emain Macha or Breifine to begin.",
+                            $"You have joined the hunt, but you are outside the hunting grounds. Enter {GetValidZoneNamesForRealm(queuedPlayer.Realm)} to begin.",
                             eChatType.CT_Important,
                             eChatLoc.CL_SystemWindow);
 
@@ -1446,7 +1457,7 @@ namespace DOL.GS
             if (!TaskmasterService.IsTaskmasterActive || TaskmasterService.ActiveTaskmasterBt == null)
                 return false;
 
-            // Check if player is in valid hunting zones (Emain Macha or Breifine)
+            // Check if player is in valid hunting zones for their realm
             if (!IsPlayerInValidZone(player))
                 return true;
 
