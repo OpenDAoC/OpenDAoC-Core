@@ -3520,6 +3520,200 @@ namespace DOL.GS
             return result;
         }
 
+        // ============= GM MANUAL INTERVENTION METHODS =============
+
+        /// <summary>
+        /// Manually ban a player from the predator system (GM command)
+        /// </summary>
+        /// <param name="player">Player to ban</param>
+        /// <param name="hours">Duration in hours (0 = permanent)</param>
+        /// <param name="adminName">Name of admin issuing the ban</param>
+        /// <returns>True if ban was successful</returns>
+        public static bool ManualBanPlayer(GamePlayer player, int hours, string adminName)
+        {
+            try
+            {
+                var abuseRecord = GameServer.Database.SelectObject<DbPredatorAbuseRecord>(
+                    DB.Column("PlayerName").IsEqualTo(player.Name)
+                    .And(DB.Column("PlayerRealm").IsEqualTo((int)player.Realm)));
+
+                if (abuseRecord == null)
+                {
+                    abuseRecord = new DbPredatorAbuseRecord
+                    {
+                        PlayerName = player.Name,
+                        PlayerRealm = (int)player.Realm
+                    };
+                    GameServer.Database.AddObject(abuseRecord);
+                }
+
+                abuseRecord.IsBanned = true;
+                abuseRecord.BanExpiryTime = hours == 0 ? 0 : GetCurrentUnixTimestamp() + (hours * 60 * 60);
+                abuseRecord.AdminReviewed = true;
+                abuseRecord.LastReviewTime = GetCurrentUnixTimestamp();
+
+                string noteText = hours == 0
+                    ? $"[{DateTime.UtcNow:yyyy-MM-dd HH:mm}] Permanently banned by {adminName}"
+                    : $"[{DateTime.UtcNow:yyyy-MM-dd HH:mm}] Banned for {hours} hours by {adminName}";
+
+                if (string.IsNullOrEmpty(abuseRecord.AdminNotes))
+                    abuseRecord.AdminNotes = noteText;
+                else
+                    abuseRecord.AdminNotes += "\n" + noteText;
+
+                GameServer.Database.SaveObject(abuseRecord);
+
+                // Remove from predator system if currently active
+                if (PlayerIsActive(player) || IsPlayerQueued(player))
+                {
+                    RemovePlayer(player);
+                }
+
+                log.Warn($"[PREDATOR-ABUSE] GM {adminName} manually banned {player.Name} for {(hours == 0 ? "permanent" : $"{hours} hours")}");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                log.Error($"[PREDATOR-ABUSE] Error manually banning player {player.Name}: {ex.Message}", ex);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Manually unban a player from the predator system (GM command)
+        /// </summary>
+        /// <param name="player">Player to unban</param>
+        /// <param name="adminName">Name of admin lifting the ban</param>
+        /// <returns>True if player was unbanned</returns>
+        public static bool ManualUnbanPlayer(GamePlayer player, string adminName)
+        {
+            try
+            {
+                var abuseRecord = GameServer.Database.SelectObject<DbPredatorAbuseRecord>(
+                    DB.Column("PlayerName").IsEqualTo(player.Name)
+                    .And(DB.Column("PlayerRealm").IsEqualTo((int)player.Realm)));
+
+                if (abuseRecord == null || !abuseRecord.IsBanned)
+                    return false;
+
+                abuseRecord.IsBanned = false;
+                abuseRecord.BanExpiryTime = 0;
+                abuseRecord.AdminReviewed = true;
+                abuseRecord.LastReviewTime = GetCurrentUnixTimestamp();
+
+                string noteText = $"[{DateTime.UtcNow:yyyy-MM-dd HH:mm}] Ban lifted by {adminName}";
+                if (string.IsNullOrEmpty(abuseRecord.AdminNotes))
+                    abuseRecord.AdminNotes = noteText;
+                else
+                    abuseRecord.AdminNotes += "\n" + noteText;
+
+                GameServer.Database.SaveObject(abuseRecord);
+
+                log.Info($"[PREDATOR-ABUSE] GM {adminName} manually unbanned {player.Name}");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                log.Error($"[PREDATOR-ABUSE] Error manually unbanning player {player.Name}: {ex.Message}", ex);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Clear all violations for a player (GM command)
+        /// </summary>
+        /// <param name="player">Player whose violations to clear</param>
+        /// <param name="adminName">Name of admin clearing violations</param>
+        /// <returns>True if violations were cleared</returns>
+        public static bool ClearViolations(GamePlayer player, string adminName)
+        {
+            try
+            {
+                var abuseRecord = GameServer.Database.SelectObject<DbPredatorAbuseRecord>(
+                    DB.Column("PlayerName").IsEqualTo(player.Name)
+                    .And(DB.Column("PlayerRealm").IsEqualTo((int)player.Realm)));
+
+                if (abuseRecord == null)
+                    return false;
+
+                // Store old values for logging
+                int oldTotal = abuseRecord.TotalViolations;
+                int oldSevere = abuseRecord.SevereViolations;
+                int oldExtreme = abuseRecord.ExtremeViolations;
+
+                // Clear violation counts but keep accomplice data for reference
+                abuseRecord.TotalViolations = 0;
+                abuseRecord.SevereViolations = 0;
+                abuseRecord.ExtremeViolations = 0;
+                abuseRecord.WarningCount = 0;
+                abuseRecord.AutoDisqualifyCount = 0;
+                abuseRecord.AdminReviewed = true;
+                abuseRecord.LastReviewTime = GetCurrentUnixTimestamp();
+
+                string noteText = $"[{DateTime.UtcNow:yyyy-MM-dd HH:mm}] Violations cleared by {adminName} (was {oldTotal} total, {oldSevere} severe, {oldExtreme} extreme)";
+                if (string.IsNullOrEmpty(abuseRecord.AdminNotes))
+                    abuseRecord.AdminNotes = noteText;
+                else
+                    abuseRecord.AdminNotes += "\n" + noteText;
+
+                GameServer.Database.SaveObject(abuseRecord);
+
+                log.Info($"[PREDATOR-ABUSE] GM {adminName} cleared violations for {player.Name} (Total: {oldTotal}, Severe: {oldSevere}, Extreme: {oldExtreme})");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                log.Error($"[PREDATOR-ABUSE] Error clearing violations for {player.Name}: {ex.Message}", ex);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Add an admin note to a player's abuse record (GM command)
+        /// </summary>
+        /// <param name="player">Player to add note to</param>
+        /// <param name="adminName">Name of admin adding the note</param>
+        /// <param name="noteText">Note text to add</param>
+        /// <returns>True if note was added</returns>
+        public static bool AddAdminNote(GamePlayer player, string adminName, string noteText)
+        {
+            try
+            {
+                var abuseRecord = GameServer.Database.SelectObject<DbPredatorAbuseRecord>(
+                    DB.Column("PlayerName").IsEqualTo(player.Name)
+                    .And(DB.Column("PlayerRealm").IsEqualTo((int)player.Realm)));
+
+                if (abuseRecord == null)
+                {
+                    abuseRecord = new DbPredatorAbuseRecord
+                    {
+                        PlayerName = player.Name,
+                        PlayerRealm = (int)player.Realm
+                    };
+                    GameServer.Database.AddObject(abuseRecord);
+                }
+
+                abuseRecord.AdminReviewed = true;
+                abuseRecord.LastReviewTime = GetCurrentUnixTimestamp();
+
+                string formattedNote = $"[{DateTime.UtcNow:yyyy-MM-dd HH:mm}] {adminName}: {noteText}";
+                if (string.IsNullOrEmpty(abuseRecord.AdminNotes))
+                    abuseRecord.AdminNotes = formattedNote;
+                else
+                    abuseRecord.AdminNotes += "\n" + formattedNote;
+
+                GameServer.Database.SaveObject(abuseRecord);
+
+                log.Info($"[PREDATOR-ABUSE] GM {adminName} added note to {player.Name}: {noteText}");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                log.Error($"[PREDATOR-ABUSE] Error adding admin note for {player.Name}: {ex.Message}", ex);
+                return false;
+            }
+        }
+
         // ============= BOUNDARY MARKER SYSTEM =============
 
         /// <summary>
