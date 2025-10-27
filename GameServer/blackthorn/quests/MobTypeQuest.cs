@@ -178,6 +178,12 @@ namespace Blackthorn.GS
 
         public override void OnKillMob(EnemyKilledEventArgs args)
         {
+            // Player must be within 1800 units of the dying mob
+            if (Quest.QuestPlayer != null && args.Target != null && !Quest.QuestPlayer.IsWithinRadius(args.Target, 1800))
+            {
+                return;
+            }
+
             // If player is in a Group, verify someone from their GROUP attacked the mob
             // (this prevents battlegroup-only credit from counting)
             if (Quest.QuestPlayer?.Group != null)
