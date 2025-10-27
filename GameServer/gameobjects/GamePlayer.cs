@@ -10418,7 +10418,7 @@ namespace DOL.GS
             }
 
             // Also cancel any concentration buffs the player is maintaining on other targets
-            ConcentrationEffects.CancelAll();
+            CancelAllConcentrationEffects();
 
             if (effectsToCancel.Count > 0)
             {
