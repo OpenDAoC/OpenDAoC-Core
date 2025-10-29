@@ -178,6 +178,22 @@ namespace DOL.GS
         private const int ODINS_MIN_Y = 573440;  // 70 * 8192
         private const int ODINS_MAX_Y = 638976;  // 78 * 8192
 
+        // Portal Zone-In Locations (where players port into enemy frontiers via necklace/medallion)
+        // These are 3000-unit radius safe zones that don't trigger timeout until player leaves and re-enters
+        private const int PORTAL_ZONE_RADIUS = 3000;
+
+        // Albion players porting to enemy realms
+        private static readonly Point3D PORTAL_ODIN_FROM_ALB = new Point3D(596364, 631509, 5971);  // Region 240
+        private static readonly Point3D PORTAL_EMAIN_FROM_ALB = new Point3D(475835, 343661, 4080);  // Region 241
+
+        // Midgard players porting to enemy realms
+        private static readonly Point3D PORTAL_HADRIAN_FROM_MID = new Point3D(655200, 293217, 4879);  // Region 239
+        private static readonly Point3D PORTAL_EMAIN_FROM_MID = new Point3D(474107, 295199, 3871);  // Region 241
+
+        // Hibernia players porting to enemy realms
+        private static readonly Point3D PORTAL_ODIN_FROM_HIB = new Point3D(596055, 581400, 6031);  // Region 240
+        private static readonly Point3D PORTAL_HADRIAN_FROM_HIB = new Point3D(605743, 293676, 4839);  // Region 239
+
         // Death Location Tracking System
         private static readonly List<PredatorDeathLocation> _deathLocations = new();
         private static readonly Dictionary<string, CombatReputation> _combatReputations = new();
@@ -491,7 +507,34 @@ namespace DOL.GS
                             continue;
                         }
 
-                        if (!bounty.IsPaused && IsPlayerOutOfBounds(bounty.Predator))
+                        // Portal zone tracking: Update flag if player has left the portal zone
+                        bool isInPortalZone = IsInPortalZone(bounty.Predator);
+                        if (!isInPortalZone && !bounty.HasLeftPortalZone)
+                        {
+                            // Player has left the portal zone for the first time
+                            bounty.HasLeftPortalZone = true;
+                            log.Debug($"[PREDATOR] {bounty.Predator.Name} has left the portal zone - portal camping protection now active");
+                        }
+
+                        // Check out-of-bounds, but skip portal zones if player hasn't left yet
+                        bool shouldCheckOOB = !bounty.IsPaused;
+                        if (shouldCheckOOB && isInPortalZone && !bounty.HasLeftPortalZone)
+                        {
+                            // Player is still in initial portal zone - paused state, no timeout
+                            shouldCheckOOB = false;
+
+                            // Clear any pre-existing violation state from before they ported
+                            if (bounty.CurrentViolationStartTime > 0)
+                            {
+                                log.Info($"[PREDATOR] Clearing previous violation for {bounty.Predator.Name} - now in safe portal zone");
+                                bounty.CurrentViolationStartTime = 0;
+                                bounty.CurrentSeverity = OutOfBoundsSeverity.Moderate;
+                                bounty.InGracePeriod = false;
+                                OutOfBoundsMessagingCooldowns.Remove(bounty.Predator);
+                            }
+                        }
+
+                        if (shouldCheckOOB && IsPlayerOutOfBounds(bounty.Predator))
                         {
                             var severity = GetViolationSeverity(bounty.Predator);
 
@@ -838,7 +881,10 @@ namespace DOL.GS
             {
                 var hunters = predatorsByRealm[currentRealm];
 
-                var availablePrey = GetExpandedPreyPool(currentRealm);
+                if (!hunters.Any())
+                    continue;
+
+                var availablePrey = GetExpandedPreyPool(hunters[0].Predator);
 
                 if (!availablePrey.Any())
                     continue;
@@ -945,7 +991,7 @@ namespace DOL.GS
 
             foreach (var hunter in allUnassignedHunters)
             {
-                var availablePrey = GetExpandedPreyPool(hunter.Predator.Realm)
+                var availablePrey = GetExpandedPreyPool(hunter.Predator)
                     .Where(p => IsPlayerValid(p))
                     .ToList();
 
@@ -984,7 +1030,7 @@ namespace DOL.GS
 
         private static GamePlayer FindBestPreyMatchFallback(PredatorBounty bounty)
         {
-            var availablePlayers = GetExpandedPreyPool(bounty.PrimaryRealm)
+            var availablePlayers = GetExpandedPreyPool(bounty.Predator)
                 .Where(p => p != bounty.Predator)
                 .Where(p => IsPlayerValid(p))
                 .ToList();
@@ -1340,8 +1386,14 @@ namespace DOL.GS
             return _secondaryQueuedPlayers;
         }
 
-        private static List<GamePlayer> GetExpandedPreyPool(eRealm excludeRealm)
+        private static List<GamePlayer> GetExpandedPreyPool(GamePlayer hunter)
         {
+            if (hunter == null)
+                return new List<GamePlayer>();
+
+            eRealm excludeRealm = hunter.Realm;
+            ushort hunterRegion = hunter.CurrentRegionID;
+
             List<PredatorBounty> bountySnapshot;
             lock (_bountyLock)
             {
@@ -1350,6 +1402,7 @@ namespace DOL.GS
 
             var activePredators = bountySnapshot
                 .Where(b => IsValidPrey(b.Predator) && !b.IsPaused && b.Predator.Realm != excludeRealm)
+                .Where(b => b.Predator.CurrentRegionID == hunterRegion)
                 .Select(b => b.Predator)
                 .ToList();
 
@@ -1361,6 +1414,7 @@ namespace DOL.GS
 
             var secondaryTargets = secondarySnapshot
                 .Where(p => IsValidPrey(p) && p.Realm != excludeRealm)
+                .Where(p => p.CurrentRegionID == hunterRegion)
                 .ToList();
 
             return activePredators.Concat(secondaryTargets).ToList();
@@ -1443,6 +1497,49 @@ namespace DOL.GS
             return false;
         }
 
+        /// <summary>
+        /// Checks if player is within a portal zone-in area (3000 unit radius from portal locations).
+        /// These are safe zones where players port in via necklace/medallion system.
+        /// </summary>
+        private static bool IsInPortalZone(GamePlayer player)
+        {
+            if (player == null || player.CurrentRegionID == 0)
+                return false;
+
+            // Check realm-specific portal locations based on which frontier the player is in
+            switch (player.CurrentRegionID)
+            {
+                case 239: // Albion frontier
+                    // Midgard players port to Hadrian from Mid portal
+                    if (player.Realm == eRealm.Midgard && player.GetDistanceTo(PORTAL_HADRIAN_FROM_MID) < PORTAL_ZONE_RADIUS)
+                        return true;
+                    // Hibernia players port to Hadrian from Hib portal
+                    if (player.Realm == eRealm.Hibernia && player.GetDistanceTo(PORTAL_HADRIAN_FROM_HIB) < PORTAL_ZONE_RADIUS)
+                        return true;
+                    break;
+
+                case 240: // Midgard frontier
+                    // Albion players port to Odin from Alb portal
+                    if (player.Realm == eRealm.Albion && player.GetDistanceTo(PORTAL_ODIN_FROM_ALB) < PORTAL_ZONE_RADIUS)
+                        return true;
+                    // Hibernia players port to Odin from Hib portal
+                    if (player.Realm == eRealm.Hibernia && player.GetDistanceTo(PORTAL_ODIN_FROM_HIB) < PORTAL_ZONE_RADIUS)
+                        return true;
+                    break;
+
+                case 241: // Hibernia frontier
+                    // Albion players port to Emain from Alb portal
+                    if (player.Realm == eRealm.Albion && player.GetDistanceTo(PORTAL_EMAIN_FROM_ALB) < PORTAL_ZONE_RADIUS)
+                        return true;
+                    // Midgard players port to Emain from Mid portal
+                    if (player.Realm == eRealm.Midgard && player.GetDistanceTo(PORTAL_EMAIN_FROM_MID) < PORTAL_ZONE_RADIUS)
+                        return true;
+                    break;
+            }
+
+            return false;
+        }
+
         private static bool IsPlayerOutOfBounds(GamePlayer player)
         {
             if (player.CurrentZone == null || player.ObjectState != GameObject.eObjectState.Active)
@@ -1477,6 +1574,11 @@ namespace DOL.GS
             if (nearbyGuards.Any())
                 return true;
 
+            // Check if player is in a portal zone (Severe violation - portal camping)
+            // Note: This will be filtered out in Tick() for players who haven't left the portal zone yet
+            if (IsInPortalZone(player))
+                return true;
+
             return false;
         }
 
@@ -1500,6 +1602,10 @@ namespace DOL.GS
                 .ToList();
 
             if (nearbyGuards.Any())
+                return OutOfBoundsSeverity.Severe;
+
+            // Check if player is in a portal zone = Severe violation (portal camping)
+            if (IsInPortalZone(player))
                 return OutOfBoundsSeverity.Severe;
 
             // Default: outside 25k radius from Taskmaster = Moderate violation
@@ -1526,6 +1632,10 @@ namespace DOL.GS
                 if (player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) < 3000)
                     return "near a friendly keep";
             }
+
+            // Check portal zones
+            if (IsInPortalZone(player))
+                return "camping a portal zone";
 
             // Default to general boundary violation
             return "beyond hunt boundaries";
@@ -2308,11 +2418,59 @@ namespace DOL.GS
                         }
                     }
                 }
-                
+
                 temp.Add(baseInfo);
             }
 
+            var preyCountsDisplay = GetPreyCountsByRegion(predator);
+            if (!string.IsNullOrEmpty(preyCountsDisplay))
+            {
+                temp.Add(preyCountsDisplay);
+            }
+
             return temp;
+        }
+
+        private static string GetPreyCountsByRegion(GamePlayer predator)
+        {
+            var albionCount = CountValidPreyInRegion(predator, 239);
+            var midgardCount = CountValidPreyInRegion(predator, 240);
+            var hiberniaCount = CountValidPreyInRegion(predator, 241);
+
+            return $"\nAVAILABLE PREY BY FRONTIER:\n" +
+                   $"Albion Frontier: {albionCount}\n" +
+                   $"Midgard Frontier: {midgardCount}\n" +
+                   $"Hibernia Frontier: {hiberniaCount}\n\n" +
+                   $"Targets are only assigned within your current frontier.";
+        }
+
+        private static int CountValidPreyInRegion(GamePlayer predator, ushort regionId)
+        {
+            eRealm excludeRealm = predator.Realm;
+
+            List<PredatorBounty> bountySnapshot;
+            lock (_bountyLock)
+            {
+                bountySnapshot = new List<PredatorBounty>(_bounties);
+            }
+
+            var activePredators = bountySnapshot
+                .Where(b => IsValidPrey(b.Predator) && !b.IsPaused && b.Predator.Realm != excludeRealm)
+                .Where(b => b.Predator.CurrentRegionID == regionId)
+                .Count();
+
+            List<GamePlayer> secondarySnapshot;
+            lock (_queueLock)
+            {
+                secondarySnapshot = new List<GamePlayer>(_secondaryQueuedPlayers);
+            }
+
+            var secondaryTargets = secondarySnapshot
+                .Where(p => IsValidPrey(p) && p.Realm != excludeRealm)
+                .Where(p => p.CurrentRegionID == regionId)
+                .Count();
+
+            return activePredators + secondaryTargets;
         }
 
         private static string GetTrackingStageDescription(TrackingStage stage)
@@ -4029,6 +4187,9 @@ namespace DOL.GS
         public long CurrentViolationStartTime = 0; // GameLoopTime when current violation began
         public OutOfBoundsSeverity CurrentSeverity = OutOfBoundsSeverity.Moderate;
         public bool InGracePeriod = false;
+
+        // Portal zone tracking - prevents timeout when players first port into enemy frontier
+        public bool HasLeftPortalZone = false; // Tracks if player has left the portal zone since hunt started
 
         public PredatorBounty(GamePlayer predator, GamePlayer prey)
         {
