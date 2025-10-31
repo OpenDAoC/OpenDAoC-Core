@@ -61,6 +61,23 @@ namespace Blackthorn.GS
                 return false;
             }
 
+            // Prevent self-looting
+            if (player.Name == _deadPlayerName)
+            {
+                player.Out.SendMessage("You cannot loot your own corpse.",
+                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            // No grey/green con looting
+            int conLevel = ConLevels.GetCharacterConLevel(player.Level, _deadPlayerLevel);
+            if (conLevel <= (int)ConColor.GREEN)
+            {
+                player.Out.SendMessage("This warrior was too weak to be worth looting.",
+                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
             // Check if already looted
             lock (_lootLock)
             {
@@ -1032,29 +1049,44 @@ private static void SpawnPlayerCorpse(GamePlayer deadPlayer)
             // Remove skull from inventory
             player.Inventory.RemoveItem(skull);
 
-            int rewardLevel = Math.Min((int)player.Level, 49); // Max Level 49 for rewards
+            int rewardLevel = Math.Min((int)player.Level, 49);
 
-            // Realm Points
-            long realmPoints = (long)(rewardLevel * 10 * (1.0 + (rewardLevel / 100.0)));
+            // RR diminishing returns: 100% at RR1L0, scales to 10% at RR3L5, stays 10% after
+            double rrMultiplier = 1.0;
+            int realmLevel = player.RealmLevel;
+
+            if (realmLevel >= 26)
+                rrMultiplier = 0.10;
+            else if (realmLevel > 0)
+                rrMultiplier = Math.Max(0.10, 1.0 - (realmLevel / 25.0 * 0.9));
+
+            long baseRealmPoints = (long)(rewardLevel * 12);
+            long realmPoints = (long)(baseRealmPoints * rrMultiplier);
             player.GainRealmPoints(realmPoints);
 
-            // Experience points
-            long experience = (long)(rewardLevel * 50);
+            long baseExperience = (long)(rewardLevel * 50);
+            long experience = (long)(baseExperience * rrMultiplier);
             player.GainExperience(eXPSource.Other, experience);
 
-            // Small chance for additional reward
-            if (Util.Chance(50)) // 50% chance
+            if (Util.Chance(50))
             {
-                // Money - 5-10 Gold based on player level
-                int goldAmount = Math.Max(5, Math.Min(10, rewardLevel / 5 + 5)); // 5-10 Gold depending on level
-                long money = Money.GetMoney(0, 0, goldAmount, 0, 0); // Mithril, Platinum, Gold, Silver, Copper
+                int goldAmount = Math.Max(5, Math.Min(10, rewardLevel / 5 + 5));
+                long baseMoney = Money.GetMoney(0, 0, goldAmount, 0, 0);
+                long money = (long)(baseMoney * rrMultiplier);
                 player.AddMoney(EMoneySource.SkullReward, money);
                 player.Out.SendMessage($"You additionally receive {Money.GetShortString(money)}!",
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
 
-            // Very rare chance for rare item
-            if (Util.Chance(5)) // 5% chance
+            if (rrMultiplier < 1.0)
+            {
+                int rrRank = (realmLevel / 10) + 1;
+                int rrLevel = realmLevel % 10;
+                player.Out.SendMessage($"Your Realm Rank (RR{rrRank}L{rrLevel}) has reduced these rewards to {(int)(rrMultiplier * 100)}%.",
+                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+
+            if (Util.Chance(5))
             {
                // GiveRareReward(player, rewardLevel);
             }
