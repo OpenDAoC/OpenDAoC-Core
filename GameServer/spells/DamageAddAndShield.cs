@@ -34,12 +34,7 @@ namespace DOL.GS.Spells
             else
                 damage = attackData.Damage * Spell.Damage / -100.0;
 
-            // Apply resistance for damage adds
-            double damageResisted = damage * target.GetResist(Spell.DamageType) * -0.01;
-            damage += damageResisted;
-
             AttackData ad = CreateAttackData(damage, attacker, target);
-            ad.Modifier = (int)damageResisted;
 
             if (ad.Attacker is GameNPC npcAttacker && npcAttacker.Brain is IControlledBrain brain)
             {
@@ -177,7 +172,7 @@ namespace DOL.GS.Spells
 
         protected AttackData CreateAttackData(double damage, GameLiving attacker, GameLiving target)
         {
-            // Note: Resistance is applied before calling this method for damage adds
+            // Damage adds and shields are unaffected by resistances.
             return new()
             {
                 Attacker = attacker,
