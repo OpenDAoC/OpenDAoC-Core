@@ -64,13 +64,14 @@ namespace DOL.GS.RealmAbilities
 
 			foreach (GamePlayer pl in caster.GetPlayersInRadius(m_range))
 			{
-				if(pl.Realm != caster.Realm)
+				if(GameServer.ServerRules.IsAllowedToAttack(caster, pl, true))
 					CastSpellOn(pl, caster);
 			}
 
 			foreach (GameNPC npc in caster.GetNPCsInRadius(m_range))
 			{
-				CastSpellOn(npc, caster);
+				if(GameServer.ServerRules.IsAllowedToAttack(caster, npc, true))
+					CastSpellOn(npc, caster);
 			}
 
 			DisableSkill(caster);
