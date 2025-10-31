@@ -1225,17 +1225,24 @@ namespace DOL.GS
 
         public void CleanupPreBolsterEffects()
         {
+            bool hadPoison = false;
             foreach(var item in m_inventory.AllItems)
             {
-                if(item.PoisonSpellID != 0)
+                // Only clear poison from weapons/equipped items, NOT from poison potion items themselves
+                // Poison potions have Object_Type == eObjectType.Poison (46)
+                if(item.PoisonSpellID != 0 && item.Object_Type != (int)eObjectType.Poison)
                 {
                     item.PoisonCharges = 0;
                     item.PoisonMaxCharges = 0;
                     item.PoisonSpellID = 0;
+                    hadPoison = true;
                 }
             }
 
-            Out.SendMessage("Poisons were removed from your items due to effective level adjustment", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+            if (hadPoison)
+            {
+                Out.SendMessage("Poisons were removed from your weapons due to effective level adjustment", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+            }
         }
 
 
