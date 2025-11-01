@@ -4034,25 +4034,15 @@ namespace DOL.GS
                 (eRealm.Hibernia, 241, new List<(int, int, int, int, string)>
                 {
                     (BREIFINE_MIN_X, BREIFINE_MIN_Y, BREIFINE_MIN_X, BREIFINE_MAX_Y, "West edge of Breifine"),
-                    (BREIFINE_MIN_X, BREIFINE_MAX_Y, BREIFINE_MAX_X, BREIFINE_MAX_Y, "North edge of Breifine"),
-                    (BREIFINE_MAX_X, BREIFINE_MAX_Y, BREIFINE_MAX_X, BREIFINE_MIN_Y, "East edge of Breifine"),
-                    (BREIFINE_MAX_X, EMAIN_MAX_Y, EMAIN_MAX_X, EMAIN_MAX_Y, "North edge of Emain (east)"),
-                    (EMAIN_MAX_X, EMAIN_MAX_Y, EMAIN_MAX_X, EMAIN_MIN_Y, "East edge of Emain"),
-                    (EMAIN_MAX_X, EMAIN_MIN_Y, EMAIN_MIN_X, EMAIN_MIN_Y, "South edge of Emain"),
-                    (EMAIN_MIN_X, EMAIN_MIN_Y, EMAIN_MIN_X, EMAIN_MAX_Y, "West edge of Emain"),
-                    (EMAIN_MIN_X, BREIFINE_MIN_Y, BREIFINE_MIN_X, BREIFINE_MIN_Y, "South edge of Breifine (west)"),
+                    (BREIFINE_MIN_X, BREIFINE_MAX_Y, BREIFINE_MAX_X, BREIFINE_MAX_Y, "South edge of Breifine")
                 }),
 
-                // Albion - Pennine Mountains & Hadrian's Wall
+                // Albion - Pennine Mountains only (Hadrian's Wall is a pocket zone, no separate markers needed)
                 (eRealm.Albion, 239, new List<(int, int, int, int, string)>
                 {
                     // Pennine - South and West only (East is natural wall, North connects to Hadrian)
                     (PENNINE_MIN_X, PENNINE_MAX_Y, PENNINE_MAX_X, PENNINE_MAX_Y, "South edge of Pennine"),
-                    (PENNINE_MIN_X, PENNINE_MIN_Y, PENNINE_MIN_X, PENNINE_MAX_Y, "West edge of Pennine"),
-                    // Hadrian's Wall - East, North, and West only (South connects to Pennine)
-                    (HADRIANS_MAX_X, HADRIANS_MIN_Y, HADRIANS_MAX_X, HADRIANS_MAX_Y, "East edge of Hadrian's Wall"),
-                    (HADRIANS_MAX_X, HADRIANS_MAX_Y, HADRIANS_MIN_X, HADRIANS_MAX_Y, "North edge of Hadrian's Wall"),
-                    (HADRIANS_MIN_X, HADRIANS_MAX_Y, HADRIANS_MIN_X, HADRIANS_MIN_Y, "West edge of Hadrian's Wall"),
+                    (PENNINE_MIN_X, PENNINE_MIN_Y, PENNINE_MIN_X, PENNINE_MAX_Y, "West edge of Pennine")
                 }),
 
                 // Midgard - Jamtland Mountains & Odin's Gate
@@ -4060,11 +4050,7 @@ namespace DOL.GS
                 {
                     // Jamtland - East and South only (North is natural wall, West connects to Odin)
                     (JAMTLAND_MAX_X, JAMTLAND_MIN_Y, JAMTLAND_MAX_X, JAMTLAND_MAX_Y, "East edge of Jamtland"),
-                    (JAMTLAND_MIN_X, JAMTLAND_MAX_Y, JAMTLAND_MAX_X, JAMTLAND_MAX_Y, "South edge of Jamtland"),
-                    // Odin's Gate - South, North, and West only (East connects to Jamtland)
-                    (ODINS_MIN_X, ODINS_MIN_Y, ODINS_MAX_X, ODINS_MIN_Y, "South edge of Odin's Gate"),
-                    (ODINS_MAX_X, ODINS_MAX_Y, ODINS_MIN_X, ODINS_MAX_Y, "North edge of Odin's Gate"),
-                    (ODINS_MIN_X, ODINS_MAX_Y, ODINS_MIN_X, ODINS_MIN_Y, "West edge of Odin's Gate"),
+                    (JAMTLAND_MIN_X, JAMTLAND_MAX_Y, JAMTLAND_MAX_X, JAMTLAND_MAX_Y, "South edge of Jamtland")
                 })
             };
 
