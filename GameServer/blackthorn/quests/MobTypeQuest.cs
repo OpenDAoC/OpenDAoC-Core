@@ -223,7 +223,22 @@ namespace Blackthorn.GS
                 }
             }
 
-            ConColor color = (ConColor)GameObject.GetCharacterConLevel(Quest.QuestPlayer.LevelToUse, args.Target.LevelToUse);
+            // Get the highest level player attacker to prevent grey con exploit
+            // (prevent level 50 killing grey mobs to give level 10 group members credit)
+            int highestAttackerLevel = Quest.QuestPlayer.LevelToUse;
+            if (args.Target?.attackComponent?.AttackerTracker != null)
+            {
+                foreach (GameLiving attacker in args.Target.attackComponent.AttackerTracker.Attackers)
+                {
+                    if (attacker is GamePlayer player && player.LevelToUse > highestAttackerLevel)
+                    {
+                        highestAttackerLevel = player.LevelToUse;
+                    }
+                }
+            }
+
+            // Check con color based on highest attacker level, not quest player level
+            ConColor color = (ConColor)GameObject.GetCharacterConLevel(highestAttackerLevel, args.Target.LevelToUse);
             if (color >= ConColor.BLUE && args.Target is GameNPC npc && npc.BTBodyTypes.Contains(Quest.MobType) && npc.CurrentZone.IsRvR && npc.CurrentRegionID != 238 && npc.CurrentRegionID != 249)
             {
                 if (npc.AoEDoTDamageReceivedPercent >= 0.6 && Util.Chance(80))
