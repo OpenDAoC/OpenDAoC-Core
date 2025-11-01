@@ -35,8 +35,8 @@ namespace DOL.GS.RealmAbilities
 			m_dbspell.DamageType = (int)m_damageType;
             m_dbspell.Target = eSpellTarget.ENEMY.ToString();
             m_dbspell.Radius = 0;
-			m_dbspell.Type = eSpellType.SpeedDecrease.ToString();
-            m_dbspell.Value = 30;
+			m_dbspell.Type = eSpellType.UnbreakableSpeedDecrease.ToString();
+            m_dbspell.Value = 35;
             m_dbspell.Duration = 15;
             m_dbspell.Pulse = 0;
             m_dbspell.PulsePower = 0;
