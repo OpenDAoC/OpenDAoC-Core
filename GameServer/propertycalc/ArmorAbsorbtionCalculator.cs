@@ -14,6 +14,9 @@ namespace DOL.GS.PropertyCalc
             if (living is GameKeepDoor)
             {
                 return (int)(Properties.KEEP_DOOR_ABSORPTION * 100);
+            } else if (living is GameKeepComponent)
+            {
+                return (int)(Properties.KEEP_WALL_ABSORPTION * 100);
             }
 
             int absorb = living.BaseBuffBonusCategory[property];
