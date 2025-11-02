@@ -34,6 +34,25 @@ public class AchievementReskinVendor : GameNPC
     private int Chance;
     private Random rnd = new Random();
     private List<DbSkinVendorItem> VendorItemList = new List<DbSkinVendorItem>();
+    
+    // Player-specific visibility and reflection tracking
+    private GamePlayer m_ownerPlayer;
+    private DisplayModel _currentDisplayModel;
+
+    public void SetOwnerPlayer(GamePlayer player)
+    {
+        m_ownerPlayer = player;
+    }
+
+    public override bool IsVisibleTo(GameObject checkObject)
+    {
+        // Only visible to the player who spawned this vendor
+        if (SummonedFromPattern && checkObject is GamePlayer player)
+        {
+            return player == m_ownerPlayer && base.IsVisibleTo(checkObject);
+        }
+        return base.IsVisibleTo(checkObject);
+    }
 
     public override bool AddToWorld()
     {
@@ -264,8 +283,6 @@ public class AchievementReskinVendor : GameNPC
     
     public bool SetModel(GamePlayer player, int number, int price)
     {
-        Console.WriteLine($"[SETMODEL DEBUG] UsePatternOverride={UsePatternOverride}, price={price}, number={number}");
-        
         if (price > 0)
         {
             
@@ -273,8 +290,6 @@ public class AchievementReskinVendor : GameNPC
             {
                 int playerOrbs = player.Inventory.CountItemTemplate(_currencyID, eInventorySlot.FirstBackpack,
                     eInventorySlot.LastBackpack);
-
-                Console.WriteLine($"[SETMODEL DEBUG] playerOrbs={playerOrbs}, _currencyID={_currencyID}");
 
                 if (playerOrbs < price)
                 {
@@ -284,7 +299,6 @@ public class AchievementReskinVendor : GameNPC
             }
             else
             {
-                Console.WriteLine($"[SETMODEL DEBUG] Checking pattern validation...");
                 if (!CheckValidSkinPattern(player, number))
                 {
                     SendReply(player, "You don't have a valid pattern for that option.");
@@ -319,9 +333,6 @@ public class AchievementReskinVendor : GameNPC
             SendReply(player, "Thanks for your donation. " +
                           "I have changed your item's model, you can now use it. \n\n" +
                           "I look forward to doing business with you in the future.");
-
-            // Clean up display models (reflection)
-            CleanupDisplayModels();
 
             player.TempProperties.RemoveProperty(TempProperty);
             player.TempProperties.RemoveProperty(DisplayedItem);
@@ -443,9 +454,6 @@ public class AchievementReskinVendor : GameNPC
 
             player.SaveIntoDatabase();
 
-            // Clean up display models (reflection)
-            CleanupDisplayModels();
-
             SendReply(player, "Thanks for your donation. " +
                               "I have changed your item's extension, you can now use it. \n\n" +
                               "I look forward to doing business with you in the future.");
@@ -459,76 +467,78 @@ public class AchievementReskinVendor : GameNPC
 
     public void SendReply(GamePlayer player, string msg)
     {
-        SayTo(player, eChatLoc.CL_PopupWindow, msg);
+        player.Out.SendMessage(msg, eChatType.CT_System, eChatLoc.CL_PopupWindow);
     }
 
     private GameNPC CreateDisplayNPC(GamePlayer player, DbInventoryItem item)
     {
         var mob = new DisplayModel(player, item);
-        
-        // Position the reflection close in front of the player (100 units)
-        var playerLook = player.GetPointFromHeading(player.Heading, 100);
 
+        //player model contains 5 bits of extra data that causes issues if used
+        //for an NPC model. we do this to drop the first 5 bits and fill w/ 0s
+        ushort tmpModel = (ushort)(player.Model << 5);
+        tmpModel = (ushort)(tmpModel >> 5);
+        
+        var playerLook = player.GetPointFromHeading(player.Heading, 75);
+
+        //Fill the object variables
         mob.X = playerLook.X;
         mob.Y = playerLook.Y;
-        mob.Z = player.Z;
-        mob.CurrentRegion = player.CurrentRegion;
-        
-        // Face the reflection TOWARD the player (opposite direction)
-        // Add 2048 to heading to turn 180 degrees (4096 = full circle)
-        mob.Heading = (ushort)((player.Heading + 2048) % 4096);
+        mob.Z = this.Z;
+        mob.CurrentRegion = this.CurrentRegion;
 
         return mob;
-    }
 
-    private DisplayModel _currentDisplayModel;
-    private readonly object _displayModelLock = new object();
-
-    private void CleanupDisplayModels()
-    {
-        lock (_displayModelLock)
-        {
-            if (_currentDisplayModel != null)
-            {
-                _currentDisplayModel.Delete();
-                _currentDisplayModel = null;
-            }
-        }
+        /*
+        mob.Inventory = new GameNPCInventory(GameNpcInventoryTemplate.EmptyTemplate);
+        //mob.Inventory.AddItem((eInventorySlot) item.Item_Type, item);
+        player.Out.SendNPCCreate(mob);
+        //mob.AddToWorld();*/
     }
 
     private void DisplayReskinPreviewTo(GamePlayer player, DbInventoryItem item)
     {
-        // Thread-safe removal of old display model if exists
-        lock (_displayModelLock)
+        // Delete old reflection before creating new one
+        if (_currentDisplayModel != null)
         {
-            if (_currentDisplayModel != null)
-            {
-                _currentDisplayModel.Delete();
-                _currentDisplayModel = null;
-            }
+            _currentDisplayModel.Delete();
+            _currentDisplayModel = null;
         }
 
         GameNPC display = CreateDisplayNPC(player, item);
         display.AddToWorld();
         
-        lock (_displayModelLock)
+        // Track the new reflection
+        if (display is DisplayModel displayModel)
         {
-            if (display is DisplayModel displayModel)
-                _currentDisplayModel = displayModel;
+            _currentDisplayModel = displayModel;
         }
 
-        // Switch weapon slot based on item type (two-handed vs one-handed)
-        if (item != null && item.Hand == 1)
+        var tempAd = new AttackData();
+        tempAd.Attacker = display;
+        tempAd.Target = display;
+        if (item.Hand == 1)
         {
+            tempAd.AttackType = AttackData.eAttackType.MeleeTwoHand;
             display.SwitchWeapon(eActiveWeaponSlot.TwoHanded);
         }
         else
         {
+            tempAd.AttackType = AttackData.eAttackType.MeleeOneHand;
             display.SwitchWeapon(eActiveWeaponSlot.Standard);
         }
-        
-        // Send equipment update to ensure client sees the correct weapon model
-        player.Out.SendLivingEquipmentUpdate(display);
+
+        tempAd.AttackResult = eAttackResult.HitUnstyled;
+        display.TargetObject = display;
+        display.ObjectState = eObjectState.Active;
+        display.attackComponent.AttackState = true;
+        display.BroadcastLivingEquipmentUpdate();
+        ClientService.UpdateNpcForPlayer(player, display);
+
+        //Uncomment this if you want animations
+        // var animationThread = new Thread(() => LoopAnimation(player,item, display,tempAd));
+        // animationThread.IsBackground = true;
+        // animationThread.Start();
     }
 
     private void LoopAnimation(GamePlayer player, DbInventoryItem item, GameNPC display, AttackData ad)
@@ -570,18 +580,8 @@ public class AchievementReskinVendor : GameNPC
 
     public override bool WhisperReceive(GameLiving source, string str)
     {
-        Console.WriteLine($"[PATTERN DEBUG] WhisperReceive called with string: '{str}'");
-        
-        if (!base.WhisperReceive(source, str))
-        {
-            Console.WriteLine("[PATTERN DEBUG] base.WhisperReceive returned false");
-            return false;
-        }
-        if (!(source is GamePlayer))
-        {
-            Console.WriteLine("[PATTERN DEBUG] source is not a GamePlayer");
-            return false;
-        }
+        if (!base.WhisperReceive(source, str)) return false;
+        if (!(source is GamePlayer)) return false;
 
         int modelIDToAssign = 0;
         int price = 0;
@@ -590,9 +590,6 @@ public class AchievementReskinVendor : GameNPC
         TurnTo(player.X, player.Y);
         DbInventoryItem item = player.TempProperties.GetProperty<DbInventoryItem>(TempProperty);
         DbInventoryItem displayItem = player.TempProperties.GetProperty<DbInventoryItem>(DisplayedItem);
-        
-        Console.WriteLine($"[PATTERN DEBUG] item is {(item != null ? "NOT NULL" : "NULL")}, displayItem is {(displayItem != null ? "NOT NULL" : "NULL")}");
-        
         int cachedModelID = player.TempProperties.GetProperty<int>(TempModelID);
         int cachedModelPrice = player.TempProperties.GetProperty<int>(TempModelPrice);
 
@@ -636,8 +633,6 @@ public class AchievementReskinVendor : GameNPC
         switch (str.ToLower())
         {
             case "confirm model":
-                Console.WriteLine($"[CONFIRM DEBUG] cachedModelID={cachedModelID}, cachedModelPrice={cachedModelPrice}");
-                
                 if (item.Item_Type == Slot.RIGHTHAND || item.Item_Type == Slot.LEFTHAND)
                 {
                     foundItem = FindConfirmedOneHanded(item, cachedModelID, playerRealm, noneRealm, damageType, characterClassUnknown, playerClass, playerRealmRank, accountRealmRank, playerDragonKills, playerOrbs, epicBossPlayerKills, masteredCrafts, isGM);
@@ -649,8 +644,6 @@ public class AchievementReskinVendor : GameNPC
                 {
                     foundItem = FindConfirmedOtherItems(item, cachedModelID, playerRealm, noneRealm, damageType, characterClassUnknown, playerClass, playerRealmRank, accountRealmRank, playerDragonKills, playerOrbs, epicBossPlayerKills, masteredCrafts, isGM);
                 }
-
-                Console.WriteLine($"[CONFIRM DEBUG] foundItem is {(foundItem != null ? "NOT NULL" : "NULL")}");
                 
                 if (cachedModelID > 0 && cachedModelPrice > 0 && foundItem != null)
                 {
@@ -766,12 +759,6 @@ public class AchievementReskinVendor : GameNPC
             int cachedModelID = player.TempProperties.GetProperty<int>(TempModelID);
             int cachedModelPrice = player.TempProperties.GetProperty<int>(TempModelPrice);
             SetModel(player, cachedModelID, cachedModelPrice);
-        }
-        else
-        {
-            // Player cancelled - clean up display models
-            CleanupDisplayModels();
-            SendReply(player, "You have cancelled the transaction.");
         }
     }
 

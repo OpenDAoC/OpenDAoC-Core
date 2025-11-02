@@ -675,6 +675,7 @@ namespace DOL.GS
 
         private void SpawnReskinNPC(GamePlayer player)
         {
+            Console.WriteLine($"[PATTERN] SpawnReskinNPC called for player: {player?.Name ?? "NULL"}");
             if(_activeReskinNPC != null)
                 _activeReskinNPC.Delete();
             var playerLook = player.GetPointFromHeading(player.Heading, 50);
@@ -696,8 +697,13 @@ namespace DOL.GS
             };
             _activeReskinNPC.UsePatternOverride = true;
             _activeReskinNPC.SummonedFromPattern = true;
+            Console.WriteLine($"[PATTERN] About to call SetOwnerPlayer");
+            _activeReskinNPC.SetOwnerPlayer(player);
+            Console.WriteLine($"[PATTERN] About to call AddToWorld");
             _activeReskinNPC.AddToWorld();
+            Console.WriteLine($"[PATTERN] About to call SetOwnBrain");
             _activeReskinNPC.SetOwnBrain(new DespawnerBrain());
+            Console.WriteLine($"[PATTERN] SpawnReskinNPC complete");
         }
 
         private bool HandleMasterpiecePattern(GamePlayer player, DbInventoryItem targetItem)
