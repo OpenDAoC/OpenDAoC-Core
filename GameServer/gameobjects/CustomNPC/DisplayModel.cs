@@ -6,6 +6,7 @@ namespace DOL.GS
     public class DisplayModel : GameNPC
     {
         private GamePlayer m_displayedPlayer;
+        private ECSGameTimer _despawnTimer;
 
         public DisplayModel(GamePlayer player, DbInventoryItem item)
         {
@@ -67,10 +68,25 @@ namespace DOL.GS
 
         public override bool AddToWorld()
         {
-            ObjectState = eObjectState.Active;
-            m_spawnTick = GameLoop.GameLoopTime + 120*1000;
-            ClientService.CreateObjectForPlayer(m_displayedPlayer, this);
+            if (!base.AddToWorld())
+                return false;
+            
+            // Auto-despawn after 120 seconds
+            _despawnTimer = new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(DespawnCallback), 120000);
             return true;
+        }
+
+        private int DespawnCallback(ECSGameTimer timer)
+        {
+            Delete();
+            return 0;
+        }
+
+        public override bool RemoveFromWorld()
+        {
+            _despawnTimer?.Stop();
+            _despawnTimer = null;
+            return base.RemoveFromWorld();
         }
     }
 }

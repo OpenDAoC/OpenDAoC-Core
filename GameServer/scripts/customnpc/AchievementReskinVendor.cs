@@ -34,6 +34,7 @@ public class AchievementReskinVendor : GameNPC
     private int Chance;
     private Random rnd = new Random();
     private List<DbSkinVendorItem> VendorItemList = new List<DbSkinVendorItem>();
+    private Dictionary<GamePlayer, DisplayModel> _activeDisplayModels = new Dictionary<GamePlayer, DisplayModel>();
 
     public override bool AddToWorld()
     {
@@ -44,6 +45,17 @@ public class AchievementReskinVendor : GameNPC
         this.VendorItemList = itemList;
         base.AddToWorld();
         return true;
+    }
+
+    public override bool RemoveFromWorld()
+    {
+        // Cleanup all active display models when vendor despawns
+        foreach (var displayModel in _activeDisplayModels.Values.ToList())
+        {
+            displayModel?.Delete();
+        }
+        _activeDisplayModels.Clear();
+        return base.RemoveFromWorld();
     }
 
     public override bool Interact(GamePlayer player)
@@ -478,8 +490,19 @@ public class AchievementReskinVendor : GameNPC
 
     private void DisplayReskinPreviewTo(GamePlayer player, DbInventoryItem item)
     {
+        // Remove old preview if it exists
+        if (_activeDisplayModels.TryGetValue(player, out DisplayModel oldDisplay))
+        {
+            oldDisplay.Delete();
+            _activeDisplayModels.Remove(player);
+        }
+
         GameNPC display = CreateDisplayNPC(player, item);
         display.AddToWorld();
+        
+        // Track the new preview
+        if (display is DisplayModel displayModel)
+            _activeDisplayModels[player] = displayModel;
 
         var tempAd = new AttackData();
         tempAd.Attacker = display;
