@@ -116,7 +116,7 @@ namespace DOL.GS
         private static readonly List<GamePlayer> _queuedPlayers = new(); // Primary queue
         private static readonly List<GamePlayer> _secondaryQueuedPlayers = new(); // Secondary queue (used when primary is insufficient)
         private static readonly List<PredatorBounty> _bounties = new();
-        public static Dictionary<GamePlayer, long> PlayersOnCooldown = new();
+        public static Dictionary<string, long> PlayersOnCooldown = new(); // Key: Character ObjectId (persists across sessions)
         public static Dictionary<GamePlayer, long> HunterMessagingCooldowns = new();
         public static Dictionary<GamePlayer, long> OutOfBoundsTracking = new();
         public static Dictionary<GamePlayer, long> OutOfBoundsMessagingCooldowns = new();
@@ -1128,12 +1128,12 @@ namespace DOL.GS
                 return;
             }
 
-            if (PlayersOnCooldown.Keys.Contains(player))
+            if (PlayersOnCooldown.ContainsKey(player.ObjectId))
             {
-                if (PlayersOnCooldown[player] + Properties.PREDATOR_DISQUALIFICATION_COOLDOWN * 60000 >=
+                if (PlayersOnCooldown[player.ObjectId] + Properties.PREDATOR_DISQUALIFICATION_COOLDOWN * 60000 >=
                     GameLoop.GameLoopTime)
                 {
-                    long timeLeft = Math.Abs(Properties.PREDATOR_DISQUALIFICATION_COOLDOWN * 60000 + PlayersOnCooldown[player] -
+                    long timeLeft = Math.Abs(Properties.PREDATOR_DISQUALIFICATION_COOLDOWN * 60000 + PlayersOnCooldown[player.ObjectId] -
                                              GameLoop.GameLoopTime);
                     player.Out.SendMessage("You recently abandoned the hunt. " +
                                            "Your body needs " + TimeSpan.FromMilliseconds(timeLeft).Minutes + "m "
@@ -1144,7 +1144,7 @@ namespace DOL.GS
                     return;
                 }
 
-                PlayersOnCooldown.Remove(player);
+                PlayersOnCooldown.Remove(player.ObjectId);
                 log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) cooldown expired, allowing rejoin");
             }
 
@@ -1238,8 +1238,8 @@ namespace DOL.GS
 
         private static void CleanupAndDisqualifyPlayer(GamePlayer player, string customMessage)
         {
-            // Add to cooldown to prevent immediate rejoin
-            PlayersOnCooldown[player] = GameLoop.GameLoopTime;
+            // Add to cooldown to prevent immediate rejoin (using ObjectId so it persists across logout/login)
+            PlayersOnCooldown[player.ObjectId] = GameLoop.GameLoopTime;
 
             // Clean up tracking dictionaries
             OutOfBoundsTracking.Remove(player);
