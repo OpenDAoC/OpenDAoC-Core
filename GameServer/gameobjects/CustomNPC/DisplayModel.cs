@@ -53,12 +53,19 @@ namespace DOL.GS
             return true;
         }
 
+        public override bool IsVisibleTo(GameObject checkObject)
+        {
+            if (checkObject is GamePlayer player)
+            {
+                return player == m_displayedPlayer && base.IsVisibleTo(checkObject);
+            }
+            return false;
+        }
+
         public override bool AddToWorld()
         {
-            ObjectState = eObjectState.Active;
             m_spawnTick = GameLoop.GameLoopTime + 120*1000;
-            ClientService.CreateObjectForPlayer(m_displayedPlayer, this);
-            return true;
+            return base.AddToWorld();
         }
     }
 }
