@@ -10,27 +10,25 @@ namespace DOL.GS
         public DisplayModel(GamePlayer player, DbInventoryItem item)
         {
             m_displayedPlayer = player;
-            //player model contains 5 bits of extra data that causes issues if used
-            //for an NPC model. we do this to drop the first 5 bits and fill w/ 0s
-            ushort tmpModel =  (ushort) (player.Model << 5);
-            tmpModel = (ushort) (tmpModel >> 5);
-
-            //Fill the object variables
+            
+            // Copy player appearance
             this.Level = player.Level;
             this.Realm = player.Realm;
-            this.Model = tmpModel;
-            //mob.Model = 8;
+            this.Model = player.Model;
+            this.Size = player.Size;
             this.Name = player.Name + "'s Reflection";
-            this.MaxSpeedBase = 200;
+            this.MaxSpeedBase = 0;
             this.GuildName = "A Faded You";
-            this.Size = 50;
+            this.Flags = eFlags.PEACE;
             
+            // Copy player equipment with colors/effects
             var template = new GameNpcInventoryTemplate();
             foreach (var invItem in player.Inventory.EquippedItems)
             {
                 template.AddNPCEquipment((eInventorySlot)invItem.Item_Type, invItem.Model, invItem.Color, invItem.Effect, invItem.Extension);
             }
 
+            // Replace with pattern item if provided
             if (item != null)
             {
                 if(template.GetItem((eInventorySlot)item.Item_Type) != null)
