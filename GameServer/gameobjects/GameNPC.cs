@@ -2279,11 +2279,12 @@ namespace DOL.GS
 					player.DismountSteed(true);
 			}
 
-			if (!base.RemoveFromWorld())
-				return false;
+		if (!base.RemoveFromWorld())
+			return false;
 
+		if (Brain != null)
 			Brain.Stop();
-			EffectList.CancelAll();
+		EffectList.CancelAll();
 
 			if (ShowTeleporterIndicator && m_teleporterIndicator != null)
 			{
@@ -2353,10 +2354,11 @@ namespace DOL.GS
 				}
 			}
 
+		if (Brain != null)
 			Brain.Stop();
-			StopFollowing();
-			TempProperties.RemoveProperty(CHARMED_TICK_PROP);
-			base.Delete();
+		StopFollowing();
+		TempProperties.RemoveProperty(CHARMED_TICK_PROP);
+		base.Delete();
 		}
 
 		#endregion

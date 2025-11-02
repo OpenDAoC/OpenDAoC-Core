@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 using GamePlayer = DOL.GS.GamePlayer;
@@ -472,20 +473,31 @@ public class AchievementReskinVendor : GameNPC
 
     private GameNPC CreateDisplayNPC(GamePlayer player, DbInventoryItem item)
     {
-        var mob = new DisplayModel(player, item);
+        // Pass 'this' (the skeleton) so reflection despawns when skeleton despawns
+        var mob = new DisplayModel(player, item, this);
 
         //player model contains 5 bits of extra data that causes issues if used
         //for an NPC model. we do this to drop the first 5 bits and fill w/ 0s
         ushort tmpModel = (ushort)(player.Model << 5);
         tmpModel = (ushort)(tmpModel >> 5);
         
-        var playerLook = player.GetPointFromHeading(player.Heading, 75);
+        // Position reflection in front and to the right (100 units)
+        // First get point in front
+        var frontPoint = player.GetPointFromHeading(player.Heading, 100);
+        // Then offset to the right by rotating heading 90 degrees right
+        ushort rightHeading = (ushort)((player.Heading - 1024 + 4096) % 4096);
+        var rightOffset = player.GetPointFromHeading(rightHeading, 100);
+
+        // Calculate final position
+        int finalX = frontPoint.X + (rightOffset.X - player.X);
+        int finalY = frontPoint.Y + (rightOffset.Y - player.Y);
 
         //Fill the object variables
-        mob.X = playerLook.X;
-        mob.Y = playerLook.Y;
-        mob.Z = this.Z;
+        mob.X = finalX;
+        mob.Y = finalY;
+        mob.Z = player.Z;
         mob.CurrentRegion = this.CurrentRegion;
+        mob.Heading = 0; // Will be set to face player after AddToWorld
 
         return mob;
 
@@ -507,6 +519,12 @@ public class AchievementReskinVendor : GameNPC
 
         GameNPC display = CreateDisplayNPC(player, item);
         display.AddToWorld();
+        
+        // Brain is automatically set in DisplayModel.SetOwnBrain()
+        // It will despawn when the skeleton (this NPC) despawns
+        
+        // Make reflection face the player
+        display.TurnTo(player);
         
         // Track the new reflection
         if (display is DisplayModel displayModel)
