@@ -35,14 +35,19 @@ namespace DOL.GS.Scripts
                 return;
             }
 
-            if (args[1] == "prey")
+            if (args[1] == "info")
+            {
+                // Show comprehensive predator status - available to all players
+                client.Out.SendCustomTextWindow("Hunt Status", PredatorService.GetHuntInfo(client.Player));
+            }
+            else if (args[1] == "prey")
             {
                 if (!PredatorService.PlayerIsActive(client.Player))
                 {
                     if (PredatorService.IsPlayerQueued(client.Player))
                     {
                         client.Out.SendMessage("You are queued to join the hunt soon!", eChatType.CT_Important,
-                            eChatLoc.CL_SystemWindow);   
+                            eChatLoc.CL_SystemWindow);
                     }
                     else
                     {
@@ -386,6 +391,7 @@ namespace DOL.GS.Scripts
             commands.Add("PREDATOR SYSTEM COMMANDS");
             commands.Add("");
             commands.Add("Player Commands:");
+            commands.Add("  /predator info - View hunt status and statistics");
             commands.Add("  /predator join - Join the hunt");
             commands.Add("  /predator prey - View your current prey");
             commands.Add("  /predator abandon - Leave the hunt");

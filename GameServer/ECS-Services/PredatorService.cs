@@ -2431,6 +2431,137 @@ namespace DOL.GS
             return temp;
         }
 
+        public static IList<string> GetHuntInfo(GamePlayer player)
+        {
+            var result = new List<string>();
+            var reputation = GetOrCreateReputation(player);
+            var currentRank = reputation.GetCurrentRank();
+            var progress = reputation.GetRankProgress();
+            var progressPercent = (int)(progress * 100);
+            var killsToNext = reputation.GetKillsToNextRank();
+
+            // Header
+            result.Add("=== PREDATOR STATISTICS ===");
+            result.Add("");
+
+            // Core stats (matching Huntmaster format)
+            result.Add($"Rank: {reputation.GetRankTitle()}");
+            result.Add($"Total Kills: {reputation.TotalKills}");
+            result.Add($"Total Deaths: {reputation.TotalDeaths}");
+            result.Add($"Current Streak: {reputation.KillStreak}");
+            result.Add($"Best Streak: {reputation.BestStreak}");
+            result.Add($"Successful Hunts: {reputation.SuccessfulHunts}");
+
+            // Rank progress
+            if (killsToNext > 0)
+            {
+                result.Add("");
+                result.Add($"Next Rank: {reputation.GetNextRankName()}");
+                result.Add($"Progress: {progressPercent}% ({killsToNext} kills needed)");
+            }
+            else
+            {
+                result.Add("");
+                result.Add("You have achieved the highest rank!");
+            }
+
+            // KDR and bonuses
+            double kdr = reputation.TotalDeaths > 0
+                ? Math.Round((double)reputation.TotalKills / reputation.TotalDeaths, 2)
+                : reputation.TotalKills;
+
+            result.Add($"Kill/Death Ratio: {kdr}");
+            result.Add($"Hunt Rank Bonus: +{((reputation.GetRankMultiplier() - 1.0) * 100):F0}% to predator RP");
+
+            // Current hunt status section
+            result.Add("");
+            result.Add("--- CURRENT HUNT STATUS ---");
+
+            if (PlayerIsActive(player))
+            {
+                PredatorBounty activeBounty;
+                lock (_bountyLock)
+                {
+                    activeBounty = _bounties.FirstOrDefault(x => x.Predator == player);
+                }
+
+                if (activeBounty != null)
+                {
+                    var huntDuration = activeBounty.GetHuntDuration();
+                    result.Add($"Status: Active Hunter");
+                    result.Add($"Duration: {huntDuration.Minutes}m {huntDuration.Seconds}s");
+
+                    if (activeBounty.Prey != null)
+                    {
+                        result.Add($"Target: {activeBounty.Prey.Name} in {activeBounty.Prey.CurrentZone.Description}");
+                    }
+                    else
+                    {
+                        result.Add($"Target: Awaiting assignment");
+                    }
+                }
+                else
+                {
+                    result.Add("Status: Active Hunter");
+                }
+            }
+            else if (IsPlayerQueued(player))
+            {
+                result.Add("Status: Queued (awaiting matching)");
+            }
+            else
+            {
+                result.Add("Status: Not participating");
+                result.Add("");
+                result.Add("Use '/predator join' to enter the hunt!");
+            }
+
+            // Prey availability section
+            result.Add("");
+            result.Add("--- PREY AVAILABILITY ---");
+
+            int albionCount = CountValidPreyInRegion(player, 239);
+            int midgardCount = CountValidPreyInRegion(player, 240);
+            int hiberniaCount = CountValidPreyInRegion(player, 241);
+
+            result.Add($"Albion Frontier: {albionCount} prey");
+            result.Add($"Midgard Frontier: {midgardCount} prey");
+            result.Add($"Hibernia Frontier: {hiberniaCount} prey");
+
+            // Calling cards section
+            result.Add("");
+            result.Add("--- CALLING CARDS ---");
+
+            var unlockedCards = reputation.GetUnlockedCallingCards();
+            result.Add($"Unlocked: {unlockedCards.Count}");
+
+            if (!string.IsNullOrEmpty(reputation.SelectedCallingCard))
+            {
+                result.Add($"Active: \"{reputation.SelectedCallingCard}\"");
+            }
+            else
+            {
+                result.Add("Active: None selected");
+                if (unlockedCards.Count > 0)
+                {
+                    result.Add("Use '/predator message' to select one");
+                }
+            }
+
+            // Related commands section
+            result.Add("");
+            result.Add("--- RELATED COMMANDS ---");
+            result.Add("/predator prey - View current target");
+            result.Add("/predator cards - View nearby calling cards");
+            result.Add("/predator message - Change calling card");
+            result.Add("/predator reputation - Full reputation details");
+
+            result.Add("");
+            result.Add("===========================");
+
+            return result;
+        }
+
         private static string GetPreyCountsByRegion(GamePlayer predator)
         {
             var albionCount = CountValidPreyInRegion(predator, 239);
