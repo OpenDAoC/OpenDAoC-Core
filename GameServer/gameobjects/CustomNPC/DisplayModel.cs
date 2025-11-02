@@ -62,8 +62,10 @@ namespace DOL.GS
 
         public override bool AddToWorld()
         {
+            ObjectState = eObjectState.Active;
             m_spawnTick = GameLoop.GameLoopTime + 120*1000;
-            return base.AddToWorld();
+            ClientService.CreateObjectForPlayer(m_displayedPlayer, this);
+            return true;
         }
     }
 }
