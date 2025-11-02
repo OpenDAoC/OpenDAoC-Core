@@ -516,7 +516,9 @@ public class AchievementReskinVendor : GameNPC
         else
             SwitchWeapon(eActiveWeaponSlot.Standard);
 
-        // Force equipment update to client
+        // Force full NPC recreation on client to update appearance
+        player.Out.SendObjectRemove(this);
+        player.Out.SendNPCCreate(this);
         player.Out.SendLivingEquipmentUpdate(this);
     }
 
