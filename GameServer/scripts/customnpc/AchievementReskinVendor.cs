@@ -34,7 +34,6 @@ public class AchievementReskinVendor : GameNPC
     private int Chance;
     private Random rnd = new Random();
     private List<DbSkinVendorItem> VendorItemList = new List<DbSkinVendorItem>();
-    private Dictionary<GamePlayer, DisplayModel> _activeDisplayModels = new Dictionary<GamePlayer, DisplayModel>();
 
     public override bool AddToWorld()
     {
@@ -47,16 +46,6 @@ public class AchievementReskinVendor : GameNPC
         return true;
     }
 
-    public override bool RemoveFromWorld()
-    {
-        // Cleanup all active display models when vendor despawns
-        foreach (var displayModel in _activeDisplayModels.Values.ToList())
-        {
-            displayModel?.Delete();
-        }
-        _activeDisplayModels.Clear();
-        return base.RemoveFromWorld();
-    }
 
     public override bool Interact(GamePlayer player)
     {
@@ -490,45 +479,45 @@ public class AchievementReskinVendor : GameNPC
 
     private void DisplayReskinPreviewTo(GamePlayer player, DbInventoryItem item)
     {
-        // Remove old preview if it exists
-        if (_activeDisplayModels.TryGetValue(player, out DisplayModel oldDisplay))
-        {
-            oldDisplay.Delete();
-            _activeDisplayModels.Remove(player);
-        }
-
-        GameNPC display = CreateDisplayNPC(player, item);
-        display.AddToWorld();
+        // Transform the skeleton into the player's reflection with the pattern item
         
-        // Track the new preview
-        if (display is DisplayModel displayModel)
-            _activeDisplayModels[player] = displayModel;
-
-        var tempAd = new AttackData();
-        tempAd.Attacker = display;
-        tempAd.Target = display;
-        if (item.Hand == 1)
+        // Copy player model with bit manipulation for NPC compatibility
+        ushort tmpModel = (ushort)(player.Model << 5);
+        tmpModel = (ushort)(tmpModel >> 5);
+        
+        Model = tmpModel;
+        Size = (byte)player.Size;
+        Name = player.Name + "'s Reflection";
+        GuildName = "A Faded You";
+        
+        // Clear old inventory
+        Inventory = null;
+        
+        // Build equipment template from player's current gear
+        var template = new GameNpcInventoryTemplate();
+        foreach (var invItem in player.Inventory.EquippedItems)
         {
-            tempAd.AttackType = AttackData.eAttackType.MeleeTwoHand;
-            display.SwitchWeapon(eActiveWeaponSlot.TwoHanded);
+            template.AddNPCEquipment((eInventorySlot)invItem.Item_Type, invItem.Model, invItem.Color, invItem.Effect, invItem.Extension);
         }
+
+        // Replace with the pattern item being previewed
+        if (item != null)
+        {
+            if(template.GetItem((eInventorySlot)item.Item_Type) != null)
+                template.RemoveNPCEquipment((eInventorySlot)item.Item_Type);
+            template.AddNPCEquipment((eInventorySlot)item.Item_Type, item.Model, item.Color, item.Effect, item.Extension);
+        }
+        
+        Inventory = template.CloseTemplate();
+        
+        // Update display for the player
+        if (item != null && item.Hand == 1)
+            SwitchWeapon(eActiveWeaponSlot.TwoHanded);
         else
-        {
-            tempAd.AttackType = AttackData.eAttackType.MeleeOneHand;
-            display.SwitchWeapon(eActiveWeaponSlot.Standard);
-        }
+            SwitchWeapon(eActiveWeaponSlot.Standard);
 
-        tempAd.AttackResult = eAttackResult.HitUnstyled;
-        display.TargetObject = display;
-        display.ObjectState = eObjectState.Active;
-        display.attackComponent.AttackState = true;
-        display.BroadcastLivingEquipmentUpdate();
-        ClientService.UpdateNpcForPlayer(player, display);
-
-        //Uncomment this if you want animations
-        // var animationThread = new Thread(() => LoopAnimation(player,item, display,tempAd));
-        // animationThread.IsBackground = true;
-        // animationThread.Start();
+        // Force equipment update to client
+        player.Out.SendLivingEquipmentUpdate(this);
     }
 
     private void LoopAnimation(GamePlayer player, DbInventoryItem item, GameNPC display, AttackData ad)
