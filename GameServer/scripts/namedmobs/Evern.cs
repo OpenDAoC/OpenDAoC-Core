@@ -236,8 +236,8 @@ namespace DOL.AI.Brain
             for (int i = 0; i < Util.Random(2, 5); i++)
             {
                 EvernFairy Add = new EvernFairy();
-                Add.X = Body.X;
-                Add.Y = Body.Y;
+                Add.X = Body.X + Util.Random(-100, 100);
+                Add.Y = Body.Y + Util.Random(-100, 100);
                 Add.Z = Body.Z;
                 Add.CurrentRegionID = Body.CurrentRegionID;
                 Add.Heading = Body.Heading;
