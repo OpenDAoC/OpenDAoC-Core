@@ -11,10 +11,15 @@ namespace DOL.GS
         {
             m_displayedPlayer = player;
             
+            // Player model contains 5 bits of extra data that causes issues for NPCs
+            // Drop the first 5 bits and fill with 0s
+            ushort tmpModel = (ushort)(player.Model << 5);
+            tmpModel = (ushort)(tmpModel >> 5);
+            
             // Copy player appearance
             this.Level = player.Level;
             this.Realm = player.Realm;
-            this.Model = player.Model;
+            this.Model = tmpModel;
             this.Size = (byte)player.Size;
             this.Name = player.Name + "'s Reflection";
             this.MaxSpeedBase = 0;
