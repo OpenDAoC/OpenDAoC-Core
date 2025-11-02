@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
@@ -228,15 +229,26 @@ namespace DOL.AI.Brain
         }
         public void Spawn() // We define here adds
         {
+            // Get list of players fighting Evern
+            var aggroList = GetOrderedAggroList();
+            var playerTargets = aggroList.Where(x => x.Living is GamePlayer).ToList();
+
             for (int i = 0; i < Util.Random(2, 5); i++)
             {
                 EvernFairy Add = new EvernFairy();
-                Add.X = 429764 + Util.Random(-100, 100);
-                Add.Y = 380398 + Util.Random(-100, 100);
-                Add.Z = 2726;
-                Add.CurrentRegionID = 241;
-                Add.Heading = 3889;
+                Add.X = Body.X;
+                Add.Y = Body.Y;
+                Add.Z = Body.Z;
+                Add.CurrentRegionID = Body.CurrentRegionID;
+                Add.Heading = Body.Heading;
                 Add.AddToWorld();
+
+                // Assign random player targets from Evern's aggro list
+                if (playerTargets.Count > 0 && Add.Brain is EvernFairyBrain fairyBrain)
+                {
+                    var randomTarget = playerTargets[Util.Random(0, playerTargets.Count - 1)].Living;
+                    fairyBrain.AddToAggroList(randomTarget, 100);
+                }
             }
         }
     }
@@ -290,6 +302,8 @@ namespace DOL.GS
             Level = (byte) Util.Random(50, 55);
             Gender = eGender.Female;
             EvernFairyBrain adds = new EvernFairyBrain();
+            adds.AggroLevel = 100;
+            adds.AggroRange = 800;
             SetOwnBrain(adds);
             base.AddToWorld();
             return true;
@@ -306,7 +320,7 @@ namespace DOL.AI.Brain
             : base()
         {
             AggroLevel = 100;
-            AggroRange = 0;
+            AggroRange = 800;
         }
         private protected void IsAtPillar(IPoint3D target)
         {
