@@ -15,7 +15,7 @@ namespace DOL.GS
             this.Level = player.Level;
             this.Realm = player.Realm;
             this.Model = player.Model;
-            this.Size = player.Size;
+            this.Size = (byte)player.Size;
             this.Name = player.Name + "'s Reflection";
             this.MaxSpeedBase = 0;
             this.GuildName = "A Faded You";
