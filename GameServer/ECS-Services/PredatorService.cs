@@ -1171,6 +1171,48 @@ namespace DOL.GS
             }
         }
 
+        /// <summary>
+        /// Removes a player only from their active predator (hunter) role.
+        /// Does NOT remove them as prey for other hunters - they remain as valid targets.
+        /// Use this for voluntary abandonment where the player should stay as potential prey.
+        /// </summary>
+        public static void RemovePlayerAsPredatorOnly(GamePlayer player)
+        {
+            if (player == null) return;
+
+            bool wasQueued;
+            lock (_queueLock)
+            {
+                wasQueued = _queuedPlayers.Remove(player);
+                // Note: Do not remove from _secondaryQueuedPlayers as they can still be prey
+            }
+
+            bool wasActive = false;
+            PredatorBounty predatorBounty;
+
+            lock (_bountyLock)
+            {
+                predatorBounty = _bounties.FirstOrDefault(b => b.Predator == player);
+                if (predatorBounty != null)
+                {
+                    _bounties.Remove(predatorBounty);
+                    wasActive = true;
+                }
+                // Note: Do NOT remove player as prey from other bounties
+            }
+
+            if (predatorBounty != null)
+                log.Info($"[PREDATOR] Removed {player.Name} ({player.Realm}) as active predator (remains as potential prey)");
+
+            HunterMessagingCooldowns.Remove(player);
+            // Note: Keep OutOfBoundsTracking as they may still be tracked as prey
+
+            if (wasQueued || wasActive)
+            {
+                log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) abandoned their hunt (still eligible as prey)");
+            }
+        }
+
         public static void RemovePlayer(GamePlayer player)
         {
             if (player == null) return;
@@ -1424,7 +1466,7 @@ namespace DOL.GS
         {
             log.Info($"[PREDATOR] Manually disqualifying player {player.Name} ({player.Realm}) - User abandoned hunt");
             CleanupAndDisqualifyPlayer(player, null);
-            RemovePlayer(player);
+            RemovePlayerAsPredatorOnly(player);  // Only remove as hunter, keep as prey for others
         }
 
         public static bool PlayerIsActive(GamePlayer player)
