@@ -1387,7 +1387,7 @@ namespace DOL.GS
 
                         if (!isMutualHunt || allowMutualHunt)
                         {
-                            hunter.Prey = assignedPrey;
+                            hunter.AssignPrey(assignedPrey);
 
                             if (isMutualHunt && allowMutualHunt)
                                 log.Info($"[PREDATOR] Allowing mutual hunt {hunter.Predator.Name} <-> {assignedPrey.Name} (only available pair)");
@@ -1449,7 +1449,7 @@ namespace DOL.GS
 
                         if (!isMutualHunt || allowMutualHunt)
                         {
-                            hunter.Prey = assignedPrey;
+                            hunter.AssignPrey(assignedPrey);
 
                             if (isMutualHunt && allowMutualHunt)
                                 log.Info($"[PREDATOR:STEALTH] Allowing mutual hunt {hunter.Predator.Name} <-> {assignedPrey.Name} (only available pair)");
@@ -1470,7 +1470,7 @@ namespace DOL.GS
                 var fallbackPrey = FindBestPreyMatchFallback(hunter);
                 if (fallbackPrey != null)
                 {
-                    hunter.Prey = fallbackPrey;
+                    hunter.AssignPrey(fallbackPrey);
                     hunter.Predator.Out.SendMessage(
                         GetAssignmentMessage(hunter.Predator.Realm, hunter.Prey.Name, hunter.Prey.CurrentZone.Description),
                         eChatType.CT_ScreenCenterSmaller_And_CT_System,
@@ -1801,9 +1801,10 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Removes a player only from their active predator (hunter) role.
-        /// Does NOT remove them as prey for other hunters - they remain as valid targets.
-        /// Use this for voluntary abandonment where the player should stay as potential prey.
+        /// Removes an active hunter from the predator system via voluntary abandonment.
+        /// Removes them as a hunter AND clears them as prey from any active hunts.
+        /// Does NOT remove from secondary queue - they can still become prey later.
+        /// Only works if player is an active hunter - ignores command if they're not hunting.
         /// </summary>
         public static void RemovePlayerAsPredatorOnly(GamePlayer player)
         {
@@ -1815,44 +1816,79 @@ namespace DOL.GS
             {
                 wasQueued = _queuedPlayers.Remove(player);
                 wasStealthQueued = _stealthQueuedPlayers.Remove(player);
-                // Note: Do not remove from _secondaryQueuedPlayers as they can still be prey
+                // Note: Do not remove from _secondaryQueuedPlayers - they can still be prey later
             }
 
-            bool wasActive = false;
             PredatorBounty predatorBounty;
             PredatorBounty stealthPredatorBounty;
+            List<PredatorBounty> preyBounties;
+            List<PredatorBounty> stealthPreyBounties;
 
             lock (_bountyLock)
             {
+                // Check if they're an active hunter
                 predatorBounty = _bounties.FirstOrDefault(b => b.Predator == player);
+                stealthPredatorBounty = _stealthBounties.FirstOrDefault(b => b.Predator == player);
+
+                // If not an active hunter (and not queued), ignore the abandon command
+                if (predatorBounty == null && stealthPredatorBounty == null && !wasQueued && !wasStealthQueued)
+                {
+                    log.Debug($"[PREDATOR] Ignoring abandon from {player.Name} - not an active hunter");
+                    return;
+                }
+
+                // Remove as hunter
                 if (predatorBounty != null)
                 {
                     _bounties.Remove(predatorBounty);
-                    wasActive = true;
                 }
 
-                stealthPredatorBounty = _stealthBounties.FirstOrDefault(b => b.Predator == player);
                 if (stealthPredatorBounty != null)
                 {
                     _stealthBounties.Remove(stealthPredatorBounty);
-                    wasActive = true;
                 }
-                // Note: Do NOT remove player as prey from other bounties
+
+                // Clear as prey from any active hunts
+                preyBounties = _bounties.Where(b => b.Prey == player).ToList();
+                stealthPreyBounties = _stealthBounties.Where(b => b.Prey == player).ToList();
+            }
+
+            // Clear prey assignments and notify hunters
+            foreach (var bounty in preyBounties)
+            {
+                bounty.Prey = null;
+                log.Info($"[PREDATOR] Cleared {player.Name} as prey for {bounty.Predator.Name} due to abandonment");
+
+                bounty.Predator.Out.SendMessage(
+                    $"Your prey {player.Name} has abandoned the hunt. A new target will be assigned soon.",
+                    eChatType.CT_Important,
+                    eChatLoc.CL_SystemWindow);
+            }
+
+            foreach (var stealthBounty in stealthPreyBounties)
+            {
+                stealthBounty.Prey = null;
+                log.Info($"[PREDATOR:STEALTH] Cleared {player.Name} as stealth prey for {stealthBounty.Predator.Name} due to abandonment");
+
+                stealthBounty.Predator.Out.SendMessage(
+                    $"Your prey {player.Name} has abandoned the hunt. A new target will be assigned soon.",
+                    eChatType.CT_Important,
+                    eChatLoc.CL_SystemWindow);
             }
 
             if (predatorBounty != null)
-                log.Info($"[PREDATOR] Removed {player.Name} ({player.Realm}) as active predator (remains as potential prey)");
+                log.Info($"[PREDATOR] Removed {player.Name} ({player.Realm}) as active hunter via abandonment");
 
             if (stealthPredatorBounty != null)
-                log.Info($"[PREDATOR:STEALTH] Removed {player.Name} ({player.Realm}) as active stealth predator (remains as potential prey)");
+                log.Info($"[PREDATOR:STEALTH] Removed {player.Name} ({player.Realm}) as active stealth hunter via abandonment");
 
             HunterMessagingCooldowns.Remove(player);
-            // Note: Keep OutOfBoundsTracking as they may still be tracked as prey
+            OutOfBoundsTracking.Remove(player);
 
-            if (wasQueued || wasStealthQueued || wasActive)
+            if (wasQueued || wasStealthQueued || predatorBounty != null || stealthPredatorBounty != null)
             {
                 string systemType = wasStealthQueued || stealthPredatorBounty != null ? "STEALTH" : "";
-                log.Info($"[PREDATOR{(string.IsNullOrEmpty(systemType) ? "" : ":" + systemType)}] Player {player.Name} ({player.Realm}) abandoned their hunt (still eligible as prey)");
+                log.Info($"[PREDATOR{(string.IsNullOrEmpty(systemType) ? "" : ":" + systemType)}] {player.Name} ({player.Realm}) abandoned the hunt - cleared as hunter and prey");
             }
         }
 
