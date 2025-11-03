@@ -42,7 +42,7 @@ namespace DOL.GS.Scripts
             }
             else if (args[1] == "prey")
             {
-                if (!PredatorService.PlayerIsActive(client.Player))
+                if (!PredatorService.IsActiveHunter(client.Player))
                 {
                     if (PredatorService.IsPlayerQueued(client.Player))
                     {
@@ -140,7 +140,7 @@ namespace DOL.GS.Scripts
             }
             else if (args[1] == "abandon")
             {
-                if (!PredatorService.PlayerIsActive(client.Player))
+                if (!PredatorService.IsActiveHunter(client.Player))
                 {
                     client.Out.SendMessage("You are not a part of the hunt.", eChatType.CT_Important,
                         eChatLoc.CL_SystemWindow);
