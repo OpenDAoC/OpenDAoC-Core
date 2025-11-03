@@ -3433,13 +3433,15 @@ namespace DOL.GS
             result.Add("");
             result.Add("--- PREY AVAILABILITY ---");
 
-            int albionCount = CountValidPreyInRegion(player, 239);
-            int midgardCount = CountValidPreyInRegion(player, 240);
-            int hiberniaCount = CountValidPreyInRegion(player, 241);
+            bool isStealthClass = IsStealthClass(player);
+            int albionCount = CountValidPreyInRegion(player, 239, isStealthClass);
+            int midgardCount = CountValidPreyInRegion(player, 240, isStealthClass);
+            int hiberniaCount = CountValidPreyInRegion(player, 241, isStealthClass);
 
-            result.Add($"Albion Frontier: {albionCount} prey");
-            result.Add($"Midgard Frontier: {midgardCount} prey");
-            result.Add($"Hibernia Frontier: {hiberniaCount} prey");
+            string preyLabel = isStealthClass ? "stealth prey" : "prey";
+            result.Add($"Albion Frontier: {albionCount} {preyLabel}");
+            result.Add($"Midgard Frontier: {midgardCount} {preyLabel}");
+            result.Add($"Hibernia Frontier: {hiberniaCount} {preyLabel}");
 
             // Calling cards section
             result.Add("");
@@ -3477,44 +3479,63 @@ namespace DOL.GS
 
         private static string GetPreyCountsByRegion(GamePlayer predator)
         {
-            var albionCount = CountValidPreyInRegion(predator, 239);
-            var midgardCount = CountValidPreyInRegion(predator, 240);
-            var hiberniaCount = CountValidPreyInRegion(predator, 241);
+            bool isStealthHunter = IsStealthClass(predator);
 
-            return $"\nAVAILABLE PREY BY FRONTIER:\n" +
+            var albionCount = CountValidPreyInRegion(predator, 239, isStealthHunter);
+            var midgardCount = CountValidPreyInRegion(predator, 240, isStealthHunter);
+            var hiberniaCount = CountValidPreyInRegion(predator, 241, isStealthHunter);
+
+            string preyType = isStealthHunter ? "stealth prey" : "prey";
+
+            return $"\nAVAILABLE {preyType.ToUpper()} BY FRONTIER:\n" +
                    $"Albion Frontier: {albionCount}\n" +
                    $"Midgard Frontier: {midgardCount}\n" +
                    $"Hibernia Frontier: {hiberniaCount}\n\n" +
                    $"Targets are only assigned within your current frontier.";
         }
 
-        private static int CountValidPreyInRegion(GamePlayer predator, ushort regionId)
+        private static int CountValidPreyInRegion(GamePlayer predator, ushort regionId, bool countStealthOnly)
         {
             eRealm excludeRealm = predator.Realm;
 
-            List<PredatorBounty> bountySnapshot;
-            lock (_bountyLock)
+            if (countStealthOnly)
             {
-                bountySnapshot = new List<PredatorBounty>(_bounties);
+                // Stealth hunters only count stealth prey (active stealth hunters)
+                List<PredatorBounty> stealthBountySnapshot;
+                lock (_bountyLock)
+                {
+                    stealthBountySnapshot = new List<PredatorBounty>(_stealthBounties);
+                }
+
+                return stealthBountySnapshot
+                    .Where(b => IsValidPrey(b.Predator) && !b.IsPaused && b.Predator.Realm != excludeRealm)
+                    .Count(b => b.Predator.CurrentRegionID == regionId);
             }
-
-            var activePredators = bountySnapshot
-                .Where(b => IsValidPrey(b.Predator) && !b.IsPaused && b.Predator.Realm != excludeRealm)
-                .Where(b => b.Predator.CurrentRegionID == regionId)
-                .Count();
-
-            List<GamePlayer> secondarySnapshot;
-            lock (_queueLock)
+            else
             {
-                secondarySnapshot = new List<GamePlayer>(_secondaryQueuedPlayers);
+                // Normal hunters count normal prey (active normal hunters + secondary queue)
+                List<PredatorBounty> bountySnapshot;
+                lock (_bountyLock)
+                {
+                    bountySnapshot = new List<PredatorBounty>(_bounties);
+                }
+
+                var activePredators = bountySnapshot
+                    .Where(b => IsValidPrey(b.Predator) && !b.IsPaused && b.Predator.Realm != excludeRealm)
+                    .Count(b => b.Predator.CurrentRegionID == regionId);
+
+                List<GamePlayer> secondarySnapshot;
+                lock (_queueLock)
+                {
+                    secondarySnapshot = new List<GamePlayer>(_secondaryQueuedPlayers);
+                }
+
+                var secondaryTargets = secondarySnapshot
+                    .Where(p => IsValidPrey(p) && p.Realm != excludeRealm)
+                    .Count(p => p.CurrentRegionID == regionId);
+
+                return activePredators + secondaryTargets;
             }
-
-            var secondaryTargets = secondarySnapshot
-                .Where(p => IsValidPrey(p) && p.Realm != excludeRealm)
-                .Where(p => p.CurrentRegionID == regionId)
-                .Count();
-
-            return activePredators + secondaryTargets;
         }
 
         private static string GetTrackingStageDescription(TrackingStage stage)
