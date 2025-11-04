@@ -5859,10 +5859,10 @@ namespace DOL.GS
                 else
                 {
                     if (TargetObject is GameLiving target && target.IsMoving)
-                        range += 32;
+                        range += 62;
 
                     if (IsMoving)
-                        range += 32;
+                        range += 62;
                 }
 
                 return range;
@@ -10389,9 +10389,26 @@ namespace DOL.GS
         /// </summary>
         public void CancelBolsterSensitiveBuffs()
         {
-            // Get all active spell effects where the caster is the player themselves
+            // Build a list of spell IDs that should be excluded from cancellation (limited buffs)
+            var excludedSpellIds = new HashSet<int>();
+
+            // Add subsistence spell IDs
+            excludedSpellIds.UnionWith(SubsistenceSpellIds);
+
+            // Add stat buff charge IDs (base and spec)
+            excludedSpellIds.UnionWith(StatBuffChargeIDs);
+
+            // Add secondary buff charge IDs
+            excludedSpellIds.UnionWith(SecondaryBuffChargeIDs);
+
+            // Add self buff charge IDs (item charges)
+            excludedSpellIds.UnionWith(SelfBuffChargeIDs);
+
+            // Get all active spell effects on the player (from any source)
+            // BUT exclude limited buffs (subsistence, stat buffs, secondary charge buffs, and item charge buffs)
             var effectsToCancel = effectListComponent.GetSpellEffects()
-                .Where(e => e.SpellHandler?.Caster == this)
+                .Where(e => e.SpellHandler?.Spell != null
+                         && !excludedSpellIds.Contains(e.SpellHandler.Spell.ID))
                 .ToList();
 
             // Cancel each effect
@@ -10400,9 +10417,12 @@ namespace DOL.GS
                 effect.Stop();
             }
 
+            // Also cancel any concentration buffs the player is maintaining on other targets
+            CancelAllConcentrationEffects();
+
             if (effectsToCancel.Count > 0)
             {
-                Out.SendMessage($"Your self-cast buffs have been cancelled due to your effective level changing.",
+                Out.SendMessage($"Your active buffs have been cancelled due to your effective level changing.",
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
         }

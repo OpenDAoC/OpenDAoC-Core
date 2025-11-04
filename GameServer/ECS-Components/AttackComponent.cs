@@ -1926,6 +1926,8 @@ namespace DOL.GS
                             playerOwner.Stealth(false);
                         }
 
+                        // Set miss chance to 100% for combat log display since bladeturn guarantees a miss
+                        ad.MissChance = 100;
                         return eAttackResult.Missed;
                     }
                 }

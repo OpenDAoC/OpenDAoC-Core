@@ -5,8 +5,8 @@ namespace DOL.GS.Spells
 {
     /// <summary>
     /// Based on HealSpellHandler.cs
-    /// Spell calculates a percentage of the caster's health.
-    /// Heals target for the full amount, Caster loses half that amount in health.
+    /// Spell Value * 2.5 determines the maximum transfer amount.
+    /// Heals target for the full amount (half if diseased), Caster loses half that amount in health.
     /// </summary>
     [SpellHandler(eSpellType.LifeTransfer)]
     public class LifeTransferSpellHandler : SpellHandler
@@ -27,7 +27,8 @@ namespace DOL.GS.Spells
             int transferHeal;
             double spellValue = m_spell.Value;
 
-            transferHeal = (int)(Caster.MaxHealth / 100.0 * Math.Abs(spellValue) * 2);
+            // Calculate max transfer amount: Value * 2.5
+            transferHeal = (int)(Math.Abs(spellValue) * 2.5);
 
             //Needed to prevent divide by zero error
             if (transferHeal <= 0)
@@ -39,12 +40,15 @@ namespace DOL.GS.Spells
                     transferHeal = ( (Caster.Health - 1) << 1);
             }
 
+            // Store the original transfer amount for caster's health cost
+            int casterHealthCost = transferHeal >> 1;
+
             foreach(GameLiving healTarget in targets)
             {
                 if (target.IsDiseased)
                 {
                     MessageToCaster("Your target is diseased!", eChatType.CT_SpellResisted);
-                    healed |= HealTarget(healTarget, ( transferHeal >>= 1 ));
+                    healed |= HealTarget(healTarget, transferHeal >> 1);
                 }
 
                 else healed |= HealTarget(healTarget, transferHeal);
@@ -57,7 +61,7 @@ namespace DOL.GS.Spells
             else
             {
                 m_caster.Mana -= PowerCost(target);
-                m_caster.Health -= transferHeal >> 1;
+                m_caster.Health -= casterHealthCost;
             }
 
             // send animation for non pulsing spells only

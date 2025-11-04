@@ -197,7 +197,19 @@ namespace DOL.GS
 
         private static void SendContributionUpdateMessage(FrontierParticipant frontierParticipant, int gained)
         {
-            frontierParticipant.Participator.Out.SendMessage($"Your war efforts have been rewarded with {gained} contribution points.\nYou now have a total of {frontierParticipant.TotalEffort} contribution points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            if (gained > 0)
+            {
+                frontierParticipant.Participator.Out.SendMessage(
+                    $"Your war efforts have been rewarded with {gained} contribution points.\nYou now have a total of {frontierParticipant.TotalEffort} contribution points.",
+                    eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            }
+            else if (gained == 0 && frontierParticipant.TotalEffort >= 100)
+            {
+                frontierParticipant.Participator.Out.SendMessage(
+                    "You are already at maximum contribution (100 points). Your efforts will be rewarded at the next interval.",
+                    eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            }
+            // If gained == 0 and not at max, don't send a message (shouldn't happen normally)
         }
         
         private static void AddPlayerParticipation(FrontierParticipant part, eParticipationType partType)

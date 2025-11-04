@@ -939,55 +939,6 @@ namespace DOL.GS
             }
         }
 
-        public override void EnemyKilled(GameLiving enemy, PerformanceMeasurer measure = null)
-        {
-            /*
-            if (Group != null)
-            {
-                foreach (BTPlayer player in Group.GetPlayersInTheGroup())
-                {
-                    if (player == this)
-                        continue;
-
-                    
-                    if (IsWithinRadius(player, WorldMgr.MAX_EXPFORKILL_DISTANCE) && enemy is GameNPC)
-                    {
-                        player.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(enemy));
-                    }
-                }
-            } else if (enemy is GameNPC)
-            {
-                this.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(enemy));
-
-            }*/
-            if (enemy is GameNPC npc)
-            {
-                if (this.Group != null && this.Group.Leader == this)
-                {
-                    this.OnDoAction(EPlayerAction.GroupLeaderKillMob, new EnemyKilledEventArgs(enemy), measure);
-                }
-
-                measure?.Start($"OnDoAction");
-                this.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(enemy), measure);
-                measure?.End($"OnDoAction");
-
-                measure?.Start($"EnhanceHandleMobKill");
-                QualityAssessmentService.HandleMobKill(this, npc);
-                measure?.End($"EnhanceHandleMobKill");
-            }
-            if (enemy is GamePlayer pl)
-            {
-                measure?.Start($"OnDoAction");
-                this.OnDoAction(EPlayerAction.KillPlayer, new EnemyKilledEventArgs(enemy), measure);
-                measure?.End($"OnDoAction");
-
-                measure?.Start($"EnhanceHandleMobKill");
-                QualityAssessmentService.HandleMobKill(this, pl);
-                measure?.End($"EnhanceHandleMobKill");
-            }
-            base.EnemyKilled(enemy, measure);
-        }
-
         public override void DealDamage(AttackData ad)
         {
             base.DealDamage(ad);
@@ -1225,17 +1176,24 @@ namespace DOL.GS
 
         public void CleanupPreBolsterEffects()
         {
+            bool hadPoison = false;
             foreach(var item in m_inventory.AllItems)
             {
-                if(item.PoisonSpellID != 0)
+                // Only clear poison from weapons/equipped items, NOT from poison potion items themselves
+                // Poison potions have Object_Type == eObjectType.Poison (46)
+                if(item.PoisonSpellID != 0 && item.Object_Type != (int)eObjectType.Poison)
                 {
                     item.PoisonCharges = 0;
                     item.PoisonMaxCharges = 0;
                     item.PoisonSpellID = 0;
+                    hadPoison = true;
                 }
             }
 
-            Out.SendMessage("Poisons were removed from your items due to effective level adjustment", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+            if (hadPoison)
+            {
+                Out.SendMessage("Poisons were removed from your weapons due to effective level adjustment", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+            }
         }
 
 

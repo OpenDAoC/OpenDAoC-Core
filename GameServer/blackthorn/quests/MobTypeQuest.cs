@@ -178,7 +178,67 @@ namespace Blackthorn.GS
 
         public override void OnKillMob(EnemyKilledEventArgs args)
         {
-            ConColor color = (ConColor)GameObject.GetCharacterConLevel(Quest.QuestPlayer.LevelToUse, args.Target.LevelToUse);
+            // Player must be within 1800 units of the dying mob
+            if (Quest.QuestPlayer != null && args.Target != null && !Quest.QuestPlayer.IsWithinRadius(args.Target, 1800))
+            {
+                return;
+            }
+
+            // If player is in a Group, verify someone from their GROUP attacked the mob
+            // (this prevents battlegroup-only credit from counting)
+            if (Quest.QuestPlayer?.Group != null)
+            {
+                bool groupMemberAttacked = false;
+                if (args.Target?.attackComponent?.AttackerTracker != null)
+                {
+                    foreach (GamePlayer groupMember in Quest.QuestPlayer.Group.GetPlayersInTheGroup())
+                    {
+                        if (args.Target.attackComponent.AttackerTracker.ContainsAttacker(groupMember))
+                        {
+                            groupMemberAttacked = true;
+                            break;
+                        }
+                    }
+                }
+
+                // If no one in the player's group attacked, don't give credit
+                if (!groupMemberAttacked)
+                {
+                    return;
+                }
+            }
+            else
+            {
+                // Player is solo (not in a group)
+                // If they're in a battlegroup but didn't personally attack, no credit
+                BattleGroup battlegroup = Quest.QuestPlayer?.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
+                if (battlegroup != null)
+                {
+                    // In a battlegroup without a group - must have personally attacked
+                    if (args.Target?.attackComponent?.AttackerTracker != null &&
+                        !args.Target.attackComponent.AttackerTracker.ContainsAttacker(Quest.QuestPlayer))
+                    {
+                        return; // Solo battlegroup player didn't attack - no credit
+                    }
+                }
+            }
+
+            // Get the highest level player attacker to prevent grey con exploit
+            // (prevent level 50 killing grey mobs to give level 10 group members credit)
+            int highestAttackerLevel = Quest.QuestPlayer.LevelToUse;
+            if (args.Target?.attackComponent?.AttackerTracker != null)
+            {
+                foreach (GameLiving attacker in args.Target.attackComponent.AttackerTracker.Attackers)
+                {
+                    if (attacker is GamePlayer player && player.LevelToUse > highestAttackerLevel)
+                    {
+                        highestAttackerLevel = player.LevelToUse;
+                    }
+                }
+            }
+
+            // Check con color based on highest attacker level, not quest player level
+            ConColor color = (ConColor)GameObject.GetCharacterConLevel(highestAttackerLevel, args.Target.LevelToUse);
             if (color >= ConColor.BLUE && args.Target is GameNPC npc && npc.BTBodyTypes.Contains(Quest.MobType) && npc.CurrentZone.IsRvR && npc.CurrentRegionID != 238 && npc.CurrentRegionID != 249)
             {
                 if (npc.AoEDoTDamageReceivedPercent >= 0.6 && Util.Chance(80))

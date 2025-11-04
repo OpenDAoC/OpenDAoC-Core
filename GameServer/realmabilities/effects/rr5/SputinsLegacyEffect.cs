@@ -59,7 +59,7 @@ namespace DOL.GS.Effects
 		}
 		public override void OnStartEffect()
 		{
-			OwnerPlayer.Out.SendMessage("You are under the effects of Sputin's Legacy! You may use /release to revive yourself after you have been dead for at least 10 seconds!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			OwnerPlayer.Out.SendMessage("You are under the effects of Sputin's Legacy! You may use /resurrect or /rez to revive yourself after you have been dead for at least 10 seconds!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			base.OnStartEffect();
 		}
 		public override void OnStopEffect()
@@ -74,7 +74,7 @@ namespace DOL.GS.Effects
 		public override List<string> DelveInfo()
 		{
 			var list = new List<string>();
-			list.Add($"The Healer can self rezz within {Duration / 60000} minutes using /release");
+			list.Add($"The Healer can self rezz within {Duration / 60000} minutes using /resurrect or /rez");
 			return list;
 		}
 

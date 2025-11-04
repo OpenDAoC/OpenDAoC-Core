@@ -28,6 +28,14 @@ namespace DOL.GS.Spells
                 return;
             }
 
+            // Check for Speed of Sound CC immunity
+            if (target.effectListComponent.ContainsEffectForEffectType(eEffect.SpeedOfSound))
+            {
+                MessageToCaster("Your target's incredible speed allows them to avoid the effect!", eChatType.CT_SpellResisted);
+                MessageToLiving(target, "Your incredible speed allows you to avoid the effect!", eChatType.CT_SpellResisted);
+                return;
+            }
+
             // Charge no longer provides CC immunity
 
             base.ApplyEffectOnTarget(target);

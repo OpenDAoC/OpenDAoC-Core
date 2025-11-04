@@ -35,8 +35,8 @@ namespace DOL.GS.RealmAbilities
 			m_dbspell.DamageType = (int)m_damageType;
             m_dbspell.Target = eSpellTarget.ENEMY.ToString();
             m_dbspell.Radius = 0;
-			m_dbspell.Type = eSpellType.SpeedDecrease.ToString();
-            m_dbspell.Value = 30;
+			m_dbspell.Type = eSpellType.UnbreakableSpeedDecrease.ToString();
+            m_dbspell.Value = 35;
             m_dbspell.Duration = 15;
             m_dbspell.Pulse = 0;
             m_dbspell.PulsePower = 0;
@@ -64,13 +64,14 @@ namespace DOL.GS.RealmAbilities
 
 			foreach (GamePlayer pl in caster.GetPlayersInRadius(m_range))
 			{
-				if(pl.Realm != caster.Realm)
+				if(GameServer.ServerRules.IsAllowedToAttack(caster, pl, true))
 					CastSpellOn(pl, caster);
 			}
 
 			foreach (GameNPC npc in caster.GetNPCsInRadius(m_range))
 			{
-				CastSpellOn(npc, caster);
+				if(GameServer.ServerRules.IsAllowedToAttack(caster, npc, true))
+					CastSpellOn(npc, caster);
 			}
 
 			DisableSkill(caster);
