@@ -189,11 +189,11 @@ namespace Blackthorn.GS
             if (Quest.QuestPlayer?.Group != null)
             {
                 bool groupMemberAttacked = false;
-                if (args.Target?.attackComponent?.AttackerTracker != null)
+                if (args.Target?.XPGainers != null)
                 {
                     foreach (GamePlayer groupMember in Quest.QuestPlayer.Group.GetPlayersInTheGroup())
                     {
-                        if (args.Target.attackComponent.AttackerTracker.ContainsAttacker(groupMember))
+                        if (args.Target.XPGainers.ContainsKey(groupMember))
                         {
                             groupMemberAttacked = true;
                             break;
@@ -215,8 +215,8 @@ namespace Blackthorn.GS
                 if (battlegroup != null)
                 {
                     // In a battlegroup without a group - must have personally attacked
-                    if (args.Target?.attackComponent?.AttackerTracker != null &&
-                        !args.Target.attackComponent.AttackerTracker.ContainsAttacker(Quest.QuestPlayer))
+                    if (args.Target?.XPGainers != null &&
+                        !args.Target.XPGainers.ContainsKey(Quest.QuestPlayer))
                     {
                         return; // Solo battlegroup player didn't attack - no credit
                     }
@@ -226,9 +226,9 @@ namespace Blackthorn.GS
             // Get the highest level player attacker to prevent grey con exploit
             // (prevent level 50 killing grey mobs to give level 10 group members credit)
             int highestAttackerLevel = Quest.QuestPlayer.LevelToUse;
-            if (args.Target?.attackComponent?.AttackerTracker != null)
+            if (args.Target?.XPGainers != null)
             {
-                foreach (GameLiving attacker in args.Target.attackComponent.AttackerTracker.Attackers)
+                foreach (GameLiving attacker in args.Target.XPGainers.Keys)
                 {
                     if (attacker is GamePlayer player && player.LevelToUse > highestAttackerLevel)
                     {
