@@ -1,15 +1,19 @@
 using DOL.AI;
+using DOL.AI.Brain;
 using DOL.Database;
+using System;
 
 namespace DOL.GS
 {
     public class DisplayModel : GameNPC
     {
         private GamePlayer m_displayedPlayer;
+        private GameNPC m_skeletonReference;
 
-        public DisplayModel(GamePlayer player, DbInventoryItem item)
+        public DisplayModel(GamePlayer player, DbInventoryItem item, GameNPC skeleton = null)
         {
             m_displayedPlayer = player;
+            m_skeletonReference = skeleton;
             //player model contains 5 bits of extra data that causes issues if used
             //for an NPC model. we do this to drop the first 5 bits and fill w/ 0s
             ushort tmpModel =  (ushort) (player.Model << 5);
@@ -41,23 +45,33 @@ namespace DOL.GS
             this.Inventory = template.CloseTemplate();
         }
 
-        public override ABrain SetOwnBrain(ABrain brain)
-        {
-            // Every created NPC receives a default brain trough this method.
-            return null;
-        }
-
         public override bool Interact(GamePlayer player)
         {
             player.Out.SendLivingEquipmentUpdate(this);
             return true;
         }
 
+        public override bool IsVisibleTo(GameObject checkObject)
+        {
+            // Only visible to the player this reflection was created for
+            if (checkObject is GamePlayer player)
+            {
+                return player == m_displayedPlayer && base.IsVisibleTo(checkObject);
+            }
+            return false;
+        }
+
         public override bool AddToWorld()
         {
-            ObjectState = eObjectState.Active;
-            m_spawnTick = GameLoop.GameLoopTime + 120*1000;
-            ClientService.CreateObjectForPlayer(m_displayedPlayer, this);
+            if (!base.AddToWorld())
+                return false;
+            
+            // Ensure DisplayModelBrain is set to track skeleton lifetime
+            if (m_skeletonReference != null)
+                SetOwnBrain(new DisplayModelBrain(m_skeletonReference));
+            else
+                SetOwnBrain(new DespawnerBrain()); // Fallback
+            
             return true;
         }
     }

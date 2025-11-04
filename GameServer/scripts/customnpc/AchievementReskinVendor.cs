@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 using GamePlayer = DOL.GS.GamePlayer;
@@ -34,6 +35,25 @@ public class AchievementReskinVendor : GameNPC
     private int Chance;
     private Random rnd = new Random();
     private List<DbSkinVendorItem> VendorItemList = new List<DbSkinVendorItem>();
+    
+    // Player-specific visibility and reflection tracking
+    private GamePlayer m_ownerPlayer;
+    private DisplayModel _currentDisplayModel;
+
+    public void SetOwnerPlayer(GamePlayer player)
+    {
+        m_ownerPlayer = player;
+    }
+
+    public override bool IsVisibleTo(GameObject checkObject)
+    {
+        // Only visible to the player who spawned this vendor
+        if (SummonedFromPattern && checkObject is GamePlayer player)
+        {
+            return player == m_ownerPlayer && base.IsVisibleTo(checkObject);
+        }
+        return base.IsVisibleTo(checkObject);
+    }
 
     public override bool AddToWorld()
     {
@@ -45,6 +65,7 @@ public class AchievementReskinVendor : GameNPC
         base.AddToWorld();
         return true;
     }
+
 
     public override bool Interact(GamePlayer player)
     {
@@ -452,20 +473,31 @@ public class AchievementReskinVendor : GameNPC
 
     private GameNPC CreateDisplayNPC(GamePlayer player, DbInventoryItem item)
     {
-        var mob = new DisplayModel(player, item);
+        // Pass 'this' (the skeleton) so reflection despawns when skeleton despawns
+        var mob = new DisplayModel(player, item, this);
 
         //player model contains 5 bits of extra data that causes issues if used
         //for an NPC model. we do this to drop the first 5 bits and fill w/ 0s
         ushort tmpModel = (ushort)(player.Model << 5);
         tmpModel = (ushort)(tmpModel >> 5);
         
-        var playerLook = player.GetPointFromHeading(player.Heading, 75);
+        // Position reflection in front and to the right (100 units)
+        // First get point in front
+        var frontPoint = player.GetPointFromHeading(player.Heading, 100);
+        // Then offset to the right by rotating heading 90 degrees right
+        ushort rightHeading = (ushort)((player.Heading - 1024 + 4096) % 4096);
+        var rightOffset = player.GetPointFromHeading(rightHeading, 100);
+
+        // Calculate final position
+        int finalX = frontPoint.X + (rightOffset.X - player.X);
+        int finalY = frontPoint.Y + (rightOffset.Y - player.Y);
 
         //Fill the object variables
-        mob.X = playerLook.X;
-        mob.Y = playerLook.Y;
-        mob.Z = this.Z;
+        mob.X = finalX;
+        mob.Y = finalY;
+        mob.Z = player.Z;
         mob.CurrentRegion = this.CurrentRegion;
+        mob.Heading = 0; // Will be set to face player after AddToWorld
 
         return mob;
 
@@ -478,8 +510,27 @@ public class AchievementReskinVendor : GameNPC
 
     private void DisplayReskinPreviewTo(GamePlayer player, DbInventoryItem item)
     {
+        // Delete old reflection before creating new one
+        if (_currentDisplayModel != null)
+        {
+            _currentDisplayModel.Delete();
+            _currentDisplayModel = null;
+        }
+
         GameNPC display = CreateDisplayNPC(player, item);
         display.AddToWorld();
+        
+        // Brain is automatically set in DisplayModel.SetOwnBrain()
+        // It will despawn when the skeleton (this NPC) despawns
+        
+        // Make reflection face the player
+        display.TurnTo(player);
+        
+        // Track the new reflection
+        if (display is DisplayModel displayModel)
+        {
+            _currentDisplayModel = displayModel;
+        }
 
         var tempAd = new AttackData();
         tempAd.Attacker = display;
@@ -537,35 +588,16 @@ public class AchievementReskinVendor : GameNPC
         if (pattern == null) return false;
 
         string patternName = pattern.Name.ToLower();
+        // Note: epic (6) is considered equal to exceptional for pattern purposes
         return patternName.Contains("common") && VendorItemList.Any(x => x.ModelID == skinID && x.Price == common) ||
                patternName.Contains("rare") && VendorItemList.Any(x => x.ModelID == skinID && (x.Price == rare || x.Price == common)) ||
-               patternName.Contains("exceptional") && VendorItemList.Any(x => x.ModelID == skinID && (x.Price == exceptional || x.Price == rare || x.Price == common)) ||
-               patternName.Contains("legendary") && VendorItemList.Any(x => x.ModelID == skinID && (x.Price == legendary || x.Price == exceptional || x.Price == rare || x.Price == common));
+               patternName.Contains("exceptional") && VendorItemList.Any(x => x.ModelID == skinID && (x.Price == exceptional || x.Price == epic || x.Price == rare || x.Price == common)) ||
+               patternName.Contains("legendary") && VendorItemList.Any(x => x.ModelID == skinID && (x.Price == legendary || x.Price == epic || x.Price == exceptional || x.Price == rare || x.Price == common));
     }
 
 
     public override bool WhisperReceive(GameLiving source, string str)
     {
-        /*
-        if (!base.WhisperReceive(source, str)) return false;
-        if (!(source is GamePlayer)) return false;
-        GamePlayer player = (GamePlayer)source;
-        TurnTo(player.X, player.Y);
-
-        InventoryItem item = player.TempProperties.getProperty<InventoryItem>(TempProperty);
-
-        if (item == null)
-        {
-            SendReply(player, "I need an item to work on!");
-            return false;
-        }
-        int model = item.Model;
-        int tmpmodel = int.Parse(str);
-        if (tmpmodel != 0) model = tmpmodel;
-        SetModel(player, model);
-        SendReply(player, "I have changed your item's model, you can now use it.");
-        */
-
         if (!base.WhisperReceive(source, str)) return false;
         if (!(source is GamePlayer)) return false;
 
@@ -631,8 +663,6 @@ public class AchievementReskinVendor : GameNPC
                     foundItem = FindConfirmedOtherItems(item, cachedModelID, playerRealm, noneRealm, damageType, characterClassUnknown, playerClass, playerRealmRank, accountRealmRank, playerDragonKills, playerOrbs, epicBossPlayerKills, masteredCrafts, isGM);
                 }
                 
-                Console.WriteLine($"Cached: {cachedModelID} | Cached model price {cachedModelPrice}");
-
                 if (cachedModelID > 0 && cachedModelPrice > 0 && foundItem != null)
                 {
                     if (cachedModelPrice == 2500)
