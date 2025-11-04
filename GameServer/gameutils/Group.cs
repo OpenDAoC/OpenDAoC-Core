@@ -656,18 +656,31 @@ namespace DOL.GS
         {
             StringBuilder text = new(64);
             BattleGroup battlegroup = player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
+            bool isFirstMember = true;
 
             foreach (GamePlayer groupMember in GetPlayersInTheGroup())
             {
                 if (battlegroup.IsInTheBattleGroup(groupMember))
                 {
-                    if (battlegroup.Members.Contains(groupMember))
+                    // Only show <Leader> tag for the actual group leader
+                    if (groupMember == this.Leader)
                         _ = text.Append("<Leader> ");
 
                     _ = text.Append("(I)");
                 }
 
-                _ = text.Append($"{groupMember.Name} ");
+                _ = text.Append($"{groupMember.Name}");
+
+                // Add semicolon after leader, space after other members
+                if (isFirstMember && groupMember == this.Leader)
+                {
+                    _ = text.Append(" ; ");
+                    isFirstMember = false;
+                }
+                else
+                {
+                    _ = text.Append(" ");
+                }
             }
 
             return text.ToString();
