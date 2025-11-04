@@ -282,17 +282,29 @@ namespace DOL.GS
 		/// <summary>
 		/// Called each time a player push the accept button to accept the trade
 		/// </summary>
-		public bool AcceptTrade()
-		{
-			m_tradeAccept = true;
+	public bool AcceptTrade()
+	{
+		m_tradeAccept = true;
 
-			lock (Lock)
+		lock (Lock)
+		{
+			// Check if player right-clicked craft on a pattern instead of the item
+			// This prevents accidental deletion when done in wrong order
+			if (PartnerTradeItems != null && PartnerTradeItems.Count > 0 && 
+			    PartnerTradeItems[0] is BlackthornPattern pattern &&
+			    TradeItems != null && TradeItems.Count > 0)
 			{
-                // --------------------------------------------------------------
-                // Luhz Crafting Update:
-                // Players may now have any, and all, "primary" crafting skills.
-                // AbstractCraftingSkill skill = CraftingMgr.getSkillbyEnum(m_owner.CraftingPrimarySkill);
-                AbstractCraftingSkill skill = null;
+				m_owner.Out.SendMessage($"ERROR: You must right-click 'Craft' on the ITEM, not the pattern!", eChatType.CT_Important, eChatLoc.CL_PopupWindow);
+				m_owner.Out.SendMessage($"Close this window and right-click 'Craft' on your {TradeItems[0].Name}, then add the pattern.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				CloseTrade();
+				return false;
+			}
+
+            // --------------------------------------------------------------
+            // Luhz Crafting Update:
+            // Players may now have any, and all, "primary" crafting skills.
+            // AbstractCraftingSkill skill = CraftingMgr.getSkillbyEnum(m_owner.CraftingPrimarySkill);
+            AbstractCraftingSkill skill = null;
                 lock (m_owner.TradeWindow.Lock)
                 {
                     foreach (DbInventoryItem i in m_owner.TradeWindow.TradeItems.ToList())
