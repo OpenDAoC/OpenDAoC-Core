@@ -426,6 +426,16 @@ namespace DOL.GS
             }
         }
 
+        public override void AddXPGainer(GameLiving xpGainer, double damageAmount)
+        {
+            // Add to the pet's XP gainer list
+            base.AddXPGainer(xpGainer, damageAmount);
+
+            // Also add to the necromancer owner's XP gainer list so they get credit when the pet dies
+            if (Owner is GamePlayer necromancerOwner)
+                necromancerOwner.AddXPGainer(xpGainer, damageAmount);
+        }
+
         public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
         {
             criticalAmount /= 2;
