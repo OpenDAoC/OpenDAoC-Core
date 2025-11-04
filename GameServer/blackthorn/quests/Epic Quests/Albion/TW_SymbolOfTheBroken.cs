@@ -76,7 +76,7 @@ namespace Blackthorn.GS
         {
             if (!base.CheckQuestQualification(giver, player)) return false;
 
-            /*
+            
             // Check if player has completed Arc of Ages (Epic 7)
             bool hasCompletedArcOfAges = false;
             foreach (AbstractQuest q in player.GetFinishedQuests())
@@ -90,7 +90,7 @@ namespace Blackthorn.GS
 
             if (!hasCompletedArcOfAges)
                 return false;
-            */
+            
             return giver is GameTrainer trainer && trainer.TrainedClass == (eCharacterClass)player.CharacterClass.ID;
         }
 
