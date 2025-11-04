@@ -2576,10 +2576,26 @@ namespace DOL.GS
 
             string locationMessage = $"{prey.CurrentZone.Description}";
 
-            // Broadcast: Prey defeated their hunter
-            foreach (var activeBounty in _bounties)
+            // Broadcast: Prey defeated their hunter (to both normal and stealth hunters)
+            List<PredatorBounty> allBounties;
+            List<PredatorBounty> allStealthBounties;
+            lock (_bountyLock)
+            {
+                allBounties = new List<PredatorBounty>(_bounties);
+                allStealthBounties = new List<PredatorBounty>(_stealthBounties);
+            }
+
+            foreach (var activeBounty in allBounties)
             {
                 activeBounty.Predator.Out.SendMessage(
+                    GetPreyVictoryBroadcast(prey.Realm, prey.Name, predator.Name, locationMessage),
+                    eChatType.CT_System,
+                    eChatLoc.CL_SystemWindow);
+            }
+
+            foreach (var stealthBounty in allStealthBounties)
+            {
+                stealthBounty.Predator.Out.SendMessage(
                     GetPreyVictoryBroadcast(prey.Realm, prey.Name, predator.Name, locationMessage),
                     eChatType.CT_System,
                     eChatLoc.CL_SystemWindow);
@@ -2629,10 +2645,26 @@ namespace DOL.GS
 
             string locationMessage = $"{prey.CurrentZone.Description}";
 
-            // Broadcast: Predator successfully hunted their prey
-            foreach (var activeBounty in _bounties)
+            // Broadcast: Predator successfully hunted their prey (to both normal and stealth hunters)
+            List<PredatorBounty> allBounties;
+            List<PredatorBounty> allStealthBounties;
+            lock (_bountyLock)
+            {
+                allBounties = new List<PredatorBounty>(_bounties);
+                allStealthBounties = new List<PredatorBounty>(_stealthBounties);
+            }
+
+            foreach (var activeBounty in allBounties)
             {
                 activeBounty.Predator.Out.SendMessage(
+                    GetPredatorVictoryBroadcast(predator.Realm, predator.Name, prey.Name, locationMessage),
+                    eChatType.CT_System,
+                    eChatLoc.CL_SystemWindow);
+            }
+
+            foreach (var stealthBounty in allStealthBounties)
+            {
+                stealthBounty.Predator.Out.SendMessage(
                     GetPredatorVictoryBroadcast(predator.Realm, predator.Name, prey.Name, locationMessage),
                     eChatType.CT_System,
                     eChatLoc.CL_SystemWindow);
