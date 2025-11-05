@@ -2,6 +2,7 @@ using DOL.GS.PacketHandler;
 using DOL.GS.Scripts.discord;
 using DOL.GS.ServerProperties;
 using DOL.Language;
+using System.Collections.Generic;
 
 namespace DOL.GS.Commands
 {
@@ -41,8 +42,8 @@ namespace DOL.GS.Commands
 
             Broadcast(client.Player, message);
 
-            // Automatically enroll in autogroup based on message keywords
-            EnrollInAutoGroup(client.Player, message);
+            // Auto-create posting if player doesn't already have one
+            AutoCreatePosting(client.Player, message);
         }
 
         private static void Broadcast(GamePlayer player, string message)
@@ -55,6 +56,106 @@ namespace DOL.GS.Commands
 
             if (player.Client.Account.PrivLevel == 1)
                 player.Client.Player.TempProperties.SetProperty(LFG_TIMEOUT_KEY, GameLoop.GameLoopTime);
+        }
+
+        /// <summary>
+        /// Automatically creates a Solo LFG posting when /lfg is used, if player doesn't already have one.
+        /// Requirement 7: /LFG Command Integration
+        /// </summary>
+        private static void AutoCreatePosting(GamePlayer player, string message)
+        {
+            // Only create posting if player doesn't already have one
+            if (LFGPostingService.Instance.GetPlayerPosting(player) != null)
+            {
+                // Player already has a posting, silently skip creation
+                return;
+            }
+
+            // Detect activity type from message keywords
+            eLFGActivityType activityType = DetectActivityType(message, player);
+
+            // Create posting config with smart defaults
+            var config = new LFGPostingConfig
+            {
+                ActivityType = activityType,
+                GroupSize = eLFGGroupSize.Solo, // Always Solo for /lfg command
+                Objective = message.Length > 100 ? message.Substring(0, 100) : message,
+                NeededRoles = new HashSet<eLFGClassRole> { eLFGClassRole.Any },
+                MinLevel = System.Math.Max(1, player.Level - 5),
+                MaxLevel = System.Math.Min(50, player.Level + 5),
+                AutosplitCoins = true,
+                AutosplitLoot = true,
+                EnrollInAutogroup = false // Players can manually use /autogroup if desired
+            };
+
+            // Create the posting
+            var posting = LFGPostingService.Instance.CreatePosting(player, config);
+
+            // Only show confirmation message when creating a NEW posting
+            if (posting != null)
+            {
+                player.Out.SendMessage($"Your LFG message has been broadcast and posted to the LFG board (ID: {posting.PostingId}, expires in 2 hours)",
+                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+        }
+
+        /// <summary>
+        /// Detects activity type from message keywords and player location.
+        /// Maps keywords to specific activity types following Requirement 7.
+        /// </summary>
+        private static eLFGActivityType DetectActivityType(string message, GamePlayer player)
+        {
+            string messageLower = message.ToLower();
+
+            // Keywords "thid", "thidranki", "battleground" OR player in Thidranki region → Thidranki
+            if (messageLower.Contains("thid") ||
+                messageLower.Contains("thidranki") ||
+                messageLower.Contains("battleground") ||
+                player.CurrentRegionID == 299)
+            {
+                return eLFGActivityType.Thidranki;
+            }
+
+            // Keywords "rvr", "pvp", "frontier", "keep", "siege", "relic" → RvR
+            if (messageLower.Contains("rvr") ||
+                messageLower.Contains("pvp") ||
+                messageLower.Contains("frontier") ||
+                messageLower.Contains("keep") ||
+                messageLower.Contains("siege") ||
+                messageLower.Contains("relic"))
+            {
+                return eLFGActivityType.RvR;
+            }
+
+            // Keywords "xp", "pve", "leveling", "exp", "level" → PvE Leveling
+            if (messageLower.Contains("xp") ||
+                messageLower.Contains("pve") ||
+                messageLower.Contains("leveling") ||
+                messageLower.Contains("exp") ||
+                messageLower.Contains("level"))
+            {
+                return eLFGActivityType.PvELeveling;
+            }
+
+            // Keywords "dragon", "gol", "cuul", "gjal" → Dragon Raid
+            if (messageLower.Contains("dragon") ||
+                messageLower.Contains("gol") ||
+                messageLower.Contains("cuul") ||
+                messageLower.Contains("gjal"))
+            {
+                return eLFGActivityType.DragonRaid;
+            }
+
+            // Keywords "df", "darkness", "falls" → Darkness Falls
+            if (messageLower.Contains("df") ||
+                messageLower.Contains("darkness") ||
+                messageLower.Contains("falls"))
+            {
+                return eLFGActivityType.DarknessFalls;
+            }
+
+            // Default if no keywords match → Any
+            return eLFGActivityType.Any;
         }
 
         private static void EnrollInAutoGroup(GamePlayer player, string message)
