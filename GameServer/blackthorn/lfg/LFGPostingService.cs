@@ -27,14 +27,7 @@ namespace DOL.GS
             _postingsById = new ConcurrentDictionary<string, LFGPosting>();
             _expirationHours = Properties.LFG_POSTING_EXPIRATION_HOURS;
             _lastCleanup = GameLoop.GameLoopTime;
-        }
-
-        public void Start()
-        {
-            GameEventMgr.AddHandler(GamePlayerEvent.Quit, new DOLEventHandler(OnPlayerLogout));
-            GameEventMgr.AddHandler(GroupEvent.MemberJoined, new DOLEventHandler(OnGroupChanged));
-            GameEventMgr.AddHandler(GroupEvent.MemberDisbanded, new DOLEventHandler(OnGroupChanged));
-            log.Info("LFGPostingService started");
+            log.Info("LFGPostingService initialized");
         }
 
         public override void Tick()
@@ -82,9 +75,9 @@ namespace DOL.GS
             _postingsById[posting.PostingId] = posting;
             _postingsByCharacter[creator.InternalID] = posting;
 
-            // TODO: Autogroup enrollment if requested (will be implemented in later task)
-            // if (config.EnrollInAutogroup)
-            //     EnrollInAutogroup(creator, config);
+            // Enroll in autogroup if requested
+            if (config.EnrollInAutogroup)
+                EnrollInAutogroup(creator, config);
 
             return posting;
         }
@@ -128,20 +121,46 @@ namespace DOL.GS
             return postings.OrderByDescending(p => p.CreatedAt).ToList();
         }
 
-        public bool SendJoinRequest(GamePlayer requestor, string postingId)
+        public bool SendJoinRequest(GamePlayer requestor, string postingId, out string errorMessage)
         {
+            errorMessage = null;
+
             if (requestor == null || string.IsNullOrEmpty(postingId))
+            {
+                errorMessage = "Invalid request.";
                 return false;
+            }
 
             if (!_postingsById.TryGetValue(postingId, out var posting))
-                return false;
-
-            // Basic validation
-            if (posting.IsFull() ||
-                (requestor.Group?.MemberCount >= 8) ||
-                (posting.MinLevel.HasValue && requestor.Level < posting.MinLevel) ||
-                (posting.MaxLevel.HasValue && requestor.Level > posting.MaxLevel))
             {
+                errorMessage = "Posting not found or has been removed.";
+                return false;
+            }
+
+            // Check if group is full
+            if (posting.IsFull())
+            {
+                errorMessage = "This group is full (8/8 members).";
+                return false;
+            }
+
+            // Check if requestor is already in a full group
+            if (requestor.Group?.MemberCount >= 8)
+            {
+                errorMessage = "You are already in a full group (8 members).";
+                return false;
+            }
+
+            // Check level requirements
+            if (posting.MinLevel.HasValue && requestor.Level < posting.MinLevel.Value)
+            {
+                errorMessage = $"Your level ({requestor.Level}) is outside the accepted range ({posting.MinLevel}-{posting.MaxLevel ?? 50}).";
+                return false;
+            }
+
+            if (posting.MaxLevel.HasValue && requestor.Level > posting.MaxLevel.Value)
+            {
+                errorMessage = $"Your level ({requestor.Level}) is outside the accepted range ({posting.MinLevel ?? 1}-{posting.MaxLevel}).";
                 return false;
             }
 
@@ -150,12 +169,19 @@ namespace DOL.GS
             {
                 var requestorRole = GetClassRole(requestor);
                 if (!posting.NeededRoles.Contains(requestorRole))
+                {
+                    var neededRolesStr = string.Join(", ", posting.NeededRoles);
+                    errorMessage = $"This group is looking for: {neededRolesStr}. Your class doesn't match.";
                     return false;
+                }
             }
 
             // Prevent duplicate requests
             if (posting.PendingRequests.ContainsKey(requestor.InternalID))
+            {
+                errorMessage = "You already have a pending request to this group.";
                 return false;
+            }
 
             var request = new PendingJoinRequest
             {
@@ -167,17 +193,26 @@ namespace DOL.GS
             posting.PendingRequests[requestor.InternalID] = request;
 
             // Send dialog to creator
-            posting.Creator.Out.SendCustomDialog(
-                $"{requestor.Name} (L{requestor.Level} {requestor.CharacterClass.Name} RR{requestor.RealmLevel}) requests to join your {posting.ActivityType} group.",
-                (player, response) =>
-                {
-                    if (response == 0x01) // Accept
-                        AcceptJoinRequest(player, requestor.InternalID);
-                    else // Deny
-                        DenyJoinRequest(player, requestor.InternalID);
-                });
+            if (posting.Creator?.ObjectState == GameObject.eObjectState.Active)
+            {
+                posting.Creator.Out.SendCustomDialog(
+                    $"{requestor.Name} (L{requestor.Level} {requestor.CharacterClass.Name} RR{requestor.RealmLevel}) requests to join your {posting.ActivityType} group.",
+                    (player, response) =>
+                    {
+                        if (response == 0x01) // Accept
+                            AcceptJoinRequest(player, requestor.InternalID);
+                        else // Deny
+                            DenyJoinRequest(player, requestor.InternalID);
+                    });
+            }
 
             return true;
+        }
+
+        // Overload for backward compatibility
+        public bool SendJoinRequest(GamePlayer requestor, string postingId)
+        {
+            return SendJoinRequest(requestor, postingId, out _);
         }
 
         public void AcceptJoinRequest(GamePlayer creator, string requestorId)
@@ -239,26 +274,92 @@ namespace DOL.GS
             return eLFGClassRole.DPS;
         }
 
-        private void OnPlayerLogout(DOLEvent e, object sender, EventArgs args)
+        /// <summary>
+        /// Gets all pending join requests for a player's posting
+        /// </summary>
+        public List<PendingJoinRequest> GetPendingRequests(GamePlayer player)
         {
-            if (sender is GamePlayer player)
-                CancelPosting(player);
+            if (player == null)
+                return new List<PendingJoinRequest>();
+
+            var posting = GetPlayerPosting(player);
+            if (posting == null)
+                return new List<PendingJoinRequest>();
+
+            return posting.PendingRequests.Values.ToList();
         }
 
-        private void OnGroupChanged(DOLEvent e, object sender, EventArgs args)
+        /// <summary>
+        /// Gets the count of pending join requests for a posting
+        /// </summary>
+        public int GetPendingRequestCount(LFGPosting posting)
         {
-            if (sender is Group group && group.Leader is GamePlayer leader)
+            return posting?.PendingRequests.Count ?? 0;
+        }
+
+        /// <summary>
+        /// Accepts a join request by player name
+        /// </summary>
+        public bool AcceptJoinRequestByName(GamePlayer creator, string requestorName)
+        {
+            if (creator == null || string.IsNullOrEmpty(requestorName))
+                return false;
+
+            var posting = GetPlayerPosting(creator);
+            if (posting == null)
+                return false;
+
+            // Find request by player name
+            var request = posting.PendingRequests.Values.FirstOrDefault(r =>
+                r.Requestor?.Name.Equals(requestorName, StringComparison.OrdinalIgnoreCase) ?? false);
+
+            if (request == null)
+                return false;
+
+            AcceptJoinRequest(creator, request.Requestor.InternalID);
+            return true;
+        }
+
+        /// <summary>
+        /// Denies a join request by player name
+        /// </summary>
+        public bool DenyJoinRequestByName(GamePlayer creator, string requestorName)
+        {
+            if (creator == null || string.IsNullOrEmpty(requestorName))
+                return false;
+
+            var posting = GetPlayerPosting(creator);
+            if (posting == null)
+                return false;
+
+            // Find request by player name
+            var request = posting.PendingRequests.Values.FirstOrDefault(r =>
+                r.Requestor?.Name.Equals(requestorName, StringComparison.OrdinalIgnoreCase) ?? false);
+
+            if (request == null)
+                return false;
+
+            DenyJoinRequest(creator, request.Requestor.InternalID);
+            return true;
+        }
+
+        /// <summary>
+        /// Called when group membership changes to update posting composition
+        /// </summary>
+        public void HandleGroupMembershipChange(Group group)
+        {
+            if (group?.Leader is not GamePlayer leader)
+                return;
+
+            var posting = GetPlayerPosting(leader);
+            if (posting != null)
             {
-                var posting = GetPlayerPosting(leader);
-                if (posting != null)
+                posting.GroupMembers = group.GetPlayersInTheGroup();
+                if (posting.IsFull())
                 {
-                    posting.GroupMembers = group.GetPlayersInTheGroup();
-                    if (posting.IsFull())
-                    {
-                        CancelPosting(leader);
-                        leader.Out.SendMessage("Your group is now full! Your posting has been removed.",
-                            eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    }
+                    CancelPosting(leader);
+                    leader.Out.SendMessage("Your group is now full! Your posting has been removed.",
+                        eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }
             }
         }
@@ -376,6 +477,44 @@ namespace DOL.GS
 
             posting.NeededRoles = roles;
             return true;
+        }
+
+        private void EnrollInAutogroup(GamePlayer player, LFGPostingConfig config)
+        {
+            if (player == null || config == null)
+                return;
+
+            eAutoGroupType autogroupType = config.ActivityType switch
+            {
+                eLFGActivityType.RvR or eLFGActivityType.KeepSiege or eLFGActivityType.RelicRaid => eAutoGroupType.RvR,
+                eLFGActivityType.Thidranki => eAutoGroupType.Thid,
+                eLFGActivityType.DragonRaid => eAutoGroupType.DragonRaid,
+                eLFGActivityType.DarknessFalls => eAutoGroupType.DarknessFallsRaid,
+                eLFGActivityType.Any => eAutoGroupType.RvR, // Default to RvR if "Any" somehow gets through (should be blocked by validation)
+                _ => eAutoGroupType.PvE // PvELeveling, Questing, Other
+            };
+
+            // Enroll player in the appropriate autogroup queue
+            try
+            {
+                // If player already has a group, queue the group
+                if (player.Group != null)
+                {
+                    AutoGroupService.QueueGroup(player.Group, autogroupType);
+                }
+                else
+                {
+                    // Queue the individual player
+                    AutoGroupService.QueuePlayer(player, autogroupType);
+                }
+
+                player.Out.SendMessage($"You have been enrolled in the {autogroupType} autogroup queue.",
+                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+            catch (Exception ex)
+            {
+                log.Error($"[LFG] Error enrolling player in autogroup: {ex.Message}");
+            }
         }
     }
 }
