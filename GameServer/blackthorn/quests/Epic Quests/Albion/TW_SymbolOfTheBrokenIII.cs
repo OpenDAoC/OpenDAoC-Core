@@ -22,7 +22,7 @@ namespace Blackthorn.GS
     [QuestStep(typeof(Step_ReturnHeartToClassTrainer), Order = 3)]
     [QuestStep(typeof(Step_KillKingsWightInBarrows), Order = 4)]
     [QuestStep(typeof(Step_ReturnSkullToClassTrainer), Order = 5)]
-    [QuestStep(typeof(Step_BringDaggerToLidmannHalsay), Order = 6)]
+    [QuestStep(typeof(Step_BringDaggerToLidmannHalsey), Order = 6)]
     [QuestStep(typeof(Step_SpeakWithEsmondAtCornwallStation), Order = 7)]
     [QuestStep(typeof(Step_ReturnToEsmondAtLevel50), Order = 8)]
     public class Quest_TW_SymbolOfTheBrokenIII : BlackthornQuest
@@ -85,7 +85,7 @@ namespace Blackthorn.GS
         public override bool CheckQuestQualification(GameObject giver, GamePlayer player)
         {
             if (!base.CheckQuestQualification(giver, player)) return false;
-
+/*
             // Must have completed Symbol of the Broken II
             bool hasCompletedSymbolOTBII = false;
             foreach (AbstractQuest q in player.GetFinishedQuests())
@@ -99,15 +99,15 @@ namespace Blackthorn.GS
 
             if (!hasCompletedSymbolOTBII)
                 return false;
-
-            return false;
+*/
+            return true;
         }
 
         public override bool CanFinishQuestAtNPC(GameNPC npc, GamePlayer player)
         {
             if (!this.GoalsCompleted()) return false;
 
-            return npc.Name == "Esmond" && npc is GameNPC;
+            return npc.Name == "Veteran Guardsman Esmond" && npc is GameNPC;
         }
 
         public override void AbortQuest()
@@ -616,14 +616,14 @@ namespace Blackthorn.GS
                         break;
                     case "jeweled ritual dagger":
                         npc.SayTo(wArgs, $"This dagger has been imbued with the essence of both the drake and the wight. " +
-                            $"You must take it to [Lidmann Halsay], who guards the tower near Adribard's Retreat.");
+                            $"You must take it to [Lidmann Halsey], who guards the tower near Adribard's Retreat.");
                         break;
-                    case "Lidmann Halsay":
-                        npc.SayTo(wArgs, $"Lidmann Halsay is a stalwart guardian stationed at the tower. He will know what must be " +
+                    case "Lidmann Halsey":
+                        npc.SayTo(wArgs, $"Lidmann Halsey is a stalwart guardian stationed at the tower. He will know what must be " +
                             $"done with this artifact. Seek him out and deliver the dagger to him. Your [journey] continues, brave one.");
                         break;
                     case "journey":
-                        npc.SayTo(wArgs, $"Go now, {wArgs.Name}. Find Lidmann Halsay at the tower and present him with the " +
+                        npc.SayTo(wArgs, $"Go now, {wArgs.Name}. Find Lidmann Halsey at the tower and present him with the " +
                             $"jeweled ritual dagger. May the light guide your path.");
                         this.Quest.AdvanceQuestStep();
                         break;
@@ -702,9 +702,9 @@ namespace Blackthorn.GS
         }
     }
 
-    public class Step_BringDaggerToLidmannHalsay : BlackthornQuestStep
+    public class Step_BringDaggerToLidmannHalsey : BlackthornQuestStep
     {
-        public Step_BringDaggerToLidmannHalsay(BTPlayer player, BlackthornQuest quest) : base(player, quest)
+        public Step_BringDaggerToLidmannHalsey(BTPlayer player, BlackthornQuest quest) : base(player, quest)
         {
             Target = 1;
         }
@@ -713,7 +713,7 @@ namespace Blackthorn.GS
         {
             get
             {
-                return $"Take the jeweled ritual dagger to Lidmann Halsay at the tower near Adribard's Retreat.";
+                return $"Take the jeweled ritual dagger to Lidmann Halsey at the tower near Adribard's Retreat.";
             }
         }
 
@@ -725,7 +725,7 @@ namespace Blackthorn.GS
             if (args.Target is not GameNPC npc)
                 return;
 
-            if (npc.Name == "Lidmann Halsay")
+            if (npc.Name == "Lidmann Halsey")
             {
                 var dagger = wArgs.Inventory.GetFirstItemByID("quest_jeweled_ritual_dagger", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
                 if (dagger != null)
@@ -751,7 +751,7 @@ namespace Blackthorn.GS
             if (currentQuest == null || currentQuest.CurrentGoal != this)
                 return;
 
-            if (npc.Name == "Lidmann Halsay")
+            if (npc.Name == "Lidmann Halsey")
             {
                 switch (args.Text)
                 {
@@ -792,7 +792,7 @@ namespace Blackthorn.GS
 
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
         {
-            return target.Name == "Lidmann Halsay" && target is GameNPC;
+            return target.Name == "Lidmann Halsey" && target is GameNPC;
         }
     }
 
@@ -819,7 +819,7 @@ namespace Blackthorn.GS
             if (args.Target is not GameNPC npc)
                 return;
 
-            if (npc.Name == "Esmond")
+            if (npc.Name == "Veteran Guardsman Esmond")
             {
                 npc.SayTo(wArgs, $"Ah, another adventurer seeking knowledge! You must be the one Lidmann mentioned. " +
                     $"You wish to know about the [tower], yes?");
@@ -838,7 +838,7 @@ namespace Blackthorn.GS
             if (currentQuest == null || currentQuest.CurrentGoal != this)
                 return;
 
-            if (npc.Name == "Esmond")
+            if (npc.Name == "Veteran Guardsman Esmond")
             {
                 switch (args.Text)
                 {
@@ -866,7 +866,7 @@ namespace Blackthorn.GS
 
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
         {
-            return target.Name == "Esmond" && target is GameNPC;
+            return target.Name == "Veteran Guardsman Esmond" && target is GameNPC;
         }
     }
 
@@ -893,7 +893,7 @@ namespace Blackthorn.GS
             if (args.Target is not GameNPC npc)
                 return;
 
-            if (npc.Name == "Esmond")
+            if (npc.Name == "Veteran Guardsman Esmond")
             {
                 if (wArgs.Level >= 50)
                 {
@@ -920,7 +920,7 @@ namespace Blackthorn.GS
             if (currentQuest == null || currentQuest.CurrentGoal != this)
                 return;
 
-            if (npc.Name == "Esmond")
+            if (npc.Name == "Veteran Guardsman Esmond")
             {
                 if (wArgs.Level < 50)
                 {
@@ -958,7 +958,7 @@ namespace Blackthorn.GS
 
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
         {
-            return target.Name == "Esmond" && target is GameNPC;
+            return target.Name == "Veteran Guardsman Esmond" && target is GameNPC;
         }
     }
 }
