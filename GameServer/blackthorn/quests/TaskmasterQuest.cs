@@ -257,6 +257,12 @@ namespace Blackthorn.GS
             // Handle player kills
             if (args.Target is GamePlayer victim && victim.Realm != player.Realm)
             {
+                int conLevel = ConLevels.GetCharacterConLevel(player.LevelToUse, victim.LevelToUse);
+                var isGreyCon = ConLevels.GetConColor(conLevel) == ConColor.GREY;
+                if (isGreyCon)
+                {
+                    return;
+                }
                 // Check group size requirements
                 int killerGroupSize = player.Group?.MemberCount ?? 1;
                 int victimGroupSize = victim.Group?.MemberCount ?? 1;

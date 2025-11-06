@@ -649,7 +649,10 @@ namespace DOL.GS
         private void SpawnEffectNPC(GamePlayer player)
         {
             if(_activeEffectNPC != null)
+            {
                 _activeEffectNPC.Delete();
+                _activeEffectNPC = null;
+            }
             
             var playerLook = player.GetPointFromHeading(player.Heading, 50);
             _activeEffectNPC = new EffectNPC
@@ -676,18 +679,32 @@ namespace DOL.GS
         private void SpawnReskinNPC(GamePlayer player)
         {
             if(_activeReskinNPC != null)
+            {
                 _activeReskinNPC.Delete();
-            var playerLook = player.GetPointFromHeading(player.Heading, 50);
+                _activeReskinNPC = null;
+            }
+            
+            // Position skeleton in front and to the left (100 units)
+            // First get point in front
+            var frontPoint = player.GetPointFromHeading(player.Heading, 100);
+            // Then offset to the left by rotating heading 90 degrees left
+            ushort leftHeading = (ushort)((player.Heading + 1024) % 4096);
+            var leftOffset = player.GetPointFromHeading(leftHeading, 100);
+            
+            // Calculate final position
+            int finalX = frontPoint.X + (leftOffset.X - player.X);
+            int finalY = frontPoint.Y + (leftOffset.Y - player.Y);
+            
             _activeReskinNPC = new AchievementReskinVendor
             {
                 Name = "Skeleton of Illusions",
                 GuildName = "Guardian of Hidden Forms",
                 Model = 26, 
-                X = playerLook.X,
-                Y = playerLook.Y,
+                X = finalX,
+                Y = finalY,
                 Z = player.Z,
                 CurrentRegion = player.CurrentRegion,
-                Heading = player.Heading,
+                Heading = 0, // Will be set to face player after AddToWorld
                 Realm = player.Realm,
                 Level = 1,
                 MaxSpeedBase = 0,
@@ -696,8 +713,11 @@ namespace DOL.GS
             };
             _activeReskinNPC.UsePatternOverride = true;
             _activeReskinNPC.SummonedFromPattern = true;
+            _activeReskinNPC.SetOwnerPlayer(player);
             _activeReskinNPC.AddToWorld();
             _activeReskinNPC.SetOwnBrain(new DespawnerBrain());
+            // Make skeleton face the player
+            _activeReskinNPC.TurnTo(player);
         }
 
         private bool HandleMasterpiecePattern(GamePlayer player, DbInventoryItem targetItem)

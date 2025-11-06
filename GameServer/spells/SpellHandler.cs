@@ -346,12 +346,20 @@ namespace DOL.GS.Spells
 			if (necromancerPet != null)
 			{
 				if (necromancerPet.Owner?.effectListComponent.ContainsEffectForEffectType(eEffect.MasteryOfConcentration) == true)
-					return false;
+				{
+					if (!CanPenetrateMasteryOfConcentration(attacker, necromancerPet.Owner as GamePlayer))
+						return false;
+				}
 			}
 			if (Caster is BTPlayer btp && btp.BTPlayerType == BTPlayerType.LoadTestWizard) return false;
 
-			if (Caster.effectListComponent.ContainsEffectForEffectType(eEffect.MasteryOfConcentration)
-				|| Caster.effectListComponent.ContainsEffectForEffectType(eEffect.FacilitatePainworking)
+			// Check for Mastery of Concentration
+			if (Caster.effectListComponent.ContainsEffectForEffectType(eEffect.MasteryOfConcentration))
+			{
+				if (!CanPenetrateMasteryOfConcentration(attacker, Caster as GamePlayer))
+					return false;
+			}
+			else if (Caster.effectListComponent.ContainsEffectForEffectType(eEffect.FacilitatePainworking)
 				|| IsQuickCasting)
 				return false;
 
@@ -380,6 +388,44 @@ namespace DOL.GS.Spells
 				(necromancerPet.Brain as NecromancerPetBrain).CheckAttackSpellQueue();
 
 			return true;
+		}
+
+		/// <summary>
+		/// Checks if a high-level attacker can penetrate Mastery of Concentration.
+		/// Uses con level system to determine penetration chance.
+		/// </summary>
+		/// <param name="attacker">The attacking living</param>
+		/// <param name="caster">The caster with MoC (can be null)</param>
+		/// <returns>True if interrupt should proceed (MoC penetrated or doesn't apply), false if MoC blocks</returns>
+		private bool CanPenetrateMasteryOfConcentration(GameLiving attacker, GamePlayer caster)
+		{
+			if (caster == null)
+				return true;
+
+			// Get con level from the caster's perspective using effective levels
+			int conLevel = GameObject.GetCharacterConLevel(caster.LevelToUse, attacker.LevelToUse);
+
+			// Only attackers that con orange or higher can penetrate MoC
+			if (conLevel > (int)ConColor.YELLOW)
+			{
+				// Scale penetration chance based on con color:
+				// Orange (+1) = 16.67%, Red (+2) = 33.33%, Purple (+3) = 50%
+				const double MAX_PENETRATE_CHANCE = 50.0;
+				double penetrateChance = (conLevel / (double)ConColor.PURPLE) * MAX_PENETRATE_CHANCE;
+
+				if (Util.Chance((int)Math.Round(penetrateChance)))
+				{
+					// MoC was penetrated, allow interrupt
+					caster.Out.SendMessage($"{attacker.GetName(0, true)} penetrates your Mastery of Concentration!", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+					return true;
+				}
+
+				// MoC holds against penetration attempt
+				return false;
+			}
+
+			// Yellow con or below cannot penetrate MoC
+			return false;
 		}
 
 		#region begin & end cast check
@@ -2165,7 +2211,7 @@ namespace DOL.GS.Spells
 				double min = 0.1;
 				double max = 1.0;
 				double criticalMod = min + Caster.GetPseudoDoubleIncl(RandomDeckEvent.CriticalVariance) * (max - min);
-				(Caster as GamePlayer)?.Out.SendMessage($"Your {Spell.Name} critically debuffs the enemy for {criticalMod * 100:0}% additional effect!", eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
+				MessageToCaster($"Your {Spell.Name} critically debuffs the enemy for {criticalMod * 100:0}% additional effect!", eChatType.CT_YouHit);
 				return 1.0 + criticalMod;
 			}
 			else

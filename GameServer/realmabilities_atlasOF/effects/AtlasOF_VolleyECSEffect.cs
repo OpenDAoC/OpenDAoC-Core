@@ -59,6 +59,13 @@ namespace DOL.GS.Effects
 
         public override void OnStopEffect()
         {
+            // Apply cooldown if at least one shot was fired
+            if (_remainingShots < MAX_SHOTS)
+            {
+                AtlasOF_Volley volley = OwnerPlayer.GetAbility<AtlasOF_Volley>();
+                OwnerPlayer.DisableSkill(volley, AtlasOF_Volley.DISABLE_DURATION);
+            }
+
             ECSGameTimer readyTimer = OwnerPlayer.TempProperties.GetProperty<ECSGameTimer>("volley_readyTimer");
 
             if (readyTimer != null)
@@ -352,11 +359,6 @@ namespace DOL.GS.Effects
 
         private void Cancel()
         {
-            AtlasOF_Volley volley = OwnerPlayer.GetAbility<AtlasOF_Volley>();
-
-            if (_remainingShots < MAX_SHOTS)
-                OwnerPlayer.DisableSkill(volley, AtlasOF_Volley.DISABLE_DURATION);
-
             Stop();
 
             foreach (GamePlayer playerInRadius in OwnerPlayer.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))

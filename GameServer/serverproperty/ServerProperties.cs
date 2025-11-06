@@ -1554,8 +1554,11 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// Define absorption for keep doors and components.
 		/// </summary>
-		[ServerProperty("keeps", "keep_door_absorption", "Absorption value for keep doors and components (0.5 = 50%)", 0.95)]
+		[ServerProperty("keeps", "keep_door_absorption", "Absorption value for keep doors (0.5 = 50%)", 0.95)]
 		public static double KEEP_DOOR_ABSORPTION;
+        
+        [ServerProperty("keeps", "keep_wall_absorption", "Absorption value for keep walls and components (0.5 = 50%)", 0.99)]
+        public static double KEEP_WALL_ABSORPTION;
 
 		/// <summary>
 		/// Allow player pets to attack keep walls

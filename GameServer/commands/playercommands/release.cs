@@ -1,6 +1,5 @@
 using System;
 using System.Linq;
-using DOL.GS.Effects;
 
 namespace DOL.GS.Commands
 {
@@ -13,17 +12,6 @@ namespace DOL.GS.Commands
     {
         public void OnCommand(GameClient client, string[] args)
         {
-            // [BT] Check if player has SputinsLegacyRezzEffect and can use self-resurrection
-            if (client.Player.effectListComponent != null)
-            {
-                var sputinsEffect = client.Player.effectListComponent.GetEffects(eEffect.SputinsLegacyRezz).FirstOrDefault() as SputinsLegacyRezzEffect;
-                if (sputinsEffect != null)
-                {
-                    sputinsEffect.attemptRez();
-                    return;
-                }
-            }
-
             if (args.Length <= 1)
             {
                 client.Player.Release(eReleaseType.Normal, false);

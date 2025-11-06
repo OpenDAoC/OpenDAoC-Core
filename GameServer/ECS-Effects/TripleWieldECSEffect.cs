@@ -40,8 +40,16 @@ namespace DOL.GS
             if (attacker == null || attacker.ObjectState is not GameObject.eObjectState.Active || !attacker.IsAlive)
                 return;
 
-            double damage = attackData.Attacker.WeaponDamage(attackData.Weapon) * attackData.Interval * 0.0005; // 50% of weapon DPS damage add.
-            double damageResisted = damage * target.GetResist(eDamageType.Body) * -0.01;
+            // Calculate damage with variance like damage adds
+            double baseDamage = attackData.Attacker.WeaponDamage(attackData.Weapon) * attackData.Interval * 0.0005; // 50% of weapon DPS
+
+            // Apply variance (same as damage adds: 0.8 to 1.33)
+            double minVariance = 0.8;
+            double maxVariance = minVariance * (5 / 3.0);
+            double variance = minVariance + Util.RandomDoubleIncl() * (maxVariance - minVariance);
+
+            double damage = baseDamage * variance;
+            double damageResisted = damage * target.GetResist(eDamageType.Energy) * -0.01;
 
             AttackData ad = new()
             {
@@ -49,7 +57,7 @@ namespace DOL.GS
                 Target = target,
                 Damage = (int) (damage + damageResisted),
                 Modifier = (int) damageResisted,
-                DamageType = eDamageType.Body,
+                DamageType = eDamageType.Energy,
                 AttackType = AttackData.eAttackType.MeleeOneHand,
                 AttackResult = eAttackResult.HitUnstyled,
                 Interval = attackData.Interval

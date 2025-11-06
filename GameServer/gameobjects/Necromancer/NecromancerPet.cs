@@ -185,6 +185,28 @@ namespace DOL.GS
 
         #endregion
 
+        #region Property Bonuses
+
+        /// <summary>
+        /// Override GetModified to allow necromancer pets to inherit certain bonuses from their owner.
+        /// Specifically, allows Mastery of the Art (casting speed) to benefit the pet's spell casting.
+        /// </summary>
+        public override int GetModified(eProperty property)
+        {
+            int baseValue = base.GetModified(property);
+
+            // Allow necromancer pets to benefit from their owner's casting speed bonuses (Mastery of the Art)
+            if (property == eProperty.CastingSpeed && Owner is GameLiving owner)
+            {
+                int ownerCastingSpeed = owner.GetModified(eProperty.CastingSpeed);
+                baseValue += ownerCastingSpeed;
+            }
+
+            return baseValue;
+        }
+
+        #endregion
+
         #region Melee
 
         // Necromancer pets queue spells and cast them when their current action ends instead of using the self-interrupt logic.
@@ -424,6 +446,16 @@ namespace DOL.GS
                 default:
                     return false;
             }
+        }
+
+        public override void AddXPGainer(GameLiving xpGainer, double damageAmount)
+        {
+            // Add to the pet's XP gainer list
+            base.AddXPGainer(xpGainer, damageAmount);
+
+            // Also add to the necromancer owner's XP gainer list so they get credit when the pet dies
+            if (Owner is GamePlayer necromancerOwner)
+                necromancerOwner.AddXPGainer(xpGainer, damageAmount);
         }
 
         public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
