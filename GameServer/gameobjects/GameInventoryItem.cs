@@ -180,6 +180,7 @@ namespace DOL.GS
             if (!string.IsNullOrEmpty(classType))
             {
                 GameInventoryItem gameItem = ScriptMgr.CreateObjectFromClassType<GameInventoryItem, DbInventoryItem>(classType, item);
+                if (gameItem == null) return null;
                 gameItem.ItemData = GameServer.Database.FindObjectByKey<DbItemData>(gameItem.Id_nb);
                 if (gameItem != null)
                     return gameItem;

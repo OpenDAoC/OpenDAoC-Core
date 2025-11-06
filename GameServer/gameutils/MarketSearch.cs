@@ -23,11 +23,13 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 
 using DOL.Database;
 using DOL.GS;
 using DOL.GS.PacketHandler;
 using DOL.Events;
+using System.Diagnostics;
 
 
 
@@ -526,156 +528,27 @@ namespace DOL.GS
 
 		public virtual List<DbInventoryItem> FindItemsInList(IList<DbInventoryItem> DbInventoryItems, SearchData search)
 		{
-			List<DbInventoryItem> items = new List<DbInventoryItem>();
-
-			int count = 0;
 			m_searchHasError = false;
 
 			if (ServerProperties.Properties.MARKET_ENABLE_LOG && search.page == 0)
 			{
-				log.DebugFormat("MarketSearch: [{0}:{1}] SEARCHING MARKET: {2}", m_searchPlayer.Name, m_searchPlayer.Client.Account.Name, search);
+				log.DebugFormat("Market Search: [{0}:{1}] SEARCHING MARKET: {2}", m_searchPlayer.Name, m_searchPlayer.Client.Account.Name, search);
 			}
 
-			foreach (DbInventoryItem item in DbInventoryItems)
-			{
-				
-				if (ServerProperties.Properties.MARKET_ENABLE_LOG)
-				{
-					log.DebugFormat("Analyzing cached item {0} to see if it fits search criteria.", item.Name);
-				}
+			Stopwatch watch = Stopwatch.StartNew();
 
+			// Start with the most restrictive indexed filter to minimize the search set
+			IEnumerable<DbInventoryItem> candidates = GetInitialCandidates(search, DbInventoryItems);
 
-				// Error checking
-				if (m_searchHasError)
-					break;
+			// Apply remaining filters using LINQ (deferred execution for efficiency)
+			candidates = ApplyFilters(candidates, search);
 
-				if (item.IsTradable == false)
-					continue;
+			// Materialize results with limit
+			List<DbInventoryItem> items = candidates.Take(ServerProperties.Properties.MARKET_SEARCH_LIMIT).ToList();
 
-				if (item.SellPrice < 1)
-					continue;
-
-				//if (item.OwnerLot == 0)
-					//continue;
-
-				// ------------------------------------------------------------------------
-				// search criteria
-
-				if (search.name != string.Empty)
-				{
-					if (!item.Name.Contains(search.name, StringComparison.OrdinalIgnoreCase))
-						continue;
-				}
-
-				if (search.levelMin > 1 && item.Level < search.levelMin)
-					continue;
-
-				if (search.levelMax > -1 && search.levelMax < 52 && item.Level > search.levelMax)
-					continue;
-
-				if (search.minQual > 84 && item.Quality < search.minQual)
-					continue;
-
-				//if (search.qtyMax < 100 && item.Quality > search.qtyMax)
-				//	continue;
-
-				if (search.priceMin > 1 && item.SellPrice < search.priceMin)
-					continue;
-
-				if (search.priceMax > 0 && item.SellPrice > search.priceMax)
-					continue;
-
-				if (search.visual > 0 && item.Effect == 0)
-					continue;
-
-				if (search.playerCrafted > 0 && item.IsCrafted == false)
-					continue;
-
-				if (search.proc > 0 && item.ProcSpellID == 0 && item.ProcSpellID1 == 0)
-					continue;
-
-                if (CheckSlot(item, search.slot) == false)
-                    continue;
-
-                if (search.armorType > 0 && CheckForArmorType(item, search.armorType) == false)
-					continue;
-
-				// ------------------------------------------------------------------------
-				//Stats
-				if (search.bonus1 > 0 && search.bonus1 == 1 && CheckForBonus(item, search.bonus1Value) == false)
-					continue;
-				if (search.bonus2 > 0 && search.bonus2 == 1 && CheckForBonus(item, search.bonus2Value) == false)
-					continue;
-				if (search.bonus3 > 0 && search.bonus3 == 1 && CheckForBonus(item, search.bonus3Value) == false)
-					continue;
-
-				// ------------------------------------------------------------------------
-				//Skills
-				if (search.bonus1 > 0 && search.bonus1 == 2 && CheckForSkill(item, search.bonus1Value) == false)
-					continue;
-				if (search.bonus2 > 0 && search.bonus2 == 2 && CheckForSkill(item, search.bonus2Value) == false)
-					continue;
-				if (search.bonus3 > 0 && search.bonus3 == 2 && CheckForSkill(item, search.bonus3Value) == false)
-					continue;
-
-				// ------------------------------------------------------------------------
-				//Power
-				if (search.bonus1 > 0 && search.bonus1 == 3 && CheckForPower(item, search.bonus1Value) == false)
-					continue;
-				if (search.bonus2 > 0 && search.bonus2 == 3 && CheckForPower(item, search.bonus2Value) == false)
-					continue;
-				if (search.bonus3 > 0 && search.bonus3 == 3 && CheckForPower(item, search.bonus3Value) == false)
-					continue;
-
-				// ------------------------------------------------------------------------
-				//MaxHP
-				if (search.bonus1 > 0 && search.bonus1 == 4 && CheckForHP(item, search.bonus1Value) == false)
-					continue;
-				if (search.bonus2 > 0 && search.bonus2 == 4 && CheckForHP(item, search.bonus2Value) == false)
-					continue;
-				if (search.bonus3 > 0 && search.bonus3 == 4 && CheckForHP(item, search.bonus3Value) == false)
-					continue;
-
-				// ------------------------------------------------------------------------
-				//Resists
-				if (search.bonus1 > 0 && search.bonus1 == 5 && CheckForResist(item, search.bonus1Value) == false)
-					continue;
-				if (search.bonus2 > 0 && search.bonus2 == 5 && CheckForResist(item, search.bonus2Value) == false)
-					continue;
-				if (search.bonus3 > 0 && search.bonus3 == 5 && CheckForResist(item, search.bonus3Value) == false)
-					continue;
-
-				//if (search.hp > 0 && CheckForHP(item, search.hp) == false)
-				//	continue;
-
-				//if (search.power > 0 && CheckForPower(item, search.power) == false)
-				//	continue;
-
-				//if (search.bonus >= 0 && CheckForBonus(item, search.bonus) == false)
-				//	continue;
-
-				//if (search.skill >= 0 && CheckForSkill(item, search.skill) == false)
-				//	continue;
-
-				//if (search.resist >= 0 && CheckForResist(item, search.resist) == false)
-				//	continue;
-
-				// ------------------------------------------------------------------------
-				// Damage Type
-				if (search.damageType > 0 && CheckForDamageType(item, search.damageType) == false)
-					continue;
-
-				if (ServerProperties.Properties.MARKET_ENABLE_LOG)
-				{
-					log.DebugFormat("Adding item '{0}' to the list of search ...", item.Name);
-				}
-				
-				items.Add(item);
-
-				if (++count >= ServerProperties.Properties.MARKET_SEARCH_LIMIT)
-					break;
-			}
-
+			watch.Stop();
+			log.Info($"FindItemsInList took {watch.ElapsedMilliseconds}ms on {DbInventoryItems.Count} items, got {items.Count} results! searchText: {search.name}");
+			
 			if (ServerProperties.Properties.MARKET_ENABLE_LOG)
 			{
 				log.DebugFormat("Returning '{0}' items from search.", items.Count);
@@ -684,15 +557,211 @@ namespace DOL.GS
 			return items;
 		}
 
-		protected virtual bool CheckSlot(DbInventoryItem item, int slot)
+		/// <summary>
+		/// Get initial candidate set using indexed lookups for maximum performance
+		/// </summary>
+		private IEnumerable<DbInventoryItem> GetInitialCandidates(SearchData search, IList<DbInventoryItem> fallbackList)
 		{
-		
+			// Try to use the most restrictive index first to minimize the search set
+			
+			// Slot is usually very restrictive, try to get slot-specific items if possible
+			if (search.slot > 0)
+			{
+				var slotItems = GetItemsBySlotIndex(search.slot);
+				if (slotItems != null)
+					return slotItems;
+			}
+
+			// If crafted items requested, use that index
+			if (search.playerCrafted > 0)
+			{
+				return MarketCache.GetCraftedItems();
+			}
+
+			// If proc items requested, use that index
+			if (search.proc > 0)
+			{
+				return MarketCache.GetItemsWithProcs();
+			}
+
+			// If visual effects requested, use that index
+			if (search.visual > 0)
+			{
+				return MarketCache.GetItemsWithVisuals();
+			}
+
+			// Fall back to full list if no index can be used
+			return fallbackList;
+		}
+
+		/// <summary>
+		/// Get items by slot using indexes when possible
+		/// </summary>
+		private IEnumerable<DbInventoryItem> GetItemsBySlotIndex(int slot)
+		{
+			switch (slot)
+			{
+				case 1: // Head
+					return MarketCache.GetItemsByItemType((int)eInventorySlot.HeadArmor);
+				case 2: // Hands
+					return MarketCache.GetItemsByItemType((int)eInventorySlot.HandsArmor);
+				case 3: // Feet
+					return MarketCache.GetItemsByItemType(23);
+				case 5: // Torso
+					return MarketCache.GetItemsByItemType((int)eInventorySlot.TorsoArmor);
+				case 7: // Legs
+					return MarketCache.GetItemsByItemType((int)eInventorySlot.LegsArmor);
+				case 8: // Arms
+					return MarketCache.GetItemsByItemType((int)eInventorySlot.ArmsArmor);
+				case 100: // One Handed
+					return MarketCache.GetItemsByItemTypes(
+						(int)eInventorySlot.RightHandWeapon, 
+						(int)eInventorySlot.LeftHandWeapon, 
+						(int)eInventorySlot.TwoHandWeapon);
+				case 101: // Left Hand
+					return MarketCache.GetItemsByItemType((int)eInventorySlot.LeftHandWeapon);
+				case 102: // Two Handed
+					return MarketCache.GetItemsByItemType((int)eInventorySlot.TwoHandWeapon);
+				case 103: // Ranged
+					return MarketCache.GetItemsByItemType((int)eInventorySlot.DistanceWeapon);
+				default:
+					return null; // Will use fallback
+			}
+		}
+
+		/// <summary>
+		/// Apply all filters to candidates using efficient LINQ operations
+		/// </summary>
+		private IEnumerable<DbInventoryItem> ApplyFilters(IEnumerable<DbInventoryItem> candidates, SearchData search)
+		{
+			// Basic filters
+			candidates = candidates.Where(item => 
+				item != null &&
+				item.IsTradable &&
+				item.SellPrice >= 1
+			);
+
+			// Name filter
+			if (!string.IsNullOrEmpty(search.name))
+			{
+				candidates = candidates.Where(item => item.Name.Contains(search.name, StringComparison.OrdinalIgnoreCase));
+			}
+
+			// Level filters
+			if (search.levelMin > 1)
+			{
+				candidates = candidates.Where(item => item.Level >= search.levelMin);
+			}
+
+			if (search.levelMax > -1 && search.levelMax < 52)
+			{
+				candidates = candidates.Where(item => item.Level <= search.levelMax);
+			}
+
+			// Quality filter
+			if (search.minQual > 84)
+			{
+				candidates = candidates.Where(item => item.Quality >= search.minQual);
+			}
+
+			// Price filters
+			if (search.priceMin > 1)
+			{
+				candidates = candidates.Where(item => item.SellPrice >= search.priceMin);
+			}
+
+			if (search.priceMax > 0)
+			{
+				candidates = candidates.Where(item => item.SellPrice <= search.priceMax);
+			}
+
+			// Visual effect filter
+			if (search.visual > 0)
+			{
+				candidates = candidates.Where(item => item.Effect > 0);
+			}
+
+			// Player crafted filter
+			if (search.playerCrafted > 0)
+			{
+				candidates = candidates.Where(item => item.IsCrafted);
+			}
+
+			// Proc filter
+			if (search.proc > 0)
+			{
+				candidates = candidates.Where(item => item.ProcSpellID > 0 || item.ProcSpellID1 > 0);
+			}
+
+			// Slot filter (if not already used in initial filtering)
+			if (search.slot > 0)
+			{
+				candidates = candidates.Where(item => CheckSlot(item, search.slot));
+			}
+
+			// Armor type filter
+			if (search.armorType > 0)
+			{
+				candidates = candidates.Where(item => CheckForArmorType(item, search.armorType));
+			}
+
+			// Damage type filter
+			if (search.damageType > 0)
+			{
+				candidates = candidates.Where(item => CheckForDamageType(item, search.damageType));
+			}
+
+			// Bonus filters
+			if (search.bonus1 > 0)
+			{
+				candidates = ApplyBonusFilter(candidates, search.bonus1, search.bonus1Value);
+			}
+
+			if (search.bonus2 > 0)
+			{
+				candidates = ApplyBonusFilter(candidates, search.bonus2, search.bonus2Value);
+			}
+
+			if (search.bonus3 > 0)
+			{
+				candidates = ApplyBonusFilter(candidates, search.bonus3, search.bonus3Value);
+			}
+
+			return candidates;
+		}
+
+		/// <summary>
+		/// Apply bonus filter based on bonus type
+		/// </summary>
+		private IEnumerable<DbInventoryItem> ApplyBonusFilter(IEnumerable<DbInventoryItem> items, int bonusType, int bonusValue)
+		{
+			switch (bonusType)
+			{
+				case 1: // Stats
+					return items.Where(item => CheckForBonus(item, bonusValue));
+				case 2: // Skills
+					return items.Where(item => CheckForSkill(item, bonusValue));
+				case 3: // Power
+					return items.Where(item => CheckForPower(item, bonusValue));
+				case 4: // HP
+					return items.Where(item => CheckForHP(item, bonusValue));
+				case 5: // Resists
+					return items.Where(item => CheckForResist(item, bonusValue));
+				default:
+					return items;
+			}
+		}
+
+
+        protected virtual bool CheckSlot(DbInventoryItem item, int slot)
+		{
+		/*
 			if (ServerProperties.Properties.MARKET_ENABLE_LOG)
 			{
 				log.DebugFormat("Market Explorer Search for items on slot '{0}' and for item '{1}'", slot, item.Name);
 				log.DebugFormat("Market Explorer Search current item '{0}' as itemType '{1}' comparing with '{2}'.", item.Name, item.Item_Type, (int)eInventorySlot.ArmsArmor);
 				log.DebugFormat("Market Explorer Search for items on slot '{0}' and for item.Type '{1}'.", slot, item.Item_Type);
-			}
+			}*/
 
 			if (slot != -1)
 			{
