@@ -45,8 +45,8 @@ namespace DOL.GS
 				m_itemsWithVisuals = new Dictionary<int, HashSet<DbInventoryItem>>();
 
 				var filterBySlot = DB.Column("SlotPosition").IsGreaterOrEqualTo((int)eInventorySlot.Consignment_First).And(DB.Column("SlotPosition").IsLessOrEqualTo((int)eInventorySlot.Consignment_Last));
-				//var list = DOLDB<DbInventoryItem>.SelectObjects(filterBySlot); // [BT] Removed DB.Column("OwnerLot").IsGreaterThan(0) from the filter
-				var list = DOLDB<DbInventoryItem>.SelectAllObjects();
+				var list = DOLDB<DbInventoryItem>.SelectObjects(filterBySlot); // [BT] Removed DB.Column("OwnerLot").IsGreaterThan(0) from the filter
+				//var list = DOLDB<DbInventoryItem>.SelectAllObjects();
 				
 				foreach (DbInventoryItem item in list)
 				{
