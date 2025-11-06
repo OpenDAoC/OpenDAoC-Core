@@ -114,10 +114,11 @@ namespace DOL.GS
                                 log.Debug($"Not adding item '{item.Name}' to the return search since its from different realm.");
                         }
                         else
+                        {
                             list.Add(item);
+                            index += 1;
+                        }
                     }
-
-                    index++;
                 }
 
                 if (ServerProperties.Properties.MARKET_ENABLE_LOG)
