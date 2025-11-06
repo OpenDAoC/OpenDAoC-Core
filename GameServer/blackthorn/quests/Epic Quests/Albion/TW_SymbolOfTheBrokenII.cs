@@ -197,7 +197,7 @@ namespace Blackthorn.GS
         {
             get
             {
-                return $"Travel to Snowdonia and slay Dathmul, a named Hollow Man who appears at night. Collect the cursed dust.";
+                return $"Travel to Snowdonia and slay Dathmul, a named Hollow Man who appears at night.";
             }
         }
 
