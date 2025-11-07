@@ -1195,17 +1195,7 @@ namespace DOL.GS
                                         bounty.LastProximityMessageTime = currentTime;
                                     }
                                 }
-                                else
-                                {
-                                    // Players moved apart - reset proximity tracking
-                                    if (bounty.ProximityStartTime > 0)
-                                    {
-                                        log.Debug($"[PREDATOR:STEALTH] Proximity tracking reset for {bounty.Predator.Name} <-> {bounty.Prey.Name} (distance: {distance:N0}u)");
-                                        bounty.ProximityStartTime = 0;
-                                        bounty.InStealthGracePeriod = false;
-                                        bounty.LastProximityMessageTime = 0;
-                                    }
-                                }
+                                // Once proximity tracking starts, it persists until hunt ends (no reset when players move apart)
                             }
                         }
                     }
@@ -2542,7 +2532,7 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Stage 1: Initial (0-3 minutes) - Zone and compass only
+        /// Stage 1: Initial (0-30 seconds) - Zone and compass only
         /// </summary>
         private static string GetInitialTrackingMessage(PredatorBounty bounty, bool sameZone)
         {
@@ -2557,7 +2547,7 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Stage 2: Active (3-10 minutes) - Landmark tracking begins
+        /// Stage 2: Active (30s-2 minutes) - Landmark tracking begins
         /// </summary>
         private static string GetActiveTrackingMessage(PredatorBounty bounty, bool sameZone)
         {
@@ -2577,7 +2567,7 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Stage 3: ClosingIn (10+ minutes) - Landmark tracking + distance qualifier
+        /// Stage 3: ClosingIn (2+ minutes) - Landmark tracking + distance qualifier
         /// </summary>
         private static string GetClosingInTrackingMessage(PredatorBounty bounty, bool sameZone, bool inVisibilityRange)
         {
@@ -4933,17 +4923,17 @@ namespace DOL.GS
         {
             var duration = GetPreyTrackingDuration();
 
-            if (duration.TotalMinutes < 3) return TrackingStage.Initial;
-            if (duration.TotalMinutes < 10) return TrackingStage.Active;
+            if (duration.TotalSeconds < 30) return TrackingStage.Initial;
+            if (duration.TotalSeconds < 120) return TrackingStage.Active;
             return TrackingStage.ClosingIn;
         }
     }
 
     public enum TrackingStage
     {
-        Initial, // 0-3 minutes: Zone and compass only
-        Active, // 3-10 minutes: Landmark tracking begins
-        ClosingIn // 10+ minutes: Landmark tracking + distance qualifier
+        Initial, // 0-30 seconds: Zone and compass only
+        Active, // 30s-2 minutes: Landmark tracking begins
+        ClosingIn // 2+ minutes: Landmark tracking + distance qualifier
     }
 
     public enum OutOfBoundsSeverity
