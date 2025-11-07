@@ -3785,15 +3785,23 @@ namespace DOL.GS
                 _cycleStats.TryGetValue(key, out cycleStats);
             }
 
+            // Calculate time remaining until cycle end
+            long currentTime = GameLoop.GameLoopTime;
+            long nextResetTime = lastResetTick + (Properties.PREDATOR_RESET_INTERVAL * 60000);
+            long timeRemainingMs = nextResetTime - currentTime;
+            int minutesRemaining = (int)(timeRemainingMs / 60000);
+            int secondsRemaining = (int)((timeRemainingMs % 60000) / 1000);
+
             if (cycleStats != null && cycleStats.ParticipatedThisCycle)
             {
                 result.Add($"Fights This Cycle: {cycleStats.ValidParticipationsThisCycle}");
                 result.Add($"Wins This Cycle: {cycleStats.KillsThisCycle}");
-                result.Add($"Cycle resets every 15 minutes");
+                result.Add($"Time Until Cycle End: {minutesRemaining}m {secondsRemaining}s");
             }
             else
             {
                 result.Add("Not yet active this cycle");
+                result.Add($"Time Until Cycle End: {minutesRemaining}m {secondsRemaining}s");
             }
 
             // Related commands section
