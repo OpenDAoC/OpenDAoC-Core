@@ -2910,16 +2910,10 @@ namespace DOL.GS
             switch (stage)
             {
                 case TrackingStage.Initial:
-                    return GetInitialTrackingMessage(bounty, sameZone, inVisibilityRange);
+                    return GetInitialTrackingMessage(bounty, sameZone);
 
-                case TrackingStage.WarmingUp:
-                    return GetWarmingUpTrackingMessage(bounty, sameZone, inVisibilityRange);
-
-                case TrackingStage.GettingWarmer:
-                    return GetGettingWarmerTrackingMessage(bounty, sameZone, inVisibilityRange);
-
-                case TrackingStage.HotOnTrail:
-                    return GetHotOnTrailTrackingMessage(bounty, sameZone, inVisibilityRange);
+                case TrackingStage.Active:
+                    return GetActiveTrackingMessage(bounty, sameZone);
 
                 case TrackingStage.ClosingIn:
                     return GetClosingInTrackingMessage(bounty, sameZone, inVisibilityRange);
@@ -2929,234 +2923,83 @@ namespace DOL.GS
             }
         }
 
-        private static string GetInitialTrackingMessage(PredatorBounty bounty, bool sameZone, bool inVisibilityRange)
+        /// <summary>
+        /// Stage 1: Initial (0-3 minutes) - Zone and compass only
+        /// </summary>
+        private static string GetInitialTrackingMessage(PredatorBounty bounty, bool sameZone)
         {
             var prey = bounty.Prey;
             var predator = bounty.Predator;
 
-            // Very basic information only
             if (!sameZone)
                 return $"Your prey lurks somewhere in {prey.CurrentZone.Description}";
 
-            if (inVisibilityRange)
-            {
-                // Use landmark-based location instead of exact distance
-                var landmarkLocation = GetLandmarkBasedLocation(prey, predator);
-                if (!string.IsNullOrEmpty(landmarkLocation))
-                    return $"Your prey is {landmarkLocation}";
-
-                // Fallback to compass direction only if no landmarks configured
-                return $"Your prey is {GetCardinalDirection(prey.GetHeading(predator))} of your position";
-            }
-
-            return $"You sense your prey somewhere in this region";
+            // Same zone - just compass direction
+            return $"You sense your prey to the {GetCardinalDirection(prey.GetHeading(predator))}";
         }
 
-        private static string GetWarmingUpTrackingMessage(PredatorBounty bounty, bool sameZone, bool inVisibilityRange)
+        /// <summary>
+        /// Stage 2: Active (3-10 minutes) - Landmark tracking begins
+        /// </summary>
+        private static string GetActiveTrackingMessage(PredatorBounty bounty, bool sameZone)
         {
-            var predator = bounty.Predator;
             var prey = bounty.Prey;
+            var predator = bounty.Predator;
 
             if (!sameZone)
-            {
-                // Start revealing area information
-                var preyArea = GetPreyAreaDescription(prey);
-                if (!string.IsNullOrEmpty(preyArea))
-                    return $"Your prey roams {preyArea} in {prey.CurrentZone.Description}";
-
                 return $"Your prey moves through {prey.CurrentZone.Description}";
-            }
 
-            if (inVisibilityRange)
-            {
-                // Use landmark-based location instead of exact distance
-                var landmarkLocation = GetLandmarkBasedLocation(prey, predator);
-                if (!string.IsNullOrEmpty(landmarkLocation))
-                    return $"Your prey is {landmarkLocation}";
+            // Same zone - use landmark-based location
+            var landmarkLocation = GetLandmarkBasedLocation(prey, predator);
+            if (!string.IsNullOrEmpty(landmarkLocation))
+                return $"Your prey is {landmarkLocation}";
 
-                // Fallback to compass direction only if no landmarks configured
-                return $"Your prey is {GetCardinalDirection(prey.GetHeading(predator))} of your position";
-            }
-
-            // Same zone but not visible - give general direction
-            return $"You sense your prey to the {GetCardinalDirection(prey.GetHeading(predator))} in this region";
+            // Fallback if no landmarks configured
+            return $"Your prey is to the {GetCardinalDirection(prey.GetHeading(predator))}";
         }
 
-        private static string GetGettingWarmerTrackingMessage(PredatorBounty bounty, bool sameZone, bool inVisibilityRange)
-        {
-            var predator = bounty.Predator;
-            var prey = bounty.Prey;
-            var preyArea = "";
-
-            if (!sameZone)
-            {
-                // More specific area information + activity hints
-                preyArea = GetPreyAreaDescription(prey);
-                var activityHint = GetPreyActivityHint(prey);
-
-                string baseMessage = !string.IsNullOrEmpty(preyArea)
-                    ? $"Your prey hunts {preyArea} in {prey.CurrentZone.Description}"
-                    : $"Your prey stalks through {prey.CurrentZone.Description}";
-
-                if (!string.IsNullOrEmpty(activityHint))
-                    baseMessage += $". {activityHint}";
-
-                return baseMessage;
-            }
-
-            if (inVisibilityRange)
-            {
-                var activityHint = GetPreyActivityHint(prey);
-
-                // Use landmark-based location instead of exact distance
-                var landmarkLocation = GetLandmarkBasedLocation(prey, predator);
-                string baseMessage;
-                if (!string.IsNullOrEmpty(landmarkLocation))
-                    baseMessage = $"Your prey is {landmarkLocation}";
-                else
-                    baseMessage = $"Your prey is {GetCardinalDirection(prey.GetHeading(predator))} of your position";
-
-                if (!string.IsNullOrEmpty(activityHint))
-                    baseMessage += $" - {activityHint.ToLower()}";
-                return baseMessage;
-            }
-
-            // Enhanced same-zone tracking
-            preyArea = GetPreyAreaDescription(prey);
-            if (!string.IsNullOrEmpty(preyArea))
-                return $"Your prey prowls {preyArea}, somewhere to the {GetCardinalDirection(prey.GetHeading(predator))}";
-
-            return $"The scent grows stronger - your prey is {GetCardinalDirection(prey.GetHeading(predator))} of your position";
-        }
-
-        private static string GetHotOnTrailTrackingMessage(PredatorBounty bounty, bool sameZone, bool inVisibilityRange)
-        {
-            var predator = bounty.Predator;
-            var prey = bounty.Prey;
-
-            if (!sameZone)
-            {
-                // Behavioral clues and movement patterns
-                var preyArea = GetPreyAreaDescription(prey);
-                var behaviorHint = GetPreyBehaviorHint(prey);
-                var movementHint = GetPreyMovementHint(prey);
-
-                string baseMessage = !string.IsNullOrEmpty(preyArea)
-                    ? $"Your prey's trail leads {preyArea} in {prey.CurrentZone.Description}"
-                    : $"Your prey's scent lingers strongly in {prey.CurrentZone.Description}";
-
-                var hints = new List<string>();
-                if (!string.IsNullOrEmpty(behaviorHint)) hints.Add(behaviorHint);
-                if (!string.IsNullOrEmpty(movementHint)) hints.Add(movementHint);
-
-                if (hints.Any())
-                    baseMessage += $". {string.Join(". ", hints)}";
-
-                return baseMessage;
-            }
-
-            if (inVisibilityRange)
-            {
-                var behaviorHint = GetPreyBehaviorHint(prey);
-
-                // Use landmark-based location instead of exact distance
-                var landmarkLocation = GetLandmarkBasedLocation(prey, predator);
-                string baseMessage;
-                if (!string.IsNullOrEmpty(landmarkLocation))
-                    baseMessage = $"Your prey is {landmarkLocation}";
-                else
-                    baseMessage = $"Your prey is {GetCardinalDirection(prey.GetHeading(predator))} of your position";
-
-                if (!string.IsNullOrEmpty(behaviorHint))
-                    baseMessage += $" - Status: {behaviorHint.ToLower()}";
-                return baseMessage;
-            }
-
-            // Detailed same-zone information
-            var nearbyArea = GetPreyAreaDescription(prey);
-            var behavior = GetPreyBehaviorHint(prey);
-
-            string message = $"The trail is hot! Your prey lurks {GetCardinalDirection(prey.GetHeading(predator))}";
-            if (!string.IsNullOrEmpty(nearbyArea))
-                message += $" near {nearbyArea}";
-            if (!string.IsNullOrEmpty(behavior))
-                message += $", {behavior.ToLower()}";
-
-            return message;
-        }
-
+        /// <summary>
+        /// Stage 3: ClosingIn (10+ minutes) - Landmark tracking + distance qualifier
+        /// </summary>
         private static string GetClosingInTrackingMessage(PredatorBounty bounty, bool sameZone, bool inVisibilityRange)
         {
-            var predator = bounty.Predator;
             var prey = bounty.Prey;
+            var predator = bounty.Predator;
 
             if (!sameZone)
+                return $"Your prey hunts within {prey.CurrentZone.Description}";
+
+            // Same zone - landmark with distance qualifier integrated
+            var landmarkLocation = GetLandmarkBasedLocation(prey, predator);
+            if (!string.IsNullOrEmpty(landmarkLocation))
             {
-                // Maximum information to force encounter
-                var preyArea = GetPreyAreaDescription(prey);
-                var behaviorHint = GetPreyBehaviorHint(prey);
-                var stealthHint = GetPreyStealthHint(prey);
-                var proximityHint = GetProximityToLandmarks(prey);
+                // Get distance and add qualifier
+                double distance = predator.GetDistanceTo(prey);
+                string distanceQualifier = GetDistanceQualifier(distance);
 
-                var hints = new List<string>();
-                if (!string.IsNullOrEmpty(behaviorHint)) hints.Add(behaviorHint);
-                if (!string.IsNullOrEmpty(stealthHint)) hints.Add(stealthHint);
-                if (!string.IsNullOrEmpty(proximityHint)) hints.Add(proximityHint);
-
-                string baseMessage = !string.IsNullOrEmpty(preyArea)
-                    ? $"Your prey's exact location: {preyArea} in {prey.CurrentZone.Description}"
-                    : $"Your prey hides within {prey.CurrentZone.Description}";
-
-                if (hints.Any())
-                    baseMessage += $". {string.Join(". ", hints)}";
-
-                return baseMessage;
+                return $"Your prey is {distanceQualifier}, {landmarkLocation}";
             }
 
-            if (inVisibilityRange)
-            {
-                var allHints = new List<string>();
-                var behaviorHint = GetPreyBehaviorHint(prey);
-                var stealthHint = GetPreyStealthHint(prey);
-
-                if (!string.IsNullOrEmpty(behaviorHint)) allHints.Add(behaviorHint.ToLower());
-                if (!string.IsNullOrEmpty(stealthHint)) allHints.Add(stealthHint.ToLower());
-
-                // Use landmark-based location instead of exact distance
-                var landmarkLocation = GetLandmarkBasedLocation(prey, predator);
-                string baseMessage;
-                if (!string.IsNullOrEmpty(landmarkLocation))
-                    baseMessage = $"Your prey is {landmarkLocation}";
-                else
-                    baseMessage = $"Your prey is {GetCardinalDirection(prey.GetHeading(predator))} of your position";
-
-                if (allHints.Any())
-                    baseMessage += $" - {string.Join(", ", allHints)}";
-
-                return baseMessage;
-            }
-
-            // Maximum same-zone information
-            var nearbyArea = GetPreyAreaDescription(prey);
-            var allBehaviorHints = new List<string>();
-
-            var behavior = GetPreyBehaviorHint(prey);
-            var stealth = GetPreyStealthHint(prey);
-            var proximity = GetProximityToLandmarks(prey);
-
-            if (!string.IsNullOrEmpty(behavior)) allBehaviorHints.Add(behavior.ToLower());
-            if (!string.IsNullOrEmpty(stealth)) allBehaviorHints.Add(stealth.ToLower());
-            if (!string.IsNullOrEmpty(proximity)) allBehaviorHints.Add(proximity.ToLower());
-
-            string message = $"Almost upon them! Your prey is {GetCardinalDirection(prey.GetHeading(predator))}";
-            if (!string.IsNullOrEmpty(nearbyArea))
-                message += $" in {nearbyArea}";
-            if (allBehaviorHints.Any())
-                message += $", {string.Join(", ", allBehaviorHints)}";
-
-            return message;
+            // Fallback if no landmarks configured
+            return $"Your prey is to the {GetCardinalDirection(prey.GetHeading(predator))}";
         }
 
+        /// <summary>
+        /// Get distance qualifier for Stage 3 tracking
+        /// </summary>
+        private static string GetDistanceQualifier(double distance)
+        {
+            if (distance < WorldMgr.VISIBILITY_DISTANCE)
+                return "close";
+            else if (distance < WorldMgr.VISIBILITY_DISTANCE * 2.5)
+                return "at moderate distance";
+            else
+                return "distant";
+        }
+
+        /// <summary>
+        /// Prey counter-messages - warnings when hunter is nearby (based on visibility range, not tracking stage)
+        /// </summary>
         private static string GetPreyCounterMessage(PredatorBounty bounty, TrackingStage stage)
         {
             var predator = bounty.Predator;
@@ -3164,34 +3007,19 @@ namespace DOL.GS
             bool sameZone = predator.CurrentZone == prey.CurrentZone;
             bool inVisibilityRange = sameZone && predator.GetDistanceTo(prey) <= WorldMgr.VISIBILITY_DISTANCE;
 
-            // Only send counter-messages when appropriate
-            if (!sameZone && stage < TrackingStage.HotOnTrail)
+            // Don't warn mutual hunters
+            if (IsHunting(prey, predator))
                 return string.Empty;
 
-            if (IsHunting(prey, predator))
-                return string.Empty; // Don't warn mutual hunters
+            // Warnings only trigger when within visibility range or during ClosingIn stage
+            if (inVisibilityRange)
+                return "You sense eyes upon you!";
 
-            switch (stage)
-            {
-                case TrackingStage.GettingWarmer when sameZone:
-                    return "You feel watched...";
+            // Stage-based warnings for same zone proximity
+            if (sameZone && stage == TrackingStage.ClosingIn)
+                return "You sense danger nearby...";
 
-                case TrackingStage.HotOnTrail when sameZone:
-                    return "A chill runs down your spine - danger approaches";
-
-                case TrackingStage.ClosingIn:
-                    if (inVisibilityRange)
-                        return "Your hunter draws near!";
-                    else if (sameZone)
-                        return "You sense imminent danger in this area";
-                    else
-                        return "Your hunter's presence grows stronger";
-
-                default:
-                    if (inVisibilityRange)
-                        return "You sense eyes upon you!";
-                    return string.Empty;
-            }
+            return string.Empty;
         }
 
         private static string GetPreyAreaDescription(GamePlayer prey)
@@ -3297,11 +3125,9 @@ namespace DOL.GS
         {
             return stage switch
             {
-                TrackingStage.Initial => 60, // 60 seconds - very sparse for organic discovery
-                TrackingStage.WarmingUp => 45, // 45 seconds - slightly more frequent
-                TrackingStage.GettingWarmer => 30, // 30 seconds - regular updates
-                TrackingStage.HotOnTrail => 20, // 20 seconds - more frequent
-                TrackingStage.ClosingIn => 15, // 15 seconds - very frequent to ensure encounter
+                TrackingStage.Initial => 60, // 60 seconds - sparse for organic discovery
+                TrackingStage.Active => 45, // 45 seconds - regular updates
+                TrackingStage.ClosingIn => 30, // 30 seconds - frequent updates to build tension
                 _ => 45
             };
         }
@@ -3761,11 +3587,9 @@ namespace DOL.GS
         {
             return stage switch
             {
-                TrackingStage.Initial => "", //(Basic Info)
-                TrackingStage.WarmingUp => "", // (Area Info)
-                TrackingStage.GettingWarmer => "", // (Activity Hints)
-                TrackingStage.HotOnTrail => "", // (Behavioral Clues)
-                TrackingStage.ClosingIn => "", //(Maximum Detail)
+                TrackingStage.Initial => "",
+                TrackingStage.Active => "",
+                TrackingStage.ClosingIn => "",
                 _ => "Unknown"
             };
         }
@@ -3774,54 +3598,41 @@ namespace DOL.GS
         {
             var stage = bounty.GetCurrentTrackingStage();
             var prey = bounty.Prey;
-            var area = GetPreyAreaDescription(prey);
-            
+            var predator = bounty.Predator;
+            bool sameZone = predator.CurrentZone == prey.CurrentZone;
+
             return stage switch
             {
-                TrackingStage.Initial => "",
-                
-                TrackingStage.WarmingUp => !string.IsNullOrEmpty(area) 
-                    ? $"Area: {area}" 
-                    : "",
-                    
-                TrackingStage.GettingWarmer => GetCompactInfo(area, GetPreyActivityHint(prey), ""),
-                
-                TrackingStage.HotOnTrail => GetCompactInfo(area, GetPreyBehaviorHint(prey), ""),
-                
-                TrackingStage.ClosingIn => GetAdvancedInfo(area, prey),
-                
+                TrackingStage.Initial => sameZone ? $"Direction: {GetCardinalDirection(prey.GetHeading(predator))}" : "",
+
+                TrackingStage.Active => sameZone ? GetLandmarkInfo(prey, predator) : "",
+
+                TrackingStage.ClosingIn => sameZone ? GetLandmarkInfoWithDistance(prey, predator) : "",
+
                 _ => ""
             };
         }
-        
-        private static string GetCompactInfo(string area, string status, string fallback)
+
+        private static string GetLandmarkInfo(GamePlayer prey, GamePlayer predator)
         {
-            var parts = new List<string>();
-            
-            if (!string.IsNullOrEmpty(area))
-                parts.Add($"Area: {area}");
-            if (!string.IsNullOrEmpty(status))
-                parts.Add($"Status: {status}");
-                
-            return parts.Any() ? string.Join(" | ", parts) : fallback;
+            var landmarkLocation = GetLandmarkBasedLocation(prey, predator);
+            if (!string.IsNullOrEmpty(landmarkLocation))
+                return $"Landmark: {landmarkLocation}";
+
+            return $"Direction: {GetCardinalDirection(prey.GetHeading(predator))}";
         }
-        
-        private static string GetAdvancedInfo(string area, GamePlayer prey)
+
+        private static string GetLandmarkInfoWithDistance(GamePlayer prey, GamePlayer predator)
         {
-            var parts = new List<string>();
-            
-            if (!string.IsNullOrEmpty(area))
-                parts.Add($"Location: {area}");
-                
-            var behavior = GetPreyBehaviorHint(prey);
-            if (!string.IsNullOrEmpty(behavior))
-                parts.Add($"Status: {behavior}");
-                
-            var proximity = GetProximityToLandmarks(prey);
-            if (!string.IsNullOrEmpty(proximity))
-                parts.Add($"Near: {proximity}");
-                
-            return parts.Any() ? string.Join(" | ", parts) : "Closing in!";
+            var landmarkLocation = GetLandmarkBasedLocation(prey, predator);
+            if (!string.IsNullOrEmpty(landmarkLocation))
+            {
+                double distance = predator.GetDistanceTo(prey);
+                string distanceQualifier = GetDistanceQualifier(distance);
+                return $"Landmark: {distanceQualifier}, {landmarkLocation}";
+            }
+
+            return $"Direction: {GetCardinalDirection(prey.GetHeading(predator))}";
         }
 
         // ============= REPUTATION & CALLING CARD SYSTEM =============
@@ -5492,20 +5303,16 @@ namespace DOL.GS
             var duration = GetPreyTrackingDuration();
 
             if (duration.TotalMinutes < 3) return TrackingStage.Initial;
-            if (duration.TotalMinutes < 6) return TrackingStage.WarmingUp;
-            if (duration.TotalMinutes < 10) return TrackingStage.GettingWarmer;
-            if (duration.TotalMinutes < 15) return TrackingStage.HotOnTrail;
+            if (duration.TotalMinutes < 10) return TrackingStage.Active;
             return TrackingStage.ClosingIn;
         }
     }
 
     public enum TrackingStage
     {
-        Initial, // 0-3 minutes: Basic info only
-        WarmingUp, // 3-6 minutes: Zone areas, general activity
-        GettingWarmer, // 6-10 minutes: More frequent updates, movement hints
-        HotOnTrail, // 10-15 minutes: Behavioral clues, last known areas
-        ClosingIn // 15+ minutes: Very specific location aids
+        Initial, // 0-3 minutes: Zone and compass only
+        Active, // 3-10 minutes: Landmark tracking begins
+        ClosingIn // 10+ minutes: Landmark tracking + distance qualifier
     }
 
     public enum OutOfBoundsSeverity
