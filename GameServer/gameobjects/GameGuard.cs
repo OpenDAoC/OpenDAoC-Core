@@ -149,7 +149,12 @@ namespace DOL.GS
                     }
                 }
                 msg += "\n\n";
-                ClearChat(player);
+                
+                if (!HasActiveQuestForThisNPC(player))
+                {
+                    ClearChat(player);
+                }
+                
                 SendReply(player, msg);
                 return true;
             }
@@ -453,6 +458,38 @@ namespace DOL.GS
                 return;
 
             Message.MessageToArea(this, $"{Name} says, \"{LanguageMgr.GetTranslation(LanguageMgr.DefaultLanguage, translatableObject)}\"", eChatType.CT_Say, eChatLoc.CL_ChatWindow, 512);
+        }
+        
+        /// <summary>
+        /// Checks if the player has an active quest for this NPC
+        /// </summary>
+        private bool HasActiveQuestForThisNPC(GamePlayer player)
+        {
+            // Check all active quests
+            if (player.QuestList != null && player.QuestList.Count > 0)
+            {
+                foreach (var questEntry in player.QuestList)
+                {
+                    AbstractQuest quest = questEntry.Key;
+
+                    if (quest is DQRewardQ dqQuest && dqQuest.CurrentGoal != null)
+                    {
+                        if (dqQuest.CurrentGoal.ShowQuestInteractIcon(this, player))
+                        {
+                            return true;
+                        }
+                        
+                        if (dqQuest.FinisherInternalIDs != null && 
+                            !string.IsNullOrEmpty(this.InternalID) &&
+                            dqQuest.FinisherInternalIDs.Contains(this.InternalID))
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+            
+            return false;
         }
     }
 }
