@@ -85,7 +85,7 @@ namespace Blackthorn.GS
         public override bool CheckQuestQualification(GameObject giver, GamePlayer player)
         {
             if (!base.CheckQuestQualification(giver, player)) return false;
-/*
+
             // Must have completed Symbol of the Broken II
             bool hasCompletedSymbolOTBII = false;
             foreach (AbstractQuest q in player.GetFinishedQuests())
@@ -99,7 +99,7 @@ namespace Blackthorn.GS
 
             if (!hasCompletedSymbolOTBII)
                 return false;
-*/
+
             return true;
         }
 
