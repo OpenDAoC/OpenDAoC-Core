@@ -334,6 +334,18 @@ namespace DOL.GS
                 log.Info($"[PREDATOR:CYCLE] Awarded {player.Name} (RR{player.RealmLevel}): {totalAward} RP (base: {baseAward}, pool: {poolBonus}, participations: {stats.ValidParticipationsThisCycle}, kills: {stats.KillsThisCycle})");
             }
 
+            // Award Frontier Participation points
+            var topHunterKeys = new HashSet<string>(topHunters.Select(h => h.GetStatsKey()));
+            foreach (var stats in participants)
+            {
+                if (!playerLookup.TryGetValue(stats.GetStatsKey(), out GamePlayer player))
+                    continue;
+
+                // Top 5 hunters get max participation (100), others get half (50)
+                int participationAward = topHunterKeys.Contains(stats.GetStatsKey()) ? 100 : 50;
+                FrontierParticipationService.AwardPredatorCycleParticipation(player, participationAward);
+            }
+
             // Broadcast top hunter leaderboard to all active hunters
             if (topHunters.Any())
             {
@@ -424,7 +436,7 @@ namespace DOL.GS
             {
                 if (IsPlayerValid(bounty.Predator))
                 {
-                    bounty.Predator.Out.SendMessage(trophyMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    bounty.Predator.Out.SendMessage(trophyMessage, eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow);
                 }
             }
 
