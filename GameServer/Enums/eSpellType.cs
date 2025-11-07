@@ -20,6 +20,7 @@ namespace DOL.GS
         SummonTheurgistPet,
         CombatHeal,
         DamageAdd,
+        ResistBasedDamageAdd,
         Resurrect,
         BodyResistBuff,
         SpiritResistBuff,
