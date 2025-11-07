@@ -862,7 +862,7 @@ namespace DOL.Database
 		{
 			get
 			{
-				return Level >= 45 && !DropsInGame && Item_Type >= 10 && Item_Type <= 37;
+				return Level >= 45 && !DropsInGame && Item_Type >= 10 && Item_Type <= 37 && !IsCrafted && char.IsUpper(Name.ToCharArray()[0]);
 			}
 		}
 
