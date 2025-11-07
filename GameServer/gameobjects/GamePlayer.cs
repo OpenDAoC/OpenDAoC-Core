@@ -12628,6 +12628,10 @@ namespace DOL.GS
                     // if (iConvokerEffect != null)
                     //     range += (int)iConvokerEffect.Spell.Value;
 
+                    // Predator system: Add stealth detection bonus if observer/target are in a hunting pair
+                    // This prevents stealthers from avoiding combat indefinitely
+                    range += PredatorService.GetStealthDetectionBonus(this, enemyPlayer);
+
                     // Hard cap.
                     if (range > 1900)
                         range = 1900;
