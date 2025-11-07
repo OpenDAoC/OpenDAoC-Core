@@ -114,7 +114,9 @@ namespace DOL.GS
 
         // Collections
         private static readonly List<GamePlayer> _queuedPlayers = new(); // Primary queue
-        private static readonly List<GamePlayer> _secondaryQueuedPlayers = new(); // Secondary queue (used when primary is insufficient)
+        // SECONDARY QUEUE DISABLED - All participation now opt-in only via /predator join
+        // Collection kept to avoid compilation errors, but is never populated (methods are disabled below)
+        //private static readonly List<GamePlayer> _secondaryQueuedPlayers = new(); // Secondary queue (DISABLED - opt-out system removed)
         private static readonly List<PredatorBounty> _bounties = new();
 
         // Stealth-specific collections (Infiltrator, Scout, Shadowblade, Hunter, Nightshade, Ranger)
@@ -183,6 +185,9 @@ namespace DOL.GS
         private const int ODINS_MIN_Y = 573440;  // 70 * 8192
         private const int ODINS_MAX_Y = 638976;  // 78 * 8192
 
+        // Landmark-based tracking system for hunt zones
+        private static readonly Dictionary<ushort, List<HuntLandmark>> _huntLandmarks = new();
+
         // Portal Zone-In Locations (where players port into enemy frontiers via necklace/medallion)
         // These are 3000-unit radius safe zones that don't trigger timeout until player leaves and re-enters
         private const int PORTAL_ZONE_RADIUS = 3000;
@@ -224,6 +229,138 @@ namespace DOL.GS
         static PredatorService()
         {
             Instance = new();
+            InitializeLandmarks();
+        }
+
+        // ============= LANDMARK-BASED TRACKING SYSTEM =============
+
+        /// <summary>
+        /// Initialize hunting zone landmarks with their locations.
+        /// Call this method to populate landmarks for all six hunting zones.
+        /// </summary>
+        private static void InitializeLandmarks()
+        {
+            // Odin's Gate (Zone 115 - Midgard Frontier)
+            AddLandmark("Jamtland Border", 652218, 624771, 5580, ZONE_ODINS_GATE);
+            AddLandmark("Bledmeer Crossroads", 646232, 612237, 5342, ZONE_ODINS_GATE);
+            AddLandmark("Bledmeer Faste", 647870, 589792, 5609, ZONE_ODINS_GATE);
+            AddLandmark("Hib Milegate", 624014, 584735, 5464, ZONE_ODINS_GATE);
+            AddLandmark("West of Hib Milegate", 607786, 592873, 4296, ZONE_ODINS_GATE);
+            AddLandmark("Bandit Camp", 626281, 610454, 6413, ZONE_ODINS_GATE);
+            AddLandmark("Milegate Crossroads", 636780, 601852, 5495, ZONE_ODINS_GATE);
+            AddLandmark("Alb Milegate", 622231, 601560, 5027, ZONE_ODINS_GATE);
+            AddLandmark("West of Alb Milegate", 607835, 618162, 6077, ZONE_ODINS_GATE);
+
+            // Jamtland Mountains (Zone 113 - Midgard Frontier)
+            AddLandmark("Werewolf Hut", 715240, 640009, 4640, ZONE_JAMTLAND);
+            AddLandmark("Blendrake Faste", 704141, 629117, 3808, ZONE_JAMTLAND);
+            AddLandmark("Glenlock Faste", 705235, 657635, 4304, ZONE_JAMTLAND);
+            AddLandmark("Central Jamtland", 686304, 643580, 4031, ZONE_JAMTLAND);
+            AddLandmark("Hlidskialf Faste", 681291, 655735, 4408, ZONE_JAMTLAND);
+            AddLandmark("Nottmoor Faste", 678190, 628981, 4712, ZONE_JAMTLAND);
+            AddLandmark("Yggdra Border", 689953, 670342, 5698, ZONE_JAMTLAND);
+            AddLandmark("Odin's Border", 655455, 627453, 5465, ZONE_JAMTLAND);
+
+            // Hadrian's Wall (Zone 15 - Albion Frontier)
+            AddLandmark("North of Mid Milegate", 643221, 308822, 2912, ZONE_HADRIANS_WALL);
+            AddLandmark("Mid Milegate", 652085, 320936, 4305, ZONE_HADRIANS_WALL);
+            AddLandmark("Stone Tower", 636133, 330133, 4894, ZONE_HADRIANS_WALL);
+            AddLandmark("Templar Ruins", 607084, 329026, 4200, ZONE_HADRIANS_WALL);
+            AddLandmark("Hib Milegate", 610042, 319127, 3872, ZONE_HADRIANS_WALL);
+            AddLandmark("North of Hib Milegate", 622170, 305330, 3872, ZONE_HADRIANS_WALL);
+            AddLandmark("Benowyc Crossroads", 625971, 342004, 4168, ZONE_HADRIANS_WALL);
+            AddLandmark("Pennine Border", 610226, 351578, 4439, ZONE_HADRIANS_WALL);
+
+            // Pennine Mountains (Zone 14 - Albion Frontier)
+            AddLandmark("Hadrian's Border", 609075, 354273, 4202, ZONE_PENNINE);
+            AddLandmark("Caer Erasleigh", 620249, 368365, 4768, ZONE_PENNINE);
+            AddLandmark("Caer Sursbrooke", 581624, 367709, 4728, ZONE_PENNINE);
+            AddLandmark("Caer Berkstead", 585145, 391875, 4744, ZONE_PENNINE);
+            AddLandmark("Central Pennine", 603736, 388525, 5110, ZONE_PENNINE);
+            AddLandmark("Caer Boldiam", 623067, 406378, 4208, ZONE_PENNINE);
+            AddLandmark("Forest Sauvage Border", 596813, 416631, 5166, ZONE_PENNINE);
+            AddLandmark("Snowdonia Border", 566559, 361666, 2552, ZONE_PENNINE);
+
+            // Breifine (Zone 212 - Hibernia Frontier)
+            AddLandmark("Crauchon Border", 386838, 373330, 2984, ZONE_BREIFINE);
+            AddLandmark("Dun Bolg", 402920, 369448, 3872, ZONE_BREIFINE);
+            AddLandmark("Dun nGed", 399018, 399605, 3472, ZONE_BREIFINE);
+            AddLandmark("Dun da Behn", 430934, 402321, 4296, ZONE_BREIFINE);
+            AddLandmark("Dun Crimthain", 435348, 367522, 3184, ZONE_BREIFINE);
+            AddLandmark("Central Briefine", 416741, 388320, 2505, ZONE_BREIFINE);
+            AddLandmark("Mt Collory Border", 405831, 414675, 1991, ZONE_BREIFINE);
+            AddLandmark("Emain Border", 438334, 355920, 2615, ZONE_BREIFINE);
+
+            // Emain Macha (Zone 214 - Hibernia Frontier)
+            AddLandmark("Briefine Border", 439538, 350933, 2642, ZONE_EMAIN_MACHA);
+            AddLandmark("Stone Tower", 440477, 337749, 3960, ZONE_EMAIN_MACHA);
+            AddLandmark("Alb Milegate", 448779, 340593, 3456, ZONE_EMAIN_MACHA);
+            AddLandmark("East of Alb Milegate", 463473, 336596, 1107, ZONE_EMAIN_MACHA);
+            AddLandmark("Broken Tower", 426970, 338132, 5662, ZONE_EMAIN_MACHA);
+            AddLandmark("Crauchon Crossroads", 439400, 316673, 3791, ZONE_EMAIN_MACHA);
+            AddLandmark("Mid Milegate", 448519, 298613, 4256, ZONE_EMAIN_MACHA);
+            AddLandmark("Northwest Lake", 432400, 297698, 4331, ZONE_EMAIN_MACHA);
+            AddLandmark("East of Mid Milegate", 465075, 308999, 3369, ZONE_EMAIN_MACHA);
+
+            log.Info("[PREDATOR] Landmark system initialized with 50 landmarks across 6 zones (Odin's Gate: 9, Jamtland: 8, Hadrian's Wall: 8, Pennine: 8, Breifine: 8, Emain Macha: 9)");
+        }
+
+        /// <summary>
+        /// Add a landmark to a specific zone
+        /// </summary>
+        public static void AddLandmark(string name, int x, int y, int z, ushort zoneID)
+        {
+            if (!_huntLandmarks.ContainsKey(zoneID))
+            {
+                _huntLandmarks[zoneID] = new List<HuntLandmark>();
+            }
+
+            var landmark = new HuntLandmark(name, x, y, z, zoneID);
+            _huntLandmarks[zoneID].Add(landmark);
+            log.Debug($"[PREDATOR] Added landmark '{name}' to zone {zoneID} at ({x}, {y}, {z})");
+        }
+
+        /// <summary>
+        /// Get landmark-based location description for prey.
+        /// Returns "near [landmark]" if within half of VISIBILITY_DISTANCE, or "between [landmark1] and [landmark2]" otherwise.
+        /// Includes compass direction for additional context.
+        /// </summary>
+        private static string GetLandmarkBasedLocation(GamePlayer prey, GamePlayer predator)
+        {
+            if (prey?.CurrentZone == null)
+                return string.Empty;
+
+            // Get landmarks for this zone
+            if (!_huntLandmarks.TryGetValue(prey.CurrentZone.ID, out var landmarks) || !landmarks.Any())
+                return string.Empty; // No landmarks configured for this zone
+
+            // Find all landmarks sorted by distance
+            var sortedLandmarks = landmarks
+                .Select(lm => new { Landmark = lm, Distance = lm.GetDistanceTo(prey) })
+                .OrderBy(x => x.Distance)
+                .ToList();
+
+            if (!sortedLandmarks.Any())
+                return string.Empty;
+
+            var nearest = sortedLandmarks.First();
+            var direction = GetCardinalDirection(prey.GetHeading(predator));
+
+            // Check if prey is "near" the nearest landmark (within half of VISIBILITY_DISTANCE)
+            if (nearest.Distance <= WorldMgr.VISIBILITY_DISTANCE / 2)
+            {
+                return $"near {nearest.Landmark.Name} to the {direction}";
+            }
+
+            // Not near any landmark - find the two nearest landmarks for "between" description
+            if (sortedLandmarks.Count >= 2)
+            {
+                var secondNearest = sortedLandmarks[1];
+                return $"between {nearest.Landmark.Name} and {secondNearest.Landmark.Name} to the {direction}";
+            }
+
+            // Only one landmark in zone - just say direction from it
+            return $"from {nearest.Landmark.Name} to the {direction}";
         }
 
         // Realm-specific message helper methods
@@ -299,7 +436,7 @@ namespace DOL.GS
                     {
                         lock (_queueLock)
                         {
-                            if (_queuedPlayers.Count == 0 && _stealthQueuedPlayers.Count == 0 && _secondaryQueuedPlayers.Count == 0)
+                            if (_queuedPlayers.Count == 0 && _stealthQueuedPlayers.Count == 0)
                                 goto SkipShutdown;
                         }
                     }
@@ -370,7 +507,8 @@ namespace DOL.GS
                 {
                     _queuedPlayers.Clear();
                     _stealthQueuedPlayers.Clear();
-                    _secondaryQueuedPlayers.Clear();
+                    // SECONDARY QUEUE DISABLED
+                    // _secondaryQueuedPlayers.Clear();
                 }
 
                 PlayersOnCooldown.Clear();
@@ -718,12 +856,13 @@ namespace DOL.GS
                                         }
                                     }
                                 }
-                                else
-                                {
-                                    // Prey is from secondary queue - immediately remove if OOB
-                                    log.Info($"[PREDATOR] Secondary queue prey {bounty.Prey.Name} is OOB - immediately removing from {bounty.Predator.Name}'s hunt");
-                                    bounty.Prey = null;
-                                }
+                                // SECONDARY QUEUE DISABLED - This else block is no longer needed
+                                // else
+                                // {
+                                //     // Prey is from secondary queue - immediately remove if OOB
+                                //     log.Info($"[PREDATOR] Secondary queue prey {bounty.Prey.Name} is OOB - immediately removing from {bounty.Predator.Name}'s hunt");
+                                //     bounty.Prey = null;
+                                // }
                             }
                         }
                     }
@@ -1062,10 +1201,11 @@ namespace DOL.GS
                 RemovePlayer(bounty.Predator);
             }
 
-            if (lastBoundsCheck + boundsCheckInterval * 1000 <= currentTime)
-            {
-                CleanupSecondaryQueue();
-            }
+            // SECONDARY QUEUE DISABLED
+            // if (lastBoundsCheck + boundsCheckInterval * 1000 <= currentTime)
+            // {
+            //     CleanupSecondaryQueue();
+            // }
         }
 
         public static void FullReset()
@@ -1903,7 +2043,7 @@ namespace DOL.GS
             {
                 wasQueued = _queuedPlayers.Remove(player);
                 wasStealthQueued = _stealthQueuedPlayers.Remove(player);
-                wasInSecondaryQueue = _secondaryQueuedPlayers.Remove(player);
+                //wasInSecondaryQueue = _secondaryQueuedPlayers.Remove(player);
             }
 
             bool wasActive = false;
@@ -1992,10 +2132,10 @@ namespace DOL.GS
                 string systemType = wasStealthQueued || stealthPredatorBounty != null ? ":STEALTH" : "";
                 log.Info($"[PREDATOR{systemType}] Player {player.Name} ({player.Realm}) completely removed from predator system");
             }
-            else if (wasInSecondaryQueue)
-            {
-                log.Debug($"[PREDATOR] Player {player.Name} ({player.Realm}) removed from secondary queue");
-            }
+            // else if (wasInSecondaryQueue)
+            // {
+            //     log.Debug($"[PREDATOR] Player {player.Name} ({player.Realm}) removed from secondary queue");
+            // }
         }
 
         private static void CleanupAndDisqualifyPlayer(GamePlayer player, string customMessage)
@@ -2042,136 +2182,136 @@ namespace DOL.GS
             }
         }
 
-        private static void CleanupSecondaryQueuedPlayers()
-        {
-            var invalidPlayers = _secondaryQueuedPlayers.Where(p => !IsPlayerValid(p)).ToList();
-            foreach (var invalidPlayer in invalidPlayers)
-            {
-                _secondaryQueuedPlayers.Remove(invalidPlayer);
-                log.Debug($"[PREDATOR] Removed invalid player {invalidPlayer?.Name ?? "Unknown"} from secondary queue");
-            }
-        }
+        // private static void CleanupSecondaryQueuedPlayers()
+        // {
+        //     var invalidPlayers = _secondaryQueuedPlayers.Where(p => !IsPlayerValid(p)).ToList();
+        //     foreach (var invalidPlayer in invalidPlayers)
+        //     {
+        //         _secondaryQueuedPlayers.Remove(invalidPlayer);
+        //         log.Debug($"[PREDATOR] Removed invalid player {invalidPlayer?.Name ?? "Unknown"} from secondary queue");
+        //     }
+        // }
 
-        private static void CleanupSecondaryQueue()
-        {
-            if (_secondaryQueuedPlayers.Count == 0)
-                return;
+        // private static void CleanupSecondaryQueue()
+        // {
+        //     if (_secondaryQueuedPlayers.Count == 0)
+        //         return;
+        //
+        //     var playersToRemove = new List<GamePlayer>();
+        //
+        //     foreach (var player in _secondaryQueuedPlayers)
+        //     {
+        //         if (!IsPlayerValid(player))
+        //         {
+        //             playersToRemove.Add(player);
+        //             log.Debug($"[PREDATOR] Removing invalid player {player?.Name ?? "Unknown"} from secondary queue");
+        //             continue;
+        //         }
+        //
+        //         if (player.CurrentZone.ID == 249)
+        //         {
+        //             playersToRemove.Add(player);
+        //             log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (Darkness Falls)");
+        //             continue;
+        //         }
+        //
+        //         if (player.Group != null)
+        //         {
+        //             playersToRemove.Add(player);
+        //             log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (grouped)");
+        //             continue;
+        //         }
+        //
+        //         if (!TaskmasterService.IsTaskmasterActive || TaskmasterService.ActiveTaskmasterBt == null)
+        //         {
+        //             playersToRemove.Add(player);
+        //             log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (Taskmaster inactive)");
+        //             continue;
+        //         }
+        //
+        //         if (!IsPlayerInValidZone(player))
+        //         {
+        //             playersToRemove.Add(player);
+        //             log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (outside valid zones)");
+        //             continue;
+        //         }
+        //
+        //         foreach (AbstractGameKeep keep in GameServer.KeepManager.GetKeepsOfRegion(player.CurrentRegionID))
+        //         {
+        //             if (player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) < 3000)
+        //             {
+        //                 playersToRemove.Add(player);
+        //                 log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (near keep)");
+        //                 break;
+        //             }
+        //         }
+        //
+        //         // Check if player is near a friendly guard
+        //         if (!playersToRemove.Contains(player))
+        //         {
+        //             var nearbyGuards = player.GetNPCsInRadius(1000)
+        //                 .OfType<GameGuard>()
+        //                 .Where(guard => guard.Realm == player.Realm)
+        //                 .ToList();
+        //
+        //             if (nearbyGuards.Any())
+        //             {
+        //                 playersToRemove.Add(player);
+        //                 log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (near friendly guard)");
+        //             }
+        //         }
+        //     }
+        //
+        //     foreach (var player in playersToRemove)
+        //     {
+        //         _secondaryQueuedPlayers.Remove(player);
+        //     }
+        // }
 
-            var playersToRemove = new List<GamePlayer>();
-
-            foreach (var player in _secondaryQueuedPlayers)
-            {
-                if (!IsPlayerValid(player))
-                {
-                    playersToRemove.Add(player);
-                    log.Debug($"[PREDATOR] Removing invalid player {player?.Name ?? "Unknown"} from secondary queue");
-                    continue;
-                }
-
-                if (player.CurrentZone.ID == 249)
-                {
-                    playersToRemove.Add(player);
-                    log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (Darkness Falls)");
-                    continue;
-                }
-
-                if (player.Group != null)
-                {
-                    playersToRemove.Add(player);
-                    log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (grouped)");
-                    continue;
-                }
-
-                if (!TaskmasterService.IsTaskmasterActive || TaskmasterService.ActiveTaskmasterBt == null)
-                {
-                    playersToRemove.Add(player);
-                    log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (Taskmaster inactive)");
-                    continue;
-                }
-
-                if (!IsPlayerInValidZone(player))
-                {
-                    playersToRemove.Add(player);
-                    log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (outside valid zones)");
-                    continue;
-                }
-
-                foreach (AbstractGameKeep keep in GameServer.KeepManager.GetKeepsOfRegion(player.CurrentRegionID))
-                {
-                    if (player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) < 3000)
-                    {
-                        playersToRemove.Add(player);
-                        log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (near keep)");
-                        break;
-                    }
-                }
-
-                // Check if player is near a friendly guard
-                if (!playersToRemove.Contains(player))
-                {
-                    var nearbyGuards = player.GetNPCsInRadius(1000)
-                        .OfType<GameGuard>()
-                        .Where(guard => guard.Realm == player.Realm)
-                        .ToList();
-
-                    if (nearbyGuards.Any())
-                    {
-                        playersToRemove.Add(player);
-                        log.Debug($"[PREDATOR] Removing {player.Name} from secondary queue (near friendly guard)");
-                    }
-                }
-            }
-
-            foreach (var player in playersToRemove)
-            {
-                _secondaryQueuedPlayers.Remove(player);
-            }
-        }
-
-        public static void AddPlayerToSecondaryQueue(GamePlayer player)
-        {
-            if (player == null || !IsPlayerValid(player))
-                return;
-
-            // Stealth classes are completely exempt from secondary queue
-            // They can only enter the predator system by actively joining via /predator join
-            if (IsStealthClass(player))
-            {
-                log.Debug($"[PREDATOR] Stealth class {player.Name} ({player.CharacterClass.Name}) exempt from secondary queue");
-                return;
-            }
-
-            // Block Minstrels entirely from secondary queue
-            if (player.CharacterClass?.ID == (int)eCharacterClass.Minstrel)
-            {
-                log.Debug($"[PREDATOR] Minstrel {player.Name} blocked from secondary queue");
-                return;
-            }
-
-            if (_secondaryQueuedPlayers.Contains(player) || _queuedPlayers.Contains(player) || PlayerIsActive(player))
-                return;
-
-            _secondaryQueuedPlayers.Add(player);
-            log.Debug($"[PREDATOR] Player {player.Name} ({player.Realm}) added to secondary queue");
-        }
-
-        public static void RemovePlayerFromSecondaryQueue(GamePlayer player)
-        {
-            if (_secondaryQueuedPlayers.Remove(player))
-            {
-                log.Debug($"[PREDATOR] Player {player?.Name ?? "Unknown"} removed from secondary queue");
-            }
-        }
-
-        public static bool IsPlayerInSecondaryQueue(GamePlayer player)
-        {
-            return _secondaryQueuedPlayers.Contains(player);
-        }
-
-        public static List<GamePlayer> GetSecondaryQueuedPlayers()
-        {
-            return _secondaryQueuedPlayers;
-        }
+        // public static void AddPlayerToSecondaryQueue(GamePlayer player)
+        // {
+        //     if (player == null || !IsPlayerValid(player))
+        //         return;
+        //
+        //     // Stealth classes are completely exempt from secondary queue
+        //     // They can only enter the predator system by actively joining via /predator join
+        //     if (IsStealthClass(player))
+        //     {
+        //         log.Debug($"[PREDATOR] Stealth class {player.Name} ({player.CharacterClass.Name}) exempt from secondary queue");
+        //         return;
+        //     }
+        //
+        //     // Block Minstrels entirely from secondary queue
+        //     if (player.CharacterClass?.ID == (int)eCharacterClass.Minstrel)
+        //     {
+        //         log.Debug($"[PREDATOR] Minstrel {player.Name} blocked from secondary queue");
+        //         return;
+        //     }
+        //
+        //     if (_secondaryQueuedPlayers.Contains(player) || _queuedPlayers.Contains(player) || PlayerIsActive(player))
+        //         return;
+        //
+        //     _secondaryQueuedPlayers.Add(player);
+        //     log.Debug($"[PREDATOR] Player {player.Name} ({player.Realm}) added to secondary queue");
+        // }
+        //
+        // public static void RemovePlayerFromSecondaryQueue(GamePlayer player)
+        // {
+        //     if (_secondaryQueuedPlayers.Remove(player))
+        //     {
+        //         log.Debug($"[PREDATOR] Player {player?.Name ?? "Unknown"} removed from secondary queue");
+        //     }
+        // }
+        //
+        // public static bool IsPlayerInSecondaryQueue(GamePlayer player)
+        // {
+        //     return _secondaryQueuedPlayers.Contains(player);
+        // }
+        //
+        // public static List<GamePlayer> GetSecondaryQueuedPlayers()
+        // {
+        //     return _secondaryQueuedPlayers;
+        // }
 
         private static List<GamePlayer> GetExpandedPreyPool(GamePlayer hunter)
         {
@@ -2187,24 +2327,28 @@ namespace DOL.GS
                 bountySnapshot = new List<PredatorBounty>(_bounties);
             }
 
+            // SECONDARY QUEUE DISABLED - Only return active predators (opt-in only)
             var activePredators = bountySnapshot
                 .Where(b => IsValidPrey(b.Predator) && !b.IsPaused && b.Predator.Realm != excludeRealm)
                 .Where(b => b.Predator.CurrentRegionID == hunterRegion)
                 .Select(b => b.Predator)
                 .ToList();
 
-            List<GamePlayer> secondarySnapshot;
-            lock (_queueLock)
-            {
-                secondarySnapshot = new List<GamePlayer>(_secondaryQueuedPlayers);
-            }
+            return activePredators;
 
-            var secondaryTargets = secondarySnapshot
-                .Where(p => IsValidPrey(p) && p.Realm != excludeRealm)
-                .Where(p => p.CurrentRegionID == hunterRegion)
-                .ToList();
-
-            return activePredators.Concat(secondaryTargets).ToList();
+            // SECONDARY QUEUE DISABLED - Code below commented out (opt-out system removed)
+            // List<GamePlayer> secondarySnapshot;
+            // lock (_queueLock)
+            // {
+            //     secondarySnapshot = new List<GamePlayer>(_secondaryQueuedPlayers);
+            // }
+            //
+            // var secondaryTargets = secondarySnapshot
+            //     .Where(p => IsValidPrey(p) && p.Realm != excludeRealm)
+            //     .Where(p => p.CurrentRegionID == hunterRegion)
+            //     .ToList();
+            //
+            // return activePredators.Concat(secondaryTargets).ToList();
         }
 
         /// <summary>
@@ -2788,13 +2932,22 @@ namespace DOL.GS
         private static string GetInitialTrackingMessage(PredatorBounty bounty, bool sameZone, bool inVisibilityRange)
         {
             var prey = bounty.Prey;
+            var predator = bounty.Predator;
 
             // Very basic information only
             if (!sameZone)
                 return $"Your prey lurks somewhere in {prey.CurrentZone.Description}";
 
             if (inVisibilityRange)
-                return $"Your prey is {bounty.Predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(prey.GetHeading(bounty.Predator))}";
+            {
+                // Use landmark-based location instead of exact distance
+                var landmarkLocation = GetLandmarkBasedLocation(prey, predator);
+                if (!string.IsNullOrEmpty(landmarkLocation))
+                    return $"Your prey is {landmarkLocation}";
+
+                // Fallback to compass direction only if no landmarks configured
+                return $"Your prey is {GetCardinalDirection(prey.GetHeading(predator))} of your position";
+            }
 
             return $"You sense your prey somewhere in this region";
         }
@@ -2815,7 +2968,15 @@ namespace DOL.GS
             }
 
             if (inVisibilityRange)
-                return $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(prey.GetHeading(predator))}";
+            {
+                // Use landmark-based location instead of exact distance
+                var landmarkLocation = GetLandmarkBasedLocation(prey, predator);
+                if (!string.IsNullOrEmpty(landmarkLocation))
+                    return $"Your prey is {landmarkLocation}";
+
+                // Fallback to compass direction only if no landmarks configured
+                return $"Your prey is {GetCardinalDirection(prey.GetHeading(predator))} of your position";
+            }
 
             // Same zone but not visible - give general direction
             return $"You sense your prey to the {GetCardinalDirection(prey.GetHeading(predator))} in this region";
@@ -2846,7 +3007,15 @@ namespace DOL.GS
             if (inVisibilityRange)
             {
                 var activityHint = GetPreyActivityHint(prey);
-                string baseMessage = $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(prey.GetHeading(predator))}";
+
+                // Use landmark-based location instead of exact distance
+                var landmarkLocation = GetLandmarkBasedLocation(prey, predator);
+                string baseMessage;
+                if (!string.IsNullOrEmpty(landmarkLocation))
+                    baseMessage = $"Your prey is {landmarkLocation}";
+                else
+                    baseMessage = $"Your prey is {GetCardinalDirection(prey.GetHeading(predator))} of your position";
+
                 if (!string.IsNullOrEmpty(activityHint))
                     baseMessage += $" - {activityHint.ToLower()}";
                 return baseMessage;
@@ -2889,7 +3058,15 @@ namespace DOL.GS
             if (inVisibilityRange)
             {
                 var behaviorHint = GetPreyBehaviorHint(prey);
-                string baseMessage = $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(prey.GetHeading(predator))}";
+
+                // Use landmark-based location instead of exact distance
+                var landmarkLocation = GetLandmarkBasedLocation(prey, predator);
+                string baseMessage;
+                if (!string.IsNullOrEmpty(landmarkLocation))
+                    baseMessage = $"Your prey is {landmarkLocation}";
+                else
+                    baseMessage = $"Your prey is {GetCardinalDirection(prey.GetHeading(predator))} of your position";
+
                 if (!string.IsNullOrEmpty(behaviorHint))
                     baseMessage += $" - Status: {behaviorHint.ToLower()}";
                 return baseMessage;
@@ -2945,7 +3122,14 @@ namespace DOL.GS
                 if (!string.IsNullOrEmpty(behaviorHint)) allHints.Add(behaviorHint.ToLower());
                 if (!string.IsNullOrEmpty(stealthHint)) allHints.Add(stealthHint.ToLower());
 
-                string baseMessage = $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(prey.GetHeading(predator))}";
+                // Use landmark-based location instead of exact distance
+                var landmarkLocation = GetLandmarkBasedLocation(prey, predator);
+                string baseMessage;
+                if (!string.IsNullOrEmpty(landmarkLocation))
+                    baseMessage = $"Your prey is {landmarkLocation}";
+                else
+                    baseMessage = $"Your prey is {GetCardinalDirection(prey.GetHeading(predator))} of your position";
+
                 if (allHints.Any())
                     baseMessage += $" - {string.Join(", ", allHints)}";
 
@@ -3545,7 +3729,7 @@ namespace DOL.GS
             }
             else
             {
-                // Normal hunters count normal prey (active normal hunters + secondary queue)
+                // SECONDARY QUEUE DISABLED - Normal hunters count only active hunters (opt-in only)
                 List<PredatorBounty> bountySnapshot;
                 lock (_bountyLock)
                 {
@@ -3556,17 +3740,20 @@ namespace DOL.GS
                     .Where(b => IsValidPrey(b.Predator) && !b.IsPaused && b.Predator.Realm != excludeRealm)
                     .Count(b => b.Predator.CurrentRegionID == regionId);
 
-                List<GamePlayer> secondarySnapshot;
-                lock (_queueLock)
-                {
-                    secondarySnapshot = new List<GamePlayer>(_secondaryQueuedPlayers);
-                }
+                return activePredators;
 
-                var secondaryTargets = secondarySnapshot
-                    .Where(p => IsValidPrey(p) && p.Realm != excludeRealm)
-                    .Count(p => p.CurrentRegionID == regionId);
-
-                return activePredators + secondaryTargets;
+                // SECONDARY QUEUE DISABLED - Code below commented out (opt-out system removed)
+                // List<GamePlayer> secondarySnapshot;
+                // lock (_queueLock)
+                // {
+                //     secondarySnapshot = new List<GamePlayer>(_secondaryQueuedPlayers);
+                // }
+                //
+                // var secondaryTargets = secondarySnapshot
+                //     .Where(p => IsValidPrey(p) && p.Realm != excludeRealm)
+                //     .Count(p => p.CurrentRegionID == regionId);
+                //
+                // return activePredators + secondaryTargets;
             }
         }
 
@@ -5673,5 +5860,35 @@ namespace DOL.GS
         public string Message { get; set; }
         public long DiscoveryTime { get; set; }
         public long OriginalCreationTime { get; set; }
+    }
+
+    /// <summary>
+    /// Represents a landmark in a hunting zone for prey tracking
+    /// </summary>
+    public class HuntLandmark
+    {
+        public string Name { get; set; }
+        public Point3D Location { get; set; }
+        public ushort ZoneID { get; set; }
+
+        public HuntLandmark(string name, int x, int y, int z, ushort zoneID)
+        {
+            Name = name;
+            Location = new Point3D(x, y, z);
+            ZoneID = zoneID;
+        }
+
+        public double GetDistanceTo(GamePlayer player)
+        {
+            return player.GetDistanceTo(Location);
+        }
+
+        public double GetDistanceTo(Point3D position)
+        {
+            return Math.Sqrt(
+                Math.Pow(Location.X - position.X, 2) +
+                Math.Pow(Location.Y - position.Y, 2) +
+                Math.Pow(Location.Z - position.Z, 2));
+        }
     }
 }
