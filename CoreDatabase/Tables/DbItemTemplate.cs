@@ -142,7 +142,9 @@ namespace DOL.Database
 		protected string m_classType;
 
 		protected int m_salvageYieldID;
-		protected double m_utility;
+		protected bool m_DropsInGame;
+
+        protected double m_utility;
 		#endregion
 
 		#region constructors
@@ -305,6 +307,7 @@ namespace DOL.Database
 			PackageID = template.PackageID;
 			ClassType = template.ClassType;
 			SalvageYieldID = template.SalvageYieldID;
+			CanDropAsLoot = template.CanDropAsLoot;
 		}
 		#endregion
 
@@ -994,12 +997,18 @@ namespace DOL.Database
 		{
 			get { return m_salvageYieldID; }
 			set { Dirty = true; m_salvageYieldID = value; }
-		}
+        }
+        [DataElement(AllowDbNull = false)]
+        public bool DropsInGame
+        {
+            get { return m_DropsInGame; }
+            set { Dirty = true; m_DropsInGame = value; }
+        }
 
-		#endregion
-				
-		#region various Methods
-		public virtual byte BaseDurabilityPercent
+        #endregion
+
+        #region various Methods
+        public virtual byte BaseDurabilityPercent
 		{
 			get
 			{

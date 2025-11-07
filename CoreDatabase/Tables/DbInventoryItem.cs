@@ -851,13 +851,25 @@ namespace DOL.Database
 		{
 			get { return Template.SalvageYieldID; }
 			set { Template.SalvageYieldID = value; }
+        }
+        public virtual bool DropsInGame
+        {
+            get { return Template.DropsInGame; }
+            set { Template.DropsInGame = value; }
+        }
+
+		public bool CanBeRefundedForPoints
+		{
+			get
+			{
+				return Level >= 45 && !DropsInGame && Item_Type >= 10 && Item_Type <= 37;
+			}
 		}
 
-		
-		#endregion
-		
-		// Wrapped methods/accessors from DbItemTemplate
-		public virtual byte DurabilityPercent
+        #endregion
+
+        // Wrapped methods/accessors from DbItemTemplate
+        public virtual byte DurabilityPercent
 		{
 			get
 			{
