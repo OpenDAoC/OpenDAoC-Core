@@ -60,6 +60,7 @@ namespace DOL.GS
         static ConcurrentDictionary<string, StaticLootList> StaticLootLists = new();
 
         static Dictionary<string, LootListSet> LootListSets = new();
+        static Dictionary<string, List<string>> ItemXLootListIDs = new();
 
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
@@ -85,6 +86,11 @@ namespace DOL.GS
             Console.WriteLine($"LootGeneratorTemplateSets - loaded");
         }
 
+        public static List<string> GetLootListIDsForItem(string itemIdnb)
+        {
+            if (!ItemXLootListIDs.ContainsKey(itemIdnb)) return new List<string>();
+            return ItemXLootListIDs[itemIdnb];
+        }
       
         public static Dictionary<string, DbLootTemplate> GetLootTemplatesForName(string name)
         {
@@ -100,7 +106,7 @@ namespace DOL.GS
         }
         public static List<DbItemTemplate> GetAllItems()
         {
-            return LootListSets.Values.SelectMany(A => A.Items).Select(a => a.Item).ToList();
+            return LootListSets.Values.SelectMany(A => A.Items).Select(a => a.Item).Distinct().ToList();
         }
         public static Dictionary<string, LootListSet> GetAllSets()
         {
@@ -199,6 +205,18 @@ namespace DOL.GS
                                     Realm = (byte)drop.Realm,
                                     LastDropTime = GameLoop.GameLoopTime
                                 });
+
+                                if (!ItemXLootListIDs.ContainsKey(drop.Id_nb.ToLower()))
+                                {
+
+                                    ItemXLootListIDs[drop.Id_nb.ToLower()] = new List<string>()
+                                    {
+                                        lootTemplate.TemplateName.ToLower()
+                                    };
+                                } else
+                                {
+                                    ItemXLootListIDs[drop.Id_nb.ToLower()].Add(lootTemplate.TemplateName.ToLower());
+                                }
 
                             }
                             listItems.Shuffle();
