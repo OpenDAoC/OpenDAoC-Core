@@ -422,6 +422,11 @@ namespace BlackthornLauncher
             get;
             set;
         }
+        public int Scale
+        {
+            get;
+            set;
+        } = 100; // default to 100% scale
     }
     
     public class WebSocketMessageDto_OpenWebsite: WebSocketMessageDto

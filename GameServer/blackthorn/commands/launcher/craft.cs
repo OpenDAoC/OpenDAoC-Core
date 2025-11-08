@@ -55,9 +55,23 @@ namespace DOL.GS.Commands
                 player.Out.SendMessage($"Please reconnect to the server using the Blackthorn Launcher", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                 return;
             }
+
+            //Parse Scale 
+            int scale = 100;
+            if (args.Length > 1)
+            {
+                if (!int.TryParse(args[1], out int parsedScale))
+                {
+                    if (parsedScale >= 25 || parsedScale <= 200)
+                    {
+                        scale = parsedScale;
+                    }
+                }
+            }
             WebSocketMessageDto_OpenWindow iii = new WebSocketMessageDto_OpenWindow()
             {
-                WindowName = "Craft"
+                WindowName = "Craft",
+                Scale = scale
             };
 
             dynamic msg = new
