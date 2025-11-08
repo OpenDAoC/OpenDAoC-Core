@@ -944,6 +944,14 @@ namespace DOL.GS
                             continue;
                         }
 
+                        // Validate OFBolstered players still have LevelToUse == 50
+                        if (bounty.Predator.LevelToUse != 50)
+                        {
+                            HandleCriticalViolation(bounty, bounty.Predator, "Bolster disabled or level changed");
+                            bountiesToRemove.Add(bounty);
+                            continue;
+                        }
+
                         // Portal zone tracking: Update flag if player has left the portal zone
                         bool isInPortalZone = IsInPortalZone(bounty.Predator);
                         if (!isInPortalZone && !bounty.HasLeftPortalZone)
