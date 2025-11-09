@@ -189,6 +189,12 @@ namespace DOL.Database
             set;
         }
 
+        [DataElement(AllowDbNull = false)]
+        public DateTime LastFSMReset
+        {
+            get;
+            set;
+        }
         [ScriptLoadedEvent]
         public static void OnScriptCompiled(DOLEvent e, object sender, EventArgs args)
         {

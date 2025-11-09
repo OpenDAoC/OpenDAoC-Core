@@ -2,6 +2,7 @@ using Blackthorn.GS;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.API;
 using DOL.GS.Commands;
 using DOL.GS.Effects;
 using DOL.GS.Finance;
@@ -9,6 +10,7 @@ using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.PropertyCalc;
 using DOL.GS.Quests;
+using DOL.GS.ServerProperties;
 using NLog.Targets;
 using System;
 using System.Collections.Generic;
@@ -16,7 +18,6 @@ using System.Diagnostics;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using DOL.GS.ServerProperties;
 using static DOL.GS.GetEntityInfluence;
 
 namespace DOL.GS
@@ -682,6 +683,42 @@ namespace DOL.GS
 
                 // Handle OF bolster auto-apply/remove on zone change
                 HandleOFBolsterZoneChange(currentZone, _lastZone);
+
+                if (Settings != null)
+                {
+                    DateTime currentDay = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, DateTime.UtcNow.Day, 4, 0, 0, 0, 0, DateTimeKind.Utc);
+                    //Out.SendMessage($"Zone change! Settings.LastFSMReset: {Settings.LastFSMReset} vs {currentDay}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    if (currentDay > Settings.LastFSMReset || Settings.LastFSMReset.Year == 2000)
+                    {
+                        Settings.LastFSMReset = currentDay;
+                        var mobTypeQuests = QuestList.Keys
+                       .OfType<MobTypeQuest>()
+                       .OrderBy(q => q.MobType)
+                       .ToList();
+
+                        bool resetAny = false;
+                        foreach (var qq in mobTypeQuests)
+                        {
+                            MobTypeQuest quest = qq as MobTypeQuest;
+                            if (quest.Tier > 0)
+                            {
+                                resetAny = true;
+                            }
+                            quest.Tier = 1;
+
+                            foreach (var goal in qq.Goals)
+                            {
+                                goal.Current = 0;
+                                goal.Target = quest.CalculateTargetForTier();
+                            }
+                        }
+                        if (resetAny)
+                        {
+                            Out.SendMessage($"Your Frontier Monster Slaying task progress has received a daily reset!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+
+                        }
+                    }
+                }
             }
 
             _lastZone = currentZone;

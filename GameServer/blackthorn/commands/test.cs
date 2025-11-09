@@ -66,7 +66,10 @@ namespace DOL.GS.Commands
                         UpdateItemPrices.StartScript(items);
                         break;
                     }*/
-
+                case "dlt":
+                    DeleteLootTemplates.Start();
+                    player.Out.SendMessage($"DLT done", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    break;
                 case "givept":
                     {
                         player.Settings.FrontierMonsterSlayingPoints += 1;
