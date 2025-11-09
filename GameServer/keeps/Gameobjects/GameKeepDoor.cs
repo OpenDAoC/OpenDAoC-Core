@@ -204,7 +204,15 @@ namespace DOL.GS.Keeps
             if (attackData.DamageType is eDamageType.GM)
                 return;
 
-            int toughness = Component.Keep is GameKeepTower ? Properties.SET_TOWER_DOOR_TOUGHNESS : Properties.SET_KEEP_DOOR_TOUGHNESS;
+            // Relic doors are toughest, then towers, then regular keeps
+            int toughness;
+            if (IsRelic)
+                toughness = Properties.SET_RELIC_DOOR_TOUGHNESS;
+            else if (Component.Keep is GameKeepTower)
+                toughness = Properties.SET_TOWER_DOOR_TOUGHNESS;
+            else
+                toughness = Properties.SET_KEEP_DOOR_TOUGHNESS;
+
             GameLiving source = attackData.Attacker;
             int baseDamage = attackData.Damage;
             int styleDamage = attackData.StyleDamage;

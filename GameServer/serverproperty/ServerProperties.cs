@@ -1552,6 +1552,12 @@ namespace DOL.GS.ServerProperties
 		public static int SET_TOWER_DOOR_TOUGHNESS;
 
 		/// <summary>
+		/// Define toughness for relic keep doors: 100 is 100% player's damages inflicted. Lower values = tougher doors.
+		/// </summary>
+		[ServerProperty("keeps", "set_relic_door_toughness", "This value is % of total damages inflicted to relic doors. (50=half damages, very tough)", 50)]
+		public static int SET_RELIC_DOOR_TOUGHNESS;
+
+		/// <summary>
 		/// Define absorption for keep doors and components.
 		/// </summary>
 		[ServerProperty("keeps", "keep_door_absorption", "Absorption value for keep doors (0.5 = 50%)", 0.95)]
