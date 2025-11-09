@@ -69,13 +69,13 @@ namespace DOL.GS.GameEvents
             AddGuard(eRealm.Midgard,  "Hlidskialf Jarl",    "Jarl.de.Hlidskialf.Faste",     240, 77,  (679128, 709873, 6787, 2950), (770615, 628037, 6992, 521));
             AddGuard(eRealm.Midgard,  "Nottmoor Jarl",      "Jarl.de.Nottmoor.Faste",       240, 76,  (678654, 709122, 6912, 2511), (770531, 628482, 6985, 503));
             AddGuard(eRealm.Midgard,  "Bledmeer Jarl",      "Jarl.de.Bledmeer.Faste",       240, 75,  (679121, 710193, 6873, 2965), (770308, 628344, 6969, 513));
-            AddGuard(eRealm.Hibernia, "Ailinne Sentinel",   "Sentinelle.de.Dun.Ailinne",    241, 106, (348542, 371526, 4880, 2052), null);
-            AddGuard(eRealm.Hibernia, "Scathaig Sentinel",  "Sentinelle.de.Dun.Scathaig",   241, 105, null, (401953, 464351, 2888, 2567));
-            AddGuard(eRealm.Hibernia, "nGed Sentinel",      "Sentinelle.de.Dun.nGed",       241, 103, (348211, 370945, 3586, 2212), (402193, 463725, 2854, 2565));
-            AddGuard(eRealm.Hibernia, "Bolg Sentinel",      "Sentinelle.de.Dun.Bolg",       241, 102, (347374, 371175, 3586, 1690), (401172, 463380, 2884, 2239));
-            AddGuard(eRealm.Hibernia, "Behnn Sentinel",     "Sentinelle.de.Dun.Behnn",      241, 104, (348841, 371000, 3586, 2012), (402899, 465176, 2848, 2978));
-            AddGuard(eRealm.Hibernia, "Crimthain Sentinel", "Sentinelle.de.Dun.Crimthain",  241, 101, (347566, 370545, 3586, 1765), (402337, 463993, 2862, 2565));
-            AddGuard(eRealm.Hibernia, "Crauchon Sentinel",  "Sentinelle.de.Dun.Crauchon",   241, 100, (347855, 370431, 3574, 1820), (402670, 464400, 2888, 2621)); //
+            AddGuard(eRealm.Hibernia, "Ailinne Sentinel",   "Sentinelle.de.Dun.Ailinne",    241, 113, (347468, 370300, 3587, 1809), null);
+            AddGuard(eRealm.Hibernia, "Scathaig Sentinel",  "Sentinelle.de.Dun.Scathaig",   241, 112, null, (401452, 463081, 1749, 2170));
+            AddGuard(eRealm.Hibernia, "nGed Sentinel",      "Sentinelle.de.Dun.nGed",       241, 110, (347759, 370186, 3586, 1817), (401113, 462986, 1744, 2238));//
+            AddGuard(eRealm.Hibernia, "Bolg Sentinel",      "Sentinelle.de.Dun.Bolg",       241, 109, (348034, 370087, 3584, 1829), (401792, 463128, 1751, 2180)); //
+            AddGuard(eRealm.Hibernia, "Behnn Sentinel",     "Sentinelle.de.Dun.Behnn",      241, 104, (348128, 370305, 3584, 1779), (401851, 462904, 1745, 2182)); //
+            AddGuard(eRealm.Hibernia, "Crimthain Sentinel", "Sentinelle.de.Dun.Crimthain",  241, 101, (347566, 370545, 3586, 1765), (401538, 462818, 1739, 2278)); //
+            AddGuard(eRealm.Hibernia, "Crauchon Sentinel",  "Sentinelle.de.Dun.Crauchon",   241, 100, (347855, 370431, 3574, 1820), (401187, 462709, 1735, 2237)); 
             log.Info($"Created {_guards[eRealm.Albion].Count} Albion guards, {_guards[eRealm.Midgard].Count} Midgard guards, {_guards[eRealm.Hibernia].Count} Hibernia guards");
         }
 
@@ -139,7 +139,7 @@ namespace DOL.GS.GameEvents
 
             // Create 6 guards in a circular formation around the relic guard
             const int squadSize = 6;
-            const int radius = 150; // Distance from relic guard
+            const int radius = 100; // Distance from relic guard
             double angleStep = (2 * Math.PI) / squadSize;
 
             // Mix of guard types: 3 fighters, 2 archers, 1 caster
