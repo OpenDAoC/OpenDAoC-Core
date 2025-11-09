@@ -151,7 +151,7 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
         let pos = {
             x: 100,
             y: 100,
-            windowScale: extraData?. scale || 1,
+            windowScale: 1,
         };
         try {
             const data = await fs.readTextFile(`data/window_${WindowType[type]}`, {
@@ -159,6 +159,13 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
             });
             pos = JSON.parse(data);
         } catch (err) {}
+
+        // Override with command scale if provided
+        if (extraData?.scale) {
+            pos.windowScale = extraData.scale;
+            console.log(`[WindowHandler] Using command scale: ${extraData.scale}`);
+        }
+
         console.log(`Read file :)`, pos);
         const windowScale = pos.windowScale;
         const lastWindowScale = 1;
