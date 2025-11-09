@@ -56,18 +56,16 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            //Parse Scale 
             int scale = 100;
             if (args.Length > 1)
             {
-                if (!int.TryParse(args[1], out int parsedScale))
+                if (int.TryParse(args[1], out int parsedScale))
                 {
-                    Console.WriteLine($"Scale came back as: {parsedScale}");
-                    if (parsedScale >= 25 || parsedScale <= 200)
+                    // Validate scale range (e.g., 25-200%)
+                    if (parsedScale >= 25 && parsedScale <= 200)
                     {
                         scale = parsedScale;
                     }
-                    Console.WriteLine($"Invalid scale parameter passed to craft command: {args[1]}");
                 }
             }
             WebSocketMessageDto_OpenWindow iii = new WebSocketMessageDto_OpenWindow()
