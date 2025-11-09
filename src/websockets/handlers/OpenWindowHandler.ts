@@ -151,7 +151,7 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
         let pos = {
             x: 100,
             y: 100,
-            windowScale: 1,
+            windowScale: extraData?. scale || 1,
         };
         try {
             const data = await fs.readTextFile(`data/window_${WindowType[type]}`, {
@@ -181,7 +181,7 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
         }
 
         const d = new WebviewWindow(dto.WindowName.toLowerCase(), {
-            url: `${url}?windowScale=${windowScale}`,
+            url: `${url}?windowScale=${pos.windowScale}`,
             title: `BTUI - ${dto.WindowName}`,
             alwaysOnTop: true,
             skipTaskbar: true,
