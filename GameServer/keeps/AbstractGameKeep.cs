@@ -855,6 +855,8 @@ namespace DOL.GS.Keeps
 			{
 				if (guard is GuardLord)
 					return 75;
+				else if (guard is GuardFighterRK)
+					return 65;
 				else
 					return 65;
 			}
@@ -865,6 +867,16 @@ namespace DOL.GS.Keeps
 					return (byte)(guard.Component.Keep.BaseLevel + ((guard.Component.Keep.BaseLevel / 10) + 1) * 2);
 				else
 					return (byte)(guard.Component.Keep.BaseLevel + 2); // flat increase for tower captains
+			}
+
+			// Relic Guards (GuardFighterRK) have higher base level than normal guards
+			// This gives them a floor of ~61 at Keep Level 1 and cap of ~75 at Keep Level 10
+			if (guard is GuardFighterRK)
+			{
+				if (guard.Component.Keep is GameKeep)
+					return (byte)(guard.Component.Keep.BaseLevel + 9);
+				else
+					return (byte)(guard.Component.Keep.BaseLevel + 5); // tower relic guards
 			}
 
 			if (guard.Component.Keep is GameKeep)

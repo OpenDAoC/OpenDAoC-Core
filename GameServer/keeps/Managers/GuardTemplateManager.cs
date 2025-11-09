@@ -357,16 +357,10 @@ namespace DOL.GS.Keeps
 
         public static void SetGuardLevel(GameKeepGuard guard)
         {
-            if (guard is GuardFighterRK)
+            // All guards now scale with their keep level, including GuardFighterRK
+            if (guard.Component != null && guard.Component.Keep != null)
             {
-                guard.Level = 66;
-            }
-            else
-            {
-                if (guard.Component != null && guard.Component.Keep != null)
-                {
-                    guard.Component.Keep.SetGuardLevel(guard);
-                }
+                guard.Component.Keep.SetGuardLevel(guard);
             }
         }
 
@@ -1349,10 +1343,9 @@ namespace DOL.GS.Keeps
         {
             if (guard.Brain is KeepGuardBrain == false)
             {
-                KeepGuardBrain brain = new KeepGuardBrain();
-                if (guard is GuardFighterRK)
-                    brain = new KeepGuardBrain();
-                else if (guard is GuardCaster)
+                KeepGuardBrain brain;
+
+                if (guard is GuardCaster)
                     brain = new CasterBrain();
                 else if (guard is GuardHealer)
                     brain = new HealerBrain();
@@ -1361,7 +1354,8 @@ namespace DOL.GS.Keeps
                 else if (guard is GuardCorpseSummoner)
                     brain = new CorpseSummonerBrain();
                 else
-                    brain = null;
+                    brain = new KeepGuardBrain(); // Default brain for GuardFighter, GuardArcher, GuardFighterRK, etc.
+
                 guard.AddBrain(brain);
                 brain.Body = guard;
             }
