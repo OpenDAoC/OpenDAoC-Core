@@ -357,10 +357,18 @@ namespace DOL.GS.Keeps
 
         public static void SetGuardLevel(GameKeepGuard guard)
         {
-            // All guards now scale with their keep level, including GuardFighterRK
             if (guard.Component != null && guard.Component.Keep != null)
             {
                 guard.Component.Keep.SetGuardLevel(guard);
+            }
+            else
+            {
+                if (guard is GuardLord)
+                    guard.Level = 75;
+                else if (guard is GuardFighterRK)
+                    guard.Level = 70;
+                else
+                    guard.Level = 65;
             }
         }
 
