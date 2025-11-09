@@ -62,10 +62,12 @@ namespace DOL.GS.Commands
             {
                 if (!int.TryParse(args[1], out int parsedScale))
                 {
+                    Console.WriteLine($"Scale came back as: {parsedScale}");
                     if (parsedScale >= 25 || parsedScale <= 200)
                     {
                         scale = parsedScale;
                     }
+                    Console.WriteLine($"Invalid scale parameter passed to craft command: {args[1]}");
                 }
             }
             WebSocketMessageDto_OpenWindow iii = new WebSocketMessageDto_OpenWindow()
@@ -79,10 +81,9 @@ namespace DOL.GS.Commands
                 Type = BTWebSocketMessageType.OpenWindow,
                 Data = iii
             };
+            Console.WriteLine($"Sending Craft Window: {JsonConvert.SerializeObject(iii)}");
             string str = JsonConvert.SerializeObject(msg);
             BTWebSocketServer.SendTo(token, str);
-
-
         }
     }
 }
