@@ -83,6 +83,24 @@ namespace DOL.GS.Commands
 			msgs.Add($"Total Frontier Slaying Points: {points}");
 			msgs.Add($"Gain 1 point for each task you complete");
 			msgs.Add($"Points can be exchanged for rewards at Thidranki Faste, Caer Benowyc, Bledmeer Faste or Dun Crauchon.");
+			
+			// Calculate time until next tier reset (4:00 AM UTC)
+			DateTime now = DateTime.UtcNow;
+			DateTime nextReset = new DateTime(now.Year, now.Month, now.Day, 4, 0, 0, DateTimeKind.Utc);
+			
+			// If it's already past 4 AM today, the next reset is tomorrow
+			if (now.Hour >= 4)
+			{
+				nextReset = nextReset.AddDays(1);
+			}
+			
+			TimeSpan timeUntilReset = nextReset - now;
+			int hoursUntilReset = (int)timeUntilReset.TotalHours;
+			int minutesUntilReset = timeUntilReset.Minutes;
+			
+			msgs.Add(" ");
+			msgs.Add($"Next tier reset in {hoursUntilReset} hours and {minutesUntilReset} minutes");
+			
             client.Out.SendCustomTextWindow("Frontier Monster Slaying", msgs);
         }
 	}
