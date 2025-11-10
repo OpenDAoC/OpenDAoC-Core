@@ -383,7 +383,7 @@ namespace Blackthorn.GS
 
         public override void OnKillMob(EnemyKilledEventArgs args)
         {
-            if (args.Target.Name.ToLower().Contains("river spriteling"))
+            if (args.Target.Name.ToLower().Contains("river sprite"))
             {
                 var player = this.Player;
                 if (player != null)
@@ -500,7 +500,7 @@ namespace Blackthorn.GS
 
         public override void OnKillMob(EnemyKilledEventArgs args)
         {
-            if (args.Target.Name.ToLower().Contains("river spriteling"))
+            if (args.Target.Name.ToLower().Contains("river sprite"))
             {
                 var player = this.Player;
                 if (player != null)
@@ -624,7 +624,7 @@ namespace Blackthorn.GS
 
         public override void OnKillMob(EnemyKilledEventArgs args)
         {
-            if (args.Target.Name.ToLower().Contains("river spriteling"))
+            if (args.Target.Name.ToLower().Contains("river sprite"))
             {
                 var player = this.Player;
                 if (player != null)
