@@ -469,6 +469,32 @@ function Craft({
             //getInventoryItems();
         }
     };
+    const calculateMaxCraftable = (): number => {
+        if (!selectedRecipe || !selectedItem) return 1;
+        
+        let maxCraftable = 999; // Start with the maximum allowed
+        
+        for (const ingredient of selectedRecipe.ingredients) {
+            const availableCount = ingredient.currentCount;
+            const requiredPerCraft = selectedItem.ingredients.find(
+                ing => ing.id_nb === ingredient.id_nb
+            )?.count || 1;
+            
+            // Calculate how many times we can craft with this ingredient
+            const possibleWithThisIngredient = Math.floor(availableCount / requiredPerCraft);
+            
+            // Take the minimum across all ingredients
+            maxCraftable = Math.min(maxCraftable, possibleWithThisIngredient);
+        }
+        
+        return Math.max(1, maxCraftable); // Ensure at least 1
+    };
+
+    const onClickMax = () => {
+        const maxAmount = calculateMaxCraftable();
+        setCountToCraft(maxAmount);
+    };
+
     const getCraftItemClassName = (item: any) => {
         if (selectedItem === item) {
             return "text-white selectedCraftItem";
@@ -1059,6 +1085,13 @@ function Craft({
                                         d="m8.25 4.5 7.5 7.5-7.5 7.5"
                                     />
                                 </svg>
+                            </button>
+                            <button
+                                onClick={onClickMax}
+                                className="ml-2 px-2 py-1 bg-neutral-700 hover:bg-neutral-600 border border-neutral-500 rounded text-xs text-white"
+                                title="Set to maximum craftable amount"
+                            >
+                                Max
                             </button>
                         </div>
                         <button
