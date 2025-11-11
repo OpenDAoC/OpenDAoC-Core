@@ -1396,6 +1396,18 @@ namespace DOL.GS
 
 			Health -= damageAmount + criticalAmount;
 
+			// Track damage for keep siege activity
+			if (source is GamePlayer damageDealer)
+			{
+				int totalDamage = damageAmount + criticalAmount;
+
+				// Distinguish between siege damage (to siege equipment) and regular combat damage
+				if (this is GameSiegeWeapon)
+					KeepSiegeService.TrackSiegeDamage(damageDealer, totalDamage);
+				else
+					KeepSiegeService.TrackDamageDealt(damageDealer, this, totalDamage);
+			}
+
 			if (IsAlive)
 				return;
 
