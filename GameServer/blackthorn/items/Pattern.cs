@@ -754,6 +754,8 @@ namespace DOL.GS
         public virtual bool CanApplyToItem(DbInventoryItem targetItem, out string failureReason)
         {
             failureReason = string.Empty;
+
+            if (targetItem.CanBeRefundedForPoints) return false;
             
             // Default implementation for most patterns - they can apply to anything
             // Specific pattern types override this for their own validation

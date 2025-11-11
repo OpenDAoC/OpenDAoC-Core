@@ -113,6 +113,18 @@ namespace DOL.GS.Keeps
             }
         }
 
+        public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
+        {
+            if (item.Template != null && !item.Template.DropsInGame)
+            {
+                BTPlayer player = source as BTPlayer;
+                SayTo(source as GamePlayer, $"Thank you for handing in {item.Name}! I have handed you a small reward of 5 Frontier Slaying Points!");
+                player.Inventory.RemoveItem(item);
+                player.Settings.FrontierMonsterSlayingPoints += 5;
+
+            }
+            return base.ReceiveItem(source, item);
+        }
         public override long ExperienceValue
         {
             get
@@ -506,6 +518,8 @@ namespace DOL.GS.Keeps
                 
                     foreach (var item in LootGeneratorTemplateSets.GetAllItems())
                     {
+                        if (!item.DropsInGame) continue;
+
                         if (!BTUtils.IsItemGoodForPlayer(player as BTPlayer, item)) continue;
                         if (item.Level < player.Level - 1) continue;
                         // if (item.Level > player.Level + 10) continue;
@@ -542,22 +556,7 @@ namespace DOL.GS.Keeps
                     player.Settings.FrontierMonsterSlayingPoints = 0;
 
 
-                    var mobTypeQuests = player.QuestList.Keys
-                        .OfType<MobTypeQuest>()
-                        .OrderBy(q => q.MobType)
-                        .ToList();
-
-                    foreach (var qq in mobTypeQuests)
-                    {
-                        MobTypeQuest quest = qq as MobTypeQuest;
-                        quest.Tier = 0;
-                        
-                        foreach (var goal in qq.Goals)
-                        {
-                            goal.Current = 0;
-                            goal.Target = quest.CalculateTargetForTier();
-                        }
-                    }
+                   
 
                 }
 

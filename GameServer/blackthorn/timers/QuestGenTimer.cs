@@ -140,6 +140,7 @@ namespace Blackthorn.GS
         }
         static bool linkedZonePoints = false;
         static bool setupRealmTasks = false;
+        static bool setupDeleteLootTemplates = false;
         private static async void OnElapsed(object sender, ElapsedEventArgs e)
         {
             log.Info($"QuestGenTimer fired");
@@ -162,6 +163,11 @@ namespace Blackthorn.GS
                 RealmWideTaskManager.CreateRandomObjectivesForRealm(eRealm.Midgard);
                 RealmWideTaskManager.CreateRandomObjectivesForRealm(eRealm.Hibernia);
                 setupRealmTasks = true;
+            }
+            if (!setupDeleteLootTemplates)
+            {
+                setupDeleteLootTemplates = true;
+                DeleteLootTemplates.Start();
             }
 
 

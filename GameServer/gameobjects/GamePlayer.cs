@@ -9824,7 +9824,12 @@ namespace DOL.GS
 
             // Check if item is purple con to the player - if so, don't apply bonuses
             ConColor itemConLevel = ItemConColorGrid.GetItemConColor(Level, item.Level);
-            if (itemConLevel >= ConColor.PURPLE && Level < 36)
+
+            if (item.Template != null && item.CanBeRefundedForPoints)
+            {
+                Out.SendMessage($"[Blackthorn Team]: {item.Name} no longer grants you stats, this item was given out by a Keep Lord in error, you can hand it in to a Keep Lord in exchange for 5 FSM points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            }
+            else if (itemConLevel >= ConColor.PURPLE && Level < 36)
             { 
                 Out.SendMessage("This item is too powerful for you to benefit from its magical properties!", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
             }
@@ -10228,7 +10233,11 @@ namespace DOL.GS
                 return;
 
             ConColor itemConLevel = ItemConColorGrid.GetItemConColor(Level, item.Level);
-            if (itemConLevel < ConColor.PURPLE || Level >= 36)
+            if (item.Template != null && item.CanBeRefundedForPoints)
+            {
+                Out.SendMessage($"[Blackthorn Team]: {item.Name} no longer grants you stats, this item was given out by a Keep Lord in error, you can hand it in to a Keep Lord in exchange for 5 FSM points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            }
+            else if (itemConLevel < ConColor.PURPLE || Level >= 36)
             {
                 if (item.Bonus1 != 0)
                 {
@@ -10495,8 +10504,11 @@ namespace DOL.GS
                 {
                     (item as IGameInventoryItem).CheckValid(this);
                 }
-
-                if (item.IsMagical)
+                if (item.Template != null && item.CanBeRefundedForPoints)
+                {
+                    Out.SendMessage($"[Blackthorn Team]: {item.Name} no longer grants you stats, this item was given out by a Keep Lord in error, you can hand it in to a Keep Lord in exchange for 5 FSM points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                }
+                else if (item.IsMagical)
                 {
                     ConColor itemConLevel = ItemConColorGrid.GetItemConColor(Level, item.Level);
                     if (itemConLevel >= ConColor.PURPLE && Level < 36)
