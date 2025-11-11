@@ -26,6 +26,10 @@ namespace DOL.GS
         static KeepSiegeService()
         {
             Instance = new();
+
+            // Subscribe to keep capture events
+            GameEventMgr.AddHandler(KeepEvent.KeepTaken, new DOLEventHandler(Instance.OnKeepCaptured));
+            log.Info("[KEEP SIEGE] Service initialized and subscribed to keep capture events");
         }
 
         public override void Tick()
@@ -215,6 +219,9 @@ namespace DOL.GS
                 }
             }
 
+            // Track participants FIRST (needed for pool cap calculation)
+            TrackParticipant(pool, killer, victim, nearbyKeep.Realm);
+
             // Calculate pool contribution (25% of base RP)
             int poolContribution = (baseRP * Properties.KEEP_SIEGE_POOL_CONTRIBUTION_PERCENT) / 100;
 
@@ -227,20 +234,22 @@ namespace DOL.GS
             if (pool.CurrentPool > pool.PeakPool)
                 pool.PeakPool = pool.CurrentPool;
 
-            // Enforce pool cap
+            // Enforce pool cap (now that participants are tracked)
             long poolCap = pool.GetPoolCap();
             if (pool.CurrentPool > poolCap)
                 pool.CurrentPool = poolCap;
 
-            // Track participants
-            TrackParticipant(pool, killer, victim, nearbyKeep.Realm);
-
             // Increment kill counter for defender tick
             pool.KillsThisTick++;
 
-            // Log contribution (if pool actually increased)
+            // Notify killer and log contribution (if pool actually increased)
             if (pool.CurrentPool > poolBefore)
             {
+                killer.Out.SendMessage(
+                    $"Your kill adds {poolContribution} RP to the siege of {nearbyKeep.Name}! (Pool: {pool.CurrentPool} RP)",
+                    eChatType.CT_Important,
+                    eChatLoc.CL_SystemWindow);
+
                 log.Debug($"[KEEP SIEGE] {killer.Name} kill added {poolContribution} RP to {nearbyKeep.Name} pool (now {pool.CurrentPool}/{poolCap})");
             }
         }
@@ -270,7 +279,277 @@ namespace DOL.GS
             if (!(args is KeepEventArgs keepArgs) || !(sender is GamePlayer killer))
                 return;
 
-            // TODO: Award capture rewards
+            AbstractGameKeep keep = keepArgs.Keep;
+            if (keep == null)
+                return;
+
+            KeepSiegePool pool;
+            lock (_poolLock)
+            {
+                if (!_keepPools.TryGetValue(keep.KeepID, out pool))
+                    return; // No siege pool for this keep
+
+                // Mark pool as captured
+                pool.CapturingRealm = killer.Realm;
+                pool.IsActive = false;
+            }
+
+            if (pool.CurrentPool <= 0)
+            {
+                log.Info($"[KEEP SIEGE] Keep {keep.Name} captured but pool is empty - no rewards");
+                return;
+            }
+
+            // Calculate duration multiplier
+            TimeSpan siegeDuration = DateTime.UtcNow - pool.SiegeStartTime;
+            double durationMultiplier = CalculateDurationMultiplier(siegeDuration.TotalMinutes);
+
+            // Award capture rewards
+            AwardCaptureRewards(pool, killer.Realm, durationMultiplier);
+
+            // Cleanup pool
+            lock (_poolLock)
+            {
+                _keepPools.Remove(keep.KeepID);
+            }
+
+            log.Info($"[KEEP SIEGE] Keep {keep.Name} captured by {killer.Realm}, pool: {pool.CurrentPool} RP, duration: {siegeDuration.TotalMinutes:F1} min, multiplier: {durationMultiplier:F2}x");
+        }
+
+        private double CalculateDurationMultiplier(double siegeMinutes)
+        {
+            if (siegeMinutes <= 10)
+                return 1.0;
+            else if (siegeMinutes <= 20)
+                return 1.0 + ((siegeMinutes - 10) / 10 * 0.25); // 1.0 -> 1.25
+            else if (siegeMinutes <= 30)
+                return 1.25 + ((siegeMinutes - 20) / 10 * 0.25); // 1.25 -> 1.5
+            else
+                return Properties.KEEP_SIEGE_DURATION_MULTIPLIER_CAP; // Capped at 1.5
+        }
+
+        private void AwardCaptureRewards(KeepSiegePool pool, eRealm capturingRealm, double durationMultiplier)
+        {
+            long totalRewardPool = (long)(pool.CurrentPool * durationMultiplier);
+
+            // Split pool by realm
+            long primaryRealmShare = (totalRewardPool * Properties.KEEP_SIEGE_CAPTURE_PERCENT_PRIMARY) / 100;
+            long secondaryRealmsShare = (totalRewardPool * Properties.KEEP_SIEGE_CAPTURE_PERCENT_SECONDARY) / 100;
+
+            // Award capturing realm
+            if (pool.AttackersByRealm.TryGetValue(capturingRealm, out var capturingAttackers))
+            {
+                AwardRealmShare(capturingRealm, capturingAttackers, primaryRealmShare, durationMultiplier, "captured");
+            }
+
+            // Award other attacking realms
+            foreach (var kvp in pool.AttackersByRealm)
+            {
+                if (kvp.Key == capturingRealm)
+                    continue;
+
+                int otherRealmCount = pool.AttackersByRealm.Count - 1;
+                if (otherRealmCount > 0)
+                {
+                    long otherRealmShare = secondaryRealmsShare / otherRealmCount;
+                    AwardRealmShare(kvp.Key, kvp.Value, otherRealmShare, durationMultiplier, "participated");
+                }
+            }
+        }
+
+        private void AwardRealmShare(eRealm realm, HashSet<string> participantIds, long realmShare, double durationMultiplier, string reason)
+        {
+            // Get all online participants
+            var participants = new List<GamePlayer>();
+            foreach (string objectId in participantIds)
+            {
+                var player = ClientService.Instance.GetPlayers().FirstOrDefault(p => p.ObjectId == objectId);
+                if (player != null && player.Realm == realm)
+                    participants.Add(player);
+            }
+
+            if (participants.Count == 0)
+                return;
+
+            // Calculate RR-weighted distribution
+            var playerShares = new Dictionary<GamePlayer, int>();
+            int totalShares = 0;
+
+            foreach (var player in participants)
+            {
+                double rrScalar = CalculateRealmRankScalar(player);
+                int shares = (int)(1000 * rrScalar);
+                playerShares[player] = shares;
+                totalShares += shares;
+            }
+
+            // Distribute rewards proportionally with 2k cap
+            var excessPool = 0L;
+            var uncappedPlayers = new List<GamePlayer>();
+
+            foreach (var player in participants)
+            {
+                int baseReward = (int)(realmShare * playerShares[player] / totalShares);
+                int cappedReward = Math.Min(baseReward, Properties.KEEP_SIEGE_MAX_REWARD_PER_PLAYER);
+
+                if (baseReward > cappedReward)
+                {
+                    excessPool += (baseReward - cappedReward);
+                }
+                else
+                {
+                    uncappedPlayers.Add(player);
+                }
+
+                playerShares[player] = cappedReward;
+            }
+
+            // Redistribute excess to uncapped players
+            if (excessPool > 0 && uncappedPlayers.Count > 0)
+            {
+                int excessPerPlayer = (int)(excessPool / uncappedPlayers.Count);
+                foreach (var player in uncappedPlayers)
+                {
+                    playerShares[player] = Math.Min(playerShares[player] + excessPerPlayer, Properties.KEEP_SIEGE_MAX_REWARD_PER_PLAYER);
+                }
+            }
+
+            // Award final rewards
+            foreach (var kvp in playerShares)
+            {
+                if (kvp.Value > 0)
+                {
+                    kvp.Key.GainRealmPoints(kvp.Value, false);
+                    double rrScalar = CalculateRealmRankScalar(kvp.Key);
+                    kvp.Key.Out.SendMessage(
+                        $"Siege victory ({reason}): {kvp.Value} RP (Duration: {durationMultiplier:F2}x, RR: {rrScalar:F2}x)",
+                        eChatType.CT_ScreenCenterSmaller,
+                        eChatLoc.CL_SystemWindow);
+                }
+            }
+
+            log.Info($"[KEEP SIEGE] Awarded {realm} {participants.Count} players, total: {realmShare} RP ({reason})");
+        }
+
+        // Activity tracking hooks - called from various game events
+
+        public static void TrackPlayerKill(GamePlayer killer, GamePlayer victim)
+        {
+            if (killer == null || victim == null)
+                return;
+
+            // Find keep pools where this player is a defender
+            lock (_poolLock)
+            {
+                foreach (var pool in _keepPools.Values)
+                {
+                    if (killer.Realm == pool.DefendingRealm)
+                    {
+                        var activity = GetOrCreateDefenderActivity(pool, killer.ObjectId);
+                        activity.Kills++;
+                    }
+                }
+            }
+        }
+
+        public static void TrackPlayerAssist(GamePlayer assister, GamePlayer victim)
+        {
+            if (assister == null || victim == null)
+                return;
+
+            lock (_poolLock)
+            {
+                foreach (var pool in _keepPools.Values)
+                {
+                    if (assister.Realm == pool.DefendingRealm)
+                    {
+                        var activity = GetOrCreateDefenderActivity(pool, assister.ObjectId);
+                        activity.Assists++;
+                    }
+                }
+            }
+        }
+
+        public static void TrackDamageDealt(GamePlayer attacker, GameObject target, int damage)
+        {
+            if (attacker == null || damage <= 0)
+                return;
+
+            lock (_poolLock)
+            {
+                foreach (var pool in _keepPools.Values)
+                {
+                    if (attacker.Realm == pool.DefendingRealm)
+                    {
+                        var activity = GetOrCreateDefenderActivity(pool, attacker.ObjectId);
+                        activity.TotalDamage += damage;
+                    }
+                }
+            }
+        }
+
+        public static void TrackHealingDone(GamePlayer healer, GameObject target, int healing)
+        {
+            if (healer == null || healing <= 0)
+                return;
+
+            lock (_poolLock)
+            {
+                foreach (var pool in _keepPools.Values)
+                {
+                    if (healer.Realm == pool.DefendingRealm)
+                    {
+                        var activity = GetOrCreateDefenderActivity(pool, healer.ObjectId);
+                        activity.TotalHealing += healing;
+                    }
+                }
+            }
+        }
+
+        public static void TrackPlayerDeath(GamePlayer deadPlayer)
+        {
+            if (deadPlayer == null)
+                return;
+
+            lock (_poolLock)
+            {
+                foreach (var pool in _keepPools.Values)
+                {
+                    if (deadPlayer.Realm == pool.DefendingRealm)
+                    {
+                        var activity = GetOrCreateDefenderActivity(pool, deadPlayer.ObjectId);
+                        activity.Deaths++;
+                    }
+                }
+            }
+        }
+
+        public static void TrackSiegeDamage(GamePlayer player, int damage)
+        {
+            if (player == null || damage <= 0)
+                return;
+
+            lock (_poolLock)
+            {
+                foreach (var pool in _keepPools.Values)
+                {
+                    if (player.Realm == pool.DefendingRealm)
+                    {
+                        var activity = GetOrCreateDefenderActivity(pool, player.ObjectId);
+                        activity.SiegeDamage += damage;
+                    }
+                }
+            }
+        }
+
+        private static DefenderActivity GetOrCreateDefenderActivity(KeepSiegePool pool, string objectId)
+        {
+            if (!pool.DefenderActivityThisTick.TryGetValue(objectId, out var activity))
+            {
+                activity = new DefenderActivity();
+                pool.DefenderActivityThisTick[objectId] = activity;
+            }
+            return activity;
         }
 
         // RR 1-5: 100%, RR 5-7: 100%→30% linear, RR 7+: 30%
@@ -349,8 +628,6 @@ namespace DOL.GS
         public long TotalHealing { get; set; }
         public long SiegeDamage { get; set; }
         public int Deaths { get; set; }
-        public long TimeAliveSeconds { get; set; }
-        public long TimeDeadSeconds { get; set; }
 
         public DefenderActivity()
         {
@@ -360,8 +637,6 @@ namespace DOL.GS
             TotalHealing = 0;
             SiegeDamage = 0;
             Deaths = 0;
-            TimeAliveSeconds = 0;
-            TimeDeadSeconds = 0;
         }
 
         public bool HasNoActivity()
@@ -383,7 +658,7 @@ namespace DOL.GS
                    SiegeDamage >= 1000;
         }
 
-        // Activity score calculation: 0.0 (inactive) to 2.0 (elite)
+        // Activity score calculation: 0.0 (inactive) to 1.6 (elite)
         public double CalculateScore()
         {
             if (HasNoActivity())
@@ -392,16 +667,14 @@ namespace DOL.GS
             double score = 0.0;
 
             // Bonuses
-            score += Math.Min(Kills * 0.20, 0.40);
-            score += Math.Min(Assists * 0.15, 0.30);
-            score += Math.Min(TotalDamage / 4000.0, 0.40);
-            score += Math.Min(TotalHealing / 2500.0, 0.30);
-            score += Math.Min(TimeAliveSeconds / 200.0, 0.40);
-            score += Math.Min(SiegeDamage / 2000.0, 0.20);
+            score += Math.Min(Kills * 0.20, 0.40);           // Max 0.4 at 2+ kills
+            score += Math.Min(Assists * 0.15, 0.30);         // Max 0.3 at 2+ assists
+            score += Math.Min(TotalDamage / 4000.0, 0.40);   // Max 0.4 at 16k+ damage
+            score += Math.Min(TotalHealing / 2500.0, 0.30);  // Max 0.3 at 7.5k+ healing
+            score += Math.Min(SiegeDamage / 2000.0, 0.20);   // Max 0.2 at 4k+ siege damage
 
             // Penalties
-            score -= Math.Min(Deaths * 0.10, 0.20);
-            if (TimeDeadSeconds > 180) score -= 0.15;
+            score -= Math.Min(Deaths * 0.10, 0.20);          // Max -0.2 at 2+ deaths
 
             // Floor: 15% for any activity
             if (HasAnyActivity())
@@ -411,7 +684,7 @@ namespace DOL.GS
             if (HasMeaningfulActivity() && Deaths >= 0)
                 score = Math.Max(score, 0.30);
 
-            return Math.Clamp(score, 0.0, 2.0);
+            return Math.Clamp(score, 0.0, 1.6);
         }
     }
 }
