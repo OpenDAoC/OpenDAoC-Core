@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
@@ -84,20 +85,19 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            var pools = typeof(KeepSiegeService).GetField("_keepPools", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)?.GetValue(null) as System.Collections.IDictionary;
-
-            if (pools == null || !pools.Contains(keep.KeepID))
+            var pool = KeepSiegeService.GetPoolByKeepID(keep.KeepID);
+            if (pool == null)
             {
                 client.Out.SendMessage($"No active siege pool for {keep.Name}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 
-            var pool = pools[keep.KeepID] as KeepSiegePool;
-            if (pool == null)
-                return;
-
             TimeSpan duration = DateTime.UtcNow - pool.SiegeStartTime;
             TimeSpan timeSinceKill = DateTime.UtcNow - pool.LastKillTime;
+
+            int tickIntervalMinutes = DOL.GS.ServerProperties.Properties.KEEP_SIEGE_DEFENDER_TICK_INTERVAL_MINUTES;
+            DateTime nextTickTime = pool.LastDefenderTickTime.AddMinutes(tickIntervalMinutes);
+            TimeSpan timeUntilTick = nextTickTime - DateTime.UtcNow;
 
             client.Out.SendMessage("=== Siege Pool Status ===", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             client.Out.SendMessage($"Keep: {keep.Name} (ID: {keep.KeepID})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -107,7 +107,11 @@ namespace DOL.GS.Commands
             client.Out.SendMessage($"Pool Cap: {pool.GetPoolCap()} RP ({pool.GetTotalParticipants()} participants)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             client.Out.SendMessage($"Siege Duration: {duration.TotalMinutes:F1} minutes", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             client.Out.SendMessage($"Time Since Last Kill: {timeSinceKill.TotalMinutes:F1} minutes", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            client.Out.SendMessage($"Kills This Tick: {pool.KillsThisTick}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            if (timeUntilTick.TotalSeconds > 0)
+                client.Out.SendMessage($"Next Defender Tick: {timeUntilTick.Minutes}m {timeUntilTick.Seconds}s", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            else
+                client.Out.SendMessage($"Next Defender Tick: OVERDUE by {Math.Abs(timeUntilTick.Minutes)}m {Math.Abs(timeUntilTick.Seconds)}s", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
             foreach (var kvp in pool.AttackersByRealm)
             {
@@ -124,35 +128,13 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            var pools = typeof(KeepSiegeService).GetField("_keepPools", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)?.GetValue(null) as System.Collections.IDictionary;
+            KeepSiegeService.AddToPool(keep.KeepID, keep.Realm, amount, client.Player);
 
-            KeepSiegePool pool;
-            if (pools == null || !pools.Contains(keep.KeepID))
+            var pool = KeepSiegeService.GetPoolByKeepID(keep.KeepID);
+            if (pool != null)
             {
-                // Create new pool
-                pool = new KeepSiegePool(keep.KeepID, keep.Realm);
-                pools?.Add(keep.KeepID, pool);
-                client.Out.SendMessage($"Created new siege pool for {keep.Name}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                client.Out.SendMessage($"Added {amount} RP to pool. Current: {pool.CurrentPool} / {pool.GetPoolCap()} RP ({pool.GetTotalParticipants()} participants)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
-            else
-            {
-                pool = pools[keep.KeepID] as KeepSiegePool;
-            }
-
-            if (pool == null)
-                return;
-
-            pool.CurrentPool += amount;
-            pool.LastKillTime = DateTime.UtcNow;
-
-            if (pool.CurrentPool > pool.PeakPool)
-                pool.PeakPool = pool.CurrentPool;
-
-            long cap = pool.GetPoolCap();
-            if (pool.CurrentPool > cap)
-                pool.CurrentPool = cap;
-
-            client.Out.SendMessage($"Added {amount} RP to pool. Current: {pool.CurrentPool} / {cap} RP", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         private void ForceTick(GameClient client, AbstractGameKeep keep)
@@ -163,25 +145,15 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            var pools = typeof(KeepSiegeService).GetField("_keepPools", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)?.GetValue(null) as System.Collections.IDictionary;
-
-            if (pools == null || !pools.Contains(keep.KeepID))
+            var pool = KeepSiegeService.GetPoolByKeepID(keep.KeepID);
+            if (pool == null)
             {
                 client.Out.SendMessage($"No active siege pool for {keep.Name}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 
-            var pool = pools[keep.KeepID] as KeepSiegePool;
-            if (pool == null)
-                return;
-
-            // Call ProcessDefenderTick via reflection
-            var method = typeof(KeepSiegeService).GetMethod("ProcessDefenderTick", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            if (method != null)
-            {
-                method.Invoke(KeepSiegeService.Instance, new object[] { pool });
-                client.Out.SendMessage($"Forced defender tick for {keep.Name}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            }
+            KeepSiegeService.ForceTick(keep.KeepID);
+            client.Out.SendMessage($"Forced defender tick for {keep.Name}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         private void SimulateActivity(GameClient client, AbstractGameKeep keep, string[] args)
@@ -202,17 +174,12 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            var pools = typeof(KeepSiegeService).GetField("_keepPools", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)?.GetValue(null) as System.Collections.IDictionary;
-
-            if (pools == null || !pools.Contains(keep.KeepID))
+            var pool = KeepSiegeService.GetPoolByKeepID(keep.KeepID);
+            if (pool == null)
             {
                 client.Out.SendMessage($"No active siege pool for {keep.Name}. Create one first with /siegepool add.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
-
-            var pool = pools[keep.KeepID] as KeepSiegePool;
-            if (pool == null)
-                return;
 
             // Create activity for player
             var activity = new DefenderActivity
@@ -240,11 +207,10 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            var pools = typeof(KeepSiegeService).GetField("_keepPools", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)?.GetValue(null) as System.Collections.IDictionary;
-
-            if (pools != null && pools.Contains(keep.KeepID))
+            var pool = KeepSiegeService.GetPoolByKeepID(keep.KeepID);
+            if (pool != null)
             {
-                pools.Remove(keep.KeepID);
+                KeepSiegeService.ClearPool(keep.KeepID);
                 client.Out.SendMessage($"Cleared siege pool for {keep.Name}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
             else
@@ -255,9 +221,9 @@ namespace DOL.GS.Commands
 
         private void ListAllPools(GameClient client)
         {
-            var pools = typeof(KeepSiegeService).GetField("_keepPools", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)?.GetValue(null) as System.Collections.IDictionary;
+            var pools = KeepSiegeService.GetAllActivePools();
 
-            if (pools == null || pools.Count == 0)
+            if (pools.Count == 0)
             {
                 client.Out.SendMessage("No active siege pools", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
@@ -265,11 +231,8 @@ namespace DOL.GS.Commands
 
             client.Out.SendMessage($"=== Active Siege Pools ({pools.Count}) ===", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-            foreach (System.Collections.DictionaryEntry entry in pools)
+            foreach (var pool in pools)
             {
-                var pool = entry.Value as KeepSiegePool;
-                if (pool == null) continue;
-
                 var keepObj = GameServer.KeepManager.GetKeepByID(pool.KeepID);
                 string keepName = keepObj?.Name ?? $"Keep {pool.KeepID}";
 

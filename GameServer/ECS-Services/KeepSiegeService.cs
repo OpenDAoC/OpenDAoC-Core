@@ -89,25 +89,31 @@ namespace DOL.GS
 
         private void ProcessDefenderTick(KeepSiegePool pool)
         {
-            if (pool.KillsThisTick == 0)
-                return;
-
             // Get the keep to find defenders
             AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(pool.KeepID);
             if (keep == null)
-                return;
-
-            // Find all defenders in range
-            var defenders = GetDefendersInRange(keep);
-            if (defenders.Count == 0)
             {
-                pool.KillsThisTick = 0;
                 pool.DefenderActivityThisTick.Clear();
                 return;
             }
 
-            // Calculate base reward for this tick
-            int baseReward = (pool.KillsThisTick * Properties.KEEP_SIEGE_DEFENDER_BASE_RP_PER_KILL) / defenders.Count;
+            // Find all defenders in range
+            var defenders = GetDefendersInRange(keep);
+
+            // Skip if no defenders or no pool
+            if (defenders.Count == 0 || pool.CurrentPool <= 0)
+            {
+                pool.DefenderActivityThisTick.Clear();
+                return;
+            }
+
+            // Calculate kill activity multiplier (0.3x to 2.0x based on kills in last 5 minutes)
+            int killsLast5Min = pool.GetKillsInLastMinutes(5);
+            double killMultiplier = Math.Clamp(0.3 + (killsLast5Min * 0.15), 0.3, 2.0);
+
+            // Calculate base reward for this tick - scales with pool and recent activity
+            // Award 5% of current pool per tick, modulated by kill activity, divided among defenders
+            int baseReward = (int)(pool.CurrentPool * 0.05 * killMultiplier) / defenders.Count;
 
             // Award each defender based on activity and RR
             foreach (var defender in defenders)
@@ -119,21 +125,23 @@ namespace DOL.GS
 
                 int finalReward = (int)(baseReward * activityScore * rrScalar);
 
+                // Cap at 500 RP per tick per defender
+                finalReward = Math.Min(finalReward, 500);
+
                 if (finalReward > 0)
                 {
                     defender.GainRealmPoints(finalReward, false);
                     defender.Out.SendMessage(
-                        $"Keep defense: {finalReward} RP (Activity: {activityScore:F2}x, RR: {rrScalar:F2}x)",
+                        $"Keep defense: {finalReward} RP (Pool: {pool.CurrentPool}, Kills: {killsLast5Min}, Activity: {activityScore:F2}x, RR: {rrScalar:F2}x)",
                         eChatType.CT_Important,
                         eChatLoc.CL_SystemWindow);
                 }
             }
 
-            // Reset for next tick
-            pool.KillsThisTick = 0;
+            // Reset activity tracking for next tick
             pool.DefenderActivityThisTick.Clear();
 
-            log.Debug($"[KEEP SIEGE] Defender tick for keep {pool.KeepID}: {defenders.Count} defenders, {baseReward} base RP");
+            log.Debug($"[KEEP SIEGE] Defender tick for keep {pool.KeepID}: {defenders.Count} defenders, {baseReward} base RP, pool: {pool.CurrentPool}, kills: {killsLast5Min}, multiplier: {killMultiplier:F2}x");
         }
 
         private List<GamePlayer> GetDefendersInRange(AbstractGameKeep keep)
@@ -222,6 +230,9 @@ namespace DOL.GS
             // Track participants FIRST (needed for pool cap calculation)
             TrackParticipant(pool, killer, victim, nearbyKeep.Realm);
 
+            // Track kill timestamp for activity modulation
+            pool.RecentKillTimestamps.Add(DateTime.UtcNow);
+
             // Calculate pool contribution (25% of base RP)
             int poolContribution = (baseRP * Properties.KEEP_SIEGE_POOL_CONTRIBUTION_PERCENT) / 100;
 
@@ -238,9 +249,6 @@ namespace DOL.GS
             long poolCap = pool.GetPoolCap();
             if (pool.CurrentPool > poolCap)
                 pool.CurrentPool = poolCap;
-
-            // Increment kill counter for defender tick
-            pool.KillsThisTick++;
 
             // Notify killer and log contribution (if pool actually increased)
             if (pool.CurrentPool > poolBefore)
@@ -552,6 +560,73 @@ namespace DOL.GS
             return activity;
         }
 
+        // Public methods for GM commands
+        public static KeepSiegePool GetPoolByKeepID(int keepID)
+        {
+            lock (_poolLock)
+            {
+                _keepPools.TryGetValue(keepID, out var pool);
+                return pool;
+            }
+        }
+
+        public static void AddToPool(int keepID, eRealm defendingRealm, int amount, GamePlayer participant)
+        {
+            lock (_poolLock)
+            {
+                if (!_keepPools.TryGetValue(keepID, out var pool))
+                {
+                    pool = new KeepSiegePool(keepID, defendingRealm);
+                    _keepPools[keepID] = pool;
+
+                    // Add participant for cap calculation
+                    if (participant.Realm != defendingRealm)
+                    {
+                        if (!pool.AttackersByRealm.ContainsKey(participant.Realm))
+                            pool.AttackersByRealm[participant.Realm] = new HashSet<string>();
+                        pool.AttackersByRealm[participant.Realm].Add(participant.ObjectId);
+                    }
+                    else
+                    {
+                        pool.DefenderParticipants.Add(participant.ObjectId);
+                    }
+                }
+
+                pool.CurrentPool += amount;
+                pool.LastKillTime = DateTime.UtcNow;
+
+                if (pool.CurrentPool > pool.PeakPool)
+                    pool.PeakPool = pool.CurrentPool;
+
+                long cap = pool.GetPoolCap();
+                if (pool.CurrentPool > cap)
+                    pool.CurrentPool = cap;
+            }
+        }
+
+        public static void ForceTick(int keepID)
+        {
+            var pool = GetPoolByKeepID(keepID);
+            if (pool != null)
+                Instance.ProcessDefenderTick(pool);
+        }
+
+        public static void ClearPool(int keepID)
+        {
+            lock (_poolLock)
+            {
+                _keepPools.Remove(keepID);
+            }
+        }
+
+        public static List<KeepSiegePool> GetAllActivePools()
+        {
+            lock (_poolLock)
+            {
+                return _keepPools.Values.ToList();
+            }
+        }
+
         // RR 1-5: 100%, RR 5-7: 100%→30% linear, RR 7+: 30%
         public static double CalculateRealmRankScalar(GamePlayer player)
         {
@@ -585,7 +660,7 @@ namespace DOL.GS
         public HashSet<string> DefenderParticipants { get; set; }
 
         public Dictionary<string, DefenderActivity> DefenderActivityThisTick { get; set; }
-        public int KillsThisTick { get; set; }
+        public List<DateTime> RecentKillTimestamps { get; set; }  // Rolling window for kill activity tracking
 
         public bool IsActive { get; set; }
         public eRealm? CapturingRealm { get; set; }
@@ -602,7 +677,7 @@ namespace DOL.GS
             AttackersByRealm = new Dictionary<eRealm, HashSet<string>>();
             DefenderParticipants = new HashSet<string>();
             DefenderActivityThisTick = new Dictionary<string, DefenderActivity>();
-            KillsThisTick = 0;
+            RecentKillTimestamps = new List<DateTime>();
             IsActive = true;
             CapturingRealm = null;
         }
@@ -617,6 +692,16 @@ namespace DOL.GS
         public long GetPoolCap()
         {
             return GetTotalParticipants() * Properties.KEEP_SIEGE_POOL_CAP_PER_PARTICIPANT;
+        }
+
+        public int GetKillsInLastMinutes(int minutes)
+        {
+            DateTime cutoff = DateTime.UtcNow.AddMinutes(-minutes);
+
+            // Prune old timestamps while counting
+            RecentKillTimestamps.RemoveAll(timestamp => timestamp < cutoff);
+
+            return RecentKillTimestamps.Count;
         }
     }
 
