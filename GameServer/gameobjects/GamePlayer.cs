@@ -6701,6 +6701,10 @@ namespace DOL.GS
             // no other way to keep correct message order...
             GameServer.ServerRules.OnPlayerKilled(this, killer);
 
+            // Track death for keep siege activity (exclude duels)
+            if (m_releaseType != eReleaseType.Duel)
+                KeepSiegeService.TrackPlayerDeath(this);
+
             // Hardcore: delete character on any death unless they've completed HC (reached level 50)
             if (HCFlag && !HCCompleted)
                 HardCoreLogin.HandleDeath(this);
