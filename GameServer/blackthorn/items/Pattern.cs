@@ -755,9 +755,20 @@ namespace DOL.GS
         {
             failureReason = string.Empty;
 
-            if (targetItem.CanBeRefundedForPoints) return false;
-            
-            // Default implementation for most patterns - they can apply to anything
+            if (targetItem.CanBeRefundedForPoints)
+            {
+                failureReason = "This pattern cannot be applied to items that can be refunded for points.";
+                return false;
+            }
+
+            // Check if the item is equippable by verifying its slot is in the equippable range
+            if (targetItem.Item_Type < (int)eInventorySlot.MinEquipable || targetItem.Item_Type > (int)eInventorySlot.MaxEquipable)
+            {
+                failureReason = "This pattern can only be applied to equippable items.";
+                return false;
+            }
+
+            // Default implementation for most patterns - they can apply to anything equippable
             // Specific pattern types override this for their own validation
             return true;
         }
@@ -768,7 +779,7 @@ namespace DOL.GS
         /// <returns>A user-friendly description of compatible items</returns>
         public virtual string GetCompatibilityDescription()
         {
-            return "Can be applied to most items.";
+            return "Can be applied to equippable items.";
         }
         
         private bool HandleLevel51Pattern(GamePlayer player, DbInventoryItem targetItem)
