@@ -221,6 +221,7 @@ namespace DOL.GS
                 case eSpellType.SavageThrustResistanceBuff:
                     return eEffect.SavageBuff;
                 case eSpellType.DirectDamage:
+                case eSpellType.WrathOfChampion:
                     return eEffect.DirectDamage;
                 case eSpellType.FacilitatePainworking:
                     return eEffect.FacilitatePainworking;
