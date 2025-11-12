@@ -121,7 +121,7 @@ namespace DOL.GS
                 if (index < 0 || index >= _concentrationEffects.Count)
                     return;
 
-                _concentrationEffects[index].End(playerCancelled);
+                _concentrationEffects[index].Stop(playerCancelled);
             }
         }
 
@@ -130,7 +130,7 @@ namespace DOL.GS
             lock (_concentrationEffectsLock)
             {
                 for (int i = _concentrationEffects.Count - 1; i >= 0; i--)
-                    _concentrationEffects[i].End(playerCancelled);
+                    _concentrationEffects[i].Stop(playerCancelled);
             }
         }
 
@@ -339,7 +339,7 @@ namespace DOL.GS
         public void CancelAll()
         {
             foreach (ECSGameEffect effect in GetEffects())
-                effect.End();
+                effect.Stop();
         }
 
         public void CancelIncompatiblePulseEffects(ISpellHandler spellHandler)
@@ -349,7 +349,7 @@ namespace DOL.GS
                 IEnumerable<ECSPulseEffect> otherPulseEffects = GetPulseEffects().Where(x => !PulseSpellGroupsIgnoringOtherPulseSpells.Contains(x.SpellHandler.Spell.Group));
 
                 foreach (ECSPulseEffect otherPulseEffect in otherPulseEffects)
-                    otherPulseEffect.End();
+                    otherPulseEffect.Stop();
             }
         }
 
@@ -366,7 +366,7 @@ namespace DOL.GS
 
             if (effect.IsStarting || effect.IsEnabling)
                 _pendingEffects.Enqueue(new(effect, true));
-            else if (effect.IsEnding || effect.IsDisabling)
+            else if (effect.IsStopping || effect.IsDisabling)
                 _pendingEffects.Enqueue(new(effect, false));
             else if (log.IsErrorEnabled)
                 log.Error($"Effect was added to the queue but is neither starting nor stopping: {effect.Name} ({effect.EffectType}) on {Owner}");
@@ -530,7 +530,7 @@ namespace DOL.GS
                                 existingEffect.IsBeingReplaced = true;
 
                                 // Abort the process if anything doesn't work as expected. This should be logged.
-                                if (!existingEffect.End(false))
+                                if (!existingEffect.Stop(false))
                                 {
                                     existingEffect.IsBeingReplaced = false;
                                     return AddEffectResult.Failed;
@@ -574,7 +574,7 @@ namespace DOL.GS
                             if (newSpell.IsPulsing || existingSpell.Target is eSpellTarget.SELF)
                                 continue;
 
-                            existingEffect.End();
+                            existingEffect.Stop();
                             result = AddEffectResult.Added;
                         }
                     }
@@ -594,7 +594,7 @@ namespace DOL.GS
                             if (newSpell.Value * AblativeArmorSpellHandler.ValidateSpellDamage((int) newSpell.Damage) <= existingEffect.RemainingValue * AblativeArmorSpellHandler.ValidateSpellDamage((int) existingSpell.Damage))
                                 continue;
 
-                            existingEffect.End();
+                            existingEffect.Stop();
                             result = AddEffectResult.Added;
                         }
                     }
@@ -653,7 +653,7 @@ namespace DOL.GS
                         if (effectsToStop != null)
                         {
                             foreach (ECSGameEffect effectToStop in effectsToStop)
-                                effectToStop.End();
+                                effectToStop.Stop();
                         }
 
                         result = addNewEffectAsDisabled ? AddEffectResult.Disabled : AddEffectResult.Added;
@@ -728,7 +728,7 @@ namespace DOL.GS
                 if (effect.IsDisabling)
                     return RemoveEffectResult.Disabled;
 
-                if (effect.IsEnding)
+                if (effect.IsStopping)
                 {
                     existingEffects.Remove(effect);
                     RemoveEffectIdToEffect(effect);
