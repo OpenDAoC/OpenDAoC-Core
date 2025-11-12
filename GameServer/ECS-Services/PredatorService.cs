@@ -3583,32 +3583,18 @@ namespace DOL.GS
         {
             var involvedPlayers = new HashSet<string>();
 
-            // Check all damage dealers on the prey
-            if (prey.XPGainers != null)
+            // Use combat session participants (already filters out NPCs/pets)
+            foreach (var participant in prey.GetCombatSessionParticipants())
             {
-                foreach (var attacker in prey.XPGainers.Keys)
-                {
-                    if (attacker is GamePlayer player)
-                    {
-                        involvedPlayers.Add(player.Name);
-                    }
-                }
+                involvedPlayers.Add(participant.Name);
             }
 
-            // Check all damage dealers on the predator
-            if (predator.XPGainers != null)
+            foreach (var participant in predator.GetCombatSessionParticipants())
             {
-                foreach (var attacker in predator.XPGainers.Keys)
-                {
-                    if (attacker is GamePlayer player)
-                    {
-                        involvedPlayers.Add(player.Name);
-                    }
-                }
+                involvedPlayers.Add(participant.Name);
             }
 
             // Valid 1v1 means exactly 2 players involved: predator and prey
-            // (Pets and NPCs are ignored as they don't count as GamePlayer)
             return involvedPlayers.Count == 2 &&
                    involvedPlayers.Contains(predator.Name) &&
                    involvedPlayers.Contains(prey.Name);
@@ -4041,39 +4027,32 @@ namespace DOL.GS
         {
             try
             {
-                // Gather all accounts involved in the kill
+                // Gather all accounts involved in the kill using combat session tracking
                 var friendlyAccounts = new List<string>();
                 var enemyAccounts = new List<string>();
 
-                // Analyze killer's side (their allies who damaged the victim)
-                if (victim.XPGainers != null)
+                // Analyze killer's side (their allies from combat session)
+                foreach (var participant in victim.GetCombatSessionParticipants())
                 {
-                    foreach (var attacker in victim.XPGainers.Keys)
+                    if (participant.Realm == killer.Realm)
                     {
-                        if (attacker is GamePlayer player && player.Realm == killer.Realm)
+                        string accountName = participant.Client?.Account?.Name;
+                        if (!string.IsNullOrEmpty(accountName))
                         {
-                            // Track account name for accomplice tracking
-                            string accountName = player.Client?.Account?.Name;
-                            if (!string.IsNullOrEmpty(accountName))
-                            {
-                                friendlyAccounts.Add(accountName);
-                            }
+                            friendlyAccounts.Add(accountName);
                         }
                     }
                 }
 
-                // Analyze victim's side (their allies who damaged the killer)
-                if (killer.XPGainers != null)
+                // Analyze victim's side (their allies from combat session)
+                foreach (var participant in killer.GetCombatSessionParticipants())
                 {
-                    foreach (var attacker in killer.XPGainers.Keys)
+                    if (participant.Realm == victim.Realm)
                     {
-                        if (attacker is GamePlayer player && player.Realm == victim.Realm)
+                        string accountName = participant.Client?.Account?.Name;
+                        if (!string.IsNullOrEmpty(accountName))
                         {
-                            string accountName = player.Client?.Account?.Name;
-                            if (!string.IsNullOrEmpty(accountName))
-                            {
-                                enemyAccounts.Add(accountName);
-                            }
+                            enemyAccounts.Add(accountName);
                         }
                     }
                 }
