@@ -30,10 +30,20 @@ namespace DOL.GS.RealmAbilities
             // Send initial feedback to the caster
             caster.Out.SendMessage("You let out a mighty battle yell!", eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
 
+            // Send howl animation to all players in visibility distance
+            foreach (GamePlayer player in caster.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            {
+                if (!player.IsIgnoring(caster))
+                {
+                    player.Out.SendEmoteAnimation(caster, eEmote.Howl);
+                    // Send Bolstering Roar spell effect (visual/sound)
+                    player.Out.SendSpellEffectAnimation(caster, caster, 14376, 0, false, 1);
+                }
+            }
+
             // Handle all enemies in radius
             foreach (GameNPC npc in caster.GetNPCsInRadius((ushort)m_radius))
             {
-                Console.WriteLine("AtlasOF_BattleYell: Found NPC " + npc.Name + " in radius of " + m_radius + " from " + caster.Name);
                 if (!GameServer.ServerRules.IsAllowedToAttack(caster, npc, true))
                     continue;
                 
