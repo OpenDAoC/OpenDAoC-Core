@@ -42,6 +42,7 @@ namespace DOL.GS.Effects
                 if (controlledBrain.Owner is GamePlayer ownerPlayer)
                 {
                     ownerPlayer.Out.SendMessage($"Your {m_pet.Name} has been affected by Severing The Tether!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    ownerPlayer.Out.SendPetWindow(null, ePetWindowAction.Close, 0, 0);
 
                     if (m_caster != null)
                     {
@@ -64,21 +65,16 @@ namespace DOL.GS.Effects
             // If pet is dying/dead, let the normal Pet effect cleanup handle everything
             if (m_pet.IsAlive)
             {
-                // Remove AttackOwnerBrain to restore normal control
                 if (newBrain != null)
-                {
                     m_pet.RemoveBrain(newBrain);
-                }
 
                 if (EffectListService.GetEffectOnTarget(m_pet, eEffect.Confusion) == null)
-                {
                     m_pet.IsConfused = false;
-                }
 
-                // Get the owner and send message
                 if (m_pet.Brain is IControlledBrain controlledBrain && controlledBrain.Owner is GamePlayer ownerPlayer)
                 {
                     ownerPlayer.Out.SendMessage($"Your {m_pet.Name} is no longer affected by Severing The Tether!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    ownerPlayer.Out.SendPetWindow(m_pet, ePetWindowAction.Open, controlledBrain.AggressionState, controlledBrain.WalkState);
                 }
             }
             // If pet is dead/dying, do nothing - Pet effect will handle cleanup
