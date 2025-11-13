@@ -957,8 +957,8 @@ namespace DOL.GS
             }
             else
             {
-                if (owner is NecromancerPet necromancerPet)
-                    ((NecromancerPetBrain)necromancerPet.Brain).CheckAttackSpellQueue();
+                if (owner is NecromancerPet necromancerPet && necromancerPet.Brain is NecromancerPetBrain necromancerPetBrain)
+                    necromancerPetBrain.CheckAttackSpellQueue();
                 else
                     effectiveness = 1;
 
