@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using DOL.AI;
@@ -35,8 +35,7 @@ namespace DOL.GS.Effects
 
             if (m_pet.Brain is IControlledBrain controlledBrain)
             {
-                //ControlledMobBrain atkbrain = m_pet.Brain as ControlledMobBrain;
-                ApplyBrain();
+                ApplyBrain(controlledBrain);
                 m_pet.IsConfused = true;
                 if (controlledBrain.Owner is GamePlayer ownerPlayer)
                 {
@@ -49,33 +48,47 @@ namespace DOL.GS.Effects
         public override void OnStopEffect()
         {
             base.OnStopEffect();
-            if (EffectListService.GetEffectOnTarget(m_pet, eEffect.Confusion) == null)
+
+            if (m_pet == null)
+                return;
+
+            // Only do cleanup if pet is still alive
+            // If pet is dying/dead, let the normal Pet effect cleanup handle everything
+            if (m_pet.IsAlive)
             {
-                m_pet.IsConfused = false;
-            }
-            m_pet.RemoveBrain(newBrain);
-            if (m_pet.Brain is IControlledBrain controlledBrain)
-            {
-                if (controlledBrain.Owner is GamePlayer ownerPlayer)
+                // Remove AttackOwnerBrain to restore normal control
+                if (newBrain != null)
+                {
+                    m_pet.RemoveBrain(newBrain);
+                }
+
+                if (EffectListService.GetEffectOnTarget(m_pet, eEffect.Confusion) == null)
+                {
+                    m_pet.IsConfused = false;
+                }
+
+                // Get the owner and send message
+                if (m_pet.Brain is IControlledBrain controlledBrain && controlledBrain.Owner is GamePlayer ownerPlayer)
                 {
                     ownerPlayer.Out.SendMessage($"Your {m_pet.Name} is no longer affected by Severing The Tether!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 }
             }
+            // If pet is dead/dying, do nothing - Pet effect will handle cleanup
         }
 
-        public void ApplyBrain()
+        public void ApplyBrain(IControlledBrain controlledBrain)
         {
-            if (m_pet.Brain is ControlledMobBrain controlledBrain)
+            if (controlledBrain?.Owner != null)
             {
-				Console.WriteLine("is ControlledMobBrain");
-				newBrain = new AttackOwnerBrain(controlledBrain.Owner, m_pet.Brain);
+                newBrain = new AttackOwnerBrain(controlledBrain.Owner, m_pet.Brain);
                 m_pet.AddBrain(newBrain);
-                AttackOwnerBrain atkbrain = newBrain as AttackOwnerBrain;
 
-                atkbrain.ForceAddToAggroList(controlledBrain.Owner, 9999999);
-				atkbrain.AttackMostWanted();
-
-			}
+                if (newBrain is AttackOwnerBrain attackBrain)
+                {
+                    attackBrain.ForceAddToAggroList(controlledBrain.Owner, 9999999);
+                    attackBrain.AttackMostWanted();
+                }
+            }
         }
     }
 
