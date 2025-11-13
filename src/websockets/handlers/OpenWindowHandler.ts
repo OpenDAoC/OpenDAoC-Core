@@ -159,6 +159,13 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
             });
             pos = JSON.parse(data);
         } catch (err) {}
+
+        // Override with command scale if provided
+        if (extraData?.scale) {
+            pos.windowScale = extraData.scale;
+            console.log(`[WindowHandler] Using command scale: ${extraData.scale}`);
+        }
+
         console.log(`Read file :)`, pos);
         const windowScale = pos.windowScale;
         const lastWindowScale = 1;
@@ -181,7 +188,7 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
         }
 
         const d = new WebviewWindow(dto.WindowName.toLowerCase(), {
-            url: `${url}?windowScale=${windowScale}`,
+            url: `${url}?windowScale=${pos.windowScale}`,
             title: `BTUI - ${dto.WindowName}`,
             alwaysOnTop: true,
             skipTaskbar: true,
