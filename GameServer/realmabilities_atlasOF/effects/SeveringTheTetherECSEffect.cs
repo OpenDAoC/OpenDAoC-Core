@@ -39,6 +39,11 @@ namespace DOL.GS.Effects
             {
                 ApplyBrain(controlledBrain);
                 m_pet.IsConfused = true;
+
+                // Send visual effect to all nearby players
+                foreach (GamePlayer player in m_pet.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                    player.Out.SendSpellEffectAnimation(m_caster, m_pet, 4679, 0, false, 1);
+
                 if (controlledBrain.Owner is GamePlayer ownerPlayer)
                 {
                     ownerPlayer.Out.SendMessage($"Your {m_pet.Name} has been affected by Severing The Tether!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
