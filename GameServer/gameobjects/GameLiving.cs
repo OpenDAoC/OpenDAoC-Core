@@ -1337,7 +1337,12 @@ namespace DOL.GS
 			if (source is GameLiving livingSource && source != this)
 			{
 				if (source is not GamePlayer attackerPlayer)
+				{
 					AddXPGainer(livingSource, damageDealt);
+
+					if (livingSource is GameNPC npcAttacker && npcAttacker.Brain is AttackOwnerBrain attackOwnerBrain && attackOwnerBrain.m_sttCaster != null)
+						AddXPGainer(attackOwnerBrain.m_sttCaster, damageDealt);
+				}
 				else
 				{
 					// Apply Mauler RA5L

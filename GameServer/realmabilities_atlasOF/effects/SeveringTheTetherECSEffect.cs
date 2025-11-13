@@ -18,11 +18,13 @@ namespace DOL.GS.Effects
 
         GameNPC m_pet;
         AI.ABrain newBrain;
+        GameLiving m_caster;
         public override string Name { get { return "Severing the Tether"; } }
         public override bool HasPositiveEffect { get { return false; } }
-        public AtlasOF_SeveringTheTetherECSEffect(in ECSGameEffectInitParams initParams) : base(initParams)
+        public AtlasOF_SeveringTheTetherECSEffect(in ECSGameEffectInitParams initParams, GameLiving caster) : base(initParams)
         {
             EffectType = eEffect.SeveringTheTether;
+            m_caster = caster;
         }
 
         public override void OnStartEffect()
@@ -40,6 +42,12 @@ namespace DOL.GS.Effects
                 if (controlledBrain.Owner is GamePlayer ownerPlayer)
                 {
                     ownerPlayer.Out.SendMessage($"Your {m_pet.Name} has been affected by Severing The Tether!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+                    if (m_caster != null)
+                    {
+                        m_pet.AddXPGainer(m_caster, 1);
+                        ownerPlayer.AddXPGainer(m_caster, 1);
+                    }
                 }
 
             }
@@ -80,7 +88,7 @@ namespace DOL.GS.Effects
         {
             if (controlledBrain?.Owner != null)
             {
-                newBrain = new AttackOwnerBrain(controlledBrain.Owner, m_pet.Brain);
+                newBrain = new AttackOwnerBrain(controlledBrain.Owner, m_pet.Brain, m_caster);
                 m_pet.AddBrain(newBrain);
 
                 if (newBrain is AttackOwnerBrain attackBrain)
