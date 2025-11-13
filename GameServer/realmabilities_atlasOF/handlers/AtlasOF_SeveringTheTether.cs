@@ -22,6 +22,10 @@ namespace DOL.GS.RealmAbilities
         private GamePlayer m_player;
         public AtlasOF_SeveringTheTether(DbAbility dba, int level) : base(dba, level) { }
 
+        public override int CostForUpgrade(int level)
+        {
+            return 10;
+        }
 
         public override void Execute(GameLiving living)
         {
