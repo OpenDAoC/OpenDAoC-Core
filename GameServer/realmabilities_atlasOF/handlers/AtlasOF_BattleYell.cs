@@ -69,19 +69,11 @@ namespace DOL.GS.RealmAbilities
                     continue;
                 }
 
-                // Apply enhanced aggro to other player pets
+                // Apply 30-second forced taunt to other player pets (excluding necro pets)
                 if (npc.Brain is ControlledMobBrain petBrain && petBrain is not NecromancerPetBrain)
                 {
-                    foreach (GamePlayer player in caster.GetPlayersInRadius(4000))
-                    {
-                        player.Out.SendMessage($"{caster.Name}'s battle yell enrages the {npc.Name}!", eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
-                    }
-                    
-                    // Get the current highest aggro amount and add 10% buffer to place caster at top
-                    var orderedAggro = petBrain.GetOrderedAggroList();
-                    long highestAggro = orderedAggro.Count > 0 ? orderedAggro[0].AggroAmount : 0;
-                    long tauntAmount = Math.Max(m_tauntValue * 2, (long)(highestAggro * 1.1));
-                    petBrain.AddToAggroList(caster, (int)tauntAmount);
+                    // Apply Battle Yell taunt effect for 30 seconds
+                    ECSGameEffectFactory.Create(new(npc, 30000, 1), caster, static (in ECSGameEffectInitParams i, GameLiving c) => new BattleYellTauntECSEffect(i, c));
                 }
             
                 // Apply normal taunt to regular enemy NPCs

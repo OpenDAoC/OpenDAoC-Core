@@ -544,6 +544,11 @@ namespace DOL.GS
                     playerUpdate |= PlayerUpdate.Resists;
                     break;
                 }
+                case eEffect.BattleYellTaunt:
+                {
+                    // Battle Yell taunt only needs icon update (no stat changes)
+                    break;
+                }
                 case eEffect.BaseAFBuff:
                 case eEffect.SpecAFBuff:
                 case eEffect.PaladinAf:
