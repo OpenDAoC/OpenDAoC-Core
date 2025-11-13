@@ -55,9 +55,23 @@ namespace DOL.GS.Commands
                 player.Out.SendMessage($"Please reconnect to the server using the Blackthorn Launcher", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                 return;
             }
+
+            int scale = 100;
+            if (args.Length > 1)
+            {
+                if (int.TryParse(args[1], out int parsedScale))
+                {
+                    // Validate scale range (e.g., 25-200%)
+                    if (parsedScale >= 25 && parsedScale <= 200)
+                    {
+                        scale = parsedScale;
+                    }
+                }
+            }
             WebSocketMessageDto_OpenWindow iii = new WebSocketMessageDto_OpenWindow()
             {
-                WindowName = "Craft"
+                WindowName = "Craft",
+                Scale = scale
             };
 
             dynamic msg = new
@@ -65,10 +79,9 @@ namespace DOL.GS.Commands
                 Type = BTWebSocketMessageType.OpenWindow,
                 Data = iii
             };
+            Console.WriteLine($"Sending Craft Window: {JsonConvert.SerializeObject(iii)}");
             string str = JsonConvert.SerializeObject(msg);
             BTWebSocketServer.SendTo(token, str);
-
-
         }
     }
 }
