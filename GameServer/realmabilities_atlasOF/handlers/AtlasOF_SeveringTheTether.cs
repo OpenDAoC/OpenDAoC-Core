@@ -80,6 +80,11 @@ namespace DOL.GS.RealmAbilities
                         {
                             npc.Die(m_player);
                         }
+                        else if (npc.Brain is NecromancerPetBrain)
+                        {
+                            // Necromancer pets are immune to Severing the Tether
+                            continue;
+                        }
                         else
                         {
                             potentialTargets.Add(npc);
