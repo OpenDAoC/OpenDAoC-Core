@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 using DOL.GS.Spells;
@@ -32,7 +33,7 @@ namespace DOL.GS.RealmAbilities
             _dbSpell = new DbSpell
             {
                 SpellID = SPELL_ID,
-                Name = "Change Speed Boost",
+                Name = "Charge Speed Boost",
                 Description = "Increases the player's movement rate.",
                 Duration = SPEED_DURATION,
                 Value = 135,
@@ -42,7 +43,7 @@ namespace DOL.GS.RealmAbilities
                 RecastDelay = GetReUseDelay(0),
                 Type = eSpellType.SpeedEnhancement.ToString(),
                 EffectGroup = 10,
-                PackageID = "Change_Speed",
+                PackageID = "Charge_Speed",
                 TooltipId = 932
             };
 
@@ -65,8 +66,20 @@ namespace DOL.GS.RealmAbilities
 
             CreateSpell();
             ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, Spell, SpellLine);
-            ECSGameEffectFactory.Create(new(living, CHARGE_DURATION, 1, spellHandler), static (in ECSGameEffectInitParams i) => new ChargeECSGameEffect(i));
+
+            // Create the Charge effect (endurance benefit, 15s)
+            ChargeECSGameEffect chargeEffect = ECSGameEffectFactory.Create(
+                new(living, CHARGE_DURATION, 1, spellHandler),
+                static (in ECSGameEffectInitParams i) => new ChargeECSGameEffect(i));
+
+            // Cast the speed spell (135% speed boost, 7s)
             player.CastSpell(this);
+
+            // Link the speed effect to the charge effect by finding the one with our specific spell ID
+            // This allows us to cancel just the speed on attack while keeping the endurance benefit
+            var speedEffects = living.effectListComponent.GetSpellEffects(eEffect.MovementSpeedBuff);
+            chargeEffect.SpeedEffect = speedEffects.FirstOrDefault(e => e.SpellHandler?.Spell?.ID == SPELL_ID);
+
             DisableSkill(player);
         }
 

@@ -880,6 +880,16 @@ namespace DOL.GS
                                 playerOwner.DisableSkill(SkillBase.GetAbility(Abilities.Camouflage), CamouflageSpecHandler.DISABLE_DURATION);
                         }
 
+                        // Charge speed boost cancellation on attack.
+                        // The Charge effect itself (endurance benefit) persists for the full 15s duration.
+                        ECSGameEffect chargeEffect = EffectListService.GetEffectOnTarget(playerOwner, eEffect.Charge);
+                        if (chargeEffect is ChargeECSGameEffect charge && charge.SpeedEffect != null)
+                        {
+                            charge.SpeedEffect.Stop();
+                            charge.SpeedEffect = null;
+                            playerOwner.Out.SendMessage("Your charge speed boost ends as you attack!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        }
+
                         // Multiple Hit check.
                         if (ad.AttackResult is eAttackResult.HitStyle)
                         {
