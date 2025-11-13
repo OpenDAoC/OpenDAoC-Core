@@ -43,7 +43,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Defines a logger for this class.
 		/// </summary>
-		private static Logger log;
+		protected static Logger log;
 
 		#region Variables
 
