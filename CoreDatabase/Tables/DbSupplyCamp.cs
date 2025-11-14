@@ -1,0 +1,202 @@
+using System;
+using DOL.Database.Attributes;
+
+namespace DOL.Database
+{
+	/// <summary>
+	/// Database table for supply camps - capturable objectives that generate supply currency
+	/// Part of the Supply System (Phase 1)
+	/// </summary>
+	[DataTable(TableName = "SupplyCamp")]
+	public class DbSupplyCamp : DataObject
+	{
+		private int m_campID;
+		private string m_name;
+		private ushort m_region;
+		private int m_x;
+		private int m_y;
+		private int m_z;
+		private ushort m_heading;
+		private byte m_realm;
+		private byte m_originalRealm;
+		private byte m_currentTier;
+		private int m_upgradeProgress;
+		private int m_supplyCapacity;
+		private int m_supplyGenerationRate;
+		private int m_currentSupplies;
+		private int m_captureRadius;
+		private DateTime m_lastCaptureTime;
+
+		public DbSupplyCamp()
+		{
+			m_name = string.Empty;
+			m_currentTier = 0;
+			m_upgradeProgress = 0;
+			m_supplyCapacity = 500;
+			m_supplyGenerationRate = 10;
+			m_currentSupplies = 0;
+			m_captureRadius = 500;
+		}
+
+		/// <summary>
+		/// Primary key - unique camp identifier
+		/// </summary>
+		[PrimaryKey(AutoIncrement = true)]
+		public int CampID
+		{
+			get { return m_campID; }
+			set { Dirty = true; m_campID = value; }
+		}
+
+		/// <summary>
+		/// Display name of the supply camp
+		/// </summary>
+		[DataElement(AllowDbNull = false, Varchar = 100)]
+		public string Name
+		{
+			get { return m_name; }
+			set { Dirty = true; m_name = value; }
+		}
+
+		/// <summary>
+		/// Region ID where the camp is located
+		/// </summary>
+		[DataElement(AllowDbNull = false, Index = true)]
+		public ushort Region
+		{
+			get { return m_region; }
+			set { Dirty = true; m_region = value; }
+		}
+
+		/// <summary>
+		/// X coordinate in the world
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int X
+		{
+			get { return m_x; }
+			set { Dirty = true; m_x = value; }
+		}
+
+		/// <summary>
+		/// Y coordinate in the world
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int Y
+		{
+			get { return m_y; }
+			set { Dirty = true; m_y = value; }
+		}
+
+		/// <summary>
+		/// Z coordinate in the world
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int Z
+		{
+			get { return m_z; }
+			set { Dirty = true; m_z = value; }
+		}
+
+		/// <summary>
+		/// Heading/rotation of the camp
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public ushort Heading
+		{
+			get { return m_heading; }
+			set { Dirty = true; m_heading = value; }
+		}
+
+		/// <summary>
+		/// Current controlling realm (0=None, 1=Albion, 2=Midgard, 3=Hibernia)
+		/// </summary>
+		[DataElement(AllowDbNull = false, Index = true)]
+		public byte Realm
+		{
+			get { return m_realm; }
+			set { Dirty = true; m_realm = value; }
+		}
+
+		/// <summary>
+		/// Original/home realm of the camp
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public byte OriginalRealm
+		{
+			get { return m_originalRealm; }
+			set { Dirty = true; m_originalRealm = value; }
+		}
+
+		/// <summary>
+		/// Current upgrade tier (0-3)
+		/// 0 = Base/Captured state, 1-3 = Fortification levels
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public byte CurrentTier
+		{
+			get { return m_currentTier; }
+			set { Dirty = true; m_currentTier = value; }
+		}
+
+		/// <summary>
+		/// Supplies contributed toward next tier upgrade
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int UpgradeProgress
+		{
+			get { return m_upgradeProgress; }
+			set { Dirty = true; m_upgradeProgress = value; }
+		}
+
+		/// <summary>
+		/// Maximum supplies the camp can store
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int SupplyCapacity
+		{
+			get { return m_supplyCapacity; }
+			set { Dirty = true; m_supplyCapacity = value; }
+		}
+
+		/// <summary>
+		/// Supplies generated per hour (before relic bonuses)
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int SupplyGenerationRate
+		{
+			get { return m_supplyGenerationRate; }
+			set { Dirty = true; m_supplyGenerationRate = value; }
+		}
+
+		/// <summary>
+		/// Current supplies available at the camp
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int CurrentSupplies
+		{
+			get { return m_currentSupplies; }
+			set { Dirty = true; m_currentSupplies = value; }
+		}
+
+		/// <summary>
+		/// Radius in which players can capture the camp
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int CaptureRadius
+		{
+			get { return m_captureRadius; }
+			set { Dirty = true; m_captureRadius = value; }
+		}
+
+		/// <summary>
+		/// Timestamp of the last time this camp was captured
+		/// </summary>
+		[DataElement(AllowDbNull = true)]
+		public DateTime LastCaptureTime
+		{
+			get { return m_lastCaptureTime; }
+			set { Dirty = true; m_lastCaptureTime = value; }
+		}
+	}
+}
