@@ -11,7 +11,7 @@ namespace DOL.GS.RealmAbilities
         public SpellLine SpellLine { get { return m_spellline; } }
         public Ability Ability { get { return this; } }
 
-        private const int m_dmgValue = 450;
+        private const int m_dmgValue = 600;
         private const int m_range = 0; // pbaoe
         private const int m_radius = 350; //
         private const eDamageType m_damageType = eDamageType.Spirit;
