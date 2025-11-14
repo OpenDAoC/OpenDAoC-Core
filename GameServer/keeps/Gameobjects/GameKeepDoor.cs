@@ -653,7 +653,8 @@ namespace DOL.GS.Keeps
         }
 
         protected ECSGameTimer m_repairTimer;
-        protected const int REPAIR_INTERVAL = 30 * 60 * 1000;
+        protected const int REPAIR_INTERVAL = 5 * 60 * 1000;
+        protected const int REPAIR_SUPPLY_COST = 10;
 
         public int RepairTimerCallback(ECSGameTimer timer)
         {
@@ -663,7 +664,14 @@ namespace DOL.GS.Keeps
             if (HealthPercent >= 100)
                 return 0;
             else if (!Component.Keep.InCombat)
-                Repair(MaxHealth / 100 * 5);
+            {
+                int repairAmount = MaxHealth / 100 * 5;
+
+                if (KeepSupplyStorage.RemoveSupplies(Component.Keep, REPAIR_SUPPLY_COST))
+                {
+                    Repair(repairAmount);
+                }
+            }
 
             return REPAIR_INTERVAL;
         }

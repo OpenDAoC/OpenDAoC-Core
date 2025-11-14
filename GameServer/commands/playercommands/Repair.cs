@@ -174,19 +174,11 @@ namespace DOL.GS.Commands
 				return false;
 			}
 
-			int repairamount = GetNeededWoodForOneTick(obj.Level);
-			int playerswood = CalculatePlayersWood(player);
-			int woodDifference = repairamount - playerswood;
+			int supplyCost = obj is GameSiegeWeapon ? 5 : 10;
 
-			if (woodDifference > 0)
+			if (!SupplyCurrency.HasEnoughSupplies(player, supplyCost))
 			{
-				DisplayMessage(player, "You need another " + woodDifference + " unit" + (woodDifference > 1 ? "s" : "") + " of wood!");
-				return false;
-			}
-
-			if (player.GetCraftingSkillValue(eCraftingSkill.WoodWorking) < 1)
-			{
-				DisplayMessage(player, "You need woodworking skill to repair.");
+				DisplayMessage(player, $"You need {supplyCost} supplies to repair!");
 				return false;
 			}
 
@@ -228,26 +220,27 @@ namespace DOL.GS.Commands
 				if (obj is GameKeepDoor)
 				{
 					GameKeepDoor door = obj as GameKeepDoor;
+					SupplyCurrency.RemoveSupplies(player, 10);
 					door.Repair((int)(door.MaxHealth * 0.05));
+					DisplayMessage(player, "You successfully repair the door by 5%!");
 				}
 				else if (obj is GameKeepComponent)
 				{
 					GameKeepComponent component = obj as GameKeepComponent;
+					SupplyCurrency.RemoveSupplies(player, 10);
 					component.Repair((int)(component.MaxHealth * 0.05));
+					DisplayMessage(player, "You successfully repair the component by 5%!");
 				}
 				else if (obj is GameSiegeWeapon)
 				{
 					GameSiegeWeapon weapon = obj as GameSiegeWeapon;
 					if (weapon.Repair((int)(weapon.MaxHealth * 0.15)))
 					{
-						RemoveWU(player, GetNeededWoodForOneTick(obj.Level));
+						SupplyCurrency.RemoveSupplies(player, 5);
 						DisplayMessage(player, "You successfully repair the siege weapon by 15%!");
 					}
 					return 0;
 				}
-
-				RemoveWU(player, GetNeededWoodForOneTick(obj.Level));
-				DisplayMessage(player, "You successfully repair the component by 5%!");
 
 				// Award participation points for repairing keep walls
 				if (player is BTPlayer btPlayer)
