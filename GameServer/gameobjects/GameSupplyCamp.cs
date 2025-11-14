@@ -163,8 +163,16 @@ namespace DOL.GS
                 player.Out.SendMessage($"Realm: {Realm}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage($"Tier: {CurrentTier}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage($"Supplies: {CurrentSupplies}/{SupplyCapacity}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                player.Out.SendMessage("You can capture this camp!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                // Future: Implement capture (Phase 7)
+
+                // Try to start capture
+                if (CanCapture(player, out string reason))
+                {
+                    StartCapture(player);
+                }
+                else
+                {
+                    player.Out.SendMessage(reason, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
             }
             else
             {
@@ -215,6 +223,150 @@ namespace DOL.GS
                 3 => Properties.SUPPLY_CAMP_UPGRADE_TIER3_COST,
                 _ => 0
             };
+        }
+
+        // Validates if player can start capturing
+        public bool CanCapture(GamePlayer player, out string reason)
+        {
+            reason = string.Empty;
+
+            if (!IsEnemyOf(player))
+            {
+                reason = "This camp belongs to your realm.";
+                return false;
+            }
+
+            if (!IsPlayerInCaptureRadius(player))
+            {
+                reason = "You are too far from the camp.";
+                return false;
+            }
+
+            if (player.InCombat)
+            {
+                reason = "You cannot capture while in combat!";
+                return false;
+            }
+
+            if (IsCaptureInProgress)
+            {
+                reason = "This camp is already being captured!";
+                return false;
+            }
+
+            return true;
+        }
+
+        // Starts capture process
+        public void StartCapture(GamePlayer player)
+        {
+            IsCaptureInProgress = true;
+            CapturingPlayer = player;
+
+            player.Out.SendMessage($"You begin capturing {CampName}...", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            // Start capture timer
+            var captureTimer = new CaptureTimer(this, player);
+            captureTimer.Start(1);
+        }
+
+        // Called when camp is successfully captured
+        public void OnCaptured(GamePlayer capturer)
+        {
+            eRealm oldRealm = Realm;
+            Realm = capturer.Realm;
+            CurrentTier = 0;
+            UpgradeProgress = 0;
+            CurrentSupplies = 0;
+            LastCaptureTime = DateTime.Now;
+            IsCaptureInProgress = false;
+            CapturingPlayer = null;
+
+            // Notify capturer
+            capturer.Out.SendMessage($"You have captured {CampName} for {Realm}!", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+            capturer.Out.SendMessage($"You have captured {CampName}!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+            // Broadcast to region
+            foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            {
+                if (player != capturer)
+                {
+                    player.Out.SendMessage($"{CampName} has been captured by {Realm}!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                }
+            }
+
+            SaveToDatabase();
+        }
+
+        // Cancels ongoing capture
+        public void CancelCapture(string reason)
+        {
+            if (!IsCaptureInProgress)
+                return;
+
+            if (CapturingPlayer != null)
+            {
+                CapturingPlayer.Out.SendMessage($"Capture interrupted: {reason}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+
+            IsCaptureInProgress = false;
+            CapturingPlayer = null;
+        }
+
+        // Timer for capture progress
+        private class CaptureTimer : ECSGameTimerWrapperBase
+        {
+            private readonly GameSupplyCamp _camp;
+            private readonly GamePlayer _player;
+            private readonly int _captureTime;
+            private int _elapsed;
+
+            public CaptureTimer(GameSupplyCamp camp, GamePlayer player) : base(player)
+            {
+                _camp = camp;
+                _player = player;
+                _captureTime = camp.GetCaptureTime();
+                _elapsed = 0;
+            }
+
+            protected override int OnTick(ECSGameTimer timer)
+            {
+                if (_player == null || !_player.IsAlive || _player.ObjectState != GameObject.eObjectState.Active)
+                {
+                    _camp.CancelCapture("Player disconnected");
+                    return 0;
+                }
+
+                if (_player.InCombat)
+                {
+                    _camp.CancelCapture("Entered combat");
+                    return 0;
+                }
+
+                if (!_camp.IsPlayerInCaptureRadius(_player))
+                {
+                    _camp.CancelCapture("Moved too far away");
+                    return 0;
+                }
+
+                _elapsed += 1000;
+
+                // Show progress every 5 seconds
+                if (_elapsed % 5000 == 0)
+                {
+                    int remaining = (_captureTime - _elapsed) / 1000;
+                    _player.Out.SendMessage($"Capturing {_camp.CampName}... {remaining} seconds remaining", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+
+                if (_elapsed >= _captureTime)
+                {
+                    _camp.OnCaptured(_player);
+                    return 0;
+                }
+
+                // Continue ticking every second
+                return 1000;
+            }
         }
     }
 }
