@@ -26,6 +26,7 @@ namespace DOL.Database
 		private int m_currentSupplies;
 		private int m_captureRadius;
 		private DateTime m_lastCaptureTime;
+		private ushort m_model;
 
 		public DbSupplyCamp()
 		{
@@ -36,6 +37,7 @@ namespace DOL.Database
 			m_supplyGenerationRate = 10;
 			m_currentSupplies = 0;
 			m_captureRadius = 500;
+			m_model = 665; // Default supply crate model
 		}
 
 		/// <summary>
@@ -197,6 +199,16 @@ namespace DOL.Database
 		{
 			get { return m_lastCaptureTime; }
 			set { Dirty = true; m_lastCaptureTime = value; }
+		}
+
+		/// <summary>
+		/// Visual model ID for the camp object
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public ushort Model
+		{
+			get { return m_model; }
+			set { Dirty = true; m_model = value; }
 		}
 	}
 }
