@@ -6,7 +6,7 @@ using DOL.GS.ServerProperties;
 
 namespace DOL.GS
 {
-	public class GameSiegeBlueprint : GameStaticItem
+	public class GameSiegeBuildSite : GameStaticItem
 	{
 		public eObjectType SiegeType { get; set; }
 		public int SuppliesContributed { get; set; }
@@ -15,7 +15,7 @@ namespace DOL.GS
 		public GamePlayer Placer { get; set; }
 		public string ItemId { get; set; }
 
-		public GameSiegeBlueprint()
+		public GameSiegeBuildSite()
 		{
 			Contributors = new Dictionary<string, int>();
 			SuppliesContributed = 0;
@@ -186,11 +186,6 @@ namespace DOL.GS
 				eObjectType.SiegeCauldron => Properties.SUPPLY_SIEGE_COST_OIL,
 				_ => 25
 			};
-		}
-
-		public override ushort GetModelForPlayer(GamePlayer player)
-		{
-			return Model;
 		}
 	}
 }

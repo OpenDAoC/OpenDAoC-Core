@@ -73,10 +73,10 @@ namespace DOL.GS
 				return;
 			}
 
-			var blueprint = new GameSiegeBlueprint
+			var blueprint = new GameSiegeBuildSite
 			{
 				SiegeType = objectType,
-				SuppliesRequired = GameSiegeBlueprint.GetSupplyCost(objectType),
+				SuppliesRequired = GameSiegeBuildSite.GetSupplyCost(objectType),
 				ItemId = product.Id_nb,
 				Placer = player,
 				CurrentRegion = player.CurrentRegion,
