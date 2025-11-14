@@ -1,0 +1,209 @@
+using System;
+using System.Collections.Generic;
+using DOL.Database;
+using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
+
+namespace DOL.GS
+{
+	public class GameSiegeBlueprint : GameStaticItem
+	{
+		public eObjectType SiegeType { get; set; }
+		public int SuppliesContributed { get; set; }
+		public int SuppliesRequired { get; set; }
+		public Dictionary<string, int> Contributors { get; set; }
+		public GamePlayer Placer { get; set; }
+		public string ItemId { get; set; }
+
+		public GameSiegeBlueprint()
+		{
+			Contributors = new Dictionary<string, int>();
+			SuppliesContributed = 0;
+			Model = 2956;
+		}
+
+		public override bool Interact(GamePlayer player)
+		{
+			if (!base.Interact(player))
+				return false;
+
+			if (player.Realm != Realm)
+			{
+				player.Out.SendMessage("This siege blueprint belongs to an enemy realm!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return false;
+			}
+
+			StartContribution(player);
+			return true;
+		}
+
+		private void StartContribution(GamePlayer player)
+		{
+			int playerSupplies = SupplyCurrency.GetPlayerSupplies(player);
+			int needed = SuppliesRequired - SuppliesContributed;
+
+			if (playerSupplies == 0)
+			{
+				player.Out.SendMessage($"=== Siege Blueprint: {GetSiegeName()} ===", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage($"Progress: {SuppliesContributed}/{SuppliesRequired} supplies", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage($"Remaining: {needed} supplies needed", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage("You have no supplies to contribute!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			int toContribute = Math.Min(playerSupplies, needed);
+			ContributeSupplies(player, toContribute);
+		}
+
+		private void ContributeSupplies(GamePlayer player, int amount)
+		{
+			if (amount <= 0)
+			{
+				player.Out.SendMessage("Amount must be greater than 0.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			if (!SupplyCurrency.HasEnoughSupplies(player, amount))
+			{
+				player.Out.SendMessage("You don't have enough supplies!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			if (SuppliesContributed >= SuppliesRequired)
+			{
+				player.Out.SendMessage("This blueprint is already fully funded!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			int needed = SuppliesRequired - SuppliesContributed;
+			int toAdd = Math.Min(amount, needed);
+
+			SupplyCurrency.RemoveSupplies(player, toAdd);
+			SuppliesContributed += toAdd;
+
+			Contributors[player.InternalID] = Contributors.GetValueOrDefault(player.InternalID, 0) + toAdd;
+
+			BroadcastToNearby($"{player.Name} contributed {toAdd} supplies to the {GetSiegeName()} blueprint.", player);
+			player.Out.SendMessage($"You contributed {toAdd} supplies. Progress: {SuppliesContributed}/{SuppliesRequired}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+			if (SuppliesContributed >= SuppliesRequired)
+			{
+				BuildSiege(player);
+			}
+		}
+
+		public void BuildSiege(GamePlayer player)
+		{
+			if (SuppliesContributed < SuppliesRequired)
+			{
+				player.Out.SendMessage("Blueprint is not fully funded yet!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			GameSiegeWeapon siege = CreateSiegeWeapon();
+			if (siege == null)
+			{
+				player.Out.SendMessage("Failed to create siege weapon!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			siege.X = X;
+			siege.Y = Y;
+			siege.Z = Z;
+			siege.Heading = Heading;
+			siege.CurrentRegion = CurrentRegion;
+			siege.Realm = Realm;
+
+			if (!string.IsNullOrEmpty(ItemId))
+			{
+				var template = GameServer.Database.SelectObject<DbItemTemplate>("`Id_nb` = @IdNb", new QueryParameter("@IdNb", ItemId));
+				if (template != null)
+				{
+					siege.LoadFromDatabase(template);
+				}
+			}
+
+			siege.AddToWorld();
+
+			BroadcastToNearby($"{player.Name} constructed a {GetSiegeName()}!", player);
+			player.Out.SendMessage($"You constructed the {GetSiegeName()}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+			RemoveFromWorld();
+			Delete();
+		}
+
+		private GameSiegeWeapon CreateSiegeWeapon()
+		{
+			switch (SiegeType?.ToLower())
+			{
+				case "ballista":
+					return new GameSiegeBallista();
+				case "catapult":
+					return new GameSiegeCatapult();
+				case "cauldron":
+					return new GameSiegeCauldron();
+				case "ram":
+					return new GameSiegeRam();
+				case "trebuchet":
+					return new GameSiegeTrebuchet();
+				default:
+					return null;
+			}
+		}
+
+		private string GetSiegeName()
+		{
+			return SiegeType switch
+			{
+				"ballista" => "Ballista",
+				"catapult" => "Catapult",
+				"cauldron" => "Cauldron of Boiling Oil",
+				"ram" => "Siege Ram",
+				"trebuchet" => "Trebuchet",
+				_ => "Siege Weapon"
+			};
+		}
+
+		private void BroadcastToNearby(string message, GamePlayer excludePlayer = null)
+		{
+			foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+			{
+				if (player.Realm == Realm && player != excludePlayer)
+				{
+					player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				}
+			}
+		}
+
+		public static int GetSupplyCost(string siegeType)
+		{
+			return siegeType?.ToLower() switch
+			{
+				"ram" => Properties.SUPPLY_SIEGE_COST_RAM,
+				"ballista" => Properties.SUPPLY_SIEGE_COST_BALLISTA,
+				"catapult" => Properties.SUPPLY_SIEGE_COST_CATAPULT,
+				"trebuchet" => Properties.SUPPLY_SIEGE_COST_TREBUCHET,
+				"cauldron" => Properties.SUPPLY_SIEGE_COST_OIL,
+				_ => 25
+			};
+		}
+
+		public static string GetSiegeTypeFromObjectType(eObjectType objectType)
+		{
+			return objectType switch
+			{
+				eObjectType.SiegeBalista => "ballista",
+				eObjectType.SiegeCatapult => "catapult",
+				eObjectType.SiegeCauldron => "cauldron",
+				eObjectType.SiegeRam => "ram",
+				eObjectType.SiegeTrebuchet => "trebuchet",
+				_ => null
+			};
+		}
+
+		public override ushort GetModelForPlayer(GamePlayer player)
+		{
+			return Model;
+		}
+	}
+}
