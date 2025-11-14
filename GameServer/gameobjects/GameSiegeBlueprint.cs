@@ -13,6 +13,85 @@ namespace DOL.GS
 
 		public GameSiegeBlueprint(DbItemUnique template) : base(template) { }
 
+		public static GameSiegeBlueprint Create(eObjectType siegeType, byte level = 3)
+		{
+			string siegeName = GetSiegeName(siegeType, level);
+
+			var template = new DbItemTemplate
+			{
+				Id_nb = GetBlueprintId(siegeType, level),
+				Name = $"{siegeName} Blueprint",
+				Level = 1,
+				Object_Type = (int)eObjectType.Magical,
+				Item_Type = (int)eInventorySlot.FirstBackpack,
+				Model = 485,
+				IsDropable = true,
+				IsPickable = true,
+				MaxCount = 1,
+				PackSize = 1,
+				Quality = 100,
+				ClassType = "DOL.GS.GameSiegeBlueprint",
+				CanUseEvery = 0
+			};
+
+			var item = GameInventoryItem.Create(template) as GameSiegeBlueprint;
+			if (item != null)
+			{
+				item.SiegeLevel = level;
+			}
+
+			return item;
+		}
+
+		private static string GetBlueprintId(eObjectType siegeType, byte level)
+		{
+			string baseId = siegeType switch
+			{
+				eObjectType.SiegeRam => "siege_ram_blueprint",
+				eObjectType.SiegeBalista => "siege_ballista_blueprint",
+				eObjectType.SiegeCatapult => "siege_catapult_blueprint",
+				eObjectType.SiegeTrebuchet => "siege_trebuchet_blueprint",
+				eObjectType.SiegeCauldron => "siege_cauldron_blueprint",
+				_ => "siege_blueprint"
+			};
+
+			return siegeType == eObjectType.SiegeRam ? $"{baseId}_{level}" : baseId;
+		}
+
+		private static string GetSiegeName(eObjectType siegeType, byte level)
+		{
+			if (siegeType == eObjectType.SiegeRam)
+			{
+				return level switch
+				{
+					0 => "Mini Siege Ram",
+					1 => "Light Siege Ram",
+					2 => "Medium Siege Ram",
+					3 => "Heavy Siege Ram",
+					_ => "Siege Ram"
+				};
+			}
+
+			return siegeType switch
+			{
+				eObjectType.SiegeBalista => "Ballista",
+				eObjectType.SiegeCatapult => "Catapult",
+				eObjectType.SiegeTrebuchet => "Trebuchet",
+				eObjectType.SiegeCauldron => "Cauldron",
+				_ => "Siege Weapon"
+			};
+		}
+
+		private static eObjectType GetSiegeTypeFromId(string id)
+		{
+			if (id.Contains("ram")) return eObjectType.SiegeRam;
+			if (id.Contains("ballista")) return eObjectType.SiegeBalista;
+			if (id.Contains("catapult")) return eObjectType.SiegeCatapult;
+			if (id.Contains("trebuchet")) return eObjectType.SiegeTrebuchet;
+			if (id.Contains("cauldron")) return eObjectType.SiegeCauldron;
+			return eObjectType.GenericItem;
+		}
+
 		public override bool Use(GamePlayer player)
 		{
 			if (player == null || player.ObjectState != GameObject.eObjectState.Active)
@@ -21,15 +100,15 @@ namespace DOL.GS
 			if (!player.CurrentZone.IsOF || player.CurrentRegion.IsDungeon)
 			{
 				player.Out.SendMessage("You cannot use siege blueprints here!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return false;
+				return true;
 			}
 
-			eObjectType siegeType = (eObjectType)Template.Object_Type;
+			eObjectType siegeType = GetSiegeTypeFromId(Template.Id_nb);
 
-			if (siegeType < eObjectType.SiegeBalista || siegeType > eObjectType.SiegeTrebuchet)
+			if (siegeType == eObjectType.GenericItem)
 			{
 				player.Out.SendMessage("Invalid siege blueprint!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return false;
+				return true;
 			}
 
 			var buildSite = new GameSiegeBuildSite

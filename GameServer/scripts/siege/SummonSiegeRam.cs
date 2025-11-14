@@ -81,42 +81,15 @@ namespace DOL.GS.Spells
                 return;
 
             byte ramLevel = (byte)Spell.Damage;
-            string ramName = ramLevel switch
-            {
-                0 => "Mini Siege Ram",
-                1 => "Light Siege Ram",
-                2 => "Medium Siege Ram",
-                3 => "Heavy Siege Ram",
-                _ => "Siege Ram"
-            };
+            var blueprintItem = GameSiegeBlueprint.Create(eObjectType.SiegeRam, ramLevel);
 
-            var template = new DbItemTemplate
-            {
-                Id_nb = $"siege_ram_blueprint_{ramLevel}",
-                Name = $"{ramName} Blueprint",
-                Level = 1,
-                Object_Type = (int)eObjectType.SiegeRam,
-                Item_Type = (int)eInventorySlot.FirstBackpack,
-                Model = 485,
-                IsDropable = true,
-                IsPickable = true,
-                MaxCount = 1,
-                PackSize = 1,
-                Quality = 100
-            };
-
-            var blueprintItem = new GameSiegeBlueprint(template)
-            {
-                SiegeLevel = ramLevel
-            };
-
-            if (!player.Inventory.AddTemplate(blueprintItem, 1, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+            if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, blueprintItem))
             {
                 player.Out.SendMessage("Your inventory is full!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 
-            player.Out.SendMessage($"You received a {ramName} Blueprint. Use it to place a build site.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"You received a {blueprintItem.Name}. Use it to place a build site.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         public override bool CheckBeginCast(GameLiving selectedTarget)

@@ -73,15 +73,15 @@ namespace DOL.GS
 				return;
 			}
 
-			var blueprintItem = new GameSiegeBlueprint(product);
+			var blueprintItem = GameSiegeBlueprint.Create(objectType);
 
-			if (!player.Inventory.AddTemplate(blueprintItem, 1, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+			if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, blueprintItem))
 			{
 				player.Out.SendMessage("Your inventory is full!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
 
-			player.Out.SendMessage($"You crafted a {product.Name}. Use it to place a build site.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"You crafted a {blueprintItem.Name}. Use it to place a build site.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}
 	}
 }

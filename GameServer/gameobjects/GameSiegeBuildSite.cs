@@ -20,7 +20,7 @@ namespace DOL.GS
 		{
 			Contributors = new Dictionary<string, int>();
 			SuppliesContributed = 0;
-			Model = 2956;
+			Model = 3364;
 		}
 
 		public override bool Interact(GamePlayer player)
@@ -116,36 +116,49 @@ namespace DOL.GS
 			siege.Realm = Realm;
 			siege.Level = SiegeLevel;
 
-			if (SiegeType == eObjectType.SiegeRam)
+			switch (SiegeType)
 			{
-				switch (SiegeLevel)
-				{
-					case 0:
-						siege.Name = "mini siege ram";
-						siege.Model = 2605;
-						break;
-					case 1:
-						siege.Name = "light siege ram";
-						siege.Model = 2600;
-						break;
-					case 2:
-						siege.Name = "medium siege ram";
-						siege.Model = 2601;
-						break;
-					case 3:
-						siege.Name = "heavy siege ram";
-						siege.Model = 2602;
-						break;
-				}
-			}
+				case eObjectType.SiegeRam:
+					switch (SiegeLevel)
+					{
+						case 0:
+							siege.Name = "mini siege ram";
+							siege.Model = 2605;
+							break;
+						case 1:
+							siege.Name = "light siege ram";
+							siege.Model = 2600;
+							break;
+						case 2:
+							siege.Name = "medium siege ram";
+							siege.Model = 2601;
+							break;
+						case 3:
+							siege.Name = "heavy siege ram";
+							siege.Model = 2602;
+							break;
+					}
+					break;
 
-			if (!string.IsNullOrEmpty(ItemId))
-			{
-				var template = GameServer.Database.SelectObject<DbItemTemplate>(DB.Column("Id_nb").IsEqualTo(ItemId));
-				if (template != null)
-				{
-					siege.LoadFromDatabase(template);
-				}
+				case eObjectType.SiegeBalista:
+					siege.Name = "field ballista";
+					siege.Model = 0x0A55;
+					break;
+
+				case eObjectType.SiegeCatapult:
+					siege.Name = "catapult";
+					siege.Model = 0xA26;
+					break;
+
+				case eObjectType.SiegeTrebuchet:
+					siege.Name = "trebuchet";
+					siege.Model = 0xA2E;
+					break;
+
+				case eObjectType.SiegeCauldron:
+					siege.Name = "cauldron of boiling oil";
+					siege.Model = 0xA2F;
+					break;
 			}
 
 			siege.AddToWorld();

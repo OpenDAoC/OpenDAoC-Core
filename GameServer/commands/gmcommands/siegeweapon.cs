@@ -1,16 +1,16 @@
 /*
  * DAWN OF LIGHT - The first free open source DAoC server emulator
- * 
+ *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
  * as published by the Free Software Foundation; either version 2
  * of the License, or (at your option) any later version.
- * 
+ *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
- * 
+ *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, write to the Free Software
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
@@ -166,169 +166,53 @@ namespace DOL.GS.Commands
 
 		private void HandleBlueprint(GamePlayer player, string siegeType)
 		{
-			DbItemTemplate template = null;
+			eObjectType objectType;
 			byte level = 3;
 
 			switch (siegeType)
 			{
 				case "miniram":
-					template = new DbItemTemplate
-					{
-						Id_nb = "siege_ram_blueprint_0",
-						Name = "Mini Siege Ram Blueprint",
-						Level = 1,
-						Object_Type = (int)eObjectType.SiegeRam,
-						Item_Type = (int)eInventorySlot.FirstBackpack,
-						Model = 485,
-						IsDropable = true,
-						IsPickable = true,
-						MaxCount = 1,
-						PackSize = 1,
-						Quality = 100,
-						ClassType = "DOL.GS.GameSiegeBlueprint"
-					};
+					objectType = eObjectType.SiegeRam;
 					level = 0;
 					break;
-
 				case "lightram":
-					template = new DbItemTemplate
-					{
-						Id_nb = "siege_ram_blueprint_1",
-						Name = "Light Siege Ram Blueprint",
-						Level = 1,
-						Object_Type = (int)eObjectType.SiegeRam,
-						Item_Type = (int)eInventorySlot.FirstBackpack,
-						Model = 485,
-						IsDropable = true,
-						IsPickable = true,
-						MaxCount = 1,
-						PackSize = 1,
-						Quality = 100
-					};
+					objectType = eObjectType.SiegeRam;
 					level = 1;
 					break;
-
 				case "mediumram":
-					template = new DbItemTemplate
-					{
-						Id_nb = "siege_ram_blueprint_2",
-						Name = "Medium Siege Ram Blueprint",
-						Level = 1,
-						Object_Type = (int)eObjectType.SiegeRam,
-						Item_Type = (int)eInventorySlot.FirstBackpack,
-						Model = 485,
-						IsDropable = true,
-						IsPickable = true,
-						MaxCount = 1,
-						PackSize = 1,
-						Quality = 100
-					};
+					objectType = eObjectType.SiegeRam;
 					level = 2;
 					break;
-
 				case "heavyram":
-					template = new DbItemTemplate
-					{
-						Id_nb = "siege_ram_blueprint_3",
-						Name = "Heavy Siege Ram Blueprint",
-						Level = 1,
-						Object_Type = (int)eObjectType.SiegeRam,
-						Item_Type = (int)eInventorySlot.FirstBackpack,
-						Model = 485,
-						IsDropable = true,
-						IsPickable = true,
-						MaxCount = 1,
-						PackSize = 1,
-						Quality = 100
-					};
+					objectType = eObjectType.SiegeRam;
 					level = 3;
 					break;
-
 				case "ballista":
-					template = new DbItemTemplate
-					{
-						Id_nb = "siege_ballista_blueprint",
-						Name = "Ballista Blueprint",
-						Level = 1,
-						Object_Type = (int)eObjectType.SiegeBalista,
-						Item_Type = (int)eInventorySlot.FirstBackpack,
-						Model = 485,
-						IsDropable = true,
-						IsPickable = true,
-						MaxCount = 1,
-						PackSize = 1,
-						Quality = 100
-					};
+					objectType = eObjectType.SiegeBalista;
 					break;
-
 				case "catapult":
-					template = new DbItemTemplate
-					{
-						Id_nb = "siege_catapult_blueprint",
-						Name = "Catapult Blueprint",
-						Level = 1,
-						Object_Type = (int)eObjectType.SiegeCatapult,
-						Item_Type = (int)eInventorySlot.FirstBackpack,
-						Model = 485,
-						IsDropable = true,
-						IsPickable = true,
-						MaxCount = 1,
-						PackSize = 1,
-						Quality = 100
-					};
+					objectType = eObjectType.SiegeCatapult;
 					break;
-
 				case "cauldron":
-					template = new DbItemTemplate
-					{
-						Id_nb = "siege_cauldron_blueprint",
-						Name = "Cauldron Blueprint",
-						Level = 1,
-						Object_Type = (int)eObjectType.SiegeCauldron,
-						Item_Type = (int)eInventorySlot.FirstBackpack,
-						Model = 485,
-						IsDropable = true,
-						IsPickable = true,
-						MaxCount = 1,
-						PackSize = 1,
-						Quality = 100
-					};
+					objectType = eObjectType.SiegeCauldron;
 					break;
-
 				case "trebuchet":
-					template = new DbItemTemplate
-					{
-						Id_nb = "siege_trebuchet_blueprint",
-						Name = "Trebuchet Blueprint",
-						Level = 1,
-						Object_Type = (int)eObjectType.SiegeTrebuchet,
-						Item_Type = (int)eInventorySlot.FirstBackpack,
-						Model = 485,
-						IsDropable = true,
-						IsPickable = true,
-						MaxCount = 1,
-						PackSize = 1,
-						Quality = 100
-					};
+					objectType = eObjectType.SiegeTrebuchet;
 					break;
-
 				default:
-					DisplayMessage(player, "Invalid siege type. Use miniram/lightram/mediumram/heavyram/ballista/catapult/cauldron/trebuchet");
+					DisplayMessage(player, "Invalid siege type.");
 					return;
 			}
 
-			var blueprintItem = new GameSiegeBlueprint(template)
-			{
-				SiegeLevel = level
-			};
+			var blueprintItem = GameSiegeBlueprint.Create(objectType, level);
 
-			if (!player.Inventory.AddTemplate(blueprintItem, 1, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+			if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, blueprintItem))
 			{
 				DisplayMessage(player, "Your inventory is full!");
 				return;
 			}
 
-			DisplayMessage(player, $"You received a {template.Name}. Use it to place a build site.");
+			DisplayMessage(player, $"You received a {blueprintItem.Name}. Use it to place a build site.");
 		}
 	}
 }
