@@ -65,52 +65,31 @@ namespace DOL.GS
 		public override void BuildCraftedItem(GamePlayer player, Recipe recipe)
 		{
 			var product = recipe.Product;
-			GameSiegeWeapon siegeweapon;
-			switch ((eObjectType)product.Object_Type)
+			var objectType = (eObjectType)product.Object_Type;
+
+			if (objectType < eObjectType.SiegeBalista || objectType > eObjectType.SiegeTrebuchet)
 			{
-				case eObjectType.SiegeBalista:
-					{
-						siegeweapon = new GameSiegeBallista();
-					}
-					break;
-				case eObjectType.SiegeCatapult:
-					{
-						siegeweapon = new GameSiegeCatapult();
-					}
-					break;
-				case eObjectType.SiegeCauldron:
-					{
-						siegeweapon = new GameSiegeCauldron();
-					}
-					break;
-				case eObjectType.SiegeRam:
-					{
-						siegeweapon = new GameSiegeRam();
-					}
-					break;
-				case eObjectType.SiegeTrebuchet:
-					{
-						siegeweapon = new GameSiegeTrebuchet();
-					}
-					break;
-				default:
-					{
-						base.BuildCraftedItem(player, recipe);
-						return;
-					}
+				base.BuildCraftedItem(player, recipe);
+				return;
 			}
 
-			//actually stores the Id_nb of the siegeweapon
-			siegeweapon.ItemId = product.Id_nb;
+			var blueprint = new GameSiegeBlueprint
+			{
+				SiegeType = objectType,
+				SuppliesRequired = GameSiegeBlueprint.GetSupplyCost(objectType),
+				ItemId = product.Id_nb,
+				Placer = player,
+				CurrentRegion = player.CurrentRegion,
+				Heading = player.Heading,
+				X = player.X,
+				Y = player.Y,
+				Z = player.Z,
+				Realm = player.Realm,
+				Name = $"{product.Name} Blueprint"
+			};
 
-			siegeweapon.LoadFromDatabase(product);
-			siegeweapon.CurrentRegion = player.CurrentRegion;
-			siegeweapon.Heading = player.Heading;
-			siegeweapon.X = player.X;
-			siegeweapon.Y = player.Y;
-			siegeweapon.Z = player.Z;
-			siegeweapon.Realm = player.Realm;
-			siegeweapon.AddToWorld();
+			blueprint.AddToWorld();
+			player.Out.SendMessage($"You placed a {product.Name} blueprint. Players can now contribute supplies to build it.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}
 	}
 }

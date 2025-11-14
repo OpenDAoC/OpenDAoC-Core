@@ -134,17 +134,17 @@ namespace DOL.GS
 
 		private GameSiegeWeapon CreateSiegeWeapon()
 		{
-			switch (SiegeType?.ToLower())
+			switch (SiegeType)
 			{
-				case "ballista":
+				case eObjectType.SiegeBalista:
 					return new GameSiegeBallista();
-				case "catapult":
+				case eObjectType.SiegeCatapult:
 					return new GameSiegeCatapult();
-				case "cauldron":
+				case eObjectType.SiegeCauldron:
 					return new GameSiegeCauldron();
-				case "ram":
+				case eObjectType.SiegeRam:
 					return new GameSiegeRam();
-				case "trebuchet":
+				case eObjectType.SiegeTrebuchet:
 					return new GameSiegeTrebuchet();
 				default:
 					return null;
@@ -155,11 +155,11 @@ namespace DOL.GS
 		{
 			return SiegeType switch
 			{
-				"ballista" => "Ballista",
-				"catapult" => "Catapult",
-				"cauldron" => "Cauldron of Boiling Oil",
-				"ram" => "Siege Ram",
-				"trebuchet" => "Trebuchet",
+				eObjectType.SiegeBalista => "Ballista",
+				eObjectType.SiegeCatapult => "Catapult",
+				eObjectType.SiegeCauldron => "Cauldron of Boiling Oil",
+				eObjectType.SiegeRam => "Siege Ram",
+				eObjectType.SiegeTrebuchet => "Trebuchet",
 				_ => "Siege Weapon"
 			};
 		}
@@ -175,29 +175,16 @@ namespace DOL.GS
 			}
 		}
 
-		public static int GetSupplyCost(string siegeType)
+		public static int GetSupplyCost(eObjectType siegeType)
 		{
-			return siegeType?.ToLower() switch
+			return siegeType switch
 			{
-				"ram" => Properties.SUPPLY_SIEGE_COST_RAM,
-				"ballista" => Properties.SUPPLY_SIEGE_COST_BALLISTA,
-				"catapult" => Properties.SUPPLY_SIEGE_COST_CATAPULT,
-				"trebuchet" => Properties.SUPPLY_SIEGE_COST_TREBUCHET,
-				"cauldron" => Properties.SUPPLY_SIEGE_COST_OIL,
+				eObjectType.SiegeRam => Properties.SUPPLY_SIEGE_COST_RAM,
+				eObjectType.SiegeBalista => Properties.SUPPLY_SIEGE_COST_BALLISTA,
+				eObjectType.SiegeCatapult => Properties.SUPPLY_SIEGE_COST_CATAPULT,
+				eObjectType.SiegeTrebuchet => Properties.SUPPLY_SIEGE_COST_TREBUCHET,
+				eObjectType.SiegeCauldron => Properties.SUPPLY_SIEGE_COST_OIL,
 				_ => 25
-			};
-		}
-
-		public static string GetSiegeTypeFromObjectType(eObjectType objectType)
-		{
-			return objectType switch
-			{
-				eObjectType.SiegeBalista => "ballista",
-				eObjectType.SiegeCatapult => "catapult",
-				eObjectType.SiegeCauldron => "cauldron",
-				eObjectType.SiegeRam => "ram",
-				eObjectType.SiegeTrebuchet => "trebuchet",
-				_ => null
 			};
 		}
 
