@@ -868,8 +868,8 @@ function Craft({
                 </div>
             )}
             {chosenCraftSkill !== eCraftingSkill.BasicCrafting && (
-                <div className="w-full h-full  flex flex-col">
-                    <div>
+                <div className="w-full h-full flex flex-col">
+                    <div className="flex flex-col h-full">
                         <div
                             data-tauri-drag-region
                             className="flex overflowd-hidden justify-between items-center rounded-t-md p-2 pr-0 sticky top-0"
@@ -973,7 +973,7 @@ function Craft({
                                 searchItemsToShow.map((item: any) => (
                                     <div
                                         key={"searchitem" + item.id_nb}
-                                        className="flex justify-between items-center w-full px-4 py-1"
+                                        className="flex justify-between items-center w-[370px] px-4 py-1"
                                     >
                                         <button
                                             onClick={() => setSelectedItem(item)}
@@ -1036,7 +1036,7 @@ function Craft({
                                                     </button>
                                                 )}
 
-                                                <button className="text-left font-bold w-full px-1">
+                                                <button className="text-left font-bold w-[370px] px-1">
                                                     {category.name}
                                                 </button>
                                             </div>
@@ -1044,7 +1044,7 @@ function Craft({
                                                 category.items.map((item: CraftRecipe) => (
                                                     <div
                                                         key={item.id_nb}
-                                                        className="flex justify-between items-center w-full px-4 py-1"
+                                                        className="flex justify-between items-center w-[370px] px-4 py-1"
                                                     >
                                                         <button
                                                             tabIndex={-1}
@@ -1100,13 +1100,13 @@ function Craft({
                                     )),
                                 )}
                         </div>
-                        <div className="border-t border-neutral-800 text-white min-h-[60px] w-full p-2 py-2">
+                        <div className="border-t border-neutral-800 text-white h-[270px] w-full p-2 py-2 flex flex-col">
                             {craftQueue.length > 0 ? (
-                                <div>
-                                    <div className="text-left mb-2 text-sm">
+                                <div className="flex flex-col h-full">
+                                    <div className="text-left mb-2 text-sm flex-shrink-0">
                                         Queue ({craftQueue.length}/10 items):
                                     </div>
-                                    <div className="grid grid-cols-2 gap-2 mb-2 max-h-[120px] overflow-y-auto">
+                                    <div className="grid grid-cols-2 gap-2 mb-2 h-[60px] overflow-y-auto flex-shrink-0">
                                         {craftQueue.map((queueItem, index) => (
                                             <div key={index} className="flex items-center gap-2 bg-neutral-800 rounded p-1">
                                                 <div className="text-xs text-white">{index + 1}.</div>
@@ -1146,11 +1146,11 @@ function Craft({
                                             </div>
                                         ))}
                                     </div>
-                                    <div className="w-full flex justify-between items-center">
-                                        <div className="text-left my-2 text-sm">Total Ingredients:</div>
+                                    <div className="w-full flex justify-between items-center mb-2 flex-shrink-0">
+                                        <div className="text-left text-sm">Total Ingredients:</div>
                                         <DAoCGold price={calculateQueueIngredients.reduce((total, ing) => total + ((ing.info?.price || 0) * Math.max(0, ing.needed - ing.currentCount)), 0)} />
                                     </div>
-                                    <div className="flex justify-start content-start flex-wrap gap-1 overflow-y-auto h-[177px]">
+                                    <div className="flex justify-start content-start flex-wrap gap-1 overflow-y-auto flex-1">
                                         {calculateQueueIngredients.map((ingredient) => (
                                             <div
                                                 key={ingredient.id_nb}
@@ -1191,8 +1191,8 @@ function Craft({
                                     </div>
                                 </div>
                             ) : selectedItem && (
-                                <div>
-                                    <div className="text-left mb-2 text-sm">
+                                <div className="flex flex-col h-full">
+                                    <div className="text-left mb-2 text-sm flex-shrink-0">
                                         Crafting:
                                         {appConfig?.flags?.includes(AppConfigFlag.DebugCraft) && (
                                             <span className="select-text">
@@ -1200,7 +1200,7 @@ function Craft({
                                             </span>
                                         )}
                                     </div>
-                                    <div className="flex justify-start items-center text-white">
+                                    <div className="flex justify-start items-center text-white mb-2 flex-shrink-0">
                                         <div className="text-sm p-2 text-center w-12">
                                             {countToCraft}
                                         </div>
@@ -1241,11 +1241,11 @@ function Craft({
                                             </div>
                                         </div>
                                     </div>
-                                    <div className="w-full flex justify-between items-center">
-                                        <div className="text-left my-2 text-sm">Ingredients:</div>
+                                    <div className="w-full flex justify-between items-center mb-2 flex-shrink-0">
+                                        <div className="text-left text-sm">Ingredients:</div>
                                         <DAoCGold price={totalIngredientsPrice || 0} />
                                     </div>
-                                    <div className="flex justify-start content-start flex-wrap gap-1 overflow-y-auto h-[177px]">
+                                    <div className="flex justify-start content-start flex-wrap gap-1 overflow-y-auto flex-1">
                                         {selectedRecipe?.ingredients.map((ingredient) => (
                                             <div
                                                 key={ingredient.id_nb}
@@ -1288,7 +1288,7 @@ function Craft({
                             )}
                         </div>
                     </div>
-                    <div className="mt-auto flex justify-end items-center  w-full h-[25px] relative abg-blue-500">
+                    <div className="flex justify-end items-center w-full h-[35px] relative mt-7 mb-1">
                         {buyError && (
                             <div
                                 onClick={() => setBuyError("")}
