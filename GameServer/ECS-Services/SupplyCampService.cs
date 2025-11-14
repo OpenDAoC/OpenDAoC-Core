@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 using DOL.Database;
+using DOL.GS.PacketHandler;
 using DOL.Logging;
 
 namespace DOL.GS
@@ -25,6 +26,9 @@ namespace DOL.GS
 		private readonly Dictionary<int, GameSupplyCamp> _camps = new();
 		private readonly Dictionary<ushort, List<GameSupplyCamp>> _campsByRegion = new();
 		private readonly Lock _lock = new();
+
+		private long _lastGenerationTick;
+		private const long GENERATION_TICK_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
 
 		private SupplyCampService()
 		{
@@ -134,6 +138,120 @@ namespace DOL.GS
 			return camps.OrderBy(c =>
 				Math.Sqrt(Math.Pow(c.X - x, 2) + Math.Pow(c.Y - y, 2))
 			).FirstOrDefault();
+		}
+
+		// Event: Camp captured by realm
+		public void OnCampCaptured(GameSupplyCamp camp, eRealm oldRealm, eRealm newRealm, GamePlayer capturer)
+		{
+			log.Info($"[{SupplyCampEvent.Captured}] {camp.CampName} (ID: {camp.CampID}) captured by {capturer?.Name ?? "Unknown"}: {oldRealm} -> {newRealm}");
+
+			BroadcastToRegion(camp, $"{camp.CampName} has been captured by {newRealm}!", eChatType.CT_Important);
+		}
+
+		// Event: Camp upgraded to new tier
+		public void OnCampUpgraded(GameSupplyCamp camp, byte oldTier, byte newTier)
+		{
+			log.Info($"[{SupplyCampEvent.Upgraded}] {camp.CampName} (ID: {camp.CampID}) upgraded: Tier {oldTier} -> Tier {newTier}");
+
+			string tierName = newTier switch
+			{
+				1 => "Light Fortification",
+				2 => "Medium Fortification",
+				3 => "Heavy Fortification",
+				_ => $"Tier {newTier}"
+			};
+
+			BroadcastToRegion(camp, $"{camp.CampName} upgraded to {tierName}!", eChatType.CT_Important, camp.Realm);
+		}
+
+		// Event: Camp guard killed
+		public void OnCampGuardKilled(GameSupplyCamp camp, GameSupplyCampGuard guard, GameObject killer)
+		{
+			log.Info($"[{SupplyCampEvent.GuardKilled}] Guard {guard.GuardIndex} killed at {camp.CampName} (ID: {camp.CampID}) by {killer?.Name ?? "Unknown"}");
+
+			BroadcastToRegion(camp, $"A guard at {camp.CampName} has been slain!", eChatType.CT_System, camp.Realm);
+		}
+
+		// Event: Supplies withdrawn from camp
+		public void OnSupplyWithdrawn(GameSupplyCamp camp, GamePlayer player, int amount)
+		{
+			log.Debug($"[{SupplyCampEvent.SupplyWithdrawn}] {player.Name} withdrew {amount} supplies from {camp.CampName} (ID: {camp.CampID})");
+		}
+
+		// Event: Supplies contributed toward upgrade
+		public void OnSupplyContributed(GameSupplyCamp camp, GamePlayer player, int amount, int progress, int cost)
+		{
+			log.Debug($"[{SupplyCampEvent.SupplyContributed}] {player.Name} contributed {amount} supplies to {camp.CampName} (ID: {camp.CampID}) - Progress: {progress}/{cost}");
+		}
+
+		// Broadcasts message to all players in camp's region
+		private void BroadcastToRegion(GameSupplyCamp camp, string message, eChatType chatType, eRealm? realmFilter = null)
+		{
+			var region = WorldMgr.GetRegion(camp.CurrentRegionID);
+			if (region == null)
+				return;
+
+			foreach (GamePlayer player in ClientService.Instance.GetPlayersOfRegion(region))
+			{
+				if (player == null || !player.IsAlive)
+					continue;
+
+				if (realmFilter.HasValue && player.Realm != realmFilter.Value)
+					continue;
+
+				player.Out.SendMessage(message, chatType, eChatLoc.CL_SystemWindow);
+			}
+		}
+
+		// Service tick for supply generation
+		public override void Tick()
+		{
+			long currentTime = GameLoop.GameLoopTime;
+
+			if (_lastGenerationTick + GENERATION_TICK_INTERVAL_MS <= currentTime)
+			{
+				_lastGenerationTick = currentTime;
+				ProcessSupplyGeneration();
+			}
+		}
+
+		// Generates supplies for all camps
+		private void ProcessSupplyGeneration()
+		{
+			try
+			{
+				var camps = GetAllCamps();
+
+				foreach (var camp in camps)
+				{
+					GenerateSuppliesForCamp(camp);
+				}
+
+				log.Debug($"Supply generation tick completed for {camps.Count} camps");
+			}
+			catch (Exception ex)
+			{
+				log.Error($"Error in supply generation tick: {ex}");
+			}
+		}
+
+		// Generates supplies for a single camp
+		private void GenerateSuppliesForCamp(GameSupplyCamp camp)
+		{
+			int baseAmount = ServerProperties.Properties.SUPPLY_CAMP_SUPPLIES_PER_TICK;
+			float bonus = GetRelicBonus(camp.Realm);
+			int actualAmount = (int)(baseAmount * bonus);
+
+			camp.GenerateSupplies(actualAmount);
+
+			log.Debug($"{camp.CampName}: Generated {actualAmount} supplies (base: {baseAmount}, bonus: {bonus:P0})");
+		}
+
+		// Calculates relic bonus for realm
+		private float GetRelicBonus(eRealm realm)
+		{
+			int relicCount = RelicMgr.GetRelicCount(realm);
+			return 1.0f + (relicCount * 0.05f); // +5% per relic
 		}
 	}
 }

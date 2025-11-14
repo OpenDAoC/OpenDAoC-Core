@@ -1966,6 +1966,12 @@ namespace DOL.GS.ServerProperties
 		public static int SUPPLY_SIEGE_COST_TREBUCHET;
 
 		/// <summary>
+		/// Siege oil cauldron supply cost
+		/// </summary>
+		[ServerProperty("supply", "siege_cost_oil", "Oil cauldron supply cost", 50)]
+		public static int SUPPLY_SIEGE_COST_OIL;
+
+		/// <summary>
 		/// Camp upgrade Tier 1 cost
 		/// </summary>
 		[ServerProperty("supply", "camp_upgrade_tier1_cost", "Tier 1 upgrade cost", 100)]
