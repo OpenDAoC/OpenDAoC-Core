@@ -1023,14 +1023,6 @@ namespace DOL.GS.Keeps
 
             if (Level < maxlevel && Guild != null)
             {
-                int supplyCost = GetUpgradeSupplyCost(Level);
-
-                if (!KeepSupplyStorage.RemoveSupplies(this, supplyCost))
-                {
-                    log.Info($"Keep {Name} upgrade failed: need {supplyCost} supplies, have {KeepSupplyStorage.GetSupplies(this)}");
-                    return CalculateTimeToUpgrade();
-                }
-
                 ChangeLevel((byte)(this.Level + 1));
             }
             else if (Level > maxlevel && Guild == null)

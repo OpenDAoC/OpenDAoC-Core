@@ -7,7 +7,7 @@ namespace DOL.GS.Commands
 		"&keepsupply",
 		ePrivLevel.Player,
 		"Deposit or withdraw supplies at keeps",
-		"/keepsupply <deposit|withdraw> <amount>")]
+		"/keepsupply <deposit|withdraw|upgrade> <amount>")]
 	public class KeepSupplyCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
 		public void OnCommand(GameClient client, string[] args)
@@ -28,6 +28,9 @@ namespace DOL.GS.Commands
 					break;
 				case "withdraw":
 					HandleWithdraw(player, args);
+					break;
+				case "upgrade":
+					HandleUpgrade(player, args);
 					break;
 				default:
 					DisplaySyntax(client);
@@ -124,6 +127,55 @@ namespace DOL.GS.Commands
 			SupplyCurrency.AddSupplies(player, toWithdraw);
 
 			DisplayMessage(player, $"You withdrew {toWithdraw} supplies from {keep.Name}.");
+		}
+
+		private void HandleUpgrade(GamePlayer player, string[] args)
+		{
+			AbstractGameKeep keep = GameServer.KeepManager.GetKeepCloseToSpot(player.CurrentRegionID, player, 3000);
+			if (keep == null || keep.Realm != player.Realm)
+			{
+				DisplayMessage(player, "No friendly keep nearby.");
+				return;
+			}
+
+			if (keep.Guild == null)
+			{
+				DisplayMessage(player, "This keep is not claimed by a guild.");
+				return;
+			}
+
+			if (player.Guild != keep.Guild)
+			{
+				DisplayMessage(player, "Your guild does not own this keep.");
+				return;
+			}
+
+			if (!player.Guild.HasRank(player, Guild.eRank.Upgrade))
+			{
+				DisplayMessage(player, "You do not have permission to upgrade keeps for your guild.");
+				return;
+			}
+
+			if (keep.Level >= ServerProperties.Properties.MAX_KEEP_LEVEL)
+			{
+				DisplayMessage(player, "This keep is already at maximum level.");
+				return;
+			}
+
+			int supplyCost = AbstractGameKeep.GetUpgradeSupplyCost(keep.Level);
+			int keepSupplies = KeepSupplyStorage.GetSupplies(keep);
+
+			if (keepSupplies < supplyCost)
+			{
+				DisplayMessage(player, $"Keep upgrade requires {supplyCost} supplies. Keep has {keepSupplies} supplies.");
+				return;
+			}
+
+			KeepSupplyStorage.RemoveSupplies(keep, supplyCost);
+			keep.ChangeLevel((byte)(keep.Level + 1));
+
+			DisplayMessage(player, $"You upgraded {keep.Name} to level {keep.Level} using {supplyCost} supplies!");
+			player.Guild.SendMessageToGuildMembers($"{player.Name} upgraded {keep.Name} to level {keep.Level}!", eChatType.CT_Guild, eChatLoc.CL_ChatWindow);
 		}
 	}
 }
