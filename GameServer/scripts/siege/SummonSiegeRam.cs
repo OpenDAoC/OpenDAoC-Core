@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 
@@ -79,52 +80,43 @@ namespace DOL.GS.Spells
             if (Caster is not GamePlayer player)
                 return;
 
-            GameSiegeRam ram = new()
+            byte ramLevel = (byte)Spell.Damage;
+            string ramName = ramLevel switch
             {
-                X = Caster.X,
-                Y = Caster.Y,
-                Z = Caster.Z,
-                Heading = Caster.Heading,
-                CurrentRegion = Caster.CurrentRegion,
-                Realm = Caster.Realm
+                0 => "Mini Siege Ram",
+                1 => "Light Siege Ram",
+                2 => "Medium Siege Ram",
+                3 => "Heavy Siege Ram",
+                _ => "Siege Ram"
             };
 
-            //determine the ram level based on Spell Damage
-            switch (Spell.Damage)
+            var template = new DbItemTemplate
             {
-                case 0:
-                {
-                    ram.Level = 0;
-                    ram.Name = "mini siege ram";
-                    ram.Model = 2605;
-                    break;
-                }
-                case 1:
-                {
-                    ram.Level = 1;
-                    ram.Name = "light siege ram";
-                    ram.Model = 2600;
-                    break;
-                }
-                case 2:
-                {
-                    ram.Level = 2;
-                    ram.Name = "medium siege ram";
-                    ram.Model = 2601;
-                    break;
-                }
-                case 3:
-                {
-                    ram.Level = 3;
-                    ram.Name = "heavy siege ram";
-                    ram.Model = 2602;
-                    break;
-                }
+                Id_nb = $"siege_ram_blueprint_{ramLevel}",
+                Name = $"{ramName} Blueprint",
+                Level = 1,
+                Object_Type = (int)eObjectType.SiegeRam,
+                Item_Type = (int)eInventorySlot.FirstBackpack,
+                Model = 485,
+                IsDropable = true,
+                IsPickable = true,
+                MaxCount = 1,
+                PackSize = 1,
+                Quality = 100
+            };
+
+            var blueprintItem = new GameSiegeBlueprint(template)
+            {
+                SiegeLevel = ramLevel
+            };
+
+            if (!player.Inventory.AddTemplate(blueprintItem, 1, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+            {
+                player.Out.SendMessage("Your inventory is full!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
             }
 
-            ram.AddToWorld();
-            player.MountSteed(ram,true);
-            ram.TakeControl(player);
+            player.Out.SendMessage($"You received a {ramName} Blueprint. Use it to place a build site.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         public override bool CheckBeginCast(GameLiving selectedTarget)

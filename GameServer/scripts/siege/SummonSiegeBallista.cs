@@ -1,5 +1,7 @@
 ﻿using System.Collections.Generic;
+using DOL.Database;
 using DOL.GS.Keeps;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Spells
 {
@@ -41,20 +43,37 @@ namespace DOL.GS.Spells
 	        }
 	        
             base.ApplyEffectOnTarget(target);
-            
-            GameSiegeBallista bal = new GameSiegeBallista();
-            bal.X = Caster.X;
-            bal.Y = Caster.Y;
-            bal.Z = Caster.Z;
-            bal.Heading = Caster.Heading;
-            bal.CurrentRegion = Caster.CurrentRegion;
-            bal.Model = 0x0A55;
-            bal.Level = 3;
-            bal.Name = "field ballista";
-            bal.Realm = Caster.Realm;
-            bal.AddToWorld();
-            if(Caster is GamePlayer player)
-                bal.TakeControl(player);
+
+            if (Caster is not GamePlayer player)
+                return;
+
+            var template = new DbItemTemplate
+            {
+                Id_nb = "siege_ballista_blueprint",
+                Name = "Ballista Blueprint",
+                Level = 1,
+                Object_Type = (int)eObjectType.SiegeBalista,
+                Item_Type = (int)eInventorySlot.FirstBackpack,
+                Model = 485,
+                IsDropable = true,
+                IsPickable = true,
+                MaxCount = 1,
+                PackSize = 1,
+                Quality = 100
+            };
+
+            var blueprintItem = new GameSiegeBlueprint(template)
+            {
+                SiegeLevel = 3
+            };
+
+            if (!player.Inventory.AddTemplate(blueprintItem, 1, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+            {
+                player.Out.SendMessage("Your inventory is full!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            player.Out.SendMessage("You received a Ballista Blueprint. Use it to place a build site.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         public override bool CheckBeginCast(GameLiving selectedTarget)

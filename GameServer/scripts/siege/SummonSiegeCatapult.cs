@@ -1,5 +1,7 @@
 ﻿using System.Collections.Generic;
+using DOL.Database;
 using DOL.GS.Keeps;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Spells
 {
@@ -52,20 +54,37 @@ namespace DOL.GS.Spells
 	        }
 	        
             base.ApplyEffectOnTarget(target);
-            
-            GameSiegeCatapult cat = new GameSiegeCatapult();
-            cat.X = Caster.X;
-            cat.Y = Caster.Y;
-            cat.Z = Caster.Z;
-            cat.Heading = Caster.Heading;
-            cat.CurrentRegion = Caster.CurrentRegion;
-            cat.Model = 0xA26;
-            cat.Level = 3;
-            cat.Name = "catapult";
-            cat.Realm = Caster.Realm;
-            cat.AddToWorld();
-            if(Caster is GamePlayer player)
-                cat.TakeControl(player);
+
+            if (Caster is not GamePlayer player)
+                return;
+
+            var template = new DbItemTemplate
+            {
+                Id_nb = "siege_catapult_blueprint",
+                Name = "Catapult Blueprint",
+                Level = 1,
+                Object_Type = (int)eObjectType.SiegeCatapult,
+                Item_Type = (int)eInventorySlot.FirstBackpack,
+                Model = 485,
+                IsDropable = true,
+                IsPickable = true,
+                MaxCount = 1,
+                PackSize = 1,
+                Quality = 100
+            };
+
+            var blueprintItem = new GameSiegeBlueprint(template)
+            {
+                SiegeLevel = 3
+            };
+
+            if (!player.Inventory.AddTemplate(blueprintItem, 1, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+            {
+                player.Out.SendMessage("Your inventory is full!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            player.Out.SendMessage("You received a Catapult Blueprint. Use it to place a build site.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             
         }
 

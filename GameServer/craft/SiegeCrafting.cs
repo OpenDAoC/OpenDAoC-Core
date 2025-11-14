@@ -73,23 +73,15 @@ namespace DOL.GS
 				return;
 			}
 
-			var blueprint = new GameSiegeBuildSite
-			{
-				SiegeType = objectType,
-				SuppliesRequired = GameSiegeBuildSite.GetSupplyCost(objectType),
-				ItemId = product.Id_nb,
-				Placer = player,
-				CurrentRegion = player.CurrentRegion,
-				Heading = player.Heading,
-				X = player.X,
-				Y = player.Y,
-				Z = player.Z,
-				Realm = player.Realm,
-				Name = $"{product.Name} Blueprint"
-			};
+			var blueprintItem = new GameSiegeBlueprint(product);
 
-			blueprint.AddToWorld();
-			player.Out.SendMessage($"You placed a {product.Name} blueprint. Players can now contribute supplies to build it.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			if (!player.Inventory.AddTemplate(blueprintItem, 1, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+			{
+				player.Out.SendMessage("Your inventory is full!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			player.Out.SendMessage($"You crafted a {product.Name}. Use it to place a build site.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}
 	}
 }

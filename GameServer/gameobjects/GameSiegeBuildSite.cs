@@ -9,6 +9,7 @@ namespace DOL.GS
 	public class GameSiegeBuildSite : GameStaticItem
 	{
 		public eObjectType SiegeType { get; set; }
+		public byte SiegeLevel { get; set; }
 		public int SuppliesContributed { get; set; }
 		public int SuppliesRequired { get; set; }
 		public Dictionary<string, int> Contributors { get; set; }
@@ -113,10 +114,34 @@ namespace DOL.GS
 			siege.Heading = Heading;
 			siege.CurrentRegion = CurrentRegion;
 			siege.Realm = Realm;
+			siege.Level = SiegeLevel;
+
+			if (SiegeType == eObjectType.SiegeRam)
+			{
+				switch (SiegeLevel)
+				{
+					case 0:
+						siege.Name = "mini siege ram";
+						siege.Model = 2605;
+						break;
+					case 1:
+						siege.Name = "light siege ram";
+						siege.Model = 2600;
+						break;
+					case 2:
+						siege.Name = "medium siege ram";
+						siege.Model = 2601;
+						break;
+					case 3:
+						siege.Name = "heavy siege ram";
+						siege.Model = 2602;
+						break;
+				}
+			}
 
 			if (!string.IsNullOrEmpty(ItemId))
 			{
-				var template = GameServer.Database.SelectObject<DbItemTemplate>("`Id_nb` = @IdNb", new QueryParameter("@IdNb", ItemId));
+				var template = GameServer.Database.SelectObject<DbItemTemplate>(DB.Column("Id_nb").IsEqualTo(ItemId));
 				if (template != null)
 				{
 					siege.LoadFromDatabase(template);

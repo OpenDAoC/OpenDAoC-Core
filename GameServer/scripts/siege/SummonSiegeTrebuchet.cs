@@ -1,6 +1,8 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
+using DOL.Database;
 using DOL.GS.Keeps;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Spells
 {
@@ -52,20 +54,37 @@ namespace DOL.GS.Spells
 	        }
 	        
             base.ApplyEffectOnTarget(target);
-            
-            GameSiegeTrebuchet tre = new GameSiegeTrebuchet();
-            tre.X = Caster.X;
-            tre.Y = Caster.Y;
-            tre.Z = Caster.Z;
-            tre.Heading = Caster.Heading;
-            tre.CurrentRegion = Caster.CurrentRegion;
-            tre.Model = 0xA2E;
-            tre.Level = 3;
-            tre.Name = "trebuchet";
-            tre.Realm = Caster.Realm;
-            tre.AddToWorld();
-            if(Caster is GamePlayer player)
-                tre.TakeControl(player);
+
+            if (Caster is not GamePlayer player)
+                return;
+
+            var template = new DbItemTemplate
+            {
+                Id_nb = "siege_trebuchet_blueprint",
+                Name = "Trebuchet Blueprint",
+                Level = 1,
+                Object_Type = (int)eObjectType.SiegeTrebuchet,
+                Item_Type = (int)eInventorySlot.FirstBackpack,
+                Model = 485,
+                IsDropable = true,
+                IsPickable = true,
+                MaxCount = 1,
+                PackSize = 1,
+                Quality = 100
+            };
+
+            var blueprintItem = new GameSiegeBlueprint(template)
+            {
+                SiegeLevel = 3
+            };
+
+            if (!player.Inventory.AddTemplate(blueprintItem, 1, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+            {
+                player.Out.SendMessage("Your inventory is full!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            player.Out.SendMessage("You received a Trebuchet Blueprint. Use it to place a build site.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         public override bool CheckBeginCast(GameLiving selectedTarget)
