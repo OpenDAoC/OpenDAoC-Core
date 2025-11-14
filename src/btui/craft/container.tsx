@@ -16,16 +16,17 @@ import Salvage from "../salvage";
 import { useListen } from "../../hooks/useListen";
 import Enhance from "../enhance";
 import { useLocalStorage } from "@uidotdev/usehooks";
+import SpellCrafting from "../spellcrafting";
 
 function CraftContainer() {
     const [tabJson] = useLocalStorage("Tab", { tab: "Enhance" });
     const { tab } = tabJson;
     console.log("Tab", tab);
 
-    const [selectedTab, setSelectedTab] = useState<"Craft" | "Salvage" | "Enhance">("Enhance");
+    const [selectedTab, setSelectedTab] = useState<"Craft" | "Salvage" | "Enhance" | "SpellCrafting">("Enhance");
     useEffect(() => {
         if (tab) {
-            setSelectedTab(tab as "Craft" | "Salvage" | "Enhance");
+            setSelectedTab(tab as "Craft" | "Salvage" | "Enhance" | "SpellCrafting");
         }
     }, [tab]);
 
@@ -110,6 +111,16 @@ function CraftContainer() {
                             refetchInventory={refetchInventory}
                         />
                     </div>
+                    <div className={`w-full ${selectedTab === "SpellCrafting" ? "" : "hidden"}`}>
+                        <SpellCrafting
+                            playerInfo={playerInfo}
+                            updatePlayerInfo={refetchPlayerInfo}
+                            chosenCraftSkill={chosenCraftSkill}
+                            setChosenCraftSkill={setChosenCraftSkill}
+                            inventoryItems={inventoryItems}
+                            refetchInventory={refetchInventory}
+                        />
+                    </div>
                     {/* <Craft playerInfo={playerInfo} updatePlayerInfo={refetchPlayerInfo} chosenCraftSkill={chosenCraftSkill} setChosenCraftSkill={setChosenCraftSkill} inventoryItems={inventoryItems} refetchInventory={refetchInventory} />*/}
                 </div>
 
@@ -125,16 +136,23 @@ function CraftContainer() {
                     <DAoCButton
                         disabled={selectedTab === "Salvage"}
                         onClick={() => setSelectedTab("Salvage")}
-                        className="ml-4 w-32 rounded-b-lg ysabeauBold"
+                        className="ml-2 w-32 rounded-b-lg ysabeauBold"
                     >
                         Salvage
                     </DAoCButton>
                     <DAoCButton
                         disabled={selectedTab === "Enhance"}
                         onClick={() => setSelectedTab("Enhance")}
-                        className="ml-4 w-32 rounded-b-lg ysabeauBold"
+                        className="ml-2 w-32 rounded-b-lg ysabeauBold"
                     >
                         Enhance
+                    </DAoCButton>
+                    <DAoCButton
+                        disabled={selectedTab === "SpellCrafting"}
+                        onClick={() => setSelectedTab("SpellCrafting")}
+                        className="ml-2 w-32 rounded-b-lg ysabeauBold"
+                    >
+                        SCing
                     </DAoCButton>
                     {/*<DAoCButton onClick={() => { openWindow({ WindowName: "Enhance" }) }} className='ml-4 w-32 rounded-b-lg ysabeauBold'>Enhance</DAoCButton>*/}
                 </div>

@@ -45,3 +45,11 @@ export const salvageItems = async (objectIds: string[]) => {
         },
     );
 };
+
+export const getSpellcraftableArmor = async () => {
+    const data = await httpGet(
+        `http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/spellcraftable-armor`,
+    );
+    console.log("[API Inv] getSpellcraftableArmor", data);
+    return data;
+};
