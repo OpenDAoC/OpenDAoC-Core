@@ -147,6 +147,7 @@ function CraftContainer() {
                     >
                         Enhance
                     </DAoCButton>
+                    {/*}
                     <DAoCButton
                         disabled={selectedTab === "SpellCrafting"}
                         onClick={() => setSelectedTab("SpellCrafting")}
@@ -154,6 +155,7 @@ function CraftContainer() {
                     >
                         SCing
                     </DAoCButton>
+                    */}
                     {/*<DAoCButton onClick={() => { openWindow({ WindowName: "Enhance" }) }} className='ml-4 w-32 rounded-b-lg ysabeauBold'>Enhance</DAoCButton>*/}
                 </div>
             </div>

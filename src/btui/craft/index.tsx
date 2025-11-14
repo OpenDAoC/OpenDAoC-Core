@@ -26,6 +26,7 @@ import { useQuery } from "@tanstack/react-query";
 import DAoCGold from "../components/DAoCGold";
 import { useClientStore } from "../../store/clientStore";
 import craftCategories from "../../data/craft_categories.json";
+import DAoCButtonSmall from "../components/DAoCButtonSmall";
 
 /*
 async function customizeTauriWindow() {
@@ -1003,13 +1004,13 @@ function Craft({
                                             <div className="flex-1">{item.name}</div>
                                             <div className="text-xs text-neutral-400">{item.skill}</div>
                                         </button>
-                                        <button
+                                        <DAoCButtonSmall
                                             onClick={() => addToQueue(item, 1)}
                                             className="ml-2 px-[5px] py-[5px] baseButton text-xs flex items-center justify-center"
                                             title="Add to queue"
                                         >
-                                            +
-                                        </button>
+                                            + Add
+                                        </DAoCButtonSmall>
                                     </div>
                                 ))}
                             {searchItemsToShow.length === 0 &&
@@ -1086,13 +1087,13 @@ function Craft({
                                                             </div>
                                                             <div className="text-xs text-neutral-400 mr-2">{item.skill}</div>
                                                         </button>
-                                                        <button
+                                                        <DAoCButtonSmall
                                                             onClick={() => addToQueue(item, 1)}
                                                             className="ml-2 px-1 py-1 baseButton text-xs flex items-center justify-center"
                                                             title="Add to queue"
                                                         >
-                                                            +
-                                                        </button>
+                                                            + Add
+                                                        </DAoCButtonSmall>
                                                     </div>
                                                 ))}
                                         </div>
