@@ -1936,15 +1936,9 @@ namespace DOL.GS.ServerProperties
 		public static int SUPPLY_PLAYER_CAPACITY_BASE;
 
 		/// <summary>
-		/// Player realm loyal supply capacity
-		/// </summary>
-		[ServerProperty("supply", "player_capacity_loyal", "Realm loyal supply capacity", 15)]
-		public static int SUPPLY_PLAYER_CAPACITY_LOYAL;
-
-		/// <summary>
 		/// Supply per relic bonus percentage
 		/// </summary>
-		[ServerProperty("supply", "relic_bonus_percent", "Generation bonus per relic (%)", 15)]
+		[ServerProperty("supply", "relic_bonus_percent", "Generation bonus per relic (%)", 5)]
 		public static int SUPPLY_RELIC_BONUS_PERCENT;
 
 		/// <summary>
