@@ -16,13 +16,16 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  *
  */
+using DOL.Database;
+
 namespace DOL.GS.Commands
 {
 	[CmdAttribute(
 	"&siegeweapon",
 	ePrivLevel.GM,
 	"creates siege weapons",
-	"/siegeweapon create miniram/lightram/mediumram/heavyram/catapult/ballista/cauldron/trebuchet")]
+	"/siegeweapon create miniram/lightram/mediumram/heavyram/catapult/ballista/cauldron/trebuchet",
+	"/siegeweapon blueprint miniram/lightram/mediumram/heavyram/catapult/ballista/cauldron/trebuchet")]
 	public class SiegeWeaponCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
 		public void OnCommand(GameClient client, string[] args)
@@ -35,6 +38,10 @@ namespace DOL.GS.Commands
 
 			switch (args[1].ToLower())
 			{
+				case "blueprint":
+					HandleBlueprint(client.Player, args[2].ToLower());
+					break;
+
 				case "create":
 					{
 						switch (args[2].ToLower())
@@ -155,6 +162,173 @@ namespace DOL.GS.Commands
 						break;
 					}
 			}
+		}
+
+		private void HandleBlueprint(GamePlayer player, string siegeType)
+		{
+			DbItemTemplate template = null;
+			byte level = 3;
+
+			switch (siegeType)
+			{
+				case "miniram":
+					template = new DbItemTemplate
+					{
+						Id_nb = "siege_ram_blueprint_0",
+						Name = "Mini Siege Ram Blueprint",
+						Level = 1,
+						Object_Type = (int)eObjectType.SiegeRam,
+						Item_Type = (int)eInventorySlot.FirstBackpack,
+						Model = 485,
+						IsDropable = true,
+						IsPickable = true,
+						MaxCount = 1,
+						PackSize = 1,
+						Quality = 100,
+						ClassType = "DOL.GS.GameSiegeBlueprint"
+					};
+					level = 0;
+					break;
+
+				case "lightram":
+					template = new DbItemTemplate
+					{
+						Id_nb = "siege_ram_blueprint_1",
+						Name = "Light Siege Ram Blueprint",
+						Level = 1,
+						Object_Type = (int)eObjectType.SiegeRam,
+						Item_Type = (int)eInventorySlot.FirstBackpack,
+						Model = 485,
+						IsDropable = true,
+						IsPickable = true,
+						MaxCount = 1,
+						PackSize = 1,
+						Quality = 100
+					};
+					level = 1;
+					break;
+
+				case "mediumram":
+					template = new DbItemTemplate
+					{
+						Id_nb = "siege_ram_blueprint_2",
+						Name = "Medium Siege Ram Blueprint",
+						Level = 1,
+						Object_Type = (int)eObjectType.SiegeRam,
+						Item_Type = (int)eInventorySlot.FirstBackpack,
+						Model = 485,
+						IsDropable = true,
+						IsPickable = true,
+						MaxCount = 1,
+						PackSize = 1,
+						Quality = 100
+					};
+					level = 2;
+					break;
+
+				case "heavyram":
+					template = new DbItemTemplate
+					{
+						Id_nb = "siege_ram_blueprint_3",
+						Name = "Heavy Siege Ram Blueprint",
+						Level = 1,
+						Object_Type = (int)eObjectType.SiegeRam,
+						Item_Type = (int)eInventorySlot.FirstBackpack,
+						Model = 485,
+						IsDropable = true,
+						IsPickable = true,
+						MaxCount = 1,
+						PackSize = 1,
+						Quality = 100
+					};
+					level = 3;
+					break;
+
+				case "ballista":
+					template = new DbItemTemplate
+					{
+						Id_nb = "siege_ballista_blueprint",
+						Name = "Ballista Blueprint",
+						Level = 1,
+						Object_Type = (int)eObjectType.SiegeBalista,
+						Item_Type = (int)eInventorySlot.FirstBackpack,
+						Model = 485,
+						IsDropable = true,
+						IsPickable = true,
+						MaxCount = 1,
+						PackSize = 1,
+						Quality = 100
+					};
+					break;
+
+				case "catapult":
+					template = new DbItemTemplate
+					{
+						Id_nb = "siege_catapult_blueprint",
+						Name = "Catapult Blueprint",
+						Level = 1,
+						Object_Type = (int)eObjectType.SiegeCatapult,
+						Item_Type = (int)eInventorySlot.FirstBackpack,
+						Model = 485,
+						IsDropable = true,
+						IsPickable = true,
+						MaxCount = 1,
+						PackSize = 1,
+						Quality = 100
+					};
+					break;
+
+				case "cauldron":
+					template = new DbItemTemplate
+					{
+						Id_nb = "siege_cauldron_blueprint",
+						Name = "Cauldron Blueprint",
+						Level = 1,
+						Object_Type = (int)eObjectType.SiegeCauldron,
+						Item_Type = (int)eInventorySlot.FirstBackpack,
+						Model = 485,
+						IsDropable = true,
+						IsPickable = true,
+						MaxCount = 1,
+						PackSize = 1,
+						Quality = 100
+					};
+					break;
+
+				case "trebuchet":
+					template = new DbItemTemplate
+					{
+						Id_nb = "siege_trebuchet_blueprint",
+						Name = "Trebuchet Blueprint",
+						Level = 1,
+						Object_Type = (int)eObjectType.SiegeTrebuchet,
+						Item_Type = (int)eInventorySlot.FirstBackpack,
+						Model = 485,
+						IsDropable = true,
+						IsPickable = true,
+						MaxCount = 1,
+						PackSize = 1,
+						Quality = 100
+					};
+					break;
+
+				default:
+					DisplayMessage(player, "Invalid siege type. Use miniram/lightram/mediumram/heavyram/ballista/catapult/cauldron/trebuchet");
+					return;
+			}
+
+			var blueprintItem = new GameSiegeBlueprint(template)
+			{
+				SiegeLevel = level
+			};
+
+			if (!player.Inventory.AddTemplate(blueprintItem, 1, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+			{
+				DisplayMessage(player, "Your inventory is full!");
+				return;
+			}
+
+			DisplayMessage(player, $"You received a {template.Name}. Use it to place a build site.");
 		}
 	}
 }

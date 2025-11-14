@@ -37,17 +37,20 @@ namespace DOL.GS.Commands
 			GamePlayer player = client.Player;
 
 			var keeps = GameServer.KeepManager.GetAllKeeps()
-				.Where(k => k.Realm == player.Realm)
+				.Where(k => k.Realm == player.Realm && k.Region == player.CurrentRegionID)
 				.OrderBy(k => k.Name)
 				.ToList();
 
 			if (keeps.Count == 0)
 			{
-				player.Out.SendMessage("No keeps found for your realm.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage("No keeps found in this region.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
 
-			player.Out.SendMessage("=== Keep Supply Status ===", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+			var output = new System.Collections.Generic.List<string>();
+			output.Add("Keep Supply Status");
+			output.Add("==================");
+			output.Add("");
 
 			foreach (var keep in keeps)
 			{
@@ -57,8 +60,13 @@ namespace DOL.GS.Commands
 
 				string status = percent >= 75 ? "High" : percent >= 50 ? "Med" : percent >= 25 ? "Low" : "Critical";
 
-				player.Out.SendMessage($"{keep.Name}: {current}/{max} ({percent}%) [{status}]", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				output.Add($"{keep.Name}:");
+				output.Add($"  Supplies: {current}/{max} ({percent}%)");
+				output.Add($"  Status: {status}");
+				output.Add("");
 			}
+
+			player.Out.SendCustomTextWindow("Keep Supplies", output);
 		}
 	}
 }

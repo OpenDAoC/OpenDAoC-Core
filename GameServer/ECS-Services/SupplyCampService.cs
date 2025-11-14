@@ -221,22 +221,26 @@ namespace DOL.GS
 			try
 			{
 				var camps = GetAllCamps();
+				int totalGenerated = 0;
+
+				log.Info($"[SUPPLY GENERATION] Processing {camps.Count} supply camps...");
 
 				foreach (var camp in camps)
 				{
-					GenerateSuppliesForCamp(camp);
+					int generated = GenerateSuppliesForCamp(camp);
+					totalGenerated += generated;
 				}
 
-				log.Debug($"Supply generation tick completed for {camps.Count} camps");
+				log.Info($"[SUPPLY GENERATION] Tick complete: {totalGenerated} supplies generated across {camps.Count} camps");
 			}
 			catch (Exception ex)
 			{
-				log.Error($"Error in supply generation tick: {ex}");
+				log.Error($"[SUPPLY GENERATION] Error in supply generation tick: {ex}");
 			}
 		}
 
 		// Generates supplies for a single camp
-		private void GenerateSuppliesForCamp(GameSupplyCamp camp)
+		private int GenerateSuppliesForCamp(GameSupplyCamp camp)
 		{
 			int baseAmount = ServerProperties.Properties.SUPPLY_CAMP_SUPPLIES_PER_TICK;
 			float bonus = GetRelicBonus(camp.Realm);
@@ -244,14 +248,15 @@ namespace DOL.GS
 
 			camp.GenerateSupplies(actualAmount);
 
-			log.Debug($"{camp.CampName}: Generated {actualAmount} supplies (base: {baseAmount}, bonus: {bonus:P0})");
+			log.Info($"[SUPPLY GEN] {camp.CampName} ({camp.Realm}): +{actualAmount} supplies (now {camp.CurrentSupplies}/{camp.SupplyCapacity})");
+			return actualAmount;
 		}
 
 		// Calculates relic bonus for realm
 		private float GetRelicBonus(eRealm realm)
 		{
 			int relicCount = RelicMgr.GetRelicCount(realm);
-			return 1.0f + (relicCount * 0.05f); // +5% per relic
+			return 1.0f + (relicCount * 0.15f); // +15% per relic
 		}
 	}
 }
