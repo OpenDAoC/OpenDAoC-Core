@@ -1447,6 +1447,20 @@ namespace DOL.GS.ServerRules
             RewardRealmPoints();
             RewardBountyPoints();
 
+            // BTPlayer-specific quest and enhancement handling
+            // This must be done before the XP check so grey con mobs can still progress quests
+            // (FMS quests have their own grey con filter in MobTypeQuest.cs)
+            if (playerToAward is BTPlayer btPlayer)
+            {
+                if (btPlayer.Group != null && btPlayer.Group.Leader == btPlayer)
+                {
+                    btPlayer.OnDoAction(EPlayerAction.GroupLeaderKillMob, new EnemyKilledEventArgs(killedNpc));
+                }
+
+                btPlayer.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(killedNpc));
+                QualityAssessmentService.HandleMobKill(btPlayer, killedNpc);
+            }
+
             long xpCap = CalculateXpCap();
             baseXpReward = Math.Min(baseXpReward, xpCap);
 
@@ -1480,18 +1494,6 @@ namespace DOL.GS.ServerRules
 
             ShowXpStatsToPlayer();
             playerToAward.GainExperience(arguments);
-
-            // BTPlayer-specific quest and enhancement handling
-            if (playerToAward is BTPlayer btPlayer)
-            {
-                if (btPlayer.Group != null && btPlayer.Group.Leader == btPlayer)
-                {
-                    btPlayer.OnDoAction(EPlayerAction.GroupLeaderKillMob, new EnemyKilledEventArgs(killedNpc));
-                }
-
-                btPlayer.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(killedNpc));
-                QualityAssessmentService.HandleMobKill(btPlayer, killedNpc);
-            }
 
             double CalculateDamagePercent()
             {
