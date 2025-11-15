@@ -221,6 +221,11 @@ namespace DOL.GS.Spells
             }
 
             playerCaster?.Statistics.AddToHitPointsHealed((uint) effectiveAmount);
+
+            // Track healing for keep siege activity
+            if (Caster is GamePlayer healerPlayer && target is GameLiving)
+                KeepSiegeService.TrackHealingDone(healerPlayer, target, effectiveAmount);
+
             return true;
         }
 

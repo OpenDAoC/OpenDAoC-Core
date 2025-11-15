@@ -2884,6 +2884,49 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("predator", "predator_base_reward", "How many RPs to award as base value", 600)]
         public static int PREDATOR_BASE_REWARD;
 
+        // Keep Siege Pool System
+        [ServerProperty("keep_siege", "keep_siege_pool_contribution_percent", "Percentage of base RP per kill that contributes to keep pool", 25)]
+        public static int KEEP_SIEGE_POOL_CONTRIBUTION_PERCENT;
+
+        [ServerProperty("keep_siege", "keep_siege_pool_cap_per_participant", "Pool cap per unique participant (attackers + defenders)", 1000)]
+        public static int KEEP_SIEGE_POOL_CAP_PER_PARTICIPANT;
+
+        [ServerProperty("keep_siege", "keep_siege_radius", "Radius in units from keep center where kills contribute to pool", 5000)]
+        public static int KEEP_SIEGE_RADIUS;
+
+        [ServerProperty("keep_siege", "keep_siege_defender_tick_interval_minutes", "How often in minutes defenders receive periodic rewards", 5)]
+        public static int KEEP_SIEGE_DEFENDER_TICK_INTERVAL_MINUTES;
+
+        [ServerProperty("keep_siege", "keep_siege_defender_base_rp_per_kill", "Base RP value per kill in tick for defender rewards calculation", 250)]
+        public static int KEEP_SIEGE_DEFENDER_BASE_RP_PER_KILL;
+
+        [ServerProperty("keep_siege", "keep_siege_duration_multiplier_cap", "Maximum duration multiplier for attacker capture rewards", 1.5)]
+        public static double KEEP_SIEGE_DURATION_MULTIPLIER_CAP;
+
+        [ServerProperty("keep_siege", "keep_siege_capture_percent_primary", "Percentage of pool to capturing realm (0-100)", 75)]
+        public static int KEEP_SIEGE_CAPTURE_PERCENT_PRIMARY;
+
+        [ServerProperty("keep_siege", "keep_siege_capture_percent_secondary", "Percentage of pool to other attacking realms (0-100)", 25)]
+        public static int KEEP_SIEGE_CAPTURE_PERCENT_SECONDARY;
+
+        [ServerProperty("keep_siege", "keep_siege_max_reward_per_player", "Maximum RP reward per player on keep capture, excess redistributed", 2000)]
+        public static int KEEP_SIEGE_MAX_REWARD_PER_PLAYER;
+
+        [ServerProperty("keep_siege", "keep_siege_inactivity_grace_minutes", "Minutes after last kill before pool decay begins", 10)]
+        public static int KEEP_SIEGE_INACTIVITY_GRACE_MINUTES;
+
+        [ServerProperty("keep_siege", "keep_siege_inactivity_decay_minutes", "Minutes to decay pool to zero after grace period expires", 10)]
+        public static int KEEP_SIEGE_INACTIVITY_DECAY_MINUTES;
+
+        [ServerProperty("keep_siege", "keep_siege_rr_scaling_start", "Realm Level where RR scaling begins (RR 5L0 = 40)", 40)]
+        public static int KEEP_SIEGE_RR_SCALING_START;
+
+        [ServerProperty("keep_siege", "keep_siege_rr_scaling_end", "Realm Level where RR scaling reaches minimum (RR 7L0 = 60)", 60)]
+        public static int KEEP_SIEGE_RR_SCALING_END;
+
+        [ServerProperty("keep_siege", "keep_siege_rr_scaling_min", "Minimum reward scalar for high RR players (0.30 = 30%)", 0.30)]
+        public static double KEEP_SIEGE_RR_SCALING_MIN;
+
         [ServerProperty("blackthorn", "town_supply_merchant_level_range", "Number of levels below the town supply merchant's level to include items from", 16)]
         public static int TOWN_SUPPLY_MERCHANT_LEVEL_RANGE;
 

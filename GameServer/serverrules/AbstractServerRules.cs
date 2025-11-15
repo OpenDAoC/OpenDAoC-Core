@@ -2122,6 +2122,19 @@ namespace DOL.GS.ServerRules
                 }
             }
 
+            // Track player kills and assists for keep siege defender activity scoring
+            foreach (var pair in playerCountAndDamage)
+            {
+                GamePlayer damager = pair.Key;
+
+                // Track kill for the actual killer
+                if (damager == killer)
+                    KeepSiegeService.TrackPlayerKill(damager, killedPlayer);
+                else
+                    // Track assist for anyone who damaged but didn't get the killing blow
+                    KeepSiegeService.TrackPlayerAssist(damager, killedPlayer);
+            }
+
             killedPlayer.DeathsPvP++;
 
             if (isWorthAnything)
@@ -2327,6 +2340,10 @@ namespace DOL.GS.ServerRules
 
                 // Players don't drop bags of money, it's immediately split and awarded.
                 CalculateRewardsModifiedByGroup(entityCountTotalDamagePair, out baseRpReward, out baseBpReward, out baseXpReward, out baseMoneyReward);
+
+                // Keep siege pool contribution (before caps and bonuses)
+                if (playerToAward is GamePlayer gp)
+                    KeepSiegeService.OnPlayerKilled(gp, killedPlayer, baseRpReward);
 
                 baseRpReward = Math.Min(baseRpReward, CalculateRpCap());
                 baseBpReward = Math.Min(baseBpReward, CalculateBpCap());
