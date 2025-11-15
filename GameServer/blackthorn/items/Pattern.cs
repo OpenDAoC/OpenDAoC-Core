@@ -300,11 +300,31 @@ namespace DOL.GS
                 if (isRare)
                 {
                     player.Out.SendMessage($"The potent energies of this pattern unlock greater possibilities and all aspects of {targetItem.Name} will attempt to be upgraded!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    upgraded |= HandleCountOrChanceUpgrade()
-                                || (canUpgradeProcDamage && HandleDamageUpgrade(true))
-                                || (canUpgradeChargeDamage && HandleDamageUpgrade(false))
-                                || (canUpgradeProcValue && HandleValueUpgrade(true))
-                                || (canUpgradeChargeValue && HandleValueUpgrade(false));
+
+                    // For rare patterns, try all possible upgrades independently
+                    bool anyUpgraded = false;
+
+                    // Try count/chance upgrade first
+                    if (HandleCountOrChanceUpgrade())
+                        anyUpgraded = true;
+
+                    // Try proc damage upgrade
+                    if (canUpgradeProcDamage && HandleDamageUpgrade(true))
+                        anyUpgraded = true;
+
+                    // Try charge damage upgrade independently
+                    if (canUpgradeChargeDamage && HandleDamageUpgrade(false))
+                        anyUpgraded = true;
+
+                    // Try proc value upgrade
+                    if (canUpgradeProcValue && HandleValueUpgrade(true))
+                        anyUpgraded = true;
+
+                    // Try charge value upgrade independently
+                    if (canUpgradeChargeValue && HandleValueUpgrade(false))
+                        anyUpgraded = true;
+
+                    upgraded = anyUpgraded;
                 }
                 else
                 {
@@ -316,9 +336,26 @@ namespace DOL.GS
                         _ => "Unknown"
                     };
                     player.Out.SendMessage($"The runes on the pattern form into the shape of: {upgradeType}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    upgraded |= (selectedOption == 1 && HandleCountOrChanceUpgrade())
-                                || (selectedOption == 2 && (canUpgradeProcDamage && HandleDamageUpgrade(true) | canUpgradeChargeDamage && HandleDamageUpgrade(false)))
-                                || (selectedOption == 3 && (canUpgradeProcValue && HandleValueUpgrade(true) | canUpgradeChargeValue && HandleValueUpgrade(false)));
+
+                    // For common patterns, handle proc and charge separately to avoid cross-contamination
+                    if (selectedOption == 1)
+                    {
+                        upgraded = HandleCountOrChanceUpgrade();
+                    }
+                    else if (selectedOption == 2)
+                    {
+                        // Upgrade damage - handle proc and charge independently
+                        bool procUpgraded = canUpgradeProcDamage && HandleDamageUpgrade(true);
+                        bool chargeUpgraded = canUpgradeChargeDamage && HandleDamageUpgrade(false);
+                        upgraded = procUpgraded || chargeUpgraded;
+                    }
+                    else if (selectedOption == 3)
+                    {
+                        // Upgrade value - handle proc and charge independently
+                        bool procUpgraded = canUpgradeProcValue && HandleValueUpgrade(true);
+                        bool chargeUpgraded = canUpgradeChargeValue && HandleValueUpgrade(false);
+                        upgraded = procUpgraded || chargeUpgraded;
+                    }
                 }
 
                 if (!upgraded)
@@ -360,12 +397,12 @@ namespace DOL.GS
                             if (newProcChance == 12)
                             {
                                 soundToPlay = 0x04;
-                                upgradeMessages.Add($"Lucky! {(isProc && isCharge ? "Proc " : "")}Proc chance upgraded to the maximum value of {newProcChance}%.");
+                                upgradeMessages.Add($"Lucky! Proc chance upgraded to the maximum value of {newProcChance}%.");
                             }
                             else
                             {
                                 soundToPlay = 0x03;
-                                upgradeMessages.Add($"{(isProc && isCharge ? "Proc " : "")}Proc chance upgraded to {newProcChance}%.");
+                                upgradeMessages.Add($"Proc chance upgraded to {newProcChance}%.");
                             }
                             procUpgraded = true;
                         }
@@ -381,12 +418,12 @@ namespace DOL.GS
                             if (newMaxCharges == 20)
                             {
                                 soundToPlay = 0x04;
-                                upgradeMessages.Add($"Lucky! {(isProc && isCharge ? "Charge " : "")}Charge count upgraded to the maximum value of {newMaxCharges}.");
+                                upgradeMessages.Add($"Lucky! Max charges upgraded to the maximum value of {newMaxCharges}.");
                             }
                             else
                             {
                                 soundToPlay = 0x03;
-                                upgradeMessages.Add($"{(isProc && isCharge ? "Charge " : "")}Max charges upgraded to {newMaxCharges}.");
+                                upgradeMessages.Add($"Max charges upgraded to {newMaxCharges}.");
                             }
                             chargeUpgraded = true;
                         }
@@ -427,15 +464,15 @@ namespace DOL.GS
                     else
                         newChargeSpell = upgradedSpell;
 
-                    string effectType = isUpgradingProc ? "proc" : "charge";
-                    if (Math.Abs(upgradedSpell.Damage - BlackthornPatternHelper.GetMaxDamageForSpellType(upgradedSpell.SpellType)) < .05)
+                    string effectType = isUpgradingProc ? "Proc" : "Charge";
+                    if (Math.Abs(upgradedSpell.Damage - BlackthornPatternHelper.GetMaxDamageForSpellType(upgradedSpell.SpellType, upgradedSpell.Radius > 0)) < .05)
                     {
                         soundToPlay = 0x04;
-                        upgradeMessages.Add($"Lucky! {(isProc && isCharge ? effectType + " " : "")}Damage upgraded to the maximum value of {upgradedSpell.Damage}.");
+                        upgradeMessages.Add($"Lucky! {effectType} damage upgraded to the maximum value of {upgradedSpell.Damage}.");
                     } else
                     {
                         soundToPlay = 0x03;
-                        upgradeMessages.Add($"{(isProc && isCharge ? effectType + " " : "")}Damage upgraded to {upgradedSpell.Damage}.");
+                        upgradeMessages.Add($"{effectType} damage upgraded to {upgradedSpell.Damage}.");
                     }
                     return true;
                 }
@@ -465,15 +502,15 @@ namespace DOL.GS
                     else
                         newChargeSpell = upgradedSpell;
 
-                    string effectType = isUpgradingProc ? "proc" : "charge";
+                    string effectType = isUpgradingProc ? "Proc" : "Charge";
                     if (Math.Abs(upgradedSpell.Value - BlackthornPatternHelper.GetMaxValueForSpellType(upgradedSpell.SpellType)) < .05)
                     {
                         soundToPlay = 0x04;
-                        upgradeMessages.Add($"Lucky! {(isProc && isCharge ? effectType + " " : "")}Value upgraded to the maximum value of {upgradedSpell.Value}.");
+                        upgradeMessages.Add($"Lucky! {effectType} value upgraded to the maximum value of {upgradedSpell.Value}.");
                     } else
                     {
                         soundToPlay = 0x03;
-                        upgradeMessages.Add($"{(isProc && isCharge ? effectType + " " : "")}Value upgraded to {upgradedSpell.Value}.");
+                        upgradeMessages.Add($"{effectType} value upgraded to {upgradedSpell.Value}.");
                     }
                     return true;
                 }
@@ -755,9 +792,20 @@ namespace DOL.GS
         {
             failureReason = string.Empty;
 
-            if (targetItem.CanBeRefundedForPoints) return false;
-            
-            // Default implementation for most patterns - they can apply to anything
+            if (targetItem.CanBeRefundedForPoints)
+            {
+                failureReason = "This pattern cannot be applied to items that can be refunded for points.";
+                return false;
+            }
+
+            // Check if the item is equippable by verifying its slot is in the equippable range
+            if (targetItem.Item_Type < (int)eInventorySlot.MinEquipable || targetItem.Item_Type > (int)eInventorySlot.MaxEquipable)
+            {
+                failureReason = "This pattern can only be applied to equippable items.";
+                return false;
+            }
+
+            // Default implementation for most patterns - they can apply to anything equippable
             // Specific pattern types override this for their own validation
             return true;
         }
@@ -768,7 +816,7 @@ namespace DOL.GS
         /// <returns>A user-friendly description of compatible items</returns>
         public virtual string GetCompatibilityDescription()
         {
-            return "Can be applied to most items.";
+            return "Can be applied to equippable items.";
         }
         
         private bool HandleLevel51Pattern(GamePlayer player, DbInventoryItem targetItem)

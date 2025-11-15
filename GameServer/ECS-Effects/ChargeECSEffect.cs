@@ -14,6 +14,9 @@ namespace DOL.GS
 
         protected ushort m_startModel = 0;
 
+        // Reference to the speed boost effect so we can cancel it when the player attacks
+        public ECSGameEffect SpeedEffect { get; set; }
+
         public override ushort Icon => Owner is GameNPC ? (ushort)411 : (ushort)3034;
         public override string Name => "Charge";
         public override bool HasPositiveEffect => true;

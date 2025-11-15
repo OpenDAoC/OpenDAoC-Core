@@ -295,7 +295,7 @@ namespace DOL.GS.Spells
         {
             bool isImmune = false;
 
-            if ((this is not UnresistableStunSpellHandler && target.effectListComponent.ContainsEffectForEffectType(eEffect.StunImmunity)) || target.HasAbility(Abilities.StunImmunity))
+            if (this is not UnresistableStunSpellHandler && (target.effectListComponent.ContainsEffectForEffectType(eEffect.StunImmunity) || target.HasAbility(Abilities.StunImmunity)))
                 isImmune = true;
             else
             {

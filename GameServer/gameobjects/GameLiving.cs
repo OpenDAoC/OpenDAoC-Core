@@ -1375,7 +1375,12 @@ namespace DOL.GS
 			if (source is GameLiving livingSource && source != this)
 			{
 				if (source is not GamePlayer attackerPlayer)
+				{
 					AddXPGainer(livingSource, damageDealt);
+
+					if (livingSource is GameNPC npcAttacker && npcAttacker.Brain is AttackOwnerBrain attackOwnerBrain && attackOwnerBrain.m_sttCaster != null)
+						AddXPGainer(attackOwnerBrain.m_sttCaster, damageDealt);
+				}
 				else
 				{
 					// Apply Mauler RA5L
@@ -1506,13 +1511,6 @@ namespace DOL.GS
 				player.Stealth(false);
 
 			TryCancelMovementSpeedBuffs(ad, true);
-            
-            // Cancel charge effect on outgoing attacks
-            if (effectListComponent.ContainsEffectForEffectType(eEffect.Charge))
-            {
-                var chargeEffect = EffectListService.GetAbilityEffectOnTarget(this, eEffect.Charge);
-                chargeEffect?.Stop();
-            }
             
 			var oProcEffects = effectListComponent.GetSpellEffects(eEffect.OffensiveProc);
 

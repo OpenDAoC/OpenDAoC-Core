@@ -11,11 +11,13 @@ namespace DOL.AI.Brain
 	{
 		public GameLiving m_owner;
 		private ABrain m_original_brain;
-		public AttackOwnerBrain(GameLiving owner, ABrain originalBrain)
+		public GameLiving m_sttCaster;
+		public AttackOwnerBrain(GameLiving owner, ABrain originalBrain, GameLiving sttCaster = null)
 			: base()
 		{
 			m_owner = owner;
 			m_original_brain = originalBrain;
+			m_sttCaster = sttCaster;
 		}
 		override protected GameLiving CalculateNextAttackTarget()
 		{
