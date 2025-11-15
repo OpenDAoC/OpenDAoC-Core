@@ -22,6 +22,8 @@ namespace DOL.GS
 
         public byte[] GuardSlots { get; set; }
         public byte[] BarricadeSlots { get; set; }
+        public int TotalGuardsUnlocked { get; set; }
+        public int TotalBarricadesUnlocked { get; set; }
 
         public int CurrentSupplies { get; set; }
         public int SupplyCapacity { get; set; }
@@ -84,6 +86,8 @@ namespace DOL.GS
             OriginalRealm = (eRealm)dbCamp.OriginalRealm;
             GuardSlots = ParseSlotString(dbCamp.GuardSlots);
             BarricadeSlots = ParseSlotString(dbCamp.BarricadeSlots);
+            TotalGuardsUnlocked = dbCamp.TotalGuardsUnlocked;
+            TotalBarricadesUnlocked = dbCamp.TotalBarricadesUnlocked;
             SupplyCapacity = dbCamp.SupplyCapacity;
             SupplyGenerationRate = dbCamp.SupplyGenerationRate;
             CurrentSupplies = dbCamp.CurrentSupplies;
@@ -111,6 +115,8 @@ namespace DOL.GS
             m_dbCamp.OriginalRealm = (byte)OriginalRealm;
             m_dbCamp.GuardSlots = SerializeSlots(GuardSlots);
             m_dbCamp.BarricadeSlots = SerializeSlots(BarricadeSlots);
+            m_dbCamp.TotalGuardsUnlocked = TotalGuardsUnlocked;
+            m_dbCamp.TotalBarricadesUnlocked = TotalBarricadesUnlocked;
             m_dbCamp.SupplyCapacity = SupplyCapacity;
             m_dbCamp.SupplyGenerationRate = SupplyGenerationRate;
             m_dbCamp.CurrentSupplies = CurrentSupplies;
@@ -286,6 +292,7 @@ namespace DOL.GS
 
             CurrentSupplies -= cost;
             GuardSlots[slotIndex] = 1;
+            TotalGuardsUnlocked++; // Increment total (never decreases)
             SpawnGuard((byte)slotIndex);
             SaveToDatabase();
 
@@ -314,6 +321,7 @@ namespace DOL.GS
 
             CurrentSupplies -= cost;
             BarricadeSlots[slotIndex] = 1;
+            TotalBarricadesUnlocked++; // Increment total (never decreases)
             SpawnBarricade((byte)slotIndex, 1);
             SaveToDatabase();
 
@@ -361,22 +369,24 @@ namespace DOL.GS
 
         public int GetGuardSlotCost(int slotIndex)
         {
-            return slotIndex switch
+            // Cost based on total guards ever unlocked (never decreases)
+            return TotalGuardsUnlocked switch
             {
-                0 => Properties.SUPPLY_CAMP_UPGRADE_TIER1_COST,
-                1 => Properties.SUPPLY_CAMP_UPGRADE_TIER2_COST,
-                2 => Properties.SUPPLY_CAMP_UPGRADE_TIER3_COST,
+                0 => Properties.SUPPLY_CAMP_UPGRADE_TIER1_COST,  // First unlock: 100
+                1 => Properties.SUPPLY_CAMP_UPGRADE_TIER2_COST,  // Second unlock: 150
+                2 => Properties.SUPPLY_CAMP_UPGRADE_TIER3_COST,  // Third unlock: 200
                 _ => 0
             };
         }
 
         public int GetBarricadeSlotCost(int slotIndex)
         {
-            return slotIndex switch
+            // Cost based on total barricades ever unlocked (never decreases)
+            return TotalBarricadesUnlocked switch
             {
-                0 => Properties.SUPPLY_CAMP_UPGRADE_TIER1_COST,
-                1 => Properties.SUPPLY_CAMP_UPGRADE_TIER2_COST,
-                2 => Properties.SUPPLY_CAMP_UPGRADE_TIER3_COST,
+                0 => Properties.SUPPLY_CAMP_UPGRADE_TIER1_COST,  // First unlock: 100
+                1 => Properties.SUPPLY_CAMP_UPGRADE_TIER2_COST,  // Second unlock: 150
+                2 => Properties.SUPPLY_CAMP_UPGRADE_TIER3_COST,  // Third unlock: 200
                 _ => 0
             };
         }
@@ -457,8 +467,8 @@ namespace DOL.GS
 
         public int GetCaptureTime()
         {
-            int guardsAlive = Guards.Count;
-            return guardsAlive switch
+            // Capture time based on total guards ever unlocked (never decreases, even if guards die)
+            return TotalGuardsUnlocked switch
             {
                 0 => Properties.SUPPLY_CAMP_CAPTURE_TIME_TIER0 * 1000,
                 1 => Properties.SUPPLY_CAMP_CAPTURE_TIME_TIER1 * 1000,
@@ -559,6 +569,8 @@ namespace DOL.GS
 
             GuardSlots = new byte[3];
             BarricadeSlots = new byte[3];
+            TotalGuardsUnlocked = 0;
+            TotalBarricadesUnlocked = 0;
         }
 
         public void DespawnAllGuards()
@@ -742,6 +754,10 @@ namespace DOL.GS
         {
             Guards.Remove(guard);
             UpdateGuardInstanceStatus(guard, false);
+
+            // Reset slot to 0 so it can be re-unlocked (but TotalGuardsUnlocked stays the same)
+            GuardSlots[guard.GuardIndex] = 0;
+            SaveToDatabase();
 
             SupplyCampService.Instance.OnCampGuardKilled(this, guard, killer);
 

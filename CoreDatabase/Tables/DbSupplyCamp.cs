@@ -21,6 +21,8 @@ namespace DOL.Database
 		private byte m_originalRealm;
 		private string m_guardSlots;
 		private string m_barricadeSlots;
+		private int m_totalGuardsUnlocked;
+		private int m_totalBarricadesUnlocked;
 		private int m_supplyCapacity;
 		private int m_supplyGenerationRate;
 		private int m_currentSupplies;
@@ -148,6 +150,26 @@ namespace DOL.Database
 		{
 			get { return m_barricadeSlots; }
 			set { Dirty = true; m_barricadeSlots = value; }
+		}
+
+		/// <summary>
+		/// Total number of guards ever unlocked (for cost/capture time calculation)
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int TotalGuardsUnlocked
+		{
+			get { return m_totalGuardsUnlocked; }
+			set { Dirty = true; m_totalGuardsUnlocked = value; }
+		}
+
+		/// <summary>
+		/// Total number of barricades ever unlocked (for cost calculation)
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int TotalBarricadesUnlocked
+		{
+			get { return m_totalBarricadesUnlocked; }
+			set { Dirty = true; m_totalBarricadesUnlocked = value; }
 		}
 
 		/// <summary>
