@@ -12,11 +12,10 @@ namespace DOL.GS.Commands
 		"/gmcamp setcapacity <campID> <amount> - Set camp supply capacity",
 		"/gmcamp setrate <campID> <rate> - Set camp generation rate",
 		"/gmcamp addsupplies <campID> <amount> - Add supplies to camp",
-		"/gmcamp settier <campID> <0-3> - Set camp tier",
-		"/gmcamp reset <campID> - Reset camp to tier 0",
+		"/gmcamp reset <campID> - Reset camp to base state",
 		"/gmcamp list - List all camps in region",
-		"/gmcamp addguard <campID> <tier> <index> - Add guard template at your location",
-		"/gmcamp addbarricade <campID> <tier> <modelID> - Add barricade template at your location",
+		"/gmcamp addguard <campID> <slot> - Add guard template at your location (slot 0-2)",
+		"/gmcamp addbarricade <campID> <slot> - Add barricade template at your location (slot 0-2)",
 		"/gmcamp reload <campID> - Reload camp templates from database")]
 	public class GMCampCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
@@ -48,10 +47,6 @@ namespace DOL.GS.Commands
 
 				case "addsupplies":
 					AddSupplies(player, args);
-					break;
-
-				case "settier":
-					SetTier(player, args);
 					break;
 
 				case "reset":
@@ -215,49 +210,6 @@ namespace DOL.GS.Commands
 			player.Out.SendMessage($"Added {amount} supplies to {camp.CampName}. New total: {camp.CurrentSupplies}/{camp.SupplyCapacity}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}
 
-		private void SetTier(GamePlayer player, string[] args)
-		{
-			if (args.Length < 4)
-			{
-				player.Out.SendMessage("Usage: /gmcamp settier <campID> <0-3>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				player.Out.SendMessage("NOTE: This command is deprecated. Use /gmcamp guard and /gmcamp barricade commands instead.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
-			}
-
-			if (!int.TryParse(args[2], out int campID) || !byte.TryParse(args[3], out byte tier))
-			{
-				player.Out.SendMessage("Invalid parameters.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
-			}
-
-			if (tier > 3)
-			{
-				player.Out.SendMessage("Tier must be 0-3.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
-			}
-
-			var camp = SupplyCampService.Instance.GetCamp(campID);
-			if (camp == null)
-			{
-				player.Out.SendMessage($"Camp {campID} not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
-			}
-
-			camp.ResetUpgrades();
-
-			for (byte i = 0; i < tier; i++)
-			{
-				camp.GuardSlots[i] = 1;
-				camp.BarricadeSlots[i] = 1;
-				camp.SpawnGuard(i);
-				camp.SpawnBarricade(i, 1);
-			}
-
-			camp.SaveToDatabase();
-
-			player.Out.SendMessage($"Set {camp.CampName} slots (unlocked {tier} guard and barricade slots).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-		}
-
 		private void ResetCamp(GamePlayer player, string[] args)
 		{
 			if (args.Length < 3)
@@ -283,7 +235,7 @@ namespace DOL.GS.Commands
 			camp.CurrentSupplies = 0;
 			camp.SaveToDatabase();
 
-			player.Out.SendMessage($"Reset {camp.CampName} to Tier 0.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Reset {camp.CampName} (cleared all guards and barricades).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}
 
 		private void ListCamps(GamePlayer player)
@@ -308,27 +260,21 @@ namespace DOL.GS.Commands
 
 		private void AddGuardTemplate(GamePlayer player, string[] args)
 		{
-			if (args.Length < 5)
+			if (args.Length < 4)
 			{
-				player.Out.SendMessage("Usage: /gmcamp addguard <campID> <tier> <index>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage("Usage: /gmcamp addguard <campID> <slot>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
 
-			if (!int.TryParse(args[2], out int campID) || !byte.TryParse(args[3], out byte tier) || !byte.TryParse(args[4], out byte index))
+			if (!int.TryParse(args[2], out int campID) || !byte.TryParse(args[3], out byte slot))
 			{
 				player.Out.SendMessage("Invalid parameters.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
 
-			if (tier < 1 || tier > 3)
+			if (slot > 2)
 			{
-				player.Out.SendMessage("Tier must be 1-3.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
-			}
-
-			if (index > 2)
-			{
-				player.Out.SendMessage("Guard index must be 0-2.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage("Slot must be 0-2.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
 
@@ -342,8 +288,8 @@ namespace DOL.GS.Commands
 			var guardTemplate = new DbSupplyCampGuard
 			{
 				CampID = campID,
-				RequiredTier = tier,
-				GuardIndex = index,
+				RequiredTier = 0,
+				GuardIndex = slot,
 				SpawnX = player.X,
 				SpawnY = player.Y,
 				SpawnZ = player.Z,
@@ -353,26 +299,26 @@ namespace DOL.GS.Commands
 
 			GameServer.Database.AddObject(guardTemplate);
 
-			player.Out.SendMessage($"Added guard template (Tier {tier}, Index {index}) to {camp.CampName} at your location.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Added guard template for slot {slot} to {camp.CampName} at your location.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}
 
 		private void AddBarricadeTemplate(GamePlayer player, string[] args)
 		{
-			if (args.Length < 5)
+			if (args.Length < 4)
 			{
-				player.Out.SendMessage("Usage: /gmcamp addbarricade <campID> <tier> <modelID>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage("Usage: /gmcamp addbarricade <campID> <slot>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
 
-			if (!int.TryParse(args[2], out int campID) || !byte.TryParse(args[3], out byte tier) || !ushort.TryParse(args[4], out ushort modelID))
+			if (!int.TryParse(args[2], out int campID) || !byte.TryParse(args[3], out byte slot))
 			{
 				player.Out.SendMessage("Invalid parameters.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
 
-			if (tier < 1 || tier > 3)
+			if (slot > 2)
 			{
-				player.Out.SendMessage("Tier must be 1-3.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage("Slot must be 0-2.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
 
@@ -386,19 +332,19 @@ namespace DOL.GS.Commands
 			var barricadeTemplate = new DbSupplyCampBarricade
 			{
 				CampID = campID,
-				RequiredTier = tier,
-				ModelID = modelID,
+				RequiredTier = slot,
+				ModelID = 4222,
 				X = player.X,
 				Y = player.Y,
 				Z = player.Z,
 				Heading = player.Heading,
-				Name = $"Tier {tier} Barricade"
+				Name = $"Slot {slot} Barricade"
 			};
 
 			GameServer.Database.AddObject(barricadeTemplate);
 
-			player.Out.SendMessage($"Added barricade template (Tier {tier}, Model {modelID}) to {camp.CampName} at your location.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-			player.Out.SendMessage("Use '/gmcamp reload <campID>' to refresh templates.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Added barricade position template for slot {slot} to {camp.CampName} at your location.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage("Model will change based on upgrade level (4222/4223/4221).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}
 
 		private void ReloadCamp(GamePlayer player, string[] args)

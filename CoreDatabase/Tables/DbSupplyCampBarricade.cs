@@ -3,15 +3,15 @@ using DOL.Database.Attributes;
 namespace DOL.Database
 {
 	/// <summary>
-	/// Database table for supply camp barricades
-	/// Defines visual fortifications that appear at each tier
+	/// Database table for supply camp barricade position templates
+	/// Defines where barricades spawn for each slot
 	/// </summary>
 	[DataTable(TableName = "SupplyCampBarricade")]
 	public class DbSupplyCampBarricade : DataObject
 	{
 		private int m_barricadeID;
 		private int m_campID;
-		private byte m_requiredTier;
+		private byte m_slotIndex;
 		private ushort m_modelID;
 		private int m_x;
 		private int m_y;
@@ -45,16 +45,14 @@ namespace DOL.Database
 		}
 
 		/// <summary>
-		/// Which tier this barricade appears at (1, 2, or 3)
-		/// Tier 1 = Light barricades (crates, basic barriers)
-		/// Tier 2 = Medium barricades (wooden walls, sandbags)
-		/// Tier 3 = Heavy barricades (fortified walls, stakes, spikes)
+		/// Barricade slot index (0, 1, or 2)
+		/// DB field named RequiredTier for compatibility but represents slot index
 		/// </summary>
 		[DataElement(AllowDbNull = false)]
 		public byte RequiredTier
 		{
-			get { return m_requiredTier; }
-			set { Dirty = true; m_requiredTier = value; }
+			get { return m_slotIndex; }
+			set { Dirty = true; m_slotIndex = value; }
 		}
 
 		/// <summary>

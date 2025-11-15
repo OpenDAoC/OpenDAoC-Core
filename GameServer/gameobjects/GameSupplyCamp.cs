@@ -28,8 +28,9 @@ namespace DOL.GS
         public int SupplyGenerationRate { get; set; }
 
         public List<GameSupplyCampGuard> Guards { get; set; }
-        public List<GameObject> Barricades { get; set; }
-        public GameStaticItem Banner { get; set; }
+        public Dictionary<byte, GameStaticItem> BarricadesBySlot { get; set; }
+        public GameSupplyCampBanner BannerInteractive { get; set; }
+        public GameStaticItem BannerVisual { get; set; }
         public Dictionary<byte, DbSupplyCampGuard> GuardTemplates { get; set; }
         public Dictionary<byte, List<DbSupplyCampBarricade>> BarricadeTemplates { get; set; }
 
@@ -43,7 +44,7 @@ namespace DOL.GS
             GuardSlots = new byte[3];
             BarricadeSlots = new byte[3];
             Guards = new List<GameSupplyCampGuard>();
-            Barricades = new List<GameObject>();
+            BarricadesBySlot = new Dictionary<byte, GameStaticItem>();
             GuardTemplates = new Dictionary<byte, DbSupplyCampGuard>();
             BarricadeTemplates = new Dictionary<byte, List<DbSupplyCampBarricade>>();
             SupplyCapacity = Properties.SUPPLY_CAMP_CAPACITY;
@@ -161,34 +162,56 @@ namespace DOL.GS
         {
             DespawnBanner();
 
-            Banner = new GameStaticItem();
-            Banner.Model = GetBannerModel(Realm);
-            Banner.X = X;
-            Banner.Y = Y;
-            Banner.Z = Z;
-            Banner.Heading = Heading;
-            Banner.CurrentRegionID = CurrentRegionID;
-            Banner.Name = $"{CampName} Banner";
-            Banner.Realm = Realm;
+            BannerInteractive = new GameSupplyCampBanner(this);
+            BannerInteractive.Model = 2072;
+            BannerInteractive.X = X;
+            BannerInteractive.Y = Y;
+            BannerInteractive.Z = Z;
+            BannerInteractive.Heading = Heading;
+            BannerInteractive.CurrentRegionID = CurrentRegionID;
+            BannerInteractive.Name = $"{CampName} Banner";
+            BannerInteractive.Realm = Realm;
+            BannerInteractive.AddToWorld();
 
-            Banner.AddToWorld();
+            BannerVisual = new GameStaticItem();
+            BannerVisual.Model = GetBannerModel(Realm);
+            BannerVisual.X = X;
+            BannerVisual.Y = Y;
+            BannerVisual.Z = Z;
+            BannerVisual.Heading = Heading;
+            BannerVisual.CurrentRegionID = CurrentRegionID;
+            BannerVisual.Name = $"{GlobalConstants.RealmToName(Realm)} Banner";
+            BannerVisual.Realm = Realm;
+            BannerVisual.AddToWorld();
         }
 
         private void DespawnBanner()
         {
-            if (Banner != null)
+            if (BannerInteractive != null)
             {
-                Banner.RemoveFromWorld();
-                Banner = null;
+                BannerInteractive.RemoveFromWorld();
+                BannerInteractive = null;
+            }
+
+            if (BannerVisual != null)
+            {
+                BannerVisual.RemoveFromWorld();
+                BannerVisual = null;
             }
         }
 
         private void UpdateBannerRealm()
         {
-            if (Banner != null)
+            if (BannerInteractive != null)
             {
-                Banner.Model = GetBannerModel(Realm);
-                Banner.Realm = Realm;
+                BannerInteractive.Realm = Realm;
+            }
+
+            if (BannerVisual != null)
+            {
+                BannerVisual.Model = GetBannerModel(Realm);
+                BannerVisual.Realm = Realm;
+                BannerVisual.Name = $"{GlobalConstants.RealmToName(Realm)} Banner";
             }
         }
 
@@ -210,73 +233,38 @@ namespace DOL.GS
 
             if (IsEnemyOf(player))
             {
-                ShowEnemyInfo(player);
-                if (CanCapture(player, out string reason))
-                {
-                    StartCapture(player);
-                }
-                else
-                {
-                    player.Out.SendMessage(reason, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
+                player.Out.SendMessage("This camp belongs to an enemy realm.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return true;
             }
-            else
+
+            if (CurrentSupplies == 0)
             {
-                ShowFriendlyMenu(player);
+                player.Out.SendMessage("This camp has no supplies available.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return true;
             }
+
+            int playerCapacity = SupplyCurrency.GetPlayerCapacity(player);
+            int playerCurrent = SupplyCurrency.GetPlayerSupplies(player);
+            int playerSpace = playerCapacity - playerCurrent;
+
+            if (playerSpace == 0)
+            {
+                player.Out.SendMessage("You are at maximum supply capacity!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return true;
+            }
+
+            int toWithdraw = Math.Min(CurrentSupplies, playerSpace);
+            CurrentSupplies -= toWithdraw;
+            SupplyCurrency.AddSupplies(player, toWithdraw);
+            SaveToDatabase();
+
+            player.Out.SendMessage($"You withdrew {toWithdraw} supplies from {CampName}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"Camp supplies: {CurrentSupplies}/{SupplyCapacity}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"Your supplies: {playerCurrent + toWithdraw}/{playerCapacity}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            SupplyCampService.Instance.OnSupplyWithdrawn(this, player, toWithdraw);
 
             return true;
-        }
-
-        private void ShowEnemyInfo(GamePlayer player)
-        {
-            player.Out.SendMessage($"Supply Camp: {CampName}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage($"Realm: {Realm}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage($"Guards: {Guards.Count}/3", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage($"Supplies: {CurrentSupplies}/{SupplyCapacity}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-        }
-
-        private void ShowFriendlyMenu(GamePlayer player)
-        {
-            player.Out.SendMessage($"Supply Camp: {CampName}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage($"Realm: {Realm}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage($"Guards: {Guards.Count}/3", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage($"Supplies: {CurrentSupplies}/{SupplyCapacity}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-            player.Out.SendMessage("Guard Slots:", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            for (int i = 0; i < GuardSlots.Length; i++)
-            {
-                if (GuardSlots[i] == 0)
-                {
-                    int cost = GetGuardSlotCost(i);
-                    player.Out.SendMessage($"  Slot {i + 1}: Empty (Cost: {cost} supplies)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
-                else
-                {
-                    player.Out.SendMessage($"  Slot {i + 1}: Guard Active", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
-            }
-
-            player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage("Barricade Slots:", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            for (int i = 0; i < BarricadeSlots.Length; i++)
-            {
-                if (BarricadeSlots[i] == 0)
-                {
-                    int cost = GetBarricadeSlotCost(i);
-                    player.Out.SendMessage($"  Slot {i + 1}: Empty (Cost: {cost} supplies)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
-                else
-                {
-                    int upgradeCost = GetBarricadeUpgradeCost(BarricadeSlots[i]);
-                    player.Out.SendMessage($"  Slot {i + 1}: Level {BarricadeSlots[i]} (Upgrade: {upgradeCost} supplies)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
-            }
-
-            player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            if (CurrentSupplies > 0)
-                player.Out.SendMessage("Use /camp withdraw <amount> to withdraw supplies", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         public bool UnlockGuardSlot(GamePlayer player, int slotIndex, int cost)
@@ -346,6 +334,12 @@ namespace DOL.GS
                 return false;
             }
 
+            if (BarricadeSlots[slotIndex] >= 2)
+            {
+                player.Out.SendMessage("This barricade is already at maximum level!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
             if (CurrentSupplies < cost)
             {
                 player.Out.SendMessage($"This camp needs {cost} supplies! (Currently: {CurrentSupplies})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -389,12 +383,7 @@ namespace DOL.GS
 
         public int GetBarricadeUpgradeCost(int currentLevel)
         {
-            return currentLevel switch
-            {
-                1 => Properties.SUPPLY_CAMP_UPGRADE_TIER2_COST,
-                2 => Properties.SUPPLY_CAMP_UPGRADE_TIER3_COST,
-                _ => Properties.SUPPLY_CAMP_UPGRADE_TIER1_COST
-            };
+            return currentLevel == 1 ? Properties.SUPPLY_CAMP_UPGRADE_TIER2_COST : 0;
         }
 
         private void BroadcastToRealm(string message)
@@ -533,14 +522,14 @@ namespace DOL.GS
             IsCaptureInProgress = false;
             CapturingPlayer = null;
 
-            capturer.Out.SendMessage($"You have captured {CampName} for {Realm}!", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+            capturer.Out.SendMessage($"You have captured {CampName} for {GlobalConstants.RealmToName(Realm)}!", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
             capturer.Out.SendMessage($"You have captured {CampName}!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
             foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
                 if (player != capturer)
                 {
-                    player.Out.SendMessage($"{CampName} has been captured by {Realm}!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage($"{CampName} has been captured by {GlobalConstants.RealmToName(Realm)}!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 }
             }
 
@@ -584,11 +573,11 @@ namespace DOL.GS
 
         public void DespawnAllBarricades()
         {
-            foreach (var barricade in Barricades.ToList())
+            foreach (var kvp in BarricadesBySlot.ToList())
             {
-                barricade.RemoveFromWorld();
+                kvp.Value.RemoveFromWorld();
             }
-            Barricades.Clear();
+            BarricadesBySlot.Clear();
         }
 
         public void LoadGuardTemplates()
@@ -643,7 +632,7 @@ namespace DOL.GS
             guard.Camp = this;
             guard.GuardIndex = guardIndex;
             guard.Name = $"{CampName} Guard";
-            guard.GuildName = $"{Realm} Guard";
+            guard.GuildName = $"{GlobalConstants.RealmToName(Realm)} Guard";
             guard.X = template.SpawnX;
             guard.Y = template.SpawnY;
             guard.Z = template.SpawnZ;
@@ -680,37 +669,47 @@ namespace DOL.GS
 
         public void SpawnBarricade(byte slotIndex, byte level)
         {
-            var templates = LoadBarricadeTemplates(slotIndex, level);
-            if (templates.Count == 0)
+            var template = LoadBarricadeTemplate(slotIndex);
+            if (template == null)
             {
-                log.Warn($"No barricade templates found for camp {CampName} slot {slotIndex} level {level}");
+                log.Warn($"No barricade template found for camp {CampName} slot {slotIndex}");
                 return;
             }
 
-            foreach (var template in templates)
-            {
-                var barricade = new GameStaticItem();
-                barricade.Model = GetBarricadeModel(level);
-                barricade.X = template.X;
-                barricade.Y = template.Y;
-                barricade.Z = template.Z;
-                barricade.Heading = template.Heading;
-                barricade.CurrentRegionID = CurrentRegionID;
-                barricade.Name = $"{CampName} Barricade (Level {level})";
-                barricade.Realm = Realm;
+            var barricade = new GameStaticItem();
+            barricade.Model = GetBarricadeModel(level);
+            barricade.X = template.X;
+            barricade.Y = template.Y;
+            barricade.Z = template.Z;
+            barricade.Heading = template.Heading;
+            barricade.CurrentRegionID = CurrentRegionID;
+            barricade.Name = $"{CampName} Barricade (Slot {slotIndex + 1}, Level {level})";
+            barricade.Realm = Realm;
 
-                barricade.AddToWorld();
-                Barricades.Add(barricade);
-            }
+            barricade.AddToWorld();
+            BarricadesBySlot[slotIndex] = barricade;
+
+            log.Info($"Spawned barricade for slot {slotIndex} level {level} at {CampName}");
         }
 
         public void DespawnBarricade(byte slotIndex)
         {
-            foreach (var barricade in Barricades.ToList())
+            if (BarricadesBySlot.TryGetValue(slotIndex, out var barricade))
             {
                 barricade.RemoveFromWorld();
-                Barricades.Remove(barricade);
+                BarricadesBySlot.Remove(slotIndex);
+                log.Info($"Despawned barricade from slot {slotIndex} at {CampName}");
             }
+        }
+
+        private DbSupplyCampBarricade LoadBarricadeTemplate(byte slotIndex)
+        {
+            var templates = GameServer.Database.SelectObjects<DbSupplyCampBarricade>(
+                DB.Column("CampID").IsEqualTo(CampID)
+                    .And(DB.Column("RequiredTier").IsEqualTo(slotIndex))
+            );
+
+            return templates.FirstOrDefault();
         }
 
         public void LoadExistingGuards()
@@ -809,8 +808,7 @@ namespace DOL.GS
             return level switch
             {
                 1 => 4222,
-                2 => 4223,
-                3 => 4221,
+                2 => 4221,
                 _ => 4222
             };
         }
@@ -882,6 +880,98 @@ namespace DOL.GS
 
                 return 1000;
             }
+        }
+    }
+
+    public class GameSupplyCampBanner : GameStaticItem
+    {
+        public GameSupplyCamp Camp { get; set; }
+
+        public GameSupplyCampBanner(GameSupplyCamp camp)
+        {
+            Camp = camp;
+        }
+
+        public override bool Interact(GamePlayer player)
+        {
+            if (!base.Interact(player))
+                return false;
+
+            if (Camp == null)
+                return false;
+
+            if (Camp.IsEnemyOf(player))
+            {
+                ShowEnemyInfo(player);
+                if (Camp.CanCapture(player, out string reason))
+                {
+                    Camp.StartCapture(player);
+                }
+                else
+                {
+                    player.Out.SendMessage(reason, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+            }
+            else
+            {
+                ShowFriendlyMenu(player);
+            }
+
+            return true;
+        }
+
+        private void ShowEnemyInfo(GamePlayer player)
+        {
+            player.Out.SendMessage($"Supply Camp: {Camp.CampName}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"Realm: {GlobalConstants.RealmToName(Camp.Realm)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"Guards: {Camp.Guards.Count}/3", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"Supplies: {Camp.CurrentSupplies}/{Camp.SupplyCapacity}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        private void ShowFriendlyMenu(GamePlayer player)
+        {
+            player.Out.SendMessage($"Supply Camp: {Camp.CampName}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"Realm: {GlobalConstants.RealmToName(Camp.Realm)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"Guards: {Camp.Guards.Count}/3", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"Supplies: {Camp.CurrentSupplies}/{Camp.SupplyCapacity}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            player.Out.SendMessage("Guard Slots:", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            for (int i = 0; i < Camp.GuardSlots.Length; i++)
+            {
+                if (Camp.GuardSlots[i] == 0)
+                {
+                    int cost = Camp.GetGuardSlotCost(i);
+                    player.Out.SendMessage($"  Slot {i + 1}: Empty (Cost: {cost} supplies)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+                else
+                {
+                    player.Out.SendMessage($"  Slot {i + 1}: Guard Active", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+            }
+
+            player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage("Barricade Slots:", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            for (int i = 0; i < Camp.BarricadeSlots.Length; i++)
+            {
+                if (Camp.BarricadeSlots[i] == 0)
+                {
+                    int cost = Camp.GetBarricadeSlotCost(i);
+                    player.Out.SendMessage($"  Slot {i + 1}: Empty (Cost: {cost} supplies)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+                else if (Camp.BarricadeSlots[i] >= 2)
+                {
+                    player.Out.SendMessage($"  Slot {i + 1}: Level {Camp.BarricadeSlots[i]} (Max Level)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+                else
+                {
+                    int upgradeCost = Camp.GetBarricadeUpgradeCost(Camp.BarricadeSlots[i]);
+                    player.Out.SendMessage($"  Slot {i + 1}: Level {Camp.BarricadeSlots[i]} (Upgrade: {upgradeCost} supplies)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+            }
+
+            player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage("Commands: /camp guard <1-3>, /camp barricade <1-3>, /camp upgrade <1-3>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
     }
 }
