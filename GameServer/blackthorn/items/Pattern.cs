@@ -15,6 +15,13 @@ using DOL.GS.Keeps;
 
 namespace DOL.GS
 {
+    public enum UpgradeResult
+    {
+        Error,
+        Failed,
+        Success
+    }
+
     public class BlackthornPattern : GameInventoryItem
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
@@ -120,7 +127,6 @@ namespace DOL.GS
             // Use safe modification pattern
             return SafelyModifyItem(player, weapon, this, (unique, pattern) =>
             {
-                //check weapon flags for existing patterns
                 bool hasMinusTwoSpeedApplication = (unique.Flags & (int) eItemFlags.MinusTwoSpeedApplication) == (int) eItemFlags.MinusTwoSpeedApplication;
                 bool hasMinusOneSpeedApplication = (unique.Flags & (int) eItemFlags.MinusOneSpeedApplication) == (int) eItemFlags.MinusOneSpeedApplication;
                 bool hasPlusOneSpeedApplication = (unique.Flags & (int) eItemFlags.PlusOneSpeedApplication) == (int) eItemFlags.PlusOneSpeedApplication;
@@ -130,14 +136,12 @@ namespace DOL.GS
                 switch (pattern.SPD_ABS)
                 {
                     case -2:
-                        //check for existence of flag
                         if (hasMinusTwoSpeedApplication)
                         {
                             player.Out.SendMessage("This item already has a -2 pattern applied.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                            return false;
+                            return UpgradeResult.Error;
                         }
 
-                        //calculate sum change from other applications
                         amountToChange = -2;
                         if (hasMinusOneSpeedApplication)
                             amountToChange = -1;
@@ -146,23 +150,18 @@ namespace DOL.GS
                         if (hasPlusTwoSpeedApplication)
                             amountToChange = -4;
 
-                        //apply change
                         unique.SPD_ABS += amountToChange;
-
-                        //add new flag
                         unique.Flags |= (int) eItemFlags.MinusTwoSpeedApplication;
-                        //remove other flags
                         unique.Flags &= (int) ~eItemFlags.MinusOneSpeedApplication;
                         unique.Flags &= (int) ~eItemFlags.PlusOneSpeedApplication;
                         unique.Flags &= (int) ~eItemFlags.PlusTwoSpeedApplication;
-
                         break;
 
                     case -1:
                         if (hasMinusOneSpeedApplication)
                         {
                             player.Out.SendMessage("This item already has a -1 pattern applied.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                            return false;
+                            return UpgradeResult.Error;
                         }
 
                         amountToChange = -1;
@@ -174,18 +173,17 @@ namespace DOL.GS
                             amountToChange = -3;
 
                         unique.SPD_ABS += amountToChange;
-
                         unique.Flags |= (int) eItemFlags.MinusOneSpeedApplication;
                         unique.Flags &= (int) ~eItemFlags.MinusTwoSpeedApplication;
                         unique.Flags &= (int) ~eItemFlags.PlusOneSpeedApplication;
                         unique.Flags &= (int) ~eItemFlags.PlusTwoSpeedApplication;
-
                         break;
+
                     case 1:
                         if (hasPlusOneSpeedApplication)
                         {
                             player.Out.SendMessage("This item already has a +1 pattern applied.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                            return false;
+                            return UpgradeResult.Error;
                         }
 
                         amountToChange = 1;
@@ -197,18 +195,17 @@ namespace DOL.GS
                             amountToChange = -1;
 
                         unique.SPD_ABS += amountToChange;
-
                         unique.Flags |= (int) eItemFlags.PlusOneSpeedApplication;
                         unique.Flags &= (int) ~eItemFlags.MinusTwoSpeedApplication;
                         unique.Flags &= (int) ~eItemFlags.MinusOneSpeedApplication;
                         unique.Flags &= (int) ~eItemFlags.PlusTwoSpeedApplication;
-
                         break;
+
                     case 2:
                         if (hasPlusTwoSpeedApplication)
                         {
                             player.Out.SendMessage("This item already has a +2 pattern applied.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                            return false;
+                            return UpgradeResult.Error;
                         }
 
                         amountToChange = 2;
@@ -220,17 +217,15 @@ namespace DOL.GS
                             amountToChange = 1;
 
                         unique.SPD_ABS += amountToChange;
-
                         unique.Flags |= (int) eItemFlags.PlusTwoSpeedApplication;
                         unique.Flags &= (int) ~eItemFlags.MinusTwoSpeedApplication;
                         unique.Flags &= (int) ~eItemFlags.MinusOneSpeedApplication;
                         unique.Flags &= (int) ~eItemFlags.PlusOneSpeedApplication;
-
                         break;
                 }
 
                 player.Out.SendMessage($"Weapon speed adjusted by {Math.Round(amountToChange * 0.1, 1)}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                return true;
+                return UpgradeResult.Success;
             });
         }
 
@@ -290,37 +285,31 @@ namespace DOL.GS
 
             return SafelyModifyItem(player, targetItem, this, (unique, pattern) =>
             {
-                //0x02 = fail, 0x03 = success, 0x04 = masterpiece
                 ushort soundToPlay = 0x02;
                 List<string> upgradeMessages = new List<string>();
                 Spell newProcSpell = null;
                 Spell newChargeSpell = null;
                 bool upgraded = false;
+                bool hasError = false;
 
                 if (isRare)
                 {
                     player.Out.SendMessage($"The potent energies of this pattern unlock greater possibilities and all aspects of {targetItem.Name} will attempt to be upgraded!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
-                    // For rare patterns, try all possible upgrades independently
                     bool anyUpgraded = false;
 
-                    // Try count/chance upgrade first
                     if (HandleCountOrChanceUpgrade())
                         anyUpgraded = true;
 
-                    // Try proc damage upgrade
                     if (canUpgradeProcDamage && HandleDamageUpgrade(true))
                         anyUpgraded = true;
 
-                    // Try charge damage upgrade independently
                     if (canUpgradeChargeDamage && HandleDamageUpgrade(false))
                         anyUpgraded = true;
 
-                    // Try proc value upgrade
                     if (canUpgradeProcValue && HandleValueUpgrade(true))
                         anyUpgraded = true;
 
-                    // Try charge value upgrade independently
                     if (canUpgradeChargeValue && HandleValueUpgrade(false))
                         anyUpgraded = true;
 
@@ -337,34 +326,33 @@ namespace DOL.GS
                     };
                     player.Out.SendMessage($"The runes on the pattern form into the shape of: {upgradeType}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
-                    // For common patterns, handle proc and charge separately to avoid cross-contamination
                     if (selectedOption == 1)
                     {
                         upgraded = HandleCountOrChanceUpgrade();
                     }
                     else if (selectedOption == 2)
                     {
-                        // Upgrade damage - handle proc and charge independently
                         bool procUpgraded = canUpgradeProcDamage && HandleDamageUpgrade(true);
                         bool chargeUpgraded = canUpgradeChargeDamage && HandleDamageUpgrade(false);
                         upgraded = procUpgraded || chargeUpgraded;
                     }
                     else if (selectedOption == 3)
                     {
-                        // Upgrade value - handle proc and charge independently
                         bool procUpgraded = canUpgradeProcValue && HandleValueUpgrade(true);
                         bool chargeUpgraded = canUpgradeChargeValue && HandleValueUpgrade(false);
                         upgraded = procUpgraded || chargeUpgraded;
                     }
                 }
 
+                if (hasError)
+                    return UpgradeResult.Error;
+
                 if (!upgraded)
                 {
                     player.Out.SendMessage($"However fortune was not on your side and no upgrade was applied to {targetItem.Name}. The energy binding the pattern together dissipates, and it crumbles into dust.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    return false;
+                    return UpgradeResult.Failed;
                 }
 
-                // Apply the new spell IDs if they were upgraded
                 if (newProcSpell != null)
                     unique.ProcSpellID = newProcSpell.ID;
                 if (newChargeSpell != null)
@@ -378,7 +366,7 @@ namespace DOL.GS
                         player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 }
 
-                return true;
+                return UpgradeResult.Success;
 
                 bool HandleCountOrChanceUpgrade()
                 {
@@ -429,7 +417,6 @@ namespace DOL.GS
                         }
                     }
 
-                    // Only fail if neither was upgraded
                     if (!procUpgraded && !chargeUpgraded)
                     {
                         player.Out.SendPlaySound(eSoundType.Craft, 0x02);
@@ -455,10 +442,10 @@ namespace DOL.GS
                     if(upgradedSpell == null)
                     {
                         log.Error($"Error trying to upgrade spell {spellToUpgrade.ID} querying for damage {newDamage} and value {spellToUpgrade.Value} and DamageType {spellToUpgrade.DamageType} for player {player.Name}.");
+                        hasError = true;
                         return false;
                     }
 
-                    // Assign to the appropriate spell slot
                     if (isUpgradingProc)
                         newProcSpell = upgradedSpell;
                     else
@@ -493,10 +480,10 @@ namespace DOL.GS
                     if(upgradedSpell == null)
                     {
                         log.Error($"Error trying to upgrade spell {spellToUpgrade.ID} querying for damage {spellToUpgrade.Damage} and value {newValue} and DamageType {spellToUpgrade.DamageType} for player {player.Name}.");
+                        hasError = true;
                         return false;
                     }
 
-                    // Assign to the appropriate spell slot
                     if (isUpgradingProc)
                         newProcSpell = upgradedSpell;
                     else
@@ -525,14 +512,13 @@ namespace DOL.GS
 
         /// <summary>
         /// Safely modifies an item by removing it, creating a unique copy, applying modifications, and adding it back.
-        /// This prevents duplication exploits and follows the established safe pattern used by merchants.
         /// </summary>
         /// <param name="player">The player whose item is being modified</param>
         /// <param name="originalItem">The item to modify</param>
         /// <param name="pattern">The pattern being consumed</param>
-        /// <param name="modificationAction">Function that applies modifications to the unique item. Returns true on success.</param>
-        /// <returns>True if the modification was successful</returns>
-        private bool SafelyModifyItem(GamePlayer player, DbInventoryItem originalItem, BlackthornPattern pattern, Func<DbItemUnique, BlackthornPattern, bool> modificationAction)
+        /// <param name="modificationAction">Function that applies modifications to the unique item. Returns UpgradeResult.</param>
+        /// <returns>True if the operation completed without error</returns>
+        private bool SafelyModifyItem(GamePlayer player, DbInventoryItem originalItem, BlackthornPattern pattern, Func<DbItemUnique, BlackthornPattern, UpgradeResult> modificationAction)
         {
             if (player == null || originalItem == null || pattern == null)
                 return false;
@@ -561,51 +547,43 @@ namespace DOL.GS
 
             try
             {
-                // Step 2: Create a new unique item from the original template
                 DbItemUnique unique = new DbItemUnique(originalItem.Template);
-
-                // Step 3: Copy over all the current item properties
                 CopyItemProperties(originalItem, unique);
 
-                // Step 4: Apply the pattern-specific modifications
-                bool modificationSucceeded = modificationAction(unique, pattern);
-                if (!modificationSucceeded)
+                UpgradeResult result = modificationAction(unique, pattern);
+
+                if (result == UpgradeResult.Error)
                 {
-                    // Rollback: Add the original item back if modification failed
                     player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, originalItem);
                     return false;
                 }
 
-                // Step 5: Generate new unique IDs to prevent conflicts
+                if (result == UpgradeResult.Failed)
+                {
+                    player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, originalItem);
+                    ConsumePattern(player);
+                    return true;
+                }
+
                 unique.Id_nb = Database.UniqueID.IdGenerator.GenerateID();
                 unique.ObjectId = "Unique" + System.Guid.NewGuid().ToString();
-
-                // Step 6: Create inventory item from the unique template
                 DbInventoryItem newInventoryItem = GameInventoryItem.Create((DbItemTemplate)unique);
-                
-                // Step 7: Preserve original item metadata
+
                 if (originalItem.IsCrafted)
                     newInventoryItem.IsCrafted = true;
                 if (!string.IsNullOrEmpty(originalItem.Creator))
                     newInventoryItem.Creator = originalItem.Creator;
                 newInventoryItem.Count = 1;
 
-                // Step 8: Add the modified item to inventory
                 if (!player.Inventory.AddItem(availableSlot, newInventoryItem))
                 {
-                    // Critical failure - try to restore original item
                     log.Error($"Critical: Failed to add modified item back to {player.Name}'s inventory");
                     player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, originalItem);
                     return false;
                 }
 
-                // Step 9: Remove the pattern (consume it)
                 ConsumePattern(player);
-
-                // Step 10: Update inventory display
                 player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { newInventoryItem });
-
-                // Step 11: Save to database
                 GameInventoryObjectExtensions.SaveItem(newInventoryItem);
                 player.Inventory.SaveIntoDatabase(player.InternalID);
 
@@ -613,7 +591,6 @@ namespace DOL.GS
             }
             catch (Exception ex)
             {
-                // Emergency rollback on any exception
                 log.Error($"Exception during pattern application for {player.Name}: {ex.Message}");
                 player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, originalItem);
                 return false;
@@ -778,7 +755,7 @@ namespace DOL.GS
             {
                 unique.Quality = 100;
                 player.Out.SendMessage($"{unique.Name} quality changed to {unique.Quality}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                return true;
+                return UpgradeResult.Success;
             });
         }
 
@@ -842,10 +819,9 @@ namespace DOL.GS
             return SafelyModifyItem(player, playerItem, this, (unique, pattern) =>
             {
                 unique.Level = 51;
-                // Calculate new DPS_AF after level change
                 var newItem = GameInventoryItem.Create((DbItemTemplate)unique);
                 player.Out.SendMessage($"Item level changed to {unique.Level}. DPS/AF changed from {before} to {newItem.DPS_AF}", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                return true;
+                return UpgradeResult.Success;
             });
         }
 
@@ -872,10 +848,9 @@ namespace DOL.GS
             return SafelyModifyItem(player, playerItem, this, (unique, pattern) =>
             {
                 unique.Level = 50;
-                // Calculate new DPS_AF after level change
                 var newItem = GameInventoryItem.Create((DbItemTemplate)unique);
                 player.Out.SendMessage($"Item level changed to {unique.Level}. DPS/AF changed from {before} to {newItem.DPS_AF}", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                return true;
+                return UpgradeResult.Success;
             });
         }
 
