@@ -15,33 +15,24 @@ namespace DOL.GS
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
         private DbSupplyCamp m_dbCamp;
 
-        // Identity
         public int CampID { get; set; }
         public string CampName { get; set; }
-
-        // Ownership
         public new eRealm Realm { get; set; }
         public eRealm OriginalRealm { get; set; }
 
-        // Tier System
-        public byte CurrentTier { get; set; }
-        public int UpgradeProgress { get; set; }
-        public Dictionary<string, int> UpgradeContributors { get; set; }
+        public byte[] GuardSlots { get; set; }
+        public byte[] BarricadeSlots { get; set; }
 
-        // Supplies
         public int CurrentSupplies { get; set; }
         public int SupplyCapacity { get; set; }
         public int SupplyGenerationRate { get; set; }
 
-        // Guards & Defenses (to be implemented in later phases)
         public List<GameSupplyCampGuard> Guards { get; set; }
         public List<GameObject> Barricades { get; set; }
-
-        // Templates (loaded from database)
+        public GameStaticItem Banner { get; set; }
         public Dictionary<byte, DbSupplyCampGuard> GuardTemplates { get; set; }
         public Dictionary<byte, List<DbSupplyCampBarricade>> BarricadeTemplates { get; set; }
 
-        // Capture
         public int CaptureRadius { get; set; }
         public DateTime LastCaptureTime { get; set; }
         public bool IsCaptureInProgress { get; set; }
@@ -49,19 +40,18 @@ namespace DOL.GS
 
         public GameSupplyCamp()
         {
-            UpgradeContributors = new Dictionary<string, int>();
+            GuardSlots = new byte[3];
+            BarricadeSlots = new byte[3];
             Guards = new List<GameSupplyCampGuard>();
             Barricades = new List<GameObject>();
             GuardTemplates = new Dictionary<byte, DbSupplyCampGuard>();
             BarricadeTemplates = new Dictionary<byte, List<DbSupplyCampBarricade>>();
-            CurrentTier = 0;
             SupplyCapacity = Properties.SUPPLY_CAMP_CAPACITY;
             SupplyGenerationRate = Properties.SUPPLY_CAMP_SUPPLIES_PER_TICK;
             CaptureRadius = 500;
-            Model = 3411; // Default supply crate model
+            Model = 3411;
         }
 
-        // Loads all camps from database
         public static List<GameSupplyCamp> LoadAllFromDatabase()
         {
             var camps = new List<GameSupplyCamp>();
@@ -77,37 +67,29 @@ namespace DOL.GS
             return camps;
         }
 
-        // Loads camp data from database object
         public void LoadFromDatabase(DbSupplyCamp dbCamp)
         {
             m_dbCamp = dbCamp;
-
             CampID = dbCamp.CampID;
             CampName = dbCamp.Name;
             Name = dbCamp.Name;
-
             CurrentRegionID = dbCamp.Region;
             X = dbCamp.X;
             Y = dbCamp.Y;
             Z = dbCamp.Z;
             Heading = dbCamp.Heading;
             Model = dbCamp.Model;
-
             Realm = (eRealm)dbCamp.Realm;
             OriginalRealm = (eRealm)dbCamp.OriginalRealm;
-
-            CurrentTier = dbCamp.CurrentTier;
-            UpgradeProgress = dbCamp.UpgradeProgress;
-
+            GuardSlots = ParseSlotString(dbCamp.GuardSlots);
+            BarricadeSlots = ParseSlotString(dbCamp.BarricadeSlots);
             SupplyCapacity = dbCamp.SupplyCapacity;
             SupplyGenerationRate = dbCamp.SupplyGenerationRate;
             CurrentSupplies = dbCamp.CurrentSupplies;
-
             CaptureRadius = dbCamp.CaptureRadius;
             LastCaptureTime = dbCamp.LastCaptureTime;
         }
 
-        // Saves camp data to database
         public void SaveToDatabase()
         {
             if (m_dbCamp == null)
@@ -118,36 +100,50 @@ namespace DOL.GS
 
             m_dbCamp.CampID = CampID;
             m_dbCamp.Name = CampName;
-
             m_dbCamp.Region = CurrentRegionID;
             m_dbCamp.X = X;
             m_dbCamp.Y = Y;
             m_dbCamp.Z = Z;
             m_dbCamp.Heading = Heading;
             m_dbCamp.Model = Model;
-
             m_dbCamp.Realm = (byte)Realm;
             m_dbCamp.OriginalRealm = (byte)OriginalRealm;
-
-            m_dbCamp.CurrentTier = CurrentTier;
-            m_dbCamp.UpgradeProgress = UpgradeProgress;
-
+            m_dbCamp.GuardSlots = SerializeSlots(GuardSlots);
+            m_dbCamp.BarricadeSlots = SerializeSlots(BarricadeSlots);
             m_dbCamp.SupplyCapacity = SupplyCapacity;
             m_dbCamp.SupplyGenerationRate = SupplyGenerationRate;
             m_dbCamp.CurrentSupplies = CurrentSupplies;
-
             m_dbCamp.CaptureRadius = CaptureRadius;
             m_dbCamp.LastCaptureTime = LastCaptureTime;
 
             GameServer.Database.SaveObject(m_dbCamp);
         }
 
-        // Adds camp to world
+        private byte[] ParseSlotString(string slotString)
+        {
+            if (string.IsNullOrEmpty(slotString))
+                return new byte[3];
+
+            var parts = slotString.Split(',');
+            var slots = new byte[3];
+            for (int i = 0; i < Math.Min(parts.Length, 3); i++)
+            {
+                byte.TryParse(parts[i], out slots[i]);
+            }
+            return slots;
+        }
+
+        private string SerializeSlots(byte[] slots)
+        {
+            return string.Join(",", slots);
+        }
+
         public override bool AddToWorld()
         {
             if (!base.AddToWorld())
                 return false;
 
+            SpawnBanner();
             LoadGuardTemplates();
             LoadExistingGuards();
             LoadExistingBarricades();
@@ -155,15 +151,58 @@ namespace DOL.GS
             return true;
         }
 
-        // Removes camp from world
         public override bool RemoveFromWorld()
         {
-            // Future: Cleanup guards and barricades (Phases 9-12)
-
+            DespawnBanner();
             return base.RemoveFromWorld();
         }
 
-        // Player interaction handler
+        private void SpawnBanner()
+        {
+            DespawnBanner();
+
+            Banner = new GameStaticItem();
+            Banner.Model = GetBannerModel(Realm);
+            Banner.X = X;
+            Banner.Y = Y;
+            Banner.Z = Z;
+            Banner.Heading = Heading;
+            Banner.CurrentRegionID = CurrentRegionID;
+            Banner.Name = $"{CampName} Banner";
+            Banner.Realm = Realm;
+
+            Banner.AddToWorld();
+        }
+
+        private void DespawnBanner()
+        {
+            if (Banner != null)
+            {
+                Banner.RemoveFromWorld();
+                Banner = null;
+            }
+        }
+
+        private void UpdateBannerRealm()
+        {
+            if (Banner != null)
+            {
+                Banner.Model = GetBannerModel(Realm);
+                Banner.Realm = Realm;
+            }
+        }
+
+        private static ushort GetBannerModel(eRealm realm)
+        {
+            return realm switch
+            {
+                eRealm.Albion => 464,
+                eRealm.Midgard => 465,
+                eRealm.Hibernia => 466,
+                _ => 464
+            };
+        }
+
         public override bool Interact(GamePlayer player)
         {
             if (!base.Interact(player))
@@ -171,13 +210,7 @@ namespace DOL.GS
 
             if (IsEnemyOf(player))
             {
-                // Show capture info
-                player.Out.SendMessage($"Supply Camp: {CampName}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                player.Out.SendMessage($"Realm: {Realm}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                player.Out.SendMessage($"Tier: {CurrentTier}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                player.Out.SendMessage($"Supplies: {CurrentSupplies}/{SupplyCapacity}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-                // Try to start capture
+                ShowEnemyInfo(player);
                 if (CanCapture(player, out string reason))
                 {
                     StartCapture(player);
@@ -189,75 +222,192 @@ namespace DOL.GS
             }
             else
             {
-                // Show friendly info
-                player.Out.SendMessage($"Supply Camp: {CampName}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                player.Out.SendMessage($"Realm: {Realm}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                player.Out.SendMessage($"Tier: {CurrentTier}/3", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                player.Out.SendMessage($"Guards: {Guards.Count} alive", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                player.Out.SendMessage($"Supplies: {CurrentSupplies}/{SupplyCapacity}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-                player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-                if (CurrentSupplies > 0)
-                {
-                    player.Out.SendMessage($"Use '/camp withdraw <amount>' to withdraw supplies", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
-
-                if (CanUpgrade())
-                {
-                    int nextTier = CurrentTier + 1;
-                    int cost = GetUpgradeCost((byte)nextTier);
-                    int remaining = cost - UpgradeProgress;
-                    player.Out.SendMessage($"Upgrade Progress: {UpgradeProgress}/{cost} ({remaining} needed for Tier {nextTier})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    player.Out.SendMessage($"Use '/camp contribute <amount>' to contribute supplies", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
-                else
-                {
-                    player.Out.SendMessage($"Camp is at maximum tier!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
+                ShowFriendlyMenu(player);
             }
 
             return true;
         }
 
-        // Checks if player is enemy of camp
-        public bool IsEnemyOf(GamePlayer player)
+        private void ShowEnemyInfo(GamePlayer player)
         {
-            return player.Realm != Realm;
+            player.Out.SendMessage($"Supply Camp: {CampName}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"Realm: {Realm}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"Guards: {Guards.Count}/3", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"Supplies: {CurrentSupplies}/{SupplyCapacity}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
-        // Checks if player is within capture radius
-        public bool IsPlayerInCaptureRadius(GamePlayer player)
+        private void ShowFriendlyMenu(GamePlayer player)
         {
-            return this.IsWithinRadius(player, CaptureRadius);
-        }
+            player.Out.SendMessage($"Supply Camp: {CampName}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"Realm: {Realm}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"Guards: {Guards.Count}/3", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"Supplies: {CurrentSupplies}/{SupplyCapacity}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-        // Gets capture time in milliseconds based on tier
-        public int GetCaptureTime()
-        {
-            return CurrentTier switch
+            player.Out.SendMessage("Guard Slots:", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            for (int i = 0; i < GuardSlots.Length; i++)
             {
-                0 => Properties.SUPPLY_CAMP_CAPTURE_TIME_TIER0 * 1000,
-                1 => Properties.SUPPLY_CAMP_CAPTURE_TIME_TIER1 * 1000,
-                2 => Properties.SUPPLY_CAMP_CAPTURE_TIME_TIER2 * 1000,
-                3 => Properties.SUPPLY_CAMP_CAPTURE_TIME_TIER3 * 1000,
-                _ => Properties.SUPPLY_CAMP_CAPTURE_TIME_TIER0 * 1000
-            };
+                if (GuardSlots[i] == 0)
+                {
+                    int cost = GetGuardSlotCost(i);
+                    player.Out.SendMessage($"  Slot {i + 1}: Empty (Cost: {cost} supplies)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+                else
+                {
+                    player.Out.SendMessage($"  Slot {i + 1}: Guard Active", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+            }
+
+            player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage("Barricade Slots:", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            for (int i = 0; i < BarricadeSlots.Length; i++)
+            {
+                if (BarricadeSlots[i] == 0)
+                {
+                    int cost = GetBarricadeSlotCost(i);
+                    player.Out.SendMessage($"  Slot {i + 1}: Empty (Cost: {cost} supplies)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+                else
+                {
+                    int upgradeCost = GetBarricadeUpgradeCost(BarricadeSlots[i]);
+                    player.Out.SendMessage($"  Slot {i + 1}: Level {BarricadeSlots[i]} (Upgrade: {upgradeCost} supplies)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+            }
+
+            player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            if (CurrentSupplies > 0)
+                player.Out.SendMessage("Use /camp withdraw <amount> to withdraw supplies", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
-        // Gets upgrade cost for specified tier
-        public int GetUpgradeCost(byte tier)
+        public bool UnlockGuardSlot(GamePlayer player, int slotIndex, int cost)
         {
-            return tier switch
+            if (slotIndex < 0 || slotIndex >= GuardSlots.Length)
+                return false;
+
+            if (GuardSlots[slotIndex] != 0)
             {
-                1 => Properties.SUPPLY_CAMP_UPGRADE_TIER1_COST,
-                2 => Properties.SUPPLY_CAMP_UPGRADE_TIER2_COST,
-                3 => Properties.SUPPLY_CAMP_UPGRADE_TIER3_COST,
+                player.Out.SendMessage("This slot is already unlocked!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            if (CurrentSupplies < cost)
+            {
+                player.Out.SendMessage($"This camp needs {cost} supplies! (Currently: {CurrentSupplies})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            CurrentSupplies -= cost;
+            GuardSlots[slotIndex] = 1;
+            SpawnGuard((byte)slotIndex);
+            SaveToDatabase();
+
+            player.Out.SendMessage($"Guard Slot {slotIndex + 1} unlocked!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            BroadcastToRealm($"{player.Name} unlocked a guard slot at {CampName}!");
+
+            return true;
+        }
+
+        public bool UnlockBarricadeSlot(GamePlayer player, int slotIndex, int cost)
+        {
+            if (slotIndex < 0 || slotIndex >= BarricadeSlots.Length)
+                return false;
+
+            if (BarricadeSlots[slotIndex] != 0)
+            {
+                player.Out.SendMessage("This slot is already unlocked!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            if (CurrentSupplies < cost)
+            {
+                player.Out.SendMessage($"This camp needs {cost} supplies! (Currently: {CurrentSupplies})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            CurrentSupplies -= cost;
+            BarricadeSlots[slotIndex] = 1;
+            SpawnBarricade((byte)slotIndex, 1);
+            SaveToDatabase();
+
+            player.Out.SendMessage($"Barricade Slot {slotIndex + 1} unlocked!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            BroadcastToRealm($"{player.Name} unlocked a barricade slot at {CampName}!");
+
+            return true;
+        }
+
+        public bool UpgradeBarricadeSlot(GamePlayer player, int slotIndex, int cost)
+        {
+            if (slotIndex < 0 || slotIndex >= BarricadeSlots.Length)
+                return false;
+
+            if (BarricadeSlots[slotIndex] == 0)
+            {
+                player.Out.SendMessage("This slot must be unlocked first!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            if (CurrentSupplies < cost)
+            {
+                player.Out.SendMessage($"This camp needs {cost} supplies! (Currently: {CurrentSupplies})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            CurrentSupplies -= cost;
+            BarricadeSlots[slotIndex]++;
+
+            DespawnBarricade((byte)slotIndex);
+            SpawnBarricade((byte)slotIndex, BarricadeSlots[slotIndex]);
+            SaveToDatabase();
+
+            player.Out.SendMessage($"Barricade Slot {slotIndex + 1} upgraded to level {BarricadeSlots[slotIndex]}!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            BroadcastToRealm($"{player.Name} upgraded a barricade at {CampName}!");
+
+            return true;
+        }
+
+        public int GetGuardSlotCost(int slotIndex)
+        {
+            return slotIndex switch
+            {
+                0 => Properties.SUPPLY_CAMP_UPGRADE_TIER1_COST,
+                1 => Properties.SUPPLY_CAMP_UPGRADE_TIER2_COST,
+                2 => Properties.SUPPLY_CAMP_UPGRADE_TIER3_COST,
                 _ => 0
             };
         }
 
-        // Generates supplies for camp (called by generation service)
+        public int GetBarricadeSlotCost(int slotIndex)
+        {
+            return slotIndex switch
+            {
+                0 => Properties.SUPPLY_CAMP_UPGRADE_TIER1_COST,
+                1 => Properties.SUPPLY_CAMP_UPGRADE_TIER2_COST,
+                2 => Properties.SUPPLY_CAMP_UPGRADE_TIER3_COST,
+                _ => 0
+            };
+        }
+
+        public int GetBarricadeUpgradeCost(int currentLevel)
+        {
+            return currentLevel switch
+            {
+                1 => Properties.SUPPLY_CAMP_UPGRADE_TIER2_COST,
+                2 => Properties.SUPPLY_CAMP_UPGRADE_TIER3_COST,
+                _ => Properties.SUPPLY_CAMP_UPGRADE_TIER1_COST
+            };
+        }
+
+        private void BroadcastToRealm(string message)
+        {
+            foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            {
+                if (player.Realm == Realm)
+                {
+                    player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+            }
+        }
+
         public void GenerateSupplies(int amount)
         {
             if (amount <= 0)
@@ -267,7 +417,6 @@ namespace DOL.GS
             SaveToDatabase();
         }
 
-        // Player withdraws supplies from camp
         public bool WithdrawSupplies(GamePlayer player, int amount)
         {
             if (amount <= 0)
@@ -307,257 +456,29 @@ namespace DOL.GS
             return true;
         }
 
-        // Checks if camp can be upgraded
-        public bool CanUpgrade()
+        public bool IsEnemyOf(GamePlayer player)
         {
-            return CurrentTier < 3;
+            return player.Realm != Realm;
         }
 
-        // Player contributes supplies toward next tier upgrade
-        public void ContributeSupplies(GamePlayer player, int amount)
+        public bool IsPlayerInCaptureRadius(GamePlayer player)
         {
-            if (!CanUpgrade())
-            {
-                player.Out.SendMessage("This camp is already at maximum tier!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return;
-            }
-
-            if (amount <= 0)
-            {
-                player.Out.SendMessage("Invalid amount.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return;
-            }
-
-            if (!SupplyCurrency.HasEnoughSupplies(player, amount))
-            {
-                int playerSupplies = SupplyCurrency.GetPlayerSupplies(player);
-                player.Out.SendMessage($"You don't have enough supplies! (You have: {playerSupplies})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return;
-            }
-
-            // Deduct from player
-            if (!SupplyCurrency.RemoveSupplies(player, amount))
-            {
-                player.Out.SendMessage("Failed to remove supplies.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return;
-            }
-
-            // Add to progress
-            UpgradeProgress += amount;
-
-            // Track contributor
-            string playerID = player.InternalID;
-            if (UpgradeContributors.ContainsKey(playerID))
-                UpgradeContributors[playerID] += amount;
-            else
-                UpgradeContributors[playerID] = amount;
-
-            // Check if threshold met
-            int nextTier = CurrentTier + 1;
-            int cost = GetUpgradeCost((byte)nextTier);
-
-            if (UpgradeProgress >= cost)
-            {
-                UpgradeToTier((byte)nextTier);
-            }
-            else
-            {
-                int remaining = cost - UpgradeProgress;
-                player.Out.SendMessage($"You contributed {amount} supplies to {CampName}!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                player.Out.SendMessage($"Progress: {UpgradeProgress}/{cost} supplies ({remaining} remaining)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-                SupplyCampService.Instance.OnSupplyContributed(this, player, amount, UpgradeProgress, cost);
-
-                // Broadcast contribution to nearby friendlies
-                foreach (GamePlayer nearbyPlayer in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                {
-                    if (nearbyPlayer.Realm == Realm && nearbyPlayer != player)
-                    {
-                        nearbyPlayer.Out.SendMessage($"{player.Name} contributed {amount} supplies to {CampName} ({UpgradeProgress}/{cost})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    }
-                }
-            }
-
-            SaveToDatabase();
+            return this.IsWithinRadius(player, CaptureRadius);
         }
 
-        // Upgrades camp to specified tier
-        public void UpgradeToTier(byte newTier)
+        public int GetCaptureTime()
         {
-            if (newTier <= CurrentTier || newTier > 3)
+            int guardsAlive = Guards.Count;
+            return guardsAlive switch
             {
-                log.Error($"Invalid tier upgrade attempt: {CurrentTier} -> {newTier} at {CampName}");
-                return;
-            }
-
-            byte oldTier = CurrentTier;
-            CurrentTier = newTier;
-            UpgradeProgress = 0;
-            UpgradeContributors.Clear();
-
-            // Spawn guard for this tier (tier 1 = guard index 0, tier 2 = guard index 1, tier 3 = guard index 2)
-            byte guardIndex = (byte)(newTier - 1);
-            SpawnGuard(guardIndex);
-
-            // Spawn barricades for this tier
-            SpawnBarricadesForTier(newTier);
-
-            SaveToDatabase();
-
-            // Broadcast upgrade
-            string tierName = newTier switch
-            {
-                1 => "Light Fortification",
-                2 => "Medium Fortification",
-                3 => "Heavy Fortification",
-                _ => $"Tier {newTier}"
+                0 => Properties.SUPPLY_CAMP_CAPTURE_TIME_TIER0 * 1000,
+                1 => Properties.SUPPLY_CAMP_CAPTURE_TIME_TIER1 * 1000,
+                2 => Properties.SUPPLY_CAMP_CAPTURE_TIME_TIER2 * 1000,
+                3 => Properties.SUPPLY_CAMP_CAPTURE_TIME_TIER3 * 1000,
+                _ => Properties.SUPPLY_CAMP_CAPTURE_TIME_TIER0 * 1000
             };
-
-            foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-            {
-                if (player.Realm == Realm)
-                {
-                    player.Out.SendMessage($"{CampName} has been upgraded to {tierName}!", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
-                    player.Out.SendMessage($"{CampName} upgraded to Tier {newTier}!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                }
-            }
-
-            // Fire upgrade event
-            SupplyCampService.Instance.OnCampUpgraded(this, oldTier, newTier);
-
-            log.Info($"Supply camp {CampName} upgraded from Tier {oldTier} to Tier {newTier}");
         }
 
-        // Resets camp to base tier, despawns all guards and barricades
-        public void ResetUpgrades()
-        {
-            DespawnAllGuards();
-            DespawnAllBarricades();
-
-            CurrentTier = 0;
-            UpgradeProgress = 0;
-            UpgradeContributors.Clear();
-        }
-
-        // Despawns all guards
-        public void DespawnAllGuards()
-        {
-            foreach (var guard in Guards.ToList())
-            {
-                guard.RemoveFromWorld();
-            }
-            Guards.Clear();
-            DeleteAllGuardInstances();
-        }
-
-        // Despawns all barricades
-        public void DespawnAllBarricades()
-        {
-            foreach (var barricade in Barricades.ToList())
-            {
-                barricade.RemoveFromWorld();
-            }
-            Barricades.Clear();
-        }
-
-        // Loads all guard templates for this camp from database
-        public void LoadGuardTemplates()
-        {
-            GuardTemplates.Clear();
-
-            var templates = GameServer.Database.SelectObjects<DbSupplyCampGuard>(
-                DB.Column("CampID").IsEqualTo(CampID)
-            );
-
-            foreach (var template in templates)
-            {
-                GuardTemplates[template.GuardIndex] = template;
-            }
-        }
-
-        // Loads specific guard template by guard index
-        public DbSupplyCampGuard LoadGuardTemplate(byte guardIndex)
-        {
-            if (GuardTemplates.TryGetValue(guardIndex, out var template))
-                return template;
-
-            var dbTemplate = GameServer.Database.SelectObject<DbSupplyCampGuard>(
-                DB.Column("CampID").IsEqualTo(CampID).And(DB.Column("GuardIndex").IsEqualTo(guardIndex))
-            );
-
-            if (dbTemplate != null)
-                GuardTemplates[guardIndex] = dbTemplate;
-
-            return dbTemplate;
-        }
-
-        // Loads barricade templates for specified tier
-        public List<DbSupplyCampBarricade> LoadBarricadeTemplates(byte tier)
-        {
-            if (BarricadeTemplates.TryGetValue(tier, out var templates))
-                return templates;
-
-            var dbTemplates = GameServer.Database.SelectObjects<DbSupplyCampBarricade>(
-                DB.Column("CampID").IsEqualTo(CampID).And(DB.Column("RequiredTier").IsEqualTo(tier))
-            );
-
-            var templateList = new List<DbSupplyCampBarricade>(dbTemplates);
-            BarricadeTemplates[tier] = templateList;
-
-            return templateList;
-        }
-
-        // Spawns all barricades for specified tier
-        public void SpawnBarricadesForTier(byte tier)
-        {
-            var templates = LoadBarricadeTemplates(tier);
-
-            foreach (var template in templates)
-            {
-                var barricade = new GameStaticItem();
-                barricade.Model = template.ModelID;
-                barricade.X = template.X;
-                barricade.Y = template.Y;
-                barricade.Z = template.Z;
-                barricade.Heading = template.Heading;
-                barricade.CurrentRegionID = CurrentRegionID;
-                barricade.Name = template.Name ?? $"{CampName} Tier {tier} Barricade";
-                barricade.Realm = Realm;
-
-                barricade.AddToWorld();
-                Barricades.Add(barricade);
-            }
-
-            if (templates.Count > 0)
-                log.Info($"Spawned {templates.Count} barricades for tier {tier} at {CampName}");
-        }
-
-        // Loads existing barricades from database on server startup
-        public void LoadExistingBarricades()
-        {
-            if (CurrentTier == 0)
-                return;
-
-            // Load barricades for all tiers up to current tier
-            for (byte tier = 1; tier <= CurrentTier; tier++)
-            {
-                SpawnBarricadesForTier(tier);
-            }
-        }
-
-        // Called when guard is killed
-        public void OnGuardKilled(GameSupplyCampGuard guard, GameObject killer)
-        {
-            Guards.Remove(guard);
-            UpdateGuardInstanceStatus(guard, false);
-
-            // Fire guard killed event
-            SupplyCampService.Instance.OnCampGuardKilled(this, guard, killer);
-
-            log.Info($"Supply camp guard killed: {guard.Name} at {CampName} (index {guard.GuardIndex}) by {killer?.Name ?? "Unknown"}");
-        }
-
-        // Validates if player can start capturing
         public bool CanCapture(GamePlayer player, out string reason)
         {
             reason = string.Empty;
@@ -589,7 +510,6 @@ namespace DOL.GS
             return true;
         }
 
-        // Starts capture process
         public void StartCapture(GamePlayer player)
         {
             IsCaptureInProgress = true;
@@ -597,31 +517,25 @@ namespace DOL.GS
 
             player.Out.SendMessage($"You begin capturing {CampName}...", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-            // Start capture timer
             var captureTimer = new CaptureTimer(this, player);
             captureTimer.Start(1);
         }
 
-        // Called when camp is successfully captured
         public void OnCaptured(GamePlayer capturer)
         {
             eRealm oldRealm = Realm;
             Realm = capturer.Realm;
 
-            // Reset all upgrades, guards, and barricades
             ResetUpgrades();
-
-            // Destroy all supplies
+            UpdateBannerRealm();
             CurrentSupplies = 0;
             LastCaptureTime = DateTime.Now;
             IsCaptureInProgress = false;
             CapturingPlayer = null;
 
-            // Notify capturer
             capturer.Out.SendMessage($"You have captured {CampName} for {Realm}!", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
             capturer.Out.SendMessage($"You have captured {CampName}!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
-            // Broadcast to region
             foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
                 if (player != capturer)
@@ -630,13 +544,11 @@ namespace DOL.GS
                 }
             }
 
-            // Fire capture event
             SupplyCampService.Instance.OnCampCaptured(this, oldRealm, Realm, capturer);
 
             SaveToDatabase();
         }
 
-        // Cancels ongoing capture
         public void CancelCapture(string reason)
         {
             if (!IsCaptureInProgress)
@@ -651,7 +563,73 @@ namespace DOL.GS
             CapturingPlayer = null;
         }
 
-        // Spawns a guard at specified index using template
+        public void ResetUpgrades()
+        {
+            DespawnAllGuards();
+            DespawnAllBarricades();
+
+            GuardSlots = new byte[3];
+            BarricadeSlots = new byte[3];
+        }
+
+        public void DespawnAllGuards()
+        {
+            foreach (var guard in Guards.ToList())
+            {
+                guard.RemoveFromWorld();
+            }
+            Guards.Clear();
+            DeleteAllGuardInstances();
+        }
+
+        public void DespawnAllBarricades()
+        {
+            foreach (var barricade in Barricades.ToList())
+            {
+                barricade.RemoveFromWorld();
+            }
+            Barricades.Clear();
+        }
+
+        public void LoadGuardTemplates()
+        {
+            GuardTemplates.Clear();
+
+            var templates = GameServer.Database.SelectObjects<DbSupplyCampGuard>(
+                DB.Column("CampID").IsEqualTo(CampID)
+            );
+
+            foreach (var template in templates)
+            {
+                GuardTemplates[template.GuardIndex] = template;
+            }
+        }
+
+        public DbSupplyCampGuard LoadGuardTemplate(byte guardIndex)
+        {
+            if (GuardTemplates.TryGetValue(guardIndex, out var template))
+                return template;
+
+            var dbTemplate = GameServer.Database.SelectObject<DbSupplyCampGuard>(
+                DB.Column("CampID").IsEqualTo(CampID).And(DB.Column("GuardIndex").IsEqualTo(guardIndex))
+            );
+
+            if (dbTemplate != null)
+                GuardTemplates[guardIndex] = dbTemplate;
+
+            return dbTemplate;
+        }
+
+        public List<DbSupplyCampBarricade> LoadBarricadeTemplates(byte slotIndex, byte level)
+        {
+            var dbTemplates = GameServer.Database.SelectObjects<DbSupplyCampBarricade>(
+                DB.Column("CampID").IsEqualTo(CampID)
+                    .And(DB.Column("RequiredTier").IsEqualTo(slotIndex))
+            );
+
+            return new List<DbSupplyCampBarricade>(dbTemplates);
+        }
+
         public void SpawnGuard(byte guardIndex)
         {
             var template = LoadGuardTemplate(guardIndex);
@@ -687,7 +665,6 @@ namespace DOL.GS
             log.Info($"Spawned guard {guardIndex} at {CampName}");
         }
 
-        // Despawns specific guard by index
         public void DespawnGuard(byte guardIndex)
         {
             var guard = Guards.FirstOrDefault(g => g.GuardIndex == guardIndex);
@@ -701,47 +678,77 @@ namespace DOL.GS
             log.Info($"Despawned guard {guardIndex} from {CampName}");
         }
 
-        // Loads existing guards from database on server startup
-        public void LoadExistingGuards()
+        public void SpawnBarricade(byte slotIndex, byte level)
         {
-            if (CurrentTier == 0)
-                return;
-
-            for (byte tier = 1; tier <= CurrentTier; tier++)
+            var templates = LoadBarricadeTemplates(slotIndex, level);
+            if (templates.Count == 0)
             {
-                byte guardIndex = (byte)(tier - 1);
-                var guardData = LoadGuardTemplate(guardIndex);
+                log.Warn($"No barricade templates found for camp {CampName} slot {slotIndex} level {level}");
+                return;
+            }
 
-                if (guardData == null || !guardData.IsAlive)
-                    continue;
+            foreach (var template in templates)
+            {
+                var barricade = new GameStaticItem();
+                barricade.Model = GetBarricadeModel(level);
+                barricade.X = template.X;
+                barricade.Y = template.Y;
+                barricade.Z = template.Z;
+                barricade.Heading = template.Heading;
+                barricade.CurrentRegionID = CurrentRegionID;
+                barricade.Name = $"{CampName} Barricade (Level {level})";
+                barricade.Realm = Realm;
 
-                var guard = new GameSupplyCampGuard();
-                guard.Camp = this;
-                guard.GuardIndex = guardIndex;
-                guard.GuardInstanceID = guardData.InternalID;
-                guard.Name = $"{CampName} Guard";
-                guard.GuildName = $"{Realm} Guard";
-                guard.X = guardData.SpawnX;
-                guard.Y = guardData.SpawnY;
-                guard.Z = guardData.SpawnZ;
-                guard.Heading = guardData.SpawnHeading;
-                guard.CurrentRegionID = CurrentRegionID;
-                guard.Realm = Realm;
-                guard.Level = 50;
-                guard.Size = 50;
-                guard.RespawnInterval = -1;
-                guard.MaxSpeedBase = 200;
-                guard.Model = GetGuardModel(Realm);
-                EquipGuard(guard, Realm);
-
-                guard.AddToWorld();
-                Guards.Add(guard);
-
-                log.Info($"Loaded guard {guardIndex} for {CampName}");
+                barricade.AddToWorld();
+                Barricades.Add(barricade);
             }
         }
 
-        // Marks guard as alive in database when spawned
+        public void DespawnBarricade(byte slotIndex)
+        {
+            foreach (var barricade in Barricades.ToList())
+            {
+                barricade.RemoveFromWorld();
+                Barricades.Remove(barricade);
+            }
+        }
+
+        public void LoadExistingGuards()
+        {
+            for (byte i = 0; i < GuardSlots.Length; i++)
+            {
+                if (GuardSlots[i] == 1)
+                {
+                    var template = LoadGuardTemplate(i);
+                    if (template != null && template.IsAlive)
+                    {
+                        SpawnGuard(i);
+                    }
+                }
+            }
+        }
+
+        public void LoadExistingBarricades()
+        {
+            for (byte i = 0; i < BarricadeSlots.Length; i++)
+            {
+                if (BarricadeSlots[i] > 0)
+                {
+                    SpawnBarricade(i, BarricadeSlots[i]);
+                }
+            }
+        }
+
+        public void OnGuardKilled(GameSupplyCampGuard guard, GameObject killer)
+        {
+            Guards.Remove(guard);
+            UpdateGuardInstanceStatus(guard, false);
+
+            SupplyCampService.Instance.OnCampGuardKilled(this, guard, killer);
+
+            log.Info($"Supply camp guard killed: {guard.Name} at {CampName} (index {guard.GuardIndex}) by {killer?.Name ?? "Unknown"}");
+        }
+
         private void CreateGuardInstance(GameSupplyCampGuard guard)
         {
             var guardData = LoadGuardTemplate(guard.GuardIndex);
@@ -755,7 +762,6 @@ namespace DOL.GS
             }
         }
 
-        // Updates guard alive status in database
         private void UpdateGuardInstanceStatus(GameSupplyCampGuard guard, bool isAlive)
         {
             var guardData = LoadGuardTemplate(guard.GuardIndex);
@@ -766,7 +772,6 @@ namespace DOL.GS
             }
         }
 
-        // Marks guard as dead in database
         private void DeleteGuardInstance(GameSupplyCampGuard guard)
         {
             var guardData = LoadGuardTemplate(guard.GuardIndex);
@@ -778,7 +783,6 @@ namespace DOL.GS
             }
         }
 
-        // Marks all guards as dead in database
         private void DeleteAllGuardInstances()
         {
             foreach (var guardData in GuardTemplates.Values)
@@ -800,6 +804,17 @@ namespace DOL.GS
             };
         }
 
+        private static ushort GetBarricadeModel(byte level)
+        {
+            return level switch
+            {
+                1 => 4222,
+                2 => 4223,
+                3 => 4221,
+                _ => 4222
+            };
+        }
+
         private static void EquipGuard(GameSupplyCampGuard guard, eRealm realm)
         {
             switch (realm)
@@ -816,7 +831,6 @@ namespace DOL.GS
             }
         }
 
-        // Timer for capture progress
         private class CaptureTimer : ECSGameTimerWrapperBase
         {
             private readonly GameSupplyCamp _camp;
@@ -854,7 +868,6 @@ namespace DOL.GS
 
                 _elapsed += 1000;
 
-                // Show progress every 5 seconds
                 if (_elapsed % 5000 == 0)
                 {
                     int remaining = (_captureTime - _elapsed) / 1000;
@@ -867,7 +880,6 @@ namespace DOL.GS
                     return 0;
                 }
 
-                // Continue ticking every second
                 return 1000;
             }
         }
