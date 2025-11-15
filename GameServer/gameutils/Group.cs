@@ -206,10 +206,13 @@ namespace DOL.GS
             UpdateMember(living, true, true);
             UpdateGroupWindow();
             GameEventMgr.Notify(GroupEvent.MemberJoined, this, new MemberJoinedEventArgs(living));
-            
+
             // Handle group task quest creation/updating
             GroupTaskQuestManager.HandleMemberJoin(this, living);
-            
+
+            // [BT] Update LFG posting if group leader has one
+            LFGPostingService.Instance?.HandleGroupMembershipChange(this);
+
             return true;
         }
 
@@ -355,8 +358,10 @@ namespace DOL.GS
             UpdateGroupIndexes();
             UpdateGroupWindow();
             GameEventMgr.Notify(GroupEvent.MemberDisbanded, this, new MemberDisbandedEventArgs(living));
-            
-            
+
+            // [BT] Update LFG posting if group leader has one
+            LFGPostingService.Instance?.HandleGroupMembershipChange(this);
+
             return true;
         }
 

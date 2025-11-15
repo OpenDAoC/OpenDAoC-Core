@@ -86,8 +86,12 @@ namespace DOL.GS
 
 		public override void Aim()
 		{
-			if (Owner.TargetObject == null) return;
-			//Only allow rams to attack keep or relic doors 
+			if (Owner.TargetObject == null)
+			{
+				Owner.Out.SendMessage("You must target a door first!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+			//Only allow rams to attack keep or relic doors
 			if (!(Owner.TargetObject is GameKeepDoor) && !(Owner.TargetObject is GameRelicDoor))
 			{
 				Owner.Out.SendMessage("Rams can only attack doors!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -246,19 +250,19 @@ namespace DOL.GS
 				{
 					case 0:
 						//damageAmount = 200;
-						damageAmount = 100;
+						damageAmount = 125;
 						break;
 					case 1:
 						//damageAmount = 300;
-						damageAmount = 125;
+						damageAmount = 175;
 						break;
 					case 2:
 						//damageAmount = 450;
-						damageAmount = 150;
+						damageAmount = 225;
 						break;
 					case 3:
 						//damageAmount = 750;
-						damageAmount = 200;
+						damageAmount = 350;
 						break;
 				}
 				return damageAmount;

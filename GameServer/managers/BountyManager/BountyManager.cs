@@ -144,11 +144,11 @@ public class BountyManager
 
         if (eArgs?.Target is not GamePlayer) return;
 
-        // Add solo players with BGBolster to secondary predator queue when they kill other players
-        if (player.Group == null && player.effectListComponent.ContainsEffectForEffectType(eEffect.BGBolster) && player.LevelToUse == 50)
-        {
-            PredatorService.AddPlayerToSecondaryQueue(player);
-        }
+        // SECONDARY QUEUE DISABLED - All predator participation now opt-in via /predator join
+        // if (player.Group == null && player.effectListComponent.ContainsEffectForEffectType(eEffect.BGBolster) && player.LevelToUse == 50)
+        // {
+        //     PredatorService.AddPlayerToSecondaryQueue(player);
+        // }
 
         var activeBounties = GetActiveBountiesForPlayer(player);
 

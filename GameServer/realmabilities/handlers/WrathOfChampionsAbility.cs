@@ -22,27 +22,7 @@ namespace DOL.GS.RealmAbilities
 			if (caster == null)
 				return;
 
-			Int32 dmgValue = 0;
-			if(ServerProperties.Properties.USE_NEW_ACTIVES_RAS_SCALING)
-			{
-				switch (Level)
-				{
-					case 1: dmgValue = 200; break;
-					case 2: dmgValue = 350; break;
-					case 3: dmgValue = 500; break;
-					case 4: dmgValue = 625; break;
-					case 5: dmgValue = 750; break;
-				}
-			}
-			else
-			{
-				switch (Level)
-				{
-					case 1: dmgValue = 200; break;
-					case 2: dmgValue = 500; break;
-					case 3: dmgValue = 750; break;
-				}
-			}
+			Int32 dmgValue = 450;
 
 			//send cast messages
 			foreach (GamePlayer i_player in caster.GetPlayersInRadius(WorldMgr.INFO_DISTANCE))

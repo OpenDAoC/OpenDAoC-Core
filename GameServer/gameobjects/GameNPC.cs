@@ -3782,6 +3782,7 @@ namespace DOL.GS
 				case eSpellType.DamageOverTime:
 				case eSpellType.DamageShield:
 				case eSpellType.DamageAdd:
+				case eSpellType.ResistBasedDamageAdd:
 				case eSpellType.DirectDamage:
 				case eSpellType.Lifedrain:
 				case eSpellType.DamageSpeedDecrease:

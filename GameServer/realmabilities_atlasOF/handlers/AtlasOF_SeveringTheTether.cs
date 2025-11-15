@@ -22,40 +22,52 @@ namespace DOL.GS.RealmAbilities
         private GamePlayer m_player;
         public AtlasOF_SeveringTheTether(DbAbility dba, int level) : base(dba, level) { }
 
+        public override int CostForUpgrade(int level)
+        {
+            return 10;
+        }
 
         public override void Execute(GameLiving living)
         {
             if (living == null) return;
             if (CheckPreconditions(living, DEAD | SITTING | MEZZED | STUNNED)) return;
-            if (living.GroundTarget == null || !living.GroundTargetInView)
+
+            GameObject anchor = (living.TargetObject is GameLiving targetLiving && targetLiving.IsAlive && living.TargetInView)
+                ? targetLiving
+                : null;
+
+            if (anchor == null && (living.GroundTarget == null || !living.GroundTargetInView))
             {
                 if (living is GamePlayer p)
-                    p.Out.SendMessage($"You must have a Ground Target in sight!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return;
-            }
-            if (!living.IsWithinRadius(living.GroundTarget, RANGE))
-            {
-                if (living is GamePlayer p)
-                    p.Out.SendMessage($"You must be within {RANGE} of your Ground Target!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    p.Out.SendMessage($"You must have a valid target or ground target in sight!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 
-                if (living is GamePlayer player)
+            Point3D anchorPoint = (anchor != null) ? new Point3D(anchor.X, anchor.Y, anchor.Z) : living.GroundTarget;
+
+            if (!living.IsWithinRadius(anchorPoint, RANGE))
+            {
+                if (living is GamePlayer p)
+                    p.Out.SendMessage($"You must be within {RANGE} of your target!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            if (living is GamePlayer player)
                 m_player = player;
 
-            foreach (GameLiving enemyPet in SelectTargets())
+            foreach (GameLiving enemyPet in SelectTargets(anchorPoint))
             {
                 m_player.Out.SendMessage($"You Cast Severing The Tether! on {enemyPet.Name}", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                ECSGameEffectFactory.Create(new(enemyPet, DURATION, 1), static (in ECSGameEffectInitParams i) => new AtlasOF_SeveringTheTetherECSEffect(i));
+                ECSGameEffectFactory.Create(new(enemyPet, DURATION, 1), m_player, static (in ECSGameEffectInitParams i, GameLiving caster) => new AtlasOF_SeveringTheTetherECSEffect(i, caster));
             }
             DisableSkill(living);
         }
 
-        protected List<GameNPC> SelectTargets()
+        protected List<GameNPC> SelectTargets(Point3D anchor)
         {
             List<GameNPC> potentialTargets = new();
 
-            foreach (GameNPC npc in WorldMgr.GetNPCsCloseToSpot(m_player.CurrentRegionID, m_player.GroundTarget.X, m_player.GroundTarget.Y, m_player.GroundTarget.Z, EFFECT_RADIUS))
+            foreach (GameNPC npc in WorldMgr.GetNPCsCloseToSpot(m_player.CurrentRegionID, anchor.X, anchor.Y, anchor.Z, EFFECT_RADIUS))
             {
                 if (!GameServer.ServerRules.IsAllowedToAttack(m_player, npc, true))
                     continue;
@@ -67,6 +79,11 @@ namespace DOL.GS.RealmAbilities
                         if (npc.Brain is BdPetBrain)
                         {
                             npc.Die(m_player);
+                        }
+                        else if (npc.Brain is NecromancerPetBrain)
+                        {
+                            // Necromancer pets are immune to Severing the Tether
+                            continue;
                         }
                         else
                         {

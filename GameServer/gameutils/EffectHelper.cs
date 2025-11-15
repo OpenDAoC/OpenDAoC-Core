@@ -43,6 +43,7 @@ namespace DOL.GS
                 case eSpellType.Bladeturn:
                     return eEffect.Bladeturn;
                 case eSpellType.DamageAdd:
+                case eSpellType.ResistBasedDamageAdd:
                     return eEffect.DamageAdd;
                 //case eSpellType.DamageReturn:
                 //    return eEffect.DamageReturn;
@@ -221,6 +222,7 @@ namespace DOL.GS
                 case eSpellType.SavageThrustResistanceBuff:
                     return eEffect.SavageBuff;
                 case eSpellType.DirectDamage:
+                case eSpellType.WrathOfChampion:
                     return eEffect.DirectDamage;
                 case eSpellType.FacilitatePainworking:
                     return eEffect.FacilitatePainworking;
@@ -541,6 +543,11 @@ namespace DOL.GS
                 case eEffect.AllMeleeResistsDebuff:
                 {
                     playerUpdate |= PlayerUpdate.Resists;
+                    break;
+                }
+                case eEffect.BattleYellTaunt:
+                {
+                    // Battle Yell taunt only needs icon update (no stat changes)
                     break;
                 }
                 case eEffect.BaseAFBuff:
