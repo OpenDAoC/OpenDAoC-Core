@@ -1103,12 +1103,19 @@ function Craft({
                         <div className="border-t border-neutral-800 text-white h-[270px] w-full p-2 py-2 flex flex-col">
                             {craftQueue.length > 0 ? (
                                 <div className="flex flex-col h-full">
-                                    <div className="text-left mb-2 text-sm flex-shrink-0">
-                                        Queue ({craftQueue.length}/10 items):
+                                    <div className="w-full flex justify-between items-center mb-2 flex-shrink-0">
+                                        <div className="text-left text-sm">Queue ({craftQueue.length}/10 items):</div>
+                                        <DAoCButtonSmall
+                                            onClick={() => clearQueue()}
+                                            className="px-2 py-1 baseButton text-xs flex items-center justify-center" 
+                                            title="Clear Queue"
+                                        >
+                                            Clear Queue
+                                        </DAoCButtonSmall>
                                     </div>
-                                    <div className="grid grid-cols-2 gap-2 mb-2 h-[60px] overflow-y-auto flex-shrink-0">
+                                    <div className="flex items-center gap-1 mb-2 h-[75px] overflow-x-auto flex-shrink-0">
                                         {craftQueue.map((queueItem, index) => (
-                                            <div key={index} className="flex items-center gap-2 bg-neutral-800 rounded p-1">
+                                            <div key={index} className="flex items-center gap-1 bg-neutral-800 rounded p-1 flex-shrink-0">
                                                 <div className="text-xs text-white">{index + 1}.</div>
                                                 <Tooltip
                                                     overlayClassName="pop-in pointer-events-none"
@@ -1124,26 +1131,25 @@ function Craft({
                                                     }
                                                 >
                                                     <div
-                                                        style={{
-                                                            background: getItemImageUrl2(
-                                                                queueItem.item?.item?.model,
-                                                                1,
-                                                            ),
-                                                        }}
-                                                        className="rounded-lg cursor-pointer border border-transparent w-[20px] h-[20px]"
-                                                    ></div>
+                                                style={{
+                                                    background: getItemImageUrl2(
+                                                        queueItem?.item?.item?.model,
+                                                        1.5,
+                                                    ),
+                                                }}
+                                                className="rounded-lg cursor-pointer border border-transparent w-[48px] h-[48px]"
+                                            ></div>
+                                                    
                                                 </Tooltip>
-                                                <div className="text-xs text-white flex-1 truncate">
-                                                    {queueItem.item.name} x{queueItem.count}
-                                                </div>
-                                                <button
+                                                <DAoCButtonSmall
                                                     onClick={() => removeFromQueue(index)}
-                                                    className="text-red-400 hover:text-red-300 text-xs px-1"
+                                                    className="text-red-400 hover:text-red-300 text-xs w-4 h-4 flex items-center justify-center"
                                                     title="Remove from queue"
                                                 >
                                                     ×
-                                                </button>
+                                                </DAoCButtonSmall>
                                             </div>
+                                            
                                         ))}
                                     </div>
                                     <div className="w-full flex justify-between items-center mb-2 flex-shrink-0">
