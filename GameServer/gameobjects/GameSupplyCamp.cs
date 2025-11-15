@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using DOL.Database;
+using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.Logging;
@@ -57,7 +58,7 @@ namespace DOL.GS
             SupplyCapacity = Properties.SUPPLY_CAMP_CAPACITY;
             SupplyGenerationRate = Properties.SUPPLY_CAMP_SUPPLIES_PER_TICK;
             CaptureRadius = 500;
-            Model = 665; // Default supply crate model
+            Model = 3411; // Default supply crate model
         }
 
         // Loads all camps from database
@@ -672,10 +673,11 @@ namespace DOL.GS
             guard.CurrentRegionID = CurrentRegionID;
             guard.Realm = Realm;
             guard.Level = 50;
-            guard.Model = 32;
             guard.Size = 50;
             guard.RespawnInterval = -1;
             guard.MaxSpeedBase = 200;
+            guard.Model = GetGuardModel(Realm);
+            EquipGuard(guard, Realm);
 
             guard.AddToWorld();
             Guards.Add(guard);
@@ -729,10 +731,11 @@ namespace DOL.GS
                 guard.CurrentRegionID = CurrentRegionID;
                 guard.Realm = Realm;
                 guard.Level = 50;
-                guard.Model = 32;
                 guard.Size = 50;
                 guard.RespawnInterval = -1;
                 guard.MaxSpeedBase = 200;
+                guard.Model = GetGuardModel(Realm);
+                EquipGuard(guard, Realm);
 
                 guard.AddToWorld();
                 Guards.Add(guard);
@@ -798,6 +801,33 @@ namespace DOL.GS
             foreach (var instance in instances)
             {
                 GameServer.Database.DeleteObject(instance);
+            }
+        }
+
+        private static ushort GetGuardModel(eRealm realm)
+        {
+            return realm switch
+            {
+                eRealm.Albion => 32,
+                eRealm.Midgard => 158,
+                eRealm.Hibernia => 334,
+                _ => 32
+            };
+        }
+
+        private static void EquipGuard(GameSupplyCampGuard guard, eRealm realm)
+        {
+            switch (realm)
+            {
+                case eRealm.Albion:
+                    guard.Inventory = ClothingMgr.Albion_Fighter.CloneTemplate();
+                    break;
+                case eRealm.Midgard:
+                    guard.Inventory = ClothingMgr.Midgard_Fighter.CloneTemplate();
+                    break;
+                case eRealm.Hibernia:
+                    guard.Inventory = ClothingMgr.Hibernia_Fighter.CloneTemplate();
+                    break;
             }
         }
 
