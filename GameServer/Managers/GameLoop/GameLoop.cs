@@ -172,6 +172,7 @@ namespace DOL.GS
             AddStep(FrontierCashoutService.Instance, FrontierCashoutService.Instance.Tick);
             AddStep(KeepSiegeService.Instance, KeepSiegeService.Instance.Tick);
             AddStep(AutoGroupService.Instance, AutoGroupService.Instance.Tick);
+            AddStep(LFGPostingService.Instance, LFGPostingService.Instance.Tick);
             AddStep(PredatorService.Instance, PredatorService.Instance.Tick);
             AddStep(TaskmasterService.Instance, TaskmasterService.Instance.Tick);
             AddStep(FakePlayerService.Instance, FakePlayerService.Instance.Tick);

@@ -425,6 +425,9 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("atlas", "lfg_slowmode_length", "The slowmode duration for /lfg in seconds", 60)]
 		public static int LFG_SLOWMODE_LENGTH;
 
+		[ServerProperty("lfg", "posting_expiration_hours", "Hours until LFG posting expires", 2)]
+		public static int LFG_POSTING_EXPIRATION_HOURS;
+
 		/// <summary>
 		/// The first factor in the PVE mob damage equation. Lower hits harder.
 		/// </summary>
