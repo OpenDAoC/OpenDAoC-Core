@@ -38,7 +38,7 @@ namespace DOL.GS
         public List<GameObject> Barricades { get; set; }
 
         // Templates (loaded from database)
-        public Dictionary<byte, DbSupplyCampGuardTemplate> GuardTemplates { get; set; }
+        public Dictionary<byte, DbSupplyCampGuard> GuardTemplates { get; set; }
         public Dictionary<byte, List<DbSupplyCampBarricade>> BarricadeTemplates { get; set; }
 
         // Capture
@@ -52,7 +52,7 @@ namespace DOL.GS
             UpgradeContributors = new Dictionary<string, int>();
             Guards = new List<GameSupplyCampGuard>();
             Barricades = new List<GameObject>();
-            GuardTemplates = new Dictionary<byte, DbSupplyCampGuardTemplate>();
+            GuardTemplates = new Dictionary<byte, DbSupplyCampGuard>();
             BarricadeTemplates = new Dictionary<byte, List<DbSupplyCampBarricade>>();
             CurrentTier = 0;
             SupplyCapacity = Properties.SUPPLY_CAMP_CAPACITY;
@@ -465,7 +465,7 @@ namespace DOL.GS
         {
             GuardTemplates.Clear();
 
-            var templates = GameServer.Database.SelectObjects<DbSupplyCampGuardTemplate>(
+            var templates = GameServer.Database.SelectObjects<DbSupplyCampGuard>(
                 DB.Column("CampID").IsEqualTo(CampID)
             );
 
@@ -476,12 +476,12 @@ namespace DOL.GS
         }
 
         // Loads specific guard template by guard index
-        public DbSupplyCampGuardTemplate LoadGuardTemplate(byte guardIndex)
+        public DbSupplyCampGuard LoadGuardTemplate(byte guardIndex)
         {
             if (GuardTemplates.TryGetValue(guardIndex, out var template))
                 return template;
 
-            var dbTemplate = GameServer.Database.SelectObject<DbSupplyCampGuardTemplate>(
+            var dbTemplate = GameServer.Database.SelectObject<DbSupplyCampGuard>(
                 DB.Column("CampID").IsEqualTo(CampID).And(DB.Column("GuardIndex").IsEqualTo(guardIndex))
             );
 
@@ -704,30 +704,27 @@ namespace DOL.GS
         // Loads existing guards from database on server startup
         public void LoadExistingGuards()
         {
-            var instances = GameServer.Database.SelectObjects<DbSupplyCampGuardInstance>(
-                DB.Column("CampID").IsEqualTo(CampID).And(DB.Column("IsAlive").IsEqualTo(true))
-            );
+            if (CurrentTier == 0)
+                return;
 
-            foreach (var instance in instances)
+            for (byte tier = 1; tier <= CurrentTier; tier++)
             {
-                var template = LoadGuardTemplate(instance.GuardIndex);
-                if (template == null)
-                {
-                    log.Warn($"Guard instance {instance.GuardInstanceID} has no template, deleting orphan");
-                    GameServer.Database.DeleteObject(instance);
+                byte guardIndex = (byte)(tier - 1);
+                var guardData = LoadGuardTemplate(guardIndex);
+
+                if (guardData == null || !guardData.IsAlive)
                     continue;
-                }
 
                 var guard = new GameSupplyCampGuard();
                 guard.Camp = this;
-                guard.GuardIndex = instance.GuardIndex;
-                guard.GuardInstanceID = instance.InternalID;
+                guard.GuardIndex = guardIndex;
+                guard.GuardInstanceID = guardData.InternalID;
                 guard.Name = $"{CampName} Guard";
                 guard.GuildName = $"{Realm} Guard";
-                guard.X = template.SpawnX;
-                guard.Y = template.SpawnY;
-                guard.Z = template.SpawnZ;
-                guard.Heading = template.SpawnHeading;
+                guard.X = guardData.SpawnX;
+                guard.Y = guardData.SpawnY;
+                guard.Z = guardData.SpawnZ;
+                guard.Heading = guardData.SpawnHeading;
                 guard.CurrentRegionID = CurrentRegionID;
                 guard.Realm = Realm;
                 guard.Level = 50;
@@ -739,68 +736,56 @@ namespace DOL.GS
 
                 guard.AddToWorld();
                 Guards.Add(guard);
-            }
 
-            if (instances.Count > 0)
-                log.Info($"Loaded {instances.Count} existing guards for {CampName}");
+                log.Info($"Loaded guard {guardIndex} for {CampName}");
+            }
         }
 
-        // Creates guard instance in database
+        // Marks guard as alive in database when spawned
         private void CreateGuardInstance(GameSupplyCampGuard guard)
         {
-            var dbInstance = new DbSupplyCampGuardInstance
+            var guardData = LoadGuardTemplate(guard.GuardIndex);
+            if (guardData != null)
             {
-                CampID = CampID,
-                GuardIndex = guard.GuardIndex,
-                InternalID = guard.InternalID,
-                IsAlive = true,
-                SpawnedAt = DateTime.Now
-            };
-
-            GameServer.Database.AddObject(dbInstance);
-            guard.GuardInstanceID = dbInstance.InternalID;
+                guardData.IsAlive = true;
+                guardData.InternalID = guard.InternalID;
+                guardData.SpawnedAt = DateTime.Now;
+                GameServer.Database.SaveObject(guardData);
+                guard.GuardInstanceID = guardData.InternalID;
+            }
         }
 
-        // Updates guard instance status in database
+        // Updates guard alive status in database
         private void UpdateGuardInstanceStatus(GameSupplyCampGuard guard, bool isAlive)
         {
-            var instance = GameServer.Database.SelectObject<DbSupplyCampGuardInstance>(
-                DB.Column("CampID").IsEqualTo(CampID)
-                    .And(DB.Column("GuardIndex").IsEqualTo(guard.GuardIndex))
-                    .And(DB.Column("InternalID").IsEqualTo(guard.InternalID))
-            );
-
-            if (instance != null)
+            var guardData = LoadGuardTemplate(guard.GuardIndex);
+            if (guardData != null)
             {
-                instance.IsAlive = isAlive;
-                GameServer.Database.SaveObject(instance);
+                guardData.IsAlive = isAlive;
+                GameServer.Database.SaveObject(guardData);
             }
         }
 
-        // Deletes guard instance from database
+        // Marks guard as dead in database
         private void DeleteGuardInstance(GameSupplyCampGuard guard)
         {
-            var instances = GameServer.Database.SelectObjects<DbSupplyCampGuardInstance>(
-                DB.Column("CampID").IsEqualTo(CampID)
-                    .And(DB.Column("GuardIndex").IsEqualTo(guard.GuardIndex))
-            );
-
-            foreach (var instance in instances)
+            var guardData = LoadGuardTemplate(guard.GuardIndex);
+            if (guardData != null)
             {
-                GameServer.Database.DeleteObject(instance);
+                guardData.IsAlive = false;
+                guardData.InternalID = string.Empty;
+                GameServer.Database.SaveObject(guardData);
             }
         }
 
-        // Deletes all guard instances from database
+        // Marks all guards as dead in database
         private void DeleteAllGuardInstances()
         {
-            var instances = GameServer.Database.SelectObjects<DbSupplyCampGuardInstance>(
-                DB.Column("CampID").IsEqualTo(CampID)
-            );
-
-            foreach (var instance in instances)
+            foreach (var guardData in GuardTemplates.Values)
             {
-                GameServer.Database.DeleteObject(instance);
+                guardData.IsAlive = false;
+                guardData.InternalID = string.Empty;
+                GameServer.Database.SaveObject(guardData);
             }
         }
 

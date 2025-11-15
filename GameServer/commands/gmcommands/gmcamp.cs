@@ -330,16 +330,16 @@ namespace DOL.GS.Commands
 				return;
 			}
 
-			var guardTemplate = new DbSupplyCampGuardTemplate
+			var guardTemplate = new DbSupplyCampGuard
 			{
 				CampID = campID,
 				RequiredTier = tier,
 				GuardIndex = index,
-				NpcTemplateID = "supply_camp_guard",
 				SpawnX = player.X,
 				SpawnY = player.Y,
 				SpawnZ = player.Z,
-				SpawnHeading = player.Heading
+				SpawnHeading = player.Heading,
+				IsAlive = false
 			};
 
 			GameServer.Database.AddObject(guardTemplate);
