@@ -604,51 +604,82 @@ function Craft({
   const processQueue = async () => {
     if (craftQueue.length === 0 || isProcessingQueue) return;
 
+    const minimumCraftTime = 1; // Minimum time per craft in seconds
+
     setIsProcessingQueue(true);
     setCurrentQueueIndex(0);
 
-    // Create a working copy of the queue
-    let remainingQueue = [...craftQueue];
+    // Create a snapshot of the queue to process
+    const queueSnapshot = [...craftQueue];
 
-    for (let i = 0; i < remainingQueue.length; i++) {
+    for (let i = 0; i < queueSnapshot.length; i++) {
       setCurrentQueueIndex(i);
       setQueueProgress(0);
 
-      const queueItem = remainingQueue[i];
+      const queueItem = queueSnapshot[i];
       console.log(
-        `Processing queue item ${i + 1}/${remainingQueue.length}: ${
+        `Processing queue item ${i + 1}/${queueSnapshot.length}: ${
           queueItem.item.name
         } x${queueItem.count}`
       );
+      const baseMultiplier = getCraftSkill() / 100 + 1; // Example: higher skill = faster crafting
 
-      // Simulate crafting progress
-      for (let progress = 0; progress <= 100; progress += 10) {
-        setQueueProgress(progress);
-        await new Promise((resolve) => setTimeout(resolve, 100));
+      let totalMaterialCount = 0;
+
+      queueItem.item.ingredients.forEach((ingredient) => {
+        totalMaterialCount += ingredient.count;
+      });
+
+      const baseCraftingTime = (baseMultiplier * (totalMaterialCount ?? 1)) / 4;
+
+      let conMod = 1.0; // we default to 1.0 for safety since we cant get exact time
+
+      let craftingTime = baseCraftingTime * conMod;
+
+      if (craftingTime < minimumCraftTime) {
+        craftingTime = minimumCraftTime;
       }
 
+      console.log(
+        `Crafting time for ${queueItem.item.name}: ${craftingTime} seconds`
+      );
+
       try {
+        // Set crafting state to trigger the progress animation
+        setCraftingItem(queueItem.item);
+        setPercentage(0);
+
+        // Send the craft request
         await craftItem(
           queueItem.item.id_nb,
           chosenCraftSkill,
           queueItem.count
         );
 
-        // Remove the completed item from the queue
-        setCraftQueue((prevQueue) => prevQueue.slice(1));
+        craftingTime = (craftingTime / 2) * 1000; // convert to ms
 
-        await new Promise((resolve) => setTimeout(resolve, 500)); // Brief pause between crafts
+        await new Promise((resolve) => setTimeout(resolve, craftingTime));
+
+        // Immediately update inventory and ingredients after crafting this item
+        refetchInventory();
       } catch (error) {
         console.error(`Error crafting ${queueItem.item.name}:`, error);
+        setCraftingItem(null);
+        setPercentage(0);
         break;
       }
     }
 
+    // Clear the queue after all items are processed
+    setCraftQueue([]);
     setIsProcessingQueue(false);
     setCurrentQueueIndex(-1);
     setQueueProgress(0);
+    setCraftingItem(null);
+    setPercentage(0);
     refetchInventory();
   };
+
   const calculateMaxCraftable = (): number => {
     if (!selectedRecipe || !selectedItem) return 1;
 
