@@ -2516,8 +2516,8 @@ namespace DOL.GS.ServerRules
                 if (killer is GamePlayer p)
                 {
                     // Check both normal and stealth bounties
-                    var killerBounty = PredatorService.GetBountyForPredator(p) ?? PredatorService.GetStealthBountyForPredator(p);
-                    var deadBounty = PredatorService.GetBountyForPredator(killedPlayer) ?? PredatorService.GetStealthBountyForPredator(killedPlayer);
+                    var killerBounty = PredatorService.GetBountyForPredator(p);
+                    var deadBounty = PredatorService.GetBountyForPredator(killedPlayer);
 
                     // Priority order:
                     // 1. If killer was hunting dead player -> PredatorKillsPrey (includes mutual hunt case)

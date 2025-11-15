@@ -338,6 +338,31 @@ namespace DOL.GS
                 player.Settings.Dirty = true;
             }
         }
+
+        public static void AwardPredatorCycleParticipation(GamePlayer player, int amount)
+        {
+            if (player == null || amount < 1) return;
+
+            BTPlayer btPlayer = player as BTPlayer;
+            if (btPlayer?.FrontierParticipant == null) return;
+
+            btPlayer.FrontierParticipant.SetTotalEffort(amount);
+
+            if (btPlayer.Settings != null)
+            {
+                btPlayer.Settings.TotalEffort = amount;
+                btPlayer.Settings.LastBountyUpdate = DateTime.UtcNow;
+                btPlayer.Settings.Dirty = true;
+            }
+
+            string participationTier = amount >= 100 ? "maximum" : "high";
+            btPlayer.Out.SendMessage(
+                $"Your hunt efforts have earned {participationTier} frontier participation ({amount} points)!",
+                eChatType.CT_Important,
+                eChatLoc.CL_SystemWindow);
+
+            log.Info($"[FRONTIER-PARTICIPATION] Awarded {btPlayer.Name} {amount} points from predator cycle");
+        }
     }
     
     public class FrontierParticipant

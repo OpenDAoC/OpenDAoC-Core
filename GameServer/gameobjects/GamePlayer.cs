@@ -992,8 +992,13 @@ namespace DOL.GS
                 // [BT] Disabled I guess?
                 // CraftingProgressMgr.FlushAndSaveInstance(_owner);
                 _owner.SaveIntoDatabase();
+                
                 if(PredatorService.PlayerIsActive(_owner) || PredatorService.IsPlayerQueued(_owner))
-                    PredatorService.RemovePlayer(_owner);
+                {
+                    //cooldown penalty for logging out mid-hunt
+                    PredatorService.DisqualifyPlayer(_owner);
+                }
+
                 _onQuitTimerEnd();
             }
         }
@@ -2551,6 +2556,9 @@ namespace DOL.GS
             }
 
             ChangeHealth(this, eHealthChangeType.Regenerate, GetModified(eProperty.HealthRegenerationAmount));
+
+            // Check if combat session should be cleared
+            CheckCombatSessionTimeout();
 
             if (InCombat)
                 return HealthRegenerationPeriod * 2;
@@ -12698,6 +12706,10 @@ namespace DOL.GS
                     // GameSpellEffect iConvokerEffect = SpellHandler.FindEffectOnTarget((GameLiving)enemy, "Prescience");
                     // if (iConvokerEffect != null)
                     //     range += (int)iConvokerEffect.Spell.Value;
+
+                    // Predator system: Add stealth detection bonus if observer/target are in a hunting pair
+                    // This prevents stealthers from avoiding combat indefinitely
+                    range += PredatorService.GetStealthDetectionBonus(this, enemyPlayer);
 
                     // Hard cap.
                     if (range > 1900)
