@@ -490,6 +490,7 @@ function Craft({
     console.log("[Craft] getInventoryItems onBuyIngredients");
     refetchInventory();
   };
+
   const onClickCraft = async () => {
     // If queue has items, process the queue
     if (craftQueue.length > 0) {
@@ -506,7 +507,6 @@ function Craft({
       }
       return;
     }
-
     // Original single item crafting logic
     if (!selectedItem) return;
     if (craftingItem) {
@@ -622,7 +622,7 @@ function Craft({
           queueItem.item.name
         } x${queueItem.count}`
       );
-      const baseMultiplier = getCraftSkill() / 100 + 1; // Example: higher skill = faster crafting
+      const baseMultiplier = queueItem.item.skill / 100 + 1;
 
       let totalMaterialCount = 0;
 
@@ -630,15 +630,40 @@ function Craft({
         totalMaterialCount += ingredient.count;
       });
 
-      const baseCraftingTime = (baseMultiplier * (totalMaterialCount ?? 1)) / 4;
+      const baseCraftingTime = baseMultiplier * totalMaterialCount;
 
-      let conMod = 1.0; // we default to 1.0 for safety since we cant get exact time
+      let craftingTime = baseCraftingTime;
 
-      let craftingTime = baseCraftingTime * conMod;
+      let conMultiplier = 1.0;
 
-      if (craftingTime < minimumCraftTime) {
-        craftingTime = minimumCraftTime;
+      switch (getCraftItemClassName(queueItem.item)) {
+        case "daoc-gray":
+          conMultiplier = 0.4;
+          break;
+        case "daoc-green":
+          conMultiplier = 0.6;
+          break;
+        case "daoc-blue":
+          conMultiplier = 0.8;
+          break;
+        case "daoc-yellow":
+          conMultiplier = 1.0;
+          break;
+
+        case "daoc-orange":
+          conMultiplier = 1.0;
+          break;
+        case "daoc-red":
+          conMultiplier = 1.0;
+          break;
+        case "daoc-purple":
+          conMultiplier = 1.0;
+          break;
       }
+
+      craftingTime = craftingTime * conMultiplier;
+
+      craftingTime = Math.max(minimumCraftTime, Math.min(craftingTime, 121));
 
       console.log(
         `Crafting time for ${queueItem.item.name}: ${craftingTime} seconds`
@@ -655,11 +680,9 @@ function Craft({
           chosenCraftSkill,
           queueItem.count
         );
-
-        craftingTime = (craftingTime / 2) * 1000; // convert to ms
+        craftingTime = craftingTime * 1000; // convert to ms
 
         await new Promise((resolve) => setTimeout(resolve, craftingTime));
-
         // Immediately update inventory and ingredients after crafting this item
         refetchInventory();
       } catch (error) {
@@ -1039,23 +1062,21 @@ function Craft({
               />
               {searchItemsToShow.length > 0 &&
                 searchItemsToShow.map((item: any) => (
-                  <div className="px-2">
+                  <>
                     <div
                       key={"searchitem" + item.id_nb}
-                      className="flex justify-between items-center w-[370px] px-4 py-1"
+                      className="flex justify-between items-center w-[370px]"
                     >
                       <button
                         onClick={() => setSelectedItem(item)}
                         className={`${getCraftItemClassName(
                           item
-                        )} flex-1 text-sm flex justify-start items-center`}
+                        )} px-4 w-full text-xs flex justify-start items-center`}
                       >
                         <Tooltip
-                          classNames={{
-                            root: "pop-in pointer-events-none",
-                          }}
+                          overlayClassName="pop-in pointer-events-none"
                           destroyTooltipOnHide={true}
-                          align={{ points: ["br", "bl"] }}
+                          placement="top"
                           trigger={["hover"]}
                           overlay={
                             <ItemTooltip
@@ -1067,16 +1088,13 @@ function Craft({
                         >
                           <div
                             style={{
-                              background: getItemImageUrl2(item?.model, 0.675),
+                              background: getItemImageUrl2(item?.model, 1),
                             }}
-                            className="mr-1 rounded-lg cursor-pointer border border-transparent w-[24px] h-[24px]"
+                            className="mr-1 rounded-lg cursor-pointer border border-transparent w-[32px] h-[32px]"
                           ></div>
                         </Tooltip>
-
-                        <div className="flex-1 text-left">{item.name}</div>
-                        <div className="text-xs text-neutral-400 mr-2">
-                          {item.skill}
-                        </div>
+                        <div>{item.name}</div>
+                        <div className="ml-auto">{item.skill}</div>
                       </button>
                       <DAoCButtonSmall
                         onClick={() => addToQueue(item, 1)}
@@ -1086,7 +1104,7 @@ function Craft({
                         + Add
                       </DAoCButtonSmall>
                     </div>
-                  </div>
+                  </>
                 ))}
               {searchItemsToShow.length === 0 &&
                 parentCraftCategories.map((parent: ParentCraftCategory, key) =>
@@ -1111,64 +1129,63 @@ function Craft({
                           </button>
                         )}
 
-                        <button className="text-left font-bold w-[370px] px-1">
+                        <button className="text-left font-bold w-full px-1">
                           {category.name}
                         </button>
                       </div>
                       {openedCategories.includes(category.name) &&
                         category.items.map((item: CraftRecipe) => (
-                          <div
-                            key={item.id_nb}
-                            className="flex justify-between items-center w-[370px] px-4 py-1"
-                          >
-                            <button
-                              tabIndex={-1}
-                              onFocus={(e) => e.target.blur()}
-                              onClick={() => setSelectedItem(item)}
-                              className={`${getCraftItemClassName(
-                                item
-                              )} flex-1 text-sm flex justify-start items-center`}
+                          <>
+                            <div
+                              key={item.id_nb}
+                              className="flex justify-between items-center w-[370px]"
                             >
-                              <Tooltip
-                                classNames={{
-                                  root: "pop-in pointer-events-none",
-                                }}
-                                destroyTooltipOnHide={true}
-                                align={{ points: ["br", "bl"] }}
-                                trigger={["hover"]}
-                                overlay={
-                                  <ItemTooltip
-                                    playerLevel={playerInfo?.level || 1}
-                                    showIcon={false}
-                                    item={item.item}
-                                  />
-                                }
+                              <button
+                                key={item.id_nb}
+                                tabIndex={-1}
+                                onFocus={(e) => e.target.blur()}
+                                onClick={() => setSelectedItem(item)}
+                                className={`${getCraftItemClassName(
+                                  item
+                                )} px-4 w-full text-sm flex justify-start items-center`}
                               >
-                                <div
-                                  style={{
-                                    background: getItemImageUrl2(
-                                      item?.item?.model,
-                                      0.675
-                                    ),
-                                  }}
-                                  className="mr-1 rounded-lg cursor-pointer border border-transparent w-[24px] h-[24px]"
-                                ></div>
-                              </Tooltip>
-                              <div className="flex-1 text-left">
-                                {item.name.replace(" " + category.name, "")}
-                              </div>
-                              <div className="text-xs text-neutral-400 mr-2">
-                                {item.skill}
-                              </div>
-                            </button>
-                            <DAoCButtonSmall
-                              onClick={() => addToQueue(item, 1)}
-                              className="baseButton text-xs flex items-center justify-center w-14 h-4"
-                              title="Add to queue"
-                            >
-                              + Add
-                            </DAoCButtonSmall>
-                          </div>
+                                <Tooltip
+                                  overlayClassName="pop-in pointer-events-none"
+                                  destroyTooltipOnHide={true}
+                                  placement="top"
+                                  trigger={["hover"]}
+                                  overlay={
+                                    <ItemTooltip
+                                      playerLevel={playerInfo?.level || 1}
+                                      showIcon={false}
+                                      item={item.item}
+                                    />
+                                  }
+                                >
+                                  <div
+                                    style={{
+                                      background: getItemImageUrl2(
+                                        item?.item?.model,
+                                        0.75
+                                      ),
+                                    }}
+                                    className="mr-1 rounded-lg cursor-pointer border border-transparent w-[24px] h-[24px]"
+                                  ></div>
+                                </Tooltip>
+                                <div>
+                                  {item.name.replace(" " + category.name, "")}
+                                </div>
+                                <div className="ml-auto">{item.skill}</div>
+                              </button>
+                              <DAoCButtonSmall
+                                onClick={() => addToQueue(item, 1)}
+                                className="baseButton text-xs flex items-center justify-center w-14 h-4"
+                                title="Add to queue"
+                              >
+                                + Add
+                              </DAoCButtonSmall>
+                            </div>
+                          </>
                         ))}
                     </div>
                   ))
