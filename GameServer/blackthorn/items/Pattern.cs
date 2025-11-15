@@ -1315,20 +1315,43 @@ namespace DOL.GS
             Random rand = new Random();
             double randomValue = rand.NextDouble();
             double cumulativeProbability = 0.0;
-            double value = lowerBound;
-            double interval = (upperBound - lowerBound) / (probabilities.Length - 1);
 
-            for (int i = 0; i < probabilities.Length; i++)
+            bool isIntegerRange = (lowerBound == Math.Floor(lowerBound)) && (upperBound == Math.Floor(upperBound));
+
+            if (isIntegerRange)
             {
-                cumulativeProbability += probabilities[i];
-                if (randomValue <= cumulativeProbability)
-                {
-                    value = lowerBound + i * interval;
-                    break;
-                }
-            }
+                int lowerInt = (int)lowerBound;
+                int upperInt = (int)upperBound;
+                int rangeSize = upperInt - lowerInt + 1;
 
-            return value;
+                for (int i = 0; i < probabilities.Length; i++)
+                {
+                    cumulativeProbability += probabilities[i];
+                    if (randomValue <= cumulativeProbability)
+                    {
+                        int intValue = lowerInt + (i * rangeSize) / probabilities.Length;
+                        return intValue;
+                    }
+                }
+                return upperInt;
+            }
+            else
+            {
+                double value = lowerBound;
+                double interval = (upperBound - lowerBound) / (probabilities.Length - 1);
+
+                for (int i = 0; i < probabilities.Length; i++)
+                {
+                    cumulativeProbability += probabilities[i];
+                    if (randomValue <= cumulativeProbability)
+                    {
+                        value = lowerBound + i * interval;
+                        break;
+                    }
+                }
+
+                return value;
+            }
         }
 
         public static double GenerateUpgradeForSpellType(eSpellType spellType, bool isRare, bool AoE = false)
