@@ -1260,7 +1260,7 @@ namespace DOL.GS
             {
                 eSpellType.DirectDamage => AoE ? 91 : 101,
                 eSpellType.Lifedrain => 71,
-                eSpellType.DamageOverTime => 70,
+                eSpellType.DamageOverTime => 71,
                 eSpellType.DamageShield => 8.9,
                 eSpellType.DamageAdd => 11.9,
                 eSpellType.AblativeArmor => 0,
@@ -1335,7 +1335,7 @@ namespace DOL.GS
             {
                 eSpellType.DirectDamage => AoE ? (86, 91, isRare ? RareUpgradeArray : CommonUpgradeArray) : (96, 101, isRare ? RareUpgradeArray : CommonUpgradeArray),
                 eSpellType.Lifedrain => (66, 71, isRare ? RareUpgradeArray : CommonUpgradeArray),
-                eSpellType.DamageOverTime => (66, 70, isRare ? RareUpgradeArray : CommonUpgradeArray),
+                eSpellType.DamageOverTime => (66, 71, isRare ? RareUpgradeArray : CommonUpgradeArray),
                 eSpellType.DamageShield => (8.1, 8.9, isRare ? [0.05, 0.08, 0.10, 0.18, 0.24, 0.15, 0.10, 0.07, 0.03] : [0.27, 0.22, 0.18, 0.15, 0.07, 0.05, 0.03, 0.02, 0.01]),
                 eSpellType.DamageAdd => (11.4, 11.9, isRare ? RareUpgradeArray : CommonUpgradeArray),
                 eSpellType.AblativeArmor => (101, 115, isRare ? [0.01, 0.03, 0.04, 0.05, 0.06, 0.08, 0.10, 0.12, 0.12, 0.11, 0.10, 0.07, 0.05, 0.04, 0.02] : [0.05, 0.07, 0.09, 0.11, 0.12, 0.11, 0.10, 0.09, 0.08, 0.07, 0.04, 0.03, 0.02, 0.01, 0.01
