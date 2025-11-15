@@ -5837,6 +5837,70 @@ namespace DOL.GS
             return false;
         }
 
+        public override void ModifyAttack(AttackData attackData)
+        {
+            // Apply damage reduction when mounted on a ram
+            if (SiegeWeapon != null && SiegeWeapon is GameSiegeRam ram)
+            {
+                int reductionPercent = ram.Level switch
+                {
+                    0 => 0,   // 0% reduction - full damage
+                    1 => 25,  // 25% reduction
+                    2 => 50,  // 50% reduction
+                    3 => 75,  // 75% reduction
+                    _ => 0
+                };
+
+                if (reductionPercent > 0)
+                {
+                    double damageReduction = 1.0 - (reductionPercent / 100.0);
+
+                    // Calculate total damage before reduction
+                    int totalDamageBefore = attackData.Damage + attackData.CriticalDamage;
+
+                    // Apply reduction
+                    attackData.Damage = (int)(attackData.Damage * damageReduction);
+                    attackData.CriticalDamage = (int)(attackData.CriticalDamage * damageReduction);
+                    attackData.StyleDamage = (int)(attackData.StyleDamage * damageReduction);
+
+                    // Calculate total damage after reduction
+                    int totalDamageAfter = attackData.Damage + attackData.CriticalDamage;
+
+                    // Store the absorbed amount as a negative modifier (will show as "damage! (-absorbed)")
+                    int absorbed = totalDamageAfter - totalDamageBefore;
+                    attackData.Modifier += absorbed; // Add to existing modifier in case there are other effects
+
+                    // Send feedback messages to both players (only if damage was actually absorbed)
+                    if (absorbed < 0)
+                    {
+                        string ramType = ram.Level switch
+                        {
+                            1 => "light ram",
+                            2 => "medium ram",
+                            3 => "heavy ram",
+                            _ => "ram"
+                        };
+
+                        // Message to attacker
+                        if (attackData.Attacker is GamePlayer attacker && attacker.IsAlive)
+                        {
+                            attacker.Out.SendMessage($"Your target is protected by a {ramType}! ({reductionPercent}% damage absorbed)",
+                                eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+                        }
+
+                        // Message to defender (this player)
+                        if (this.IsAlive)
+                        {
+                            this.Out.SendMessage($"The {ram.Name} absorbs {-absorbed} damage ({reductionPercent}%)!",
+                                eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
+                        }
+                    }
+                }
+            }
+
+            base.ModifyAttack(attackData);
+        }
+
         public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
         {
             if (Duel != null && !IsDuelPartner(source as GameLiving))
