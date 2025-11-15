@@ -1,3 +1,4 @@
+using System.Linq;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 
@@ -115,8 +116,8 @@ namespace DOL.GS.Commands
 				Model = 665,
 				Realm = (byte)realm,
 				OriginalRealm = (byte)realm,
-				CurrentTier = 0,
-				UpgradeProgress = 0,
+				GuardSlots = "0,0,0",
+				BarricadeSlots = "0,0,0",
 				SupplyCapacity = ServerProperties.Properties.SUPPLY_CAMP_CAPACITY,
 				SupplyGenerationRate = ServerProperties.Properties.SUPPLY_CAMP_SUPPLIES_PER_TICK,
 				CurrentSupplies = 0,
@@ -219,6 +220,7 @@ namespace DOL.GS.Commands
 			if (args.Length < 4)
 			{
 				player.Out.SendMessage("Usage: /gmcamp settier <campID> <0-3>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage("NOTE: This command is deprecated. Use /gmcamp guard and /gmcamp barricade commands instead.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
 
@@ -243,12 +245,17 @@ namespace DOL.GS.Commands
 
 			camp.ResetUpgrades();
 
-			for (byte t = 1; t <= tier; t++)
+			for (byte i = 0; i < tier; i++)
 			{
-				camp.UpgradeToTier(t);
+				camp.GuardSlots[i] = 1;
+				camp.BarricadeSlots[i] = 1;
+				camp.SpawnGuard(i);
+				camp.SpawnBarricade(i, 1);
 			}
 
-			player.Out.SendMessage($"Set {camp.CampName} to Tier {tier}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			camp.SaveToDatabase();
+
+			player.Out.SendMessage($"Set {camp.CampName} slots (unlocked {tier} guard and barricade slots).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}
 
 		private void ResetCamp(GamePlayer player, string[] args)
@@ -293,7 +300,9 @@ namespace DOL.GS.Commands
 
 			foreach (var camp in camps)
 			{
-				player.Out.SendMessage($"  [{camp.CampID}] {camp.CampName} - {camp.Realm} - Tier {camp.CurrentTier} - {camp.CurrentSupplies}/{camp.SupplyCapacity} supplies", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				int guardsUnlocked = camp.GuardSlots.Count(s => s == 1);
+				int barricadesUnlocked = camp.BarricadeSlots.Count(s => s > 0);
+				player.Out.SendMessage($"  [{camp.CampID}] {camp.CampName} - {camp.Realm} - Guards:{guardsUnlocked}/3 Barricades:{barricadesUnlocked}/3 - {camp.CurrentSupplies}/{camp.SupplyCapacity} supplies", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
 		}
 
