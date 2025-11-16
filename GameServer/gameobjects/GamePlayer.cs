@@ -13408,6 +13408,27 @@ namespace DOL.GS
         }
 
         /// <summary>
+        /// This function is called to craft a list of items (recipe IDs) in queue
+        /// </summary>
+        public virtual void CraftItemList(IList<ushort> recipeIds)
+        {
+            if (recipeIds == null || recipeIds.Count == 0)
+            {
+                return;
+            }
+
+            // Store the queue
+            TempProperties.SetProperty(CraftAction.CRAFT_QUEUE, recipeIds);
+
+            // Stop any existing craft work
+            craftComponent?.StopCraft();
+            Out.SendCloseTimerWindow();
+
+            // Start crafting the first item in the queue
+            CraftItem(recipeIds[0]);
+        }
+
+        /// <summary>
         /// This function is called each time a player try to salvage a item
         /// </summary>
         public virtual void SalvageItem(DbInventoryItem item)

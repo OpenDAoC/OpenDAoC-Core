@@ -469,6 +469,25 @@ namespace DOL.GS
             }
         }
 
+        public GamePlayer GetPlayerByID(string id)
+        {
+            return GetPlayerByID<object>((id, default, default));
+        }
+
+        public GamePlayer GetPlayerByID<T>(string id, CheckPlayerAction<T> action)
+        {
+            return GetPlayerByID((id, action, default));
+        }
+
+        public GamePlayer GetPlayerByID<T>((string, CheckPlayerAction<T>, T) args)
+        {
+            return GetPlayers(Predicate, args).FirstOrDefault();
+
+            static bool Predicate(GamePlayer player, (string id, CheckPlayerAction<T> action, T actionArgument) args)
+            {
+                return player.InternalID == args.id && args.action?.Invoke(player, args.actionArgument) != false;
+            }
+        }
         public List<GamePlayer> GetNonGmPlayers()
         {
             return GetNonGmPlayers<object>(null, default);
