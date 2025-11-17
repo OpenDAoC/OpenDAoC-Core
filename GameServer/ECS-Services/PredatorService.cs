@@ -1424,21 +1424,24 @@ namespace DOL.GS
                 if (!hunters.Any())
                     continue;
 
-                var availablePrey = GetExpandedPreyPool(hunters[0].Predator);
-
-                if (!availablePrey.Any())
-                    continue;
-
-                // Randomize both hunters and available prey
+                // Randomize hunters
                 hunters = hunters.OrderBy(_ => Guid.NewGuid()).ToList();
-                availablePrey = availablePrey.OrderBy(_ => Guid.NewGuid()).ToList();
 
-                // Assign prey to hunters from this realm
+                // Assign prey to hunters from this realm - each hunter gets prey from THEIR OWN region
                 for (int i = 0; i < hunters.Count; i++)
                 {
                     var hunter = hunters[i];
                     if(hunter.Prey != null)
                         continue; // Skip if already assigned prey
+
+                    // Get available prey for THIS specific hunter's region (not the first hunter's region)
+                    var availablePrey = GetExpandedPreyPool(hunter.Predator);
+
+                    if (!availablePrey.Any())
+                        continue;
+
+                    // Randomize available prey
+                    availablePrey = availablePrey.OrderBy(_ => Guid.NewGuid()).ToList();
 
                     // Try to find a suitable prey using weighted random selection
                     var assignedPrey = SelectOptimalPreyRandomly(hunter, availablePrey);
