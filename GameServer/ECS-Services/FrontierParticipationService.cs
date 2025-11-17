@@ -39,8 +39,8 @@ namespace DOL.GS
             if (lastAwardTick + AWARD_INTERVAL <= GameLoop.GameLoopTime)
             {
                 List<BTPlayer> list = ClientService.Instance.GetPlayers()
-                    .Where(a => a is BTPlayer {FrontierParticipant.TotalEffort: > 0})
-                    .Select(a => a as BTPlayer)
+                    .OfType<BTPlayer>()
+                    .Where(bp => bp.FrontierParticipant?.TotalEffort > 0)
                     .ToList();
                 
                 

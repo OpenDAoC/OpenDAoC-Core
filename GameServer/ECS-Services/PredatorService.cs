@@ -853,14 +853,17 @@ namespace DOL.GS
                         if (bounty.Predator.ObjectState != GameObject.eObjectState.Active)
                             continue;
 
-                        if (bounty.Predator.Client?.Account == null || !bounty.Predator.Client.IsPlaying)
+                        // Check if player is dead BEFORE checking client validity
+                        // This prevents incorrectly disqualifying players during death/respawn transitions
+                        bool playerIsDead = !bounty.Predator.IsAlive;
+
+                        // Skip client checks for dead players - they'll be paused below
+                        if (!playerIsDead && (bounty.Predator.Client?.Account == null || !bounty.Predator.Client.IsPlaying))
                         {
                             HandleCriticalViolation(bounty, bounty.Predator, "Player disconnected/offline");
                             bountiesToRemove.Add(bounty);
                             continue;
                         }
-
-                        bool playerIsDead = !bounty.Predator.IsAlive;
 
                         if (playerIsDead && !bounty.IsPaused)
                         {
