@@ -2124,6 +2124,19 @@ namespace DOL.GS.ServerRules
                 }
             }
 
+            // Track player kills and assists for keep siege defender activity scoring
+            foreach (var pair in playerCountAndDamage)
+            {
+                GamePlayer damager = pair.Key;
+
+                // Track kill for the actual killer
+                if (damager == killer)
+                    KeepSiegeService.TrackPlayerKill(damager, killedPlayer);
+                else
+                    // Track assist for anyone who damaged but didn't get the killing blow
+                    KeepSiegeService.TrackPlayerAssist(damager, killedPlayer);
+            }
+
             killedPlayer.DeathsPvP++;
 
             if (isWorthAnything)
@@ -2330,6 +2343,10 @@ namespace DOL.GS.ServerRules
                 // Players don't drop bags of money, it's immediately split and awarded.
                 CalculateRewardsModifiedByGroup(entityCountTotalDamagePair, out baseRpReward, out baseBpReward, out baseXpReward, out baseMoneyReward);
 
+                // Keep siege pool contribution (before caps and bonuses)
+                if (playerToAward is GamePlayer gp)
+                    KeepSiegeService.OnPlayerKilled(gp, killedPlayer, baseRpReward);
+
                 baseRpReward = Math.Min(baseRpReward, CalculateRpCap());
                 baseBpReward = Math.Min(baseBpReward, CalculateBpCap());
                 baseXpReward = Math.Min(baseXpReward, CalculateXpCap());
@@ -2518,8 +2535,8 @@ namespace DOL.GS.ServerRules
                 if (killer is GamePlayer p)
                 {
                     // Check both normal and stealth bounties
-                    var killerBounty = PredatorService.GetBountyForPredator(p) ?? PredatorService.GetStealthBountyForPredator(p);
-                    var deadBounty = PredatorService.GetBountyForPredator(killedPlayer) ?? PredatorService.GetStealthBountyForPredator(killedPlayer);
+                    var killerBounty = PredatorService.GetBountyForPredator(p);
+                    var deadBounty = PredatorService.GetBountyForPredator(killedPlayer);
 
                     // Priority order:
                     // 1. If killer was hunting dead player -> PredatorKillsPrey (includes mutual hunt case)

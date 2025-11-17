@@ -268,6 +268,16 @@ namespace DOL.GS.Commands
 					}
 				}
 
+				// Track wall/door repairs for keep siege activity (5% of max health repaired)
+				int repairAmount = 0;
+				if (obj is GameKeepDoor door2)
+					repairAmount = (int)(door2.MaxHealth * 0.05);
+				else if (obj is GameKeepComponent comp2)
+					repairAmount = (int)(comp2.MaxHealth * 0.05);
+
+				if (repairAmount > 0)
+					KeepSiegeService.TrackSiegeDamage(player, repairAmount);
+
 				/*
 				 * - Realm points will now be awarded for successfully repairing a door or outpost piece.
 				 * Players will receive approximately 10% of the amount repaired in realm points.

@@ -992,8 +992,13 @@ namespace DOL.GS
                 // [BT] Disabled I guess?
                 // CraftingProgressMgr.FlushAndSaveInstance(_owner);
                 _owner.SaveIntoDatabase();
+                
                 if(PredatorService.PlayerIsActive(_owner) || PredatorService.IsPlayerQueued(_owner))
-                    PredatorService.RemovePlayer(_owner);
+                {
+                    //cooldown penalty for logging out mid-hunt
+                    PredatorService.DisqualifyPlayer(_owner);
+                }
+
                 _onQuitTimerEnd();
             }
         }
@@ -1100,6 +1105,9 @@ namespace DOL.GS
             
             if(this is BTPlayer btp)
                 FrontierCashoutService.AddParticipant(this.Name, btp.FrontierParticipant);
+
+            // Cancel any active LFG posting
+            LFGPostingService.Instance.CancelPosting(this);
 
             if (IsOnHorse)
                 IsOnHorse = false;
@@ -2551,6 +2559,9 @@ namespace DOL.GS
             }
 
             ChangeHealth(this, eHealthChangeType.Regenerate, GetModified(eProperty.HealthRegenerationAmount));
+
+            // Check if combat session should be cleared
+            CheckCombatSessionTimeout();
 
             if (InCombat)
                 return HealthRegenerationPeriod * 2;
@@ -5837,6 +5848,70 @@ namespace DOL.GS
             return false;
         }
 
+        public override void ModifyAttack(AttackData attackData)
+        {
+            // Apply damage reduction when mounted on a ram
+            if (SiegeWeapon != null && SiegeWeapon is GameSiegeRam ram)
+            {
+                int reductionPercent = ram.Level switch
+                {
+                    0 => 0,   // 0% reduction - full damage
+                    1 => 25,  // 25% reduction
+                    2 => 50,  // 50% reduction
+                    3 => 75,  // 75% reduction
+                    _ => 0
+                };
+
+                if (reductionPercent > 0)
+                {
+                    double damageReduction = 1.0 - (reductionPercent / 100.0);
+
+                    // Calculate total damage before reduction
+                    int totalDamageBefore = attackData.Damage + attackData.CriticalDamage;
+
+                    // Apply reduction
+                    attackData.Damage = (int)(attackData.Damage * damageReduction);
+                    attackData.CriticalDamage = (int)(attackData.CriticalDamage * damageReduction);
+                    attackData.StyleDamage = (int)(attackData.StyleDamage * damageReduction);
+
+                    // Calculate total damage after reduction
+                    int totalDamageAfter = attackData.Damage + attackData.CriticalDamage;
+
+                    // Store the absorbed amount as a negative modifier (will show as "damage! (-absorbed)")
+                    int absorbed = totalDamageAfter - totalDamageBefore;
+                    attackData.Modifier += absorbed; // Add to existing modifier in case there are other effects
+
+                    // Send feedback messages to both players (only if damage was actually absorbed)
+                    if (absorbed < 0)
+                    {
+                        string ramType = ram.Level switch
+                        {
+                            1 => "light ram",
+                            2 => "medium ram",
+                            3 => "heavy ram",
+                            _ => "ram"
+                        };
+
+                        // Message to attacker
+                        if (attackData.Attacker is GamePlayer attacker && attacker.IsAlive)
+                        {
+                            attacker.Out.SendMessage($"Your target is protected by a {ramType}! ({reductionPercent}% damage absorbed)",
+                                eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+                        }
+
+                        // Message to defender (this player)
+                        if (this.IsAlive)
+                        {
+                            this.Out.SendMessage($"The {ram.Name} absorbs {-absorbed} damage ({reductionPercent}%)!",
+                                eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
+                        }
+                    }
+                }
+            }
+
+            base.ModifyAttack(attackData);
+        }
+
         public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
         {
             if (Duel != null && !IsDuelPartner(source as GameLiving))
@@ -6636,6 +6711,10 @@ namespace DOL.GS
             // deal out exp and realm points based on server rules
             // no other way to keep correct message order...
             GameServer.ServerRules.OnPlayerKilled(this, killer);
+
+            // Track death for keep siege activity (exclude duels)
+            if (m_releaseType != eReleaseType.Duel)
+                KeepSiegeService.TrackPlayerDeath(this);
 
             // Hardcore: delete character on any death unless they've completed HC (reached level 50)
             if (HCFlag && !HCCompleted)
@@ -12635,6 +12714,10 @@ namespace DOL.GS
                     // if (iConvokerEffect != null)
                     //     range += (int)iConvokerEffect.Spell.Value;
 
+                    // Predator system: Add stealth detection bonus if observer/target are in a hunting pair
+                    // This prevents stealthers from avoiding combat indefinitely
+                    range += PredatorService.GetStealthDetectionBonus(this, enemyPlayer);
+
                     // Hard cap.
                     if (range > 1900)
                         range = 1900;
@@ -13322,6 +13405,27 @@ namespace DOL.GS
             {
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CraftItem.DontHaveAbilityMake"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
+        }
+
+        /// <summary>
+        /// This function is called to craft a list of items (recipe IDs) in queue
+        /// </summary>
+        public virtual void CraftItemList(IList<ushort> recipeIds)
+        {
+            if (recipeIds == null || recipeIds.Count == 0)
+            {
+                return;
+            }
+
+            // Store the queue
+            TempProperties.SetProperty(CraftAction.CRAFT_QUEUE, recipeIds);
+
+            // Stop any existing craft work
+            craftComponent?.StopCraft();
+            Out.SendCloseTimerWindow();
+
+            // Start crafting the first item in the queue
+            CraftItem(recipeIds[0]);
         }
 
         /// <summary>

@@ -106,9 +106,10 @@ namespace DOL.GS
 		#region First call function and callback
 		public virtual void CraftItem(GamePlayer player, Recipe recipe)
 		{
+			
 			if (!CanPlayerStartToCraftItem(player, recipe))
             {
-                return;
+				return;
 			}
 
 			if (player.IsCrafting)
@@ -391,6 +392,8 @@ namespace DOL.GS
 		public virtual bool RemoveUsedMaterials(GamePlayer player, Recipe recipe)
 		{
 			if (player.IsSimulatedPlayer) return true;
+			if (player.Client.Account.PrivLevel >= (uint)ePrivLevel.Admin) return true;
+
 			Dictionary<int, int?> dataSlots = new Dictionary<int, int?>(10);
 
 			lock (player.Inventory.Lock)

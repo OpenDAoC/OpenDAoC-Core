@@ -258,6 +258,29 @@ namespace DOL.GS.Commands
                 buffer += " (" + keep.Guild.Name + ")";
             }
 
+            // Check for active siege
+            var pool = KeepSiegeService.GetPoolByKeepID(keep.KeepID);
+            if (pool != null && pool.CurrentPool > 0)
+            {
+                // Determine activity level based on pool size and DAoC engagement scales
+                // ~250 RP per kill average
+                string activityLevel;
+                if (pool.CurrentPool >= 12000)
+                    activityLevel = "Massive Siege";
+                else if (pool.CurrentPool >= 7000)
+                    activityLevel = "Heavy Siege";
+                else if (pool.CurrentPool >= 3500)
+                    activityLevel = "Major Siege";
+                else if (pool.CurrentPool >= 1500)
+                    activityLevel = "Active Siege";
+                else if (pool.CurrentPool >= 500)
+                    activityLevel = "Skirmish";
+                else
+                    activityLevel = "Minor Activity";
+
+                buffer += $" [{activityLevel}]";
+            }
+
             buffer += "\n";
             return buffer;
         }

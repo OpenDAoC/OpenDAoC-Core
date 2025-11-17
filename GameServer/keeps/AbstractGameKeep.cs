@@ -266,11 +266,17 @@ namespace DOL.GS.Keeps
 
 		/// <summary>
 		/// The Keep Level linked to the DBKeep (0 - 10)
+		/// Relic keeps are always level 10
 		/// </summary>
 		public byte Level
 		{
-			get	{ return DBKeep.Level; }
-			set	{ DBKeep.Level = value; }
+			get	{ return IsRelic ? (byte)8 : DBKeep.Level; }
+			set
+			{
+				// Relic keeps cannot have their level changed - they are always level 8
+				if (!IsRelic)
+					DBKeep.Level = value;
+			}
 		}
 
 		protected byte m_baseLevel = 0;
@@ -281,7 +287,8 @@ namespace DOL.GS.Keeps
 		public byte BaseLevel
 		{
 			get
-			{
+            {
+                if (IsRelic) return 60;
 				if (m_baseLevel == 0)
 					m_baseLevel = DBKeep.BaseLevel;
 				return m_baseLevel;
@@ -590,6 +597,13 @@ namespace DOL.GS.Keeps
 
 		public virtual bool CheckForClaim(GamePlayer player)
 		{
+			// Relic keeps cannot be claimed
+			if (IsRelic)
+			{
+				player.Out.SendMessage("Relic keeps cannot be claimed.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return false;
+			}
+
 			if (InCombat)
 			{
 				player.Out.SendMessage(Name + " is under attack and can't be claimed.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -855,6 +869,8 @@ namespace DOL.GS.Keeps
 			{
 				if (guard is GuardLord)
 					return 75;
+				else if (guard is GuardFighterRK)
+					return 70;
 				else
 					return 65;
 			}
@@ -865,6 +881,16 @@ namespace DOL.GS.Keeps
 					return (byte)(guard.Component.Keep.BaseLevel + ((guard.Component.Keep.BaseLevel / 10) + 1) * 2);
 				else
 					return (byte)(guard.Component.Keep.BaseLevel + 2); // flat increase for tower captains
+			}
+
+			// Relic Guards (GuardFighterRK) have higher base level than normal guards
+			// This gives them a floor of ~61 at Keep Level 1 and cap of ~75 at Keep Level 10
+			if (guard is GuardFighterRK)
+			{
+				if (guard.Component.Keep is GameKeep)
+					return (byte)(guard.Component.Keep.BaseLevel + 9);
+				else
+					return (byte)(guard.Component.Keep.BaseLevel + 5); // tower relic guards
 			}
 
 			if (guard.Component.Keep is GameKeep)
@@ -1061,6 +1087,13 @@ namespace DOL.GS.Keeps
 		/// <param name="realm"></param>
 		public virtual void Reset(eRealm realm)
 		{
+			// Relic keeps cannot be captured - they are permanent fortresses
+			if (IsRelic)
+			{
+				log.Info($"Relic keep {Name} cannot be captured - ignoring reset to {realm}");
+				return;
+			}
+
 			LastAttackedByEnemyTick = 0;
 			StartCombatTick = 0;
 

@@ -43,6 +43,7 @@ namespace DOL.GS
                 case eSpellType.Bladeturn:
                     return eEffect.Bladeturn;
                 case eSpellType.DamageAdd:
+                case eSpellType.ResistBasedDamageAdd:
                     return eEffect.DamageAdd;
                 //case eSpellType.DamageReturn:
                 //    return eEffect.DamageReturn;

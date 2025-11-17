@@ -351,6 +351,18 @@ namespace Blackthorn.GS
             {
                 names.Add("arachite");
             }
+            if (mob.Name.Contains("leprechaun"))
+            {
+                names.Add("leprechaun");
+            }
+            if (mob.Name.Contains("wolf"))
+            {
+                names.Add("wolve");
+            }
+            if (mob.Name.Contains("boar"))
+            {
+                names.Add("boar");
+            }
             if (mob.Name.Contains("hound") || mob.Name.Contains(" dog") || mob.Name.Contains("dog "))
             {
                 names.Add("hound");
