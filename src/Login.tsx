@@ -25,7 +25,7 @@ import { websocketService } from "./services/websocketService";
 import { Config, KeyBindings, LogFilter } from "./models/config";
 
 import * as path from "@tauri-apps/api/path";
-import { httpPost, isInExecutable, isTauri } from "./http/http";
+import { httpGet, httpPost, isInExecutable, isTauri } from "./http/http";
 import { trace, debug, info, warn } from "@tauri-apps/plugin-log";
 import { error as err } from "@tauri-apps/plugin-log";
 import { getDevMode, setAuthToken } from "./util";
@@ -512,14 +512,7 @@ function Login() {
   };
 
   const getMemEdits = async () => {
-    const response = await fetch(
-      `http://${
-        getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
-      }:5000/char-select-mempatches`,
-      {
-        method: "GET",
-      }
-    );
+    const response = await httpGet(`char-select-mempatches`);
 
     console.log("getMemEdits", response);
     let data = await response.json();

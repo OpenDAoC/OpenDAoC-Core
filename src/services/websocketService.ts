@@ -85,8 +85,8 @@ export class WebSocketService {
     // Clear any existing ping interval
     this.stopPing();
 
-    const wsUrl = `ws://${
-      getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
+    const wsUrl = `${
+      getDevMode() ? CONFIG.DEV_WS_SERVER_IP : CONFIG.WS_SERVER_IP
     }:5001`;
 
     try {
