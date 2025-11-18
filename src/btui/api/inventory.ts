@@ -1,7 +1,7 @@
-import { CONFIG } from "../../config";
+
 import { getBTToken } from "../../main";
 import { httpGet, httpPost } from "../../http/http";
-import { eCraftingSkill, getDevMode } from "../../util";
+import { eCraftingSkill } from "../../util";
 
 export const getInventoryItems = async () => {
     console.log("[API Inv] GetInventoryItems called", await getBTToken());

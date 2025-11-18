@@ -5,8 +5,6 @@ import DAoCButton from "../components/DAoCButton";
 import "react-toastify/dist/ReactToastify.css";
 import { PlayerInfo } from "../api/player";
 import { httpGet, httpPost } from "../../http/http";
-import { CONFIG } from "../../config";
-import { useClientStore } from "../../store/clientStore";
 import { useQuery } from "@tanstack/react-query";
 
 
@@ -114,8 +112,7 @@ function LFGWindow({ playerInfo }: Props) {
     });
     const [error, setError] = useState<string>("");
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-
-    const appConfig = useClientStore((state) => state.config);
+ 
 
     // Fetch active postings
     const fetchActivePostings = async (): Promise<ActivePostingsResponse> => {

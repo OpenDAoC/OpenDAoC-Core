@@ -3,7 +3,6 @@ import { GetShortString, setWindowHasFocus } from "../../util";
 import { getItemImageUrl2 } from "../../util";
 import DAoCButton from "./DAoCButton";
 import { InventoryItem } from "../auctionhouse";
-import { CONFIG } from "../../config";
 import { httpGet, httpPost } from "../../http/http";
 
 interface Props {

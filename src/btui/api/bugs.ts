@@ -1,6 +1,5 @@
-import { CONFIG } from "../../config";
-import { httpGet, httpPost } from "../../http/http";
-import { getDevMode } from "../../util";
+
+import { httpGet, httpPost } from "../../http/http"; 
 
 export enum TicketCategory {
     Unset = 0,
@@ -53,7 +52,7 @@ export class FindRelatedBugResult {
  */
 export const getBugDetails = async (bugId: string): Promise<DBBug> => {
     let data = await httpGet(
-        `http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/bugs/${bugId}`,
+        `bugs/${bugId}`,
     );
     console.log("[API Bugs] RawGetButDetails", data);
     return data?.bug;
@@ -149,7 +148,7 @@ export const getAllBugs = async (): Promise<DBBug[]> => {
  */
 export const getUserBugs = async (): Promise<DBBug[]> => {
     let data = await httpGet(
-        `http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/bugs/user`,
+        `bugs/user`,
     );
     return data?.bugs || [];
 };

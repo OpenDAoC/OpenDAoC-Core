@@ -1,7 +1,6 @@
-import { CONFIG } from "../config";
+ 
 import { httpPost, isTauri } from "../http/http";
-import { getVersion } from "@tauri-apps/api/app";
-import { getDevMode } from "../util";
+import { getVersion } from "@tauri-apps/api/app"; 
 
 interface ErrorReport {
     message: string;

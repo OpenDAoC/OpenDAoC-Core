@@ -1,7 +1,6 @@
-import { CONFIG } from "../../config";
 import { RealmHonorSkill } from "../../hooks/useGetRealmHonorSkills";
 import { httpGet, httpPost } from "../../http/http";
-import { eCraftingSkill, getDevMode } from "../../util";
+import { eCraftingSkill } from "../../util";
 import { InventoryItem } from "../auctionhouse";
 
 export interface EntityInfluence {

@@ -6,7 +6,6 @@ import { getItemImageUrl2 } from "../../util";
 import DAoCButton from "../components/DAoCButton";
 import { InventoryItem } from "../auctionhouse";
 import { httpPost } from "../../http/http";
-import { CONFIG } from "../../config";
 import { EnhancementData } from ".";
 import ExperienceBar from "../components/ExperienceBar";
 import { useEffect, useState } from "react";

@@ -17,7 +17,6 @@ import "react-toastify/dist/ReactToastify.css";
 import SoldItemsTab from "../components/SoldItemsTab";
 import BTInput from "../components/BTInput";
 import DAoCCheckbox from "../components/DAoCCheckbox";
-import { CONFIG } from "../../config";
 import { httpPost } from "../../http/http";
 import { usePlayerInfo } from "../../hooks/usePlayerInfo";
 import itemtypes from "../../data/itemtypes.json";
@@ -147,16 +146,7 @@ function AuctionHouse() {
     const [showAdvancedFilters, setShowAdvancedFilters] = useState<boolean>(true);
     const [searchFilter, setSearchFilter] = useState<SearchFilter>(DefaultSearchFilter);
 
-    const [config] = useState<{
-        gamePath: string;
-        lastPatchVersion?: string;
-        devMode: boolean;
-        keyBindings?: {
-            craft: string;
-            map: string;
-            journal: string;
-        };
-    }>();
+ 
 
     let { playerInfo } = usePlayerInfo();
     useEffect(() => {

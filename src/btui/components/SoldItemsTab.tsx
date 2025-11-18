@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import DAoCButton from "./DAoCButton";
 import { InventoryItem } from "../auctionhouse";
 import { GetShortString, getItemImageUrl2 } from "../../util";
-import { CONFIG } from "../../config";
 import { httpGet, httpPost } from "../../http/http";
 import { formatTimeAgo } from "./SellItemsTab";
 
