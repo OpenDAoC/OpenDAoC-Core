@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import WebHamburgerMenuOptions from "./WebHamburgerMenuOptions";
 
 interface Props {
@@ -9,7 +8,7 @@ export default function WebHamburgerMenu({
 }: Props) {
 
     const [showMenu, setShowMenu] = useState<boolean>(false);
-    const navigate = useNavigate();
+    //const navigate = useNavigate();
     return (
         <div className="absolute z-50 right-[12px] top-0 w-[20px] h-[20px]">
             <button

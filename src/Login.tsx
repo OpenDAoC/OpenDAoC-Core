@@ -22,8 +22,7 @@ import * as path from "@tauri-apps/api/path";
 import { httpPost, isInExecutable, isTauri } from "./http/http";
 import { trace, debug, info, warn } from "@tauri-apps/plugin-log";
 import { error as err } from "@tauri-apps/plugin-log";
-import { getDevMode, setAuthToken } from "./util";
-import WebHamburgerMenu from "./btui/components/WebHamburgerMenu";
+import { getDevMode, setAuthToken } from "./util"; 
 import WebHamburgerMenuOptions from "./btui/components/WebHamburgerMenuOptions";
 
 const isdev = true;

@@ -7,7 +7,7 @@ interface Props {
 export default function WebHamburgerMenuOptions({
 }: Props) {
 
-    const [showMenu, setShowMenu] = useState<boolean>(false);
+    const [ , setShowMenu] = useState<boolean>(false);
     const navigate = useNavigate();
     return (
         <>

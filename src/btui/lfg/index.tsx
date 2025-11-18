@@ -133,7 +133,6 @@ function LFGWindow({ playerInfo }: Props) {
                 `http://${
                     appConfig?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
                 }:5000/lfg/active-postings`,
-                {},
             );
 
             console.log("[LFG] Active postings response", response);

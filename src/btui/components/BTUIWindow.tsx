@@ -14,7 +14,6 @@ import DAoCButton from "./DAoCButton";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { Config } from "../../models/config";
 import { invoke } from "@tauri-apps/api/core";
-import { useNavigate } from "react-router-dom";
 import WebHamburgerMenu from "./WebHamburgerMenu";
 
 let ws = 1;
@@ -299,8 +298,8 @@ export default function BTUIWindow({
     };
 
     const [showSettings, setShowSettings] = useState<boolean>(false);
-    const [showMenu, setShowMenu] = useState<boolean>(false);
-    const navigate = useNavigate();
+    //const [showMenu, setShowMenu] = useState<boolean>(false);
+   //const navigate = useNavigate();
     const changeScale = async (scale: number) => {
         //   getCurrentWebView().setZoom(scale);
         setWindowScale(scale);
