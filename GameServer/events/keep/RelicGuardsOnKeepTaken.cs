@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Threading;
 using DOL.Events;
 using DOL.GS.Keeps;
+using DOL.GS.Movement;
+using DOL.Database;
 
 namespace DOL.GS.GameEvents
 {
@@ -345,6 +347,17 @@ namespace DOL.GS.GameEvents
                         guard.AddToWorld();
                         count++;
 
+                        // Create and assign patrol path for the relic knight
+                        PathPoint patrolPath = CreateSquarePatrolPath(keep, 2500, (short)guard.MaxSpeed);
+                        if (patrolPath != null)
+                        {
+                            guard.CurrentWaypoint = patrolPath;
+                            guard.MoveOnPath((short)guard.MaxSpeed);
+
+                            if (log.IsInfoEnabled)
+                                log.Info($"{name} assigned patrol path around {keep.Name}");
+                        }
+
                         // Create squad guards if they don't exist (now that relic guard has valid position)
                         if (squad.Count == 0)
                             CreateSquadGuards(guard, keep, squad);
@@ -409,6 +422,17 @@ namespace DOL.GS.GameEvents
                             guard.AddToWorld();
                             count++;
 
+                            // Create and assign patrol path for the relic knight
+                            PathPoint patrolPath = CreateSquarePatrolPath(keep, 2500, (short)guard.MaxSpeed);
+                            if (patrolPath != null)
+                            {
+                                guard.CurrentWaypoint = patrolPath;
+                                guard.MoveOnPath((short)guard.MaxSpeed);
+
+                                if (log.IsInfoEnabled)
+                                    log.Info($"{name} assigned patrol path around {keep.Name}");
+                            }
+
                             // Create squad guards if they don't exist (now that relic guard has valid position)
                             if (squad.Count == 0)
                                 CreateSquadGuards(guard, keep, squad);
@@ -471,6 +495,48 @@ namespace DOL.GS.GameEvents
                 return;
 
             Init();
+        }
+
+        /// <summary>
+        /// Creates a square patrol path around a keep
+        /// </summary>
+        /// <param name="keep">The keep to patrol around</param>
+        /// <param name="patrolDistance">Distance from keep center to patrol path midpoints (default 2500)</param>
+        /// <param name="speed">Movement speed for the patrol</param>
+        /// <returns>PathPoint representing the start of the patrol path</returns>
+        private static PathPoint CreateSquarePatrolPath(AbstractGameKeep keep, int patrolDistance = 2500, short speed = 375)
+        {
+            if (keep == null)
+                return null;
+
+            int keepX = keep.X;
+            int keepY = keep.Y;
+            int keepZ = keep.Z;
+
+            // Create 4 corner points for a square patrol around the keep
+            // Starting from NE and going clockwise: NE -> SE -> SW -> NW -> back to NE
+            PathPoint northEast = new PathPoint(keepX + patrolDistance, keepY + patrolDistance, keepZ, speed, EPathType.Loop);
+            PathPoint southEast = new PathPoint(keepX + patrolDistance, keepY - patrolDistance, keepZ, speed, EPathType.Loop);
+            PathPoint southWest = new PathPoint(keepX - patrolDistance, keepY - patrolDistance, keepZ, speed, EPathType.Loop);
+            PathPoint northWest = new PathPoint(keepX - patrolDistance, keepY + patrolDistance, keepZ, speed, EPathType.Loop);
+
+            // Link them in a loop: NE -> SE -> SW -> NW -> NE
+            northEast.Next = southEast;
+            southEast.Prev = northEast;
+
+            southEast.Next = southWest;
+            southWest.Prev = southEast;
+
+            southWest.Next = northWest;
+            northWest.Prev = southWest;
+
+            northWest.Next = northEast;
+            northEast.Prev = northWest;
+
+            if (log.IsDebugEnabled)
+                log.Debug($"Created square patrol path for keep {keep.Name} at ({keepX}, {keepY}) with {patrolDistance} unit distance");
+
+            return northEast; // Return starting point
         }
 
         private class GuardPair
