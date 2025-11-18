@@ -3,7 +3,8 @@ import { emit, listen } from "@tauri-apps/api/event";
 //import { invoke } from "@tauri-apps/api/core";
 import { MessageType } from "../websockets/MessageType";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
-import { CONFIG } from "../config"; 
+import { CONFIG } from "../config";
+import { getDevMode } from "../util";
 //import { invoke } from "@tauri-apps/api/core";
 import { Config, LogFilter } from "../models/config";
 import { readTextFile, BaseDirectory } from "@tauri-apps/plugin-fs";
@@ -11,9 +12,9 @@ import { isTauri } from "../http/http";
 
 // WebSocket abstraction to handle both Tauri and browser implementations
 type WebSocketAdapter = {
-    send: (data: string) => Promise<void>;
-    addListener: (callback: (message: any) => void) => void;
-    close?: () => void;
+  send: (data: string) => Promise<void>;
+  addListener: (callback: (message: any) => void) => void;
+  close?: () => void;
 };
 
 // type MajorEvents =
@@ -34,7 +35,7 @@ type WebSocketAdapter = {
 //const onEvent = new Channel<MajorEvents>();
 
 export class WebSocketService {
-  private ws: WebSocket | null = null;
+  private ws: WebSocketAdapter | null = null;
   private token: string = "";
   private pendingKeybind = false;
   private typing = false;
@@ -60,83 +61,78 @@ export class WebSocketService {
   constructor() {}
 
   async connect(token: string): Promise<void> {
-    const contents = await readTextFile("config.json", {
-      baseDir: BaseDirectory.Resource,
-    });
-    this.config = JSON.parse(contents);
+    if (isTauri) {
+      const contents = await readTextFile("config.json", {
+        baseDir: BaseDirectory.Resource,
+      });
+      this.config = JSON.parse(contents);
+    }
     this.token = token;
 
     // Clear any existing ping interval
     this.stopPing();
 
+    const wsUrl = `ws://${
+      getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
+    }:5001`;
+
     try {
-      this.ws = await WebSocket.connect(
-        `ws://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5001`,
-        {
+      if (isTauri) {
+        // Use Tauri WebSocket implementation
+        const tauriWs = await TauriWebSocket.connect(wsUrl, {
           headers: {
             "blackthorn-token": token,
           },
-        }
-      );
-       // const wsUrl = `ws://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5001`;
+        });
+        // Create adapter for Tauri WebSocket
+        this.ws = {
+          send: async (data: string) => {
+            await tauriWs.send(data);
+          },
+          addListener: (callback: (message: any) => void) => {
+            tauriWs.addListener(callback);
+          },
+          close: () => {
+            // Tauri WebSocket doesn't expose close method explicitly
+            // Will be cleaned up when reference is lost
+          },
+        };
+      } else {
+        // Use browser WebSocket implementation
+        const browserWs = new WebSocket(wsUrl);
 
-       const wsUrl = CONFIG.WS_SERVER_IP;
-        try {
-            if (isTauri) {
-                // Use Tauri WebSocket implementation
-                const tauriWs = await TauriWebSocket.connect(wsUrl, {
-                    headers: {
-                        "blackthorn-token": token,
-                    },
-                });
+        // Wait for connection to open
+        await new Promise<void>((resolve, reject) => {
+          browserWs.onopen = () => {
+            // Send auth header as first message since browser WebSocket doesn't support headers
+            browserWs.send(
+              JSON.stringify({
+                type: "auth",
+                token: token,
+              })
+            );
+            resolve();
+          };
+          browserWs.onerror = (error) => {
+            reject(error);
+          };
+        });
 
-                // Create adapter for Tauri WebSocket
-                this.ws = {
-                    send: async (data: string) => {
-                        await tauriWs.send(data);
-                    },
-                    addListener: (callback: (message: any) => void) => {
-                        tauriWs.addListener(callback);
-                    },
-                    close: () => {
-                        // Tauri WebSocket doesn't expose close method explicitly
-                        // Will be cleaned up when reference is lost
-                    }
-                };
-            } else {
-                // Use browser WebSocket implementation
-                const browserWs = new WebSocket(wsUrl);
-                
-                // Wait for connection to open
-                await new Promise<void>((resolve, reject) => {
-                    browserWs.onopen = () => {
-                        // Send auth header as first message since browser WebSocket doesn't support headers
-                        browserWs.send(JSON.stringify({
-                            type: "auth",
-                            token: token
-                        }));
-                        resolve();
-                    };
-                    browserWs.onerror = (error) => {
-                        reject(error);
-                    };
-                });
-
-                // Create adapter for browser WebSocket
-                this.ws = {
-                    send: async (data: string) => {
-                        browserWs.send(data);
-                    },
-                    addListener: (callback: (message: any) => void) => {
-                        browserWs.onmessage = (event) => {
-                            callback({ data: event.data });
-                        };
-                    },
-                    close: () => {
-                        browserWs.close();
-                    }
-                };
-            }
+        // Create adapter for browser WebSocket
+        this.ws = {
+          send: async (data: string) => {
+            browserWs.send(data);
+          },
+          addListener: (callback: (message: any) => void) => {
+            browserWs.onmessage = (event) => {
+              callback({ data: event.data });
+            };
+          },
+          close: () => {
+            browserWs.close();
+          },
+        };
+      }
 
       this.setupMessageListener();
 
@@ -160,30 +156,32 @@ export class WebSocketService {
 
   private setupMessageListener(): void {
     if (!this.ws) return;
-    listen<string>("open-window", async (event) => {
-      // lets only detect one keybind at a time even though we get it multiple times we will ignore them
-      if (!this.pendingKeybind && !this.typing) {
-        console.debug(`[WS Svc] got open window from rust ${event.payload}`);
-        const parsed = JSON.parse(event.payload);
-        this.handleMessage(parsed);
-        this.pendingKeybind = true;
-      }
-      // Reset keybind listener after 15 seconds to avoid issues.
-      setTimeout(() => {
-        this.pendingKeybind = false;
-      }, 15000);
-    });
-
-    listen<string>("typing-chatbox", async (event) => {
-      console.debug(`[WS Svc] got ${event.event} from rust`);
-      if (!this.gotTyping) {
-        this.typing = !this.typing;
-        this.gotTyping = true;
-      }
-      setTimeout(() => {
-        this.gotTyping = false;
-      }, 2500);
-    });
+    // Only set up Tauri-specific event listeners when in Tauri mode
+    if (isTauri) {
+      listen<string>("open-window", async (event) => {
+        // lets only detect one keybind at a time even though we get it multiple times we will ignore them
+        if (!this.pendingKeybind && !this.typing) {
+          console.debug(`[WS Svc] got open window from rust ${event.payload}`);
+          const parsed = JSON.parse(event.payload);
+          this.handleMessage(parsed);
+          this.pendingKeybind = true;
+        }
+        // Reset keybind listener after 15 seconds to avoid issues.
+        setTimeout(() => {
+          this.pendingKeybind = false;
+        }, 15000);
+      });
+      listen<string>("typing-chatbox", async (event) => {
+        console.debug(`[WS Svc] got ${event.event} from rust`);
+        if (!this.gotTyping) {
+          this.typing = !this.typing;
+          this.gotTyping = true;
+        }
+        setTimeout(() => {
+          this.gotTyping = false;
+        }, 2500);
+      });
+    }
 
     this.ws.addListener((messageStr: any) => {
       if (typeof messageStr.data === "object") {
@@ -356,14 +354,13 @@ export class WebSocketService {
     }
   }
 
-    disconnect(): void {
-        this.stopPing();
-        if (this.ws) {
-            if (this.ws.close) {
-                this.ws.close();
-            }
-            this.ws = null;
-        }
+  disconnect(): void {
+    this.stopPing();
+    if (this.ws) {
+      if (this.ws.close) {
+        this.ws.close();
+      }
+      this.ws = null;
     }
   }
 
