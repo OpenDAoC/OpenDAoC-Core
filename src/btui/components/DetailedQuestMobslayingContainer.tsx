@@ -198,7 +198,6 @@ export default function DetailedQuestMobslayingContainer({ quest, inventoryItems
                             //do this in a smarter way...
                             let mobType = quest.name.replace("Slay ", "");
                             mobType = mobType.substring(0, mobType.length - 1);
-                            console.log("mobType", mobType);
                             const group = mobSlayingGroups?.groups.find(g => g.bodyType === mobType);
 
                             const getQuestTextColor = () => {

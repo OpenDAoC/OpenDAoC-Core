@@ -36,7 +36,7 @@ export const craftItem = async (
             count,
         },
     );
-};
+}; 
 export const salvageItems = async (objectIds: string[]) => {
     return await httpPost(
         `http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/salvage-items`,
