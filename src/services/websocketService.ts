@@ -61,6 +61,18 @@ export class WebSocketService {
 
   constructor() {}
 
+  async checkConnected() {
+    if (this.ws) {
+      return true;
+    }
+    if (!this.token) {
+      this.token = await getBTToken();
+      console.log("updatead wstoken to ", this.token);
+    }
+    await this.connect(this.token);
+    return true;
+  }
+
   async connect(token: string): Promise<void> {
     if (isTauri) {
       const contents = await readTextFile("config.json", {

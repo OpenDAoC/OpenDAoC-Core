@@ -49,6 +49,7 @@ function CraftContainer() {
   useEffect(() => {
     websocketService.checkConnected();
   }, []);
+
   useEffect(() => {
     if (!playerInfo) return;
 
