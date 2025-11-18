@@ -108,7 +108,7 @@ namespace DOL.GS.Commands
 				Y = player.Y,
 				Z = player.Z,
 				Heading = player.Heading,
-				Model = 665,
+				Model = 3411,
 				Realm = (byte)realm,
 				OriginalRealm = (byte)realm,
 				GuardSlots = "0,0,0",

@@ -1930,6 +1930,12 @@ namespace DOL.GS.ServerProperties
 		public static int SUPPLY_CAMP_CAPACITY;
 
 		/// <summary>
+		/// Scouting post capture time (seconds)
+		/// </summary>
+		[ServerProperty("supply", "scouting_post_capture_time", "Scouting post capture time (seconds)", 30)]
+		public static int SCOUTING_POST_CAPTURE_TIME;
+
+		/// <summary>
 		/// Player base supply capacity
 		/// </summary>
 		[ServerProperty("supply", "player_capacity_base", "Base player supply capacity", 10)]

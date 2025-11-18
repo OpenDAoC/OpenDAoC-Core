@@ -451,6 +451,11 @@ namespace DOL.GS
 					return false;
 
 				//---------------------------------------------------------------
+				//Load scouting posts
+				if (!InitComponent(ScoutingPostService.Instance.Load(), "Scouting Post Service"))
+					return false;
+
+				//---------------------------------------------------------------
 				//Load the door manager
 				if (!InitComponent(DoorMgr.Init(), "Door Manager"))
 					return false;
