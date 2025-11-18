@@ -14,7 +14,7 @@ import DAoCButton from "../components/DAoCButton";
 
 import "react-toastify/dist/ReactToastify.css";
 import { useInterval } from "../../hooks/useInterval";
-import { buyIngredients, craftItem } from "../api/inventory";
+import { buyIngredients, craftItem, craftItemQueue } from "../api/inventory";
 import { changeCraftSkill, PlayerInfo } from "../api/player";
 import ItemTooltip from "../components/ItemTooltip";
 import Tooltip from "rc-tooltip";
@@ -27,6 +27,11 @@ import DAoCGold from "../components/DAoCGold";
 import { useClientStore } from "../../store/clientStore";
 import craftCategories from "../../data/craft_categories.json";
 import DAoCButtonSmall from "../components/DAoCButtonSmall";
+import {
+  getCraftItemClassName,
+  getCraftSkill,
+  onBuyIngredients,
+} from "../utils/craftUtils";
 
 /*
 async function customizeTauriWindow() {
@@ -182,42 +187,6 @@ function Craft({
       staleTime: 120000,
     });
 
-  /*
-  const [, setNumber] = useState<string>("defaultnumb?? how.");
-  useEffect(() => {
-    console.log("[Craft] Craft grabbing initial info");
-    console.log("[Craft] Craft grabbing initial info");
-    console.log("[Craft] Craft grabbing initial info");
-    console.log("[Craft] Craft grabbing initial info");
-    console.log("[Craft] Craft grabbing initial info");
-    console.log("[Craft] Craft grabbing initial info");
-    setNumber(Math.random().toString().substring(2, 7));
-    updatePlayerInfo();
-  
-    //customizeTauriWindow();
-  }, []);*/
-
-  const getCraftSkill = () => {
-    if (!chosenCraftSkill) return "";
-    console.log(`[Craft] getCraftSKill:  ${JSON.stringify(playerInfo)}`);
-    //
-    switch (chosenCraftSkill) {
-      case eCraftingSkill.ArmorCrafting:
-        return playerInfo?.craftSkills["ArmorCrafting"];
-      case eCraftingSkill.WeaponCrafting:
-        return playerInfo?.craftSkills["WeaponCrafting"];
-      case eCraftingSkill.MetalWorking:
-        return playerInfo?.craftSkills["MetalWorking"];
-      case eCraftingSkill.LeatherCrafting:
-        return playerInfo?.craftSkills["LeatherCrafting"];
-      case eCraftingSkill.SpellCrafting:
-        return playerInfo?.craftSkills["SpellCrafting"];
-      case eCraftingSkill.WoodWorking:
-        return playerInfo?.craftSkills["WoodWorking"];
-    }
-    return playerInfo?.craftSkills[eCraftingSkill[chosenCraftSkill]] || 1;
-  };
-
   const parentCraftCategories = useMemo(() => {
     if (!playerInfo) {
       console.log("[Craft] parentCraftCategories - No player info yet");
@@ -232,36 +201,7 @@ function Craft({
       return [];
     }
 
-    console.log("[Craft] parentCraftCategories - updating");
-
-    /*
-    lets have a file called craft_categories.json
-    {
-      categories: [
-      {
-          name: "swords",
-          realm: "Midgard",
-          items: [
-
-          ]
-      },
-      overrideNames: [
-      {
-      }
-      ]
-
-    }
-    {
-      id_nb: bronzesword3,
-
-    }*/
-    /*
-          const doesExist = await exists("config.json", { baseDir: BaseDirectory.Resource });
-          const manualCategoriesTxt = await readTextFile("config.json", { baseDir: fs.BaseDirectory.Resource });
-          
-          const conf = JSON.parse(contents)*/
-
-    const playerCraftSkill = getCraftSkill();
+    const playerCraftSkill = getCraftSkill(playerInfo, chosenCraftSkill);
     const cd = craftRecipes.recipes?.filter(
       (a) => a.skill <= playerCraftSkill + 100
     );
@@ -461,36 +401,6 @@ function Craft({
     };
   }, [selectedItem, countToCraft, inventoryItems]);
 
-  const onBuyIngredients = async () => {
-    console.log("[Craft] onBuyIngredients");
-
-    // If queue has items, buy queue ingredients
-    if (craftQueue.length > 0) {
-      await buyQueueIngredients();
-      return;
-    }
-
-    // Otherwise, buy ingredients for selected item
-    if (!selectedRecipe) return;
-    const { error } = await buyIngredients(
-      selectedRecipe?.ingredients.map((a: any) => ({
-        id_nb: a.id_nb,
-        count: a.needed - a.currentCount,
-      }))
-    );
-    if (error) {
-      console.log("[Craft] error", error);
-      console.log("[Craft] getInventoryItems onBuyIngredients Error");
-      refetchInventory();
-      // error(error);
-      setBuyError(error);
-      return;
-    }
-    setBuyError("");
-    console.log("[Craft] getInventoryItems onBuyIngredients");
-    refetchInventory();
-  };
-
   const onClickCraft = async () => {
     // If queue has items, process the queue
     if (craftQueue.length > 0) {
@@ -513,7 +423,13 @@ function Craft({
       setCraftingItem(null);
       setPercentage(0);
     } else {
-      await craftItem(selectedItem.id_nb, chosenCraftSkill, countToCraft);
+      let response = await craftItem(
+        selectedItem.id_nb,
+        chosenCraftSkill,
+        countToCraft
+      );
+
+      console.warn("[Craft] craftItem response", response);
       //getInventoryItems();
     }
   };
@@ -581,30 +497,8 @@ function Craft({
     return combinedIngredients;
   }, [craftQueue, inventoryItems, craftRecipes]);
 
-  const buyQueueIngredients = async () => {
-    const missingIngredients = calculateQueueIngredients
-      .filter((ing) => ing.needed > ing.currentCount)
-      .map((ing) => ({
-        id_nb: ing.id_nb,
-        count: ing.needed - ing.currentCount,
-      }));
-
-    if (missingIngredients.length === 0) return;
-
-    const { error } = await buyIngredients(missingIngredients);
-    if (error) {
-      setBuyError(error);
-      return;
-    }
-
-    setBuyError("");
-    refetchInventory();
-  };
-
   const processQueue = async () => {
-    if (craftQueue.length === 0 || isProcessingQueue) return;
-
-    const minimumCraftTime = 1; // Minimum time per craft in seconds
+    if (craftQueue.length === 0 || isProcessingQueue || !playerInfo) return;
 
     setIsProcessingQueue(true);
     setCurrentQueueIndex(0);
@@ -612,87 +506,13 @@ function Craft({
     // Create a snapshot of the queue to process
     const queueSnapshot = [...craftQueue];
 
-    for (let i = 0; i < queueSnapshot.length; i++) {
-      setCurrentQueueIndex(i);
-      setQueueProgress(0);
+    let response = await craftItemQueue(queueSnapshot, chosenCraftSkill);
 
-      const queueItem = queueSnapshot[i];
-      console.log(
-        `Processing queue item ${i + 1}/${queueSnapshot.length}: ${
-          queueItem.item.name
-        } x${queueItem.count}`
-      );
-      const baseMultiplier = queueItem.item.skill / 100 + 1;
-
-      let totalMaterialCount = 0;
-
-      queueItem.item.ingredients.forEach((ingredient) => {
-        totalMaterialCount += ingredient.count;
-      });
-
-      const baseCraftingTime = baseMultiplier * totalMaterialCount;
-
-      let craftingTime = baseCraftingTime;
-
-      let conMultiplier = 1.0;
-
-      switch (getCraftItemClassName(queueItem.item)) {
-        case "daoc-gray":
-          conMultiplier = 0.4;
-          break;
-        case "daoc-green":
-          conMultiplier = 0.6;
-          break;
-        case "daoc-blue":
-          conMultiplier = 0.8;
-          break;
-        case "daoc-yellow":
-          conMultiplier = 1.0;
-          break;
-
-        case "daoc-orange":
-          conMultiplier = 1.0;
-          break;
-        case "daoc-red":
-          conMultiplier = 1.0;
-          break;
-        case "daoc-purple":
-          conMultiplier = 1.0;
-          break;
-      }
-
-      craftingTime = craftingTime * conMultiplier;
-
-      craftingTime = Math.max(minimumCraftTime, Math.min(craftingTime, 121));
-
-      console.log(
-        `Crafting time for ${queueItem.item.name}: ${craftingTime} seconds`
-      );
-
-      try {
-        // Set crafting state to trigger the progress animation
-        setCraftingItem(queueItem.item);
-        setPercentage(0);
-
-        // Send the craft request
-        await craftItem(
-          queueItem.item.id_nb,
-          chosenCraftSkill,
-          queueItem.count
-        );
-        craftingTime = craftingTime * 1000; // convert to ms
-
-        await new Promise((resolve) => setTimeout(resolve, craftingTime));
-        // Immediately update inventory and ingredients after crafting this item
-        refetchInventory();
-      } catch (error) {
-        console.error(`Error crafting ${queueItem.item.name}:`, error);
-        setCraftingItem(null);
-        setPercentage(0);
-        break;
-      }
+    if (response.error) {
+      console.error("[Craft] Queue processing error", response.error);
     }
 
+    console.error("[Craft] Queue processing completed");
     // Clear the queue after all items are processed
     setCraftQueue([]);
     setIsProcessingQueue(false);
@@ -731,33 +551,6 @@ function Craft({
     setCountToCraft(maxAmount);
   };
 
-  const getCraftItemClassName = (item: any) => {
-    if (selectedItem === item) {
-      return "text-white selectedCraftItem";
-    }
-    const delta = item.skill - getCraftSkill();
-    if (delta <= -50) {
-      return "daoc-gray";
-    }
-    if (delta <= -31) {
-      return "daoc-green";
-    }
-    if (delta <= -11) {
-      return "daoc-blue";
-    }
-    if (delta <= 0) {
-      return "daoc-yellow";
-    }
-    if (delta <= 19) {
-      return "daoc-orange";
-    }
-    if (delta <= 49) {
-      return "daoc-red";
-    }
-    return "daoc-purple";
-
-    return item.skill >= getCraftSkill() + 15 ? "text-red-900" : "text-white";
-  };
   const onClickCategory = (category: CraftCategory) => {
     //setOpenedCategories([...openedCategories, category.name])
     if (openedCategories.includes(category.name)) {
@@ -898,11 +691,16 @@ function Craft({
 
                 <div className="ml-2 bg-neutral-900 relative w-[100px] h-6 rounded-md">
                   <div className="absolute inset-0 text-sm leading-none alignMiddle z-50">
-                    {getCraftSkill()}/1100
+                    {getCraftSkill(playerInfo, chosenCraftSkill)}/1100
                   </div>
                   <div
                     className="absolute inset-0 redbar h-6"
-                    style={{ width: (getCraftSkill() / 1100) * 100 + "%" }}
+                    style={{
+                      width:
+                        (getCraftSkill(playerInfo, chosenCraftSkill) / 1100) *
+                          100 +
+                        "%",
+                    }}
                   ></div>
                 </div>
               </div>
@@ -1043,11 +841,16 @@ function Craft({
 
                 <div className="ml-2 bg-neutral-900 relative w-[100px] h-6 rounded-md overflow-hidden">
                   <div className="absolute inset-0 text-sm mt-px z-50">
-                    {getCraftSkill()}/1100
+                    {getCraftSkill(playerInfo, chosenCraftSkill)}/1100
                   </div>
                   <div
                     className="absolute inset-0 redbar h-6"
-                    style={{ width: (getCraftSkill() / 1100) * 100 + "%" }}
+                    style={{
+                      width:
+                        (getCraftSkill(playerInfo, chosenCraftSkill) / 1100) *
+                          100 +
+                        "%",
+                    }}
                   ></div>
                 </div>
               </div>
@@ -1070,6 +873,8 @@ function Craft({
                       <button
                         onClick={() => setSelectedItem(item)}
                         className={`${getCraftItemClassName(
+                          playerInfo,
+                          chosenCraftSkill,
                           item
                         )} px-4 w-full text-xs flex justify-start items-center`}
                       >
@@ -1146,6 +951,8 @@ function Craft({
                                 onFocus={(e) => e.target.blur()}
                                 onClick={() => setSelectedItem(item)}
                                 className={`${getCraftItemClassName(
+                                  playerInfo,
+                                  chosenCraftSkill,
                                   item
                                 )} px-4 w-full text-sm flex justify-start items-center`}
                               >
@@ -1477,7 +1284,16 @@ function Craft({
             </div>
             <button
               disabled={selectedRecipe?.buyButtonDisabled}
-              onClick={onBuyIngredients}
+              onClick={() =>
+                onBuyIngredients(
+                  craftQueue,
+                  calculateQueueIngredients,
+                  buyIngredients,
+                  refetchInventory,
+                  setBuyError,
+                  selectedRecipe
+                )
+              }
               className="ml-4 px-4 py-1 baseButton text-xs"
             >
               Buy Ingredients
