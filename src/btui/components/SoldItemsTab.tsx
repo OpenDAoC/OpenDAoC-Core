@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import DAoCButton from "./DAoCButton";
 import { InventoryItem } from "../auctionhouse";
 import { GetShortString, getItemImageUrl2 } from "../../util";
-import { CONFIG } from "../../config";
 import { httpGet, httpPost } from "../../http/http";
 import { formatTimeAgo } from "./SellItemsTab";
 
@@ -31,9 +30,7 @@ export default function SoldItemsTab({ error }: Props) {
 
     const getSoldItems = async () => {
         let response = await httpGet(
-            `http://${
-                config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
-            }:5000/market/sold-items`,
+            `market/sold-items`,
         );
         setSoldItems(response.items.filter((a: any) => !a.isClaimed));
         if (!response.items) {
@@ -49,9 +46,7 @@ export default function SoldItemsTab({ error }: Props) {
 
     const claimAll = async () => {
         const response = await httpPost(
-            `http://${
-                config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
-            }:5000/mail/claim-all`,
+            `mail/claim-all`,
             {},
         );
         if (response.error) {

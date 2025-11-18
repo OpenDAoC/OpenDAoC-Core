@@ -6,7 +6,6 @@ import { getItemImageUrl2 } from "../../util";
 import DAoCButton from "../components/DAoCButton";
 import { InventoryItem } from "../auctionhouse";
 import { httpPost } from "../../http/http";
-import { CONFIG } from "../../config";
 import { EnhancementData } from ".";
 import ExperienceBar from "../components/ExperienceBar";
 import { useEffect, useState } from "react";
@@ -37,9 +36,7 @@ function DelveEnhanceItem({ onClickBack, item, enhanceData, inventoryItem }: Pro
 
     const onClickEnhance = () => {
         httpPost(
-            `http://${
-                config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
-            }:5000/enhance/complete`,
+            `enhance/complete`,
             {
                 player: "",
                 itemId: item.objectId,

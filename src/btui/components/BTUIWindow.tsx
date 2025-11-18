@@ -2,7 +2,7 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { useEffect, useRef, useState } from "react";
 import { useClientStore } from "../../store/clientStore";
 import { useListen } from "../../hooks/useListen";
-import { isInExecutable } from "../../http/http";
+import { isInExecutable, isTauri } from "../../http/http";
 import { listen } from "@tauri-apps/api/event";
 import { MessageType } from "../../websockets/MessageType";
 import { saveWindowState, StateFlags } from "@tauri-apps/plugin-window-state";
@@ -14,6 +14,7 @@ import DAoCButton from "./DAoCButton";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { Config } from "../../models/config";
 import { invoke } from "@tauri-apps/api/core";
+import WebHamburgerMenu from "./WebHamburgerMenu";
 
 let ws = 1;
 

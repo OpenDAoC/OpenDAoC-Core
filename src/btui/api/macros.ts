@@ -1,7 +1,8 @@
-import { CONFIG } from "../../config";
+
 import { httpGet, httpPost } from "../../http/http";
 import { Macro } from "../macros";
 import { getDevMode } from "../../util";
+import { CONFIG } from "../../config";
 
 
 export const createMacro = async (currentMacro: Macro) => {
