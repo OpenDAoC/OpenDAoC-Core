@@ -321,7 +321,7 @@ function AuctionHouse() {
         searchFilter.stat3Value = stat3Ref.current || 0;
         searchFilter.stat3Type = stat3TypeRef.current || 0;
         let response = await httpPost(
-            `http://${config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/searchmarket`,
+            `searchmarket`,
             {
                 searchTerm: searchFilter.searchTerm,
                 // searchType: toggledMenu,
@@ -350,7 +350,7 @@ function AuctionHouse() {
         e.preventDefault();
 
         let response = await httpPost(
-            `http://${config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/delveItem`,
+            `delveItem`,
             {
                 objectId: item.objectId,
             },
@@ -360,7 +360,7 @@ function AuctionHouse() {
     const buyItem = async () => {
         if (!selectedItem) return;
         const response = await httpPost(
-            `http://${config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/market/buy`,
+            `market/buy`,
             {
                 objectId: selectedItem.objectId,
                 price: selectedItem.price,

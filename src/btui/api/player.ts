@@ -57,14 +57,14 @@ export const getPlayerInfo = async (): Promise<PlayerInfo> => {
     //console.debug(`[API Plyr]: Fetching Player info`);
 
     let data = await httpGet(
-        `http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/player-info`,
+        `player-info`,
     );
     //console.debug(`[API Plyr]: ${JSON.stringify(data)}`);
     return data;
 };
 export const changeCraftSkill = async (skill: eCraftingSkill) => {
     return await httpPost(
-        `http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/choose-craft-skill`,
+        `choose-craft-skill`,
         {
             craftSkill: skill,
         },
@@ -72,19 +72,19 @@ export const changeCraftSkill = async (skill: eCraftingSkill) => {
 };
 export const requestDynamicMapUpdate = async () => {
     return await httpPost(
-        `http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/map/request-dynamic`,
+        `map/request-dynamic`,
         {},
     );
 };
 export const getQuests = async () => {
     let data = await httpGet(
-        `http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/quests/get`,
+        `quests/get`,
     );
     return data;
 };
 export const completeQuest = async (questId: number, selectedOptionalRewards?: string[]) => {
     let data = await httpPost(
-        `http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/quests/finish`,
+        `quests/finish`,
         {
             questId,
             selectedOptionalRewards,
@@ -96,7 +96,7 @@ export const completeQuest = async (questId: number, selectedOptionalRewards?: s
 };
 export const abandonQuest = async (questId: number) => {
     let data = await httpPost(
-        `http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/quests/abandon`,
+        `quests/abandon`,
         {
             questId,
         },
@@ -105,25 +105,19 @@ export const abandonQuest = async (questId: number) => {
 };
 export const getAllRealmHonorSkills = async () => {
     let data = await httpGet(
-        `http://${
-            getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
-        }:5000/realmhonor/all-skills`,
+        `realmhonor/all-skills`,
     );
     return data;
 };
 export const getPlayerRealmHonorSkills = async () => {
     let data = await httpGet(
-        `http://${
-            getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
-        }:5000/realmhonor/player-skills`,
+        `realmhonor/player-skills`,
     );
     return data;
 };
 export const buyRealmHonorSkill = async (skill: RealmHonorSkill) => {
     let data = await httpPost(
-        `http://${
-            getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
-        }:5000/realmhonor/purchase-skill`,
+        `realmhonor/purchase-skill`,
         {
             type: skill.type,
         },
@@ -133,27 +127,27 @@ export const buyRealmHonorSkill = async (skill: RealmHonorSkill) => {
 
 export const getEntityInfluences = async () => {
     let data = await httpGet(
-        `http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/player/influence`,
+        `player/influence`,
     );
     return data;
 };
 
 export const getEchoesOfZone = async (zoneId: number) => {
-    let data = await httpPost(`http://${CONFIG.SERVER_IP}:5000/player/echo-mobs-in-zone`, {
+    let data = await httpPost(`player/echo-mobs-in-zone`, {
         zoneId,
     });
     return data;
 };
 
 export const getLootRecommendations = async (zoneId: number) => {
-    let data = await httpPost(`http://${CONFIG.SERVER_IP}:5000/player/loot-recommendations`, {
+    let data = await httpPost(`player/loot-recommendations`, {
         zoneId,
     });
     return data;
 };
 
 export const getQuestMapMarkers = async (questId: number) => {
-    let data = await httpPost(`http://${CONFIG.SERVER_IP}:5000/map/map-markers`, {
+    let data = await httpPost(`map/map-markers`, {
         questId,
         type: "quest",
     });
@@ -169,7 +163,7 @@ export interface MobSlayingResponse {
     groups: MobSlayingGroup[];
 }
 export const getMobSlayingGroups = async (): Promise<MobSlayingResponse> => {
-    let data = await httpPost(`http://${CONFIG.SERVER_IP}:5000/map/map-markers`, {
+    let data = await httpPost(`map/map-markers`, {
         type: "mobslaying",
     });
     return data;

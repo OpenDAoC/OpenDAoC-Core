@@ -44,9 +44,7 @@ export default function SellItemsTab({ error }: Props) {
     const [selectedItemForSale, setSelectedItemForSale] = useState<InventoryItem | null>(null);
     const getBackpackItems = async () => {
         let response = await httpGet(
-            `http://${
-                config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
-            }:5000/backpackItems`,
+            `backpackItems`,
         );
         console.log("backpackItems", response);
         setInventoryItems(response.items);
@@ -62,7 +60,7 @@ export default function SellItemsTab({ error }: Props) {
     }, [config]);
     const getItemsForSale = async () => {
         let response = await httpGet(
-            `http://${config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/itemsForSale`,
+            `itemsForSale`,
         );
         console.log("results", response);
         setItemsForSale(response.items);
@@ -79,7 +77,7 @@ export default function SellItemsTab({ error }: Props) {
         console.log("price", price);
         console.log("listingPrice", listingPrice);
         const response = await httpPost(
-            `http://${config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/market/list`,
+            `market/list`,
             {
                 objectId: itemToSell.objectId,
                 price: price,
@@ -95,9 +93,7 @@ export default function SellItemsTab({ error }: Props) {
     const unlistItem = async () => {
         if (!selectedItemForSale) return;
         const response = await httpPost(
-            `http://${
-                config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
-            }:5000/market/unlist`,
+            `market/unlist`,
             {
                 objectId: selectedItemForSale.objectId,
             },

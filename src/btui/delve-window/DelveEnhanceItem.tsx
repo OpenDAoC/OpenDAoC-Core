@@ -37,9 +37,7 @@ function DelveEnhanceItem({ onClickBack, item, enhanceData, inventoryItem }: Pro
 
     const onClickEnhance = () => {
         httpPost(
-            `http://${
-                config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
-            }:5000/enhance/complete`,
+            `enhance/complete`,
             {
                 player: "",
                 itemId: item.objectId,

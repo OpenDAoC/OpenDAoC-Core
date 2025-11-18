@@ -130,9 +130,7 @@ function LFGWindow({ playerInfo }: Props) {
 
         try {
             const response: any = await httpGet(
-                `http://${
-                    appConfig?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
-                }:5000/lfg/active-postings`,
+                `lfg/active-postings`,
             );
 
             console.log("[LFG] Active postings response", response);
@@ -166,9 +164,7 @@ function LFGWindow({ playerInfo }: Props) {
 
         try {
             const response: any = await httpPost(
-                `http://${
-                    appConfig?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
-                }:5000/lfg/create-posting`,
+                `lfg/create-posting`,
                 formData,
             );
 

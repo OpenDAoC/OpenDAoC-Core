@@ -544,7 +544,8 @@ function Login() {
         try {
             lastMsg = "Logging into server";
             console.log("before fetch");
-            const response = await httpPost(`http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/login`, {
+            //const response = await httpPost(`http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/login`, {
+            const response = await httpPost(`login`, {
                 username: details.username.replace("_dev", ""),
                 password: details.password,
                 version,

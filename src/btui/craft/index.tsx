@@ -110,9 +110,7 @@ function Craft({
             };
         }
         const response: any = await httpPost(
-            `http://${
-                config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
-            }:5000/craft/recipes`,
+            `craft/recipes`,
             {
                 type: chosenCraftSkill,
                 realm: playerInfo?.realm,

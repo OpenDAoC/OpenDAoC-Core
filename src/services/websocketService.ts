@@ -72,8 +72,9 @@ export class WebSocketService {
         // Clear any existing ping interval
         this.stopPing();
 
-        const wsUrl = `ws://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5001`;
+       // const wsUrl = `ws://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5001`;
 
+       const wsUrl = CONFIG.WS_SERVER_IP;
         try {
             if (isTauri) {
                 // Use Tauri WebSocket implementation

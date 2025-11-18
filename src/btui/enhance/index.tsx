@@ -177,9 +177,7 @@ function Enhance({}: Props) {
         setRemainingCooldown(cooldownDuration);
 
         httpGet(
-            `http://${
-                config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
-            }:5000/enhance/get-players`,
+            `enhance/get-players`,
         ).then((response) => {
             if (response.error) {
                 setError(response.error);
@@ -198,9 +196,7 @@ function Enhance({}: Props) {
     const enhanceItem = () => {
         if (!chosenItem?.item) return;
         httpPost(
-            `http://${
-                config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
-            }:5000/enhance/complete`,
+            `enhance/complete`,
             {
                 player: chosenItem?.player,
                 itemId: chosenItem?.item?.objectId,
