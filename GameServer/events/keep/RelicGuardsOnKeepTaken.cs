@@ -116,12 +116,19 @@ namespace DOL.GS.GameEvents
                 // Refresh template sets up stats, model, level, etc. but will overwrite name
                 GuardTemplateMgr.RefreshTemplate(guard);
 
+                // Explicitly ensure realm is set from the keep (should be set by RefreshTemplate, but being explicit)
+                if (keep != null)
+                {
+                    guard.Realm = keep.Realm;
+                }
+
                 // Set custom name and translation after template refresh to preserve them
                 guard.Name = name;
                 guard.TranslationId = translationId;
 
+                // Ensure relic guard has proper realm and aggression
                 if (log.IsDebugEnabled)
-                    log.Debug($"Created guard: {name} (Level: {guard.Level}, Model: {guard.Model}, Realm: {guard.Realm})");
+                    log.Debug($"Created relic guard: {name} (Level: {guard.Level}, Model: {guard.Model}, Realm: {guard.Realm}, Keep: {keep?.Name}, KeepRealm: {keep?.Realm})");
 
                 return guard;
             }
@@ -180,10 +187,27 @@ namespace DOL.GS.GameEvents
                 // Refresh template to set stats, model, etc.
                 GuardTemplateMgr.RefreshTemplate(squadGuard);
 
+                // Explicitly ensure realm is set from the keep (should be set by RefreshTemplate, but being explicit)
+                if (keep != null)
+                {
+                    squadGuard.Realm = keep.Realm;
+                }
+
+                // Replace the brain with a RelicSquadGuardBrain that knows how to follow the leader
+                DOL.AI.Brain.RelicSquadGuardBrain squadBrain = new DOL.AI.Brain.RelicSquadGuardBrain(relicGuard, offsetX, offsetY);
+                squadGuard.SetOwnBrain(squadBrain);
+                squadBrain.Body = squadGuard;
+
+                // Set aggressive behavior with large aggro radius to match relic guard
+                squadBrain.SetAggression(99, 2000);
+
+                // Inherit movement speed from the relic knight leader
+                squadGuard.MaxSpeedBase = relicGuard.MaxSpeedBase;
+
                 squad.Add(squadGuard);
 
                 if (log.IsDebugEnabled)
-                    log.Debug($"Created squad guard {i + 1}/{squadSize} for {relicGuard.Name}: {squadGuard.GetType().Name} at offset ({offsetX}, {offsetY})");
+                    log.Debug($"Created squad guard {i + 1}/{squadSize} for {relicGuard.Name}: {squadGuard.GetType().Name} (Realm: {squadGuard.Realm}, Speed: {squadGuard.MaxSpeedBase}) at offset ({offsetX}, {offsetY})");
             }
         }
 
