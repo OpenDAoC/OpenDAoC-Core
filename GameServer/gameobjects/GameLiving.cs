@@ -178,6 +178,44 @@ namespace DOL.GS
 		public readonly Lock XpGainersLock = new();
 		public Dictionary<GameLiving, double> XPGainers => m_xpGainers;
 
+		// Combat session tracking - tracks GamePlayers in current fight, clears 30s after leaving combat
+		protected readonly HashSet<GamePlayer> m_combatSessionParticipants = new();
+		public readonly Lock CombatSessionLock = new();
+		private long m_lastCombatSessionActivity = 0;
+		private const int COMBAT_SESSION_TIMEOUT = 30000;
+
+		public List<GamePlayer> GetCombatSessionParticipants()
+		{
+			lock (CombatSessionLock)
+			{
+				return new List<GamePlayer>(m_combatSessionParticipants);
+			}
+		}
+
+		protected void AddCombatSessionParticipant(GameLiving participant)
+		{
+			if (participant is not GamePlayer player)
+				return;
+
+			lock (CombatSessionLock)
+			{
+				m_combatSessionParticipants.Add(player);
+				m_lastCombatSessionActivity = GameLoop.GameLoopTime;
+			}
+		}
+
+		protected void CheckCombatSessionTimeout()
+		{
+			lock (CombatSessionLock)
+			{
+				if (m_combatSessionParticipants.Count > 0 &&
+				    !InCombat &&
+				    m_lastCombatSessionActivity + COMBAT_SESSION_TIMEOUT <= GameLoop.GameLoopTime)
+				{
+					m_combatSessionParticipants.Clear();
+				}
+			}
+		}
 
 		protected double m_AoEDotDamageReceived = 0;
         //public readonly Lock m_AoEDotDamageReceivedLock = new();
@@ -1337,7 +1375,12 @@ namespace DOL.GS
 			if (source is GameLiving livingSource && source != this)
 			{
 				if (source is not GamePlayer attackerPlayer)
+				{
 					AddXPGainer(livingSource, damageDealt);
+
+					if (livingSource is GameNPC npcAttacker && npcAttacker.Brain is AttackOwnerBrain attackOwnerBrain && attackOwnerBrain.m_sttCaster != null)
+						AddXPGainer(attackOwnerBrain.m_sttCaster, damageDealt);
+				}
 				else
 				{
 					// Apply Mauler RA5L
@@ -1395,6 +1438,18 @@ namespace DOL.GS
 			}*/
 
 			Health -= damageAmount + criticalAmount;
+
+			// Track damage for keep siege activity
+			if (source is GamePlayer damageDealer)
+			{
+				int totalDamage = damageAmount + criticalAmount;
+
+				// Distinguish between siege damage (to siege equipment) and regular combat damage
+				if (this is GameSiegeWeapon)
+					KeepSiegeService.TrackSiegeDamage(damageDealer, totalDamage);
+				else
+					KeepSiegeService.TrackDamageDealt(damageDealer, this, totalDamage);
+			}
 
 			if (IsAlive)
 				return;
@@ -1456,13 +1511,6 @@ namespace DOL.GS
 				player.Stealth(false);
 
 			TryCancelMovementSpeedBuffs(ad, true);
-            
-            // Cancel charge effect on outgoing attacks
-            if (effectListComponent.ContainsEffectForEffectType(eEffect.Charge))
-            {
-                var chargeEffect = EffectListService.GetAbilityEffectOnTarget(this, eEffect.Charge);
-                chargeEffect?.Stop();
-            }
             
 			var oProcEffects = effectListComponent.GetSpellEffects(eEffect.OffensiveProc);
 
@@ -1920,6 +1968,9 @@ namespace DOL.GS
 			{
 				m_xpGainers[xpGainer] = m_xpGainers.TryGetValue(xpGainer, out double value) ? value + damageAmount : damageAmount;
 			}
+
+			// Track player participants in current combat session
+			AddCombatSessionParticipant(xpGainer);
 		}
 
 		// Temporary locks to help a little with the race condition mess around health, endurance, and power.

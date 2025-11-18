@@ -158,8 +158,8 @@ namespace DOL.GS
             AddStep(NpcService.Instance, NpcService.Instance.Tick);
             AddStep(AttackService.Instance, AttackService.Instance.Tick);
             AddStep(CastingService.Instance, CastingService.Instance.Tick);
-            AddStep(EffectListService.Instance, EffectListService.Instance.Tick);
             AddStep(EffectService.Instance, EffectService.Instance.Tick);
+            AddStep(EffectListService.Instance, EffectListService.Instance.Tick);
             AddStep(MovementService.Instance, MovementService.Instance.Tick);
             AddStep(CraftingService.Instance, CraftingService.Instance.Tick);
             AddStep(ReaperService.Instance, ReaperService.Instance.Tick);
@@ -171,7 +171,9 @@ namespace DOL.GS
             AddStep(FrontierParticipationService.Instance, FrontierParticipationService.Instance.Tick);
             AddStep(FrontierPortalService.Instance, FrontierPortalService.Instance.Tick);
             AddStep(FrontierCashoutService.Instance, FrontierCashoutService.Instance.Tick);
+            AddStep(KeepSiegeService.Instance, KeepSiegeService.Instance.Tick);
             AddStep(AutoGroupService.Instance, AutoGroupService.Instance.Tick);
+            AddStep(LFGPostingService.Instance, LFGPostingService.Instance.Tick);
             AddStep(PredatorService.Instance, PredatorService.Instance.Tick);
             AddStep(TaskmasterService.Instance, TaskmasterService.Instance.Tick);
             AddStep(FakePlayerService.Instance, FakePlayerService.Instance.Tick);

@@ -58,12 +58,19 @@ namespace DOL.GS.GameEvents
 
         public static ConcurrentDictionary<string, List<(DbItemTemplate item, int count)>> IngredientIdXIngredients = new ConcurrentDictionary<string, List<(DbItemTemplate item, int count)>>();
 
+        public static ConcurrentDictionary<string, DbCraftedItem> CraftedItemsCache = new ConcurrentDictionary<string, DbCraftedItem>();
+
         static Lock scriptLock = new Lock();
         public static void StartScript(List<DbItemTemplate> allItemssfdsd)
         {
             log.Info("Generating static data");
             IngredientIdXIngredients = new ConcurrentDictionary<string, List<(DbItemTemplate item, int count)>>();
             var allCraftedItems = GameServer.Database.SelectAllObjects<DbCraftedItem>().ToList();
+            foreach (var craftedItem in allCraftedItems)
+            {
+                string key = $"{craftedItem.Id_nb}_{craftedItem.CraftingSkillType}";
+                CraftedItemsCache.AddOrUpdate(key, _ => craftedItem, (e, t) => craftedItem);
+            }
 
             var allCraftedXItems = GameServer.Database.SelectAllObjects<DbCraftedXItem>().ToList();
 

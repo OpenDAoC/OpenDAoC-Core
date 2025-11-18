@@ -442,5 +442,6 @@ namespace DOL.GS
         ExtraCraftPoints, // [BT] Extra craft points spell
         SpeedGem,
         SimpleUseItem,
+        WrathOfChampion, // [BT] Wrath of Champion with no distance falloff
     }
 }

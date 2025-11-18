@@ -131,6 +131,52 @@ namespace DOL.GS.RealmAbilities
             return removed;
         }
 
+        protected static bool RemoveNegativeEffectsFromPet(GameNPC pet, GamePlayer owner)
+        {
+            if (pet == null || owner == null)
+                return false;
+
+            bool removed = false;
+            ArrayList effectsToRemove = new ArrayList();
+            EffectListComponent effectListComponent = pet.effectListComponent;
+
+            if (effectListComponent == null)
+                return false;
+
+            // Gather effects to cancel
+            foreach (ECSGameEffect e in effectListComponent.GetEffects())
+            {
+                if (e.HasPositiveEffect)
+                    continue;
+
+                if (e is ECSImmunityEffect)
+                    continue;
+
+                effectsToRemove.Add(e);
+            }
+
+            // Cancel effects
+            foreach (ECSGameEffect effect in effectsToRemove)
+            {
+                effect.Stop();
+                removed = true;
+            }
+
+            // Show spell effect
+            foreach (GamePlayer rangePlayer in pet.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            {
+                rangePlayer.Out.SendSpellEffectAnimation(pet, pet, 7011, 0, false, (byte)(removed ? 1 : 0));
+            }
+
+            // Notify owner
+            if (removed)
+            {
+                owner.Out.SendMessage($"Negative effects have been purged from {pet.Name}.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+            }
+
+            return removed;
+        }
+
         protected class PurgeTimer : ECSGameTimerWrapperBase
         {
             GameLiving m_caster;

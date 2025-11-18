@@ -491,7 +491,8 @@ namespace Blackthorn.GS
                                         TaskmasterService.ActiveTaskmasterBt != null &&
                                         playerToReward.GetDistanceTo(TaskmasterService.ActiveTaskmasterBt) <= 25000)
                                     {
-                                        PredatorService.AddPlayerToSecondaryQueue(playerToReward);
+                                        // SECONDARY QUEUE DISABLED - All predator participation now opt-in via /predator join
+                                        // PredatorService.AddPlayerToSecondaryQueue(playerToReward);
                                     }
                                 }
                             }
@@ -527,7 +528,8 @@ namespace Blackthorn.GS
                                     TaskmasterService.ActiveTaskmasterBt != null &&
                                     btPlayer.GetDistanceTo(TaskmasterService.ActiveTaskmasterBt) <= 25000)
                                 {
-                                    PredatorService.AddPlayerToSecondaryQueue(btPlayer);
+                                    // SECONDARY QUEUE DISABLED - All predator participation now opt-in via /predator join
+                                    // PredatorService.AddPlayerToSecondaryQueue(btPlayer);
                                 }
                             }
                         }

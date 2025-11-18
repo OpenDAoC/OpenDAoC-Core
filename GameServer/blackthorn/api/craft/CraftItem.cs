@@ -16,6 +16,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
+    //as of 16th no v2025, this is deprecated, we should move everything to the queue system (I think)
     [APIRoute(APIMethod.POST, "/craft-item", "craft", runOnGameLoop: true)]
     public class CraftItem : InGameRouteHandler
     {
