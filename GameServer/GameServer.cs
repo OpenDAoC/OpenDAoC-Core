@@ -446,6 +446,11 @@ namespace DOL.GS
 					return false;
 
 				//---------------------------------------------------------------
+				//Load supply camps
+				if (!InitComponent(SupplyCampService.Instance.Load(), "Supply Camp Service"))
+					return false;
+
+				//---------------------------------------------------------------
 				//Load the door manager
 				if (!InitComponent(DoorMgr.Init(), "Door Manager"))
 					return false;

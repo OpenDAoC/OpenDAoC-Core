@@ -853,14 +853,17 @@ namespace DOL.GS
                         if (bounty.Predator.ObjectState != GameObject.eObjectState.Active)
                             continue;
 
-                        if (bounty.Predator.Client?.Account == null || !bounty.Predator.Client.IsPlaying)
+                        // Check if player is dead BEFORE checking client validity
+                        // This prevents incorrectly disqualifying players during death/respawn transitions
+                        bool playerIsDead = !bounty.Predator.IsAlive;
+
+                        // Skip client checks for dead players - they'll be paused below
+                        if (!playerIsDead && (bounty.Predator.Client?.Account == null || !bounty.Predator.Client.IsPlaying))
                         {
                             HandleCriticalViolation(bounty, bounty.Predator, "Player disconnected/offline");
                             bountiesToRemove.Add(bounty);
                             continue;
                         }
-
-                        bool playerIsDead = !bounty.Predator.IsAlive;
 
                         if (playerIsDead && !bounty.IsPaused)
                         {
@@ -868,6 +871,7 @@ namespace DOL.GS
                             bounty.PauseStartTime = currentTime;
                             bounty.LastPauseNotificationTime = currentTime;
                             bounty.Prey = null;
+                            bounty.HasLeftPortalZone = false; // Reset portal zone tracking when paused - allows protection when porting to different frontier
                             log.Info($"[PREDATOR] {bounty.Predator.Name} hunt paused due to death, target cleared");
 
                             bounty.Predator.Out.SendMessage(
@@ -1424,21 +1428,24 @@ namespace DOL.GS
                 if (!hunters.Any())
                     continue;
 
-                var availablePrey = GetExpandedPreyPool(hunters[0].Predator);
-
-                if (!availablePrey.Any())
-                    continue;
-
-                // Randomize both hunters and available prey
+                // Randomize hunters
                 hunters = hunters.OrderBy(_ => Guid.NewGuid()).ToList();
-                availablePrey = availablePrey.OrderBy(_ => Guid.NewGuid()).ToList();
 
-                // Assign prey to hunters from this realm
+                // Assign prey to hunters from this realm - each hunter gets prey from THEIR OWN region
                 for (int i = 0; i < hunters.Count; i++)
                 {
                     var hunter = hunters[i];
                     if(hunter.Prey != null)
                         continue; // Skip if already assigned prey
+
+                    // Get available prey for THIS specific hunter's region (not the first hunter's region)
+                    var availablePrey = GetExpandedPreyPool(hunter.Predator);
+
+                    if (!availablePrey.Any())
+                        continue;
+
+                    // Randomize available prey
+                    availablePrey = availablePrey.OrderBy(_ => Guid.NewGuid()).ToList();
 
                     // Try to find a suitable prey using weighted random selection
                     var assignedPrey = SelectOptimalPreyRandomly(hunter, availablePrey);
