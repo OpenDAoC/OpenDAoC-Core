@@ -871,6 +871,7 @@ namespace DOL.GS
                             bounty.PauseStartTime = currentTime;
                             bounty.LastPauseNotificationTime = currentTime;
                             bounty.Prey = null;
+                            bounty.HasLeftPortalZone = false; // Reset portal zone tracking when paused - allows protection when porting to different frontier
                             log.Info($"[PREDATOR] {bounty.Predator.Name} hunt paused due to death, target cleared");
 
                             bounty.Predator.Out.SendMessage(
