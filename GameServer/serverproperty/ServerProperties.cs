@@ -2028,6 +2028,60 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("supply", "keep_upgrade_cost_per_level", "Keep upgrade supply cost multiplier", 100)]
 		public static int SUPPLY_KEEP_UPGRADE_COST_PER_LEVEL;
 
+		/// <summary>
+		/// Manual repair: Keep door supply cost
+		/// </summary>
+		[ServerProperty("supply", "repair_cost_door", "Supply cost to manually repair keep doors", 10)]
+		public static int SUPPLY_REPAIR_COST_DOOR;
+
+		/// <summary>
+		/// Manual repair: Keep component/wall supply cost
+		/// </summary>
+		[ServerProperty("supply", "repair_cost_component", "Supply cost to manually repair keep components/walls", 10)]
+		public static int SUPPLY_REPAIR_COST_COMPONENT;
+
+		/// <summary>
+		/// Manual repair: Siege weapon supply cost
+		/// </summary>
+		[ServerProperty("supply", "repair_cost_siege", "Supply cost to manually repair siege weapons", 5)]
+		public static int SUPPLY_REPAIR_COST_SIEGE;
+
+		/// <summary>
+		/// Manual repair: Keep door repair amount (percentage)
+		/// </summary>
+		[ServerProperty("supply", "repair_amount_door", "Percentage of max HP repaired for keep doors (5 = 5%)", 5)]
+		public static int SUPPLY_REPAIR_AMOUNT_DOOR;
+
+		/// <summary>
+		/// Manual repair: Keep component/wall repair amount (percentage)
+		/// </summary>
+		[ServerProperty("supply", "repair_amount_component", "Percentage of max HP repaired for keep components/walls (5 = 5%)", 5)]
+		public static int SUPPLY_REPAIR_AMOUNT_COMPONENT;
+
+		/// <summary>
+		/// Manual repair: Siege weapon repair amount (percentage)
+		/// </summary>
+		[ServerProperty("supply", "repair_amount_siege", "Percentage of max HP repaired for siege weapons (15 = 15%)", 15)]
+		public static int SUPPLY_REPAIR_AMOUNT_SIEGE;
+
+		/// <summary>
+		/// Auto-repair: Keep door auto-repair interval (seconds)
+		/// </summary>
+		[ServerProperty("supply", "auto_repair_interval", "Auto-repair interval for keep doors (seconds)", 300)]
+		public static int SUPPLY_AUTO_REPAIR_INTERVAL;
+
+		/// <summary>
+		/// Auto-repair: Keep door supply cost per tick
+		/// </summary>
+		[ServerProperty("supply", "auto_repair_cost", "Supply cost per auto-repair tick for keep doors", 10)]
+		public static int SUPPLY_AUTO_REPAIR_COST;
+
+		/// <summary>
+		/// Auto-repair: Keep door repair amount (percentage)
+		/// </summary>
+		[ServerProperty("supply", "auto_repair_amount", "Percentage of max HP repaired per auto-repair tick (5 = 5%)", 5)]
+		public static int SUPPLY_AUTO_REPAIR_AMOUNT;
+
 		#endregion
 
 		#region PVE / TOA

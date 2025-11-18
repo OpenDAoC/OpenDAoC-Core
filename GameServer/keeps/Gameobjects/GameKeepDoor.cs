@@ -465,7 +465,7 @@ namespace DOL.GS.Keeps
 
             m_repairTimer = new ECSGameTimer(this);
             m_repairTimer.Callback = new ECSGameTimer.ECSTimerCallback(RepairTimerCallback);
-            m_repairTimer.Start(REPAIR_INTERVAL);
+            m_repairTimer.Start(Properties.SUPPLY_AUTO_REPAIR_INTERVAL * 1000); // Convert seconds to milliseconds
         }
 
         public void DeleteObject()
@@ -661,8 +661,6 @@ namespace DOL.GS.Keeps
         }
 
         protected ECSGameTimer m_repairTimer;
-        protected const int REPAIR_INTERVAL = 5 * 60 * 1000;
-        protected const int REPAIR_SUPPLY_COST = 10;
 
         public int RepairTimerCallback(ECSGameTimer timer)
         {
@@ -673,15 +671,17 @@ namespace DOL.GS.Keeps
                 return 0;
             else if (!Component.Keep.InCombat)
             {
-                int repairAmount = MaxHealth / 100 * 5;
+                int repairSupplyCost = Properties.SUPPLY_AUTO_REPAIR_COST;
+                int repairPercent = Properties.SUPPLY_AUTO_REPAIR_AMOUNT;
+                int repairAmount = MaxHealth / 100 * repairPercent;
 
-                if (KeepSupplyStorage.RemoveSupplies(Component.Keep, REPAIR_SUPPLY_COST))
+                if (KeepSupplyStorage.RemoveSupplies(Component.Keep, repairSupplyCost))
                 {
                     Repair(repairAmount);
                 }
             }
 
-            return REPAIR_INTERVAL;
+            return Properties.SUPPLY_AUTO_REPAIR_INTERVAL * 1000; // Convert seconds to milliseconds
         }
 
         /// <summary>

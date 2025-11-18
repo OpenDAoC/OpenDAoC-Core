@@ -21,6 +21,7 @@ using System;
 using System.Linq;
 using DOL.Database;
 using DOL.GS.Keeps;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS.Commands
 {
@@ -174,7 +175,13 @@ namespace DOL.GS.Commands
 				return false;
 			}
 
-			int supplyCost = obj is GameSiegeWeapon ? 5 : 10;
+			int supplyCost = obj switch
+			{
+				GameSiegeWeapon => Properties.SUPPLY_REPAIR_COST_SIEGE,
+				GameKeepDoor => Properties.SUPPLY_REPAIR_COST_DOOR,
+				GameKeepComponent => Properties.SUPPLY_REPAIR_COST_COMPONENT,
+				_ => 10 // Fallback
+			};
 
 			if (!SupplyCurrency.HasEnoughSupplies(player, supplyCost))
 			{
@@ -220,24 +227,30 @@ namespace DOL.GS.Commands
 				if (obj is GameKeepDoor)
 				{
 					GameKeepDoor door = obj as GameKeepDoor;
-					SupplyCurrency.RemoveSupplies(player, 10);
-					door.Repair((int)(door.MaxHealth * 0.05));
-					DisplayMessage(player, "You successfully repair the door by 5%!");
+					int supplyCost = Properties.SUPPLY_REPAIR_COST_DOOR;
+					int repairPercent = Properties.SUPPLY_REPAIR_AMOUNT_DOOR;
+					SupplyCurrency.RemoveSupplies(player, supplyCost);
+					door.Repair((int)(door.MaxHealth * (repairPercent / 100.0)));
+					DisplayMessage(player, $"You successfully repair the door by {repairPercent}%!");
 				}
 				else if (obj is GameKeepComponent)
 				{
 					GameKeepComponent component = obj as GameKeepComponent;
-					SupplyCurrency.RemoveSupplies(player, 10);
-					component.Repair((int)(component.MaxHealth * 0.05));
-					DisplayMessage(player, "You successfully repair the component by 5%!");
+					int supplyCost = Properties.SUPPLY_REPAIR_COST_COMPONENT;
+					int repairPercent = Properties.SUPPLY_REPAIR_AMOUNT_COMPONENT;
+					SupplyCurrency.RemoveSupplies(player, supplyCost);
+					component.Repair((int)(component.MaxHealth * (repairPercent / 100.0)));
+					DisplayMessage(player, $"You successfully repair the component by {repairPercent}%!");
 				}
 				else if (obj is GameSiegeWeapon)
 				{
 					GameSiegeWeapon weapon = obj as GameSiegeWeapon;
-					if (weapon.Repair((int)(weapon.MaxHealth * 0.15)))
+					int supplyCost = Properties.SUPPLY_REPAIR_COST_SIEGE;
+					int repairPercent = Properties.SUPPLY_REPAIR_AMOUNT_SIEGE;
+					if (weapon.Repair((int)(weapon.MaxHealth * (repairPercent / 100.0))))
 					{
-						SupplyCurrency.RemoveSupplies(player, 5);
-						DisplayMessage(player, "You successfully repair the siege weapon by 15%!");
+						SupplyCurrency.RemoveSupplies(player, supplyCost);
+						DisplayMessage(player, $"You successfully repair the siege weapon by {repairPercent}%!");
 					}
 					return 0;
 				}
