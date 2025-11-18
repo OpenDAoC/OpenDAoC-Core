@@ -1,7 +1,6 @@
-import { CONFIG } from "../config";
+ 
 import { httpPost, isTauri } from "../http/http";
-import { getVersion } from "@tauri-apps/api/app";
-import { getDevMode } from "../util";
+import { getVersion } from "@tauri-apps/api/app"; 
 
 interface ErrorReport {
     message: string;
@@ -44,8 +43,7 @@ class ErrorReportingService {
                     timestamp: new Date().toISOString(),
                 };
                 await httpPost(
-                    `http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
-                    }:5000/launchererrors/report`,
+                    `launchererrors/report`,
                     errorReport,
                 );
             }

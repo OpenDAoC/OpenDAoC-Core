@@ -2,7 +2,7 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { useEffect, useRef, useState } from "react";
 import { useClientStore } from "../../store/clientStore";
 import { useListen } from "../../hooks/useListen";
-import { isInExecutable } from "../../http/http";
+import { isInExecutable, isTauri } from "../../http/http";
 import { listen } from "@tauri-apps/api/event";
 import { MessageType } from "../../websockets/MessageType";
 import { saveWindowState, StateFlags } from "@tauri-apps/plugin-window-state";
@@ -14,6 +14,7 @@ import DAoCButton from "./DAoCButton";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { Config } from "../../models/config";
 import { invoke } from "@tauri-apps/api/core";
+import WebHamburgerMenu from "./WebHamburgerMenu";
 
 let ws = 1;
 
@@ -102,9 +103,9 @@ export default function BTUIWindow({
                             JSON.stringify(windowSettings),
                             { baseDir: BaseDirectory.Resource },
                         );
-                    } catch (ex) {}
+                    } catch (ex) { }
                 });
-            } catch (e) {}
+            } catch (e) { }
         }
     }, []);
 
@@ -286,17 +287,19 @@ export default function BTUIWindow({
                     getCurrentWebviewWindow().setIgnoreCursorEvents(false);
                 }
             }
-        } catch (e) {}
+        } catch (e) { }
     }, [isGameWindowActive, isClosed]);
 
     const onContextMenu = async (e: any) => {
         let d = 3;
-        if (d === 3) {
+        if (d === 5) {
             e.preventDefault();
         }
     };
 
     const [showSettings, setShowSettings] = useState<boolean>(false);
+    //const [showMenu, setShowMenu] = useState<boolean>(false);
+   //const navigate = useNavigate();
     const changeScale = async (scale: number) => {
         //   getCurrentWebView().setZoom(scale);
         setWindowScale(scale);
@@ -400,7 +403,7 @@ export default function BTUIWindow({
         }
     };
 
-    const mouseup = () => {};
+    const mouseup = () => { };
     const stopKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
         e.preventDefault();
     };
@@ -431,11 +434,10 @@ export default function BTUIWindow({
                 onMouseUp={mouseup}
                 onMouseDown={onMainMouseDown}
                 id="mainBTUI"
-                className={`${containerClassName} relative ${
-                    alwaysShow || (isGameWindowActive && isIngame)
+                className={`${containerClassName} relative ${alwaysShow || (isGameWindowActive && isIngame)
                         ? "block"
                         : "pointer-events-none  hidden"
-                } ${initialised || alwaysShow ? "o" : "opacity-0"}`}
+                    } ${initialised || alwaysShow ? "o" : "opacity-0"}`}
                 onContextMenu={(e: any) => onContextMenu(e)}
             >
                 {/*<div className="bg-red-500 text-white p-4">{initialised ? 'initialised' : ' not yet'}</div>*/}
@@ -446,23 +448,28 @@ export default function BTUIWindow({
                     onKeyDown={stopKeyDown}
                     className="absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move z-10 "
                 ></button>
-                <button
-                    tabIndex={-1}
-                    onClick={async() => {
-                        try {
-                            /*getCurrentWebviewWindow().close();*/ //setWindowHasFocus(false);
-                            const currentWindow = getCurrentWebviewWindow();
-                           // currentWindow.close();
-                            //currentWindow.setIgnoreCursorEvents(true);
-                            const label = currentWindow.label;
-                            console.log("[BTUIWindow] label", label);
-                            invoke("hide_btui_window", { label });
-                            //setIsClosed(true);
-                            console.log("[BTUIWindow] clicked");
-                        } catch (err) {}
-                    }}
-                    className="absolute z-10 right-[0px] top-0 w-[30px] h-[30px]"
-                ></button>
+
+                {isTauri ? (
+                    <button
+                        tabIndex={-1}
+                        onClick={async () => {
+                            try {
+                                /*getCurrentWebviewWindow().close();*/ //setWindowHasFocus(false);
+                                const currentWindow = getCurrentWebviewWindow();
+                                // currentWindow.close();
+                                //currentWindow.setIgnoreCursorEvents(true);
+                                const label = currentWindow.label;
+                                console.log("[BTUIWindow] label", label);
+                                invoke("hide_btui_window", { label });
+                                //setIsClosed(true);
+                                console.log("[BTUIWindow] clicked");
+                            } catch (err) { }
+                        }}
+                        className="absolute z-10 right-[0px] top-0 w-[30px] h-[30px]"
+                    ></button>
+                ) : (
+                    <WebHamburgerMenu />
+                )} 
                 <button
                     tabIndex={-1}
                     onClick={() => {
