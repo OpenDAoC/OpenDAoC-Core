@@ -3004,6 +3004,16 @@ namespace DOL.GS
         public static IList<string> GetHuntInfo(GamePlayer player)
         {
             var result = new List<string>();
+
+            // Block Minstrels from viewing hunt information
+            if (player.CharacterClass?.ID == (int)eCharacterClass.Minstrel)
+            {
+                result.Add("=== PREDATOR SYSTEM ===");
+                result.Add("");
+                result.Add("Minstrels are not permitted to participate in the hunt.");
+                return result;
+            }
+
             var reputation = GetOrCreateReputation(player);
             var currentRank = reputation.GetCurrentRank();
             var progress = reputation.GetRankProgress();
