@@ -24,6 +24,14 @@
 }
 body {
     font-family: "Ysabeau";
+    background-color: #000000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-top:20px;
+}
+#mainBTUI {
+
 }
 img {
     -webkit-user-drag: none;
