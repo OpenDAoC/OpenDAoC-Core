@@ -168,8 +168,10 @@ export class WebSocketService {
 
       switch (message.Type) {
         case MessageType.OpenWindow:
-          console.log(`[WS Svc] opening scale: ${message.Data.Scale}`);
-          message.ExtraData.scale = message.Data.Scale;
+          if (message.Data.Scale) {
+            console.log(`[WS Svc] opening scale: ${message.Data.Scale}`);
+            message.ExtraData.scale = message.Data.Scale;
+          }
           openWindow(message.Data, message.ExtraData);
           break;
         // This is the send to rust to handle open unhide of windows
