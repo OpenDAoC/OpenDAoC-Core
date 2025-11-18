@@ -2356,11 +2356,10 @@ namespace DOL.GS.ServerRules
                 RewardBountyPoints();
                 RewardExperience();
                 RewardMoney();
+                ProcessPlayerToAwardStats(realmPointsEarned);
             }
             else
                 SendNotWorthRewardMessage();
-
-            ProcessPlayerToAwardStats(realmPointsEarned);
 
             // BTPlayer-specific quest and enhancement handling
             if (playerToAward is BTPlayer btPlayer)
