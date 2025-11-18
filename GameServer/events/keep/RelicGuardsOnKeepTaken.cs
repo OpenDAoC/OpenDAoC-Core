@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.Threading;
 using DOL.Events;
 using DOL.GS.Keeps;
-using DOL.GS.Movement;
-using DOL.Database;
 
 namespace DOL.GS.GameEvents
 {
@@ -195,17 +193,10 @@ namespace DOL.GS.GameEvents
                     squadGuard.Realm = keep.Realm;
                 }
 
-                // Replace the brain with a RelicSquadGuardBrain that knows how to follow the leader
-                DOL.AI.Brain.RelicSquadGuardBrain squadBrain = new DOL.AI.Brain.RelicSquadGuardBrain(relicGuard, offsetX, offsetY);
-                squadGuard.SetOwnBrain(squadBrain);
-                squadBrain.Body = squadGuard;
-
-                // Set aggressive behavior with large aggro radius to match relic guard
-                squadBrain.SetAggression(99, 2000);
-
                 // Inherit movement speed from the relic knight leader
                 squadGuard.MaxSpeedBase = relicGuard.MaxSpeedBase;
 
+                // Add to squad list - brain will be set after AddToWorld
                 squad.Add(squadGuard);
 
                 if (log.IsDebugEnabled)
@@ -345,28 +336,39 @@ namespace DOL.GS.GameEvents
                     {
                         // Add relic guard to world FIRST so it has valid X/Y/Z coordinates
                         guard.AddToWorld();
+
                         count++;
 
-                        // Create and assign patrol path for the relic knight
-                        PathPoint patrolPath = CreateSquarePatrolPath(keep, 2500, (short)guard.MaxSpeed);
-                        if (patrolPath != null)
-                        {
-                            guard.CurrentWaypoint = patrolPath;
-                            guard.MoveOnPath((short)guard.MaxSpeed);
-
-                            if (log.IsInfoEnabled)
-                                log.Info($"{name} assigned patrol path around {keep.Name}");
-                        }
+                        // Patrol paths will be set up manually via /path command in-game
+                        if (log.IsInfoEnabled)
+                            log.Info($"{name} spawned at keep {keep.Name} - ready for manual patrol path assignment");
 
                         // Create squad guards if they don't exist (now that relic guard has valid position)
                         if (squad.Count == 0)
                             CreateSquadGuards(guard, keep, squad);
 
-                        // Add squad guards to world
-                        foreach (GameKeepGuard squadGuard in squad)
+                        // Add squad guards to world and set their custom brains
+                        for (int i = 0; i < squad.Count; i++)
                         {
+                            GameKeepGuard squadGuard = squad[i];
                             if (squadGuard.ObjectState is not GameObject.eObjectState.Active)
+                            {
                                 squadGuard.AddToWorld();
+
+                                // NOW set the brain after AddToWorld to prevent it being overwritten
+                                // Calculate formation offset for this squad guard
+                                double angle = i * ((2 * Math.PI) / squad.Count);
+                                int offsetX = (int)(100 * Math.Cos(angle));
+                                int offsetY = (int)(100 * Math.Sin(angle));
+
+                                DOL.AI.Brain.RelicSquadGuardBrain squadBrain = new DOL.AI.Brain.RelicSquadGuardBrain(guard, offsetX, offsetY);
+                                squadGuard.SetOwnBrain(squadBrain);
+                                squadBrain.Body = squadGuard;
+                                squadBrain.SetAggression(99, 2000);
+
+                                if (log.IsDebugEnabled)
+                                    log.Debug($"Set RelicSquadGuardBrain for squad guard {i} of {name}");
+                            }
                         }
 
                         if (log.IsInfoEnabled)
@@ -420,28 +422,38 @@ namespace DOL.GS.GameEvents
 
                             // Add relic guard to world FIRST so it has valid X/Y/Z coordinates
                             guard.AddToWorld();
+
                             count++;
 
-                            // Create and assign patrol path for the relic knight
-                            PathPoint patrolPath = CreateSquarePatrolPath(keep, 2500, (short)guard.MaxSpeed);
-                            if (patrolPath != null)
-                            {
-                                guard.CurrentWaypoint = patrolPath;
-                                guard.MoveOnPath((short)guard.MaxSpeed);
-
-                                if (log.IsInfoEnabled)
-                                    log.Info($"{name} assigned patrol path around {keep.Name}");
-                            }
+                            // Patrol paths will be set up manually via /path command in-game
+                            if (log.IsInfoEnabled)
+                                log.Info($"{name} spawned at keep {keep.Name} - ready for manual patrol path assignment");
 
                             // Create squad guards if they don't exist (now that relic guard has valid position)
                             if (squad.Count == 0)
                                 CreateSquadGuards(guard, keep, squad);
 
-                            // Add squad guards to world
-                            foreach (GameKeepGuard squadGuard in squad)
+                            // Add squad guards to world and set their custom brains
+                            for (int i = 0; i < squad.Count; i++)
                             {
+                                GameKeepGuard squadGuard = squad[i];
                                 if (squadGuard.ObjectState is not GameObject.eObjectState.Active)
+                                {
                                     squadGuard.AddToWorld();
+
+                                    // Set the brain after AddToWorld
+                                    double angle = i * ((2 * Math.PI) / squad.Count);
+                                    int offsetX = (int)(100 * Math.Cos(angle));
+                                    int offsetY = (int)(100 * Math.Sin(angle));
+
+                                    DOL.AI.Brain.RelicSquadGuardBrain squadBrain = new DOL.AI.Brain.RelicSquadGuardBrain(guard, offsetX, offsetY);
+                                    squadGuard.SetOwnBrain(squadBrain);
+                                    squadBrain.Body = squadGuard;
+                                    squadBrain.SetAggression(99, 2000);
+
+                                    if (log.IsDebugEnabled)
+                                        log.Debug($"Set RelicSquadGuardBrain for squad guard {i} of {name}");
+                                }
                             }
 
                             if (log.IsInfoEnabled)
@@ -497,47 +509,7 @@ namespace DOL.GS.GameEvents
             Init();
         }
 
-        /// <summary>
-        /// Creates a square patrol path around a keep
-        /// </summary>
-        /// <param name="keep">The keep to patrol around</param>
-        /// <param name="patrolDistance">Distance from keep center to patrol path midpoints (default 2500)</param>
-        /// <param name="speed">Movement speed for the patrol</param>
-        /// <returns>PathPoint representing the start of the patrol path</returns>
-        private static PathPoint CreateSquarePatrolPath(AbstractGameKeep keep, int patrolDistance = 2500, short speed = 375)
-        {
-            if (keep == null)
-                return null;
-
-            int keepX = keep.X;
-            int keepY = keep.Y;
-            int keepZ = keep.Z;
-
-            // Create 4 corner points for a square patrol around the keep
-            // Starting from NE and going clockwise: NE -> SE -> SW -> NW -> back to NE
-            PathPoint northEast = new PathPoint(keepX + patrolDistance, keepY + patrolDistance, keepZ, speed, EPathType.Loop);
-            PathPoint southEast = new PathPoint(keepX + patrolDistance, keepY - patrolDistance, keepZ, speed, EPathType.Loop);
-            PathPoint southWest = new PathPoint(keepX - patrolDistance, keepY - patrolDistance, keepZ, speed, EPathType.Loop);
-            PathPoint northWest = new PathPoint(keepX - patrolDistance, keepY + patrolDistance, keepZ, speed, EPathType.Loop);
-
-            // Link them in a loop: NE -> SE -> SW -> NW -> NE
-            northEast.Next = southEast;
-            southEast.Prev = northEast;
-
-            southEast.Next = southWest;
-            southWest.Prev = southEast;
-
-            southWest.Next = northWest;
-            northWest.Prev = southWest;
-
-            northWest.Next = northEast;
-            northEast.Prev = northWest;
-
-            if (log.IsDebugEnabled)
-                log.Debug($"Created square patrol path for keep {keep.Name} at ({keepX}, {keepY}) with {patrolDistance} unit distance");
-
-            return northEast; // Return starting point
-        }
+        // Patrol paths removed - set up manually in-game using /path command
 
         private class GuardPair
         {
