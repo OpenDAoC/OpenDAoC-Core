@@ -1,4 +1,5 @@
 using System;
+using DOL.GS.Keeps;
 
 namespace DOL.GS.PropertyCalc
 {
@@ -20,6 +21,26 @@ namespace DOL.GS.PropertyCalc
 
         private int CalcValueInternal(GameLiving living, eProperty property, bool forCrowdControlDuration)
         {
+            // Special handling for keep doors and components against magical damage
+            bool isMagicalResist = property is eProperty.Resist_Body or eProperty.Resist_Cold or
+                                   eProperty.Resist_Energy or eProperty.Resist_Heat or
+                                   eProperty.Resist_Matter or eProperty.Resist_Spirit or
+                                   eProperty.Resist_Natural;
+
+            if (isMagicalResist)
+            {
+                if (living is GameKeepDoor)
+                {
+                    // 95% damage reduction for keep doors
+                    return 95;
+                }
+                else if (living is GameKeepComponent)
+                {
+                    // 99% damage reduction for keep walls/components
+                    return 99;
+                }
+            }
+
             // Necromancer pets receive resistances from Avoidance of Magic and other active RAs.
             GameLiving livingToCheck;
 
