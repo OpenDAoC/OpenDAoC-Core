@@ -17,7 +17,6 @@ import "react-toastify/dist/ReactToastify.css";
 import SoldItemsTab from "../components/SoldItemsTab";
 import BTInput from "../components/BTInput";
 import DAoCCheckbox from "../components/DAoCCheckbox";
-import { CONFIG } from "../../config";
 import { httpPost } from "../../http/http";
 import { usePlayerInfo } from "../../hooks/usePlayerInfo";
 import itemtypes from "../../data/itemtypes.json";
@@ -147,16 +146,7 @@ function AuctionHouse() {
     const [showAdvancedFilters, setShowAdvancedFilters] = useState<boolean>(true);
     const [searchFilter, setSearchFilter] = useState<SearchFilter>(DefaultSearchFilter);
 
-    const [config] = useState<{
-        gamePath: string;
-        lastPatchVersion?: string;
-        devMode: boolean;
-        keyBindings?: {
-            craft: string;
-            map: string;
-            journal: string;
-        };
-    }>();
+ 
 
     let { playerInfo } = usePlayerInfo();
     useEffect(() => {
@@ -321,7 +311,7 @@ function AuctionHouse() {
         searchFilter.stat3Value = stat3Ref.current || 0;
         searchFilter.stat3Type = stat3TypeRef.current || 0;
         let response = await httpPost(
-            `http://${config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/searchmarket`,
+            `searchmarket`,
             {
                 searchTerm: searchFilter.searchTerm,
                 // searchType: toggledMenu,
@@ -350,7 +340,7 @@ function AuctionHouse() {
         e.preventDefault();
 
         let response = await httpPost(
-            `http://${config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/delveItem`,
+            `delveItem`,
             {
                 objectId: item.objectId,
             },
@@ -360,7 +350,7 @@ function AuctionHouse() {
     const buyItem = async () => {
         if (!selectedItem) return;
         const response = await httpPost(
-            `http://${config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/market/buy`,
+            `market/buy`,
             {
                 objectId: selectedItem.objectId,
                 price: selectedItem.price,

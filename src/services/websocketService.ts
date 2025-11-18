@@ -1,13 +1,20 @@
-import WebSocket from "@tauri-apps/plugin-websocket";
+import TauriWebSocket from "@tauri-apps/plugin-websocket";
 import { emit, listen } from "@tauri-apps/api/event";
 //import { invoke } from "@tauri-apps/api/core";
 import { MessageType } from "../websockets/MessageType";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
-import { CONFIG } from "../config";
-import { getDevMode } from "../util";
+import { CONFIG } from "../config"; 
 //import { invoke } from "@tauri-apps/api/core";
 import { Config, LogFilter } from "../models/config";
 import { readTextFile, BaseDirectory } from "@tauri-apps/plugin-fs";
+import { isTauri } from "../http/http";
+
+// WebSocket abstraction to handle both Tauri and browser implementations
+type WebSocketAdapter = {
+    send: (data: string) => Promise<void>;
+    addListener: (callback: (message: any) => void) => void;
+    close?: () => void;
+};
 
 // type MajorEvents =
 //     | {
@@ -71,6 +78,65 @@ export class WebSocketService {
           },
         }
       );
+       // const wsUrl = `ws://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5001`;
+
+       const wsUrl = CONFIG.WS_SERVER_IP;
+        try {
+            if (isTauri) {
+                // Use Tauri WebSocket implementation
+                const tauriWs = await TauriWebSocket.connect(wsUrl, {
+                    headers: {
+                        "blackthorn-token": token,
+                    },
+                });
+
+                // Create adapter for Tauri WebSocket
+                this.ws = {
+                    send: async (data: string) => {
+                        await tauriWs.send(data);
+                    },
+                    addListener: (callback: (message: any) => void) => {
+                        tauriWs.addListener(callback);
+                    },
+                    close: () => {
+                        // Tauri WebSocket doesn't expose close method explicitly
+                        // Will be cleaned up when reference is lost
+                    }
+                };
+            } else {
+                // Use browser WebSocket implementation
+                const browserWs = new WebSocket(wsUrl);
+                
+                // Wait for connection to open
+                await new Promise<void>((resolve, reject) => {
+                    browserWs.onopen = () => {
+                        // Send auth header as first message since browser WebSocket doesn't support headers
+                        browserWs.send(JSON.stringify({
+                            type: "auth",
+                            token: token
+                        }));
+                        resolve();
+                    };
+                    browserWs.onerror = (error) => {
+                        reject(error);
+                    };
+                });
+
+                // Create adapter for browser WebSocket
+                this.ws = {
+                    send: async (data: string) => {
+                        browserWs.send(data);
+                    },
+                    addListener: (callback: (message: any) => void) => {
+                        browserWs.onmessage = (event) => {
+                            callback({ data: event.data });
+                        };
+                    },
+                    close: () => {
+                        browserWs.close();
+                    }
+                };
+            }
 
       this.setupMessageListener();
 
@@ -290,12 +356,14 @@ export class WebSocketService {
     }
   }
 
-  disconnect(): void {
-    this.stopPing();
-    if (this.ws) {
-      // Note: WebSocket from tauri doesn't seem to have a close method in the API
-      // The connection will be closed when the component unmounts or app closes
-      this.ws = null;
+    disconnect(): void {
+        this.stopPing();
+        if (this.ws) {
+            if (this.ws.close) {
+                this.ws.close();
+            }
+            this.ws = null;
+        }
     }
   }
 

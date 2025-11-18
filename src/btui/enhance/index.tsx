@@ -8,8 +8,7 @@ import icon_data from "../../data/icon_data.json";
 import DAoCButton from "../components/DAoCButton";
 import { Disclosure, DisclosureButton, DisclosurePanel } from "@headlessui/react";
 import { httpGet, httpPost } from "../../http/http";
-import { eCraftingSkill, getItemImageUrl2, renderSpellIcon } from "../../util";
-import { CONFIG } from "../../config";
+import { eCraftingSkill, getItemImageUrl2, renderSpellIcon } from "../../util"; 
 import Tooltip from "rc-tooltip";
 import EnhanceItemTooltip from "../components/EnhanceItemTooltip";
 import ExperienceBar from "../components/ExperienceBar";
@@ -177,9 +176,7 @@ function Enhance({}: Props) {
         setRemainingCooldown(cooldownDuration);
 
         httpGet(
-            `http://${
-                config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
-            }:5000/enhance/get-players`,
+            `enhance/get-players`,
         ).then((response) => {
             if (response.error) {
                 setError(response.error);
@@ -198,9 +195,7 @@ function Enhance({}: Props) {
     const enhanceItem = () => {
         if (!chosenItem?.item) return;
         httpPost(
-            `http://${
-                config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
-            }:5000/enhance/complete`,
+            `enhance/complete`,
             {
                 player: chosenItem?.player,
                 itemId: chosenItem?.item?.objectId,

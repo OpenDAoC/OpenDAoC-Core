@@ -1,6 +1,5 @@
-import { CONFIG } from "../../config";
-import { httpGet, httpPost } from "../../http/http";
-import { getDevMode } from "../../util";
+
+import { httpGet, httpPost } from "../../http/http"; 
 
 export enum TicketCategory {
     Unset = 0,
@@ -53,7 +52,7 @@ export class FindRelatedBugResult {
  */
 export const getBugDetails = async (bugId: string): Promise<DBBug> => {
     let data = await httpGet(
-        `http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/bugs/${bugId}`,
+        `bugs/${bugId}`,
     );
     console.log("[API Bugs] RawGetButDetails", data);
     return data?.bug;
@@ -64,7 +63,7 @@ export const getBugDetails = async (bugId: string): Promise<DBBug> => {
  */
 export const reportBug = async (bug: NewBugTicket): Promise<FindRelatedBugsResponse> => {
     let data = await httpPost(
-        `http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/bugs/report`,
+        `bugs/report`,
         {
             title: bug.title,
             description: bug.description,
@@ -79,7 +78,7 @@ export const reportBug = async (bug: NewBugTicket): Promise<FindRelatedBugsRespo
  */
 export const findRelatedBugs = async (bug: DBBug): Promise<FindRelatedBugsResponse> => {
     let data = await httpPost(
-        `http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/bugs/find-related`,
+        `bugs/find-related`,
         {
             title: bug.title,
             description: bug.description,
@@ -94,9 +93,7 @@ export const findRelatedBugs = async (bug: DBBug): Promise<FindRelatedBugsRespon
  */
 export const recreateBugCollection = async (): Promise<{ success: boolean }> => {
     let data = await httpPost(
-        `http://${
-            getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
-        }:5000/bugs/recreate-collection`,
+        `bugs/recreate-collection`,
         {},
     );
     return data;
@@ -107,9 +104,7 @@ export const recreateBugCollection = async (): Promise<{ success: boolean }> => 
  */
 export const voteOnTicket = async (ticketId: string): Promise<{ success: boolean }> => {
     let data = await httpPost(
-        `http://${
-            getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
-        }:5000/bugs/${ticketId}/vote`,
+        `bugs/${ticketId}/vote`,
         {},
     );
     return data;
@@ -123,9 +118,7 @@ export const createBugComment = async (
     text: string,
 ): Promise<{ success: boolean; comment?: BugComment }> => {
     let data = await httpPost(
-        `http://${
-            getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
-        }:5000/bugs/${ticketId}/comment`,
+        `bugs/${ticketId}/comment`,
         { text },
     );
     return data;
@@ -155,7 +148,7 @@ export const getAllBugs = async (): Promise<DBBug[]> => {
  */
 export const getUserBugs = async (): Promise<DBBug[]> => {
     let data = await httpGet(
-        `http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/bugs/user`,
+        `bugs/user`,
     );
     return data?.bugs || [];
 };
@@ -169,7 +162,7 @@ export const editBug = async (
     updates: { title?: string; description?: string },
 ): Promise<{ success: boolean; bug?: DBBug }> => {
     let data = await httpPost(
-        `http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/bugs/${bugId}/edit`,
+        `bugs/${bugId}/edit`,
         updates,
     );
     return data;

@@ -1,4 +1,4 @@
-import {   useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./Login.css";
 import { LogicalSize } from "@tauri-apps/api/window";
 
@@ -19,10 +19,11 @@ import { websocketService } from "./services/websocketService";
 import { Config, KeyBindings, LogFilter } from "./models/config";
 
 import * as path from "@tauri-apps/api/path";
-import { isInExecutable } from "./http/http";
+import { httpPost, isInExecutable, isTauri } from "./http/http";
 import { trace, debug, info, warn } from "@tauri-apps/plugin-log";
 import { error as err } from "@tauri-apps/plugin-log";
-import { getDevMode } from "./util";
+import { getDevMode, setAuthToken } from "./util"; 
+import WebHamburgerMenuOptions from "./btui/components/WebHamburgerMenuOptions";
 
 const isdev = true;
 
@@ -100,11 +101,11 @@ function Login() {
 
     const [captureKeyFor, setCaptureKeyFor] = useState<string | null>(null);
 
-    const [version, setVersion] = useState<string>("Error getting launcher version");
+    const [version, setVersion] = useState<string>("0.8.5");
     const [cVersion, setCVersion] = useState<string>("Error getting client version");
     const [executablePath, setExecutablePath] = useState<string>("notfound");
     const executableDirectory = useRef<string>("");
-    const [ , setDebug] = useState<string>("Nothing");
+    const [, setDebug] = useState<string>("Nothing");
     const [checkForLauncherUpdatesMessage, setCheckForLauncherUpdatesMessage] = useState<string>(
         "Check for launcher updates",
     );
@@ -208,7 +209,7 @@ function Login() {
         checkForUpdates();
     }, []);
 
-    const [state, setState] = useState<LoginState>("settings");
+    const [state, setState] = useState<LoginState>(isTauri ? "settings" : "ready to login");
 
     const [, setHWID] = useState<string>("");
 
@@ -297,7 +298,7 @@ function Login() {
       });*/
             getCurrentWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
             //  getCurrentWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
-        } catch (err) {}
+        } catch (err) { }
     };
 
     function delay(ms: number) {
@@ -495,8 +496,7 @@ function Login() {
 
     const getMemEdits = async () => {
         const response = await fetch(
-            `http://${
-                getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
+            `http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
             }:5000/char-select-mempatches`,
             {
                 method: "GET",
@@ -543,6 +543,14 @@ function Login() {
         let lastMsg = "";
         try {
             lastMsg = "Logging into server";
+            console.log("before fetch");
+            //const response = await httpPost(`http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/login`, {
+            const response = await httpPost(`login`, {
+                username: details.username.replace("_dev", ""),
+                password: details.password,
+                version,
+            });
+            /*
             const response = await fetch(
                 `http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/login`,
                 {
@@ -555,10 +563,11 @@ function Login() {
                         //   creatingCharacter: true
                     }),
                 },
-            );
+            );*/
+            console.log("after fetch");
 
             console.log("response", response);
-            let data = await response.json();
+            let data = response;
             /*
             let response = await fetch(`http://${config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/login`, {
               method: "POST",
@@ -574,7 +583,8 @@ function Login() {
                 setToken(token);
                 console.debug(`got token ${token}`);
                 lastMsg = "Setting token";
-                await invoke("set_token", { val: token });
+                // await invoke("set_token", { val: token });
+                await setAuthToken(token);
                 lastMsg = "Got token";
                 if (true) {
                     lastMsg = "Connecting to websocket";
@@ -593,58 +603,42 @@ function Login() {
                     //  var command = "connect.exe " + Constants.GameDLL + " " + Settings.Default.serverIP + " " + Settings.Default.internUser + " " + Settings.Default.internPass;
 
                     setState("logged in");
-                    lastMsg = "opening daoc";
-                    let gamePath = await path.join(config.gamePath, "game1127.dll");
-                    let serverIp = config.devOptions.localServer
-                        ? CONFIG.DEV_SERVER_IP
-                        : CONFIG.SERVER_IP;
-                    console.log("running");
-                    //if (details.username === "gesh") return;
-                    try {
-                        //const cmd = new Command('opendaoc', [path, serverIp, details.username, details.password]);
-                        /*console.log("executing command");
-            setDebug(`Executing command`);
-            const cmd = Command.create("opendaoc", [path, serverIp, details.username, details.password]);
-            console.log("Executing command", cmd);
-            await cmd.execute();
-            setDebug(`Executed command`);*/
-
-                        // setTimeout(() => {
-                        //     invoke("dotnet_request", {
-                        //         request: JSON.stringify({
-                        //             controller: "home",
-                        //             action: "injectCharSelect",
-                        //         }),
-                        //     });
-                        // }, 6000);
-                        if (!skipOpenGame) {
-                            const memEdits = await getMemEdits();
-                            console.debug("memEdits", memEdits);
-                            let args = [
-                                gamePath,
-                                serverIp,
-                                details.username.replace("_dev", ""),
-                                data.otp ? data.otp.toString() : details.password,
-                            ];
-                            if (data.createdCharacter) {
-                                //args.push("Bab");
-                                args.push(data.createdCharacter);
-                                args.push(data.createdCharacterRealm.toString());
+                    if (isTauri) {
+                        lastMsg = "opening daoc";
+                        let gamePath = await path.join(config.gamePath, "game1127.dll");
+                        let serverIp = config.devOptions.localServer
+                            ? CONFIG.DEV_SERVER_IP
+                            : CONFIG.SERVER_IP;
+                        try {
+                            if (!skipOpenGame) {
+                                const memEdits = await getMemEdits();
+                                console.debug("memEdits", memEdits);
+                                let args = [
+                                    gamePath,
+                                    serverIp,
+                                    details.username.replace("_dev", ""),
+                                    data.otp ? data.otp.toString() : details.password,
+                                ];
+                                if (data.createdCharacter) {
+                                    //args.push("Bab");
+                                    args.push(data.createdCharacter);
+                                    args.push(data.createdCharacterRealm.toString());
+                                }
+                                //console.debug("args", args);
+                                const ddd = await invoke("run_command", {
+                                    command: `connect.exe`,
+                                    args,
+                                    charSelectCombos: memEdits.charSelectCombos,
+                                    classButtons: memEdits.classButtons,
+                                });
+                                console.log("ddd", ddd);
+                                setState("ready to login");
                             }
-                            //console.debug("args", args);
-                            const ddd = await invoke("run_command", {
-                                command: `connect.exe`,
-                                args,
-                                charSelectCombos: memEdits.charSelectCombos,
-                                classButtons: memEdits.classButtons,
-                            });
-                            console.log("ddd", ddd);
-                            setState("ready to login");
-                        }
-                    } catch (e) {
-                        setDebug(`Can't run command ${e}`);
+                        } catch (e) {
+                            setDebug(`Can't run command ${e}`);
 
-                        console.error("Can't run command", e);
+                            console.error("Can't run command", e);
+                        }
                     }
                     /*
           setTimeout(() => {
@@ -735,8 +729,7 @@ function Login() {
             console.log("clientVersion", clientVersion);
 
             const response = await fetch(
-                `http://${
-                    getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
+                `http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
                 }:5000/minimum-client-version`,
                 {
                     method: "GET",
@@ -836,7 +829,7 @@ function Login() {
                     a();
                 });
             };
-        } catch (err) {}
+        } catch (err) { }
     }, []);
 
     // const currentZoom = useRef<number>(1);
@@ -871,11 +864,11 @@ function Login() {
         >
             {(executablePath.includes("Program Files") ||
                 config?.gamePath?.includes("Program Files")) && (
-                <div className="fixed left-0 top-0 bg-red-500 text-white w-full text-center py-2">
-                    If you are having any issues, please move the launcher & game directory outside
-                    of Program Files.
-                </div>
-            )}
+                    <div className="fixed left-0 top-0 bg-red-500 text-white w-full text-center py-2">
+                        If you are having any issues, please move the launcher & game directory outside
+                        of Program Files.
+                    </div>
+                )}
             <button
                 className="text-sm top-[10px] left-[10px] absolute text-white hover:text-yellow-500 cursor-pointer z-10"
                 onClick={() => setState("settings")}
@@ -886,15 +879,18 @@ function Login() {
             <div className="text-sm bottom-[22px] right-[10px] absolute text-white">
                 BT Launcher v{version}
             </div>
-            <div className="text-sm bottom-[10px] right-[10px] absolute text-white">
-                BT Client v{cVersion}
-            </div>
-            <button
-                onClick={checkForUpdates}
-                className="text-white bottom-[10px] left-[10px] absolute rounded-lg mt-2 hover:text-yellow-500 text-sm"
-            >
-                {checkForLauncherUpdatesMessage}
-            </button>
+            {isTauri && (<>
+                <div className="text-sm bottom-[10px] right-[10px] absolute text-white">
+                    BT Client v{cVersion}
+                </div>
+                <button
+                    onClick={checkForUpdates}
+                    className="text-white bottom-[10px] left-[10px] absolute rounded-lg mt-2 hover:text-yellow-500 text-sm"
+                >
+                    {checkForLauncherUpdatesMessage}
+                </button>
+            </>
+            )}
             <div data-tauri-drag-region className="titlebar">
                 <div onClick={minimize} className="titlebar-button" id="titlebar-minimize">
                     <svg
@@ -1034,6 +1030,7 @@ function Login() {
                                 BTUI Key Bindings
                             </DAoCButton>
                         )}
+                        {(!isTauri) && <WebHamburgerMenuOptions />}
                     </div>
                 );
             case "keybindings":
@@ -1055,11 +1052,10 @@ function Login() {
                                     </div>
                                     <button
                                         onClick={() => startKeyCapture("craft")}
-                                        className={`px-6 py-3 rounded-md text-white min-w-[100px] font-semibold transition-all duration-200 ${
-                                            captureKeyFor === "craft"
-                                                ? "bg-yellow-600 animate-pulse shadow-lg scale-105"
-                                                : "bg-neutral-600 hover:bg-neutral-500 shadow-md hover:shadow-lg"
-                                        }`}
+                                        className={`px-6 py-3 rounded-md text-white min-w-[100px] font-semibold transition-all duration-200 ${captureKeyFor === "craft"
+                                            ? "bg-yellow-600 animate-pulse shadow-lg scale-105"
+                                            : "bg-neutral-600 hover:bg-neutral-500 shadow-md hover:shadow-lg"
+                                            }`}
                                     >
                                         {captureKeyFor === "craft"
                                             ? "Press key..."
@@ -1081,11 +1077,10 @@ function Login() {
                                     </div>
                                     <button
                                         onClick={() => startKeyCapture("map")}
-                                        className={`px-6 py-3 rounded-md text-white min-w-[100px] font-semibold transition-all duration-200 ${
-                                            captureKeyFor === "map"
-                                                ? "bg-yellow-600 animate-pulse shadow-lg scale-105"
-                                                : "bg-neutral-600 hover:bg-neutral-500 shadow-md hover:shadow-lg"
-                                        }`}
+                                        className={`px-6 py-3 rounded-md text-white min-w-[100px] font-semibold transition-all duration-200 ${captureKeyFor === "map"
+                                            ? "bg-yellow-600 animate-pulse shadow-lg scale-105"
+                                            : "bg-neutral-600 hover:bg-neutral-500 shadow-md hover:shadow-lg"
+                                            }`}
                                     >
                                         {captureKeyFor === "map" ? "Press key..." : keyBindings.map}
                                     </button>
@@ -1105,11 +1100,10 @@ function Login() {
                                     </div>
                                     <button
                                         onClick={() => startKeyCapture("journal")}
-                                        className={`px-6 py-3 rounded-md text-white min-w-[100px] font-semibold transition-all duration-200 ${
-                                            captureKeyFor === "journal"
-                                                ? "bg-yellow-600 animate-pulse shadow-lg scale-105"
-                                                : "bg-neutral-600 hover:bg-neutral-500 shadow-md hover:shadow-lg"
-                                        }`}
+                                        className={`px-6 py-3 rounded-md text-white min-w-[100px] font-semibold transition-all duration-200 ${captureKeyFor === "journal"
+                                            ? "bg-yellow-600 animate-pulse shadow-lg scale-105"
+                                            : "bg-neutral-600 hover:bg-neutral-500 shadow-md hover:shadow-lg"
+                                            }`}
                                     >
                                         {captureKeyFor === "journal"
                                             ? "Press key..."
