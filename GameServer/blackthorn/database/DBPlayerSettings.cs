@@ -35,6 +35,8 @@ namespace DOL.Database
         private long m_worldCmMoney;
         private long m_ExplorationExpThisLevel;
 
+        private int m_frontierMonsterSlayingPoints;
+
         [DataElement(AllowDbNull = false, Index = true)]
         [PrimaryKey]
         public string PlayerID
@@ -185,8 +187,15 @@ namespace DOL.Database
         [DataElement(AllowDbNull = false)]
         public int FrontierMonsterSlayingPoints
         {
-            get;
-            set;
+            get { return m_frontierMonsterSlayingPoints; }
+            set
+            {
+                if (m_frontierMonsterSlayingPoints != value)
+                {
+                    m_frontierMonsterSlayingPoints = value;
+                    Dirty = true;
+                }
+            }
         }
 
         [DataElement(AllowDbNull = false)]
