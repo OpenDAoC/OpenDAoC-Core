@@ -8,6 +8,7 @@ import { CONFIG } from "../config";
 import { Config, LogFilter } from "../models/config";
 import { readTextFile, BaseDirectory } from "@tauri-apps/plugin-fs";
 import { isTauri } from "../http/http";
+import { getBTToken } from "../main";
 
 // WebSocket abstraction to handle both Tauri and browser implementations
 type WebSocketAdapter = {
@@ -59,6 +60,18 @@ export class WebSocketService {
 
     constructor() { }
 
+    async checkConnected() {  
+        if (this.ws) { 
+            return true;
+        }
+        if (!this.token) {
+            this.token = await getBTToken();
+            console.log("updatead wstoken to ", this.token); 
+        } 
+        await this.connect(this.token);
+        return true;
+    }
+
     async connect(token: string): Promise<void> {
         if (isTauri) {
             const contents = await readTextFile("config.json", {
@@ -73,7 +86,7 @@ export class WebSocketService {
 
        // const wsUrl = `ws://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5001`;
 
-       const wsUrl = CONFIG.WS_SERVER_IP;
+       const wsUrl = CONFIG.WS_SERVER_IP + "?token=" + token;
         try {
             if (isTauri) {
                 // Use Tauri WebSocket implementation
@@ -103,22 +116,42 @@ export class WebSocketService {
                 // Wait for connection to open
                 await new Promise<void>((resolve, reject) => {
                     browserWs.onopen = () => {
-                        // Send auth header as first message since browser WebSocket doesn't support headers
-                        browserWs.send(JSON.stringify({
-                            type: "auth",
-                            token: token
-                        }));
+                        console.log("[WS] Browser WebSocket connected");
                         resolve();
                     };
                     browserWs.onerror = (error) => {
+                        console.error("[WS] Browser WebSocket error during connection:", error);
                         reject(error);
                     };
                 });
 
+                // Set up error and close handlers
+                browserWs.onerror = (error) => {
+                    console.error("[WS] Browser WebSocket error:", error);
+                };
+                
+                browserWs.onclose = (event) => {
+                    console.log(`[WS] Browser WebSocket closed: code=${event.code}, reason=${event.reason}`);
+                    this.ws = null;
+                    this.stopPing();
+                    
+                    // Attempt to reconnect after 1 second
+                    if (this.token) {
+                        console.log("[WS] Attempting to reconnect...");
+                        setTimeout(() => {
+                            this.connect(this.token);
+                        }, 1000);
+                    }
+                };
+
                 // Create adapter for browser WebSocket
                 this.ws = {
                     send: async (data: string) => {
-                        browserWs.send(data);
+                        if (browserWs.readyState === WebSocket.OPEN) {
+                            browserWs.send(data);
+                        } else {
+                            console.error("[WS] Cannot send message, WebSocket not open. State:", browserWs.readyState);
+                        }
                     },
                     addListener: (callback: (message: any) => void) => {
                         browserWs.onmessage = (event) => {
@@ -133,14 +166,29 @@ export class WebSocketService {
 
             this.setupMessageListener();
 
+            // Browser WebSocket needs to send auth as a message since it can't use custom headers
+            if (!isTauri) {
+                console.log("[WS] Sending browser auth message");
+                // Give the message listener a moment to be set up
+                setTimeout(async () => {
+                    await this.sendMessage({
+                        type: "auth",
+                        token: token
+                    });
+                    console.log("[WS] Browser auth message sent");
+                }, 100);
+            }
+
             // Send initial authentication message after connection
             setTimeout(async () => {
+                console.log("[WS] Sending Type 1 auth message");
                 await this.sendMessage({
                     Type: 1,
                     Data: JSON.stringify({
                         jwt: token,
                     }),
                 });
+                console.log("[WS] Type 1 auth message sent");
             }, 3000);
 
             // Start ping interval

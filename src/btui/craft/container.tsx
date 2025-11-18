@@ -16,6 +16,7 @@ import Salvage from "../salvage";
 import { useListen } from "../../hooks/useListen";
 import Enhance from "../enhance";
 import { useLocalStorage } from "@uidotdev/usehooks";
+import { websocketService } from "../../services/websocketService";
 
 function CraftContainer() {
     const [tabJson] = useLocalStorage("Tab", { tab: "Enhance" });
@@ -41,6 +42,9 @@ function CraftContainer() {
     const chosenCraftSkill = useClientStore((state) => state.chosenCraftSkill);
     const setChosenCraftSkill = useClientStore((state) => state.setChosenCraftSkill);
 
+    useEffect(() => { 
+        websocketService.checkConnected();
+    }, []);
     useEffect(() => {
         if (!playerInfo) return;
 
