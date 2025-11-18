@@ -153,7 +153,8 @@ namespace DOL.GS
             SpawnBanner();
             LoadGuardTemplates();
             LoadExistingGuards();
-            LoadExistingBarricades();
+            // Barricades disabled for now - only guards active
+            //LoadExistingBarricades();
 
             return true;
         }
@@ -304,67 +305,73 @@ namespace DOL.GS
 
         public bool UnlockBarricadeSlot(GamePlayer player, int slotIndex, int cost)
         {
-            if (slotIndex < 0 || slotIndex >= BarricadeSlots.Length)
-                return false;
+            // Barricades disabled - silently return false
+            return false;
 
-            if (BarricadeSlots[slotIndex] != 0)
-            {
-                player.Out.SendMessage("This slot is already unlocked!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
-            }
+            //if (slotIndex < 0 || slotIndex >= BarricadeSlots.Length)
+            //    return false;
 
-            if (CurrentSupplies < cost)
-            {
-                player.Out.SendMessage($"This camp needs {cost} supplies! (Currently: {CurrentSupplies})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
-            }
+            //if (BarricadeSlots[slotIndex] != 0)
+            //{
+            //    player.Out.SendMessage("This slot is already unlocked!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            //    return false;
+            //}
 
-            CurrentSupplies -= cost;
-            BarricadeSlots[slotIndex] = 1;
-            TotalBarricadesUnlocked++; // Increment total (never decreases)
-            SpawnBarricade((byte)slotIndex, 1);
-            SaveToDatabase();
+            //if (CurrentSupplies < cost)
+            //{
+            //    player.Out.SendMessage($"This camp needs {cost} supplies! (Currently: {CurrentSupplies})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            //    return false;
+            //}
 
-            player.Out.SendMessage($"Barricade Slot {slotIndex + 1} unlocked!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-            BroadcastToRealm($"{player.Name} unlocked a barricade slot at {CampName}!");
+            //CurrentSupplies -= cost;
+            //BarricadeSlots[slotIndex] = 1;
+            //TotalBarricadesUnlocked++; // Increment total (never decreases)
+            //SpawnBarricade((byte)slotIndex, 1);
+            //SaveToDatabase();
 
-            return true;
+            //player.Out.SendMessage($"Barricade Slot {slotIndex + 1} unlocked!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            //BroadcastToRealm($"{player.Name} unlocked a barricade slot at {CampName}!");
+
+            //return true;
         }
 
         public bool UpgradeBarricadeSlot(GamePlayer player, int slotIndex, int cost)
         {
-            if (slotIndex < 0 || slotIndex >= BarricadeSlots.Length)
-                return false;
+            // Barricades disabled - silently return false
+            return false;
 
-            if (BarricadeSlots[slotIndex] == 0)
-            {
-                player.Out.SendMessage("This slot must be unlocked first!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
-            }
+            //if (slotIndex < 0 || slotIndex >= BarricadeSlots.Length)
+            //    return false;
 
-            if (BarricadeSlots[slotIndex] >= 2)
-            {
-                player.Out.SendMessage("This barricade is already at maximum level!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
-            }
+            //if (BarricadeSlots[slotIndex] == 0)
+            //{
+            //    player.Out.SendMessage("This slot must be unlocked first!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            //    return false;
+            //}
 
-            if (CurrentSupplies < cost)
-            {
-                player.Out.SendMessage($"This camp needs {cost} supplies! (Currently: {CurrentSupplies})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
-            }
+            //if (BarricadeSlots[slotIndex] >= 2)
+            //{
+            //    player.Out.SendMessage("This barricade is already at maximum level!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            //    return false;
+            //}
 
-            CurrentSupplies -= cost;
-            BarricadeSlots[slotIndex]++;
+            //if (CurrentSupplies < cost)
+            //{
+            //    player.Out.SendMessage($"This camp needs {cost} supplies! (Currently: {CurrentSupplies})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            //    return false;
+            //}
 
-            DespawnBarricade((byte)slotIndex);
-            SpawnBarricade((byte)slotIndex, BarricadeSlots[slotIndex]);
-            SaveToDatabase();
+            //CurrentSupplies -= cost;
+            //BarricadeSlots[slotIndex]++;
 
-            player.Out.SendMessage($"Barricade Slot {slotIndex + 1} upgraded to level {BarricadeSlots[slotIndex]}!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-            BroadcastToRealm($"{player.Name} upgraded a barricade at {CampName}!");
+            //DespawnBarricade((byte)slotIndex);
+            //SpawnBarricade((byte)slotIndex, BarricadeSlots[slotIndex]);
+            //SaveToDatabase();
 
-            return true;
+            //player.Out.SendMessage($"Barricade Slot {slotIndex + 1} upgraded to level {BarricadeSlots[slotIndex]}!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            //BroadcastToRealm($"{player.Name} upgraded a barricade at {CampName}!");
+
+            //return true;
         }
 
         public int GetGuardSlotCost(int slotIndex)
@@ -966,28 +973,29 @@ namespace DOL.GS
                 }
             }
 
-            player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage("Barricade Slots:", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            for (int i = 0; i < Camp.BarricadeSlots.Length; i++)
-            {
-                if (Camp.BarricadeSlots[i] == 0)
-                {
-                    int cost = Camp.GetBarricadeSlotCost(i);
-                    player.Out.SendMessage($"  Slot {i + 1}: Empty (Cost: {cost} supplies)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
-                else if (Camp.BarricadeSlots[i] >= 2)
-                {
-                    player.Out.SendMessage($"  Slot {i + 1}: Level {Camp.BarricadeSlots[i]} (Max Level)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
-                else
-                {
-                    int upgradeCost = Camp.GetBarricadeUpgradeCost(Camp.BarricadeSlots[i]);
-                    player.Out.SendMessage($"  Slot {i + 1}: Level {Camp.BarricadeSlots[i]} (Upgrade: {upgradeCost} supplies)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
-            }
+            // Barricades disabled - hide from player UI
+            //player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            //player.Out.SendMessage("Barricade Slots:", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            //for (int i = 0; i < Camp.BarricadeSlots.Length; i++)
+            //{
+            //    if (Camp.BarricadeSlots[i] == 0)
+            //    {
+            //        int cost = Camp.GetBarricadeSlotCost(i);
+            //        player.Out.SendMessage($"  Slot {i + 1}: Empty (Cost: {cost} supplies)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            //    }
+            //    else if (Camp.BarricadeSlots[i] >= 2)
+            //    {
+            //        player.Out.SendMessage($"  Slot {i + 1}: Level {Camp.BarricadeSlots[i]} (Max Level)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            //    }
+            //    else
+            //    {
+            //        int upgradeCost = Camp.GetBarricadeUpgradeCost(Camp.BarricadeSlots[i]);
+            //        player.Out.SendMessage($"  Slot {i + 1}: Level {Camp.BarricadeSlots[i]} (Upgrade: {upgradeCost} supplies)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            //    }
+            //}
 
             player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage("Commands: /camp guard <1-3>, /camp barricade <1-3>, /camp upgrade <1-3>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage("Commands: /camp guard <1-3>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
     }
 }
