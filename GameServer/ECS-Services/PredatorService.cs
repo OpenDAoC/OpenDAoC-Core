@@ -843,28 +843,22 @@ namespace DOL.GS
 
                     if (lastBoundsCheck + boundsCheckInterval * 1000 <= currentTime)
                     {
-                        if (bounty.Predator == null || bounty.Predator.ObjectState == GameObject.eObjectState.Deleted)
-                        {
-                            HandleCriticalViolation(bounty, bounty.Predator, "Player disconnected/offline");
-                            bountiesToRemove.Add(bounty);
-                            continue;
-                        }
-
                         if (bounty.Predator.ObjectState != GameObject.eObjectState.Active)
                             continue;
 
-                        // Check if player is dead BEFORE checking client validity
-                        // This prevents incorrectly disqualifying players during death/respawn transitions
+                        // Check if player is dead or jumping BEFORE checking client validity
+                        // This prevents incorrectly disqualifying players during death/respawn or region transitions
                         bool playerIsDead = !bounty.Predator.IsAlive;
+                        bool playerIsJumping = bounty.Predator.IsJumping;
 
-                        // Skip client checks for dead players - they'll be paused below
-                        if (!playerIsDead && (bounty.Predator.Client?.Account == null || !bounty.Predator.Client.IsPlaying))
+                        if (!playerIsDead && !playerIsJumping && (bounty.Predator?.Client?.Account == null || !bounty.Predator.Client.IsPlaying ||
+                            bounty.Predator.ObjectState == GameObject.eObjectState.Deleted))
                         {
                             HandleCriticalViolation(bounty, bounty.Predator, "Player disconnected/offline");
                             bountiesToRemove.Add(bounty);
                             continue;
                         }
-
+                        
                         if (playerIsDead && !bounty.IsPaused)
                         {
                             // If player was abandoning, fully remove them now that they died
@@ -945,7 +939,7 @@ namespace DOL.GS
                                 else if (IsPlayerOutOfBounds(bounty.Predator))
                                 {
                                     bounty.Predator.Out.SendMessage(
-                                        "Your hunt remains paused. Return to the hunting grounds (Emain Macha or Breifine) to begin.",
+                                        "Your hunt remains paused. Return to a valid hunting ground to begin.",
                                         eChatType.CT_System,
                                         eChatLoc.CL_SystemWindow);
                                 }
