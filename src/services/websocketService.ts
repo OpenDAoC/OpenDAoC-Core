@@ -170,13 +170,13 @@ export class WebSocketService {
             if (!isTauri) {
                 console.log("[WS] Sending browser auth message");
                 // Give the message listener a moment to be set up
-                setTimeout(async () => {
+                /*setTimeout(async () => {
                     await this.sendMessage({
                         type: "auth",
                         token: token
                     });
                     console.log("[WS] Browser auth message sent");
-                }, 100);
+                }, 100);*/
             }
 
             // Send initial authentication message after connection
