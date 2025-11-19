@@ -425,6 +425,9 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("atlas", "lfg_slowmode_length", "The slowmode duration for /lfg in seconds", 60)]
 		public static int LFG_SLOWMODE_LENGTH;
 
+		[ServerProperty("lfg", "posting_expiration_hours", "Hours until LFG posting expires", 2)]
+		public static int LFG_POSTING_EXPIRATION_HOURS;
+
 		/// <summary>
 		/// The first factor in the PVE mob damage equation. Lower hits harder.
 		/// </summary>
@@ -1552,6 +1555,12 @@ namespace DOL.GS.ServerProperties
 		public static int SET_TOWER_DOOR_TOUGHNESS;
 
 		/// <summary>
+		/// Define toughness for relic keep doors: 100 is 100% player's damages inflicted. Lower values = tougher doors.
+		/// </summary>
+		[ServerProperty("keeps", "set_relic_door_toughness", "This value is % of total damages inflicted to relic doors. (50=half damages, very tough)", 50)]
+		public static int SET_RELIC_DOOR_TOUGHNESS;
+
+		/// <summary>
 		/// Define absorption for keep doors and components.
 		/// </summary>
 		[ServerProperty("keeps", "keep_door_absorption", "Absorption value for keep doors (0.5 = 50%)", 0.95)]
@@ -1883,6 +1892,129 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("keeps", "relic_doors_health", "Relic gates health value", 180000)]
 		public static int RELIC_DOORS_HEALTH;
+
+		#endregion
+
+		#region SUPPLY SYSTEM
+		/// <summary>
+		/// Supply camp capture time at Tier 0 (seconds)
+		/// </summary>
+		[ServerProperty("supply", "camp_capture_time_tier0", "Base capture time for supply camps (seconds)", 10)]
+		public static int SUPPLY_CAMP_CAPTURE_TIME_TIER0;
+
+		/// <summary>
+		/// Supply camp capture time at Tier 1 (seconds)
+		/// </summary>
+		[ServerProperty("supply", "camp_capture_time_tier1", "Tier 1 capture time (seconds)", 15)]
+		public static int SUPPLY_CAMP_CAPTURE_TIME_TIER1;
+
+		/// <summary>
+		/// Supply camp capture time at Tier 2 (seconds)
+		/// </summary>
+		[ServerProperty("supply", "camp_capture_time_tier2", "Tier 2 capture time (seconds)", 20)]
+		public static int SUPPLY_CAMP_CAPTURE_TIME_TIER2;
+
+		/// <summary>
+		/// Supply camp capture time at Tier 3 (seconds)
+		/// </summary>
+		[ServerProperty("supply", "camp_capture_time_tier3", "Tier 3 capture time (seconds)", 30)]
+		public static int SUPPLY_CAMP_CAPTURE_TIME_TIER3;
+
+		/// <summary>
+		/// Supply camp generation interval (minutes)
+		/// </summary>
+		[ServerProperty("supply", "camp_generation_interval", "How often camps generate supplies (minutes)", 5)]
+		public static int SUPPLY_CAMP_GENERATION_INTERVAL;
+
+		/// <summary>
+		/// Supplies generated per tick
+		/// </summary>
+		[ServerProperty("supply", "camp_supplies_per_tick", "Supplies generated per tick interval", 10)]
+		public static int SUPPLY_CAMP_SUPPLIES_PER_TICK;
+
+		/// <summary>
+		/// Supply camp default capacity
+		/// </summary>
+		[ServerProperty("supply", "camp_capacity", "Default camp supply capacity", 500)]
+		public static int SUPPLY_CAMP_CAPACITY;
+
+		/// <summary>
+		/// Player base supply capacity
+		/// </summary>
+		[ServerProperty("supply", "player_capacity_base", "Base player supply capacity", 10)]
+		public static int SUPPLY_PLAYER_CAPACITY_BASE;
+
+		/// <summary>
+		/// Supply per relic bonus percentage
+		/// </summary>
+		[ServerProperty("supply", "relic_bonus_percent", "Generation bonus per relic (%)", 5)]
+		public static int SUPPLY_RELIC_BONUS_PERCENT;
+
+		/// <summary>
+		/// Siege ram supply cost
+		/// </summary>
+		[ServerProperty("supply", "siege_cost_ram", "Ram supply cost", 40)]
+		public static int SUPPLY_SIEGE_COST_RAM;
+
+		/// <summary>
+		/// Siege ballista supply cost
+		/// </summary>
+		[ServerProperty("supply", "siege_cost_ballista", "Ballista supply cost", 25)]
+		public static int SUPPLY_SIEGE_COST_BALLISTA;
+
+		/// <summary>
+		/// Siege catapult supply cost
+		/// </summary>
+		[ServerProperty("supply", "siege_cost_catapult", "Catapult supply cost", 50)]
+		public static int SUPPLY_SIEGE_COST_CATAPULT;
+
+		/// <summary>
+		/// Siege trebuchet supply cost
+		/// </summary>
+		[ServerProperty("supply", "siege_cost_trebuchet", "Trebuchet supply cost", 50)]
+		public static int SUPPLY_SIEGE_COST_TREBUCHET;
+
+		/// <summary>
+		/// Camp upgrade Tier 1 cost
+		/// </summary>
+		[ServerProperty("supply", "camp_upgrade_tier1_cost", "Tier 1 upgrade cost", 100)]
+		public static int SUPPLY_CAMP_UPGRADE_TIER1_COST;
+
+		/// <summary>
+		/// Camp upgrade Tier 2 cost
+		/// </summary>
+		[ServerProperty("supply", "camp_upgrade_tier2_cost", "Tier 2 upgrade cost", 150)]
+		public static int SUPPLY_CAMP_UPGRADE_TIER2_COST;
+
+		/// <summary>
+		/// Camp upgrade Tier 3 cost
+		/// </summary>
+		[ServerProperty("supply", "camp_upgrade_tier3_cost", "Tier 3 upgrade cost", 200)]
+		public static int SUPPLY_CAMP_UPGRADE_TIER3_COST;
+
+		/// <summary>
+		/// Keep base supply capacity
+		/// </summary>
+		[ServerProperty("supply", "keep_capacity_base", "Keep base supply capacity", 500)]
+		public static int SUPPLY_KEEP_CAPACITY_BASE;
+
+		/// <summary>
+		/// Keep supply capacity per level
+		/// </summary>
+		[ServerProperty("supply", "keep_capacity_per_level", "Supply capacity per keep level", 100)]
+		public static int SUPPLY_KEEP_CAPACITY_PER_LEVEL;
+
+		/// <summary>
+		/// HP per supply for repairs
+		/// </summary>
+		[ServerProperty("supply", "repair_hp_per_supply", "HP repaired per supply", 100)]
+		public static int SUPPLY_REPAIR_HP_PER_SUPPLY;
+
+		/// <summary>
+		/// Keep upgrade supply cost per level
+		/// </summary>
+		[ServerProperty("supply", "keep_upgrade_cost_per_level", "Keep upgrade supply cost multiplier", 100)]
+		public static int SUPPLY_KEEP_UPGRADE_COST_PER_LEVEL;
 
 		#endregion
 
@@ -2877,6 +3009,49 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("predator", "predator_base_reward", "How many RPs to award as base value", 600)]
         public static int PREDATOR_BASE_REWARD;
+
+        // Keep Siege Pool System
+        [ServerProperty("keep_siege", "keep_siege_pool_contribution_percent", "Percentage of base RP per kill that contributes to keep pool", 25)]
+        public static int KEEP_SIEGE_POOL_CONTRIBUTION_PERCENT;
+
+        [ServerProperty("keep_siege", "keep_siege_pool_cap_per_participant", "Pool cap per unique participant (attackers + defenders)", 1000)]
+        public static int KEEP_SIEGE_POOL_CAP_PER_PARTICIPANT;
+
+        [ServerProperty("keep_siege", "keep_siege_radius", "Radius in units from keep center where kills contribute to pool", 5000)]
+        public static int KEEP_SIEGE_RADIUS;
+
+        [ServerProperty("keep_siege", "keep_siege_defender_tick_interval_minutes", "How often in minutes defenders receive periodic rewards", 5)]
+        public static int KEEP_SIEGE_DEFENDER_TICK_INTERVAL_MINUTES;
+
+        [ServerProperty("keep_siege", "keep_siege_defender_base_rp_per_kill", "Base RP value per kill in tick for defender rewards calculation", 250)]
+        public static int KEEP_SIEGE_DEFENDER_BASE_RP_PER_KILL;
+
+        [ServerProperty("keep_siege", "keep_siege_duration_multiplier_cap", "Maximum duration multiplier for attacker capture rewards", 1.5)]
+        public static double KEEP_SIEGE_DURATION_MULTIPLIER_CAP;
+
+        [ServerProperty("keep_siege", "keep_siege_capture_percent_primary", "Percentage of pool to capturing realm (0-100)", 75)]
+        public static int KEEP_SIEGE_CAPTURE_PERCENT_PRIMARY;
+
+        [ServerProperty("keep_siege", "keep_siege_capture_percent_secondary", "Percentage of pool to other attacking realms (0-100)", 25)]
+        public static int KEEP_SIEGE_CAPTURE_PERCENT_SECONDARY;
+
+        [ServerProperty("keep_siege", "keep_siege_max_reward_per_player", "Maximum RP reward per player on keep capture, excess redistributed", 2000)]
+        public static int KEEP_SIEGE_MAX_REWARD_PER_PLAYER;
+
+        [ServerProperty("keep_siege", "keep_siege_inactivity_grace_minutes", "Minutes after last kill before pool decay begins", 10)]
+        public static int KEEP_SIEGE_INACTIVITY_GRACE_MINUTES;
+
+        [ServerProperty("keep_siege", "keep_siege_inactivity_decay_minutes", "Minutes to decay pool to zero after grace period expires", 10)]
+        public static int KEEP_SIEGE_INACTIVITY_DECAY_MINUTES;
+
+        [ServerProperty("keep_siege", "keep_siege_rr_scaling_start", "Realm Level where RR scaling begins (RR 5L0 = 40)", 40)]
+        public static int KEEP_SIEGE_RR_SCALING_START;
+
+        [ServerProperty("keep_siege", "keep_siege_rr_scaling_end", "Realm Level where RR scaling reaches minimum (RR 7L0 = 60)", 60)]
+        public static int KEEP_SIEGE_RR_SCALING_END;
+
+        [ServerProperty("keep_siege", "keep_siege_rr_scaling_min", "Minimum reward scalar for high RR players (0.30 = 30%)", 0.30)]
+        public static double KEEP_SIEGE_RR_SCALING_MIN;
 
         [ServerProperty("blackthorn", "town_supply_merchant_level_range", "Number of levels below the town supply merchant's level to include items from", 16)]
         public static int TOWN_SUPPLY_MERCHANT_LEVEL_RANGE;

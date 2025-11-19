@@ -1,8 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Reflection;
+﻿using DOL.Database;
+using DOL.GS.GameEvents;
 using DOL.GS.PacketHandler;
 using DOL.Language;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using Typesense;
 
 namespace DOL.GS
 {
@@ -12,6 +16,9 @@ namespace DOL.GS
         public const string CRAFT_QUEUE_LENGTH_PROPERTY = "CraftQueueLength";
         public const string CRAFT_QUEUE_REMAINING_PROPERTY = "CraftQueueRemaining";
         public const string RECIPE_TO_CRAFT_PROPERTY = "RecipeToCraft";
+        public const string CRAFT_QUEUE = "CraftQueue";
+        public const string CRAFT_QUEUE_AUTO_RETRY = "CraftQueueAutoRetry";
+        public const string CRAFT_QUEUE_DB_ITEMS = "CraftQueueDBItems";
 
         private GamePlayer _owner;
         private Recipe _recipe;
@@ -67,6 +74,25 @@ namespace DOL.GS
             _finishedCraft = false;
             _owner.Out.SendCloseTimerWindow();
             _owner.TempProperties.RemoveProperty(CRAFT_QUEUE_REMAINING_PROPERTY);
+           // _owner.TempProperties.RemoveProperty(CRAFT_QUEUE);
+        }
+
+        public static void StopWork(GamePlayer player)
+        {
+            
+            player.TempProperties.SetProperty(CRAFT_QUEUE, null);
+            player.craftComponent?.StopCraft();
+            player.Out.SendCloseTimerWindow();
+        }
+
+        public static bool IsCrafting(GamePlayer player)
+        {
+            IList<ushort> recipeQueue = player.TempProperties.GetProperty<IList<ushort>>(CRAFT_QUEUE, null);
+            if (recipeQueue == null || recipeQueue.Count == 0)
+            {
+                return false;
+            }
+            return true;
         }
 
         protected virtual void MakeItem()
@@ -74,8 +100,10 @@ namespace DOL.GS
             BTPlayer player = _owner as BTPlayer;
             Recipe recipe = _recipe;
             AbstractCraftingSkill skill = _skill;
+            IList<ushort> recipeQueue = _owner.TempProperties.GetProperty<IList<ushort>>(CRAFT_QUEUE, null);
             int queue = _owner.TempProperties.GetProperty<int>(CRAFT_QUEUE_LENGTH_PROPERTY);
             int remainingToCraft = _owner.TempProperties.GetProperty<int>(CRAFT_QUEUE_REMAINING_PROPERTY);
+            bool autoRetry = _owner.TempProperties.GetProperty<bool>(CRAFT_QUEUE_AUTO_RETRY, false);
 
             if (_owner == null || recipe == null || skill == null)
             {
@@ -89,14 +117,15 @@ namespace DOL.GS
 
             _owner.Out.SendCloseTimerWindow();
 
-            if (Util.Chance(skill.CalculateChanceToMakeItem(_owner, recipe.Level)))
+            bool succeeded = Util.Chance(skill.CalculateChanceToMakeItem(_owner, recipe.Level));
+            if (succeeded)
             {
                 if (!skill.RemoveUsedMaterials(_owner, recipe))
                 {
                     _owner.Out.SendMessage(LanguageMgr.GetTranslation(_owner.Client.Account.Language, "AbstractCraftingSkill.MakeItem.NotAllMaterials"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-                        CleanupCraftAction();
-                        return;
+                    CleanupCraftAction();
+                    return;
                     
                 }
 
@@ -122,7 +151,45 @@ namespace DOL.GS
                 _owner.Out.SendPlaySound(eSoundType.Craft, 0x02);
             }
 
-            if (remainingToCraft > 0)
+            // Check if we're working from a queue
+            if (recipeQueue != null && recipeQueue.Count > 0)
+            {
+                if (succeeded || autoRetry == false)
+                {
+                    // Remove the current recipe from the queue
+                    recipeQueue.RemoveAt(0);
+                }
+                if (_owner is BTPlayer btp)
+                {
+                    List<string> idnbs = new List<string>();
+                    var craftQueueDbItems = player.TempProperties.GetProperty<List<DbCraftedItem>>(CRAFT_QUEUE_DB_ITEMS);
+                    foreach (var dd in DumpCraftingData.CraftedItemsCache)
+                    { 
+                    }
+                    foreach (var id in recipeQueue)
+                    {
+                        var existing = craftQueueDbItems.FirstOrDefault(a => a.CraftedItemID == id.ToString());
+                        if (existing != null)
+                        {
+                            idnbs.Add(existing.Id_nb);
+                        }
+                    }
+                    btp.WebSocket.SendCraftQueue(idnbs);
+                }
+                // If there are more recipes in the queue, start the next one
+                if (recipeQueue.Count > 0)
+                {
+                    _owner.CraftItemList(recipeQueue);
+                    return;
+                }
+                else
+                {
+                    // Queue is empty, clean up
+                    _owner.TempProperties.RemoveProperty(CRAFT_QUEUE);
+                    _finishedCraft = true;
+                }
+            }
+            else if (remainingToCraft > 0)
             {
                 if (skill.CheckRawMaterials(_owner, recipe))
                 {

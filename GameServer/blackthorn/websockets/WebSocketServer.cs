@@ -58,7 +58,19 @@ namespace DOL.GS
                 log.Info("ProcessWebSocketRequest");
                 WebSocketContext webSocketContext = await context.AcceptWebSocketAsync(null);
                 webSocket = webSocketContext.WebSocket;
+                
+                // Try to get token from headers first, then from query string
                 string blackthornToken = webSocketContext.Headers["blackthorn-token"];
+                if (string.IsNullOrEmpty(blackthornToken))
+                {
+                    var query = context.Request.Url.Query;
+                    if (!string.IsNullOrEmpty(query))
+                    {
+                        var queryParams = System.Web.HttpUtility.ParseQueryString(query);
+                        blackthornToken = queryParams["token"] ?? queryParams["blackthorn-token"];
+                    }
+                }
+                
                 token = blackthornToken;
                 CustomWebSocketState customState = new CustomWebSocketState(webSocket);
                 customState.Token = blackthornToken;

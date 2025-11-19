@@ -86,11 +86,19 @@ namespace DOL.GS.RealmAbilities
             SendCastMessage(player);
 
             bool AtLeastOneEffectRemoved = false;
+
+            // Purge negative effects from all group members
             foreach (GamePlayer target in targets)
-            {                   
+            {
                 if (target != null)
                 {
                     AtLeastOneEffectRemoved |= RemoveNegativeEffects(target, this, /* isFromGroupPurge = */ true);
+
+                    // Also purge negative effects from the player's pet
+                    if (target.ControlledBrain?.Body is GameNPC pet)
+                    {
+                        AtLeastOneEffectRemoved |= RemoveNegativeEffectsFromPet(pet, target);
+                    }
                 }
             }
 

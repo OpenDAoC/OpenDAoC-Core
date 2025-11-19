@@ -10,7 +10,9 @@ namespace DOL.GS
     {
         RvR,
         PvE,
-        Thid
+        Thid,
+        DragonRaid,
+        DarknessFallsRaid
     }
     public class AutoGroup : Group
     {
@@ -71,6 +73,14 @@ namespace DOL.GS
             else if (GroupType == eAutoGroupType.Thid)
             {
                 return IsEligibleForThid(player);
+            }
+            else if (GroupType == eAutoGroupType.DragonRaid)
+            {
+                return IsEligibleForDragonRaid(player);
+            }
+            else if (GroupType == eAutoGroupType.DarknessFallsRaid)
+            {
+                return IsEligibleForDarknessFallsRaid(player);
             }
             else
             {
@@ -144,6 +154,26 @@ namespace DOL.GS
         {
             // Check if player has the Thidranki bolster buff
             return EffectListService.GetEffectOnTarget(player, eEffect.BGBolster) != null;
+        }
+
+        private bool IsEligibleForDragonRaid(GamePlayer player)
+        {
+            if (Leader == null)
+                return false;
+
+            // Dragon raids typically require level 50 players for optimal performance
+            // Allow level 45+ to give some flexibility
+            return player.Level >= 40;
+        }
+
+        private bool IsEligibleForDarknessFallsRaid(GamePlayer player)
+        {
+            if (Leader == null)
+                return false;
+
+            // Darkness Falls raids require similar level requirements to dragon raids
+            // Level 40+ to allow for mid-level DF content
+            return player.Level >= 40;
         }
     }
 }

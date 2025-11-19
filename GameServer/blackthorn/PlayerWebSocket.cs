@@ -374,5 +374,31 @@ namespace DOL.GS
                 }
             });
         }
+        public void SendCraftQueue(List<string> idnbs)
+        {
+            Task.Run(() =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    dynamic msg = new
+                    {
+                        Type = BTWebSocketMessageType.CurrentCraftQueue,
+                        Data = new
+                        {
+                            idnbs
+                        }
+                    };
+                    string str = JsonConvert.SerializeObject(msg);
+                    _ = BTWebSocketServer.SendTo(token, str);
+                }
+                catch (Exception ex)
+                {
+                    log.Error("WebSocket update failed", ex);
+
+                }
+            });
+
+        }
     }
 }

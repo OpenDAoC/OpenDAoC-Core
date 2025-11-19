@@ -39,8 +39,8 @@ namespace DOL.GS
             if (lastAwardTick + AWARD_INTERVAL <= GameLoop.GameLoopTime)
             {
                 List<BTPlayer> list = ClientService.Instance.GetPlayers()
-                    .Where(a => a is BTPlayer {FrontierParticipant.TotalEffort: > 0})
-                    .Select(a => a as BTPlayer)
+                    .OfType<BTPlayer>()
+                    .Where(bp => bp.FrontierParticipant?.TotalEffort > 0)
                     .ToList();
                 
                 
@@ -337,6 +337,39 @@ namespace DOL.GS
                 player.Settings.LastBountyUpdate = DateTime.UtcNow;
                 player.Settings.Dirty = true;
             }
+        }
+
+        public static void AwardPredatorCycleParticipation(GamePlayer player, int amount)
+        {
+            if (player == null || amount < 1) return;
+
+            BTPlayer btPlayer = player as BTPlayer;
+            if (btPlayer?.FrontierParticipant == null) return;
+
+            // Ensure minimum participation - only increase if the new amount is higher
+            int currentEffort = btPlayer.FrontierParticipant.TotalEffort;
+            int newEffort = Math.Max(currentEffort, amount);
+
+            btPlayer.FrontierParticipant.SetTotalEffort(newEffort);
+
+            if (btPlayer.Settings != null)
+            {
+                btPlayer.Settings.TotalEffort = newEffort;
+                btPlayer.Settings.LastBountyUpdate = DateTime.UtcNow;
+                btPlayer.Settings.Dirty = true;
+            }
+
+            string participationTier = newEffort >= 100 ? "maximum" : "high";
+            string changeInfo = newEffort > currentEffort
+                ? $"increased to {newEffort}"
+                : $"already at {currentEffort}";
+
+            btPlayer.Out.SendMessage(
+                $"Your hunt efforts have earned {participationTier} frontier participation ({changeInfo} points)!",
+                eChatType.CT_Important,
+                eChatLoc.CL_SystemWindow);
+
+            log.Info($"[FRONTIER-PARTICIPATION] Predator cycle participation for {btPlayer.Name}: {currentEffort} -> {newEffort} points (requested: {amount})");
         }
     }
     

@@ -74,7 +74,11 @@ namespace DOL.GS.GameEvents
 
             }*/
 
-            List<string> lootListIdsWithNPCs = new();
+            List<string> lootListIdsWithNPCs = new()
+            {
+                "Beliathan",
+                "loken_108"
+            };
 
             foreach (GameNPC npc in NpcMgr.GetNPCs())
             {

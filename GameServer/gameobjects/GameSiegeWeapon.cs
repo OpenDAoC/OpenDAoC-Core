@@ -306,15 +306,25 @@ namespace DOL.GS
 			PreAction();
 			if (Owner != null)
 			{//You prepare the cauldron of boiling oil for firing. (15.0s until armed)
-				Owner.Out.SendMessage("You prepare " + GetName(0, false) + " for firing. (" + (GetActionDelay(SiegeTimer.eAction.Arming) / 1000).ToString("N") + "s until armed)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				Owner.Out.SendMessage("You prepare " + GetName(0, false) + " for firing. (" + (GetActionDelay(SiegeTimer.eAction.Arming) / 1000).ToString("N") + "s until armed) (CurrentState before=" + CurrentState + ")", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
 
 		}
 		public void Move()
 		{
 			if (!CanUse()) return;
-			if (!m_enableToMove) return;
-			if (Owner == null || Owner.GroundTarget == null) return;
+			if (!m_enableToMove)
+			{
+				if (Owner != null)
+					Owner.Out.SendMessage("This siege weapon cannot be moved!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+			if (Owner == null) return;
+			if (Owner.GroundTarget == null)
+			{
+				Owner.Out.SendMessage("You must set a ground target first!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
             if ( !this.IsWithinRadius( Owner.GroundTarget, 1000 ) )
 			{
 				Owner.Out.SendMessage("Ground target is too far away to move to!", eChatType.CT_System,
@@ -368,7 +378,7 @@ namespace DOL.GS
 			CurrentState |= eState.Aimed;
 			if (Owner != null)
 			{
-				Owner.Out.SendMessage("Your " + Name + " is now aimed!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				Owner.Out.SendMessage("Your " + Name + " is now aimed! (CurrentState=" + CurrentState + ")", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
 		}
 		public void Armed()
@@ -377,7 +387,7 @@ namespace DOL.GS
 			CurrentState |= eState.Armed;
 			if (Owner != null)
 			{
-				Owner.Out.SendMessage("Your " + Name + " is now armed!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				Owner.Out.SendMessage("Your " + Name + " is now armed! (CurrentState=" + CurrentState + ")", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
 		}
 		public virtual void Fire()
@@ -387,7 +397,7 @@ namespace DOL.GS
 			{
 				if (Owner != null)
 				{
-					Owner.Out.SendMessage("The " + Name + " is not ready to fire yet!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					Owner.Out.SendMessage("The " + Name + " is not ready to fire yet! (CurrentState=" + CurrentState + ", Armed=" + ((CurrentState & eState.Armed) == eState.Armed) + ", Aimed=" + ((CurrentState & eState.Aimed) == eState.Aimed) + ")", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				}
 				return;
 			}

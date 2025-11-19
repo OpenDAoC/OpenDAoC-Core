@@ -30,6 +30,10 @@ namespace BlackthornLauncher
         public static ConcurrentDictionary<string, string> AccountTokens = new ConcurrentDictionary<string, string>()
         {
             };
+        public static ConcurrentDictionary<string, string> TokenXAccount = new ConcurrentDictionary<string, string>()
+        {
+        };
+
 
         public static ConcurrentDictionary<string, BTPlayer> TokenXPlayer = new ConcurrentDictionary<string, BTPlayer>()
         {
@@ -38,6 +42,16 @@ namespace BlackthornLauncher
         {
             AccountTokens.TryGetValue(accountName.ToLower(), out string token);
             return token;
+        }
+        public static bool GetAccountNameByToken(string token, out string accName)
+        {
+            if (TokenXAccount.TryGetValue(token, out string name))
+            {
+                accName = name;
+                return true;
+            }
+            accName = "";
+            return false;
         }
         public static string GetPlayerToken(GamePlayer player)
         {
@@ -246,7 +260,8 @@ namespace BlackthornLauncher
         UpdateMapObjects = 12,
         PlayerInfo = 13,
         Dialog = 14,
-        ItemDelve = 15
+        ItemDelve = 15,
+        CurrentCraftQueue = 16
     }
     public class WebSocketBaseMessage
     {
@@ -422,6 +437,11 @@ namespace BlackthornLauncher
             get;
             set;
         }
+        public int Scale
+        {
+            get;
+            set;
+        } = 100; // default to 100% scale
     }
     
     public class WebSocketMessageDto_OpenWebsite: WebSocketMessageDto

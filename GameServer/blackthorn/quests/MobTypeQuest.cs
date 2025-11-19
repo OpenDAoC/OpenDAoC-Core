@@ -248,11 +248,11 @@ namespace Blackthorn.GS
                 }
                 Advance();
 
-                // Add player to secondary predator queue when they kill FMS mobs
-                if (Quest.QuestPlayer != null && Quest.QuestPlayer.Group == null)
-                {
-                    PredatorService.AddPlayerToSecondaryQueue(Quest.QuestPlayer);
-                }
+                // SECONDARY QUEUE DISABLED - All predator participation now opt-in via /predator join
+                // if (Quest.QuestPlayer != null && Quest.QuestPlayer.Group == null)
+                // {
+                //     PredatorService.AddPlayerToSecondaryQueue(Quest.QuestPlayer);
+                // }
 
                 // Check if tier is complete
                 if (Current >= Target)

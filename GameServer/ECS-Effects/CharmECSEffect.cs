@@ -40,7 +40,7 @@ namespace DOL.GS
             charmSpellHandler.SendEffectAnimation(charmNpc, 0, false, 1);
             if (EffectListService.GetEffectOnTarget(charmNpc, eEffect.SeveringTheTether) is AtlasOF_SeveringTheTetherECSEffect severingEffect)
             {
-                severingEffect.ApplyBrain();
+                severingEffect.ApplyBrain(newBrain);
             }
         }
 
