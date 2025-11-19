@@ -507,6 +507,9 @@ namespace DOL.GS
         // Session-based discovery tracking - tracks cards discovered by each player this session
         private static readonly Dictionary<string, List<DiscoveredCard>> _sessionDiscoveries = new();
 
+        private static readonly HashSet<GamePlayer> _processedAbuseKills = new();
+        private static readonly Lock _abuseKillsLock = new();
+
         // Thread safety locks - protects collections from concurrent access between Tick() and external calls
         private static readonly Lock _queueLock = new();
         private static readonly Lock _bountyLock = new();
@@ -718,6 +721,11 @@ namespace DOL.GS
         public override void Tick()
         {
             long currentTime = GameLoop.GameLoopTime;
+
+            lock (_abuseKillsLock)
+            {
+                _processedAbuseKills.Clear();
+            }
 
             if (!TaskmasterService.IsTaskmasterActive || TaskmasterService.ActiveTaskmasterBt == null)
             {
@@ -4131,6 +4139,12 @@ namespace DOL.GS
         {
             try
             {
+                lock (_abuseKillsLock)
+                {
+                    if (!_processedAbuseKills.Add(victim))
+                        return;
+                }
+
                 // Gather all accounts involved in the kill using combat session tracking
                 var friendlyAccounts = new List<string>();
                 var enemyAccounts = new List<string>();
