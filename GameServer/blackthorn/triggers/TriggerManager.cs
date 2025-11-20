@@ -16,13 +16,7 @@ namespace Blackthorn.GS
 
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(
             System.Reflection.MethodBase.GetCurrentMethod().DeclaringType
-        );
-        static TriggerManager()
-        {
-
-            Load();
-            Loaded = true;
-        }
+        ); 
          
 
         public static HashSet<Trigger> Triggersdeprec
@@ -73,8 +67,7 @@ namespace Blackthorn.GS
 
         public static bool TryGetTriggers(ETriggerOwnerType ownerType, EPlayerAction actionType, out List<Trigger> triggers)
         {
-            triggers = null;
-
+            triggers = null; 
             if (!Triggers.TryGetValue(ownerType, out var dict))
                 return false;
 
@@ -107,9 +100,9 @@ namespace Blackthorn.GS
             }
             return true;
         }
-        public static void Load()
+        public static bool Load()
         {
-            if (Loaded) return;
+            if (Loaded) return true;
 
             // You can filter to only your game assemblies if needed
             var assemblies = AppDomain.CurrentDomain.GetAssemblies();
@@ -181,7 +174,7 @@ namespace Blackthorn.GS
             }
 
 
-
+            return true;
 
         }
         public static ConcurrentDictionary<string, Trigger> IDXTrigger
@@ -218,7 +211,6 @@ namespace Blackthorn.GS
                     actionTriggers = new List<Trigger>();
                     ownerActions[action] = actionTriggers;
                 }
-
                 actionTriggers.Add(trigger);
             }
 
