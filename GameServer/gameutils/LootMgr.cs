@@ -94,7 +94,9 @@ namespace DOL.GS
 						{
 							if (log.IsErrorEnabled)
 								log.Error("Could not find LootGenerator: " + dbGenerator.LootGeneratorClass + "!!!");
-							return;
+
+							continue;
+					 
 						}
 						generator = (ILootGenerator)Activator.CreateInstance(generatorType);
 
