@@ -707,13 +707,13 @@ namespace DOL.GS
             };
         }
 
-        private static string GetValidZoneNamesForRealm(eRealm realm)
+        private static string GetValidZoneNamesForRegion(ushort regionId)
         {
-            return realm switch
+            return regionId switch
             {
-                eRealm.Albion => "Pennine Mountains or Hadrian's Wall",
-                eRealm.Hibernia => "Emain Macha or Breifine",
-                eRealm.Midgard => "Jamtland Mountains or Odin's Gate",
+                239 => "Pennine Mountains or Hadrian's Wall",  // Albion frontier
+                240 => "Jamtland Mountains or Odin's Gate",    // Midgard frontier
+                241 => "Emain Macha or Breifine",              // Hibernia frontier
                 _ => "valid hunting zones"
             };
         }
@@ -1374,7 +1374,7 @@ namespace DOL.GS
                                     newBounty.LastPauseNotificationTime = GameLoop.GameLoopTime;
 
                                     queuedPlayer.Out.SendMessage(
-                                        $"You have joined the hunt, but you are outside the hunting grounds. Enter {GetValidZoneNamesForRealm(queuedPlayer.Realm)} to begin.",
+                                        $"You have joined the hunt, but you are outside the hunting grounds. Enter {GetValidZoneNamesForRegion(queuedPlayer.CurrentRegionID)} to begin.",
                                         eChatType.CT_Important,
                                         eChatLoc.CL_SystemWindow);
 
