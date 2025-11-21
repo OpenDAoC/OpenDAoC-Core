@@ -4,7 +4,7 @@ import "./styles.css";
 import AuctionHouse from "./btui/auctionhouse";
 import LauncherProvider from "./components/LauncherProvider";
 import ErrorBoundary from "./components/ErrorBoundary";
-import RouterErrorBoundary from "./components/RouterErrorBoundary"; 
+import RouterErrorBoundary from "./components/RouterErrorBoundary";
 import "./services/errorReportingService"; // Initialize error reporting service
 import Login from "./Login";
 import { invoke } from "@tauri-apps/api/core";
@@ -127,12 +127,12 @@ const router = createBrowserRouter([
 
 const queryClient = new QueryClient({});
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-    <QueryClientProvider client={queryClient}>
-        <ErrorBoundary>
-            <LauncherProvider />
-            <BTUIProvider>
-                <RouterProvider router={router} />
-            </BTUIProvider>
-        </ErrorBoundary>
-    </QueryClientProvider>,
+  <QueryClientProvider client={queryClient}>
+    <PlayerInfoProvider>
+      <ErrorBoundary>
+        <LauncherProvider />
+        <RouterProvider router={router} />
+      </ErrorBoundary>
+    </PlayerInfoProvider>
+  </QueryClientProvider>
 );

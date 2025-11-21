@@ -4,69 +4,88 @@ import BoringCheckbox from "./BoringCheckbox";
 import { getItemImageUrl2 } from "../../util";
 import ItemTooltip from "./ItemTooltip";
 import DAoCButton from "./DAoCButton";
-import { abandonQuest, completeQuest, getMobSlayingGroups, PlayerInfo } from "../api/player";
+import {
+  abandonQuest,
+  completeQuest,
+  getMobSlayingGroups,
+  PlayerInfo,
+} from "../api/player";
 import ConfirmDialog from "./ConfirmDialog";
 import { useState, useEffect } from "react";
 import { Quest, QuestStep } from "../../models/Quest";
 import { useQuery } from "@tanstack/react-query";
 
-
-
 interface Props {
-    quest?: Quest;
-    inventoryItems: InventoryItem[];
-    allQuests: Quest[];
-    refetchQuests: () => void;
-    onClickBack: () => void;
-    onSelectQuest: (quest: Quest) => void;
-    playerInfo?: PlayerInfo;
+  quest?: Quest;
+  inventoryItems: InventoryItem[];
+  allQuests: Quest[];
+  refetchQuests: () => void;
+  onClickBack: () => void;
+  onSelectQuest: (quest: Quest) => void;
+  playerInfo?: PlayerInfo;
 }
-export default function DetailedQuestMobslayingContainer({ quest, inventoryItems, allQuests, refetchQuests, onClickBack, onSelectQuest, playerInfo }: Props) {
+export default function DetailedQuestMobslayingContainer({
+  quest,
+  inventoryItems,
+  allQuests,
+  refetchQuests,
+  onClickBack,
+  onSelectQuest,
+  playerInfo,
+}: Props) {
+  const { data: mobSlayingGroups } = useQuery({
+    queryKey: [`mob_slaying_groups`],
+    queryFn: async () => {
+      console.log("useQuery refetch mobSlayingGroups");
+      return getMobSlayingGroups();
+    },
+    staleTime: 10000,
+    enabled: true,
+  });
 
+  const renderStepDescription = (step: QuestStep) => {
+    if (true) {
+      return (
+        <div className="flex justify-start items-center gap-1 flex-wrap w-full leading-none">
+          {step.description.split(" ").map((word) => {
+            if (word === "{trashloot}") {
+              const trashloot = inventoryItems.find((item) => item.isTrash);
+              if (trashloot) {
+                return (
+                  <Tooltip
+                    overlayClassName="pop-in pointer-events-none"
+                    destroyTooltipOnHide={true}
+                    placement="top"
+                    trigger={["hover"]}
+                    overlay={
+                      <ItemTooltip
+                        playerLevel={playerInfo ? playerInfo.level : 12}
+                        showIcon={false}
+                        item={trashloot}
+                      />
+                    }
+                  >
+                    <div className="flex justify-start items-center">
+                      <div
+                        style={{
+                          background: getItemImageUrl2(trashloot.model, 1),
+                        }}
+                        className="mr-1 rounded-lg cursor-pointer border border-transparent w-[33px] h-[32px]"
+                      ></div>
+                      <div>{trashloot.name}</div>
+                    </div>
+                  </Tooltip>
+                );
+              }
+              return <div>you need to find some trash loot</div>;
+            }
+            return <div>{word}</div>;
+          })}
+        </div>
+      );
+    }
 
-    const {
-        data: mobSlayingGroups,
-    } = useQuery({
-        queryKey: [`mob_slaying_groups`],
-        queryFn: async () => {
-            console.log("useQuery refetch mobSlayingGroups");
-            return getMobSlayingGroups();
-        },
-        staleTime: 10000,
-        enabled: true,
-    });
-
-
-    const renderStepDescription = (step: QuestStep) => {
-
-        if (true) {
-
-            return (
-                <div className="flex justify-start items-center gap-1 flex-wrap w-full leading-none">
-                    {step.description.split(' ').map((word) => {
-                        if (word === "{trashloot}") {
-
-                            const trashloot = inventoryItems.find(item => item.isTrash);
-                            if (trashloot) {
-                                return (
-                                    <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={<ItemTooltip playerLevel={12} showIcon={false} item={trashloot} />}>
-                                        <div className="flex justify-start items-center">
-                                            <div style={{ background: getItemImageUrl2(trashloot.model, 1) }} className="mr-1 rounded-lg cursor-pointer border border-transparent w-[33px] h-[32px]"></div>
-                                            <div>{trashloot.name}</div>
-                                        </div>
-                                    </Tooltip>
-                                )
-                            }
-                            return <div>you need to find some trash loot</div>
-                        }
-                        return <div>{word}</div>;
-                    })}
-                </div>
-            )
-
-        }
-
-        return step.description;/*
+    return step.description; /*
     return (
       <div className="flex justify-start items-center gap-1">
         <div>Salvage the </div>
@@ -81,26 +100,30 @@ export default function DetailedQuestMobslayingContainer({ quest, inventoryItems
         <div>in your inventory</div>
       </div >
     )*/
-    }
+  };
 
-    const tryAbandonQuest = () => {
-        setShowAbandonDialog(true);
-    }
-    const onAbandonQuest = async () => {
-        setShowAbandonDialog(false);
-        await abandonQuest(quest!.id);
-        await refetchQuests();
-    }
-    const [showAbandonDialog, setShowAbandonDialog] = useState<boolean>(false);
-    const [selectedOptionalRewards, setSelectedOptionalRewards] = useState<string[]>([]);
-    const allStepsComplete = quest?.steps?.every((step: QuestStep) => step.isComplete);
+  const tryAbandonQuest = () => {
+    setShowAbandonDialog(true);
+  };
+  const onAbandonQuest = async () => {
+    setShowAbandonDialog(false);
+    await abandonQuest(quest!.id);
+    await refetchQuests();
+  };
+  const [showAbandonDialog, setShowAbandonDialog] = useState<boolean>(false);
+  const [selectedOptionalRewards, setSelectedOptionalRewards] = useState<
+    string[]
+  >([]);
+  const allStepsComplete = quest?.steps?.every(
+    (step: QuestStep) => step.isComplete
+  );
 
-    // Reset selected rewards when quest changes
-    useEffect(() => {
-        setSelectedOptionalRewards([]);
-    }, [quest?.id]);
+  // Reset selected rewards when quest changes
+  useEffect(() => {
+    setSelectedOptionalRewards([]);
+  }, [quest?.id]);
 
-    /*
+  /*
     const handleOptionalRewardSelection = (rewardId: string) => {
         if (selectedOptionalRewards.includes(rewardId)) {
             setSelectedOptionalRewards(prev => prev.filter(id => id !== rewardId));
@@ -112,80 +135,129 @@ export default function DetailedQuestMobslayingContainer({ quest, inventoryItems
         }
     };
 */
-    const canCompleteQuest = allStepsComplete &&
-        (quest?.optionalRewards?.length === 0 ||
-            selectedOptionalRewards.length === (quest?.numOptionalRewardsChoice || 0));
+  const canCompleteQuest =
+    allStepsComplete &&
+    (quest?.optionalRewards?.length === 0 ||
+      selectedOptionalRewards.length ===
+        (quest?.numOptionalRewardsChoice || 0));
 
-    const handleCompleteQuest = async () => {
-        if (quest) {
-            await completeQuest(quest.id, selectedOptionalRewards);
-            console.log("completeQuest called with rewards:", selectedOptionalRewards);
-            await refetchQuests();
-        }
-    };
-
-
-    if (!quest) {
-        return (<div>
-            <button onClick={onClickBack}>
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
-                </svg>
-
-            </button>
-
-            <div>Quest not found</div>
-        </div>)
+  const handleCompleteQuest = async () => {
+    if (quest) {
+      await completeQuest(quest.id, selectedOptionalRewards);
+      console.log(
+        "completeQuest called with rewards:",
+        selectedOptionalRewards
+      );
+      await refetchQuests();
     }
+  };
 
-    const getQuestCurrent = (quest: Quest) => {
-        return quest.steps[0].current;;
-    }
-    const getQuestMax = (quest: Quest) => {
-        return quest.steps[0].max;;
-    }
-    const currentStep = quest?.steps?.find(step => step.id === quest?.currentStepId);
+  if (!quest) {
     return (
-        <div className="bg-neutral-900 rounded-md w-full h-[620px] overflow-y-auto text-left">
-            {showAbandonDialog && (<ConfirmDialog title="Abandon Quest" text="Are you sure you want to abandon this quest?" onCancel={() => setShowAbandonDialog(false)} onConfirm={onAbandonQuest} />)}
-            <div className='flex justify-start items-center gap-2 bg-black rounded-t-md py-2 pr-2'>
-                <button onClick={onClickBack}>
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
-                    </svg>
+      <div>
+        <button onClick={onClickBack}>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            strokeWidth={1.5}
+            stroke="currentColor"
+            className="size-6"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M15.75 19.5 8.25 12l7.5-7.5"
+            />
+          </svg>
+        </button>
 
-                </button>
-                <div className="leading-none">
-                    <div className=' mb-px ysabeauBold text-base leading-none '>{quest?.name}</div>
+        <div>Quest not found</div>
+      </div>
+    );
+  }
 
-                </div>
+  const getQuestCurrent = (quest: Quest) => {
+    return quest.steps[0].current;
+  };
+  const getQuestMax = (quest: Quest) => {
+    return quest.steps[0].max;
+  };
+  const currentStep = quest?.steps?.find(
+    (step) => step.id === quest?.currentStepId
+  );
+  return (
+    <div className="bg-neutral-900 rounded-md w-full h-[620px] overflow-y-auto text-left">
+      {showAbandonDialog && (
+        <ConfirmDialog
+          title="Abandon Quest"
+          text="Are you sure you want to abandon this quest?"
+          onCancel={() => setShowAbandonDialog(false)}
+          onConfirm={onAbandonQuest}
+        />
+      )}
+      <div className="flex justify-start items-center gap-2 bg-black rounded-t-md py-2 pr-2">
+        <button onClick={onClickBack}>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            strokeWidth={1.5}
+            stroke="currentColor"
+            className="size-6"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M15.75 19.5 8.25 12l7.5-7.5"
+            />
+          </svg>
+        </button>
+        <div className="leading-none">
+          <div className=" mb-px ysabeauBold text-base leading-none ">
+            {quest?.name}
+          </div>
+        </div>
 
-                {(quest.finishType === 1 && !allStepsComplete) && !quest.isFinished && (
-                    <div className="ml-auto hover:text-red-500 cursor-pointer text-xs" onClick={tryAbandonQuest}>Abandon Quest</div>
-                )}
-                {(quest.finishType === 1 && allStepsComplete && !quest.isFinished) ? (
-                    <DAoCButton
-                        className="ml-auto"
-                        onClick={handleCompleteQuest}
-                        disabled={!canCompleteQuest}
-                    >
-                        Finish Quest
-                    </DAoCButton>
-                ) : null}
-                {(quest.isFinished) ? (
-                    <div className="ml-auto text-yellow-500">Quest Completed</div>
-                ) : null}
+        {quest.finishType === 1 && !allStepsComplete && !quest.isFinished && (
+          <div
+            className="ml-auto hover:text-red-500 cursor-pointer text-xs"
+            onClick={tryAbandonQuest}
+          >
+            Abandon Quest
+          </div>
+        )}
+        {quest.finishType === 1 && allStepsComplete && !quest.isFinished ? (
+          <DAoCButton
+            className="ml-auto"
+            onClick={handleCompleteQuest}
+            disabled={!canCompleteQuest}
+          >
+            Finish Quest
+          </DAoCButton>
+        ) : null}
+        {quest.isFinished ? (
+          <div className="ml-auto text-yellow-500">Quest Completed</div>
+        ) : null}
+      </div>
+      <div className="px-2">
+        <div className="text-sm">
+          Complete Frontiers Mob Slaying Tasks and gain points, these points can
+          be exchanged at Thidranki Faste, Caer Benowyc, Bledmeer Faste or Dun
+          Crauchon for rewards.
+        </div>
+
+        {playerInfo?.frontierMonsterSlayingPoints && (
+          <div className="">
+            <div className="my-2 font-bold ysabeauBold bg-black px-2 py-1">
+              {playerInfo?.frontierMonsterSlayingPoints} Mob Slaying Points
             </div>
-            <div className="px-2">
-                <div className="text-sm">Complete Frontiers Mob Slaying Tasks and gain points, these points can be exchanged at Thidranki Faste, Caer Benowyc, Bledmeer Faste or Dun Crauchon for rewards.</div>
-
-                {playerInfo?.frontierMonsterSlayingPoints && (<div className="">
-                    <div className="my-2 font-bold ysabeauBold bg-black px-2 py-1">{playerInfo?.frontierMonsterSlayingPoints} Mob Slaying Points</div>
-                </div>)}
-                {(!quest?.isLocked) && (
-                    <div className="mt-4 border border-neutral-800 bg-black px-2 py-1">
-                        <div className=' mb-1 font-bold ysabeauBold'>Task Progress</div>
-                        {/*<div className="mb-3 border-b border-neutral-700 border-opacity-80 pb-4">
+          </div>
+        )}
+        {!quest?.isLocked && (
+          <div className="mt-4 border border-neutral-800 bg-black px-2 py-1">
+            <div className=" mb-1 font-bold ysabeauBold">Task Progress</div>
+            {/*<div className="mb-3 border-b border-neutral-700 border-opacity-80 pb-4">
                         <div className='flex justify-start items-center gap-2' >
                             <div>
                                 <div className='text-green-500'>Quest complete, return to Desben in Mularn for your reward.</div>
@@ -194,59 +266,97 @@ export default function DetailedQuestMobslayingContainer({ quest, inventoryItems
 
                     </div>*/}
 
-                        {allQuests?.filter(a => a.category === "Mob Tasks").map((quest: Quest) => {
-                            //do this in a smarter way...
-                            let mobType = quest.name.replace("Slay ", "");
-                            mobType = mobType.substring(0, mobType.length - 1);
-                            const group = mobSlayingGroups?.groups.find(g => g.bodyType === mobType);
+            {allQuests
+              ?.filter((a) => a.category === "Mob Tasks")
+              .map((quest: Quest) => {
+                //do this in a smarter way...
+                let mobType = quest.name.replace("Slay ", "");
+                mobType = mobType.substring(0, mobType.length - 1);
+                console.log("mobType", mobType);
+                const group = mobSlayingGroups?.groups.find(
+                  (g) => g.bodyType === mobType
+                );
 
-                            const getQuestTextColor = () => {
-                                if (!group) return "text-gray-500";
+                const getQuestTextColor = () => {
+                  if (!group) return "text-gray-500";
 
-                                return `daoc-${group.conColors[0].toLowerCase()}`;
-                            }
-                            return (
-                                <div key={quest.id} className={`text-sm flex justify-start items-center gap-1 mb-1  cursor-pointer `} onClick={() => onSelectQuest(quest)}>
-                                    <div className={`border border-neutral-900 bg-neutral-800 px-1 py-px rounded-md text-xs hover:text-yellow-500 ${getQuestCurrent(quest) > 0 ? 'bg-purple-900' : ''}`}>{getQuestCurrent(quest)}/{getQuestMax(quest)} </div>
-                                    <div className={`${getQuestTextColor()}`}>{quest.name}</div>
-                                    {group?.conColors.map((color, index) => (
-                                        <div key={index} className={`w-[8px] h-[8px] flex-none rounded-full bg-daoc-${color.toLowerCase()}`}></div>
-                                    ))}
-                                </div>
-                            );
-                        })}
-
-                        {currentStep && (
-                            <div className="mb-3 border-b border-neutral-700 border-opacity-80 pb-4">
-                                <div className={`flex justify-start items-center gap-2 ${currentStep?.id !== quest?.currentStepId && currentStep?.current < currentStep?.max ? 'opacity-20' : ''}`}>
-                                    <BoringCheckbox defaultValue={currentStep?.isComplete} onToggled={() => { }} />
-                                    <div className="whitespace-nowrap">
-
-                                        <div className="mb-2 text-sm">{renderStepDescription(currentStep)}</div>
-
-                                        {(currentStep?.max > 1) && (
-                                            <div className="flex justify-start items-center">
-                                                <div className="w-[200px] bg-black border border-neutral-800 h-[5px] relative">
-                                                    <div className="redbar h-[5px] absolute top-0 left-0" style={{ transition: "1s all", width: (200 * (currentStep?.current / currentStep?.max)) }}></div>
-                                                </div>
-                                                <div className="ml-1 text-sm leading-none relative">
-                                                    <div className='absolute left-0 top-0 alignMiddle'>{currentStep?.current}/{currentStep?.max}</div>
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-
-                            </div>
-                        )}
+                  return `daoc-${group.conColors[0].toLowerCase()}`;
+                };
+                return (
+                  <div
+                    key={quest.id}
+                    className={`text-sm flex justify-start items-center gap-1 mb-1  cursor-pointer `}
+                    onClick={() => onSelectQuest(quest)}
+                  >
+                    <div
+                      className={`border border-neutral-900 bg-neutral-800 px-1 py-px rounded-md text-xs hover:text-yellow-500 ${
+                        getQuestCurrent(quest) > 0 ? "bg-purple-900" : ""
+                      }`}
+                    >
+                      {getQuestCurrent(quest)}/{getQuestMax(quest)}{" "}
                     </div>
-                )}
+                    <div className={`${getQuestTextColor()}`}>{quest.name}</div>
+                    {group?.conColors.map((color, index) => (
+                      <div
+                        key={index}
+                        className={`w-[8px] h-[8px] flex-none rounded-full bg-daoc-${color.toLowerCase()}`}
+                      ></div>
+                    ))}
+                  </div>
+                );
+              })}
 
-                {(quest.isFinished) && (
-                    <div className="m-auto text-center text-yellow-500 text-2xl">Quest Completed</div>
-                )}
-            </div>
-        </div>
-    )
+            {currentStep && (
+              <div className="mb-3 border-b border-neutral-700 border-opacity-80 pb-4">
+                <div
+                  className={`flex justify-start items-center gap-2 ${
+                    currentStep?.id !== quest?.currentStepId &&
+                    currentStep?.current < currentStep?.max
+                      ? "opacity-20"
+                      : ""
+                  }`}
+                >
+                  <BoringCheckbox
+                    defaultValue={currentStep?.isComplete}
+                    onToggled={() => {}}
+                  />
+                  <div className="whitespace-nowrap">
+                    <div className="mb-2 text-sm">
+                      {renderStepDescription(currentStep)}
+                    </div>
 
+                    {currentStep?.max > 1 && (
+                      <div className="flex justify-start items-center">
+                        <div className="w-[200px] bg-black border border-neutral-800 h-[5px] relative">
+                          <div
+                            className="redbar h-[5px] absolute top-0 left-0"
+                            style={{
+                              transition: "1s all",
+                              width:
+                                200 * (currentStep?.current / currentStep?.max),
+                            }}
+                          ></div>
+                        </div>
+                        <div className="ml-1 text-sm leading-none relative">
+                          <div className="absolute left-0 top-0 alignMiddle">
+                            {currentStep?.current}/{currentStep?.max}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {quest.isFinished && (
+          <div className="m-auto text-center text-yellow-500 text-2xl">
+            Quest Completed
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
