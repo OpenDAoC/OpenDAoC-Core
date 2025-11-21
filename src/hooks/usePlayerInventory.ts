@@ -4,6 +4,7 @@ import { getInventoryItems } from "../btui/api/inventory";
 import { MessageType } from "../websockets/MessageType";
 import { listen } from "@tauri-apps/api/event";
 import { errorReportingService } from "../services/errorReportingService";
+import { isTauri } from "../http/http";
 //import { Update } from "@tauri-apps/plugin-updater";
 
 let cachedInventory: InventoryItem[] = [];
@@ -16,15 +17,33 @@ export function usePlayerInventory() {
         refetch();
 
         // Set up listener for websocket messages
-        const unlisten = listen("websocketmessage", (message: any) => {
-            if (message.payload.Type === MessageType.PartialInventoryUpdate) {
-                handlePartialInventoryUpdate(message.payload.Data);
-            }
-        });
+        if (isTauri) {
+            // Tauri implementation
+            const unlisten = listen("websocketmessage", (message: any) => {
+                if (message.payload.Type === MessageType.PartialInventoryUpdate) {
+                    handlePartialInventoryUpdate(message.payload.Data);
+                }
+            });
 
-        return () => {
-            unlisten.then((unlistenFn) => unlistenFn());
-        };
+            return () => {
+                unlisten.then((unlistenFn) => unlistenFn());
+            };
+        } else {
+            // Web implementation using custom events
+            const handleWebSocketMessage = (event: Event) => {
+                const customEvent = event as CustomEvent;
+                const message = customEvent.detail;
+                if (message.Type === MessageType.PartialInventoryUpdate) {
+                    handlePartialInventoryUpdate(message.Data);
+                }
+            };
+
+            window.addEventListener("websocketmessage", handleWebSocketMessage);
+
+            return () => {
+                window.removeEventListener("websocketmessage", handleWebSocketMessage);
+            };
+        }
     }, []);
 
     const refetch = async () => {

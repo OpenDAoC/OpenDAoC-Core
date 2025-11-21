@@ -367,6 +367,7 @@ function Login() {
         }
     });
 
+    /*
     useEffect(() => {
         if (CONFIG.SERVER_IP === "localhost") {
             login(true);
@@ -380,7 +381,7 @@ function Login() {
             websocketService.disconnect();
         };
     }, []);
-
+*/
     // Key capture functionality
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {

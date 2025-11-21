@@ -252,7 +252,11 @@ export class WebSocketService {
                 }
 
                 // Emit the message for other components to listen to
-                emit(`websocketmessage`, message);
+                if (isTauri) {
+                    emit(`websocketmessage`, message);
+                } else {
+                    window.dispatchEvent(new CustomEvent("websocketmessage", { detail: message }));
+                }
 
                 this.handleMessage(message);
                 // Send to dotnet -- not needed anymore

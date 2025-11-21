@@ -16,6 +16,7 @@ export class PlayerInfo {
     craftSkill!: string;
     craftSkills!: any;
     error?: string;
+    isValid?: boolean;
     craftSkillValue: number = 0;
     zoneId: number = 0;
     thidParticipationEffort: number = 0;

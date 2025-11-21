@@ -24,6 +24,7 @@ import DelveWindow from "./btui/delve-window";
 import LFGContainer from "./btui/lfg/container";
 import { getCookie } from "./util";
 import { isTauri } from "./http/http";
+import BTUIProvider from "./btui/components/BTUIProvider";
 
 export const getBTToken = async (): Promise<string> => {
     const defaultToken =
@@ -129,7 +130,9 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <QueryClientProvider client={queryClient}>
         <ErrorBoundary>
             <LauncherProvider />
-            <RouterProvider router={router} />
+            <BTUIProvider>
+                <RouterProvider router={router} />
+            </BTUIProvider>
         </ErrorBoundary>
     </QueryClientProvider>,
 );
