@@ -72,15 +72,7 @@ export class WebSocketService {
     await this.connect(this.token);
     return true;
   }
-
   async connect(token: string): Promise<void> {
-    if (isTauri) {
-      const contents = await readTextFile("config.json", {
-        baseDir: BaseDirectory.Resource,
-      });
-      this.config = JSON.parse(contents);
-    }
-
     this.token = token;
 
     // Clear any existing ping interval
