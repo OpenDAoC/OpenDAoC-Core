@@ -33,7 +33,7 @@ export default function WebHamburgerMenu({
             </button>
 
             {showMenu && (
-                <WebHamburgerMenuOptions/>
+                <WebHamburgerMenuOptions></WebHamburgerMenuOptions>
             )}
         </div>
     )

@@ -24,7 +24,7 @@ import DelveWindow from "./btui/delve-window";
 import LFGContainer from "./btui/lfg/container";
 import { getCookie } from "./util";
 import { isTauri } from "./http/http";
-import { PlayerInfoProvider } from "./btui/components/PlayerInfoProvider";
+import BTUIProvider from "./btui/components/BTUIProvider";
 
 export const getBTToken = async (): Promise<string> => {
     const defaultToken =

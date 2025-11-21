@@ -218,6 +218,14 @@ pub async fn run_command(
     class_buttons: Vec<String>,
 ) -> String {
     let app = window.app_handle();
+    
+    // Check if game1127.dll is already open (DAOC is running)
+    let current_pid = get_daoc_pid(app.state::<DAOCProcessId>());
+    if current_pid != 0 {
+        log::info!("[Commands] Game is already running with PID {}, ignoring launch request", current_pid);
+        return "Game already running".to_string();
+    }
+    
     let _ = window.clone().minimize();
     //hide_show(HIDE_ALL_NAME, app);
     log::debug!("char_select_combos: {:?}", char_select_combos);
