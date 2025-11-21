@@ -33,7 +33,7 @@ jobs:
       - name: setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: "8.0.x"
 
       - name: install Rust stable
         uses: dtolnay/rust-toolchain@1.88
@@ -51,6 +51,12 @@ jobs:
 
       - name: install frontend dependencies
         run: npm install
+
+      - name: build frontend
+        run: npm run build
+
+      - name: check formatting...
+        run: npx prettier --check "**/*.{js,ts,tsx}"
 
       - uses: tauri-apps/tauri-action@v0
         env:
