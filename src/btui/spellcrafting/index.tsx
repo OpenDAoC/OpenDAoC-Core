@@ -146,28 +146,28 @@ function SpellCrafting({ playerInfo }: Props) {
 
     // Find all items with the same name
     const itemsWithSameName = spellcraftableArmor.filter(
-      (armorItem) => armorItem && armorItem.name === item.name,
+      (armorItem) => armorItem && armorItem.name === item.name
     );
 
     // Check if all items with this name are already selected
     const allItemsWithNameSelected = itemsWithSameName.every((nameItem) =>
-      selectedItemIds.includes(nameItem.objectId),
+      selectedItemIds.includes(nameItem.objectId)
     );
 
     if (allItemsWithNameSelected) {
       // If all items with this name are selected, deselect them all
       const idsToRemove = itemsWithSameName.map(
-        (nameItem) => nameItem.objectId,
+        (nameItem) => nameItem.objectId
       );
       setSelectedItems(
         selectedItems.filter(
-          (selectedItem) => !idsToRemove.includes(selectedItem.objectId),
-        ),
+          (selectedItem) => !idsToRemove.includes(selectedItem.objectId)
+        )
       );
     } else {
       // Select all items with this name that aren't already selected
       const itemsToAdd = itemsWithSameName.filter(
-        (nameItem) => !selectedItemIds.includes(nameItem.objectId),
+        (nameItem) => !selectedItemIds.includes(nameItem.objectId)
       );
       setSelectedItems([...selectedItems, ...itemsToAdd]);
     }
@@ -181,7 +181,7 @@ function SpellCrafting({ playerInfo }: Props) {
 
   // Convert SpellcraftableArmorItem to InventoryItem for compatibility with ItemTooltip
   const convertToInventoryItem = (
-    item: SpellcraftableArmorItem,
+    item: SpellcraftableArmorItem
   ): InventoryItem => {
     const inventoryItem = new InventoryItem();
     inventoryItem.objectId = item.objectId;
@@ -290,7 +290,7 @@ function SpellCrafting({ playerInfo }: Props) {
                               className="flex justify-start items-center w-full text-left"
                               style={{
                                 filter: `brightness(${getBrightnessAmountForItem(
-                                  item,
+                                  item
                                 )}%)`,
                               }}
                             >
@@ -298,7 +298,7 @@ function SpellCrafting({ playerInfo }: Props) {
                                 style={{
                                   background: getItemImageUrl2(
                                     item?.model || 0,
-                                    1,
+                                    1
                                   ),
                                 }}
                                 className={`${
