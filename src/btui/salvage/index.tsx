@@ -219,6 +219,7 @@ function Salvage({ inventoryItems, playerInfo, refetchInventory }: Props) {
                   const item = salvageableItems[slot];
                   return (
                     <button
+                      key={slot + (item ? item.objectId : "empty")}
                       className="flex justify-start items-center mt-1"
                       onClick={() => handleSingleClick(item)}
                       onDoubleClick={() => onDoubleClickItem(item)}
