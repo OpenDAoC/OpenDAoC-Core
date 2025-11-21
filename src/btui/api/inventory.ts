@@ -19,7 +19,7 @@ export const buyIngredients = async (missingIngredients: Array<any>) => {
 export const craftItem = async (
   craftItemId: string,
   chosenCraftSkill: eCraftingSkill,
-  count: number
+  count: number,
 ) => {
   return await httpPost(`craft-item`, {
     id_nb: craftItemId,
@@ -35,7 +35,7 @@ export const salvageItems = async (objectIds: string[]) => {
 
 export const craftItemQueue = async (
   queue: CraftQueueEntry[],
-  chosenCraftSkill: eCraftingSkill
+  chosenCraftSkill: eCraftingSkill,
 ) => {
   const apiQueue = queue.map((entry) => ({
     id_nb: entry.item.id_nb,
@@ -47,4 +47,8 @@ export const craftItemQueue = async (
     retry: true,
     queue: apiQueue,
   });
+};
+
+export const getSpellcraftableArmor = async () => {
+  return await httpGet(`spellcraftable-armor`);
 };

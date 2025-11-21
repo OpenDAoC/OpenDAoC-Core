@@ -132,7 +132,9 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <PlayerInfoProvider>
       <ErrorBoundary>
         <LauncherProvider />
-        <RouterProvider router={router} />
+        <BTUIProvider>
+          <RouterProvider router={router} />
+        </BTUIProvider>
       </ErrorBoundary>
     </PlayerInfoProvider>
   </QueryClientProvider>,

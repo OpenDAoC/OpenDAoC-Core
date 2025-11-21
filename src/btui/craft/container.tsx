@@ -43,7 +43,7 @@ function CraftContainer() {
 
   const chosenCraftSkill = useClientStore((state) => state.chosenCraftSkill);
   const setChosenCraftSkill = useClientStore(
-    (state) => state.setChosenCraftSkill
+    (state) => state.setChosenCraftSkill,
   );
 
   useEffect(() => {
@@ -59,7 +59,7 @@ function CraftContainer() {
     ) {
       console.log("[Craft Cont] chosenCraftSkill try update");
       const craftSkill = craftSkills.find(
-        (a) => a.name === playerInfo.craftSkill
+        (a) => a.name === playerInfo.craftSkill,
       );
       console.log("[Craft Cont] chosenCraftSkill updating", craftSkill);
       if (craftSkill) {
@@ -72,7 +72,7 @@ function CraftContainer() {
     const message = wspayload.payload;
     console.log(
       `[Craft Cont] Workaround received new message ${MessageType}`,
-      message
+      message,
     );
     if (message.Type == MessageType.ClientState) {
       //close the window when client state changes
@@ -80,7 +80,7 @@ function CraftContainer() {
     } else if (message.Type == MessageType.PlayerInfo) {
       console.log(
         "[Craft Cont] playerInfo updating via handlebt",
-        message.Data
+        message.Data,
       );
       setPlayerInfo(message.Data);
     }

@@ -2,7 +2,7 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { useEffect, useRef, useState } from "react";
 import { useClientStore } from "../../store/clientStore";
 import { useListen } from "../../hooks/useListen";
-import { isInExecutable, isTauri } from "../../http/http";
+import { isInExecutable } from "../../http/http";
 import { listen } from "@tauri-apps/api/event";
 import { MessageType } from "../../websockets/MessageType";
 import { saveWindowState, StateFlags } from "@tauri-apps/plugin-window-state";
@@ -14,7 +14,6 @@ import DAoCButton from "./DAoCButton";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { Config } from "../../models/config";
 import { invoke } from "@tauri-apps/api/core";
-import WebHamburgerMenu from "./WebHamburgerMenu";
 
 let ws = 1;
 
@@ -103,7 +102,7 @@ export default function BTUIWindow({
             await fs.writeTextFile(
               `data/window_${WindowType[type]}`,
               JSON.stringify(windowSettings),
-              { baseDir: BaseDirectory.Resource }
+              { baseDir: BaseDirectory.Resource },
             );
           } catch (ex) {}
         });
@@ -248,10 +247,10 @@ export default function BTUIWindow({
               var newWidth = width * textScale * newScale;
               var newHeight = height * textScale * newScale;
               console.log(
-                `[BTUIWindow] Changing window size to ${newWidth}x${newHeight}`
+                `[BTUIWindow] Changing window size to ${newWidth}x${newHeight}`,
               );
               getCurrentWebviewWindow().setSize(
-                new LogicalSize(newWidth, newHeight)
+                new LogicalSize(newWidth, newHeight),
               );
             } else {
               alert("no width/height");
@@ -319,7 +318,7 @@ export default function BTUIWindow({
       JSON.stringify(windowSettings),
       {
         baseDir: BaseDirectory.Resource,
-      }
+      },
     );
   };
   const renderContent = () => {
@@ -387,7 +386,7 @@ export default function BTUIWindow({
   };
   const alwaysShow = false;
   const onClickDragButton = async (
-    e: React.MouseEvent<HTMLButtonElement, MouseEvent>
+    e: React.MouseEvent<HTMLButtonElement, MouseEvent>,
   ) => {
     if (e.buttons === 1 && e.detail === 1) {
       e.preventDefault();
@@ -401,7 +400,7 @@ export default function BTUIWindow({
   };
 
   const onMainMouseDown = async (
-    e: React.MouseEvent<HTMLElement, MouseEvent>
+    e: React.MouseEvent<HTMLElement, MouseEvent>,
   ) => {
     // Check for shift+left-click
     if (e.shiftKey && e.button === 0) {

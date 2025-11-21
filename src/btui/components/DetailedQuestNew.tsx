@@ -26,7 +26,7 @@ export default function DetailedQuestNew({
 }: Props) {
   const { playerInfo } = usePlayerInfo();
   const currentStep = quest?.steps?.find(
-    (step) => step.id === quest?.currentStepId
+    (step) => step.id === quest?.currentStepId,
   );
   const totalCompleteSteps =
     quest?.steps?.filter((step) => step.isComplete).length ?? 0;
@@ -53,7 +53,7 @@ export default function DetailedQuestNew({
                   line.split(" ").map((word, wordIndex) => {
                     if (word === "{trashloot}") {
                       const trashloot = inventoryItems.find(
-                        (item) => item.isTrash
+                        (item) => item.isTrash,
                       );
                       if (trashloot) {
                         return (
@@ -76,7 +76,7 @@ export default function DetailedQuestNew({
                                 style={{
                                   background: getItemImageUrl2(
                                     trashloot.model,
-                                    1
+                                    1,
                                   ),
                                 }}
                                 className="mr-1 rounded-lg cursor-pointer border border-transparent w-[33px] h-[32px]"
@@ -126,7 +126,7 @@ export default function DetailedQuestNew({
   };
   const [showAbandonDialog, setShowAbandonDialog] = useState<boolean>(false);
   const allStepsComplete = quest?.steps?.every(
-    (step: QuestStep) => step.isComplete
+    (step: QuestStep) => step.isComplete,
   );
 
   if (!quest) {

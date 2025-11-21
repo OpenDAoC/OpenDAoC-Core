@@ -9,30 +9,29 @@
 }
 
 .launcherBg {
-  background-image: url('/launcherbg.png');
+  background-image: url("/launcherbg.png");
   background-size: cover;
 }
 
 .testbg1 {
-  background-image: url('/test/DarkMid.jpg');
+  background-image: url("/test/DarkMid.jpg");
   background-size: cover;
   opacity: 0.2;
 }
 
 .testbg2 {
-  background-image: url('/test/bg2.jpg');
+  background-image: url("/test/bg2.jpg");
   background-size: cover;
   opacity: 0.2;
 }
 
 .testbg3 {
-  background-image: url('/test/DarkMid.jpg');
+  background-image: url("/test/DarkMid.jpg");
   background-size: cover;
   opacity: 0.2;
 }
 
 .animLauncherBg {
-
   animation-name: myanim;
   animation-iteration-count: infinite;
   animation-duration: 10s;
@@ -42,7 +41,7 @@
 
 @keyframes myanim {
   0% {
-    background-image: url('/test/TNN.jpg');
+    background-image: url("/test/TNN.jpg");
     background-size: cover;
     opacity: 0.5;
   }
@@ -52,7 +51,7 @@
   }
 
   33% {
-    background-image: url('/test/Camelot.jpg');
+    background-image: url("/test/Camelot.jpg");
     background-size: cover;
     opacity: 0.5;
   }
@@ -62,7 +61,7 @@
   }
 
   66% {
-    background-image: url('/test/Jord3.jpg');
+    background-image: url("/test/Jord3.jpg");
     background-size: cover;
     opacity: 0.5;
   }
@@ -72,7 +71,7 @@
   }
 
   100% {
-    background-image: url('/test/TNN.jpg');
+    background-image: url("/test/TNN.jpg");
     background-size: cover;
     opacity: 0.5;
   }
@@ -110,7 +109,7 @@
   }
 
   16% {
-    opacity: 0.5
+    opacity: 0.5;
   }
 
   32% {
@@ -164,6 +163,5 @@
   @apply text-white cursor-pointer;
 }
 .titlebar-button:hover {
-  
   @apply text-yellow-500 bg-transparent;
 }

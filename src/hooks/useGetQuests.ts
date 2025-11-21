@@ -72,7 +72,7 @@ export function useGetQuests() {
           "Quest nameColor",
           quest.nameColor,
           quest.maxLevel,
-          playerInfo.level
+          playerInfo.level,
         );
       } else {
         console.log("[Hooks: getQuests] No player info");

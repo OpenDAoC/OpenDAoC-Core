@@ -1,5 +1,5 @@
-import { Component, ReactNode } from 'react';
-import { errorReportingService } from '../services/errorReportingService';
+import { Component, ReactNode } from "react";
+import { errorReportingService } from "../services/errorReportingService";
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -31,4 +31,4 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   }
 }
 
-export default ErrorBoundary; 
+export default ErrorBoundary;

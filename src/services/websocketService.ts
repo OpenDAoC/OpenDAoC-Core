@@ -127,7 +127,17 @@ export class WebSocketService {
         // Create adapter for browser WebSocket
         this.ws = {
           send: async (data: string) => {
-            browserWs.send(data);
+            try {
+              if (browserWs.readyState === WebSocket.OPEN) {
+                browserWs.send(data);
+              } else {
+                console.log(
+                  "WebSocket is not open. readyState=" + browserWs.readyState,
+                );
+              }
+            } catch (error) {
+              console.log("Error sending data over WebSocket:", error);
+            }
           },
           addListener: (callback: (message: any) => void) => {
             browserWs.onmessage = (event) => {

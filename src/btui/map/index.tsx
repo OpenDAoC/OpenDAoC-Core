@@ -68,7 +68,7 @@ const LazyZoneImage: React.FC<LazyZoneImageProps> = ({
           observer.disconnect();
         }
       },
-      { threshold: 0.1, rootMargin: "100px" } // Start loading 100px before the element comes into view
+      { threshold: 0.1, rootMargin: "100px" }, // Start loading 100px before the element comes into view
     );
 
     if (imgRef.current) {
@@ -136,11 +136,11 @@ function Map() {
   const [customRightSide, setCustomRightSide] = useState<string>("");
   const [showAreaRegions, setShowAreaRegions] = useLocalStorage(
     "showAreaRegions",
-    true
+    true,
   );
   const [showAreaLabels, setShowAreaLabels] = useLocalStorage(
     "showAreaLabels",
-    false
+    false,
   );
 
   /*
@@ -154,7 +154,7 @@ function Map() {
   useEffect(() => {
     if (isInExecutable()) {
       getCurrentWebviewWindow().setSize(
-        new LogicalSize(windowSize.Width, windowSize.Height)
+        new LogicalSize(windowSize.Width, windowSize.Height),
       );
     }
     /*
@@ -364,7 +364,7 @@ const questCategories_old: QuestCategory[] = [
               (a) =>
                 a.zoneId === currentMap?.ZoneID &&
                 a.type === MapMarkerType.QuestStepGoal &&
-                a.id === `quest_step_goal_${selectedQuest?.currentStepId}`
+                a.id === `quest_step_goal_${selectedQuest?.currentStepId}`,
             );
 
       // Find the closest marker to the mouse position
@@ -375,7 +375,7 @@ const questCategories_old: QuestCategory[] = [
         const markerX = heatmapWidth * (marker.x / 65536);
         const markerY = heatmapHeight * (marker.y / 65536);
         const distance = Math.sqrt(
-          Math.pow(x - markerX, 2) + Math.pow(y - markerY, 2)
+          Math.pow(x - markerX, 2) + Math.pow(y - markerY, 2),
         );
 
         if (distance < minDistance) {
@@ -430,7 +430,7 @@ const questCategories_old: QuestCategory[] = [
         (a) =>
           a.zoneId === currentMap?.ZoneID &&
           a.type === MapMarkerType.QuestStepGoal &&
-          a.id === `quest_step_goal_${selectedQuest?.currentStepId}`
+          a.id === `quest_step_goal_${selectedQuest?.currentStepId}`,
       );
     }
 
@@ -468,7 +468,7 @@ const questCategories_old: QuestCategory[] = [
         0,
         centerX,
         centerY,
-        radius
+        radius,
       );
 
       // Add color stops - using more intense colors for better visibility
@@ -526,7 +526,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     y: number,
     width: number,
     height: number,
-    radius: number
+    radius: number,
   ) {
     if (radius < 1) return;
 
@@ -599,7 +599,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     //const zones: MapZone[] = [];
 
     return allZones.filter(
-      (a) => a.Realm === playerInfo?.realm || a.Realm === 0 || a.IsFrontiers
+      (a) => a.Realm === playerInfo?.realm || a.Realm === 0 || a.IsFrontiers,
     );
 
     // console.log("[Map] Got maps again");
@@ -607,10 +607,10 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
   }, [playerInfo]); // only compute once on mount
   useEffect(() => {}, []);
   const [overrideMapZone, setOverrideMapZone] = useState<MapZone | undefined>(
-    undefined
+    undefined,
   );
   const [selectedMarker, setSelectedMarker] = useState<MapMarker | undefined>(
-    undefined
+    undefined,
   );
   const currentMap = useMemo(() => {
     if (overrideMapZone) {
@@ -677,7 +677,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
       "[Map] currentMap changed to " +
         currentMap?.ZoneName +
         " - " +
-        selectedQuestId
+        selectedQuestId,
     );
 
     let markers: MapMarker[] = [];
@@ -700,7 +700,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     } else {
       // No quest selected, show all quest markers
       console.log(
-        "Trying to show markers, currently in map " + currentMap?.ZoneName
+        "Trying to show markers, currently in map " + currentMap?.ZoneName,
       );
       for (let quest of quests) {
         for (let marker of quest.markers) {
@@ -734,7 +734,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
         serverMapMarkers = serverMapMarkers;
       } else {
         serverMapMarkers = serverMapMarkers.filter(
-          (a) => a.zoneId === currentMap?.ZoneID
+          (a) => a.zoneId === currentMap?.ZoneID,
         );
       }
       markers.push(...serverMapMarkers);
@@ -746,7 +746,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     console.log("[Map] mapMarkersToDraw - stateMarkers", stateMarkers);
     console.log(
       "[Map] mapMarkersToDraw for map " + currentMap?.ZoneName,
-      markers
+      markers,
     );
     console.log("allmapobjects dd", allmapobjects);
     return markers;
@@ -796,13 +796,13 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     setSelectedQuestId(quest.id);
     if (quest.markers?.length > 0) {
       const playerZoneData = realmXZones.find(
-        (a) => a.ZoneID === playerInfo?.zoneId
+        (a) => a.ZoneID === playerInfo?.zoneId,
       );
       if (quest.markers.some((a) => a.zoneId === playerZoneData?.ZoneID)) {
         setOverrideMapZone(playerZoneData);
       } else {
         const map = realmXZones.find(
-          (a) => a.ZoneID === quest.markers[0].zoneId
+          (a) => a.ZoneID === quest.markers[0].zoneId,
         );
         if (map) {
           setOverrideMapZone(map);
@@ -821,7 +821,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
 
   const playerZones = useMemo(() => {
     return realmXZones.filter(
-      (a) => a.Realm === playerInfo?.realm || a.Realm === 0
+      (a) => a.Realm === playerInfo?.realm || a.Realm === 0,
     );
   }, [playerInfo?.realm, realmXZones]);
 
@@ -842,7 +842,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
         requestDynamicMapUpdate();
       }
     },
-    isMapMounted ? 5000 : null
+    isMapMounted ? 5000 : null,
   );
   const handlebtwebsocketmessage = async (wspayload: any) => {
     const message = wspayload.payload;
@@ -869,7 +869,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
           "[Map] update markers currently we have " +
             prevMarkers.length +
             " stateMarkers",
-          markers
+          markers,
         );
 
         const newStateMarkers = [...prevMarkers];
@@ -988,7 +988,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     // Limit zoom level between 0.10 and 1
     const newScale = Math.max(
       0.1,
-      Math.min(1, mapTransform.scale * zoomFactor)
+      Math.min(1, mapTransform.scale * zoomFactor),
     );
 
     // Calculate new position to zoom toward mouse cursor
@@ -1042,7 +1042,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
       //Zone blocks Odin's Gate transformed to 3247.5, 1792.5   offsets: 72, 70
       console.log(
         `minX ${minX}, maxX ${maxX}, minY ${minY}, maxY ${maxY}`,
-        mapTransform
+        mapTransform,
       );
       // Add padding to ensure zones aren't at the very edge
       const padding = 0;
@@ -1185,7 +1185,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                 // Find the zone this marker belongs to
                 const zone = allZones.find(
                   //(zone) => zone.ZoneID === marker.zoneId && (zone.Realm === playerInfo?.realm || zone.Realm === 0),
-                  (zone) => zone.ZoneID === marker.zoneId
+                  (zone) => zone.ZoneID === marker.zoneId,
                 );
                 if (
                   (showingFrontiers || currentMap?.ZoneName === "Frontiers") &&
@@ -1199,7 +1199,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
               .map((marker) => {
                 // Find the zone this marker belongs to
                 const zone = allZones.find(
-                  (zone) => zone.ZoneID === marker.zoneId
+                  (zone) => zone.ZoneID === marker.zoneId,
                 );
                 if (!zone) {
                   return null;
@@ -1707,16 +1707,16 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                             const categories = {
                               "Main Land": playerZones.filter(
                                 (zone) =>
-                                  zone.ZoneType === "normal" || !zone.ZoneType
+                                  zone.ZoneType === "normal" || !zone.ZoneType,
                               ),
                               Frontiers: playerZones.filter(
-                                (zone) => zone.ZoneType === "frontiers"
+                                (zone) => zone.ZoneType === "frontiers",
                               ),
                               "Capital City": playerZones.filter(
-                                (zone) => zone.ZoneType === "capital"
+                                (zone) => zone.ZoneType === "capital",
                               ),
                               Dungeons: playerZones.filter(
-                                (zone) => zone.ZoneType === "dungeon"
+                                (zone) => zone.ZoneType === "dungeon",
                               ),
                             };
 
@@ -1768,7 +1768,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                                     ))}
                                   </div>
                                 );
-                              }
+                              },
                             );
                           })()}
                         </div>
@@ -1897,7 +1897,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                                 <BoringCheckbox
                                   defaultValue={quest.isFinished}
                                   showHalfValue={quest.steps.some(
-                                    (a: QuestStep) => a.current > 0
+                                    (a: QuestStep) => a.current > 0,
                                   )}
                                   onToggled={() => {}}
                                 />

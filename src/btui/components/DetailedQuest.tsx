@@ -98,7 +98,7 @@ export default function DetailedQuest({
     string[]
   >([]);
   const allStepsComplete = quest?.steps?.every(
-    (step: QuestStep) => step.isComplete
+    (step: QuestStep) => step.isComplete,
   );
 
   // Reset selected rewards when quest changes
@@ -109,7 +109,7 @@ export default function DetailedQuest({
   const handleOptionalRewardSelection = (rewardId: string) => {
     if (selectedOptionalRewards.includes(rewardId)) {
       setSelectedOptionalRewards((prev) =>
-        prev.filter((id) => id !== rewardId)
+        prev.filter((id) => id !== rewardId),
       );
     } else {
       const maxSelections = quest?.numOptionalRewardsChoice || 0;
@@ -130,7 +130,7 @@ export default function DetailedQuest({
       await completeQuest(quest.id, selectedOptionalRewards);
       console.log(
         "completeQuest called with rewards:",
-        selectedOptionalRewards
+        selectedOptionalRewards,
       );
       await refetchQuests();
     }
@@ -162,7 +162,7 @@ export default function DetailedQuest({
   }
 
   const currentStep = quest?.steps?.find(
-    (step) => step.id === quest?.currentStepId
+    (step) => step.id === quest?.currentStepId,
   );
   return (
     <div className="bg-neutral-900 rounded-md w-full h-[620px] overflow-y-auto text-left">
@@ -361,7 +361,7 @@ export default function DetailedQuest({
                   <div className="flex flex-wrap gap-2">
                     {quest.optionalRewards.map((reward, index) => {
                       const isSelected = selectedOptionalRewards.includes(
-                        reward.id_nb
+                        reward.id_nb,
                       );
                       const canSelect =
                         selectedOptionalRewards.length <
@@ -386,8 +386,8 @@ export default function DetailedQuest({
                               isSelected
                                 ? "opacity-100"
                                 : canSelect
-                                ? "opacity-70 hover:opacity-100"
-                                : "opacity-40"
+                                  ? "opacity-70 hover:opacity-100"
+                                  : "opacity-40"
                             }`}
                             onClick={() =>
                               handleOptionalRewardSelection(reward.id_nb)

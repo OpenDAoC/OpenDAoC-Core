@@ -54,7 +54,7 @@ function Craft({
   updatePlayerInfo,
 }: Props) {
   const [selectedItem, setSelectedItem] = useState<CraftRecipe | undefined>(
-    undefined
+    undefined,
   ); //craftData[0]);
   const [countToCraft, setCountToCraft] = useState<number>(1);
 
@@ -105,7 +105,7 @@ function Craft({
     const cacheKey = `craftRecipes_${chosenCraftSkill}_realm${playerInfo?.realm}`;
     if (localStorage.getItem(cacheKey)) {
       const cachedCraftRecipes = JSON.parse(
-        localStorage.getItem(cacheKey) || "{}"
+        localStorage.getItem(cacheKey) || "{}",
       );
       if (cachedCraftRecipes.expireTime <= Date.now()) {
         localStorage.removeItem(cacheKey);
@@ -133,7 +133,7 @@ function Craft({
 
     console.log("craftRecipes response", response);
     console.log(
-      `[Craft] cache no response ${cacheKey}, resp: ${JSON.stringify(response)}`
+      `[Craft] cache no response ${cacheKey}, resp: ${JSON.stringify(response)}`,
     );
     if (!response.success) {
       return {
@@ -152,7 +152,7 @@ function Craft({
           recipes: data.recipes,
           ingredients: data.ingredients,
           expireTime: Date.now() + 1200000,
-        })
+        }),
       );
     }
     return data;
@@ -197,7 +197,7 @@ function Craft({
 
     const playerCraftSkill = getCraftSkill(playerInfo, chosenCraftSkill);
     const cd = craftRecipes.recipes?.filter(
-      (a) => a.skill <= playerCraftSkill + 100
+      (a) => a.skill <= playerCraftSkill + 100,
     );
     if (!selectedItem) {
       setSelectedItem(cd[0]);
@@ -216,13 +216,13 @@ function Craft({
     console.log("[Craft] manualCraftCategories", manualCraftCategories);
 
     const fullChosenCraftSkill = craftSkills.find(
-      (a) => a.value === chosenCraftSkill
+      (a) => a.value === chosenCraftSkill,
     );
     console.log("[Craft] josht fullChosenCraftSkill", fullChosenCraftSkill);
     const skillCategory = manualCraftCategories?.skillCategories?.find(
       (a: any) =>
         a.skill.toLowerCase() === fullChosenCraftSkill?.name.toLowerCase() &&
-        a.realm.toLowerCase() === playerRealmStr.toLowerCase()
+        a.realm.toLowerCase() === playerRealmStr.toLowerCase(),
     );
 
     console.log("[Craft] josht skillCategory", skillCategory);
@@ -244,7 +244,7 @@ function Craft({
       let overrided = false;
       if (manualCraftCategories?.skillCategories && skillCategory) {
         const exists = skillCategory?.categories?.find((a: any) =>
-          a.items.includes(craftItem.id_nb)
+          a.items.includes(craftItem.id_nb),
         );
         if (exists) {
           categoryName = exists.name;
@@ -253,14 +253,14 @@ function Craft({
       }
       if (!overrided) {
         const overrideName = manualCraftCategories?.renameCategories?.find(
-          (a: any) => a.from.toLowerCase() === categoryName.toLowerCase()
+          (a: any) => a.from.toLowerCase() === categoryName.toLowerCase(),
         );
         if (overrideName) {
           categoryName = overrideName.to;
         }
       }
       let category = categories.find(
-        (a: any) => a.name.toLowerCase() === categoryName.toLowerCase()
+        (a: any) => a.name.toLowerCase() === categoryName.toLowerCase(),
       );
       if (!category) {
         category = {
@@ -280,7 +280,7 @@ function Craft({
         ? category.name.split(" ")[0]
         : "parent";
       let existingParent: any = localParentCategories.find(
-        (b) => b.name === parentCategoryName
+        (b) => b.name === parentCategoryName,
       );
       if (!existingParent) {
         existingParent = {
@@ -294,7 +294,7 @@ function Craft({
       for (let item of category.items) {
         existingParent.lowestSkill = Math.min(
           existingParent.lowestSkill,
-          item.skill
+          item.skill,
         );
       }
       console.log("[Craft] existingPArent", existingParent);
@@ -341,7 +341,7 @@ function Craft({
         return a + 1;
       });
     },
-    craftingItem ? 33 : null
+    craftingItem ? 33 : null,
   );
 
   const getIngredientClassName = (ingredient: any) => {
@@ -372,7 +372,7 @@ function Craft({
     }[] = [];
     for (let ingredient of selectedItem.ingredients) {
       const ingredientItem = craftRecipes?.ingredients.find(
-        (a) => a.id_nb === ingredient.id_nb
+        (a) => a.id_nb === ingredient.id_nb,
       );
       const currentCount = inventoryItems
         ?.filter((b) => b.id_nb === ingredient.id_nb)
@@ -420,7 +420,7 @@ function Craft({
       let response = await craftItem(
         selectedItem.id_nb,
         chosenCraftSkill,
-        countToCraft
+        countToCraft,
       );
 
       console.warn("[Craft] craftItem response", response);
@@ -463,7 +463,7 @@ function Craft({
     craftQueue.forEach((queueItem) => {
       queueItem.item.ingredients.forEach((ingredient) => {
         const existingIngredient = combinedIngredients.find(
-          (i) => i.id_nb === ingredient.id_nb
+          (i) => i.id_nb === ingredient.id_nb,
         );
         const neededAmount = ingredient.count * queueItem.count;
 
@@ -471,7 +471,7 @@ function Craft({
           existingIngredient.needed += neededAmount;
         } else {
           const ingredientInfo = craftRecipes?.ingredients.find(
-            (i) => i.id_nb === ingredient.id_nb
+            (i) => i.id_nb === ingredient.id_nb,
           );
           const currentCount =
             inventoryItems
@@ -530,7 +530,7 @@ function Craft({
 
       // Calculate how many times we can craft with this ingredient
       const possibleWithThisIngredient = Math.floor(
-        availableCount / requiredPerCraft
+        availableCount / requiredPerCraft,
       );
 
       // Take the minimum across all ingredients
@@ -581,8 +581,8 @@ function Craft({
         console.log("[Craft] onSearchChange category", category);
         toShow.push(
           ...category.items.filter((item: any) =>
-            item.name.toLowerCase().includes(search)
-          )
+            item.name.toLowerCase().includes(search),
+          ),
         );
       }
     }
@@ -598,7 +598,7 @@ function Craft({
     .filter((a) => a.needed > a.currentCount)
     .reduce(
       (acc, a) => acc + (a.info?.price || 0) * (a.needed - a.currentCount),
-      0
+      0,
     );
 
   return (
@@ -869,7 +869,7 @@ function Craft({
                         className={`${getCraftItemClassName(
                           playerInfo,
                           chosenCraftSkill,
-                          item
+                          item,
                         )} px-4 w-full text-xs flex justify-start items-center`}
                       >
                         <Tooltip
@@ -934,62 +934,60 @@ function Craft({
                       </div>
                       {openedCategories.includes(category.name) &&
                         category.items.map((item: CraftRecipe) => (
-                          <>
-                            <div
+                          <div
+                            key={item.id_nb}
+                            className="flex justify-between items-center w-[370px]"
+                          >
+                            <button
                               key={item.id_nb}
-                              className="flex justify-between items-center w-[370px]"
+                              tabIndex={-1}
+                              onFocus={(e) => e.target.blur()}
+                              onClick={() => setSelectedItem(item)}
+                              className={`${getCraftItemClassName(
+                                playerInfo,
+                                chosenCraftSkill,
+                                item,
+                              )} px-4 w-full text-sm flex justify-start items-center`}
                             >
-                              <button
-                                key={item.id_nb}
-                                tabIndex={-1}
-                                onFocus={(e) => e.target.blur()}
-                                onClick={() => setSelectedItem(item)}
-                                className={`${getCraftItemClassName(
-                                  playerInfo,
-                                  chosenCraftSkill,
-                                  item
-                                )} px-4 w-full text-sm flex justify-start items-center`}
+                              <Tooltip
+                                overlayClassName="pop-in pointer-events-none"
+                                destroyTooltipOnHide={true}
+                                placement="top"
+                                trigger={["hover"]}
+                                overlay={
+                                  <ItemTooltip
+                                    playerLevel={playerInfo?.level || 1}
+                                    showIcon={false}
+                                    item={item.item}
+                                  />
+                                }
                               >
-                                <Tooltip
-                                  overlayClassName="pop-in pointer-events-none"
-                                  destroyTooltipOnHide={true}
-                                  placement="top"
-                                  trigger={["hover"]}
-                                  overlay={
-                                    <ItemTooltip
-                                      playerLevel={playerInfo?.level || 1}
-                                      showIcon={false}
-                                      item={item.item}
-                                    />
-                                  }
-                                >
-                                  <div
-                                    style={{
-                                      background: getItemImageUrl2(
-                                        item?.item?.model,
-                                        0.75
-                                      ),
-                                    }}
-                                    className="mr-1 rounded-lg cursor-pointer border border-transparent w-[24px] h-[24px]"
-                                  ></div>
-                                </Tooltip>
-                                <div>
-                                  {item.name.replace(" " + category.name, "")}
-                                </div>
-                                <div className="ml-auto">{item.skill}</div>
-                              </button>
-                              <DAoCButtonSmall
-                                onClick={() => addToQueue(item, 1)}
-                                className="baseButton text-xs flex items-center justify-center w-14 h-4"
-                                title="Add to queue"
-                              >
-                                + Add
-                              </DAoCButtonSmall>
-                            </div>
-                          </>
+                                <div
+                                  style={{
+                                    background: getItemImageUrl2(
+                                      item?.item?.model,
+                                      0.75,
+                                    ),
+                                  }}
+                                  className="mr-1 rounded-lg cursor-pointer border border-transparent w-[24px] h-[24px]"
+                                ></div>
+                              </Tooltip>
+                              <div>
+                                {item.name.replace(" " + category.name, "")}
+                              </div>
+                              <div className="ml-auto">{item.skill}</div>
+                            </button>
+                            <DAoCButtonSmall
+                              onClick={() => addToQueue(item, 1)}
+                              className="baseButton text-xs flex items-center justify-center w-14 h-4"
+                              title="Add to queue"
+                            >
+                              + Add
+                            </DAoCButtonSmall>
+                          </div>
                         ))}
                     </div>
-                  ))
+                  )),
                 )}
             </div>
             <div className="border-t border-neutral-800 text-white h-[270px] w-full p-2 py-2 flex flex-col">
@@ -1038,7 +1036,7 @@ function Craft({
                             style={{
                               background: getItemImageUrl2(
                                 queueItem?.item?.item?.model,
-                                0.675
+                                0.675,
                               ),
                             }}
                             className="rounded-lg cursor-pointer border border-transparent w-[24px] h-[24px]"
@@ -1062,7 +1060,7 @@ function Craft({
                           total +
                           (ing.info?.price || 0) *
                             Math.max(0, ing.needed - ing.currentCount),
-                        0
+                        0,
                       )}
                     />
                   </div>
@@ -1071,14 +1069,14 @@ function Craft({
                       <div
                         key={ingredient.id_nb}
                         className={`${getIngredientClassName(
-                          ingredient
+                          ingredient,
                         )} flex justify-start items-center rounded-md h-[48px]`}
                       >
                         <div
                           style={{
                             background: getItemImageUrl2(
                               ingredient?.info?.model || 1,
-                              1.5
+                              1.5,
                             ),
                           }}
                           className="relative mr-px rounded-lg cursor-pointer border border-transparent w-[48px] h-[48px]"
@@ -1097,7 +1095,7 @@ function Craft({
                                 (ingredient.info?.price || 0) *
                                 Math.max(
                                   0,
-                                  ingredient.needed - ingredient.currentCount
+                                  ingredient.needed - ingredient.currentCount,
                                 )
                               }
                             />
@@ -1139,7 +1137,7 @@ function Craft({
                           style={{
                             background: getItemImageUrl2(
                               selectedItem?.item?.model,
-                              1.5
+                              1.5,
                             ),
                           }}
                           className="mr-px rounded-lg cursor-pointer border border-transparent w-[48px] h-[48px]"
@@ -1168,14 +1166,14 @@ function Craft({
                         <div
                           key={ingredient.id_nb}
                           className={`${getIngredientClassName(
-                            ingredient
+                            ingredient,
                           )} flex justify-start items-center rounded-md h-[48px]`}
                         >
                           <div
                             style={{
                               background: getItemImageUrl2(
                                 ingredient?.info?.model || 1,
-                                1.5
+                                1.5,
                               ),
                             }}
                             className="relative mr-px rounded-lg cursor-pointer border border-transparent w-[48px] h-[48px]"
@@ -1249,7 +1247,7 @@ function Craft({
               <button
                 onClick={(e) =>
                   setCountToCraft((a) =>
-                    Math.min(999, a + (e.shiftKey ? 10 : 1))
+                    Math.min(999, a + (e.shiftKey ? 10 : 1)),
                   )
                 }
               >
@@ -1285,7 +1283,7 @@ function Craft({
                   buyIngredients,
                   refetchInventory,
                   setBuyError,
-                  selectedRecipe
+                  selectedRecipe,
                 )
               }
               className="ml-4 px-4 py-1 baseButton text-xs"
@@ -1296,7 +1294,7 @@ function Craft({
               disabled={
                 craftQueue.length > 0
                   ? calculateQueueIngredients.some(
-                      (ing) => ing.needed > ing.currentCount
+                      (ing) => ing.needed > ing.currentCount,
                     )
                   : !selectedRecipe?.buyButtonDisabled
               }
@@ -1306,10 +1304,10 @@ function Craft({
               {isProcessingQueue
                 ? "Cancel Queue"
                 : craftQueue.length > 0
-                ? "Craft Queue"
-                : craftingItem
-                ? "Cancel"
-                : "Craft"}
+                  ? "Craft Queue"
+                  : craftingItem
+                    ? "Cancel"
+                    : "Craft"}
             </DAoCButton>
           </div>
         </div>

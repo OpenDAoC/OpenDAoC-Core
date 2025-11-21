@@ -10,7 +10,7 @@ export interface CraftQueueEntry {
 export function getCraftItemClassName(
   playerInfo: PlayerInfo,
   chosenCraftSkill: eCraftingSkill,
-  item: any
+  item: any,
 ): string {
   const delta = item.skill - getCraftSkill(playerInfo, chosenCraftSkill);
   if (delta <= -50) {
@@ -36,7 +36,7 @@ export function getCraftItemClassName(
 
 export function getCraftSkill(
   playerInfo: PlayerInfo,
-  chosenCraftSkill: eCraftingSkill
+  chosenCraftSkill: eCraftingSkill,
 ): number {
   if (!chosenCraftSkill) return 0;
   console.log(`[Craft] getCraftSKill:  ${JSON.stringify(playerInfo)}`);
@@ -62,7 +62,7 @@ export async function buyQueueIngredients(
   calculateQueueIngredients: any[],
   buyIngredients: any,
   refetchInventory: any,
-  setBuyError: any
+  setBuyError: any,
 ) {
   const missingIngredients = calculateQueueIngredients
     .filter((ing) => ing.needed > ing.currentCount)
@@ -89,7 +89,7 @@ export async function onBuyIngredients(
   buyIngredients: any,
   refetchInventory: any,
   setBuyError: any,
-  selectedRecipe: any
+  selectedRecipe: any,
 ) {
   console.log("[Craft] onBuyIngredients");
 
@@ -99,7 +99,7 @@ export async function onBuyIngredients(
       calculateQueueIngredients,
       buyIngredients,
       refetchInventory,
-      setBuyError
+      setBuyError,
     );
     return;
   }
@@ -110,7 +110,7 @@ export async function onBuyIngredients(
     selectedRecipe?.ingredients.map((a: any) => ({
       id_nb: a.id_nb,
       count: a.needed - a.currentCount,
-    }))
+    })),
   );
   if (error) {
     console.log("[Craft] error", error);

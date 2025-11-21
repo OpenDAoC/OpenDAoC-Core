@@ -1,6 +1,6 @@
-import React from 'react';
-import { useRouteError } from 'react-router-dom';
-import { errorReportingService } from '../services/errorReportingService';
+import React from "react";
+import { useRouteError } from "react-router-dom";
+import { errorReportingService } from "../services/errorReportingService";
 
 const RouterErrorBoundary: React.FC = () => {
   const error = useRouteError() as any;
@@ -14,4 +14,4 @@ const RouterErrorBoundary: React.FC = () => {
   return null;
 };
 
-export default RouterErrorBoundary; 
+export default RouterErrorBoundary;

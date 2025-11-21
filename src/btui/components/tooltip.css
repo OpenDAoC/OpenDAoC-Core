@@ -64,9 +64,13 @@
   animation: pop-in-to 0.4s ease-out;
 }
 @keyframes pop-in-to {
-    from {opacity:0; }
-    to {opacity: 1;     }
+  from {
+    opacity: 0;
   }
+  to {
+    opacity: 1;
+  }
+}
 .rc-tooltip-hidden {
   display: none;
 }
