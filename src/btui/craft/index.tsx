@@ -126,7 +126,7 @@ function Craft({
         ingredients: [],
       };
     }
-    const response: any = await httpPost(`/craft/recipes`, {
+    const response: any = await httpPost(`craft/recipes`, {
       type: chosenCraftSkill,
       realm: playerInfo?.realm,
     });

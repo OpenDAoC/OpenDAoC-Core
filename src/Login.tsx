@@ -808,9 +808,11 @@ function Login() {
   const saveConfig = (conf: Config) => {
     let txt = JSON.stringify(conf);
     console.log("Config saved", conf);
-    writeTextFile("config.json", txt, {
-      baseDir: BaseDirectory.Resource,
-    });
+    if (isTauri) {
+      writeTextFile("config.json", txt, {
+        baseDir: BaseDirectory.Resource,
+      });
+    }
   };
   const [scale] = useState<number>(1);
   useEffect(() => {
