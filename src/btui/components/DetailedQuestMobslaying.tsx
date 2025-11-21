@@ -61,7 +61,7 @@ export default function DetailedQuestMobslaying({
     string[]
   >([]);
   const allStepsComplete = quest?.steps?.every(
-    (step: QuestStep) => step.isComplete
+    (step: QuestStep) => step.isComplete,
   );
 
   // Reset selected rewards when quest changes
@@ -72,7 +72,7 @@ export default function DetailedQuestMobslaying({
   const handleOptionalRewardSelection = (rewardId: string) => {
     if (selectedOptionalRewards.includes(rewardId)) {
       setSelectedOptionalRewards((prev) =>
-        prev.filter((id) => id !== rewardId)
+        prev.filter((id) => id !== rewardId),
       );
     } else {
       const maxSelections = quest?.numOptionalRewardsChoice || 0;
@@ -93,7 +93,7 @@ export default function DetailedQuestMobslaying({
       await completeQuest(quest.id, selectedOptionalRewards);
       console.log(
         "completeQuest called with rewards:",
-        selectedOptionalRewards
+        selectedOptionalRewards,
       );
       await refetchQuests();
     }
@@ -313,7 +313,7 @@ export default function DetailedQuestMobslaying({
                   <div className="flex flex-wrap gap-2">
                     {quest.optionalRewards.map((reward, index) => {
                       const isSelected = selectedOptionalRewards.includes(
-                        reward.id_nb
+                        reward.id_nb,
                       );
                       const canSelect =
                         selectedOptionalRewards.length <
@@ -338,8 +338,8 @@ export default function DetailedQuestMobslaying({
                               isSelected
                                 ? "opacity-100"
                                 : canSelect
-                                ? "opacity-70 hover:opacity-100"
-                                : "opacity-40"
+                                  ? "opacity-70 hover:opacity-100"
+                                  : "opacity-40"
                             }`}
                             onClick={() =>
                               handleOptionalRewardSelection(reward.id_nb)

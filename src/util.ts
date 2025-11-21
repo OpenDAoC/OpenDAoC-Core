@@ -7,12 +7,11 @@ import { isInExecutable, isTauri } from "./http/http";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { invoke } from "@tauri-apps/api/core";
 
-
 export async function setAuthToken(token: string) {
-    if (isTauri) {
-        await invoke("set_token", { val: token }); 
-    } 
-    setCookie("auth_token", token);
+  if (isTauri) {
+    await invoke("set_token", { val: token });
+  }
+  setCookie("auth_token", token);
 }
 /**
  * Sets a value in a cookie with a given key.
@@ -21,8 +20,8 @@ export async function setAuthToken(token: string) {
  * @param {number} [days=365] - Optional, number of days until the cookie expires.
  */
 export function setCookie(key: string, value: string, days: number = 365) {
-    const expires = new Date(Date.now() + days * 864e5).toUTCString();
-    document.cookie = `${encodeURIComponent(key)}=${encodeURIComponent(value)}; expires=${expires}; path=/`;
+  const expires = new Date(Date.now() + days * 864e5).toUTCString();
+  document.cookie = `${encodeURIComponent(key)}=${encodeURIComponent(value)}; expires=${expires}; path=/`;
 }
 /**
  * Gets a value from cookies by key.
@@ -30,10 +29,11 @@ export function setCookie(key: string, value: string, days: number = 365) {
  * @returns {string | undefined} The cookie value, or undefined if not found.
  */
 export function getCookie(key: string): string | undefined {
-    const match = document.cookie.match(new RegExp('(?:^|; )' + encodeURIComponent(key) + '=([^;]*)'));
-    return match ? decodeURIComponent(match[1]) : undefined;
+  const match = document.cookie.match(
+    new RegExp("(?:^|; )" + encodeURIComponent(key) + "=([^;]*)"),
+  );
+  return match ? decodeURIComponent(match[1]) : undefined;
 }
-
 
 export const getPropertyName = (property: number) => {
   return (
@@ -104,7 +104,7 @@ export const readJsonFile = async (file: string) => {
 };
 export const getItemImageUrl = (
   itemModel?: number,
-  smaller: boolean = false
+  smaller: boolean = false,
 ) => {
   let imgUrl = "";
   if (!itemModel) return imgUrl;
@@ -777,7 +777,7 @@ export const groupByKey = (list: any[], key: string) =>
       ...hash,
       [obj[key]]: (hash[obj[key]] || []).concat(obj),
     }),
-    {}
+    {},
   );
 
 export function getCraftSkillName(skill: eCraftingSkill) {

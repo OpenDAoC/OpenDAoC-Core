@@ -115,7 +115,7 @@ export default function DetailedQuestMobslayingContainer({
     string[]
   >([]);
   const allStepsComplete = quest?.steps?.every(
-    (step: QuestStep) => step.isComplete
+    (step: QuestStep) => step.isComplete,
   );
 
   // Reset selected rewards when quest changes
@@ -146,7 +146,7 @@ export default function DetailedQuestMobslayingContainer({
       await completeQuest(quest.id, selectedOptionalRewards);
       console.log(
         "completeQuest called with rewards:",
-        selectedOptionalRewards
+        selectedOptionalRewards,
       );
       await refetchQuests();
     }
@@ -184,7 +184,7 @@ export default function DetailedQuestMobslayingContainer({
     return quest.steps[0].max;
   };
   const currentStep = quest?.steps?.find(
-    (step) => step.id === quest?.currentStepId
+    (step) => step.id === quest?.currentStepId,
   );
   return (
     <div className="bg-neutral-900 rounded-md w-full h-[620px] overflow-y-auto text-left">
@@ -274,7 +274,7 @@ export default function DetailedQuestMobslayingContainer({
                 mobType = mobType.substring(0, mobType.length - 1);
                 console.log("mobType", mobType);
                 const group = mobSlayingGroups?.groups.find(
-                  (g) => g.bodyType === mobType
+                  (g) => g.bodyType === mobType,
                 );
 
                 const getQuestTextColor = () => {

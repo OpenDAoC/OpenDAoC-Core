@@ -35,7 +35,7 @@ const isdev = true;
 
 async function forwardConsole(
   fnName: "log" | "debug" | "info" | "warn" | "error",
-  logger: (message: string, ...args: any) => Promise<void>
+  logger: (message: string, ...args: any) => Promise<void>,
 ) {
   const original = console[fnName];
   console[fnName] = (message, ...args) => {
@@ -109,7 +109,7 @@ function Login() {
 
   const [version, setVersion] = useState<string>("0.8.5");
   const [cVersion, setCVersion] = useState<string>(
-    "Error getting client version"
+    "Error getting client version",
   );
   const [executablePath, setExecutablePath] = useState<string>("notfound");
   const executableDirectory = useRef<string>("");
@@ -135,7 +135,7 @@ function Login() {
     console.log("executable", executableDirPath);
     executableDirectory.current = executableDirPath.replace(
       "BlackthornLauncher.exe",
-      ""
+      "",
     );
 
     /*
@@ -225,7 +225,7 @@ function Login() {
   }, []);
 
   const [state, setState] = useState<LoginState>(
-    isTauri ? "settings" : "ready to login"
+    isTauri ? "settings" : "ready to login",
   );
 
   const [, setHWID] = useState<string>("");
@@ -265,7 +265,7 @@ function Login() {
             kind: "info",
             okLabel: "Update",
             cancelLabel: "Cancel",
-          }
+          },
         );
         if (yes) {
           await update.downloadAndInstall();
@@ -350,7 +350,7 @@ function Login() {
     if (percent >= 1000) {
       console.log(
         "Running patcher",
-        `${executableDirectory.current}\BlackthornLauncherUpdater.exe`
+        `${executableDirectory.current}\BlackthornLauncherUpdater.exe`,
       );
       if (calledUpdater.current) return;
       calledUpdater.current = true;
@@ -430,13 +430,13 @@ function Login() {
         // Check for conflicts
         const existingBinding = Object.entries(keyBindings).find(
           ([bindingKey, bindingValue]) =>
-            bindingKey !== captureKeyFor && bindingValue === key
+            bindingKey !== captureKeyFor && bindingValue === key,
         );
 
         if (existingBinding) {
           // Show conflict warning but allow override
           setError(
-            `Key '${key}' is already bound to ${existingBinding[0]}. Press again to override.`
+            `Key '${key}' is already bound to ${existingBinding[0]}. Press again to override.`,
           );
           setTimeout(() => setError(""), 3000);
           return;
@@ -606,7 +606,7 @@ function Login() {
           } catch (error) {
             console.error("Failed to connect to websocket:", error);
             setError(
-              "Failed to connect to game server. Run the launcher as administrator."
+              "Failed to connect to game server. Run the launcher as administrator.",
             );
             return;
           }
@@ -743,7 +743,7 @@ function Login() {
         }:5000/minimum-client-version`,
         {
           method: "GET",
-        }
+        },
       );
       let data = await response.json();
       console.debug("[Login] data json", JSON.stringify(data));
@@ -753,11 +753,11 @@ function Login() {
         console.log(
           "[Login] clientVersion < minVersion",
           clientVersion,
-          minVersion
+          minVersion,
         );
         //await message(`Please update your client to the latest version, download it on the main Blackthorn DAoC website`, "Blackthorn");
         setPathError(
-          "Please update your client to the latest version, download it on the Blackthorn DAoC website. If may have selected an invalid Blackthorn Client Directory"
+          "Please update your client to the latest version, download it on the Blackthorn DAoC website. If may have selected an invalid Blackthorn Client Directory",
         );
         return false;
       }
@@ -786,7 +786,7 @@ function Login() {
 
     if (selectedPath && (await !getClientVersion(selectedPath))) {
       setPathError(
-        "Please select a valid Blackthorn directory with the latest client version"
+        "Please select a valid Blackthorn directory with the latest client version",
       );
       return;
     }
@@ -838,7 +838,7 @@ function Login() {
             //getCurrentWindow().setSize(new LogicalSize(size.width, requiredHeight));
           }
           //setScale(size.width / 800);
-        }
+        },
       );
       return () => {
         unlisten.then((a: () => void) => {
@@ -1181,7 +1181,7 @@ function Login() {
         );
       case "patching":
         const percentage = Math.floor(
-          (patchData.current / patchData.total) * 300
+          (patchData.current / patchData.total) * 300,
         );
         return (
           <>

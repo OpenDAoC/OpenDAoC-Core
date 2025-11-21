@@ -8,7 +8,7 @@ type PlayerInfoContextType = {
 };
 
 const PlayerInfoContext = createContext<PlayerInfoContextType | undefined>(
-  undefined
+  undefined,
 );
 
 export const PlayerInfoProvider = ({

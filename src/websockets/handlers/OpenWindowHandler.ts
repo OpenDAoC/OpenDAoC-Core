@@ -41,7 +41,7 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
   console.debug(
     "[WindowHandler] openWindows trying to open " + dto.WindowName,
     openWindows,
-    extraData
+    extraData,
   );
 
   let windows = await getAllWebviewWindows();
@@ -65,14 +65,14 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
               "Tab",
               JSON.stringify({
                 tab: "Enhance",
-              })
+              }),
             );
           } else if (dto.WindowName === "Craft") {
             localStorage.setItem(
               "Tab",
               JSON.stringify({
                 tab: "Craft",
-              })
+              }),
             );
           }
           dto.WindowName = "Craft";
@@ -107,7 +107,7 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
             "Map",
             JSON.stringify({
               map: "Frontiers",
-            })
+            }),
           );
           break;
         case "Basic":
@@ -149,7 +149,7 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
       }
     } catch (e) {
       console.error(
-        `[WindowHandler] got error checking if window is open: ${e}`
+        `[WindowHandler] got error checking if window is open: ${e}`,
       );
     }
 
