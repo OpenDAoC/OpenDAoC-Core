@@ -72,7 +72,7 @@ export class WebSocketService {
     await this.connect(this.token);
     return true;
   }
-    }
+  async connect(token: string): Promise<void> {
     this.token = token;
 
     // Clear any existing ping interval
@@ -115,7 +115,7 @@ export class WebSocketService {
               JSON.stringify({
                 type: "auth",
                 token: token,
-              })
+              }),
             );
             resolve();
           };
@@ -269,7 +269,7 @@ export class WebSocketService {
         // break;
         case MessageType.ClientState:
           console.debug(
-            `[WS Svc] client state update ${JSON.stringify(message)}`
+            `[WS Svc] client state update ${JSON.stringify(message)}`,
           );
           // switch (message.Data.state) {
           //     case 2:
