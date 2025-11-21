@@ -23,4 +23,4 @@ jobs:
         run: npm run build
 
       - name: check formatting...
-        run: npx prettier --check "**/*.{js,jsx,ts,tsx,json,css,md}" || echo "Prettier issues ignored"
+        run: npx prettier --check "**/*.{js,jsx,ts,tsx,json,css,md}"

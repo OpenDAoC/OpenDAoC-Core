@@ -102,7 +102,7 @@ export default function BTUIWindow({
             await fs.writeTextFile(
               `data/window_${WindowType[type]}`,
               JSON.stringify(windowSettings),
-              { baseDir: BaseDirectory.Resource }
+              { baseDir: BaseDirectory.Resource },
             );
           } catch (ex) {}
         });
@@ -247,10 +247,10 @@ export default function BTUIWindow({
               var newWidth = width * textScale * newScale;
               var newHeight = height * textScale * newScale;
               console.log(
-                `[BTUIWindow] Changing window size to ${newWidth}x${newHeight}`
+                `[BTUIWindow] Changing window size to ${newWidth}x${newHeight}`,
               );
               getCurrentWebviewWindow().setSize(
-                new LogicalSize(newWidth, newHeight)
+                new LogicalSize(newWidth, newHeight),
               );
             } else {
               alert("no width/height");
@@ -318,7 +318,7 @@ export default function BTUIWindow({
       JSON.stringify(windowSettings),
       {
         baseDir: BaseDirectory.Resource,
-      }
+      },
     );
   };
   const renderContent = () => {
@@ -386,7 +386,7 @@ export default function BTUIWindow({
   };
   const alwaysShow = false;
   const onClickDragButton = async (
-    e: React.MouseEvent<HTMLButtonElement, MouseEvent>
+    e: React.MouseEvent<HTMLButtonElement, MouseEvent>,
   ) => {
     if (e.buttons === 1 && e.detail === 1) {
       e.preventDefault();
@@ -400,7 +400,7 @@ export default function BTUIWindow({
   };
 
   const onMainMouseDown = async (
-    e: React.MouseEvent<HTMLElement, MouseEvent>
+    e: React.MouseEvent<HTMLElement, MouseEvent>,
   ) => {
     // Check for shift+left-click
     if (e.shiftKey && e.button === 0) {
