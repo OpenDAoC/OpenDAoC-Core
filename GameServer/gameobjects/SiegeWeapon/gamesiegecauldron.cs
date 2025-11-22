@@ -33,8 +33,11 @@ namespace DOL.GS
 
 		public override bool AddToWorld()
 		{
-			SetGroundTarget(X, Y, Component.Keep.Z);
-			return base.AddToWorld();
+			// Temporarily disabled for testing
+			return false;
+
+			// SetGroundTarget(X, Y, Component.Keep.Z);
+			// return base.AddToWorld();
 		}
 
 		public override void DoDamage()

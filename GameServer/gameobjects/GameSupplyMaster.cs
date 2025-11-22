@@ -77,10 +77,10 @@ namespace DOL.GS
 			SayTo(player, $"[Medium Ram Blueprint] - {GetBPCost(eObjectType.SiegeRam, 2)} BP ({mediumRamSupplies} supplies to build)");
 			SayTo(player, $"[Heavy Ram Blueprint] - {GetBPCost(eObjectType.SiegeRam, 3)} BP ({heavyRamSupplies} supplies to build)");
 
-			// Cauldron
-			int cauldronCost = GetBPCost(eObjectType.SiegeCauldron);
-			int cauldronSupplies = GameSiegeBuildSite.GetSupplyCost(eObjectType.SiegeCauldron);
-			SayTo(player, $"[Cauldron Blueprint] - {cauldronCost} BP ({cauldronSupplies} supplies to build)");
+			// Cauldron - temporarily disabled for testing
+			// int cauldronCost = GetBPCost(eObjectType.SiegeCauldron);
+			// int cauldronSupplies = GameSiegeBuildSite.GetSupplyCost(eObjectType.SiegeCauldron);
+			// SayTo(player, $"[Cauldron Blueprint] - {cauldronCost} BP ({cauldronSupplies} supplies to build)");
 		}
 
 		private int GetBPCost(eObjectType siegeType, byte level = 0)
@@ -138,11 +138,12 @@ namespace DOL.GS
 				PurchaseBlueprint(player, eObjectType.SiegeRam, 3);
 				return true;
 			}
-			else if (lowerText.Contains("cauldron blueprint"))
-			{
-				PurchaseBlueprint(player, eObjectType.SiegeCauldron, 0);
-				return true;
-			}
+			// Cauldron - temporarily disabled for testing
+			// else if (lowerText.Contains("cauldron blueprint"))
+			// {
+			// 	PurchaseBlueprint(player, eObjectType.SiegeCauldron, 0);
+			// 	return true;
+			// }
 
 			return true;
 		}
