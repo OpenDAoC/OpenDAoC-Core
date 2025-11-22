@@ -215,9 +215,25 @@ namespace DOL.GS
 
 		public static int GetSupplyCost(eObjectType siegeType)
 		{
+			return GetSupplyCost(siegeType, 0);
+		}
+
+		public static int GetSupplyCost(eObjectType siegeType, byte level)
+		{
+			if (siegeType == eObjectType.SiegeRam)
+			{
+				return level switch
+				{
+					0 => Properties.SUPPLY_SIEGE_COST_RAM_MINI,
+					1 => Properties.SUPPLY_SIEGE_COST_RAM_LIGHT,
+					2 => Properties.SUPPLY_SIEGE_COST_RAM_MEDIUM,
+					3 => Properties.SUPPLY_SIEGE_COST_RAM_HEAVY,
+					_ => Properties.SUPPLY_SIEGE_COST_RAM_HEAVY
+				};
+			}
+
 			return siegeType switch
 			{
-				eObjectType.SiegeRam => Properties.SUPPLY_SIEGE_COST_RAM,
 				eObjectType.SiegeBalista => Properties.SUPPLY_SIEGE_COST_BALLISTA,
 				eObjectType.SiegeCatapult => Properties.SUPPLY_SIEGE_COST_CATAPULT,
 				eObjectType.SiegeTrebuchet => Properties.SUPPLY_SIEGE_COST_TREBUCHET,

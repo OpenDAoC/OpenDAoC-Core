@@ -6,8 +6,6 @@ namespace DOL.GS
 {
 	public class GameSupplyMaster : GameNPC
 	{
-		// BP cost multiplier for blueprints (BP cost = supply cost * multiplier)
-		private const int BP_COST_MULTIPLIER = 10;
 
 		public override bool Interact(GamePlayer player)
 		{
@@ -65,17 +63,19 @@ namespace DOL.GS
 			SayTo(player, $"[Catapult Blueprint] - {catapultCost} BP ({catapultSupplies} supplies to build)");
 
 			// Trebuchet
-			int trebuchetCost = GetBPCost(eObjectType.SiegeTrebuchet);
+			int trebuchetCost = GetBPCost(eObjectType.SiegeTrebuchet, 0);
 			int trebuchetSupplies = GameSiegeBuildSite.GetSupplyCost(eObjectType.SiegeTrebuchet);
 			SayTo(player, $"[Trebuchet Blueprint] - {trebuchetCost} BP ({trebuchetSupplies} supplies to build)");
 
-			// Rams (multiple levels)
-			int ramCost = GetBPCost(eObjectType.SiegeRam);
-			int ramSupplies = GameSiegeBuildSite.GetSupplyCost(eObjectType.SiegeRam);
-			SayTo(player, $"[Mini Ram Blueprint] - {ramCost} BP ({ramSupplies} supplies to build)");
-			SayTo(player, $"[Light Ram Blueprint] - {ramCost} BP ({ramSupplies} supplies to build)");
-			SayTo(player, $"[Medium Ram Blueprint] - {ramCost} BP ({ramSupplies} supplies to build)");
-			SayTo(player, $"[Heavy Ram Blueprint] - {ramCost} BP ({ramSupplies} supplies to build)");
+			// Rams (tiered costs)
+			int miniRamSupplies = GameSiegeBuildSite.GetSupplyCost(eObjectType.SiegeRam, 0);
+			int lightRamSupplies = GameSiegeBuildSite.GetSupplyCost(eObjectType.SiegeRam, 1);
+			int mediumRamSupplies = GameSiegeBuildSite.GetSupplyCost(eObjectType.SiegeRam, 2);
+			int heavyRamSupplies = GameSiegeBuildSite.GetSupplyCost(eObjectType.SiegeRam, 3);
+			SayTo(player, $"[Mini Ram Blueprint] - {GetBPCost(eObjectType.SiegeRam, 0)} BP ({miniRamSupplies} supplies to build)");
+			SayTo(player, $"[Light Ram Blueprint] - {GetBPCost(eObjectType.SiegeRam, 1)} BP ({lightRamSupplies} supplies to build)");
+			SayTo(player, $"[Medium Ram Blueprint] - {GetBPCost(eObjectType.SiegeRam, 2)} BP ({mediumRamSupplies} supplies to build)");
+			SayTo(player, $"[Heavy Ram Blueprint] - {GetBPCost(eObjectType.SiegeRam, 3)} BP ({heavyRamSupplies} supplies to build)");
 
 			// Cauldron
 			int cauldronCost = GetBPCost(eObjectType.SiegeCauldron);
@@ -83,9 +83,9 @@ namespace DOL.GS
 			SayTo(player, $"[Cauldron Blueprint] - {cauldronCost} BP ({cauldronSupplies} supplies to build)");
 		}
 
-		private int GetBPCost(eObjectType siegeType)
+		private int GetBPCost(eObjectType siegeType, byte level = 0)
 		{
-			return GameSiegeBuildSite.GetSupplyCost(siegeType) * BP_COST_MULTIPLIER;
+			return GameSiegeBuildSite.GetSupplyCost(siegeType, level) * Properties.SUPPLY_SIEGE_BLUEPRINT_BP_MULTIPLIER;
 		}
 
 		public override bool WhisperReceive(GameLiving source, string text)
@@ -149,7 +149,7 @@ namespace DOL.GS
 
 		private void PurchaseBlueprint(GamePlayer player, eObjectType siegeType, byte level)
 		{
-			int bpCost = GetBPCost(siegeType);
+			int bpCost = GetBPCost(siegeType, level);
 
 			// Check if player has enough BP
 			if (player.BountyPoints < bpCost)

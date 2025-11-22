@@ -115,7 +115,7 @@ namespace DOL.GS
 			{
 				SiegeType = siegeType,
 				SiegeLevel = SiegeLevel,
-				SuppliesRequired = GameSiegeBuildSite.GetSupplyCost(siegeType),
+				SuppliesRequired = GameSiegeBuildSite.GetSupplyCost(siegeType, SiegeLevel),
 				ItemId = Template.Id_nb,
 				Placer = player,
 				CurrentRegion = player.CurrentRegion,
