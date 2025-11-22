@@ -142,6 +142,25 @@ namespace DOL.GS
 					player.Out.SendMessage($"You must place a ram blueprint within {ramRange} units of an enemy keep door!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 					return true;
 				}
+
+				// Check for existing rams or ram build sites at this door (limit 1 per door)
+				foreach (GameNPC npc in nearestDoor.GetNPCsInRadius(600))
+				{
+					if (npc is GameSiegeRam existingRam && existingRam.Realm == player.Realm)
+					{
+						player.Out.SendMessage("There is already a ram at this door!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+						return true;
+					}
+				}
+
+				foreach (GameObject obj in nearestDoor.GetItemsInRadius(600))
+				{
+					if (obj is GameSiegeBuildSite {SiegeType: eObjectType.SiegeRam} existingBuild && existingBuild.Realm == player.Realm)
+					{
+						player.Out.SendMessage("There is already a ram blueprint being built at this door!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+						return true;
+					}
+				}
 			}
 
 			var buildSite = new GameSiegeBuildSite
