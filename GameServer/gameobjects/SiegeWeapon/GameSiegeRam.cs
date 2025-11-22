@@ -37,6 +37,7 @@ namespace DOL.GS
 			//this.Effect = 0x8A1;
 			AmmoType = 0x26;
 			this.Model = 0xA2A;//0xA28
+			EnableToMove = false; // Rams cannot move - must be built in place near doors
 			//TODO find all value for ram
 			ActionDelay = new int[]
 			{
@@ -271,17 +272,19 @@ namespace DOL.GS
 
 		public override int MeleeAttackRange
 		{
-			get
+			get { return GetAttackRangeForLevel(Level); }
+		}
+
+		public static int GetAttackRangeForLevel(int level)
+		{
+			return level switch
 			{
-				switch (Level)
-				{
-					case 0: return 300;
-					case 1: return 400;
-					case 2:
-					case 3: return 500;
-					default: return 500;
-				}
-			}
+				0 => 300,
+				1 => 400,
+				2 => 500,
+				3 => 500,
+				_ => 500
+			};
 		}
 
 		public override short MaxSpeed

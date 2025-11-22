@@ -1,4 +1,5 @@
 using DOL.Database;
+using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS
@@ -92,6 +93,11 @@ namespace DOL.GS
 			return eObjectType.GenericItem;
 		}
 
+		private static int GetRamRangeForLevel(byte level)
+		{
+			return GameSiegeRam.GetAttackRangeForLevel(level);
+		}
+
 		public override bool Use(GamePlayer player)
 		{
 			if (player == null || player.ObjectState != GameObject.eObjectState.Active)
@@ -109,6 +115,33 @@ namespace DOL.GS
 			{
 				player.Out.SendMessage("Invalid siege blueprint!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return true;
+			}
+
+			// Rams must be placed within range of an enemy keep door
+			if (siegeType == eObjectType.SiegeRam)
+			{
+				int ramRange = GetRamRangeForLevel(SiegeLevel);
+				GameKeepDoor nearestDoor = null;
+				int nearestDistance = int.MaxValue;
+
+				foreach (GameKeepDoor door in player.CurrentRegion.GetDoorsInRadius(player, (ushort)(ramRange + 100)))
+				{
+					if (door is GameKeepDoor keepDoor && GameServer.ServerRules.IsAllowedToAttack(player, keepDoor, true))
+					{
+						int distance = player.GetDistanceTo(keepDoor);
+						if (distance < nearestDistance)
+						{
+							nearestDistance = distance;
+							nearestDoor = keepDoor;
+						}
+					}
+				}
+
+				if (nearestDoor == null || nearestDistance > ramRange)
+				{
+					player.Out.SendMessage($"You must place a ram blueprint within {ramRange} units of an enemy keep door!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					return true;
+				}
 			}
 
 			var buildSite = new GameSiegeBuildSite
