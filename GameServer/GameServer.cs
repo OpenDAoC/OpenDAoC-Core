@@ -533,7 +533,10 @@ namespace DOL.GS
 				if (!InitComponent(StatPrint.Init(), "StatPrint Init"))
 					return false;
 
-				GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced);
+                if (!InitComponent(TriggerManager.Load(), "TriggerManager Init"))
+                    return false;
+
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced);
 
 				if (log.IsInfoEnabled)
 					log.Info($"GarbageCollection IsServerGC: {System.Runtime.GCSettings.IsServerGC}" );

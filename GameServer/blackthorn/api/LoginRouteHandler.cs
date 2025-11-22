@@ -120,6 +120,7 @@ namespace DOL.GS.API.Routes
                 Launcher.UpdateAccountVersion(username, numberVersion);
 
                 BlackthornWebSocket.AccountTokens.AddOrUpdate(username.ToLower(), token, (key, oldValue) => token);
+                BlackthornWebSocket.TokenXAccount.AddOrUpdate(token, username.ToLower(), (key, oldValue) => username.ToLower());
 
                 Random rand = new Random();
                 int number = rand.Next(1000, 9999);
