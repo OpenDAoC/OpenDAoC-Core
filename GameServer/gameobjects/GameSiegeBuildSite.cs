@@ -20,7 +20,7 @@ namespace DOL.GS
 		{
 			Contributors = new Dictionary<string, int>();
 			SuppliesContributed = 0;
-			Model = 3400;
+			Model = 3479;
 		}
 
 		public override bool Interact(GamePlayer player)
