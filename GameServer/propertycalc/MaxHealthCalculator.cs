@@ -58,16 +58,18 @@ namespace DOL.GS.PropertyCalc
 
                 return 0;
             }
-            else if (living is GameKeepDoor)
+            else if (living is GameKeepDoor keepDoor)
             {
-                AbstractGameKeep gameKeep = (living as GameKeepDoor)?.Component?.Keep;
+                AbstractGameKeep gameKeep = keepDoor.Component?.Keep;
 
                 if (gameKeep != null)
                 {
                     if (gameKeep.IsRelic)
                         return Properties.RELIC_DOORS_HEALTH;
 
-                    int baseHealth = gameKeep.BaseLevel * Properties.KEEP_DOORS_BASE_HEALTH;
+                    // Thidranki uses its own door health setting
+                    int doorBaseHealth = keepDoor.CurrentZone is { ID: 299 } ? Properties.THIDRANKI_DOORS_BASE_HEALTH : Properties.KEEP_DOORS_BASE_HEALTH;
+                    int baseHealth = gameKeep.BaseLevel * doorBaseHealth;
                     baseHealth += (int) (baseHealth * (gameKeep.Level - 1) * Properties.KEEP_DOORS_HEALTH_UPGRADE_MODIFIER);
                     return baseHealth;
                 }
