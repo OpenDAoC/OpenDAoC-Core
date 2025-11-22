@@ -1957,10 +1957,28 @@ namespace DOL.GS.ServerProperties
 		public static int SUPPLY_RELIC_BONUS_PERCENT;
 
 		/// <summary>
-		/// Siege ram supply cost
+		/// Siege mini ram supply cost (level 0)
 		/// </summary>
-		[ServerProperty("supply", "siege_cost_ram", "Ram supply cost", 40)]
-		public static int SUPPLY_SIEGE_COST_RAM;
+		[ServerProperty("supply", "siege_cost_ram_mini", "Mini ram supply cost", 10)]
+		public static int SUPPLY_SIEGE_COST_RAM_MINI;
+
+		/// <summary>
+		/// Siege light ram supply cost (level 1)
+		/// </summary>
+		[ServerProperty("supply", "siege_cost_ram_light", "Light ram supply cost", 25)]
+		public static int SUPPLY_SIEGE_COST_RAM_LIGHT;
+
+		/// <summary>
+		/// Siege medium ram supply cost (level 2)
+		/// </summary>
+		[ServerProperty("supply", "siege_cost_ram_medium", "Medium ram supply cost", 50)]
+		public static int SUPPLY_SIEGE_COST_RAM_MEDIUM;
+
+		/// <summary>
+		/// Siege heavy ram supply cost (level 3)
+		/// </summary>
+		[ServerProperty("supply", "siege_cost_ram_heavy", "Heavy ram supply cost", 75)]
+		public static int SUPPLY_SIEGE_COST_RAM_HEAVY;
 
 		/// <summary>
 		/// Siege ballista supply cost
@@ -1971,7 +1989,7 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// Siege catapult supply cost
 		/// </summary>
-		[ServerProperty("supply", "siege_cost_catapult", "Catapult supply cost", 50)]
+		[ServerProperty("supply", "siege_cost_catapult", "Catapult supply cost", 30)]
 		public static int SUPPLY_SIEGE_COST_CATAPULT;
 
 		/// <summary>
@@ -1983,8 +2001,14 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// Siege oil cauldron supply cost
 		/// </summary>
-		[ServerProperty("supply", "siege_cost_oil", "Oil cauldron supply cost", 50)]
+		[ServerProperty("supply", "siege_cost_oil", "Oil cauldron supply cost", 100)]
 		public static int SUPPLY_SIEGE_COST_OIL;
+
+		/// <summary>
+		/// BP cost multiplier for siege blueprints (BP cost = supply cost * multiplier)
+		/// </summary>
+		[ServerProperty("supply", "siege_blueprint_bp_multiplier", "BP cost multiplier for blueprints", 10)]
+		public static int SUPPLY_SIEGE_BLUEPRINT_BP_MULTIPLIER;
 
 		/// <summary>
 		/// Camp upgrade Tier 1 cost
