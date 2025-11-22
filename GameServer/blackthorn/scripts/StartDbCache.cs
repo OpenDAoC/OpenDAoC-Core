@@ -9,6 +9,7 @@ using log4net;
 using System.Reflection;
 using DOL.Database;
 using DOL.GS.GameEvents;
+using DOL.GS.Services;
 
 namespace DOL.GS.Scripts
 {
@@ -27,6 +28,7 @@ namespace DOL.GS.Scripts
         [ScriptLoadedEvent]
         public static async void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
+            RedisManager.InitializeConnection();
             //log.Info("Loading db cache");
             if (Items == null)
             {

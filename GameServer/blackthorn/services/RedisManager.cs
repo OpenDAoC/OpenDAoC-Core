@@ -22,16 +22,23 @@ namespace DOL.GS.Services
         /// </summary>
         static RedisManager()
         {
-            InitializeConnection();
+           // InitializeConnection();
         }
 
         /// <summary>
         /// Initialize Redis connection with configuration from environment variables
         /// </summary>
-        private static void InitializeConnection()
+        public static void InitializeConnection()
         {
             if (_isInitialized)
                 return;
+            var connectionString = ServerProperties.Properties.REDIS_URL;
+            if (string.IsNullOrEmpty(connectionString))
+            {
+                log.Error($"Redis connection string is empty,  redis persistence will not work!");
+                _isInitialized = true;
+                return;
+            }
 
             lock (_lockObject)
             {
@@ -39,7 +46,7 @@ namespace DOL.GS.Services
                     return;
 
                 try
-                {
+                { 
                     log.Info("Initializing RedisManager");
 
                     // Get Redis connection details from environment variables 
@@ -51,12 +58,7 @@ namespace DOL.GS.Services
 
 
                     // Build connection string 
-                    var connectionString = ServerProperties.Properties.REDIS_URL;
-                    if (string.IsNullOrEmpty(connectionString))
-                    {
-                        log.Error($"Redis connection string is empty,  redis persistence will not work!");
-                        return;
-                    }
+                    
                     var configurationOptions = ConfigurationOptions.Parse(connectionString);
                     
                     /*

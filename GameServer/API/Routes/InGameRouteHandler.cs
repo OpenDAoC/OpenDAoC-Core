@@ -45,11 +45,13 @@ namespace DOL.GS.API.Routes
             }
 
             BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
+            bool valid = BlackthornWebSocket.GetAccountNameByToken(btToken, out string accName);
             if (player == null)
             {
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = false,
+                    isValid = valid,
                     error = "no player found"
                 });
                 return null;
