@@ -251,19 +251,19 @@ namespace DOL.GS
 				{
 					case 0:
 						//damageAmount = 200;
-						damageAmount = 125;
+						damageAmount = 100;
 						break;
 					case 1:
 						//damageAmount = 300;
-						damageAmount = 175;
+						damageAmount = 150;
 						break;
 					case 2:
 						//damageAmount = 450;
-						damageAmount = 225;
+						damageAmount = 250;
 						break;
 					case 3:
 						//damageAmount = 750;
-						damageAmount = 350;
+						damageAmount = 320;
 						break;
 				}
 				return damageAmount;
