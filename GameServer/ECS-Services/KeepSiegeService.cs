@@ -344,13 +344,18 @@ namespace DOL.GS
             long primaryRealmShare = (totalRewardPool * Properties.KEEP_SIEGE_CAPTURE_PERCENT_PRIMARY) / 100;
             long secondaryRealmsShare = (totalRewardPool * Properties.KEEP_SIEGE_CAPTURE_PERCENT_SECONDARY) / 100;
 
+            // Calculate BP reward based on participant count (scales with siege size)
+            int totalParticipants = pool.GetTotalParticipants();
+            int baseBPReward = 100 + (totalParticipants * 5); // 50 base + 5 per participant
+            int cappedBPReward = Math.Min(baseBPReward, 1000); // Cap at 1000 BPs
+
             // Award capturing realm
             if (pool.AttackersByRealm.TryGetValue(capturingRealm, out var capturingAttackers))
             {
-                AwardRealmShare(capturingRealm, capturingAttackers, primaryRealmShare, durationMultiplier, "captured");
+                AwardRealmShare(capturingRealm, capturingAttackers, primaryRealmShare, durationMultiplier, cappedBPReward, "captured");
             }
 
-            // Award other attacking realms
+            // Award other attacking realms (reduced BP for non-capturing realms)
             foreach (var kvp in pool.AttackersByRealm)
             {
                 if (kvp.Key == capturingRealm)
@@ -360,12 +365,13 @@ namespace DOL.GS
                 if (otherRealmCount > 0)
                 {
                     long otherRealmShare = secondaryRealmsShare / otherRealmCount;
-                    AwardRealmShare(kvp.Key, kvp.Value, otherRealmShare, durationMultiplier, "participated");
+                    int secondaryBPReward = cappedBPReward / 2; // Half BPs for non-capturing realms
+                    AwardRealmShare(kvp.Key, kvp.Value, otherRealmShare, durationMultiplier, secondaryBPReward, "participated");
                 }
             }
         }
 
-        private void AwardRealmShare(eRealm realm, HashSet<string> participantIds, long realmShare, double durationMultiplier, string reason)
+        private void AwardRealmShare(eRealm realm, HashSet<string> participantIds, long realmShare, double durationMultiplier, int bpReward, string reason)
         {
             // Get all online participants
             var participants = new List<GamePlayer>();
@@ -422,21 +428,25 @@ namespace DOL.GS
                 }
             }
 
-            // Award final rewards
+            // Award final rewards (RP and BP)
             foreach (var kvp in playerShares)
             {
                 if (kvp.Value > 0)
                 {
                     kvp.Key.GainRealmPoints(kvp.Value, false);
+                    if (bpReward > 0)
+                        kvp.Key.GainBountyPoints(bpReward, false);
+
                     double rrScalar = CalculateRealmRankScalar(kvp.Key);
+                    string bpText = bpReward > 0 ? $", {bpReward} BP" : "";
                     kvp.Key.Out.SendMessage(
-                        $"Siege victory ({reason}): {kvp.Value} RP (Duration: {durationMultiplier:F2}x, RR: {rrScalar:F2}x)",
+                        $"Siege victory ({reason}): {kvp.Value} RP{bpText} (Duration: {durationMultiplier:F2}x, RR: {rrScalar:F2}x)",
                         eChatType.CT_ScreenCenterSmaller,
                         eChatLoc.CL_SystemWindow);
                 }
             }
 
-            log.Info($"[KEEP SIEGE] Awarded {realm} {participants.Count} players, total: {realmShare} RP ({reason})");
+            log.Info($"[KEEP SIEGE] Awarded {realm} {participants.Count} players, total: {realmShare} RP, {bpReward} BP each ({reason})");
         }
 
         // Activity tracking hooks - called from various game events
