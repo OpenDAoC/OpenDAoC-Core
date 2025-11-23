@@ -1935,7 +1935,7 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// Supply camp default capacity
 		/// </summary>
-		[ServerProperty("supply", "camp_capacity", "Default camp supply capacity", 500)]
+		[ServerProperty("supply", "camp_capacity", "Default camp supply capacity", 150)]
 		public static int SUPPLY_CAMP_CAPACITY;
 
 		/// <summary>
@@ -2031,13 +2031,13 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// Keep base supply capacity
 		/// </summary>
-		[ServerProperty("supply", "keep_capacity_base", "Keep base supply capacity", 500)]
+		[ServerProperty("supply", "keep_capacity_base", "Keep base supply capacity", 300)]
 		public static int SUPPLY_KEEP_CAPACITY_BASE;
 
 		/// <summary>
 		/// Keep supply capacity per level
 		/// </summary>
-		[ServerProperty("supply", "keep_capacity_per_level", "Supply capacity per keep level", 100)]
+		[ServerProperty("supply", "keep_capacity_per_level", "Supply capacity per keep level", 50)]
 		public static int SUPPLY_KEEP_CAPACITY_PER_LEVEL;
 
 		/// <summary>
