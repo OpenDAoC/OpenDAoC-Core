@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using DOL.Database;
+using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 
@@ -16,11 +18,103 @@ namespace DOL.GS
 		public GamePlayer Placer { get; set; }
 		public string ItemId { get; set; }
 
+		// Cache the nearby keep for this build site
+		private AbstractGameKeep _nearbyKeep;
+		private bool _nearbyKeepChecked;
+
+		private const int KEEP_SUPPLY_RANGE = 3000; // Distance from keep lord to access supplies
+
 		public GameSiegeBuildSite()
 		{
 			Contributors = new Dictionary<string, int>();
 			SuppliesContributed = 0;
 			Model = 3479;
+		}
+
+		// Find the nearest friendly keep within range (used for defensive siege)
+		private AbstractGameKeep GetNearbyFriendlyKeep()
+		{
+			if (_nearbyKeepChecked)
+				return _nearbyKeep;
+
+			_nearbyKeepChecked = true;
+
+			var keeps = GameServer.KeepManager.GetKeepsOfRegion(CurrentRegionID);
+			if (keeps == null)
+				return null;
+
+			foreach (var keep in keeps)
+			{
+				if (keep.Realm != Realm)
+					continue;
+
+				// Check distance from keep lord
+				var lord = keep.Guards.Values.FirstOrDefault(g => g is GuardLord);
+				if (lord != null && IsWithinRadius(lord, KEEP_SUPPLY_RANGE))
+				{
+					_nearbyKeep = keep;
+					return keep;
+				}
+			}
+
+			return null;
+		}
+
+		// Check combined player + keep supplies
+		private int GetTotalAvailableSupplies(GamePlayer player)
+		{
+			int playerSupplies = SupplyCurrency.GetPlayerSupplies(player);
+			var keep = GetNearbyFriendlyKeep();
+			int keepSupplies = keep != null ? KeepSupplyStorage.GetSupplies(keep) : 0;
+			return playerSupplies + keepSupplies;
+		}
+
+		// Consume supplies from player first, then keep
+		private bool ConsumeSupplies(GamePlayer player, int amount, out string source)
+		{
+			int playerSupplies = SupplyCurrency.GetPlayerSupplies(player);
+
+			if (playerSupplies >= amount)
+			{
+				SupplyCurrency.RemoveSupplies(player, amount);
+				source = "inventory";
+				return true;
+			}
+
+			var keep = GetNearbyFriendlyKeep();
+			if (keep == null)
+			{
+				source = null;
+				return false;
+			}
+
+			int keepSupplies = KeepSupplyStorage.GetSupplies(keep);
+			int totalAvailable = playerSupplies + keepSupplies;
+
+			if (totalAvailable < amount)
+			{
+				source = null;
+				return false;
+			}
+
+			// Consume from player first, then keep for remainder
+			int fromPlayer = playerSupplies;
+			int fromKeep = amount - fromPlayer;
+
+			if (fromPlayer > 0)
+				SupplyCurrency.RemoveSupplies(player, fromPlayer);
+
+			if (fromKeep > 0)
+				KeepSupplyStorage.RemoveSupplies(keep, fromKeep);
+
+			if (fromPlayer > 0 && fromKeep > 0)
+				source = $"inventory ({fromPlayer}) and keep ({fromKeep})";
+			else if (fromKeep > 0)
+				source = "keep";
+			else
+				source = "inventory";
+
+			return true;
 		}
 
 		public override bool Interact(GamePlayer player)
@@ -41,18 +135,25 @@ namespace DOL.GS
 		private void StartContribution(GamePlayer player)
 		{
 			int playerSupplies = SupplyCurrency.GetPlayerSupplies(player);
+			int totalAvailable = GetTotalAvailableSupplies(player);
 			int needed = SuppliesRequired - SuppliesContributed;
 
-			if (playerSupplies == 0)
+			var keep = GetNearbyFriendlyKeep();
+			int keepSupplies = keep != null ? KeepSupplyStorage.GetSupplies(keep) : 0;
+
+			if (totalAvailable == 0)
 			{
 				player.Out.SendMessage($"=== Siege Blueprint: {GetSiegeName()} ===", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				player.Out.SendMessage($"Progress: {SuppliesContributed}/{SuppliesRequired} supplies", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				player.Out.SendMessage($"Remaining: {needed} supplies needed", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				player.Out.SendMessage("You have no supplies to contribute!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				if (keep != null)
+					player.Out.SendMessage($"No supplies available! (You: {playerSupplies}, Keep: {keepSupplies})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				else
+					player.Out.SendMessage("You have no supplies to contribute!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
 
-			int toContribute = Math.Min(playerSupplies, needed);
+			int toContribute = Math.Min(totalAvailable, needed);
 			ContributeSupplies(player, toContribute);
 		}
 
@@ -64,9 +165,17 @@ namespace DOL.GS
 				return;
 			}
 
-			if (!SupplyCurrency.HasEnoughSupplies(player, amount))
+			int totalAvailable = GetTotalAvailableSupplies(player);
+			if (totalAvailable < amount)
 			{
-				player.Out.SendMessage("You don't have enough supplies!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				var keep = GetNearbyFriendlyKeep();
+				int playerSupplies = SupplyCurrency.GetPlayerSupplies(player);
+				int keepSupplies = keep != null ? KeepSupplyStorage.GetSupplies(keep) : 0;
+
+				if (keep != null)
+					player.Out.SendMessage($"Not enough supplies! (You: {playerSupplies}, Keep: {keepSupplies}, Need: {amount})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				else
+					player.Out.SendMessage("You don't have enough supplies!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
 
@@ -79,13 +188,17 @@ namespace DOL.GS
 			int needed = SuppliesRequired - SuppliesContributed;
 			int toAdd = Math.Min(amount, needed);
 
-			SupplyCurrency.RemoveSupplies(player, toAdd);
-			SuppliesContributed += toAdd;
+			if (!ConsumeSupplies(player, toAdd, out string source))
+			{
+				player.Out.SendMessage("Failed to consume supplies!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
 
+			SuppliesContributed += toAdd;
 			Contributors[player.InternalID] = Contributors.GetValueOrDefault(player.InternalID, 0) + toAdd;
 
 			BroadcastToNearby($"{player.Name} contributed {toAdd} supplies to the {GetSiegeName()} blueprint.", player);
-			player.Out.SendMessage($"You contributed {toAdd} supplies. Progress: {SuppliesContributed}/{SuppliesRequired}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"You contributed {toAdd} supplies from {source}. Progress: {SuppliesContributed}/{SuppliesRequired}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
 			if (SuppliesContributed >= SuppliesRequired)
 			{
