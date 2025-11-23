@@ -15,10 +15,24 @@ namespace DOL.GS
             return true;
         }
 
+		/// <summary>
+		/// Refreshes the Supply Master's appearance based on the associated keep's realm
+		/// Called when keep ownership changes
+		/// </summary>
+		public void RefreshAppearance()
+		{
+			RemoveFromWorld();
+			AddToWorld();
+		}
+
 		private void ConfigureAppearance(AbstractGameKeep keep)
 		{
 			// Set name based on realm and keep
 			string keepName = keep?.Name ?? "Frontier";
+
+			// Always use the keep's realm
+			if (keep != null)
+				Realm = keep.Realm;
 
 			switch (Realm)
 			{

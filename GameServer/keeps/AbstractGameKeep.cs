@@ -1119,11 +1119,9 @@ namespace DOL.GS.Keeps
 			{
 				Release();
 			}
-			//we repair all keep components, but not if it is a tower and is raised
+			//destroy any siege on hook points, but keep walls/doors in current state
 			foreach (GameKeepComponent component in this.KeepComponents)
 			{
-				if (!component.IsRaized)
-					component.Repair(component.MaxHealth - component.Health);
 				foreach (GameKeepHookPoint hp in component.HookPoints.Values)
 				{
 					if (hp.Object != null)
@@ -1159,6 +1157,20 @@ namespace DOL.GS.Keeps
 			foreach (GameKeepBanner banner in Banners.Values)
 			{
 				banner.ChangeRealm();
+			}
+
+			//we reset any supply masters - use the lord as anchor point
+			foreach (GameKeepGuard guard in Guards.Values)
+			{
+				if (guard is GuardLord)
+				{
+					foreach (GameNPC npc in guard.GetNPCsInRadius(5000))
+					{
+						if (npc is GameSupplyMaster supplyMaster)
+							supplyMaster.RefreshAppearance();
+					}
+					break;
+				}
 			}
 
 			//update guard level for every keep
