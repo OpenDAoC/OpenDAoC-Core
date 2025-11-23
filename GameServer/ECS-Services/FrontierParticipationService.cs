@@ -13,7 +13,7 @@ namespace DOL.GS
         private static long lastAwardTick = 0;
 
         private const int PLAYER_KILL_CONTRIBUTION = 25;
-        private const int LORD_KILL_CONTRIBUTION = 50;
+        private const int LORD_KILL_CONTRIBUTION = 100;
         private const int DIE_TO_PLAYER_CONTRIBUTION = 15;
         private const int WALL_REPAIR_CONTRIBUTION = 5;
 
