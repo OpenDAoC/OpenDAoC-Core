@@ -100,6 +100,9 @@
         },
         {
           "url": "http://168.119.89.228:5000/*"
+        },
+        {
+          "url": "https://game.blackthorn-daoc.com/api/*"
         }
       ]
     },
@@ -114,6 +117,9 @@
         },
         {
           "url": "http://168.119.89.228:5000/*"
+        },
+        {
+          "url": "https://game.blackthorn-daoc.com/api/*"
         }
       ]
     },
@@ -128,6 +134,9 @@
         },
         {
           "url": "http://168.119.89.228:5001/*"
+        },
+        {
+          "url": "wss://game.blackthorn-daoc.com/ws/*"
         }
       ]
     },
