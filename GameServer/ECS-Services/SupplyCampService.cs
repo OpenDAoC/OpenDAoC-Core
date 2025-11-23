@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 using DOL.Database;
+using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.Logging;
 
@@ -29,6 +30,11 @@ namespace DOL.GS
 
 		private long _lastGenerationTick;
 		private const long GENERATION_TICK_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
+
+		// Frontier region IDs per realm
+		private const int AlbionFrontierRegion = 239;
+		private const int MidgardFrontierRegion = 240;
+		private const int HiberniaFrontierRegion = 241;
 
 		private SupplyCampService()
 		{
@@ -232,10 +238,59 @@ namespace DOL.GS
 				}
 
 				log.Info($"[SUPPLY GENERATION] Tick complete: {totalGenerated} supplies generated across {camps.Count} camps");
+
+				// Generate supplies for keeps based on owned camps in home frontier
+				ProcessKeepSupplyGeneration(camps);
 			}
 			catch (Exception ex)
 			{
 				log.Error($"[SUPPLY GENERATION] Error in supply generation tick: {ex}");
+			}
+		}
+
+		// Generates supplies for keeps based on number of owned camps in home frontier
+		private void ProcessKeepSupplyGeneration(List<GameSupplyCamp> camps)
+		{
+			try
+			{
+				// Count camps per realm in their home frontier
+				int albionCamps = 0, midgardCamps = 0, hiberniaCamps = 0;
+
+				foreach (var camp in camps)
+				{
+					if (camp.Realm == eRealm.Albion && camp.CurrentRegionID == AlbionFrontierRegion)
+						albionCamps++;
+					else if (camp.Realm == eRealm.Midgard && camp.CurrentRegionID == MidgardFrontierRegion)
+						midgardCamps++;
+					else if (camp.Realm == eRealm.Hibernia && camp.CurrentRegionID == HiberniaFrontierRegion)
+						hiberniaCamps++;
+				}
+
+				// Get all keeps once
+				var allKeeps = GameServer.KeepManager.GetAllKeeps();
+
+				// Distribute supplies to keeps
+				foreach (var keep in allKeeps)
+				{
+					int suppliesPerTick = 0;
+
+					if (keep.Realm == eRealm.Albion && keep.CurrentRegion.ID == AlbionFrontierRegion)
+						suppliesPerTick = albionCamps;
+					else if (keep.Realm == eRealm.Midgard && keep.CurrentRegion.ID == MidgardFrontierRegion)
+						suppliesPerTick = midgardCamps;
+					else if (keep.Realm == eRealm.Hibernia && keep.CurrentRegion.ID == HiberniaFrontierRegion)
+						suppliesPerTick = hiberniaCamps;
+
+					if (suppliesPerTick > 0)
+						KeepSupplyStorage.AddSupplies(keep, suppliesPerTick);
+				}
+
+				if (albionCamps > 0 || midgardCamps > 0 || hiberniaCamps > 0)
+					log.Info($"[KEEP SUPPLY GEN] Alb: {albionCamps}, Mid: {midgardCamps}, Hib: {hiberniaCamps} camps -> supplies added to frontier keeps");
+			}
+			catch (Exception ex)
+			{
+				log.Error($"[KEEP SUPPLY GENERATION] Error: {ex}");
 			}
 		}
 
