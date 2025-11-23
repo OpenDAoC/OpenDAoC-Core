@@ -6,6 +6,19 @@ namespace DOL.GS
 {
 	public class GameSupplyMaster : GameNPC
 	{
+		public override void OnAfterAddToWorld()
+		{
+			base.OnAfterAddToWorld();
+			GuildName = "Supply Master";
+		}
+
+		private AbstractGameKeep GetAssociatedKeep(GamePlayer player)
+		{
+			AbstractGameKeep keep = GameServer.KeepManager.GetKeepCloseToSpot(CurrentRegionID, player, 5000);
+			if (keep == null || keep.Realm != player.Realm)
+				return null;
+			return keep;
+		}
 
 		public override bool Interact(GamePlayer player)
 		{
@@ -18,69 +31,79 @@ namespace DOL.GS
 				return false;
 			}
 
-			AbstractGameKeep keep = GameServer.KeepManager.GetKeepCloseToSpot(CurrentRegionID, player, 5000);
-			if (keep == null || keep.Realm != player.Realm)
+			AbstractGameKeep keep = GetAssociatedKeep(player);
+			if (keep == null)
 			{
 				player.Out.SendMessage("This Supply Master is not associated with a friendly keep.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return false;
 			}
 
-			ShowSupplyStatus(player, keep);
-			ShowBlueprintMenu(player);
+			ShowMainMenu(player, keep);
 			return true;
 		}
 
-		private void ShowSupplyStatus(GamePlayer player, AbstractGameKeep keep)
+		private void ShowMainMenu(GamePlayer player, AbstractGameKeep keep)
 		{
 			int keepSupplies = KeepSupplyStorage.GetSupplies(keep);
 			int keepCapacity = KeepSupplyStorage.GetCapacity(keep);
 			int playerSupplies = SupplyCurrency.GetPlayerSupplies(player);
-			int playerCapacity = SupplyCurrency.GetPlayerCapacity(player);
 
-			player.Out.SendMessage($"=== {keep.Name} Supply Storage ===", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-			player.Out.SendMessage($"Keep Supplies: {keepSupplies}/{keepCapacity}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-			player.Out.SendMessage($"Your Supplies: {playerSupplies}/{playerCapacity}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-			player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-			player.Out.SendMessage("Use '/keepsupply deposit <amount>' to deposit supplies", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-			player.Out.SendMessage("Use '/keepsupply withdraw <amount>' to withdraw supplies", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			SayTo(player, $"Greetings, defender of {keep.Name}!\n\n" +
+				$"Keep Supplies: {keepSupplies}/{keepCapacity}\n" +
+				$"Your Supplies: {playerSupplies}\n" +
+				$"Your Bounty Points: {player.BountyPoints}\n\n" +
+				"How may I assist you?\n\n" +
+				"[Deposit Supplies]\n" +
+				"[Buy Siege Blueprints]");
+		}
+
+		private void DepositSupplies(GamePlayer player, AbstractGameKeep keep)
+		{
+			int playerSupplies = SupplyCurrency.GetPlayerSupplies(player);
+			int keepSupplies = KeepSupplyStorage.GetSupplies(keep);
+			int keepCapacity = KeepSupplyStorage.GetCapacity(keep);
+			int spaceAvailable = keepCapacity - keepSupplies;
+
+			if (playerSupplies == 0)
+			{
+				SayTo(player, "You don't have any supplies to deposit.");
+				return;
+			}
+
+			if (spaceAvailable == 0)
+			{
+				SayTo(player, "The keep's supply storage is full!");
+				return;
+			}
+
+			int amount = System.Math.Min(playerSupplies, spaceAvailable);
+
+			if (SupplyCurrency.RemoveSupplies(player, amount))
+			{
+				KeepSupplyStorage.AddSupplies(keep, amount);
+				SayTo(player, $"You deposited {amount} supplies into {keep.Name}'s storage.");
+			}
+			else
+			{
+				SayTo(player, "Failed to deposit supplies.");
+			}
 		}
 
 		private void ShowBlueprintMenu(GamePlayer player)
 		{
-			player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-			player.Out.SendMessage("=== Siege Blueprints for Sale ===", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-			player.Out.SendMessage($"Your Bounty Points: {player.BountyPoints}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-			player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			string menu = $"Your Bounty Points: {player.BountyPoints}\n\n" +
+				"=== Ranged Siege ===\n" +
+				$"[Ballista Blueprint] - {GetBPCost(eObjectType.SiegeBalista)} BP ({GameSiegeBuildSite.GetSupplyCost(eObjectType.SiegeBalista)} supplies)\n" +
+				$"[Catapult Blueprint] - {GetBPCost(eObjectType.SiegeCatapult)} BP ({GameSiegeBuildSite.GetSupplyCost(eObjectType.SiegeCatapult)} supplies)\n" +
+				$"[Trebuchet Blueprint] - {GetBPCost(eObjectType.SiegeTrebuchet)} BP ({GameSiegeBuildSite.GetSupplyCost(eObjectType.SiegeTrebuchet)} supplies)\n\n" +
+				"=== Battering Rams ===\n" +
+				$"[Mini Ram Blueprint] - {GetBPCost(eObjectType.SiegeRam, 0)} BP ({GameSiegeBuildSite.GetSupplyCost(eObjectType.SiegeRam, 0)} supplies, 2 riders)\n" +
+				$"[Light Ram Blueprint] - {GetBPCost(eObjectType.SiegeRam, 1)} BP ({GameSiegeBuildSite.GetSupplyCost(eObjectType.SiegeRam, 1)} supplies, 6 riders)\n" +
+				$"[Medium Ram Blueprint] - {GetBPCost(eObjectType.SiegeRam, 2)} BP ({GameSiegeBuildSite.GetSupplyCost(eObjectType.SiegeRam, 2)} supplies, 8 riders)\n" +
+				$"[Heavy Ram Blueprint] - {GetBPCost(eObjectType.SiegeRam, 3)} BP ({GameSiegeBuildSite.GetSupplyCost(eObjectType.SiegeRam, 3)} supplies, 12 riders)\n\n" +
+				"[Back to Main Menu]";
 
-			// Ballista
-			int ballistaCost = GetBPCost(eObjectType.SiegeBalista);
-			int ballistaSupplies = GameSiegeBuildSite.GetSupplyCost(eObjectType.SiegeBalista);
-			SayTo(player, $"[Ballista Blueprint] - {ballistaCost} BP ({ballistaSupplies} supplies to build)");
-
-			// Catapult
-			int catapultCost = GetBPCost(eObjectType.SiegeCatapult);
-			int catapultSupplies = GameSiegeBuildSite.GetSupplyCost(eObjectType.SiegeCatapult);
-			SayTo(player, $"[Catapult Blueprint] - {catapultCost} BP ({catapultSupplies} supplies to build)");
-
-			// Trebuchet
-			int trebuchetCost = GetBPCost(eObjectType.SiegeTrebuchet, 0);
-			int trebuchetSupplies = GameSiegeBuildSite.GetSupplyCost(eObjectType.SiegeTrebuchet);
-			SayTo(player, $"[Trebuchet Blueprint] - {trebuchetCost} BP ({trebuchetSupplies} supplies to build)");
-
-			// Rams (tiered costs)
-			int miniRamSupplies = GameSiegeBuildSite.GetSupplyCost(eObjectType.SiegeRam, 0);
-			int lightRamSupplies = GameSiegeBuildSite.GetSupplyCost(eObjectType.SiegeRam, 1);
-			int mediumRamSupplies = GameSiegeBuildSite.GetSupplyCost(eObjectType.SiegeRam, 2);
-			int heavyRamSupplies = GameSiegeBuildSite.GetSupplyCost(eObjectType.SiegeRam, 3);
-			SayTo(player, $"[Mini Ram Blueprint] - {GetBPCost(eObjectType.SiegeRam, 0)} BP ({miniRamSupplies} supplies to build)");
-			SayTo(player, $"[Light Ram Blueprint] - {GetBPCost(eObjectType.SiegeRam, 1)} BP ({lightRamSupplies} supplies to build)");
-			SayTo(player, $"[Medium Ram Blueprint] - {GetBPCost(eObjectType.SiegeRam, 2)} BP ({mediumRamSupplies} supplies to build)");
-			SayTo(player, $"[Heavy Ram Blueprint] - {GetBPCost(eObjectType.SiegeRam, 3)} BP ({heavyRamSupplies} supplies to build)");
-
-			// Cauldron - temporarily disabled for testing
-			// int cauldronCost = GetBPCost(eObjectType.SiegeCauldron);
-			// int cauldronSupplies = GameSiegeBuildSite.GetSupplyCost(eObjectType.SiegeCauldron);
-			// SayTo(player, $"[Cauldron Blueprint] - {cauldronCost} BP ({cauldronSupplies} supplies to build)");
+			SayTo(player, menu);
 		}
 
 		private int GetBPCost(eObjectType siegeType, byte level = 0)
@@ -100,10 +123,31 @@ namespace DOL.GS
 			if (player.Realm != Realm)
 				return false;
 
+			AbstractGameKeep keep = GetAssociatedKeep(player);
+			if (keep == null)
+				return false;
+
 			string lowerText = text.ToLower();
 
-			// Handle blueprint purchases
-			if (lowerText.Contains("ballista blueprint"))
+			// Main menu options
+			if (lowerText == "deposit supplies")
+			{
+				DepositSupplies(player, keep);
+				return true;
+			}
+			else if (lowerText == "buy siege blueprints")
+			{
+				ShowBlueprintMenu(player);
+				return true;
+			}
+			else if (lowerText == "back to main menu")
+			{
+				ShowMainMenu(player, keep);
+				return true;
+			}
+
+			// Blueprint purchases
+			else if (lowerText.Contains("ballista blueprint"))
 			{
 				PurchaseBlueprint(player, eObjectType.SiegeBalista, 0);
 				return true;
@@ -138,12 +182,6 @@ namespace DOL.GS
 				PurchaseBlueprint(player, eObjectType.SiegeRam, 3);
 				return true;
 			}
-			// Cauldron - temporarily disabled for testing
-			// else if (lowerText.Contains("cauldron blueprint"))
-			// {
-			// 	PurchaseBlueprint(player, eObjectType.SiegeCauldron, 0);
-			// 	return true;
-			// }
 
 			return true;
 		}
@@ -152,37 +190,33 @@ namespace DOL.GS
 		{
 			int bpCost = GetBPCost(siegeType, level);
 
-			// Check if player has enough BP
 			if (player.BountyPoints < bpCost)
 			{
-				player.Out.SendMessage($"You need {bpCost} Bounty Points to purchase this blueprint. You only have {player.BountyPoints}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				SayTo(player, $"You need {bpCost} Bounty Points to purchase this blueprint. You only have {player.BountyPoints}.");
 				return;
 			}
 
-			// Check inventory space
 			if (player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack) == eInventorySlot.Invalid)
 			{
-				player.Out.SendMessage("Your inventory is full!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				SayTo(player, "Your inventory is full!");
 				return;
 			}
 
-			// Create the blueprint item
 			GameSiegeBlueprint blueprint = GameSiegeBlueprint.Create(siegeType, level);
 			if (blueprint == null)
 			{
-				player.Out.SendMessage("Failed to create blueprint!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				SayTo(player, "Failed to create blueprint!");
 				return;
 			}
 
-			// Remove BP and give item
 			if (!player.RemoveBountyPoints(bpCost, $"You purchase a {blueprint.Name} for {bpCost} Bounty Points."))
 			{
-				player.Out.SendMessage("Failed to complete purchase!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				SayTo(player, "Failed to complete purchase!");
 				return;
 			}
 
 			player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, blueprint);
-			player.Out.SendMessage($"Use the blueprint to place a build site where players can contribute supplies.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			SayTo(player, $"Use the blueprint to place a build site where players can contribute supplies.");
 		}
 	}
 }
