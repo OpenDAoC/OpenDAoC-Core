@@ -6,6 +6,7 @@ import "react-toastify/dist/ReactToastify.css";
 import { PlayerInfo } from "../api/player";
 import { httpGet, httpPost } from "../../http/http";
 import { useQuery } from "@tanstack/react-query";
+import { eCharacterClass } from "../../utils/eCharacterClass";
 
 // Enums matching the C# backend
 enum eLFGActivityType {
@@ -57,6 +58,12 @@ interface GroupMember {
   realmLevel: number;
 }
 
+interface PendingRequest {
+  requestorCharacterId: string;
+  requestorName: string;
+  role: string;
+}
+
 interface ActivePosting {
   postingId: string;
   creatorCharacterId: string;
@@ -71,7 +78,7 @@ interface ActivePosting {
   autosplitLoot: boolean;
   createdAt: string;
   expiresAt: string;
-  realm: string;
+  realm: number;
   currentSize: number;
   maxSize: number;
   isFull: boolean;
@@ -82,12 +89,14 @@ interface ActivePosting {
   ageColor: string;
   pendingRequestCount: number;
   groupMembers: GroupMember[];
+  pendingRequests: PendingRequest[];
+  isOwnPosting?: boolean;
 }
 
 interface ActivePostingsResponse {
   success: boolean;
   count: number;
-  realm: string;
+  realm: number;
   postings: ActivePosting[];
   error?: string;
 }
@@ -98,6 +107,9 @@ interface Props {
 
 function LFGWindow({ playerInfo }: Props) {
   const [showForm, setShowForm] = useState<boolean>(false);
+  const [selectedPosting, setSelectedPosting] = useState<ActivePosting | null>(
+    null,
+  );
   const [formData, setFormData] = useState<CreateLFGPostingDto>({
     activityType: eLFGActivityType.RvR,
     groupSize: eLFGGroupSize.Full,
@@ -111,6 +123,11 @@ function LFGWindow({ playerInfo }: Props) {
   });
   const [error, setError] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [managingRequest, setManagingRequest] = useState<string | null>(null);
+  const [requestingRole, setRequestingRole] = useState<string | null>(null);
+  const [showCharacterModal, setShowCharacterModal] = useState<boolean>(false);
+  const [selectedRoleForRequest, setSelectedRoleForRequest] =
+    useState<string>("");
 
   // Fetch active postings
   const fetchActivePostings = async (): Promise<ActivePostingsResponse> => {
@@ -118,7 +135,7 @@ function LFGWindow({ playerInfo }: Props) {
       return {
         success: false,
         count: 0,
-        realm: "",
+        realm: 0,
         postings: [],
       };
     }
@@ -133,7 +150,7 @@ function LFGWindow({ playerInfo }: Props) {
       return {
         success: false,
         count: 0,
-        realm: "",
+        realm: 0,
         postings: [],
       };
     }
@@ -200,6 +217,83 @@ function LFGWindow({ playerInfo }: Props) {
     }
   };
 
+  const handleManageRequest = async (
+    postingId: string,
+    characterId: string,
+    action: "accept" | "decline",
+  ) => {
+    setManagingRequest(characterId);
+    try {
+      const response: any = await httpPost(`lfg/manage-request`, {
+        postingId,
+        characterId,
+        action,
+      });
+
+      if (response.success) {
+        // Refetch postings to get updated data
+        await refetchPostings();
+        // Update the selected posting with fresh data
+        if (selectedPosting) {
+          const updatedPosting = activePostings?.postings.find(
+            (p) => p.postingId === postingId,
+          );
+          if (updatedPosting) {
+            setSelectedPosting(updatedPosting);
+          }
+        }
+      } else {
+        console.error("[LFG] Failed to manage request", response.error);
+      }
+    } catch (err) {
+      console.error("[LFG] Error managing request", err);
+    } finally {
+      setManagingRequest(null);
+    }
+  };
+
+  const handleRequestToJoin = async (
+    postingId: string,
+    roleId: string,
+    characterId: string,
+  ) => {
+    setRequestingRole(roleId);
+    setShowCharacterModal(false);
+    try {
+      const response: any = await httpPost(`lfg/request-to-join-role`, {
+        postingId,
+        roleId,
+        characterId,
+      });
+
+      if (response.success) {
+        console.log("[LFG] Request sent successfully");
+        // Refetch postings to get updated data
+        await refetchPostings();
+        // Update the selected posting with fresh data
+        if (selectedPosting) {
+          const updatedPosting = activePostings?.postings.find(
+            (p) => p.postingId === postingId,
+          );
+          if (updatedPosting) {
+            setSelectedPosting(updatedPosting);
+          }
+        }
+      } else {
+        console.error("[LFG] Failed to send request", response.error);
+      }
+    } catch (err) {
+      console.error("[LFG] Error sending request", err);
+    } finally {
+      setRequestingRole(null);
+    }
+  };
+
+  const openCharacterSelectionModal = (role: string) => {
+    setSelectedRoleForRequest(role);
+    setShowCharacterModal(true);
+  };
+
   if (!playerInfo) return <div></div>;
 
   const getAgeColorClass = (color: string) => {
@@ -221,7 +315,30 @@ function LFGWindow({ playerInfo }: Props) {
         data-tauri-drag-region
         className="flex justify-between items-center rounded-t-md p-2 sticky top-0"
       >
-        <div className="text-lg font-bold ysabeauBold">Looking For Group</div>
+        <div className="flex items-center gap-2">
+          {selectedPosting && (
+            <button
+              onClick={() => setSelectedPosting(null)}
+              className="text-neutral-400 hover:text-white"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="w-5 h-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M15.75 19.5 8.25 12l7.5-7.5"
+                />
+              </svg>
+            </button>
+          )}
+          <div className="text-lg font-bold ysabeauBold">Looking For Group</div>
+        </div>
         <button
           onClick={() => refetchPostings()}
           className="text-xs text-neutral-400 hover:text-white"
@@ -243,7 +360,201 @@ function LFGWindow({ playerInfo }: Props) {
         </button>
       </div>
 
-      {!showForm ? (
+      {selectedPosting ? (
+        <div className="flex-1 overflow-y-auto p-4">
+          {/* Posting Detail View */}
+          <div className="space-y-4">
+            {/* Header */}
+            <div className="bg-neutral-800 border border-neutral-600 rounded p-4">
+              <div className="flex justify-between items-start mb-2">
+                <div>
+                  <div className="font-bold text-xl text-white">
+                    {selectedPosting.creatorName}
+                  </div>
+                  <div className="text-sm text-neutral-400">
+                    {selectedPosting.activityType} • {selectedPosting.groupSize}
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-lg font-bold">
+                    {selectedPosting.currentSize}/{selectedPosting.maxSize}
+                  </div>
+                  <div
+                    className={`text-xs ${getAgeColorClass(
+                      selectedPosting.ageColor,
+                    )}`}
+                  >
+                    {selectedPosting.formattedAge}
+                  </div>
+                </div>
+              </div>
+
+              {selectedPosting.objective && (
+                <div className="text-sm text-neutral-300 mb-3 p-2 bg-neutral-900 rounded">
+                  {selectedPosting.objective}
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-2 text-sm">
+                <div>
+                  <span className="text-neutral-400">Level Range:</span>{" "}
+                  {selectedPosting.minLevel}-{selectedPosting.maxLevel}
+                </div>
+                <div>
+                  <span className="text-neutral-400">Realm:</span>{" "}
+                  {selectedPosting.realm}
+                </div>
+                <div className="col-span-2">
+                  <span className="text-neutral-400">Options:</span>{" "}
+                  {selectedPosting.autosplitCoins && "Auto-split coins"}
+                  {selectedPosting.autosplitCoins &&
+                    selectedPosting.autosplitLoot &&
+                    ", "}
+                  {selectedPosting.autosplitLoot && "Auto-split loot"}
+                </div>
+              </div>
+
+              <div className="mt-3">
+                <div className="text-xs text-neutral-400 mb-1">
+                  Needed Roles:
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {selectedPosting.neededRoles.map((role, idx) => (
+                    <span
+                      key={idx}
+                      className="text-xs bg-neutral-700 px-2 py-1 rounded"
+                    >
+                      {role}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Request to Join - Only show if not the creator */}
+            {!selectedPosting.isOwnPosting && (
+              <div className="bg-neutral-800 border border-blue-600 rounded p-4">
+                <div className="text-sm font-bold mb-3">Request to Join</div>
+                <div className="text-xs text-neutral-400 mb-2">
+                  Select a role to apply:
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {selectedPosting.neededRoles.map((role, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => openCharacterSelectionModal(role)}
+                      disabled={requestingRole !== null}
+                      className="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {requestingRole === role
+                        ? "Requesting..."
+                        : `Join as ${role}`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Group Members */}
+            {selectedPosting.groupMembers.length > 0 && (
+              <div className="bg-neutral-800 border border-neutral-600 rounded p-4">
+                <div className="text-sm font-bold mb-3">
+                  Group Members ({selectedPosting.groupMembers.length})
+                </div>
+                <div className="space-y-2">
+                  {selectedPosting.groupMembers.map((member, idx) => (
+                    <div
+                      key={idx}
+                      className="bg-neutral-900 p-2 rounded flex justify-between items-center"
+                    >
+                      <div>
+                        <div className="font-medium">{member.name}</div>
+                        <div className="text-xs text-neutral-400">
+                          {member.className}
+                        </div>
+                      </div>
+                      <div className="text-sm text-neutral-300">
+                        Lvl {member.level} RR {member.realmLevel}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Pending Requests */}
+            {selectedPosting.pendingRequests &&
+              selectedPosting.pendingRequests.length > 0 && (
+                <div className="bg-neutral-800 border border-yellow-600 rounded p-4">
+                  <div className="text-sm font-bold mb-3 text-yellow-500">
+                    Pending Applicants ({selectedPosting.pendingRequests.length}
+                    )
+                  </div>
+                  <div className="space-y-2">
+                    {selectedPosting.pendingRequests.map((request, idx) => (
+                      <div
+                        key={idx}
+                        className="bg-neutral-900 p-3 rounded flex justify-between items-center"
+                      >
+                        <div>
+                          <div className="font-medium">
+                            {request.requestorName}
+                          </div>
+                          <div className="text-xs text-neutral-400">
+                            {request.role}
+                          </div>
+                        </div>
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() =>
+                              handleManageRequest(
+                                selectedPosting.postingId,
+                                request.requestorCharacterId,
+                                "accept",
+                              )
+                            }
+                            disabled={
+                              managingRequest === request.requestorCharacterId
+                            }
+                            className="px-3 py-1 bg-green-600 hover:bg-green-700 rounded text-sm disabled:opacity-50"
+                          >
+                            {managingRequest === request.requestorCharacterId
+                              ? "..."
+                              : "Accept"}
+                          </button>
+                          <button
+                            onClick={() =>
+                              handleManageRequest(
+                                selectedPosting.postingId,
+                                request.requestorCharacterId,
+                                "decline",
+                              )
+                            }
+                            disabled={
+                              managingRequest === request.requestorCharacterId
+                            }
+                            className="px-3 py-1 bg-red-600 hover:bg-red-700 rounded text-sm disabled:opacity-50"
+                          >
+                            {managingRequest === request.requestorCharacterId
+                              ? "..."
+                              : "Decline"}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+            {selectedPosting.pendingRequests &&
+              selectedPosting.pendingRequests.length === 0 && (
+                <div className="text-center text-neutral-400 py-8">
+                  No pending applicants
+                </div>
+              )}
+          </div>
+        </div>
+      ) : !showForm ? (
         <>
           <div className="flex-1 overflow-y-auto p-2">
             {isLoading ? (
@@ -256,7 +567,8 @@ function LFGWindow({ playerInfo }: Props) {
                 {activePostings.postings.map((posting) => (
                   <div
                     key={posting.postingId}
-                    className="bg-neutral-800 border border-neutral-600 rounded p-3 hover:bg-neutral-750"
+                    onClick={() => setSelectedPosting(posting)}
+                    className="bg-neutral-800 border border-neutral-600 rounded p-3 hover:bg-neutral-700 cursor-pointer"
                   >
                     <div className="flex justify-between items-start mb-2">
                       <div>
@@ -424,24 +736,31 @@ function LFGWindow({ playerInfo }: Props) {
                 {[
                   { value: eLFGClassRole.Bomb, label: "Bomb" },
                   { value: eLFGClassRole.Tank, label: "Tank" },
-                  { value: eLFGClassRole.Support, label: "Support" },
-                  { value: eLFGClassRole.DPS, label: "DPS" },
                   { value: eLFGClassRole.Speed, label: "Speed" },
                   { value: eLFGClassRole.Stealth, label: "Stealth" },
+                  { value: eLFGClassRole.Support, label: "Cleric", realm: 1 },
+                  { value: eLFGClassRole.Support, label: "Shaman", realm: 2 },
+                  { value: eLFGClassRole.Support, label: "Healer", realm: 2 },
+                  { value: eLFGClassRole.Support, label: "Druid", realm: 3 },
+                  { value: eLFGClassRole.Support, label: "Warden", realm: 3 },
                   { value: eLFGClassRole.Any, label: "Any" },
-                ].map((role) => (
-                  <button
-                    key={role.value}
-                    onClick={() => toggleRole(role.value)}
-                    className={`px-3 py-2 rounded border ${
-                      formData.neededRoles.includes(role.value)
-                        ? "bg-blue-600 border-blue-500"
-                        : "bg-neutral-800 border-neutral-600"
-                    }`}
-                  >
-                    {role.label}
-                  </button>
-                ))}
+                ]
+                  .filter(
+                    (role) => !role.realm || role.realm === playerInfo?.realm,
+                  )
+                  .map((role) => (
+                    <button
+                      key={role.value}
+                      onClick={() => toggleRole(role.value)}
+                      className={`px-3 py-2 rounded border ${
+                        formData.neededRoles.includes(role.value)
+                          ? "bg-blue-600 border-blue-500"
+                          : "bg-neutral-800 border-neutral-600"
+                      }`}
+                    >
+                      {role.label}
+                    </button>
+                  ))}
               </div>
             </div>
 
@@ -543,6 +862,74 @@ function LFGWindow({ playerInfo }: Props) {
               >
                 {isSubmitting ? "Creating..." : "Create Posting"}
               </DAoCButton>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Character Selection Modal */}
+      {showCharacterModal && selectedPosting && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-neutral-800 border border-neutral-600 rounded-lg p-6 max-w-md w-full mx-4">
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-bold">Select Character</h2>
+              <button
+                onClick={() => setShowCharacterModal(false)}
+                className="text-neutral-400 hover:text-white"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={1.5}
+                  stroke="currentColor"
+                  className="w-6 h-6"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M6 18 18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+            <div className="text-sm text-neutral-400 mb-4">
+              Select which character to apply as {selectedRoleForRequest}:
+            </div>
+            <div className="space-y-2 max-h-96 overflow-y-auto">
+              {playerInfo?.allCharactersInfo &&
+              playerInfo.allCharactersInfo.length > 0 ? (
+                playerInfo.allCharactersInfo.map((character) => (
+                  <button
+                    key={character.id}
+                    onClick={() => {
+                      if (character.realm !== selectedPosting?.realm) {
+                        return;
+                      }
+                      handleRequestToJoin(
+                        selectedPosting.postingId,
+                        selectedRoleForRequest,
+                        character.id,
+                      );
+                    }}
+                    className={`${character.realm !== selectedPosting?.realm ? "opacity-20" : ""} w-full bg-neutral-900 hover:bg-neutral-700 border border-neutral-600 rounded p-3 flex justify-between items-center text-left`}
+                  >
+                    <div>
+                      <div className="font-bold text-white">
+                        {character.name}
+                      </div>
+                      <div className="text-xs text-neutral-400">
+                        Level {character.level}{" "}
+                        {eCharacterClass[character.classId]}
+                      </div>
+                    </div>
+                  </button>
+                ))
+              ) : (
+                <div className="text-center text-neutral-400 py-4">
+                  No characters available
+                </div>
+              )}
             </div>
           </div>
         </div>

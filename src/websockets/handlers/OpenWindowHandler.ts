@@ -46,6 +46,7 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
 
   let windows = await getAllWebviewWindows();
   console.debug(`[WindowHandler] we have ${windows.length} windows available`);
+
   try {
     // Ensure main window close handler is set up
     //await setupMainWindowCloseHandler();
@@ -139,11 +140,19 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
       }
     }
     try {
+      console.log(
+        "[WindowHandler] windows - " + dto.WindowName.toLowerCase(),
+        windows,
+      );
       for (let i = 0; i < windows.length; i++) {
         let win = windows[i];
         if (win.label == dto.WindowName.toLowerCase()) {
+          console.log(
+            "[WindowHandler] found open window... using magic to unminiimize",
+          );
           win.emit("force_show", { url: url, windowName: dto.WindowName });
-          invoke("set_game_focused");
+          //   invoke("set_game_focused");
+          invoke("show_open_window", { label: dto.WindowName.toLowerCase() });
           return;
         }
       }
@@ -167,8 +176,8 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
 
     // Override with command scale if provided
     if (extraData?.scale) {
-      pos.windowScale = extraData.scale;
-      console.log(`[WindowHandler] Using command scale: ${extraData.scale}`);
+      // pos.windowScale = extraData.scale;
+      //console.log(`[WindowHandler] Using command scale: ${extraData.scale}`);
     }
 
     console.log(`Read file :)`, pos);
@@ -178,6 +187,7 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
     const scaleFactor = await (await getCurrentWindow()).scaleFactor();
     textScale = textScale / scaleFactor;
     console.log("textScale", textScale);
+
     var offsetWidth = 0 + width * textScale;
     var offsetHeight = 0 + height * textScale;
     offsetWidth *= windowScale;
@@ -208,19 +218,6 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
       x: pos.x,
       y: pos.y,
     });
-    // d.once("tauri://webview-created", async (event) => {
-    //     console.debug(`got webview created ${JSON.stringify(event.payload)}`);
-    //     await d.show();
-    //     //await d.setAlwaysOnTop(true);
-    //     // await d.setFocus();
-    //     await d.hide();
-    //     //await d.setIgnoreCursorEvents(false);
-    // });
-
-    // openWindows.push({
-    //     webViewWindow: d,
-    //     windowName: dto.WindowName,
-    // });
     d.onCloseRequested((event) => {
       console.log("close requested", dto.WindowName);
       event.preventDefault();

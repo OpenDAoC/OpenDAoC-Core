@@ -4,7 +4,7 @@ import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
 import { getDevMode } from "../util";
 
 export const httpGet = async (url: string) => {
-  const fullUrl = `${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}/${url}`;
+  const fullUrl = `${getDevMode() ? CONFIG.DEV_SERVER_API_URL : CONFIG.SERVER_API_URL}/${url}`;
   console.log("fullUrl", fullUrl);
 
   const token = await getBTToken();
@@ -24,7 +24,7 @@ export const httpGet = async (url: string) => {
   }
 };
 export const httpPost = async (url: string, bodyData: any) => {
-  const fullUrl = `${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}/${url}`;
+  const fullUrl = `${getDevMode() ? CONFIG.DEV_SERVER_API_URL : CONFIG.SERVER_API_URL}/${url}`;
   console.log("fullUrl", fullUrl);
 
   const token = await getBTToken();

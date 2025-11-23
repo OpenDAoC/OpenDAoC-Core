@@ -74,11 +74,18 @@ export class WebSocketService {
   }
   async connect(token: string): Promise<void> {
     this.token = token;
+    console.log("WEBSOCKET CONNECT");
+    console.log("WEBSOCKET CONNECT");
+    console.log("WEBSOCKET CONNECT");
+    console.log("WEBSOCKET CONNECT");
+    console.log("WEBSOCKET CONNECT");
 
     // Clear any existing ping interval
     this.stopPing();
 
-    const wsUrl = getDevMode() ? CONFIG.DEV_WS_SERVER_IP : CONFIG.WS_SERVER_IP;
+    const wsUrl = getDevMode()
+      ? CONFIG.DEV_SERVER_WS_URL
+      : CONFIG.SERVER_WS_URL;
 
     try {
       if (isTauri) {
@@ -248,6 +255,9 @@ export class WebSocketService {
         case MessageType.OpenWindow:
           if (message.Data.Scale) {
             console.log(`[WS Svc] opening scale: ${message.Data.Scale}`);
+            if (!message.ExtraData) {
+              message.ExtraData = {};
+            }
             message.ExtraData.scale = message.Data.Scale;
           }
           openWindow(message.Data, message.ExtraData);

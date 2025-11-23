@@ -17,6 +17,7 @@ import { useListen } from "../../hooks/useListen";
 import Enhance from "../enhance";
 import { useLocalStorage } from "@uidotdev/usehooks";
 import { websocketService } from "../../services/websocketService";
+import { isTauri } from "../../http/http";
 
 function CraftContainer() {
   const [tabJson] = useLocalStorage("Tab", { tab: "Enhance" });
@@ -47,7 +48,9 @@ function CraftContainer() {
   );
 
   useEffect(() => {
-    websocketService.checkConnected();
+    if (!isTauri) {
+      websocketService.checkConnected();
+    }
   }, []);
 
   useEffect(() => {

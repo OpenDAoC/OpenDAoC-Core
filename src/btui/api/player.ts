@@ -37,6 +37,13 @@ export class PlayerInfo {
       max: number;
     };
   };
+  allCharactersInfo: {
+    id: string;
+    name: string;
+    level: number;
+    classId: number;
+    realm: number;
+  }[] = [];
 }
 export class ZoneEchoMob {
   mobName!: string;

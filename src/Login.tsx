@@ -384,20 +384,6 @@ function Login() {
     }
   });
 
-  useEffect(() => {
-    if (CONFIG.SERVER_IP === "localhost") {
-      login(true);
-    }
-
-    if (config.loginOptions.autoLogin) {
-    }
-
-    // Cleanup websocket connection on unmount
-    return () => {
-      websocketService.disconnect();
-    };
-  }, []);
-
   // Key capture functionality
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -515,7 +501,7 @@ function Login() {
     const response = await httpGet(`char-select-mempatches`);
 
     console.log("getMemEdits", response);
-    let data = await response.json();
+    let data = response;
     return {
       //problem is one of ,"0x1B3102","0x1B30CD"
       charSelectCombos: data.charSelectCombos,
@@ -617,9 +603,7 @@ function Login() {
           if (isTauri) {
             lastMsg = "opening daoc";
             let gamePath = await path.join(config.gamePath, "game1127.dll");
-            let serverIp = config.devOptions.localServer
-              ? CONFIG.DEV_SERVER_IP
-              : CONFIG.SERVER_IP;
+            let serverIp = CONFIG.SERVER_GAME_IP;
             try {
               if (!skipOpenGame) {
                 const memEdits = await getMemEdits();
@@ -739,7 +723,7 @@ function Login() {
 
       const response = await fetch(
         `http://${
-          getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
+          getDevMode() ? CONFIG.DEV_SERVER_API_URL : CONFIG.SERVER_API_URL
         }:5000/minimum-client-version`,
         {
           method: "GET",
