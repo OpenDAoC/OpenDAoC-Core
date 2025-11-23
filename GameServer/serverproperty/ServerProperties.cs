@@ -1945,6 +1945,12 @@ namespace DOL.GS.ServerProperties
 		public static int SCOUTING_POST_CAPTURE_TIME;
 
 		/// <summary>
+		/// Scouting post detection range (units)
+		/// </summary>
+		[ServerProperty("supply", "scouting_post_detection_range", "Scouting post detection range (units)", 20000)]
+		public static int SCOUTING_POST_DETECTION_RANGE;
+
+		/// <summary>
 		/// Player base supply capacity
 		/// </summary>
 		[ServerProperty("supply", "player_capacity_base", "Base player supply capacity", 10)]

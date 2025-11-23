@@ -6,6 +6,7 @@ using System.Threading;
 using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
 using DOL.Logging;
 
 namespace DOL.GS
@@ -188,8 +189,8 @@ namespace DOL.GS
 					Sightings = new List<EnemySighting>()
 				};
 
-				// Get all enemy players within 10k units of this post
-				var enemies = post.GetPlayersInRadius(10000)
+				// Get all enemy players within detection range of this post
+				var enemies = post.GetPlayersInRadius((ushort)Properties.SCOUTING_POST_DETECTION_RANGE)
 					.Where(e => e.Realm != player.Realm && e.IsAlive && e.ObjectState == GameObject.eObjectState.Active)
 					.ToList();
 
