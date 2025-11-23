@@ -1951,6 +1951,18 @@ namespace DOL.GS.ServerProperties
 		public static int SCOUTING_POST_DETECTION_RANGE;
 
 		/// <summary>
+		/// Frontier participation points for capturing a supply camp
+		/// </summary>
+		[ServerProperty("supply", "supply_camp_capture_participation", "Frontier participation points for capturing a supply camp", 15)]
+		public static int SUPPLY_CAMP_CAPTURE_PARTICIPATION;
+
+		/// <summary>
+		/// Frontier participation points for capturing a scouting post
+		/// </summary>
+		[ServerProperty("supply", "scouting_post_capture_participation", "Frontier participation points for capturing a scouting post", 5)]
+		public static int SCOUTING_POST_CAPTURE_PARTICIPATION;
+
+		/// <summary>
 		/// Player base supply capacity
 		/// </summary>
 		[ServerProperty("supply", "player_capacity_base", "Base player supply capacity", 10)]
