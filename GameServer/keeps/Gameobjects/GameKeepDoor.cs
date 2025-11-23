@@ -703,18 +703,16 @@ namespace DOL.GS.Keeps
             SaveIntoDatabase();
         }
         /// <summary>
-        /// This Function is called when keep is taken to repair door
+        /// This Function is called when keep is taken to change door realm
         /// </summary>
         /// <param name="realm">new realm of keep taken</param>
         public void Reset(eRealm realm)
         {
             Realm = realm;
-            Health = MaxHealth;
             _oldHealthPercent = HealthPercent;
             _relicMessage25 = false;
             _relicMessage50 = false;
             _relicMessage75 = false;
-            CloseDoor();
             SaveIntoDatabase();
         }
 
