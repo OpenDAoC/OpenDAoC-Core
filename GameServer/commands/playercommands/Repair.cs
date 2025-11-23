@@ -277,6 +277,30 @@ namespace DOL.GS.Commands
 
 		public void StartRepair(GamePlayer player, GameLiving obj)
 		{
+			// Show supply source info at start of repair
+			int supplyCost = obj switch
+			{
+				GameSiegeWeapon => Properties.SUPPLY_REPAIR_COST_SIEGE,
+				GameKeepDoor => Properties.SUPPLY_REPAIR_COST_DOOR,
+				GameKeepComponent => Properties.SUPPLY_REPAIR_COST_COMPONENT,
+				_ => 10
+			};
+
+			int playerSupplies = SupplyCurrency.GetPlayerSupplies(player);
+			var keep = GetKeepFromTarget(obj);
+
+			if (playerSupplies >= supplyCost)
+			{
+				DisplayMessage(player, $"Using {supplyCost} supplies from your inventory ({playerSupplies - supplyCost} remaining after repair)");
+			}
+			else if (keep != null)
+			{
+				int keepSupplies = KeepSupplyStorage.GetSupplies(keep);
+				int fromPlayer = playerSupplies;
+				int fromKeep = supplyCost - fromPlayer;
+				DisplayMessage(player, $"Using {fromPlayer} from inventory + {fromKeep} from {keep.Name} ({keepSupplies - fromKeep} keep supplies remaining)");
+			}
+
 			player.Out.SendTimerWindow("Repairing: " + obj.Name, repairDuration);
 			player.CraftTimer = new ECSGameTimer(player);
 			player.CraftTimer.Callback = new ECSGameTimer.ECSTimerCallback(Proceed);
