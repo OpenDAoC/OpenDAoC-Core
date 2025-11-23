@@ -6,10 +6,64 @@ namespace DOL.GS
 {
 	public class GameSupplyMaster : GameNPC
 	{
-		public override void OnAfterAddToWorld()
+		public override bool AddToWorld(){
+            
+            base.AddToWorld();
+			// Find associated keep and configure appearance
+			AbstractGameKeep keep = GameServer.KeepManager.GetKeepCloseToSpot(CurrentRegionID, this, 10000);
+			ConfigureAppearance(keep);
+            return true;
+        }
+
+		private void ConfigureAppearance(AbstractGameKeep keep)
 		{
-			base.OnAfterAddToWorld();
+			// Set name based on realm and keep
+			string keepName = keep?.Name ?? "Frontier";
+
+			switch (Realm)
+			{
+				case eRealm.Albion:
+					Name = $"{keepName}'s Quartermaster";
+					// Random Albion model
+					if (Gender == eGender.Male)
+						Model = (ushort)(Util.Random(0, 1) == 0 ? 32 : 39); // Briton or Highlander Male
+					else
+						Model = (ushort)(Util.Random(0, 1) == 0 ? 35 : 43); // Briton or Highlander Female
+					Inventory = ClothingMgr.Albion_Merchant.CloneTemplate();
+					break;
+
+				case eRealm.Midgard:
+					Name = $"{keepName}'s Huskarl";
+					// Random Midgard model
+					if (Gender == eGender.Male)
+						Model = (ushort)(Util.Random(0, 1) == 0 ? 503 : 185); // Norse or Dwarf Male
+					else
+						Model = (ushort)(Util.Random(0, 1) == 0 ? 507 : 193); // Norse or Dwarf Female
+					Inventory = ClothingMgr.Midgard_Merchant.CloneTemplate();
+					break;
+
+				case eRealm.Hibernia:
+					Name = $"{keepName}'s Warden";
+					// Random Hibernia model
+					if (Gender == eGender.Male)
+						Model = (ushort)(Util.Random(0, 1) == 0 ? 302 : 286); // Celt or Firbolg Male
+					else
+						Model = (ushort)(Util.Random(0, 1) == 0 ? 310 : 294); // Celt or Firbolg Female
+					Inventory = ClothingMgr.Hibernia_Merchant.CloneTemplate();
+					break;
+
+				default:
+					Name = $"{keepName}'s Quartermaster";
+					Model = 32; // Default Briton
+					Inventory = ClothingMgr.Albion_Merchant.CloneTemplate();
+					break;
+			}
+
 			GuildName = "Supply Master";
+
+			// Convert template to actual inventory
+			if (Inventory is GameNpcInventoryTemplate template)
+				Inventory = new GameNPCInventory(template);
 		}
 
 		private AbstractGameKeep GetAssociatedKeep(GamePlayer player)
@@ -54,7 +108,8 @@ namespace DOL.GS
 				$"Your Bounty Points: {player.BountyPoints}\n\n" +
 				"How may I assist you?\n\n" +
 				"[Deposit Supplies]\n" +
-				"[Buy Siege Blueprints]");
+				"[Buy Siege Blueprints]\n" +
+				"[Explanation]");
 		}
 
 		private void DepositSupplies(GamePlayer player, AbstractGameKeep keep)
@@ -111,6 +166,20 @@ namespace DOL.GS
 			return GameSiegeBuildSite.GetSupplyCost(siegeType, level) * Properties.SUPPLY_SIEGE_BLUEPRINT_BP_MULTIPLIER;
 		}
 
+		private void ShowExplanation(GamePlayer player)
+		{
+			SayTo(player, "=== Supply System Overview ===\n\n" +
+				"SUPPLY CAMPS are scattered throughout the frontier. Your realm must capture and hold these camps to generate supplies. " +
+				"Visit a friendly supply camp and interact with it to withdraw supplies - you can carry up to 10 at a time.\n\n" +
+				"TRANSPORTING SUPPLIES: Once you have supplies, bring them to a friendly keep and speak with me. " +
+				"Select 'Deposit Supplies' to transfer all your carried supplies into the keep's storage.\n\n" +
+				"KEEP SUPPLY GENERATION: Keeps also passively generate supplies over time. " +
+				"The amount generated depends on how many supply camps your realm controls in your home frontier - more camps means faster supply generation for all your keeps.\n\n" +
+				"USING SUPPLIES: Keep supplies have two primary uses:\n" +
+				"• SIEGE CONSTRUCTION - Purchase a blueprint from me with Bounty Points, place it near your target, then contribute supplies to complete construction.\n" +
+				"• KEEP REPAIR - Supplies are consumed when repairing damaged keep doors and walls. Ensure your keep has adequate supplies before coming under attack.");
+		}
+
 		public override bool WhisperReceive(GameLiving source, string text)
 		{
 			if (!base.WhisperReceive(source, text))
@@ -143,6 +212,11 @@ namespace DOL.GS
 			else if (lowerText == "back to main menu")
 			{
 				ShowMainMenu(player, keep);
+				return true;
+			}
+			else if (lowerText == "explanation")
+			{
+				ShowExplanation(player);
 				return true;
 			}
 
