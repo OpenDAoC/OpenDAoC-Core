@@ -36,6 +36,80 @@ namespace DOL.GS.Commands
 		private static readonly string[] woodNames = { "rowan", "elm", "oak", "oaken", "ironwood", "heartwood", "runewood", "stonewood", "ebonwood", "dyrwood", "duskwood" };
 		private const int repairDuration = 20;
 
+		// Helper to get the keep associated with a repair target
+		private static AbstractGameKeep GetKeepFromTarget(GameLiving obj)
+		{
+			return obj switch
+			{
+				GameKeepDoor door => door.Component?.Keep,
+				GameKeepComponent component => component.Keep,
+				_ => null
+			};
+		}
+
+		// Helper to check if combined player + keep supplies are sufficient
+		private static bool HasCombinedSupplies(GamePlayer player, GameLiving obj, int cost)
+		{
+			int playerSupplies = SupplyCurrency.GetPlayerSupplies(player);
+			if (playerSupplies >= cost)
+				return true;
+
+			var keep = GetKeepFromTarget(obj);
+			if (keep == null)
+				return false;
+
+			int keepSupplies = KeepSupplyStorage.GetSupplies(keep);
+			return (playerSupplies + keepSupplies) >= cost;
+		}
+
+		// Helper to consume supplies from player first, then keep
+		private static bool ConsumeSupplies(GamePlayer player, GameLiving obj, int cost, out string source)
+		{
+			int playerSupplies = SupplyCurrency.GetPlayerSupplies(player);
+
+			if (playerSupplies >= cost)
+			{
+				SupplyCurrency.RemoveSupplies(player, cost);
+				source = "inventory";
+				return true;
+			}
+
+			var keep = GetKeepFromTarget(obj);
+			if (keep == null)
+			{
+				source = null;
+				return false;
+			}
+
+			int keepSupplies = KeepSupplyStorage.GetSupplies(keep);
+			int totalAvailable = playerSupplies + keepSupplies;
+
+			if (totalAvailable < cost)
+			{
+				source = null;
+				return false;
+			}
+
+			// Consume from player first, then keep for remainder
+			int fromPlayer = playerSupplies;
+			int fromKeep = cost - fromPlayer;
+
+			if (fromPlayer > 0)
+				SupplyCurrency.RemoveSupplies(player, fromPlayer);
+
+			if (fromKeep > 0)
+				KeepSupplyStorage.RemoveSupplies(keep, fromKeep);
+
+			if (fromPlayer > 0 && fromKeep > 0)
+				source = $"inventory ({fromPlayer}) and keep ({fromKeep})";
+			else if (fromKeep > 0)
+				source = "keep";
+			else
+				source = "inventory";
+
+			return true;
+		}
+
 		public void OnCommand(GameClient client, string[] args)
 		{
 			if (IsSpammingCommand(client.Player, "repair"))
@@ -183,9 +257,17 @@ namespace DOL.GS.Commands
 				_ => 10 // Fallback
 			};
 
-			if (!SupplyCurrency.HasEnoughSupplies(player, supplyCost))
+			// Check player supplies first, then fall back to keep supplies for doors/components
+			if (!HasCombinedSupplies(player, obj, supplyCost))
 			{
-				DisplayMessage(player, $"You need {supplyCost} supplies to repair!");
+				int playerSupplies = SupplyCurrency.GetPlayerSupplies(player);
+				var keep = GetKeepFromTarget(obj);
+				int keepSupplies = keep != null ? KeepSupplyStorage.GetSupplies(keep) : 0;
+
+				if (keep != null)
+					DisplayMessage(player, $"You need {supplyCost} supplies to repair! (You have {playerSupplies}, keep has {keepSupplies})");
+				else
+					DisplayMessage(player, $"You need {supplyCost} supplies to repair!");
 				return false;
 			}
 
@@ -229,18 +311,22 @@ namespace DOL.GS.Commands
 					GameKeepDoor door = obj as GameKeepDoor;
 					int supplyCost = Properties.SUPPLY_REPAIR_COST_DOOR;
 					int repairPercent = Properties.SUPPLY_REPAIR_AMOUNT_DOOR;
-					SupplyCurrency.RemoveSupplies(player, supplyCost);
-					door.Repair((int)(door.MaxHealth * (repairPercent / 100.0)));
-					DisplayMessage(player, $"You successfully repair the door by {repairPercent}%!");
+					if (ConsumeSupplies(player, obj, supplyCost, out string source))
+					{
+						door.Repair((int)(door.MaxHealth * (repairPercent / 100.0)));
+						DisplayMessage(player, $"You successfully repair the door by {repairPercent}%! (used {supplyCost} supplies from {source})");
+					}
 				}
 				else if (obj is GameKeepComponent)
 				{
 					GameKeepComponent component = obj as GameKeepComponent;
 					int supplyCost = Properties.SUPPLY_REPAIR_COST_COMPONENT;
 					int repairPercent = Properties.SUPPLY_REPAIR_AMOUNT_COMPONENT;
-					SupplyCurrency.RemoveSupplies(player, supplyCost);
-					component.Repair((int)(component.MaxHealth * (repairPercent / 100.0)));
-					DisplayMessage(player, $"You successfully repair the component by {repairPercent}%!");
+					if (ConsumeSupplies(player, obj, supplyCost, out string source))
+					{
+						component.Repair((int)(component.MaxHealth * (repairPercent / 100.0)));
+						DisplayMessage(player, $"You successfully repair the component by {repairPercent}%! (used {supplyCost} supplies from {source})");
+					}
 				}
 				else if (obj is GameSiegeWeapon)
 				{
@@ -249,6 +335,7 @@ namespace DOL.GS.Commands
 					int repairPercent = Properties.SUPPLY_REPAIR_AMOUNT_SIEGE;
 					if (weapon.Repair((int)(weapon.MaxHealth * (repairPercent / 100.0))))
 					{
+						// Siege weapons use player supplies only (no keep fallback)
 						SupplyCurrency.RemoveSupplies(player, supplyCost);
 						DisplayMessage(player, $"You successfully repair the siege weapon by {repairPercent}%!");
 					}
