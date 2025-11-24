@@ -189,7 +189,7 @@ namespace DOL.GS.Scripts
                     : "\nThe Tir na Nog teleport location is currently locked. Would you like to port to [Tir na Nog] to activate this location?",
 
                 //alb
-                "Castle Sauvage" => $"\n[Castle Sauvage] in Cammelot Hills ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Castle Sauvage" => $"\n[Castle Sauvage] in Camelot Hills ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Snowdonia Fortress" => $"[Snowdonia Fortress] in Black Mtns. North ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Camelot" => housingUnlocked
                     ? $"\n[Camelot] our glorious capital ({GetFormattedCost(btplayer, location)})"
