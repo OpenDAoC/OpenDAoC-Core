@@ -149,12 +149,24 @@ namespace DOL.GS.PacketHandler.Client.v168
                 client.Player.Z = (int) z;
                 client.Player.Heading = heading;
 
-                // Check for Tir na Nog fall-through issue
-                CheckTirNaNogFallThrough(client.Player);
-                CheckCamelotFallThrough(client.Player);
+                // Check for any fall-through issues in Capital Cities
+                switch (client.Player.CurrentRegion.ID)
+                {
+                    case 10: // Camelot
+                        CheckCamelotFallThrough(client.Player);
+                        break;
+                    case 101: // Jordheim
+                        CheckJordheimFallThrough(client.Player);
+                        break;
+                    case 201: // Tir na Nog
+                        CheckTirNaNogFallThrough(client.Player);
+                        break;
+                    default:
+                        break;
+                }
 
-                // Area.
-                if (client.Player.CurrentRegion.Time > client.Player.AreaUpdateTick)
+                        // Area.
+                        if (client.Player.CurrentRegion.Time > client.Player.AreaUpdateTick)
                 {
                     IList<IArea> oldAreas = client.Player.CurrentAreas;
 
@@ -1047,6 +1059,40 @@ namespace DOL.GS.PacketHandler.Client.v168
 
                 // Teleport the player to the safe location
                 player.MoveTo(10, safeX, safeY, safeZ, safeHeading);
+
+                // Reset position tracking in movement monitor if available
+                if (player is BTPlayer btPlayer && btPlayer.movementComponent is PlayerMovementComponent movementComponent)
+                {
+                    movementComponent.OnTeleportOrRegionChange();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Checks if the player has fallen through the floor in Jordheim and teleports them to safety
+        /// </summary>
+        private static void CheckJordheimFallThrough(GamePlayer player)
+        {
+            // Check if player is in Jordheim (region 101)
+            if (player.CurrentRegionID != 101)
+                return;
+
+            if (player.Z >= 0 && player.Z <= 7000)
+            {
+                const int safeX = 31739;
+                const int safeY = 27651;
+                const int safeZ = 8798;
+                const ushort safeHeading = 2075;
+
+                if (log.IsInfoEnabled)
+                    log.Info($"Player {player.Name} fell through floor in Jordheim at Z={player.Z}. Teleporting to safety.");
+
+                // Notify the player
+                player.Out.SendMessage("You have fallen through the world! Teleporting you to safety.",
+                    eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+                // Teleport the player to the safe location
+                player.MoveTo(101, safeX, safeY, safeZ, safeHeading);
 
                 // Reset position tracking in movement monitor if available
                 if (player is BTPlayer btPlayer && btPlayer.movementComponent is PlayerMovementComponent movementComponent)
