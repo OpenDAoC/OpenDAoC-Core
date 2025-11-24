@@ -760,7 +760,7 @@ namespace DOL.GS
             if (item == null)
                 return true;
             
-            if (item is BlackthornPattern && !(slot > eInventorySlot.FirstVault && slot < eInventorySlot.AccountVault_Last) && !(slot > eInventorySlot.FirstBackpack && slot < eInventorySlot.LastBackpack))
+            if (item is BlackthornPattern && !(slot >= eInventorySlot.FirstVault && slot <= eInventorySlot.AccountVault_Last) && !(slot >= eInventorySlot.FirstBackpack && slot <= eInventorySlot.LastBackpack))
             {
                 m_player.Out.SendMessage($"You cannot equip a pattern!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
