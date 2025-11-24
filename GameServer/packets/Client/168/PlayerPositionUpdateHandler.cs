@@ -151,6 +151,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 
                 // Check for Tir na Nog fall-through issue
                 CheckTirNaNogFallThrough(client.Player);
+                CheckCamelotFallThrough(client.Player);
 
                 // Area.
                 if (client.Player.CurrentRegion.Time > client.Player.AreaUpdateTick)
@@ -1012,6 +1013,40 @@ namespace DOL.GS.PacketHandler.Client.v168
 
                 // Teleport the player to the safe location
                 player.MoveTo(201, safeX, safeY, safeZ, safeHeading);
+
+                // Reset position tracking in movement monitor if available
+                if (player is BTPlayer btPlayer && btPlayer.movementComponent is PlayerMovementComponent movementComponent)
+                {
+                    movementComponent.OnTeleportOrRegionChange();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Checks if the player has fallen through the floor in Camelot and teleports them to safety
+        /// </summary>
+        private static void CheckCamelotFallThrough(GamePlayer player)
+        {
+            // Check if player is in Camelot (region 10)
+            if (player.CurrentRegionID != 10)
+                return;
+
+            if (player.Z >= 0 && player.Z <= 6000)
+            {
+                const int safeX = 36222;
+                const int safeY = 29881;
+                const int safeZ = 7969;
+                const ushort safeHeading = 31;
+
+                if (log.IsInfoEnabled)
+                    log.Info($"Player {player.Name} fell through floor in Camelot City at Z={player.Z}. Teleporting to safety.");
+
+                // Notify the player
+                player.Out.SendMessage("You have fallen through the world! Teleporting you to safety.",
+                    eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+                // Teleport the player to the safe location
+                player.MoveTo(10, safeX, safeY, safeZ, safeHeading);
 
                 // Reset position tracking in movement monitor if available
                 if (player is BTPlayer btPlayer && btPlayer.movementComponent is PlayerMovementComponent movementComponent)
