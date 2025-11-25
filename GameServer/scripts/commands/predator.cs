@@ -70,7 +70,7 @@ namespace DOL.GS.Scripts
                     return;
                 }
 
-                if (client.Player.Level < 50)
+                if (client.Player.LevelToUse < 50)
                 {
                     client.Out.SendMessage("You must be level 50 to join the hunt!", eChatType.CT_Important,
                         eChatLoc.CL_SystemWindow);
