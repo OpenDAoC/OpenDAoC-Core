@@ -513,7 +513,8 @@ namespace DOL.GS.Keeps
 			if (attackData.DamageType is eDamageType.GM)
 				return;
 
-			int toughness = Properties.SET_STRUCTURES_TOUGHNESS;
+			// Thidranki uses its own wall toughness setting
+			int toughness = CurrentZone is { ID: 299 } ? Properties.THIDRANKI_WALL_TOUGHNESS : Properties.SET_STRUCTURES_TOUGHNESS;
 			GameLiving source = attackData.Attacker;
 			int baseDamage = attackData.Damage;
 			int styleDamage = attackData.StyleDamage;

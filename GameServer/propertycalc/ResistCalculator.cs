@@ -1,5 +1,6 @@
 using System;
 using DOL.GS.Keeps;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS.PropertyCalc
 {
@@ -22,15 +23,15 @@ namespace DOL.GS.PropertyCalc
         private int CalcValueInternal(GameLiving living, eProperty property, bool forCrowdControlDuration)
         {
             
-            if (living is GameKeepDoor)
+            if (living is GameKeepDoor door)
             {
-                // 95% damage reduction for keep doors
-                return 80;
+                // Thidranki uses its own resist setting
+                return door.CurrentZone is { ID: 299 } ? Properties.THIDRANKI_DOOR_RESIST : Properties.KEEP_DOOR_RESIST;
             }
-            else if (living is GameKeepComponent)
+            else if (living is GameKeepComponent component)
             {
-                // 99% damage reduction for keep walls/components
-                return 95;
+                // Thidranki uses its own resist setting
+                return component.CurrentZone is { ID: 299 } ? Properties.THIDRANKI_WALL_RESIST : Properties.KEEP_WALL_RESIST;
             }
             
 

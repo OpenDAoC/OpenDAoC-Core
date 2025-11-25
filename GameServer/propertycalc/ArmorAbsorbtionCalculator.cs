@@ -11,12 +11,16 @@ namespace DOL.GS.PropertyCalc
 
         public override int CalcValue(GameLiving living, eProperty property)
         {
-            if (living is GameKeepDoor)
+            if (living is GameKeepDoor door)
             {
-                return (int)(Properties.KEEP_DOOR_ABSORPTION * 100);
-            } else if (living is GameKeepComponent)
+                // Thidranki uses its own absorption setting
+                double absorption = door.CurrentZone is { ID: 299 } ? Properties.THIDRANKI_DOOR_ABSORPTION : Properties.KEEP_DOOR_ABSORPTION;
+                return (int)(absorption * 100);
+            } else if (living is GameKeepComponent component)
             {
-                return (int)(Properties.KEEP_WALL_ABSORPTION * 100);
+                // Thidranki uses its own absorption setting
+                double absorption = component.CurrentZone is { ID: 299 } ? Properties.THIDRANKI_WALL_ABSORPTION : Properties.KEEP_WALL_ABSORPTION;
+                return (int)(absorption * 100);
             }
 
             int absorb = living.BaseBuffBonusCategory[property];
