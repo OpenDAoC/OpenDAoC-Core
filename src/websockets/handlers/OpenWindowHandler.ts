@@ -47,6 +47,15 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
   let windows = await getAllWebviewWindows();
   console.debug(`[WindowHandler] we have ${windows.length} windows available`);
 
+  function getScaleFromValue(value: any): number {
+    const scale = parseFloat(value);
+    // Acceptable range: 50–150, default to 1 if out of range or invalid
+    if (!isNaN(scale) && scale >= 50 && scale <= 150) {
+      return scale / 100;
+    }
+    return 1;
+  }
+
   try {
     // Ensure main window close handler is set up
     //await setupMainWindowCloseHandler();
@@ -150,6 +159,13 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
           console.log(
             "[WindowHandler] found open window... using magic to unminiimize",
           );
+          if (extraData?.scale) {
+            let scale = getScaleFromValue(extraData.scale);
+            console.log(
+              `[WindowHandler] Sending scale update to window: ${scale}`,
+            );
+            win.emit("update-scale", { scale: scale });
+          }
           win.emit("force_show", { url: url, windowName: dto.WindowName });
           //   invoke("set_game_focused");
           invoke("show_open_window", { label: dto.WindowName.toLowerCase() });
@@ -176,8 +192,11 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
 
     // Override with command scale if provided
     if (extraData?.scale) {
-      // pos.windowScale = extraData.scale;
-      //console.log(`[WindowHandler] Using command scale: ${extraData.scale}`);
+      let scale = getScaleFromValue(extraData.scale);
+
+      pos.windowScale = scale;
+
+      console.log(`[WindowHandler] Using command scale: ${extraData.scale}`);
     }
 
     console.log(`Read file :)`, pos);
