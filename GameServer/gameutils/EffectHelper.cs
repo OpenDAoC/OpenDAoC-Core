@@ -289,6 +289,7 @@ namespace DOL.GS
                 case eSpellType.SpeedDecrease:
                 case eSpellType.DamageSpeedDecreaseNoVariance:
                 case eSpellType.DamageSpeedDecrease:
+                case eSpellType.UnbreakableSpeedDecrease:
                     return eEffect.SnareImmunity;
                 case eSpellType.Nearsight:
                     return eEffect.NearsightImmunity;

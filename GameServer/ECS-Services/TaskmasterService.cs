@@ -516,8 +516,7 @@ namespace DOL.GS
                     int contributionGained = 25 / playerGroup.MemberCount;
                     if (contributionGained > 0)
                     {
-                        btPlayer.FrontierParticipant.AddEffort(contributionGained);
-                        btPlayer.Out.SendMessage($"Your group's continued efforts have granted you {contributionGained} contribution points.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        FrontierParticipationService.AwardTaskmasterParticipation(btPlayer, contributionGained, "group's continued efforts");
                     }
                 }
                 else if (btPlayer.FrontierParticipant != null)
@@ -530,8 +529,7 @@ namespace DOL.GS
                         continue;
                     }
 
-                    btPlayer.FrontierParticipant.AddEffort(baseReward);
-                    btPlayer.Out.SendMessage($"Your realm's continued efforts have granted you {baseReward} contribution points.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    FrontierParticipationService.AwardTaskmasterParticipation(btPlayer, baseReward, "realm's continued efforts");
 
                     // Increment their participation count for next time
                     _completedTaskPlayers[completedPlayer] = participationCount + 1;

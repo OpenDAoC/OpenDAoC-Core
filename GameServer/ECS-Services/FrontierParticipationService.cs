@@ -78,13 +78,13 @@ namespace DOL.GS
         {
             GamePlayer participant = part.Participator;
             if (participant == null || part.TotalEffort < 1) return false;
-            
+
             //recalculate XP to be equal to 5 yellow mob kills
-            var awardXP = (int)Math.Round((participant.ExperienceForNextLevel - participant.ExperienceForCurrentLevel) * 0.05 * (1 - participant.Level/100.0));
-            var awardRP = Properties.FRONTIER_PARTICIPATION_RP_REWARD;
-            var awardGold = Properties.FRONTIER_PARTICIPATION_GOLD_REWARD;
-            var awardBPs = Properties.FRONTIER_PARTICIPATION_BP_REWARD;
-            
+            var baseXP = (int)Math.Round((participant.ExperienceForNextLevel - participant.ExperienceForCurrentLevel) * 0.05 * (1 - participant.Level/100.0));
+            var baseRP = Properties.FRONTIER_PARTICIPATION_RP_REWARD;
+            var baseGold = Properties.FRONTIER_PARTICIPATION_GOLD_REWARD;
+            var baseBPs = Properties.FRONTIER_PARTICIPATION_BP_REWARD;
+
             var awardScalar = part.TotalEffort switch
             {
                 >= 90 => 1.0,
@@ -95,25 +95,39 @@ namespace DOL.GS
                 _ => 0
             };
 
-            awardRP = participant.RealmLevel switch
+            var realmLevelModifiedRP = participant.RealmLevel switch
             {
                 >= 70 => 1,
-                <= 35 => awardRP,
-                _ => (int)(awardRP * Math.Exp(-0.13 * (participant.RealmLevel - 35)))
+                <= 35 => baseRP,
+                _ => (int)(baseRP * Math.Exp(-0.13 * (participant.RealmLevel - 35)))
             };
-            
-            awardXP = (int)Math.Round(awardXP * awardScalar);
-            awardRP = (int)Math.Round(awardRP * awardScalar);
-            awardGold = (int)Math.Round(awardGold * awardScalar);
-            awardBPs = (int)Math.Round(awardBPs * awardScalar);
-            
+
+            var awardXP = (int)Math.Round(baseXP * awardScalar);
+            var awardRP = (int)Math.Round(realmLevelModifiedRP * awardScalar);
+            var awardGold = (int)Math.Round(baseGold * awardScalar);
+            var awardBPs = (int)Math.Round(baseBPs * awardScalar);
+
             if(awardXP > 0) participant.GainExperience(eXPSource.Task, awardXP, false);
             if(awardRP > 0) participant.GainRealmPoints(awardRP, false);
             if(awardGold > 0) participant.AddMoney(EMoneySource.Participation, Money.GetMoney(0,0,awardGold,Util.Random(99),Util.Random(99)));
             if(awardBPs > 0) participant.GainBountyPoints(awardBPs, false);
 
+            bool anyReward = awardXP > 0 || awardRP > 0 || awardGold > 0 || awardBPs > 0;
 
-            return awardXP > 0 || awardRP > 0 || awardGold > 0 || awardBPs > 0;
+            // If player had contribution but received no rewards, provide debug information
+            if (!anyReward && part.TotalEffort >= 10)
+            {
+                participant.Out.SendMessage(
+                    $"[BUG] Frontier participation awarded 0 rewards despite {part.TotalEffort} contribution.\n" +
+                    $"Please report this bug with the following details:\n" +
+                    $"  Level: {participant.Level} | Realm Level: {participant.RealmLevel}\n" +
+                    $"  Contribution: {part.TotalEffort} | Effectiveness: {awardScalar * 100:F1}%\n" +
+                    $"  Base: {baseRP}rp {baseBPs}bp {baseGold}g {baseXP}xp (RP after RL modifier: {realmLevelModifiedRP})\n" +
+                    $"  Final: {awardRP}rp {awardBPs}bp {awardGold}g {awardXP}xp",
+                    eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
+            }
+
+            return anyReward;
         }
         
         private static void DecayParticipation(FrontierParticipant part)
@@ -420,6 +434,40 @@ namespace DOL.GS
                 eChatLoc.CL_SystemWindow);
 
             log.Info($"[FRONTIER-PARTICIPATION] Predator cycle participation for {btPlayer.Name}: {currentEffort} -> {newEffort} points (requested: {amount})");
+        }
+
+        public static void AwardTaskmasterParticipation(GamePlayer player, int amount, string messageContext = "taskmaster efforts")
+        {
+            if (player == null || amount < 1) return;
+
+            BTPlayer btPlayer = player as BTPlayer;
+            if (btPlayer?.FrontierParticipant == null) return;
+
+            int actualGained = btPlayer.FrontierParticipant.AddEffortAndGetGained(amount);
+
+            if (btPlayer.Settings != null)
+            {
+                btPlayer.Settings.TotalEffort = btPlayer.FrontierParticipant.TotalEffort;
+                btPlayer.Settings.LastBountyUpdate = DateTime.UtcNow;
+                btPlayer.Settings.Dirty = true;
+            }
+
+            if (actualGained > 0)
+            {
+                btPlayer.Out.SendMessage(
+                    $"Your {messageContext} have granted you {actualGained} contribution points.\nYou now have a total of {btPlayer.FrontierParticipant.TotalEffort} contribution points.",
+                    eChatType.CT_System,
+                    eChatLoc.CL_SystemWindow);
+            }
+            else if (btPlayer.FrontierParticipant.TotalEffort >= 100)
+            {
+                btPlayer.Out.SendMessage(
+                    "You are already at maximum contribution (100 points). Your efforts will be rewarded at the next interval.",
+                    eChatType.CT_System,
+                    eChatLoc.CL_SystemWindow);
+            }
+
+            log.Info($"[FRONTIER-PARTICIPATION] Taskmaster participation for {btPlayer.Name}: gained {actualGained} points (requested: {amount}), total: {btPlayer.FrontierParticipant.TotalEffort}");
         }
     }
     
