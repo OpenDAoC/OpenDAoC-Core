@@ -546,6 +546,48 @@ namespace DOL.GS.ServerProperties
         public static int THIDRANKI_PARTICIPATION_YELLOW_MOB_WORTH;
 
         /// <summary>
+        /// Define toughness for Thidranki keep doors: 100 is 100% player's damages inflicted.
+        /// </summary>
+        [ServerProperty("thidranki", "thidranki_door_toughness", "This value is % of total damages inflicted to Thidranki doors. (100=full damages)", 100)]
+        public static int THIDRANKI_DOOR_TOUGHNESS;
+
+        /// <summary>
+        /// Define toughness for Thidranki keep walls: 100 is 100% player's damages inflicted.
+        /// </summary>
+        [ServerProperty("thidranki", "thidranki_wall_toughness", "This value is % of total damages inflicted to Thidranki walls. (100=full damages)", 100)]
+        public static int THIDRANKI_WALL_TOUGHNESS;
+
+        /// <summary>
+        /// Thidranki doors base health value.
+        /// </summary>
+        [ServerProperty("thidranki", "thidranki_doors_base_health", "Thidranki doors base health. Will be multiplied by the keep's base level.", 50)]
+        public static int THIDRANKI_DOORS_BASE_HEALTH;
+
+        /// <summary>
+        /// Define absorption for Thidranki keep doors.
+        /// </summary>
+        [ServerProperty("thidranki", "thidranki_door_absorption", "Absorption value for Thidranki doors (0.5 = 50%)", 0.3)]
+        public static double THIDRANKI_DOOR_ABSORPTION;
+
+        /// <summary>
+        /// Define absorption for Thidranki keep walls and components.
+        /// </summary>
+        [ServerProperty("thidranki", "thidranki_wall_absorption", "Absorption value for Thidranki walls (0.5 = 50%)", 0.6)]
+        public static double THIDRANKI_WALL_ABSORPTION;
+
+        /// <summary>
+        /// Define resist for Thidranki keep doors.
+        /// </summary>
+        [ServerProperty("thidranki", "thidranki_door_resist", "Resist value for Thidranki doors", 20)]
+        public static int THIDRANKI_DOOR_RESIST;
+
+        /// <summary>
+        /// Define resist for Thidranki keep walls and components.
+        /// </summary>
+        [ServerProperty("thidranki", "thidranki_wall_resist", "Resist value for Thidranki walls", 50)]
+        public static int THIDRANKI_WALL_RESIST;
+
+        /// <summary>
         /// Sets the disabled commands for the server split by ;
         /// </summary>
         [ServerProperty("server", "disabled_commands", "Serialized list of disabled commands separated by semi-colon, example /realm;/toon;/quit", "")]
@@ -1568,6 +1610,18 @@ namespace DOL.GS.ServerProperties
         
         [ServerProperty("keeps", "keep_wall_absorption", "Absorption value for keep walls and components (0.5 = 50%)", 0.99)]
         public static double KEEP_WALL_ABSORPTION;
+
+		/// <summary>
+		/// Define resist for keep doors.
+		/// </summary>
+		[ServerProperty("keeps", "keep_door_resist", "Resist value for keep doors", 80)]
+		public static int KEEP_DOOR_RESIST;
+
+		/// <summary>
+		/// Define resist for keep walls and components.
+		/// </summary>
+		[ServerProperty("keeps", "keep_wall_resist", "Resist value for keep walls", 95)]
+		public static int KEEP_WALL_RESIST;
 
 		/// <summary>
 		/// Allow player pets to attack keep walls

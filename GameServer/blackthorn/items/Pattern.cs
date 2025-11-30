@@ -38,6 +38,16 @@ namespace DOL.GS
             ObjectId = item.ObjectId;
         }
 
+        /// <summary>
+        /// Patterns cannot be equipped, they can only be used through the Combine method
+        /// </summary>
+        /// <param name="player"></param>
+        /// <returns>Always false since patterns are not equippable</returns>
+        public override bool CanEquip(GamePlayer player)
+        {
+            return false;
+        }
+
         public override bool Combine(GamePlayer player, DbInventoryItem targetItem)
         {
             // First check if this pattern can be applied to the target item

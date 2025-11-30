@@ -70,7 +70,7 @@ namespace DOL.GS.Scripts
                     return;
                 }
 
-                if (client.Player.Level < 50)
+                if (client.Player.LevelToUse < 50)
                 {
                     client.Out.SendMessage("You must be level 50 to join the hunt!", eChatType.CT_Important,
                         eChatLoc.CL_SystemWindow);
@@ -140,13 +140,13 @@ namespace DOL.GS.Scripts
             }
             else if (args[1] == "abandon")
             {
-                if (!PredatorService.IsActiveHunter(client.Player))
+                if (!PredatorService.IsActiveHunter(client.Player) && !PredatorService.IsPlayerQueued(client.Player))
                 {
                     client.Out.SendMessage("You are not a part of the hunt.", eChatType.CT_Important,
                         eChatLoc.CL_SystemWindow);
                     return;
                 }
-                PredatorService.DisqualifyPlayer(client.Player);
+                PredatorService.AbandonHunt(client.Player);
             }
             else if (args[1] == "reputation")
             {
