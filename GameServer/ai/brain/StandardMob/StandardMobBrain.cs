@@ -147,7 +147,10 @@ namespace DOL.AI.Brain
         {
             foreach (GamePlayer player in Body.GetPlayersInRadius((ushort) AggroRange))
             {
-                if (player.IsStealthed || player.Steed != null)
+                if (player.IsStealthed)
+                    continue;
+
+                if (player.Steed != null && player.Steed is GameTaxi)
                     continue;
 
                 if (!CanAggroTarget(player))
@@ -181,8 +184,8 @@ namespace DOL.AI.Brain
                 if (npc is GameTaxi or GameTrainingDummy)
                     continue;
 
-                // Skip pets whose owner is riding
-                if (npc.Brain is ControlledMobBrain controlledBrain && controlledBrain.GetPlayerOwner() is GamePlayer owner && owner.IsRiding)
+                if (npc.Brain is ControlledMobBrain controlledBrain && controlledBrain.GetPlayerOwner() is GamePlayer owner && 
+                    owner.IsRiding && owner.Steed is GameTaxi)
                     continue;
 
                 if (Properties.CHECK_LOS_BEFORE_AGGRO)
@@ -329,13 +332,11 @@ namespace DOL.AI.Brain
 
         public void ForceAddToAggroList(GameLiving living, long aggroAmount = 0)
         {
-            // Don't add players who are riding to aggro list
-            if (living is GamePlayer pl && pl.IsRiding)
+            if (living is GamePlayer pl && pl.IsRiding && pl.Steed is GameTaxi)
                 return;
 
-            // Don't add pets whose owner is riding
             if (living is GameNPC npc && npc.Brain is ControlledMobBrain controlledBrain &&
-                controlledBrain.GetPlayerOwner() is GamePlayer owner && owner.IsRiding)
+                controlledBrain.GetPlayerOwner() is GamePlayer owner && owner.IsRiding && owner.Steed is GameTaxi)
                 return;
 
             if (aggroAmount > 0)
