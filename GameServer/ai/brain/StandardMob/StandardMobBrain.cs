@@ -181,6 +181,10 @@ namespace DOL.AI.Brain
                 if (npc is GameTaxi or GameTrainingDummy)
                     continue;
 
+                // Skip pets whose owner is riding
+                if (npc.Brain is ControlledMobBrain controlledBrain && controlledBrain.GetPlayerOwner() is GamePlayer owner && owner.IsRiding)
+                    continue;
+
                 if (Properties.CHECK_LOS_BEFORE_AGGRO)
                 {
                     // Check LoS if either the target or the current mob is a pet
@@ -325,6 +329,15 @@ namespace DOL.AI.Brain
 
         public void ForceAddToAggroList(GameLiving living, long aggroAmount = 0)
         {
+            // Don't add players who are riding to aggro list
+            if (living is GamePlayer pl && pl.IsRiding)
+                return;
+
+            // Don't add pets whose owner is riding
+            if (living is GameNPC npc && npc.Brain is ControlledMobBrain controlledBrain &&
+                controlledBrain.GetPlayerOwner() is GamePlayer owner && owner.IsRiding)
+                return;
+
             if (aggroAmount > 0)
             {
                 foreach (ProtectECSGameEffect protect in living.effectListComponent.GetAbilityEffects(eEffect.Protect))
@@ -581,9 +594,9 @@ namespace DOL.AI.Brain
         {
             // Keep Necromancer shades so that we can attack them if their pets die.
             return !living.IsAlive ||
-                   living.ObjectState != GameObject.eObjectState.Active ||
-                   living.CurrentRegion != Body.CurrentRegion ||
-                   !Body.IsWithinRadius(living, MAX_AGGRO_LIST_DISTANCE) ||
+                living.ObjectState != GameObject.eObjectState.Active ||
+                living.CurrentRegion != Body.CurrentRegion ||
+                !Body.IsWithinRadius(living, MAX_AGGRO_LIST_DISTANCE) ||
                    (!GameServer.ServerRules.IsAllowedToAttack(Body, living, true) && !living.effectListComponent.ContainsEffectForEffectType(eEffect.Shade));
         }
 
