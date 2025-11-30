@@ -399,7 +399,16 @@ namespace DOL.GS
                     }
                 }
 
-            }
+            } 
+            var allCharactersInfo = this.Client.Account.Characters.OrderBy(a => a.LastPlayed).Select(A =>
+            new
+            {
+                id = A.ObjectId,
+                name = A.Name,
+                level = A.Level,
+                realm = A.Realm,
+                classId = A.Class
+            }).ToList();
             return new
             {
                 level = Level,
@@ -425,7 +434,8 @@ namespace DOL.GS
                 cellSize,
                 heatmap,
                 exploreZones = ExploreZones,
-                frontierMonsterSlayingPoints = Settings.FrontierMonsterSlayingPoints
+                frontierMonsterSlayingPoints = Settings.FrontierMonsterSlayingPoints,
+                allCharactersInfo = allCharactersInfo
             };
         }
 

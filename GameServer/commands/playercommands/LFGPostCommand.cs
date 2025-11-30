@@ -79,19 +79,19 @@ namespace DOL.GS.Commands
                         HandleList(player, args);
                         break;
                     case "join":
-                        HandleJoin(player, args);
+                        //HandleJoin(player, args);
                         break;
                     case "info":
                         HandleInfo(player);
                         break;
                     case "requests":
-                        HandleRequests(player);
+                       // HandleRequests(player);
                         break;
                     case "accept":
                         HandleAccept(player, args);
                         break;
                     case "deny":
-                        HandleDeny(player, args);
+                        //HandleDeny(player, args);
                         break;
                     case "refresh":
                         HandleRefresh(player);
@@ -143,13 +143,13 @@ namespace DOL.GS.Commands
             {
                 ActivityType = activityType,
                 GroupSize = eLFGGroupSize.Full,
+                TimeType = eLFGTimeType.Live, // Quick create is always for live groups
                 Objective = null,
-                NeededRoles = new HashSet<eLFGClassRole> { eLFGClassRole.Any },
+                NeededRoles = new(),//  new HashSet<eLFGClassRole> { eLFGClassRole.Any },
                 MinLevel = Math.Max(1, player.Level - 5),
                 MaxLevel = Math.Min(50, player.Level + 5),
                 AutosplitCoins = true,
-                AutosplitLoot = true,
-                EnrollInAutogroup = false
+                AutosplitLoot = true
             };
 
             // Auto-set level range for Thidranki
@@ -159,7 +159,15 @@ namespace DOL.GS.Commands
                 config.MaxLevel = 35;
             }
 
-            var posting = LFGPostingService.Instance.CreatePosting(player, config);
+            var character = player.Client?.Account?.GetCharacter(player.InternalID);
+            if (character == null)
+            {
+                player.Out.SendMessage("Failed to retrieve character data.",
+                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            var posting = LFGPostingService.Instance.CreatePosting(character, config);
 
             if (posting == null)
             {
@@ -232,8 +240,12 @@ namespace DOL.GS.Commands
                 var posting = postings[i];
                 var timeSince = GetTimeSincePosted(posting);
                 var shortId = posting.PostingId.Substring(0, 8);
+                var creator = posting.GetCreator();
+                var creatorInfo = creator != null 
+                    ? $"{creator.Name} (L{creator.Level})" 
+                    : $"{posting.CreatorName} (Offline)";
 
-                string message = $"[{shortId}] {posting.ActivityType} - {posting.Creator.Name} (L{posting.Creator.Level}) - {posting.CurrentSize}/{posting.MaxSize} - {timeSince}";
+                string message = $"[{shortId}] {posting.ActivityType} - {creatorInfo} - {posting.CurrentSize}/{posting.MaxSize} - {timeSince}";
 
                 if (!string.IsNullOrEmpty(posting.Objective))
                 {
@@ -254,6 +266,7 @@ namespace DOL.GS.Commands
                 eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
+        /*
         private void HandleJoin(GamePlayer player, string[] args)
         {
             if (args.Length < 3)
@@ -280,7 +293,7 @@ namespace DOL.GS.Commands
 
             if (LFGPostingService.Instance.SendJoinRequest(player, posting.PostingId, out string errorMessage))
             {
-                player.Out.SendMessage($"Join request sent to {posting.Creator.Name}! You will be notified when they respond.",
+                player.Out.SendMessage($"Join request sent to {posting.CreatorName}! You will be notified when they respond.",
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
             else
@@ -288,7 +301,7 @@ namespace DOL.GS.Commands
                 player.Out.SendMessage($"Could not send join request: {errorMessage}",
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
-        }
+        }*/
 
         private void HandleInfo(GamePlayer player)
         {
@@ -313,27 +326,25 @@ namespace DOL.GS.Commands
                 player.Out.SendMessage($"Objective: {posting.Objective}",
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
-
+            /*
             var rolesStr = posting.NeededRoles.Contains(eLFGClassRole.Any)
                 ? "Any"
                 : string.Join(", ", posting.NeededRoles);
             player.Out.SendMessage($"Looking for: {rolesStr}",
                 eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-            if (posting.MinLevel.HasValue || posting.MaxLevel.HasValue)
-            {
-                player.Out.SendMessage($"Level Range: {posting.MinLevel ?? 1}-{posting.MaxLevel ?? 50}",
-                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            }
+            player.Out.SendMessage($"Level Range: {posting.MinLevel}-{posting.MaxLevel}",
+                eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
             var pendingCount = LFGPostingService.Instance.GetPendingRequestCount(posting);
             if (pendingCount > 0)
             {
                 player.Out.SendMessage($"Pending Requests: {pendingCount} (use /lfgpost requests to view)",
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            }
+            }*/
         }
 
+        /*
         private void HandleRequests(GamePlayer player)
         {
             var posting = LFGPostingService.Instance.GetPlayerPosting(player);
@@ -357,20 +368,31 @@ namespace DOL.GS.Commands
 
             foreach (var request in requests)
             {
-                if (request.Requestor?.ObjectState == GameObject.eObjectState.Active)
+                var requestor = request.GetRequestor();
+                if (requestor?.ObjectState == GameObject.eObjectState.Active)
                 {
                     var timeAgo = (int)(DateTime.Now - request.RequestedAt).TotalMinutes;
                     var timeRemaining = (int)(request.ExpiresAt - DateTime.Now).TotalMinutes;
 
                     player.Out.SendMessage(
-                        $"{request.Requestor.Name} (L{request.Requestor.Level} {request.Requestor.CharacterClass.Name} RR{request.Requestor.RealmLevel}) - {timeAgo}m ago (expires in {timeRemaining}m)",
+                        $"{requestor.Name} (L{requestor.Level} {requestor.CharacterClass.Name} RR{requestor.RealmLevel}) - {timeAgo}m ago (expires in {timeRemaining}m)",
+                        eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+                else if (requestor == null)
+                {
+                    // Display cached info if player is offline
+                    var timeAgo = (int)(DateTime.Now - request.RequestedAt).TotalMinutes;
+                    var timeRemaining = (int)(request.ExpiresAt - DateTime.Now).TotalMinutes;
+
+                    player.Out.SendMessage(
+                        $"{request.RequestorName} (Offline) - {timeAgo}m ago (expires in {timeRemaining}m)",
                         eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }
             }
 
             player.Out.SendMessage("Use /lfgpost accept <player> or /lfgpost deny <player>",
                 eChatType.CT_System, eChatLoc.CL_SystemWindow);
-        }
+        }*/
 
         private void HandleAccept(GamePlayer player, string[] args)
         {
@@ -383,6 +405,7 @@ namespace DOL.GS.Commands
 
             string requestorName = string.Join(" ", args.Skip(2));
 
+            /*
             if (LFGPostingService.Instance.AcceptJoinRequestByName(player, requestorName))
             {
                 player.Out.SendMessage($"Accepted join request from {requestorName}. Group invite sent!",
@@ -392,9 +415,10 @@ namespace DOL.GS.Commands
             {
                 player.Out.SendMessage($"Could not find pending request from '{requestorName}'.",
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            }
+            }*/
         }
 
+        /*
         private void HandleDeny(GamePlayer player, string[] args)
         {
             if (args.Length < 3)
@@ -417,7 +441,7 @@ namespace DOL.GS.Commands
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
         }
-
+        */
         private void HandleRefresh(GamePlayer player)
         {
             var posting = LFGPostingService.Instance.GetPlayerPosting(player);
@@ -479,14 +503,16 @@ namespace DOL.GS.Commands
                         return;
                     }
                     string objective = string.Join(" ", args.Skip(3));
+                    /*
                     if (LFGPostingService.Instance.UpdatePostingObjective(player, objective))
                     {
                         player.Out.SendMessage("Posting objective updated.",
                             eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    }
+                    }*/
                     break;
 
                 case "roles":
+                    /*
                     if (args.Length < 4)
                     {
                         player.Out.SendMessage("Usage: /lfgpost update roles <roles>",
@@ -501,7 +527,7 @@ namespace DOL.GS.Commands
                     {
                         player.Out.SendMessage("Posting roles updated.",
                             eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    }
+                    }*/
                     break;
 
                 default:
@@ -563,7 +589,7 @@ namespace DOL.GS.Commands
             // Default to Other if nothing matches
             return eLFGActivityType.Other;
         }
-
+        /*
         private HashSet<eLFGClassRole> ParseClassRoles(string input)
         {
             var roles = new HashSet<eLFGClassRole>();
@@ -593,8 +619,7 @@ namespace DOL.GS.Commands
                 roles.Add(eLFGClassRole.Any);
 
             return roles;
-        }
-
+        }*/
         private string GetTimeSincePosted(LFGPosting posting)
         {
             var elapsed = DateTime.Now - posting.CreatedAt;

@@ -7,6 +7,7 @@ namespace DOL.GS
     /// </summary>
     public enum eLFGActivityType
     {
+
         /// <summary>
         /// Any activity type (available only for Solo postings)
         /// </summary>
@@ -88,35 +89,32 @@ namespace DOL.GS
     /// Class roles for LFG postings
     /// </summary>
     public enum eLFGClassRole
+    { 
+        Any = 0, 
+        Heals = 1, 
+        Tank = 2, 
+        Melee = 3,
+        Caster = 4,
+        Speed = 5,
+        Bomb = 6,
+        AoE = 7,
+        Stealth = 8
+    }
+
+    /// <summary>
+    /// Time type for LFG postings
+    /// </summary>
+    public enum eLFGTimeType
     {
         /// <summary>
-        /// Any class role welcome
+        /// Live posting - group is forming right now, players are auto-invited
         /// </summary>
-        Any = 0,
+        Live = 0,
 
         /// <summary>
-        /// Support and healing classes
+        /// Scheduled posting - group is planned for future, roles filled manually
         /// </summary>
-        Support = 1,
-
-        /// <summary>
-        /// Tank classes
-        /// </summary>
-        Tank = 2,
-
-        /// <summary>
-        /// Damage dealer classes
-        /// </summary>
-        DPS = 3,
-
-        /// <summary>
-        /// Speed classes (bards, skalds, minstrels)
-        /// </summary>
-        Speed = 4,
-
-        /// <summary>
-        /// Stealth classes (assassins, hunters, scouts, etc.)
-        /// </summary>
-        Stealth = 5
+        Scheduled = 1
     }
+     
 }

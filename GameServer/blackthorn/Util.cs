@@ -305,6 +305,11 @@ namespace DOL.GS
             return GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb); 
         }
 
+        public static BTPlayer GetRequestor(this DbLfgJoinRequest request)
+        {
+            return ClientService.Instance.GetPlayerByDBID(request.CharacterId) as BTPlayer;
+        }
+
 
         //For a skald, this'll only return true for Chain etc, but not Studded.
         //

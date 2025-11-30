@@ -1,0 +1,117 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using DOL.Database;
+using DOL.GS.API;
+using DOL.GS.API.Routes;
+using Microsoft.AspNetCore.Http;
+using Newtonsoft.Json;
+
+namespace DOL.GS
+{
+    [APIRoute(APIMethod.POST, "/lfg/update-posting", "Update an existing LFG posting", runOnGameLoop: true)]
+    public class UpdateLFGPosting : InGameRouteHandler
+    {
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            await base.HandleRequest(c, taskCompletionSource);
+            if (Player == null)
+            { 
+                taskCompletionSource.SetResult();
+                return;
+            }
+
+            using var reader = new StreamReader(c.Request.Body);
+            var body = await reader.ReadToEndAsync();
+
+            CreateLFGPostingDto dto;
+            try
+            {
+                dto = JsonConvert.DeserializeObject<CreateLFGPostingDto>(body);
+            }
+            catch (Exception ex)
+            {
+                log.Error($"[API] Failed to deserialize CreateLFGPostingDto for update: {ex.Message}");
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Invalid request data"
+                });
+                taskCompletionSource.SetResult();
+                return;
+            }
+
+            if (dto == null)
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Missing request data"
+                });
+                taskCompletionSource.SetResult();
+                return;
+            }
+
+            GameLoopService.Instance.Post(static async state =>
+            {
+                var (context, player, taskCompletionSource, dto) = state;
+
+                try
+                {
+                    // Build config from DTO
+                    var config = new LFGPostingConfig
+                    {
+                        ActivityType = dto.ActivityType,
+                        GroupSize = dto.GroupSize,
+                        TimeType = dto.TimeType,
+                        Objective = dto.Objective,
+                        NeededRoles = dto.NeededRoles,
+                        MinLevel = dto.MinLevel,
+                        MaxLevel = dto.MaxLevel,
+                        AutosplitCoins = dto.AutosplitCoins,
+                        AutosplitLoot = dto.AutosplitLoot, 
+                    };
+
+                    // Update the posting
+                    var success = LFGPostingService.Instance.UpdatePosting(player, config);
+
+                    if (!success)
+                    {
+                        await context.Response.WriteAsJsonAsync(new
+                        {
+                            success = false,
+                            error = "Failed to update posting. You may not have an active posting."
+                        });
+                        taskCompletionSource.SetResult();
+                        return;
+                    }
+
+                    // Return success
+                    await context.Response.WriteAsJsonAsync(new
+                    {
+                        success = true
+                    });
+
+                    log.Info($"[API] Updated LFG posting for {player.Name}");
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"[API] Error updating LFG posting: {ex.Message}", ex);
+                    await context.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "An error occurred while updating the posting"
+                    });
+                }
+
+                taskCompletionSource.SetResult();
+            }, (context: c, Player, taskCompletionSource, dto));
+
+            await taskCompletionSource.Task;
+        }
+    }
+}

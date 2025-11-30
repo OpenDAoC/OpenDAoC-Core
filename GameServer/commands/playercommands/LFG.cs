@@ -79,17 +79,26 @@ namespace DOL.GS.Commands
             {
                 ActivityType = activityType,
                 GroupSize = eLFGGroupSize.Solo, // Always Solo for /lfg command
+                TimeType = eLFGTimeType.Live, // /lfg is always for live groups
                 Objective = message.Length > 100 ? message.Substring(0, 100) : message,
-                NeededRoles = new HashSet<eLFGClassRole> { eLFGClassRole.Any },
+                NeededRoles = new (),// new HashSet<eLFGClassRole> { eLFGClassRole.Any },
                 MinLevel = System.Math.Max(1, player.Level - 5),
                 MaxLevel = System.Math.Min(50, player.Level + 5),
                 AutosplitCoins = true,
-                AutosplitLoot = true,
-                EnrollInAutogroup = false // Players can manually use /autogroup if desired
+                AutosplitLoot = true, 
             };
 
+            // Get character data
+            var character = player.Client?.Account?.GetCharacter(player.InternalID);
+            if (character == null)
+            {
+                player.Out.SendMessage("Failed to retrieve character data.",
+                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
             // Create the posting
-            var posting = LFGPostingService.Instance.CreatePosting(player, config);
+            var posting = LFGPostingService.Instance.CreatePosting(character, config);
 
             // Only show confirmation message when creating a NEW posting
             if (posting != null)

@@ -23,7 +23,11 @@ namespace DOL.GS.API.Routes
             get;
             set;
         }
-         
+        public string AccountName
+        {
+            get;
+            set;
+        }
         public virtual async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
             Player = await GetPlayer(c);
@@ -46,6 +50,7 @@ namespace DOL.GS.API.Routes
 
             BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
             bool valid = BlackthornWebSocket.GetAccountNameByToken(btToken, out string accName);
+            AccountName = accName;
             if (player == null)
             {
                 await c.Response.WriteAsJsonAsync(new
