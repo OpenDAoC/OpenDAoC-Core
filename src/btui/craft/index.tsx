@@ -865,12 +865,19 @@ function Craft({
                       className="flex justify-between items-center w-[370px]"
                     >
                       <button
+                        key={item.id_nb}
+                        tabIndex={-1}
+                        onFocus={(e) => e.target.blur()}
                         onClick={() => setSelectedItem(item)}
                         className={`${getCraftItemClassName(
                           playerInfo,
                           chosenCraftSkill,
                           item,
-                        )} px-4 w-full text-xs flex justify-start items-center`}
+                        )} px-4 w-full text-sm flex justify-start items-center ${
+                          selectedItem === item
+                            ? "text-yellow-500 bg-neutral-700"
+                            : ""
+                        }`}
                       >
                         <Tooltip
                           overlayClassName="pop-in pointer-events-none"
@@ -947,7 +954,11 @@ function Craft({
                                 playerInfo,
                                 chosenCraftSkill,
                                 item,
-                              )} px-4 w-full text-sm flex justify-start items-center`}
+                              )} px-4 w-full text-sm flex justify-start items-center ${
+                                selectedItem === item
+                                  ? "text-yellow-500 bg-neutral-700"
+                                  : ""
+                              }`}
                             >
                               <Tooltip
                                 overlayClassName="pop-in pointer-events-none"
