@@ -46,20 +46,9 @@ namespace DOL.GS
                     if (!string.IsNullOrEmpty(idsParam))
                     {
                         var ids = idsParam.Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
-                        postings = postings.Where(p => ids.Contains(p.PostingId)).ToList();
+                        postings = postings.Where(p => ids.Contains(p.DBPosting.ObjectId)).ToList();
                     }
-                }
-                static int eRealmToID(eRealm realm)
-                {
-                    switch (realm)
-                    {
-                        case eRealm.None: return 0;
-                        case eRealm.Albion: return 1;
-                        case eRealm.Midgard: return 2;
-                        case eRealm.Hibernia: return 3;
-                        default: return 0;
-                    }
-                }
+                } 
 
                 //we should cache!!
                 List<DbCoreCharacter> pendingRequestCharacters = new List<DbCoreCharacter>();
@@ -94,9 +83,9 @@ namespace DOL.GS
                     var groupMembers = new List<object>();
 
                     // Add owner
-                    if (!string.IsNullOrEmpty(p.CreatorCharacterId))
+                    if (!string.IsNullOrEmpty(p.DBPosting.CreatorCharacterId))
                     {
-                        DbCoreCharacter ownerCharacter = GameServer.Database.FindObjectByKey<DbCoreCharacter>(p.CreatorCharacterId);
+                        DbCoreCharacter ownerCharacter = GameServer.Database.FindObjectByKey<DbCoreCharacter>(p.DBPosting.CreatorCharacterId);
                         if (ownerCharacter != null)
                         {
                             groupMembers.Add(new PostingCharacterDto()
@@ -149,7 +138,7 @@ namespace DOL.GS
                                 }
                             };
                         }).ToList();*/
-                        var ownsPosting = p.CreatorCharacterId == player?.DBCharacter?.ObjectId;
+                        var ownsPosting = p.DBPosting.CreatorCharacterId == player?.DBCharacter?.ObjectId;
                         if (!ownsPosting)
                         {
                             //pendingRequests = pendingRequests.Where(r => r.isMe).ToList();
@@ -159,13 +148,12 @@ namespace DOL.GS
                         var postingDto = new
                         {
                             isOwnPosting = ownsPosting,
-                            postingId = p.PostingId,
-                            creatorCharacterId = p.CreatorCharacterId,
-                            creatorName = p.CreatorName,
+                            postingId = p.DBPosting.ObjectId,
+                            creatorCharacterId = p.DBPosting.CreatorCharacterId,
+                            creatorName = p.DBPosting.CreatorName,
                             activityType = p.ActivityType.ToString(),
-                            groupSize = p.GroupSize.ToString(),
                             timeType = p.TimeType.ToString(),
-                            objective = p.Objective,
+                            objective = p.DBPosting.Objective,
                             neededRoles = p.Roles.Select(a => new //migth be allocation issue? No idea tbh, shouldn't be getting called that often.. a few times a minute? could also cache..
                             {
                                 dbRole = new
@@ -195,15 +183,15 @@ namespace DOL.GS
 
                                 })
                             }),
-                            minLevel = p.MinLevel,
-                            maxLevel = p.MaxLevel,
-                            autosplitCoins = p.AutosplitCoins,
-                            autosplitLoot = p.AutosplitLoot,
-                            createdAt = p.CreatedAt,
-                            expiresAt = p.ExpiresAt,
-                            realm = eRealmToID(p.Realm),
-                            currentSize = p.CurrentSize,
-                            maxSize = p.MaxSize,
+                            minLevel = p.DBPosting.MinLevel,
+                            maxLevel = p.DBPosting.MaxLevel,
+                            autosplitCoins = p.DBPosting.AutosplitCoins,
+                            autosplitLoot = p.DBPosting.AutosplitLoot,
+                            createdAt = p.DBPosting.CreatedAt,
+                            expiresAt = p.DBPosting.ExpiresAt,
+                            startTime = p.DBPosting.StartTime,
+                            realm =  p.DBPosting.Realm,
+                            currentSize = p.CurrentSize, 
                             isFull = p.IsFull(),
                             isOnline = p.IsOnline(),
                             ageInMinutes = p.AgeInMinutes,

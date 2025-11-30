@@ -83,7 +83,7 @@ namespace DOL.GS
                      
 
 
-                    var creatorCharacter = GameServer.Database.FindObjectByKey<DbCoreCharacter>(posting.CreatorCharacterId);
+                    var creatorCharacter = GameServer.Database.FindObjectByKey<DbCoreCharacter>(posting.DBPosting.CreatorCharacterId);
  
 
                     // Verify character is the creator of the posting
@@ -168,7 +168,7 @@ namespace DOL.GS
                         var requestor = request.GetRequestor();
                         if (requestor?.ObjectState == GameObject.eObjectState.Active)
                         {
-                            requestor.Out.SendMessage($"{posting.CreatorName} is looking for different classes right now. Keep searching!",
+                            requestor.Out.SendMessage($"{posting.DBPosting.CreatorName} is looking for different classes right now. Keep searching!",
                                 eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         }
 
@@ -181,7 +181,7 @@ namespace DOL.GS
                             action = "rejected"
                         });
 
-                        log.Info($"[API] {posting.CreatorName} rejected {requestor?.Name}'s request for posting {dto.PostingId}");
+                        log.Info($"[API] {posting.DBPosting.CreatorName} rejected {requestor?.Name}'s request for posting {dto.PostingId}");
                     }
                 }
                 catch (Exception ex)

@@ -28,10 +28,10 @@ namespace DOL.GS
             using var reader = new StreamReader(c.Request.Body);
             var body = await reader.ReadToEndAsync();
 
-            CreateLFGPostingDto dto;
+            UpdateLFGPostingDto dto;
             try
             {
-                dto = JsonConvert.DeserializeObject<CreateLFGPostingDto>(body);
+                dto = JsonConvert.DeserializeObject<UpdateLFGPostingDto>(body);
             }
             catch (Exception ex)
             {
@@ -65,8 +65,7 @@ namespace DOL.GS
                     // Build config from DTO
                     var config = new LFGPostingConfig
                     {
-                        ActivityType = dto.ActivityType,
-                        GroupSize = dto.GroupSize,
+                        ActivityType = dto.ActivityType, 
                         TimeType = dto.TimeType,
                         Objective = dto.Objective,
                         NeededRoles = dto.NeededRoles,
@@ -77,7 +76,7 @@ namespace DOL.GS
                     };
 
                     // Update the posting
-                    var success = LFGPostingService.Instance.UpdatePosting(player, config);
+                    var success = LFGPostingService.Instance.UpdatePosting(player,dto.postingId,  config);
 
                     if (!success)
                     {
@@ -112,6 +111,14 @@ namespace DOL.GS
             }, (context: c, Player, taskCompletionSource, dto));
 
             await taskCompletionSource.Task;
+        }
+    }
+    public class UpdateLFGPostingDto : CreateLFGPostingDto
+    {
+        public string postingId
+        {
+            get;
+            set;
         }
     }
 }

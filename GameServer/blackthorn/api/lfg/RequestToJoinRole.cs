@@ -92,9 +92,9 @@ namespace DOL.GS
                         taskCompletionSource.SetResult();
                         return;
                     }
-                    var postingOwner = GameServer.Database.FindObjectByKey<DbCoreCharacter>(posting.CreatorCharacterId);
+                    var postingOwner = GameServer.Database.FindObjectByKey<DbCoreCharacter>(posting.DBPosting.CreatorCharacterId);
                     
-                    if (posting.CreatorCharacterId == character.ObjectId || postingOwner == null || postingOwner.AccountName == character.AccountName)
+                    if (posting.DBPosting.CreatorCharacterId == character.ObjectId || postingOwner == null || postingOwner.AccountName == character.AccountName)
                     {
                         await context.Response.WriteAsJsonAsync(new
                         {
@@ -201,23 +201,23 @@ namespace DOL.GS
                         }*/
 
                         // Check level requirements
-                        if (posting.MinLevel > 0 && character.Level < posting.MinLevel)
+                        if (posting.DBPosting.MinLevel > 0 && character.Level < posting.DBPosting.MinLevel)
                         {
                             await context.Response.WriteAsJsonAsync(new
                             {
                                 success = false,
-                                error = $"Your level ({character.Level}) is below the minimum requirement ({posting.MinLevel})"
+                                error = $"Your level ({character.Level}) is below the minimum requirement ({posting.DBPosting.MinLevel})"
                             });
                             taskCompletionSource.SetResult();
                             return;
                         }
 
-                        if (posting.MaxLevel > 0 && character.Level > posting.MaxLevel)
+                        if (posting.DBPosting.MaxLevel > 0 && character.Level > posting.DBPosting.MaxLevel)
                         {
                             await context.Response.WriteAsJsonAsync(new
                             {
                                 success = false,
-                                error = $"Your level ({character.Level}) is above the maximum requirement ({posting.MaxLevel})"
+                                error = $"Your level ({character.Level}) is above the maximum requirement ({posting.DBPosting.MaxLevel})"
                             });
                             taskCompletionSource.SetResult();
                             return;
@@ -250,7 +250,7 @@ namespace DOL.GS
                         var request = new DbLfgJoinRequest()
                         {
                             ObjectId = System.Guid.NewGuid().ToString(),
-                            PostingId = posting.PostingId,
+                            PostingId = posting.DBPosting.ObjectId,
                             CharacterId = character.ObjectId,
                             CharacterName = character.Name,
                             AccountName = character.AccountName,

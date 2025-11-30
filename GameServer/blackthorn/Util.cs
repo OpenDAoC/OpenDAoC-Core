@@ -374,6 +374,17 @@ namespace DOL.GS
 
             return 1;
         }
+        public static int eRealmToID(eRealm realm)
+        {
+            switch (realm)
+            {
+                case eRealm.None: return 0;
+                case eRealm.Albion: return 1;
+                case eRealm.Midgard: return 2;
+                case eRealm.Hibernia: return 3;
+                default: return 0;
+            }
+        }
     }
     class GameLoopStopwatch
     {

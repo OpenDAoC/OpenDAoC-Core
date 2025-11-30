@@ -77,8 +77,7 @@ namespace DOL.GS.Commands
             // Create posting config with smart defaults
             var config = new LFGPostingConfig
             {
-                ActivityType = activityType,
-                GroupSize = eLFGGroupSize.Solo, // Always Solo for /lfg command
+                ActivityType = activityType, 
                 TimeType = eLFGTimeType.Live, // /lfg is always for live groups
                 Objective = message.Length > 100 ? message.Substring(0, 100) : message,
                 NeededRoles = new (),// new HashSet<eLFGClassRole> { eLFGClassRole.Any },
@@ -103,7 +102,7 @@ namespace DOL.GS.Commands
             // Only show confirmation message when creating a NEW posting
             if (posting != null)
             {
-                player.Out.SendMessage($"Your LFG message has been broadcast and posted to the LFG board (ID: {posting.PostingId}, expires in 2 hours)",
+                player.Out.SendMessage($"Your LFG message has been broadcast and posted to the LFG board (ID: {posting.DBPosting.ObjectId}, expires in 2 hours)",
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
         }

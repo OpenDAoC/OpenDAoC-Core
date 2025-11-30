@@ -59,6 +59,7 @@ namespace DOL.GS
         Other = 9
     }
 
+    /*
     /// <summary>
     /// Group size options for LFG postings
     /// </summary>
@@ -83,7 +84,7 @@ namespace DOL.GS
         /// Full group (max 8 members)
         /// </summary>
         Full = 8
-    }
+    }*/
 
     /// <summary>
     /// Class roles for LFG postings

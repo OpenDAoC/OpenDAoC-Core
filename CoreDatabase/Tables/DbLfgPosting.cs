@@ -24,6 +24,7 @@ namespace DOL.Database
 		private bool m_autosplitLoot;
 		private DateTime m_createdAt;
 		private DateTime m_expiresAt;
+		private DateTime m_startTime;
 		private int m_realm;
 		private bool m_hasRefreshed;
 		private string m_groupMemberIds;
@@ -38,17 +39,7 @@ namespace DOL.Database
 			m_autosplitLoot = true;
 			m_hasRefreshed = false;
 		}
-
-		/// <summary>
-		/// Unique posting identifier (GUID)
-		/// </summary>
-		[PrimaryKey]
-		public string PostingId
-		{
-			get { return m_postingId; }
-			set { Dirty = true; m_postingId = value; }
-		}
-
+		 
 		/// <summary>
 		/// Character ID of the posting creator
 		/// </summary>
@@ -79,15 +70,6 @@ namespace DOL.Database
 			set { Dirty = true; m_activityType = value; }
 		}
 
-		/// <summary>
-		/// Group size (enum stored as int)
-		/// </summary>
-		[DataElement(AllowDbNull = false)]
-		public int GroupSize
-		{
-			get { return m_groupSize; }
-			set { Dirty = true; m_groupSize = value; }
-		}
         [DataElement(AllowDbNull = false)]
 		public int GroupType
 		{
@@ -178,6 +160,16 @@ namespace DOL.Database
 		}
 
 		/// <summary>
+		/// When the activity is scheduled to start
+		/// </summary>
+		[DataElement(AllowDbNull = true)]
+		public DateTime StartTime
+		{
+			get { return m_startTime; }
+			set { Dirty = true; m_startTime = value; }
+		}
+
+		/// <summary>
 		/// Realm of the posting
 		/// </summary>
 		[DataElement(AllowDbNull = false, Index = true)]
@@ -196,16 +188,7 @@ namespace DOL.Database
 			get { return m_hasRefreshed; }
 			set { Dirty = true; m_hasRefreshed = value; }
 		}
-
-		/// <summary>
-		/// Group member IDs (serialized as comma-separated string)
-		/// </summary>
-		[DataElement(AllowDbNull = true )]
-		public string GroupMemberIds
-		{
-			get { return m_groupMemberIds; }
-			set { Dirty = true; m_groupMemberIds = value; }
-		}
+		 
 
 	/// <summary>
 	/// Join requests for this posting

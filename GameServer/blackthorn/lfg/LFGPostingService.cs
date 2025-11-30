@@ -52,17 +52,10 @@ namespace DOL.GS
         { 
             if (creator == null || config == null)
                 return null;
-
-            Console.WriteLine($"CreatePositing 1");
+             
            // if (_postingsByCharacter.ContainsKey(creator.ObjectId))
              //   return null; // Already has posting
-
-            Console.WriteLine($"CreatePositing 2");
-            // Validate "Any" activity type is only for Solo postings
-            if (config.ActivityType == eLFGActivityType.Any && config.GroupSize != eLFGGroupSize.Solo)
-                return null;
-
-            Console.WriteLine($"CreatePositing 3");
+               
             // Get the creator's GamePlayer if they're online
             var creatorInGame = ClientService.Instance.GetPlayerByID(creator.ObjectId);
 
@@ -76,23 +69,27 @@ namespace DOL.GS
             if (groupMemberIds.Count == 0)
                 groupMemberIds.Add(creator.ObjectId);
 
-            var posting = new LFGPosting
+            DbLfgPosting dbPosting = new DbLfgPosting
             {
-                PostingId = Guid.NewGuid().ToString(),
+                ObjectId = System.Guid.NewGuid().ToString(),
                 CreatorCharacterId = creator.ObjectId,
                 CreatorName = creator.Name,
-                ActivityType = config.ActivityType,
-                GroupSize = config.GroupSize,
-                TimeType = config.TimeType,
-                Objective = config.Objective?.Substring(0, Math.Min(100, config.Objective?.Length ?? 0)), 
+                ActivityType = (int)config.ActivityType,
+                TimeType = (int)config.TimeType,
+                Objective = config.Objective,
                 MinLevel = config.MinLevel,
                 MaxLevel = config.MaxLevel,
                 AutosplitCoins = config.AutosplitCoins,
                 AutosplitLoot = config.AutosplitLoot,
-                CreatedAt = DateTime.Now,
-                ExpiresAt = DateTime.Now.AddHours(_expirationHours),
-                Realm = (eRealm)creator.Realm,
-                GroupMemberIds = groupMemberIds,
+                CreatedAt = DateTime.UtcNow,
+                ExpiresAt = DateTime.UtcNow.AddHours(_expirationHours),
+                Realm = creator.Realm,
+                HasRefreshed = false,
+            };
+            GameServer.Database.AddObject(dbPosting);
+            var posting = new LFGPosting
+            {
+                DBPosting = dbPosting, 
             };
 
             posting.Roles = new List<LFGPostingRoleDto>();
@@ -101,7 +98,7 @@ namespace DOL.GS
                 var dbRole = new DbLfgPostingRole
                 {
                     ObjectId = Guid.NewGuid().ToString(),
-                    PostingId = posting.PostingId,
+                    PostingId = dbPosting.ObjectId,
                     Role = role.role.ToString(),
                     CountNeeded = role.countNeeded,
                     Dirty = true
@@ -115,11 +112,9 @@ namespace DOL.GS
                 });
             }
 
-            _postingsById[posting.PostingId] = posting;
+            _postingsById[dbPosting.ObjectId] = posting;
             _postingsByCharacter[creator.ObjectId] = posting;
-
-            // Save to database
-            SaveNewPostingToDatabase(posting);
+             
 
             return posting;
         }
@@ -139,10 +134,10 @@ namespace DOL.GS
 
             if (_postingsByCharacter.TryRemove(characterId, out var posting))
             {
-                _postingsById.TryRemove(posting.PostingId, out _);
+                _postingsById.TryRemove(posting.DBPosting.ObjectId, out _);
                 
                 // Delete from database
-                DeletePostingFromDatabase(posting.PostingId);
+                DeletePostingFromDatabase(posting.DBPosting.ObjectId);
                 
                 return true;
             }
@@ -177,10 +172,10 @@ namespace DOL.GS
 
         public List<LFGPosting> GetPostingsForRealm(eRealm realm, Func<LFGPosting, bool> filter = null)
         {
-            var postings = _postingsById.Values.Where(p => p.Realm == realm);
+            var postings = _postingsById.Values.Where(p => (eRealm)p.DBPosting.Realm == realm);
             if (filter != null)
                 postings = postings.Where(filter);
-            return postings.OrderByDescending(p => p.CreatedAt).ToList();
+            return postings.OrderByDescending(p => p.DBPosting.CreatedAt).ToList();
         }
 
         /*
@@ -599,10 +594,10 @@ namespace DOL.GS
                 return false;
 
             // Cannot refresh within 30 minutes of creation
-            if ((DateTime.Now - posting.CreatedAt).TotalMinutes < 30)
+            if ((DateTime.Now - posting.DBPosting.CreatedAt).TotalMinutes < 30)
                 return false;
 
-            posting.ExpiresAt = posting.ExpiresAt.AddHours(1);
+            posting.DBPosting.ExpiresAt = posting.DBPosting.ExpiresAt.AddHours(1);
             posting.HasRefreshed = true;
             
             // Update in database
@@ -620,7 +615,7 @@ namespace DOL.GS
             if (posting == null)
                 return false;
 
-            posting.Objective = objective?.Substring(0, Math.Min(100, objective?.Length ?? 0));
+            posting.DBPosting.Objective = objective?.Substring(0, Math.Min(100, objective?.Length ?? 0));
             
             // Update in database
             UpdatePostingInDatabase(posting);
@@ -643,7 +638,7 @@ namespace DOL.GS
                  var dbRole = new DbLfgPostingRole
                 {
                     ObjectId = Guid.NewGuid().ToString(),
-                    PostingId = posting.PostingId,
+                    PostingId = posting.DBPosting.ObjectId,
                     Role = role.role.ToString(),
                     CountNeeded = role.countNeeded,
                     Dirty = true
@@ -662,32 +657,84 @@ namespace DOL.GS
             return true;
         }
 
-        public bool UpdatePosting(GamePlayer player, LFGPostingConfig config)
+        public bool UpdatePosting(GamePlayer player, string postingId, LFGPostingConfig config)
         {
             if (player == null || config == null)
                 return false;
 
-            var posting = GetPlayerPosting(player);
+            var posting = LFGPostingService.Instance.GetPostingById(postingId);
             if (posting == null)
                 return false;
 
             // Update fields
             posting.ActivityType = config.ActivityType;
-            posting.Objective = config.Objective?.Substring(0, Math.Min(100, config.Objective?.Length ?? 0));
-            posting.MinLevel = config.MinLevel;
-            posting.MaxLevel = config.MaxLevel;
-            posting.AutosplitCoins = config.AutosplitCoins;
-            posting.AutosplitLoot = config.AutosplitLoot;
+            posting.DBPosting.Objective = config.Objective?.Substring(0, Math.Min(100, config.Objective?.Length ?? 0));
+            posting.DBPosting.MinLevel = config.MinLevel;
+            posting.DBPosting.MaxLevel = config.MaxLevel;
+            posting.DBPosting.AutosplitCoins = config.AutosplitCoins;
+            posting.DBPosting.AutosplitLoot = config.AutosplitLoot; 
 
-            // Update roles if provided (simplified: clear and recreate for now to ensure consistency, 
-            // though this might lose pending requests attached to specific role IDs if not careful.
-            // For this task, the user primarily asked for Category, Level, Description, Options.
-            // But since we use the same form, roles might be sent. 
-            // Let's assume for now we just update the main fields as requested.
-            // If we need to update roles, we should probably do it more carefully to preserve requests.
-            // However, the user didn't explicitly ask to edit roles, but the UI will likely send them.
-            // Let's just update the main fields for now to be safe.
+            foreach (var updatedRole in config.NeededRoles)
+            {
+                var existingRole = posting.Roles.FirstOrDefault(a => a.DBRole.ObjectId == updatedRole.id);
+                if (!string.IsNullOrEmpty(updatedRole.id))
+                {
+                    if (existingRole != null)
+                    {
+                        log.Info($"updating existing role!");
+                        existingRole.DBRole.CountNeeded = updatedRole.countNeeded;
+                        GameServer.Database.SaveObject(existingRole.DBRole);
+                    }
+                }
+                else
+                {
+                    //new role! add it
+                    DbLfgPostingRole dbRole = new DbLfgPostingRole()
+                    {
+                        AllowAdd = true,
+                        CountNeeded = updatedRole.countNeeded,
+                        Role = updatedRole.role.ToString(),
+                        PostingId = posting.DBPosting.ObjectId,
+                    };
+                    posting.Roles.Add(new LFGPostingRoleDto()
+                    {
+                        DBRole = dbRole,
+                        JoinRequests = new ConcurrentBag<DbLfgJoinRequest>()
+                    });
+                    GameServer.Database.AddObject(dbRole);
+                }
+            }
+            foreach (var postingRole in posting.Roles.ToList())
+            {
+                var updatedRole = config.NeededRoles.FirstOrDefault(a => a.id == postingRole.DBRole.ObjectId);
+                if (updatedRole == null)
+                {
+                    //deleted role.. 
 
+                    posting.Roles = posting.Roles.Where(a => a.DBRole.ObjectId != postingRole.DBRole.ObjectId).ToList();
+                    GameServer.Database.DeleteObject(postingRole.DBRole);
+                }
+            }
+            /*
+             *  posting.Roles = new List<LFGPostingRoleDto>();
+            foreach (var role in config.NeededRoles)
+            {
+                var dbRole = new DbLfgPostingRole
+                {
+                    ObjectId = Guid.NewGuid().ToString(),
+                    PostingId = dbPosting.ObjectId,
+                    Role = role.role.ToString(),
+                    CountNeeded = role.countNeeded,
+                    Dirty = true
+                };
+                GameServer.Database.AddObject(dbRole);
+                Console.WriteLine($"adding role {dbRole.ObjectId} with count {dbRole.CountNeeded} --- {role.countNeeded}");
+                posting.Roles.Add(new LFGPostingRoleDto()
+                {
+                    DBRole = dbRole,
+                    JoinRequests = new ConcurrentBag<DbLfgJoinRequest>()
+                });
+            */ 
             // Update in database
             UpdatePostingInDatabase(posting);
 
@@ -711,7 +758,7 @@ namespace DOL.GS
                 return false;
             }
 
-            if (posting.CreatorCharacterId != requestor.InternalID)
+            if (posting.DBPosting.CreatorCharacterId != requestor.InternalID)
             {
                 error = "You are not the owner of this posting.";
                 return false;
@@ -739,19 +786,19 @@ namespace DOL.GS
             }
 
             // Update internal dictionaries
-            if (_postingsByCharacter.TryRemove(posting.CreatorCharacterId, out _))
+            if (_postingsByCharacter.TryRemove(posting.DBPosting.CreatorCharacterId, out _))
             {
                 _postingsByCharacter[newOwnerId] = posting;
             }
 
             // Update posting object
-            posting.CreatorCharacterId = newOwnerId;
-            posting.CreatorName = newOwnerChar.Name;
+            posting.DBPosting.CreatorCharacterId = newOwnerId;
+            posting.DBPosting.CreatorName = newOwnerChar.Name;
             
             // Update database
             try 
             {
-                var dbPosting = GameServer.Database.FindObjectByKey<DbLfgPosting>(posting.PostingId);
+                var dbPosting = GameServer.Database.FindObjectByKey<DbLfgPosting>(posting.DBPosting.ObjectId);
                 if (dbPosting != null)
                 {
                     dbPosting.CreatorCharacterId = newOwnerId;
@@ -805,11 +852,11 @@ namespace DOL.GS
                         continue;
                     }*/
 
-                    var posting = _instance.ConvertFromDbPosting(dbPosting);
+            var posting = _instance.ConvertFromDbPosting(dbPosting);
                     if (posting != null)
                     {
-                        _instance._postingsById[posting.PostingId] = posting;
-                        _instance._postingsByCharacter[posting.CreatorCharacterId] = posting;
+                        _instance._postingsById[posting.DBPosting.ObjectId] = posting;
+                        _instance._postingsByCharacter[posting.DBPosting.CreatorCharacterId] = posting;
                         loaded++;
                     }
                 }
@@ -820,28 +867,7 @@ namespace DOL.GS
             {
                 log.Error($"[LFG] Failed to load postings from database: {ex.Message}");
             }
-        }
-
-        /// <summary>
-        /// Saves an LFG posting to the database
-        /// </summary>
-        private void SaveNewPostingToDatabase(LFGPosting posting)
-        {
-            if (posting == null)
-                return;
-
-            try
-            {
-                var dbPosting = ConvertToDbPosting(posting);
-                GameServer.Database.AddObject(dbPosting); 
-                log.Debug($"[LFG] Saved posting {posting.PostingId} to database with {posting.Roles.Count} role(s)");
-            }
-            catch (Exception ex)
-            {
-                log.Error($"[LFG] Failed to save posting to database: {ex.Message}");
-            }
-        }
-
+        } 
         /// <summary>
         /// Deletes an LFG posting from the database
         /// </summary>
@@ -873,32 +899,7 @@ namespace DOL.GS
             if (posting == null)
                 return;
 
-            try
-            {
-                var dbPosting = GameServer.Database.FindObjectByKey<DbLfgPosting>(posting.PostingId);
-                if (dbPosting != null)
-                {
-                    // Update fields
-                    dbPosting.ActivityType = (int)posting.ActivityType;
-                    dbPosting.Objective = posting.Objective; 
-                    dbPosting.MinLevel = posting.MinLevel;
-                    dbPosting.MaxLevel = posting.MaxLevel;
-                    dbPosting.AutosplitCoins = posting.AutosplitCoins;
-                    dbPosting.AutosplitLoot = posting.AutosplitLoot;
-                    dbPosting.ExpiresAt = posting.ExpiresAt;
-                    dbPosting.HasRefreshed = posting.HasRefreshed;
-                    dbPosting.GroupMemberIds = string.Join(",", posting.GroupMemberIds);
-                    
-                    GameServer.Database.SaveObject(dbPosting);
-                     
-                    
-                 //   log.Debug($"[LFG] Updated posting {posting.PostingId} in database (preserved {filledRoleIds.Count} filled role(s))");
-                }
-            }
-            catch (Exception ex)
-            {
-                log.Error($"[LFG] Failed to update posting in database: {ex.Message}");
-            }
+            GameServer.Database.SaveObject(posting.DBPosting); 
         }
 
         /// <summary>
@@ -930,36 +931,7 @@ namespace DOL.GS
                 log.Error($"[LFG] Failed to save registered player to database: {ex.Message}");
             }
         }
-
-        /// <summary>
-        /// Converts an LFGPosting to a database object
-        /// </summary>
-        private DbLfgPosting ConvertToDbPosting(LFGPosting posting)
-        {
-            if (posting == null)
-                return null;
-
-            return new DbLfgPosting
-            {
-                PostingId = posting.PostingId,
-                CreatorCharacterId = posting.CreatorCharacterId,
-                CreatorName = posting.CreatorName,
-                ActivityType = (int)posting.ActivityType,
-                GroupSize = (int)posting.GroupSize,
-                TimeType = (int)posting.TimeType,
-                Objective = posting.Objective, 
-                MinLevel = posting.MinLevel,
-                MaxLevel = posting.MaxLevel,
-                AutosplitCoins = posting.AutosplitCoins,
-                AutosplitLoot = posting.AutosplitLoot,
-                CreatedAt = posting.CreatedAt,
-                ExpiresAt = posting.ExpiresAt,
-                Realm = (int)posting.Realm,
-                HasRefreshed = posting.HasRefreshed,
-                GroupMemberIds = string.Join(",", posting.GroupMemberIds)
-            };
-        }
-
+         
         /// <summary>
         /// Converts a database object to an LFGPosting
         /// </summary>
@@ -967,34 +939,11 @@ namespace DOL.GS
         {
             if (dbPosting == null)
                 return null; 
-
-            var groupMemberIds = new List<string>();
-            if (!string.IsNullOrEmpty(dbPosting.GroupMemberIds))
-            {
-                groupMemberIds = dbPosting.GroupMemberIds.Split(',')
-                    .Select(id => id.Trim())
-                    .Where(id => !string.IsNullOrEmpty(id))
-                    .ToList();
-            }
+             
 
             var posting = new LFGPosting
-            {
-                PostingId = dbPosting.PostingId,
-                CreatorCharacterId = dbPosting.CreatorCharacterId,
-                CreatorName = dbPosting.CreatorName,
-                ActivityType = (eLFGActivityType)dbPosting.ActivityType,
-                GroupSize = (eLFGGroupSize)dbPosting.GroupSize,
-                TimeType = (eLFGTimeType)dbPosting.TimeType,
-                Objective = dbPosting.Objective, 
-                MinLevel = dbPosting.MinLevel,
-                MaxLevel = dbPosting.MaxLevel,
-                AutosplitCoins = dbPosting.AutosplitCoins,
-                AutosplitLoot = dbPosting.AutosplitLoot,
-                CreatedAt = dbPosting.CreatedAt,
-                ExpiresAt = dbPosting.ExpiresAt,
-                Realm = (eRealm)dbPosting.Realm,
-                HasRefreshed = dbPosting.HasRefreshed,
-                GroupMemberIds = groupMemberIds,
+            { 
+                DBPosting = dbPosting,
                 Roles = new List<LFGPostingRoleDto>()
             };
 

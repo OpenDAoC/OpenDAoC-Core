@@ -92,8 +92,7 @@ namespace DOL.GS
                     // Build config from DTO
                     var config = new LFGPostingConfig
                     {
-                        ActivityType = dto.ActivityType,
-                        GroupSize = dto.GroupSize,
+                        ActivityType = dto.ActivityType, 
                         TimeType = dto.TimeType,
                         Objective = dto.Objective,
                         NeededRoles = dto.NeededRoles,// dto.NeededRoles ?? new HashSet<eLFGClassRole> { eLFGClassRole.Any },
@@ -123,26 +122,24 @@ namespace DOL.GS
                         success = true,
                         posting = new
                         {
-                            postingId = posting.PostingId,
-                            creatorName = posting.CreatorName,
-                            activityType = posting.ActivityType.ToString(),
-                            groupSize = posting.GroupSize.ToString(),
+                            postingId = posting.DBPosting.ObjectId,
+                            creatorName = posting.DBPosting.CreatorName,
+                            activityType = posting.ActivityType.ToString(), 
                             timeType = posting.TimeType.ToString(),
-                            objective = posting.Objective,
+                            objective = posting.DBPosting.Objective,
                             neededRoles = posting.Roles,
-                            minLevel = posting.MinLevel,
-                            maxLevel = posting.MaxLevel,
-                            autosplitCoins = posting.AutosplitCoins,
-                            autosplitLoot = posting.AutosplitLoot,
-                            createdAt = posting.CreatedAt,
-                            expiresAt = posting.ExpiresAt,
-                            currentSize = posting.CurrentSize,
-                            maxSize = posting.MaxSize,
+                            minLevel = posting.DBPosting.MinLevel,
+                            maxLevel = posting.DBPosting.MaxLevel,
+                            autosplitCoins = posting.DBPosting.AutosplitCoins,
+                            autosplitLoot = posting.DBPosting.AutosplitLoot,
+                            createdAt = posting.DBPosting.CreatedAt,
+                            expiresAt = posting.DBPosting.ExpiresAt,
+                            currentSize = posting.CurrentSize, 
                             minutesUntilExpiration = posting.MinutesUntilExpiration
                         }
                     });
 
-                    log.Info($"[API] Created LFG posting for {player.Name}: {posting.ActivityType} ({posting.PostingId})");
+                    log.Info($"[API] Created LFG posting for {player.Name}: {posting.ActivityType} ({posting.DBPosting.ObjectId})");
                 }
                 catch (Exception ex)
                 {
@@ -163,8 +160,7 @@ namespace DOL.GS
 
     public class CreateLFGPostingDto
     {
-        public eLFGActivityType ActivityType { get; set; }
-        public eLFGGroupSize GroupSize { get; set; }
+        public eLFGActivityType ActivityType { get; set; } 
         public eLFGTimeType TimeType { get; set; }
         public string Objective { get; set; }
         public List<CreateLFGPostingNeededRoleDto> NeededRoles { get; set; }
@@ -176,6 +172,11 @@ namespace DOL.GS
     }
     public class CreateLFGPostingNeededRoleDto
     {
+        public string id
+        {
+            get;
+            set;
+        }
         public eLFGClassRole role
         {
             get;

@@ -227,136 +227,14 @@ namespace Blackthorn.GS
         /// </summary>
         private void HandleStep1_GroupSize(GamePlayer player, string input, NPCInteractionState state)
         {
-            var groupSize = ParseGroupSize(input);
-            state.Config.GroupSize = groupSize;
-
-            // Validate "Any" activity type is only for Solo postings
-            if (state.Config.ActivityType == eLFGActivityType.Any && groupSize != eLFGGroupSize.Solo)
-            {
-                SayTo(player, "The 'Any' activity type is only available for Solo postings. Let's start over.\n\n" +
-                             "What type of activity are you planning?\n" +
-                             "[RvR] [PvE Leveling] [Dragon Raid] [Darkness Falls]\n" +
-                             "[Thidranki] [Keep Siege] [Relic Raid] [Questing] [Other]");
-                state.Step = 0;
-                state.Config = new LFGPostingConfig();
-                return;
-            }
-
-            // Solo players looking to join - simplified flow with smart defaults
-            if (groupSize == eLFGGroupSize.Solo)
-            {
-                /*
-                // Set smart defaults for solo LFG
-                state.Config.NeededRoles = new HashSet<eLFGClassRole> { eLFGClassRole.Any };
-                state.Config.MinLevel = Math.Max(1, player.Level - 5);
-                state.Config.MaxLevel = Math.Min(50, player.Level + 5);
-                state.Config.AutosplitCoins = true;
-                state.Config.AutosplitLoot = true; 
-                */
-                // Auto-set level range for Thidranki
-                if (state.Config.ActivityType == eLFGActivityType.Thidranki)
-                {
-                    state.Config.MinLevel = 10;
-                    state.Config.MaxLevel = 35;
-                }
-
-                // Offer optional personal message
-                state.Step = 2;
-                SayTo(player, "You're looking to join a group! Would you like to add a brief message about yourself?\n" +
-                             "(Max 100 characters, or [Skip] to use defaults)\n\n" +
-                             "Example: 'Experienced healer' or 'Casual player, new to RvR'");
-                return;
-            }
-
-            // Group leaders - full configuration flow
-            // Auto-set level range for Thidranki
-            if (state.Config.ActivityType == eLFGActivityType.Thidranki)
-            {
-                state.Config.MinLevel = 10;
-                state.Config.MaxLevel = 35;
-            }
-
-            // Move to next step
-            state.Step = 2;
-
-            // Check if we already have an objective from dragon sub-step
-            if (state.Config.ActivityType == eLFGActivityType.DragonRaid && !string.IsNullOrEmpty(state.Config.Objective))
-            {
-                // Skip objective entry since we already have dragon name
-                state.Step = 3;
-                SayTo(player, "What class roles are you looking for? (Select multiple, separated by spaces)\n" +
-                             "[Any] [Tank] [Support] [DPS] [Speed] [Stealth]\n" +
-                             "Example: 'tank support dps' or just 'any' for all roles");
-            }
-            else
-            {
-                SayTo(player, "What's your objective? (Max 100 characters, or [Skip] to leave blank)\n" +
-                             "Example: 'Farm XP in Dartmoor' or 'Need 4 more for dragon raid'");
-            }
+           
         }
 
         /// <summary>
         /// Step 2: Objective Text Input
         /// </summary>
         private void HandleStep2_Objective(GamePlayer player, string input, NPCInteractionState state)
-        {
-            if (input.Contains("skip"))
-            {
-                state.Config.Objective = null;
-            }
-            else
-            {
-                // Truncate to 100 characters
-                state.Config.Objective = input.Length > 100 ? input.Substring(0, 100) : input;
-            }
-
-            // Solo players - finalize posting immediately with defaults already set in Step 1
-            if (state.Config.GroupSize == eLFGGroupSize.Solo)
-            {
-                // Create the posting with smart defaults
-                var character = player.Client?.Account?.GetCharacter(player.InternalID);
-                if (character == null)
-                {
-                    SayTo(player, "Failed to retrieve your character data.");
-                    state.Reset();
-                    return;
-                }
-
-                var posting = LFGPostingService.Instance.CreatePosting(character, state.Config);
-
-                if (posting == null)
-                {
-                    SayTo(player, "Failed to create your posting. You may already have an active posting, or there was a validation error.");
-                    state.Reset();
-                    return;
-                }
-
-                // Build simple confirmation message for solo LFG
-                var confirmation = $"You're now listed as LFG for {posting.ActivityType}!\n\n";
-                confirmation += $"Your Info: {player.Name} (L{player.Level} {player.CharacterClass.Name}";
-                if (player.RealmLevel > 0)
-                    confirmation += $" RR{player.RealmLevel}";
-                confirmation += ")\n";
-
-                if (!string.IsNullOrEmpty(posting.Objective))
-                    confirmation += $"Message: \"{posting.Objective}\"\n";
-
-                var expiresIn = (int)(posting.ExpiresAt - DateTime.Now).TotalMinutes;
-                confirmation += $"\nYour posting will be visible for {expiresIn} minutes.\n";
-                confirmation += "Group leaders can now find you and send you invites!";
-
-                SayTo(player, confirmation);
-
-                // Reset state
-                state.Reset();
-                return;
-            }
-
-            // Group leaders - continue with full flow
-            state.Step = 3;
-            SayTo(player, "What class roles are you looking for? (Select multiple, separated by spaces)\n" +
-                         "[Any] [Tank] [Support] [DPS] [Speed] [Stealth]\n" +
-                         "Example: 'tank support dps' or just 'any' for all roles");
+        { 
         }
 
         /// <summary>
@@ -556,12 +434,12 @@ namespace Blackthorn.GS
                 var creator = posting.GetCreator();
                 var creatorInfo = creator != null 
                     ? $"{creator.Name} (L{creator.Level})" 
-                    : $"{posting.CreatorName} (Offline)";
-                message += $"[{i + 1}] {posting.ActivityType} - {creatorInfo} - {posting.CurrentSize}/{posting.MaxSize} - {timeSince}\n";
+                    : $"{posting.DBPosting.CreatorName} (Offline)";
+                message += $"[{i + 1}] {posting.ActivityType} - {creatorInfo} - {posting.CurrentSize}/x- {timeSince}\n";
 
-                if (!string.IsNullOrEmpty(posting.Objective))
+                if (!string.IsNullOrEmpty(posting.DBPosting.Objective))
                 {
-                    var shortObjective = posting.Objective.Length > 40 ? posting.Objective.Substring(0, 37) + "..." : posting.Objective;
+                    var shortObjective = posting.DBPosting.Objective.Length > 40 ? posting.DBPosting.Objective.Substring(0, 37) + "..." : posting.DBPosting.Objective;
                     message += $"    \"{shortObjective}\"\n";
                 }
             }
@@ -633,9 +511,9 @@ namespace Blackthorn.GS
         /// </summary>
         private void ShowManageMenu(GamePlayer player, LFGPosting posting, NPCInteractionState state)
         {
-            var remaining = (posting.ExpiresAt - DateTime.Now).TotalMinutes;
+            var remaining = (posting.DBPosting.ExpiresAt - DateTime.Now).TotalMinutes;
             SayTo(player, $"Your {posting.ActivityType} posting:\n" +
-                         $"Group: {posting.CurrentSize}/{posting.MaxSize}\n" +
+                         $"Group: {posting.CurrentSize}/x\n" +
                          $"Expires in: {(int)remaining} minutes\n\n" +
                          "Would you like to [Cancel Posting] or [Back]?");
 
@@ -709,14 +587,12 @@ namespace Blackthorn.GS
             }
             else
             {
-                message += $"Leader: {posting.CreatorName} (Offline)";
-            }
-
-            message += $"\n\nGroup Size: {posting.CurrentSize}/{posting.MaxSize}\n";
+                message += $"Leader: {posting.DBPosting.CreatorName} (Offline)";
+            } 
 
             // Objective
-            if (!string.IsNullOrEmpty(posting.Objective))
-                message += $"Objective: {posting.Objective}\n";
+            if (!string.IsNullOrEmpty(posting.DBPosting.Objective))
+                message += $"Objective: {posting.DBPosting.Objective}\n";
             /*
             // Roles needed
             var rolesStr = posting.NeededRoles.Contains(eLFGClassRole.Any)
@@ -760,7 +636,7 @@ namespace Blackthorn.GS
             message += "\n[Request to Join] or [Back] to return to listings";
 
             // Store the posting ID for join requests
-            state.SelectedPostingId = posting.PostingId;
+            state.SelectedPostingId = posting.DBPosting.ObjectId;
             state.CurrentMenu = NPCMenuState.ViewingPostingDetails;
 
             SayTo(player, message);
@@ -1048,28 +924,14 @@ namespace Blackthorn.GS
             // Default to Other if nothing matches
             return eLFGActivityType.Other;
         }
-
-        /// <summary>
-        /// Parse group size from player input
-        /// </summary>
-        private eLFGGroupSize ParseGroupSize(string input)
-        {
-            if (input.Contains("solo")) return eLFGGroupSize.Solo;
-            if (input.Contains("small")) return eLFGGroupSize.Small;
-            if (input.Contains("medium") || input.Contains("med")) return eLFGGroupSize.Medium;
-            if (input.Contains("full") || input.Contains("8")) return eLFGGroupSize.Full;
-
-            // Default to Full
-            return eLFGGroupSize.Full;
-        }
- 
+         
         /// <summary>
         /// Get color-coded text based on posting age
         /// </summary>
         private string GetExpirationColor(LFGPosting posting)
         {
-            var remaining = posting.ExpiresAt - DateTime.Now;
-            var total = posting.ExpiresAt - posting.CreatedAt;
+            var remaining = posting.DBPosting.ExpiresAt - DateTime.Now;
+            var total = posting.DBPosting.ExpiresAt - posting.DBPosting.CreatedAt;
             var percentRemaining = remaining.TotalSeconds / total.TotalSeconds;
 
             if (percentRemaining > 0.5)
@@ -1085,7 +947,7 @@ namespace Blackthorn.GS
         /// </summary>
         private string GetTimeSincePosted(LFGPosting posting)
         {
-            var elapsed = DateTime.Now - posting.CreatedAt;
+            var elapsed = DateTime.Now - posting.DBPosting.CreatedAt;
 
             if (elapsed.TotalMinutes < 1)
                 return "just now";

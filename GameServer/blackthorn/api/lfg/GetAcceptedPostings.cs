@@ -99,9 +99,9 @@ namespace DOL.GS
                     var groupMembers = new List<object>();
 
                     // Add owner
-                    if (!string.IsNullOrEmpty(p.CreatorCharacterId))
+                    if (!string.IsNullOrEmpty(p.DBPosting.CreatorCharacterId))
                     {
-                        DbCoreCharacter ownerCharacter = GameServer.Database.FindObjectByKey<DbCoreCharacter>(p.CreatorCharacterId);
+                        DbCoreCharacter ownerCharacter = GameServer.Database.FindObjectByKey<DbCoreCharacter>(p.DBPosting.CreatorCharacterId);
                         if (ownerCharacter != null)
                         {
                             groupMembers.Add(new PostingCharacterDto()
@@ -136,18 +136,17 @@ namespace DOL.GS
                         }
                     }
                     
-                        var ownsPosting = p.CreatorCharacterId == player?.DBCharacter?.ObjectId;
+                        var ownsPosting = p.DBPosting.CreatorCharacterId == player?.DBCharacter?.ObjectId;
                         
                         var postingDto = new
                         {
                             isOwnPosting = ownsPosting,
-                            postingId = p.PostingId,
-                            creatorCharacterId = p.CreatorCharacterId,
-                            creatorName = p.CreatorName,
+                            postingId = p.DBPosting.ObjectId,
+                            creatorCharacterId = p.DBPosting.CreatorCharacterId,
+                            creatorName = p.DBPosting.CreatorName,
                             activityType = p.ActivityType.ToString(),
-                            groupSize = p.GroupSize.ToString(),
                             timeType = p.TimeType.ToString(),
-                            objective = p.Objective,
+                            objective = p.DBPosting.Objective,
                             neededRoles = p.Roles.Select(a => new 
                             {
                                 dbRole = new
@@ -177,15 +176,14 @@ namespace DOL.GS
 
                                 })
                             }),
-                            minLevel = p.MinLevel,
-                            maxLevel = p.MaxLevel,
-                            autosplitCoins = p.AutosplitCoins,
-                            autosplitLoot = p.AutosplitLoot,
-                            createdAt = p.CreatedAt,
-                            expiresAt = p.ExpiresAt,
-                            realm = eRealmToID(p.Realm),
-                            currentSize = p.CurrentSize,
-                            maxSize = p.MaxSize,
+                            minLevel = p.DBPosting.MinLevel,
+                            maxLevel = p.DBPosting.MaxLevel,
+                            autosplitCoins = p.DBPosting.AutosplitCoins,
+                            autosplitLoot = p.DBPosting.AutosplitLoot,
+                            createdAt = p.DBPosting.CreatedAt,
+                            expiresAt = p.DBPosting.ExpiresAt,
+                            realm = p.DBPosting.Realm,
+                            currentSize = p.CurrentSize, 
                             isFull = p.IsFull(),
                             isOnline = p.IsOnline(),
                             ageInMinutes = p.AgeInMinutes,

@@ -70,7 +70,7 @@ namespace DOL.GS
                     }
 
                     // Verify ownership
-                    var postingOwner = GameServer.Database.FindObjectByKey<DbCoreCharacter>(posting.CreatorCharacterId);
+                    var postingOwner = GameServer.Database.FindObjectByKey<DbCoreCharacter>(posting.DBPosting.CreatorCharacterId);
                     if (postingOwner == null || postingOwner.AccountName != accountName)
                     {
                         await context.Response.WriteAsJsonAsync(new
@@ -83,7 +83,7 @@ namespace DOL.GS
                     }
 
                     // Cannot remove self
-                    if (dto.CharacterId == posting.CreatorCharacterId)
+                    if (dto.CharacterId == posting.DBPosting.CreatorCharacterId)
                     {
                         await context.Response.WriteAsJsonAsync(new
                         {
@@ -133,7 +133,7 @@ namespace DOL.GS
                     var removedPlayer = ClientService.Instance.GetPlayerByID(dto.CharacterId);
                     if (removedPlayer != null)
                     {
-                        removedPlayer.Out.SendMessage($"You have been removed from {posting.CreatorName}'s group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        removedPlayer.Out.SendMessage($"You have been removed from {posting.DBPosting.CreatorName}'s group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     }
 
                     await context.Response.WriteAsJsonAsync(new
