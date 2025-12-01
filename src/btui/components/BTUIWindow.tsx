@@ -155,6 +155,20 @@ export default function BTUIWindow({
 
   useListen("activeWindow", handleIsGameActive);
 
+  useEffect(() => {
+    const unlisten = listen(
+      "update-scale",
+      (event: { payload?: { scale?: number } }) => {
+        if (event.payload && typeof event.payload.scale === "number") {
+          changeScale(event.payload.scale);
+        }
+      },
+    );
+    return () => {
+      unlisten.then((f) => f());
+    };
+  }, []);
+
   useListen("force_show", (payload: any) => {
     console.debug("[BTUIWindow] FORCE SHOW", payload);
     console.debug("[BTUIWindow] document.title", document.title);
