@@ -43,7 +43,9 @@ const AreaRegions: React.FC<AreaRegionsProps> = ({
   const voronoi = useMemo(() => {
     if (zoneAreas.length < 3) return null;
 
-    const points = zoneAreas.map((area) => [area.mapX, area.mapY] as [number, number]);
+    const points = zoneAreas.map(
+      (area) => [area.mapX, area.mapY] as [number, number],
+    );
     const delaunay = Delaunay.from(points);
     return delaunay.voronoi([0, 0, mapWidth, mapHeight]);
   }, [zoneAreas, mapWidth, mapHeight]);
@@ -117,7 +119,3 @@ const AreaRegions: React.FC<AreaRegionsProps> = ({
 };
 
 export default AreaRegions;
-
-
-
-

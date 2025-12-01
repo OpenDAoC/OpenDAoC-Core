@@ -1,8 +1,10 @@
-import { useState } from 'react'
-import { getAllRealmHonorSkills, getPlayerRealmHonorSkills } from '../btui/api/player';
-import { usePlayerInfo } from './usePlayerInfo';
-import { useQuery } from '@tanstack/react-query';
- 
+import { useState } from "react";
+import {
+  getAllRealmHonorSkills,
+  getPlayerRealmHonorSkills,
+} from "../btui/api/player";
+import { usePlayerInfo } from "./usePlayerInfo";
+import { useQuery } from "@tanstack/react-query";
 
 export class RealmHonorCategory {
   key!: number;
@@ -17,12 +19,10 @@ export class RealmHonorSkill {
   playerSkill: PlayerRealmHonorSkill | undefined;
 
   error?: string;
-
 }
 export class PlayerRealmHonorSkill {
   type!: number;
   tier!: number;
-
 }
 export function useGetRealmHonorSkills() {
   const [error, setError] = useState<string>("");
@@ -32,11 +32,11 @@ export function useGetRealmHonorSkills() {
   console.log("key", key);
   const { data, refetch } = useQuery({
     queryKey: [key],
-    queryFn: async() => {
+    queryFn: async () => {
       const [allSkills, playerSkills] = await Promise.all([
         getAllRealmHonorSkills(),
-        getPlayerRealmHonorSkills()
-      ])
+        getPlayerRealmHonorSkills(),
+      ]);
       console.log("[Hooks: realmHonor] allskills refetch", allSkills);
       if (allSkills.error) {
         setError(allSkills.error);
@@ -44,19 +44,31 @@ export function useGetRealmHonorSkills() {
         console.error(allSkills.error);
         return;
       }
-  
+
       for (let skill of allSkills.skills) {
-        skill.playerSkill = playerSkills.skills.find((ps: PlayerRealmHonorSkill) => ps.type === skill.type);
+        skill.playerSkill = playerSkills.skills.find(
+          (ps: PlayerRealmHonorSkill) => ps.type === skill.type,
+        );
       }
       console.log("[Hooks: realmHonor] allSkills", allSkills.skills);
       let categories: RealmHonorCategory[] = [];
       for (let skill of allSkills.skills) {
-  
         let category = categories.find((c) => c.key === skill.category);
 
-        
-        const pointsInPreviousTier = allSkills.skills.filter((s: any) => s.category === skill.category && s.tier === skill.tier - 1).reduce((total: number, skill: any) => total += (skill.playerSkill?.tier || 0), 0);
-        console.log(`[Hooks: realmHonor] ${skill.name} has ${pointsInPreviousTier} pointsInPreviousTier`, pointsInPreviousTier);
+        const pointsInPreviousTier = allSkills.skills
+          .filter(
+            (s: any) =>
+              s.category === skill.category && s.tier === skill.tier - 1,
+          )
+          .reduce(
+            (total: number, skill: any) =>
+              (total += skill.playerSkill?.tier || 0),
+            0,
+          );
+        console.log(
+          `[Hooks: realmHonor] ${skill.name} has ${pointsInPreviousTier} pointsInPreviousTier`,
+          pointsInPreviousTier,
+        );
         if (pointsInPreviousTier < 3 && skill.tier > 1) {
           skill.error = `You must spend 3 points in the previous tier to unlock this skill`;
         }
@@ -69,30 +81,28 @@ export function useGetRealmHonorSkills() {
             case 2:
               category.name = "Path of the Huntsman";
               break;
-              case 10:
-                category.name = "Path of the Alpha";
-                break;
-  
+            case 10:
+              category.name = "Path of the Alpha";
+              break;
           }
-          category.key = skill.category; 
+          category.key = skill.category;
           category.skills = [];
           categories.push(category);
         }
         category.skills.push(skill);
       }
-  
+
       return {
         totalPoints: playerSkills.totalPoints,
         spentPoints: playerSkills.spentPoints,
         allCategories: categories,
         allSkills,
         playerSkills,
-      }
+      };
     },
     enabled: !!playerInfo,
-    staleTime: 120000
+    staleTime: 120000,
   });
-
 
   return {
     skillsError: error,
@@ -102,6 +112,5 @@ export function useGetRealmHonorSkills() {
     spentPoints: data?.spentPoints,
     totalPoints: data?.totalPoints,
     refetchSkills: refetch,
-  }
-
+  };
 }

@@ -25,18 +25,20 @@ import { websocketService } from "./services/websocketService";
 import { Config, KeyBindings, LogFilter } from "./models/config";
 
 import * as path from "@tauri-apps/api/path";
-import { isInExecutable } from "./http/http";
+import { httpGet, httpPost, isInExecutable, isTauri } from "./http/http";
 import { trace, debug, info, warn } from "@tauri-apps/plugin-log";
 import { error as err } from "@tauri-apps/plugin-log";
-import { getDevMode } from "./util";
+
 import Tooltip from "rc-tooltip";
 import "rc-tooltip/assets/bootstrap.css";
+import { getDevMode, setAuthToken } from "./util";
+
 
 const isdev = true;
 
 async function forwardConsole(
   fnName: "log" | "debug" | "info" | "warn" | "error",
-  logger: (message: string, ...args: any) => Promise<void>
+  logger: (message: string, ...args: any) => Promise<void>,
 ) {
   const original = console[fnName];
   console[fnName] = (message, ...args) => {
@@ -108,11 +110,9 @@ function Login() {
 
   const [captureKeyFor, setCaptureKeyFor] = useState<string | null>(null);
 
-  const [version, setVersion] = useState<string>(
-    "Error getting launcher version"
-  );
+  const [version, setVersion] = useState<string>("0.8.5");
   const [cVersion, setCVersion] = useState<string>(
-    "Error getting client version"
+    "Error getting client version",
   );
   const [executablePath, setExecutablePath] = useState<string>("notfound");
   const executableDirectory = useRef<string>("");
@@ -138,7 +138,7 @@ function Login() {
     console.log("executable", executableDirPath);
     executableDirectory.current = executableDirPath.replace(
       "BlackthornLauncher.exe",
-      ""
+      "",
     );
 
     /*
@@ -227,7 +227,9 @@ function Login() {
     checkForUpdates();
   }, []);
 
-  const [state, setState] = useState<LoginState>("settings");
+  const [state, setState] = useState<LoginState>(
+    isTauri ? "settings" : "ready to login",
+  );
 
   const [, setHWID] = useState<string>("");
 
@@ -266,7 +268,7 @@ function Login() {
             kind: "info",
             okLabel: "Update",
             cancelLabel: "Cancel",
-          }
+          },
         );
         if (yes) {
           await update.downloadAndInstall();
@@ -351,7 +353,7 @@ function Login() {
     if (percent >= 1000) {
       console.log(
         "Running patcher",
-        `${executableDirectory.current}\BlackthornLauncherUpdater.exe`
+        `${executableDirectory.current}\BlackthornLauncherUpdater.exe`,
       );
       if (calledUpdater.current) return;
       calledUpdater.current = true;
@@ -385,20 +387,6 @@ function Login() {
     }
   });
 
-  useEffect(() => {
-    if (CONFIG.SERVER_IP === "localhost") {
-      login(true);
-    }
-
-    if (config.loginOptions.autoLogin) {
-    }
-
-    // Cleanup websocket connection on unmount
-    return () => {
-      websocketService.disconnect();
-    };
-  }, []);
-
   // Key capture functionality
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -431,13 +419,13 @@ function Login() {
         // Check for conflicts
         const existingBinding = Object.entries(keyBindings).find(
           ([bindingKey, bindingValue]) =>
-            bindingKey !== captureKeyFor && bindingValue === key
+            bindingKey !== captureKeyFor && bindingValue === key,
         );
 
         if (existingBinding) {
           // Show conflict warning but allow override
           setError(
-            `Key '${key}' is already bound to ${existingBinding[0]}. Press again to override.`
+            `Key '${key}' is already bound to ${existingBinding[0]}. Press again to override.`,
           );
           setTimeout(() => setError(""), 3000);
           return;
@@ -513,17 +501,10 @@ function Login() {
   };
 
   const getMemEdits = async () => {
-    const response = await fetch(
-      `http://${
-        getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
-      }:5000/char-select-mempatches`,
-      {
-        method: "GET",
-      }
-    );
+    const response = await httpGet(`char-select-mempatches`);
 
     console.log("getMemEdits", response);
-    let data = await response.json();
+    let data = response;
     return {
       //problem is one of ,"0x1B3102","0x1B30CD"
       charSelectCombos: data.charSelectCombos,
@@ -562,24 +543,31 @@ function Login() {
     let lastMsg = "";
     try {
       lastMsg = "Logging into server";
-      const response = await fetch(
-        `http://${
-          getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
-        }:5000/login`,
-        {
-          method: "POST",
-          body: JSON.stringify({
-            username: details.username.replace("_dev", ""),
-            password: details.password,
-            version,
+      console.log("before fetch");
+      //const response = await httpPost(`http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/login`, {
+      const response = await httpPost(`login`, {
+        username: details.username.replace("_dev", ""),
+        password: details.password,
+        version,
+      });
+      /*
+            const response = await fetch(
+                `http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/login`,
+                {
+                    method: "POST",
+                    body: JSON.stringify({
+                        username: details.username.replace("_dev", ""),
+                        password: details.password,
+                        version,
 
-            //   creatingCharacter: true
-          }),
-        }
-      );
+                        //   creatingCharacter: true
+                    }),
+                },
+            );*/
+      console.log("after fetch");
 
       console.log("response", response);
-      let data = await response.json();
+      let data = response;
       /*
             let response = await fetch(`http://${config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/login`, {
               method: "POST",
@@ -595,7 +583,8 @@ function Login() {
         setToken(token);
         console.debug(`got token ${token}`);
         lastMsg = "Setting token";
-        await invoke("set_token", { val: token });
+        // await invoke("set_token", { val: token });
+        await setAuthToken(token);
         lastMsg = "Got token";
         if (true) {
           lastMsg = "Connecting to websocket";
@@ -606,7 +595,7 @@ function Login() {
           } catch (error) {
             console.error("Failed to connect to websocket:", error);
             setError(
-              "Failed to connect to game server. Run the launcher as administrator."
+              "Failed to connect to game server. Run the launcher as administrator.",
             );
             return;
           }
@@ -614,58 +603,40 @@ function Login() {
           //  var command = "connect.exe " + Constants.GameDLL + " " + Settings.Default.serverIP + " " + Settings.Default.internUser + " " + Settings.Default.internPass;
 
           setState("logged in");
-          lastMsg = "opening daoc";
-          let gamePath = await path.join(config.gamePath, "game1127.dll");
-          let serverIp = config.devOptions.localServer
-            ? CONFIG.DEV_SERVER_IP
-            : CONFIG.SERVER_IP;
-          console.log("running");
-          //if (details.username === "gesh") return;
-          try {
-            //const cmd = new Command('opendaoc', [path, serverIp, details.username, details.password]);
-            /*console.log("executing command");
-            setDebug(`Executing command`);
-            const cmd = Command.create("opendaoc", [path, serverIp, details.username, details.password]);
-            console.log("Executing command", cmd);
-            await cmd.execute();
-            setDebug(`Executed command`);*/
-
-            // setTimeout(() => {
-            //     invoke("dotnet_request", {
-            //         request: JSON.stringify({
-            //             controller: "home",
-            //             action: "injectCharSelect",
-            //         }),
-            //     });
-            // }, 6000);
-            if (!skipOpenGame) {
-              const memEdits = await getMemEdits();
-              console.debug("memEdits", memEdits);
-              let args = [
-                gamePath,
-                serverIp,
-                details.username.replace("_dev", ""),
-                data.otp ? data.otp.toString() : details.password,
-              ];
-              if (data.createdCharacter) {
-                //args.push("Bab");
-                args.push(data.createdCharacter);
-                args.push(data.createdCharacterRealm.toString());
+          if (isTauri) {
+            lastMsg = "opening daoc";
+            let gamePath = await path.join(config.gamePath, "game1127.dll");
+            let serverIp = CONFIG.SERVER_GAME_IP;
+            try {
+              if (!skipOpenGame) {
+                const memEdits = await getMemEdits();
+                console.debug("memEdits", memEdits);
+                let args = [
+                  gamePath,
+                  serverIp,
+                  details.username.replace("_dev", ""),
+                  data.otp ? data.otp.toString() : details.password,
+                ];
+                if (data.createdCharacter) {
+                  //args.push("Bab");
+                  args.push(data.createdCharacter);
+                  args.push(data.createdCharacterRealm.toString());
+                }
+                //console.debug("args", args);
+                const ddd = await invoke("run_command", {
+                  command: `connect.exe`,
+                  args,
+                  charSelectCombos: memEdits.charSelectCombos,
+                  classButtons: memEdits.classButtons,
+                });
+                console.log("ddd", ddd);
+                setState("ready to login");
               }
-              //console.debug("args", args);
-              const ddd = await invoke("run_command", {
-                command: `connect.exe`,
-                args,
-                charSelectCombos: memEdits.charSelectCombos,
-                classButtons: memEdits.classButtons,
-              });
-              console.log("ddd", ddd);
-              setState("ready to login");
-            }
-          } catch (e) {
-            setDebug(`Can't run command ${e}`);
+            } catch (e) {
+              setDebug(`Can't run command ${e}`);
 
-            console.error("Can't run command", e);
+              console.error("Can't run command", e);
+            }
           }
           /*
           setTimeout(() => {
@@ -755,11 +726,11 @@ function Login() {
 
       const response = await fetch(
         `http://${
-          getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
+          getDevMode() ? CONFIG.DEV_SERVER_API_URL : CONFIG.SERVER_API_URL
         }:5000/minimum-client-version`,
         {
           method: "GET",
-        }
+        },
       );
       let data = await response.json();
       console.debug("[Login] data json", JSON.stringify(data));
@@ -769,11 +740,11 @@ function Login() {
         console.log(
           "[Login] clientVersion < minVersion",
           clientVersion,
-          minVersion
+          minVersion,
         );
         //await message(`Please update your client to the latest version, download it on the main Blackthorn DAoC website`, "Blackthorn");
         setPathError(
-          "Please update your client to the latest version, download it on the Blackthorn DAoC website. If may have selected an invalid Blackthorn Client Directory"
+          "Please update your client to the latest version, download it on the Blackthorn DAoC website. If may have selected an invalid Blackthorn Client Directory",
         );
         return false;
       }
@@ -802,7 +773,7 @@ function Login() {
 
     if (selectedPath && (await !getClientVersion(selectedPath))) {
       setPathError(
-        "Please select a valid Blackthorn directory with the latest client version"
+        "Please select a valid Blackthorn directory with the latest client version",
       );
       return;
     }
@@ -824,9 +795,11 @@ function Login() {
   const saveConfig = (conf: Config) => {
     let txt = JSON.stringify(conf);
     console.log("Config saved", conf);
-    writeTextFile("config.json", txt, {
-      baseDir: BaseDirectory.Resource,
-    });
+    if (isTauri) {
+      writeTextFile("config.json", txt, {
+        baseDir: BaseDirectory.Resource,
+      });
+    }
   };
   const [scale] = useState<number>(1);
   useEffect(() => {
@@ -854,7 +827,7 @@ function Login() {
             //getCurrentWindow().setSize(new LogicalSize(size.width, requiredHeight));
           }
           //setScale(size.width / 800);
-        }
+        },
       );
       return () => {
         unlisten.then((a: () => void) => {
@@ -863,120 +836,6 @@ function Login() {
       };
     } catch (err) {}
   }, []);
-
-  const [serverStats, setServerStats] = useState<{
-    Albion?: number;
-    Midgard?: number;
-    Hibernia?: number;
-    Total?: number;
-    Timestamp?: string;
-    status?: string;
-  }>({});
-
-  useEffect(() => {
-    let isMounted = true;
-    const checkStatus = async () => {
-      try {
-        const response = await fetch(
-          `http://${
-            getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP
-          }:5000/stats`,
-          { method: "GET" }
-        );
-        const data = await response.json();
-        if (isMounted) setServerStats(data);
-      } catch {
-        if (isMounted) setServerStats({ status: "Offline" });
-      }
-    };
-    checkStatus();
-    const interval = setInterval(checkStatus, 5000);
-    return () => {
-      isMounted = false;
-      clearInterval(interval);
-    };
-  }, []);
-
-  const checkServerStatus = () => (
-    <>
-      {/* Centered Server Status message near the banner, with tooltip */}
-      <div
-        style={{
-          position: "absolute",
-          top: "70px",
-          left: "50%",
-          transform: "translateX(-50%)",
-          zIndex: 20,
-          fontWeight: "bold",
-          fontSize: "1.05em",
-        }}
-      >
-        {/*
-        <Tooltip
-          placement="bottom"
-          trigger={["hover"]}
-          overlay={
-            <div
-              style={{
-                background: "#111",
-                border: "1px solid #222",
-                boxShadow: "inset 0 1px 4px #000, 0 1px 2px #222",
-                borderRadius: "6px",
-                padding: "8px 12px",
-                color: "#eee",
-                maxWidth: "140px",
-                fontSize: "0.92em",
-              }}
-            >
-              <div
-                style={{
-                  fontWeight: "bold",
-                  marginBottom: "4px",
-                  color: "#fff",
-                  fontSize: "1em",
-                }}
-              >
-                Realm Pop
-              </div>
-              <div style={{ marginBottom: "2px" }}>
-                Albion:{" "}
-                <span className="daoc-red">{serverStats.Albion ?? "-"}</span>
-              </div>
-              <div style={{ marginBottom: "2px" }}>
-                Midgard:{" "}
-                <span className="daoc-blue">{serverStats.Midgard ?? "-"}</span>
-              </div>
-              <div style={{ marginBottom: "2px" }}>
-                Hibernia:{" "}
-                <span className="daoc-green">
-                  {serverStats.Hibernia ?? "-"}
-                </span>
-              </div>
-              <div
-                style={{ fontSize: "0.85em", color: "#aaa", marginTop: "4px" }}
-              >
-                Total: {serverStats.Total ?? "-"}
-              </div>
-              <div
-                style={{ fontSize: "0.75em", color: "#888", marginTop: "1px" }}
-              >
-                {serverStats.Timestamp ?? "-"}
-              </div>
-            </div>
-          }
-          overlayClassName="realm-pop-tooltip"
-        > */}
-        <span
-          className={
-            serverStats.status === "Offline" ? "text-red-500" : "text-green-500"
-          }
-        >
-          Server Status: {serverStats.status || "Online"}
-        </span>
-        {/*</Tooltip>*/}
-      </div>
-    </>
-  );
 
   // const currentZoom = useRef<number>(1);
   /*
@@ -1025,15 +884,19 @@ function Login() {
       <div className="text-sm bottom-[22px] right-[10px] absolute text-white">
         BT Launcher v{version}
       </div>
-      <div className="text-sm bottom-[10px] right-[10px] absolute text-white">
-        BT Client v{cVersion}
-      </div>
-      <button
-        onClick={checkForUpdates}
-        className="text-white bottom-[10px] left-[10px] absolute rounded-lg mt-2 hover:text-yellow-500 text-sm"
-      >
-        {checkForLauncherUpdatesMessage}
-      </button>
+      {isTauri && (
+        <>
+          <div className="text-sm bottom-[10px] right-[10px] absolute text-white">
+            BT Client v{cVersion}
+          </div>
+          <button
+            onClick={checkForUpdates}
+            className="text-white bottom-[10px] left-[10px] absolute rounded-lg mt-2 hover:text-yellow-500 text-sm"
+          >
+            {checkForLauncherUpdatesMessage}
+          </button>
+        </>
+      )}
       <div data-tauri-drag-region className="titlebar">
         <div
           onClick={minimize}
@@ -1107,7 +970,6 @@ function Login() {
       {state !== "keybindings" && (
         <img src="/blackthorn_banner_final.png" className="w-[500px] mb-12" />
       )}
-      <div>{checkServerStatus()}</div>
       {RenderState(state)}
       <div className="h-8 text-red-500 bg-neutral-800 px-2 py-1 rounded-md">
         <div>{error}</div>
@@ -1181,6 +1043,7 @@ function Login() {
                 BTUI Key Bindings
               </DAoCButton>
             )}
+            {!isTauri && <WebHamburgerMenuOptions />}
           </div>
         );
       case "keybindings":
@@ -1307,7 +1170,7 @@ function Login() {
         );
       case "patching":
         const percentage = Math.floor(
-          (patchData.current / patchData.total) * 300
+          (patchData.current / patchData.total) * 300,
         );
         return (
           <>
