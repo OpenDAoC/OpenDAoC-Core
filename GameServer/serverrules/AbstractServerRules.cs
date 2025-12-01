@@ -1655,6 +1655,10 @@ namespace DOL.GS.ServerRules
                 if (highestLevelPlayer.Bolstered)
                 {
                     var highestConLvl = ConLevels.GetCharacterConLevel(highestLevelPlayer.LevelToUse, killedNpc.LevelToUse);
+                    if (highestConLvl >= (int)ConColor.ORANGE)
+                    {
+                        highestConLvl = (int)ConColor.ORANGE;
+                    }
                     int lvlFromCon = ConLevels.GetLevelFromCharacterConLevel(playerToAward.Level, highestConLvl);
                     conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestConLvl);
 

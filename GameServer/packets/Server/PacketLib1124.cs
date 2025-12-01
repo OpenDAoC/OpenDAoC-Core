@@ -812,7 +812,6 @@ namespace DOL.GS.PacketHandler
 
         protected override void SendQuestPacket(AbstractQuest quest, byte index)
         {
-            if (quest is MobTypeQuest) return;
             if (quest == null)
 			{
 				using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.QuestEntry)))

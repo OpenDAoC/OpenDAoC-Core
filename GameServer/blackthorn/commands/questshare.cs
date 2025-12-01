@@ -49,7 +49,11 @@ namespace DOL.GS.Commands
         public void OnCommand(GameClient client, string[] args)
         {
             BTPlayer player = client.Player as BTPlayer;
-
+            if (player.Group == null)
+            {
+                player.Out.SendMessage($"You need to be in a group to use this command!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                return;
+            }
             // Get all group members except the sender
             var groupMembers = player.Group.GetPlayersInTheGroup();
             var targetPlayers = groupMembers.Where(p => p is BTPlayer && p.ObjectId != player.ObjectId).Cast<BTPlayer>().ToList();
@@ -59,7 +63,7 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            var playerQuests = player.QuestList.Keys.Where(a => a is DQRewardQ && a is not MobTypeQuest).Select(a => a as DQRewardQ).Where(a => a.Step == 1).ToList();
+            var playerQuests = player.QuestList.Keys.Where(a => a is DQRewardQ).Select(a => a as DQRewardQ).Where(a => a.Step == 1).ToList();
             if (playerQuests.Count == 0)
             {
                 player.Out.SendMessage($"You have no shareable quests! You can only share quests which are on the first step.", eChatType.CT_System, eChatLoc.CL_ChatWindow);

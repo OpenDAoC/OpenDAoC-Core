@@ -3820,7 +3820,6 @@ namespace DOL.GS.PacketHandler
 
 		protected virtual void SendQuestPacket(AbstractQuest quest, byte index)
 		{
-			if (quest is MobTypeQuest) return;
 
 			using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.QuestEntry)))
 			{

@@ -15,15 +15,11 @@ namespace DOL.GS
     public class CreateLFGPosting : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-        
+
+        public override bool RequiresPlayerInGame => false;
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
-            await base.HandleRequest(c, taskCompletionSource);
-            if (Player == null)
-            { 
-                taskCompletionSource.SetResult();
-                return;
-            }
+            await base.HandleRequest(c, taskCompletionSource); 
 
             using var reader = new StreamReader(c.Request.Body);
             var body = await reader.ReadToEndAsync();
@@ -45,7 +41,7 @@ namespace DOL.GS
                 return;
             }
 
-            if (dto == null)
+            if (dto == null ||  string.IsNullOrEmpty(dto.characterId))
             {
                 await c.Response.WriteAsJsonAsync(new
                 {
@@ -58,18 +54,18 @@ namespace DOL.GS
 
             GameLoopService.Instance.Post(static async state =>
             {
-                var (context, player, taskCompletionSource, dto) = state;
+                var (context, taskCompletionSource, dto) = state;
 
                 try
                 {
-                    // Get the character data
-                    var character = player.Client?.Account?.GetCharacter(player.InternalID);
+                // Get the character data
+                    var character = DOLDB<DbCoreCharacter>.FindObjectByKey(dto.characterId);
                     if (character == null)
                     {
                         await context.Response.WriteAsJsonAsync(new
                         {
                             success = false,
-                            error = "Character data not found"
+                            error = "Character data not found " + dto.characterId
                         });
                         taskCompletionSource.SetResult();
                         return;
@@ -139,7 +135,7 @@ namespace DOL.GS
                         }
                     });
 
-                    log.Info($"[API] Created LFG posting for {player.Name}: {posting.ActivityType} ({posting.DBPosting.ObjectId})");
+                    log.Info($"[API] Created LFG posting for   {posting.ActivityType} ({posting.DBPosting.ObjectId})");
                 }
                 catch (Exception ex)
                 {
@@ -152,7 +148,7 @@ namespace DOL.GS
                 }
 
                 taskCompletionSource.SetResult();
-            }, (context: c, Player, taskCompletionSource, dto));
+            }, (context: c, taskCompletionSource, dto));
 
             await taskCompletionSource.Task;
         }
@@ -160,6 +156,11 @@ namespace DOL.GS
 
     public class CreateLFGPostingDto
     {
+        public string characterId
+        {
+            get;
+            set;
+        }
         public eLFGActivityType ActivityType { get; set; } 
         public eLFGTimeType TimeType { get; set; }
         public string Objective { get; set; }

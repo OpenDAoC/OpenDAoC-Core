@@ -15,24 +15,25 @@ namespace DOL.GS
     public class GetActivePostings : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-        
+
+        public override bool RequiresPlayerInGame
+        {
+            get
+            {
+                return false;
+            }
+        }
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
-            await base.HandleRequest(c, taskCompletionSource);
-            if (Player == null)
-            {
-                taskCompletionSource.SetResult();
-                return;
-            }
-
+            await base.HandleRequest(c, taskCompletionSource); 
             GameLoopService.Instance.Post(static async state =>
             {
-            var (context, player, AccountName, taskCompletionSource) = state;
+            var (context, accountName, taskCompletionSource) = state;
 
             try
             {
-                // Get all postings for the player's realm
-                var postings = LFGPostingService.Instance.GetPostingsForRealm((eRealm)player.Realm);
+                    // Get all postings for the player's realm
+                var postings = LFGPostingService.Instance.GetAllPostings();
 
                 if (postings == null)
                 {
@@ -81,11 +82,11 @@ namespace DOL.GS
                         })#
                     */
                     var groupMembers = new List<object>();
-
+                        DbCoreCharacter ownerCharacter = null;
                     // Add owner
                     if (!string.IsNullOrEmpty(p.DBPosting.CreatorCharacterId))
                     {
-                        DbCoreCharacter ownerCharacter = GameServer.Database.FindObjectByKey<DbCoreCharacter>(p.DBPosting.CreatorCharacterId);
+                        ownerCharacter = GameServer.Database.FindObjectByKey<DbCoreCharacter>(p.DBPosting.CreatorCharacterId);
                         if (ownerCharacter != null)
                         {
                             groupMembers.Add(new PostingCharacterDto()
@@ -94,7 +95,7 @@ namespace DOL.GS
                                 name = ownerCharacter.Name,
                                 level = ownerCharacter.Level,
                                 classId = ownerCharacter.Class,
-                                isMe = ownerCharacter.AccountName == AccountName
+                                isMe = ownerCharacter.AccountName == accountName
                             });
                         }
                     }
@@ -118,27 +119,27 @@ namespace DOL.GS
                             });
                         }
                     }
-                    /*
-                        var pendingRequests = p.PendingRequests.Select(a =>
-                        {
-                            var character = pendingRequestCharacters.FirstOrDefault(c => c.ObjectId == a.Value.CharacterId);
-                            var role = p.Roles.FirstOrDefault(b => b.DBRole?.Id == a.Value.PostingRoleId);
-                            return new PostingRequestDto()
+                        /*
+                            var pendingRequests = p.PendingRequests.Select(a =>
                             {
-                                id = a.Value.Id,
-                                isMe = player?.Client.Account.Name == a.Value.AccountName,
-                                role = role?.DBRole?.Role,
-                                character = new PostingCharacterDto()
+                                var character = pendingRequestCharacters.FirstOrDefault(c => c.ObjectId == a.Value.CharacterId);
+                                var role = p.Roles.FirstOrDefault(b => b.DBRole?.Id == a.Value.PostingRoleId);
+                                return new PostingRequestDto()
                                 {
-                                    id = character.ObjectId,
-                                    name = character.Name,
-                                    level = character.Level,
-                                    classId = character.Class,
-                                    isMe = character.AccountName == AccountName
-                                }
-                            };
-                        }).ToList();*/
-                        var ownsPosting = p.DBPosting.CreatorCharacterId == player?.DBCharacter?.ObjectId;
+                                    id = a.Value.Id,
+                                    isMe = player?.Client.Account.Name == a.Value.AccountName,
+                                    role = role?.DBRole?.Role,
+                                    character = new PostingCharacterDto()
+                                    {
+                                        id = character.ObjectId,
+                                        name = character.Name,
+                                        level = character.Level,
+                                        classId = character.Class,
+                                        isMe = character.AccountName == AccountName
+                                    }
+                                };
+                            }).ToList();*/
+                        var ownsPosting = ownerCharacter?.AccountName == accountName;
                         if (!ownsPosting)
                         {
                             //pendingRequests = pendingRequests.Where(r => r.isMe).ToList();
@@ -177,7 +178,7 @@ namespace DOL.GS
                                             name = character.Name,
                                             level = character.Level,
                                             classId = character.Class,
-                                            isMe = character.AccountName == AccountName
+                                            isMe = character.AccountName == accountName
                                         }
                                     };
 
@@ -208,11 +209,11 @@ namespace DOL.GS
                     {
                         success = true,
                         count = postingList.Count,
-                        realm = (byte)player.Realm,
+                        //realm = (byte)player.Realm,
                         postings = postingList
                     });
 
-                    log.Debug($"[API] Retrieved {postingList.Count} active LFG postings for {player.Name} ({player.Realm})");
+                    log.Debug($"[API] Retrieved {postingList.Count} active LFG postings  ");
                 }
                 catch (Exception ex)
                 {
@@ -225,7 +226,7 @@ namespace DOL.GS
                 }
 
                 taskCompletionSource.SetResult();
-            }, (context: c, Player, AccountName, taskCompletionSource));
+            }, (context: c, AccountName, taskCompletionSource));
 
             await taskCompletionSource.Task;
         }

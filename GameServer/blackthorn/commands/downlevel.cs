@@ -66,12 +66,13 @@ namespace DOL.GS.Commands
                 client.Player.Out.SendMessage($"You can't downlevel whilst casting!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
                 return;
             } 
+            /*
             if (client.Player.HCFlag)
             {
                 client.Player.Out.SendMessage($"You can't downlevel whilst using hardcore!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
                 return;
 
-            }
+            }*/
             switch (args[1])
             {
                 case "stop":

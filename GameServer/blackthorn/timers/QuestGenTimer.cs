@@ -145,7 +145,7 @@ namespace Blackthorn.GS
         {
             log.Info($"QuestGenTimer fired");
 
-            CreateMobTypeQuests.Create();
+          //  CreateMobTypeQuests.Create();
             if (!DOL.GS.ServerProperties.Properties.ENABLE_DYNAMIC_QUEST_GEN)
             {
                 return;

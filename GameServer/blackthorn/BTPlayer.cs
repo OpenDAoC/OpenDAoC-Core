@@ -1,4 +1,5 @@
 using Blackthorn.GS;
+using Blackthorn.GS.Tasks;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
@@ -701,31 +702,24 @@ namespace DOL.GS
                     if (currentDay > Settings.LastFSMReset || Settings.LastFSMReset.Year == 2000)
                     {
                         Settings.LastFSMReset = currentDay;
-                        var mobTypeQuests = QuestList.Keys
-                       .OfType<MobTypeQuest>()
-                       .OrderBy(q => q.MobType)
-                       .ToList();
 
+                        // Reset mob type tasks (standalone, no quest system)
+                        var progress = MobTypeTaskProgressItems;
                         bool resetAny = false;
-                        foreach (var qq in mobTypeQuests)
+                        foreach (var item in progress)
                         {
-                            MobTypeQuest quest = qq as MobTypeQuest;
-                            if (quest.Tier > 0)
+                            if (item.Tier > 1)
                             {
                                 resetAny = true;
                             }
-                            quest.Tier = 1;
-
-                            foreach (var goal in qq.Goals)
-                            {
-                                goal.Current = 0;
-                                goal.Target = quest.CalculateTargetForTier();
-                            }
+                            item.Tier = 1;
+                            item.Current = 0;
+                            item.Max = 10; // Tier 1 default
                         }
+                        
                         if (resetAny)
                         {
                             Out.SendMessage($"Your Frontier Monster Slaying task progress has received a daily reset!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
-
                         }
                     }
                 }
@@ -862,6 +856,15 @@ namespace DOL.GS
                 } else
                 {
                     
+                }
+            }
+
+            // Handle mob type tasks (standalone, no quest system)
+            if (action == EPlayerAction.KillMob && eventArgs is EnemyKilledEventArgs killArgs)
+            {
+                if (killArgs.Target is GameNPC npc)
+                {
+                    MobTypeTaskHandler.OnMobKilled(this, npc);
                 }
             }
 
@@ -1732,24 +1735,6 @@ namespace DOL.GS
                     }
                 }
 
-                if (true)
-                {
-                    /*
-
-                    List<MobTypeQuest> questsToGive = new List<MobTypeQuest>();
-                    foreach (var quest in GameObject.DataQuestCache)
-                    {
-                        if (quest is MobTypeQuest mobtypequest && mobtypequest.Realm == this.Realm)
-                        {
-                            questsToGive.Add(mobtypequest);
-                            //GiveQuest(mobtypequest.ID, true, false);
-                             
-
-                        }
-                    }
-                    GiveQuests(questsToGive.Select(a => a.ID).ToList(), true, false);*/
-
-                }
 
                 //Probably a weird way but will be cooler ingame? lol - empty
                 int startLevel = Level;

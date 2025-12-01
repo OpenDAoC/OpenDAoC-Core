@@ -1,4 +1,5 @@
 using Blackthorn.GS;
+using Blackthorn.GS.Tasks;
 using DOL.GS.PacketHandler;
 using DOL.Language;
 using System;
@@ -49,31 +50,19 @@ namespace DOL.GS.Commands
 				"=== Frontier Monster Slaying ==="
 			};
 
-            // Get all MobTypeQuests
-            var mobTypeQuests = btPlayer.QuestList.Keys
-				.OfType<MobTypeQuest>()
-				.OrderBy(q => q.MobType)
-				.ToList();
+            // Get task progress from TaskProgressManager
+            var progress = TaskProgressManager.GetProgress(btPlayer, "MobTypeQuest");
 
-			if (mobTypeQuests.Count == 0)
+			if (progress.Count == 0)
 			{
-				btPlayer.Out.SendMessage("You have no active monster slaying quests.", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+				btPlayer.Out.SendMessage("You have no active monster slaying tasks.", eChatType.CT_System, eChatLoc.CL_PopupWindow);
 			}
 			else
 			{
-				// Display each quest
-				foreach (var quest in mobTypeQuests)
+				// Display each task
+				foreach (var item in progress.OrderBy(x => x.Type))
 				{
-					// Get the first step/goal which contains the Current and Target values
-					var step = quest.Goals?.FirstOrDefault() as Step_MobTypeQuest;
-					if (step != null)
-					{
-						msgs.Add($"Slay {step.Current}/{step.Target} {quest.MobType} (Tier {quest.Tier})");
-					}
-					else
-					{
-						//btPlayer.Out.SendMessage($"{quest.MobType}: Quest step not found", eChatType.CT_System, eChatLoc.CL_PopupWindow);
-					}
+					msgs.Add($"Slay {item.Current}/{item.Max} {item.Type} (Tier {item.Tier})");
 				}
             } 
 

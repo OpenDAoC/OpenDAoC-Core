@@ -1,9 +1,12 @@
 using Blackthorn.GS;
+using Blackthorn.GS.Tasks;
 using Core.Database;
+using Discord;
 using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.API;
 using DOL.GS.Appeal;
 using DOL.GS.Effects;
 using DOL.GS.Housing;
@@ -23,6 +26,7 @@ using DOL.GS.Utils;
 using DOL.Language;
 using DOL.Logging; 
 using JNogueira.Discord.WebhookClient;
+using Newtonsoft.Json;
 using System;
 using System.Collections;
 using System.Collections.Concurrent;
@@ -4922,7 +4926,7 @@ namespace DOL.GS
                 }
 
                 if (expTotal == 0 && higherPlayer != null)
-                    this.Out.SendMessage($"This kill was not hardcore enough to gain experience. ${higherPlayer.Name} is higher than you by {higherPlayer.LevelToUse - this.LevelToUse} levels.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    this.Out.SendMessage($"This kill was not hardcore enough to gain experience. {higherPlayer.Name} is higher than you by {higherPlayer.LevelToUse - this.LevelToUse} levels.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
 
             // Reduce NPC kill experience by 90% when bolstered in Old Frontiers
@@ -8765,7 +8769,7 @@ namespace DOL.GS
                             case "crafting_skill_points":
                                 try
                                 {
-                                    var skillData = JsonSerializer.Deserialize<Dictionary<string, object>>(loginReward.Data);
+                                    var skillData = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(loginReward.Data);
                                     if (skillData != null)
                                     {
                                         var enhancementType = (eCraftingSkill)((JsonElement)skillData["enhancementType"]).GetInt32();
@@ -11422,6 +11426,10 @@ namespace DOL.GS
             var masterLevelsTask = DOLDB<DbCharacterXMasterLevel>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID));
             var loginRewardsTask = DOLDB<DbCharacterLoginReward>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(InternalID));
             var accountAssistanceCraftingTask = DOLDB<DbAccountAssistanceCrafting>.SelectObjectsAsync(DB.Column("HelperAccountId").IsEqualTo(AccountName).And(DB.Column("Realm").IsEqualTo((byte)Realm)));
+
+            //[BT] stuff
+            var mobTypeTaskProgress = DOLDB<DbCharacterXTaskProgress>.SelectObjectAsync(DB.Column("Character_ID").IsEqualTo(InternalID).And(DB.Column("Task").IsEqualTo("MobType")));
+
             // [BT] Use sync version to avoid deadlock when called from sync LoadFromDatabase
             List<string> firstTimeMobKills = RedisManager.GetList(FIRST_TIME_KILL_KEY);
 
@@ -11441,6 +11449,7 @@ namespace DOL.GS
             HandleStats(); // Should be done after loading gear, abilities, buffs.
             HandleTitles(); // Should be done after loading crafting skills.
             HandleFirstTimeMobKills(firstTimeMobKills);
+            HandleMobTypeTaskProgress(await mobTypeTaskProgress);
 
             // No need to do this if the account has already been loaded
             if (AccountAssistanceCraftingManager.Instance.ContainsAccount(AccountName, (byte)Realm) == false)
@@ -12114,6 +12123,33 @@ namespace DOL.GS
                 //Console.WriteLine($"{Name} has {mobNames.Count} first time mob kills");
                 m_firstTimeMobKills = mobNames;
             }
+            //bt
+            void HandleMobTypeTaskProgress(DbCharacterXTaskProgress progress) 
+            {
+                m_mobTypeTaskProgress = progress;
+                if (m_mobTypeTaskProgress == null)
+                {
+                    m_mobTypeTaskProgress = new DbCharacterXTaskProgress()
+                    {
+                        Character_ID = InternalID,
+                        Task = "MobType",
+                        Progress = "", 
+                    }; 
+                    GameServer.Database.AddObject(m_mobTypeTaskProgress);
+                }
+                MobTypeTaskProgressItems = new List<TaskProgressItem>();
+                if (!string.IsNullOrEmpty(m_mobTypeTaskProgress.Progress))
+                {
+                    try
+                    {
+                        MobTypeTaskProgressItems = JsonConvert.DeserializeObject<List<TaskProgressItem>>(progress.Progress) ?? new List<TaskProgressItem>();
+                    }
+                    catch (Exception ex)
+                    {
+                        log.Error($"MobTypeTaskProgressItems failed to load for {Name} - {ex.Message}");
+                    }
+                }
+            }
         }
 
         /// <summary>
@@ -12226,6 +12262,10 @@ namespace DOL.GS
 
                 if (m_mlSteps != null)
                     GameServer.Database.SaveObject(m_mlSteps.OfType<DbCharacterXMasterLevel>());
+
+                m_mobTypeTaskProgress.Progress = JsonConvert.SerializeObject(MobTypeTaskProgressItems);
+                GameServer.Database.SaveObject(m_mobTypeTaskProgress);
+
 
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.SaveIntoDatabase.CharacterSaved"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
@@ -12817,7 +12857,23 @@ namespace DOL.GS
             set;
         } = new();
 
-
+        private DbCharacterXTaskProgress m_mobTypeTaskProgress = null;
+        public DbCharacterXTaskProgress MobTypeTaskProgress
+        {
+            get
+            {
+                return m_mobTypeTaskProgress;
+            }
+            set
+            {
+                m_mobTypeTaskProgress = value;
+            }
+        }
+        public List<TaskProgressItem> MobTypeTaskProgressItems
+        {
+            get;
+            set;
+        }
         string FIRST_TIME_KILL_KEY
         {
             get

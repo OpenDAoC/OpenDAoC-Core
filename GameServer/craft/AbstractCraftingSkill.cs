@@ -566,8 +566,8 @@ namespace DOL.GS
 				newItem.Count = -countToAdd;
 				lastCraftedItem = newItem; // Track for final messages
 
-				// Insert DBItemData record when item is crafted
-				if (!string.IsNullOrEmpty(newItem.Id_nb))
+				// Insert DBItemData record when item is crafted if its an equipable item (Might need more checks here still)
+				if (!string.IsNullOrEmpty(newItem.Id_nb) && newItem.Item_Type >= (int)eInventorySlot.MinEquipable && newItem.Item_Type <= (int)eInventorySlot.MaxEquipable)
 				{
 					DbItemData itemData = newItem.ItemData;
 					if (itemData == null)

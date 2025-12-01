@@ -178,6 +178,11 @@ namespace DOL.GS
             return postings.OrderByDescending(p => p.DBPosting.CreatedAt).ToList();
         }
 
+        public List<LFGPosting> GetAllPostings()
+        {
+            var postings = _postingsById.Values;
+            return postings.OrderByDescending(p => p.DBPosting.CreatedAt).ToList();
+        }
         /*
         /// <summary>
         /// Sends a join request using DbCoreCharacter

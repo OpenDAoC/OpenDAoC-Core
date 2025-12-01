@@ -14,7 +14,8 @@ namespace DOL.GS
     public class WithdrawLfgRequest : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-        
+
+        public override bool RequiresPlayerInGame => false;
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
             await base.HandleRequest(c, taskCompletionSource);

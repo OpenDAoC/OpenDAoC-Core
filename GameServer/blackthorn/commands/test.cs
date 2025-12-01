@@ -100,8 +100,7 @@ namespace DOL.GS.Commands
                         break;
                     }
                 case "cmtq":
-                    {
-                        CreateMobTypeQuests.Create();
+                    { 
                         break;
                     }
                 case "ce":
