@@ -28,7 +28,9 @@
         "allow-name",
         "allow-tauri-version",
         "allow-identifier",
-        "allow-bundle-type"
+        "allow-bundle-type",
+        "allow-register-listener",
+        "allow-remove-listener"
       ]
     },
     "permissions": {
@@ -67,10 +69,20 @@
         "description": "Enables the name command without any pre-configured scope.",
         "commands": { "allow": ["name"], "deny": [] }
       },
+      "allow-register-listener": {
+        "identifier": "allow-register-listener",
+        "description": "Enables the register_listener command without any pre-configured scope.",
+        "commands": { "allow": ["register_listener"], "deny": [] }
+      },
       "allow-remove-data-store": {
         "identifier": "allow-remove-data-store",
         "description": "Enables the remove_data_store command without any pre-configured scope.",
         "commands": { "allow": ["remove_data_store"], "deny": [] }
+      },
+      "allow-remove-listener": {
+        "identifier": "allow-remove-listener",
+        "description": "Enables the remove_listener command without any pre-configured scope.",
+        "commands": { "allow": ["remove_listener"], "deny": [] }
       },
       "allow-set-app-theme": {
         "identifier": "allow-set-app-theme",
@@ -127,10 +139,20 @@
         "description": "Denies the name command without any pre-configured scope.",
         "commands": { "allow": [], "deny": ["name"] }
       },
+      "deny-register-listener": {
+        "identifier": "deny-register-listener",
+        "description": "Denies the register_listener command without any pre-configured scope.",
+        "commands": { "allow": [], "deny": ["register_listener"] }
+      },
       "deny-remove-data-store": {
         "identifier": "deny-remove-data-store",
         "description": "Denies the remove_data_store command without any pre-configured scope.",
         "commands": { "allow": [], "deny": ["remove_data_store"] }
+      },
+      "deny-remove-listener": {
+        "identifier": "deny-remove-listener",
+        "description": "Denies the remove_listener command without any pre-configured scope.",
+        "commands": { "allow": [], "deny": ["remove_listener"] }
       },
       "deny-set-app-theme": {
         "identifier": "deny-set-app-theme",
@@ -2204,7 +2226,7 @@
       },
       "scope": {
         "identifier": "scope",
-        "description": "An empty permission you can use to modify the global scope.",
+        "description": "An empty permission you can use to modify the global scope.\n\n## Example\n\n```json\n{\n  \"identifier\": \"read-documents\",\n  \"windows\": [\"main\"],\n  \"permissions\": [\n    \"fs:allow-read\",\n    {\n      \"identifier\": \"fs:scope\",\n      \"allow\": [\n        \"$APPDATA/documents/**/*\"\n      ],\n      \"deny\": [\n        \"$APPDATA/documents/secret.txt\"\n      ]\n    }\n  ]\n}\n```\n",
         "commands": { "allow": [], "deny": [] }
       },
       "scope-app": {
