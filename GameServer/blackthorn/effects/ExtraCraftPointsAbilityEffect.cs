@@ -187,7 +187,7 @@ namespace DOL.GS
                         // If no charges left, remove the effect
                         if (craftEffect.RemainingCharges <= 0)
                         {
-                            craftEffect.Stop(false);
+                            craftEffect.End(false);
                             player.Out.SendMessage($"Your {skillName} enhancement has been exhausted.", 
                                 eChatType.CT_SpellExpires, eChatLoc.CL_SystemWindow);
                         }

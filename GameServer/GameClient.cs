@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
@@ -82,7 +81,7 @@ namespace DOL.GS
                         // Remove bolster if not in any bolster zone
                         ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(Player, eEffect.BGBolster);
                         if (bolsterEffect != null)
-                            bolsterEffect.Stop();
+                            bolsterEffect.End();
                     }
                 }
 
@@ -320,6 +319,7 @@ namespace DOL.GS
                 ClientState = eClientState.Disconnected;
                 PacketProcessor?.Dispose();
                 ClientService.Instance.OnClientDisconnect(this);
+                base.OnDisconnect(); // Frees session ID. Must be done after calling `ClientService.OnClientDisconnect`.
                 GameEventMgr.Notify(GameClientEvent.Disconnected, this);
 
                 if (Account != null)

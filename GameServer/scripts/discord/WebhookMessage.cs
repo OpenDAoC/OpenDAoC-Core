@@ -1,37 +1,36 @@
-using System;
-using System.Threading.Tasks;
 using DOL.GS.PacketHandler;
-using DOL.GS.PacketHandler.Client.v168;
 using DOL.GS.ServerProperties;
-using JNogueira.Discord.Webhook.Client;
+using JNogueira.Discord.WebhookClient;
+using System.Threading.Tasks;
 
 namespace DOL.GS.Scripts.discord
 {
     public static class WebhookMessage
     {
-        public static void SendMessage(String webhookId, String message, String userName = "Server Bot", string avatar = null)
+        public static void SendMessage(DiscordWebhookClient discordClient, string message, string avatar = null, string userName = "Server Bot")
         {
-            avatar ??= string.Empty;
-            var client = new DiscordWebhookClient(webhookId);
-            var content = message;
             var msg = new DiscordMessage(
-                content,
+                content: message,
                 username: userName,
-                avatarUrl: avatar,
+                avatarUrl: avatar ?? string.Empty,
                 tts: false
             );
-            var done = client.SendToDiscord(msg);  
-           
+
+            discordClient.SendToDiscordAsync(msg);
         }
-        public static void SendEmbeddedMessage(String webhookId, String message)
+
+        public static void LogChatMessage(string message)
         {
-            //TODO: Possibly implement this to have all other discord messages delegate through something like this
+            string formattedMessage =   message;
+            if (DiscordClientManager.TryGetClient(WebhookType.Default, out var discordClient))
+                SendMessage(discordClient, formattedMessage);
+             
         }
-        
-        public static void LogChatMessage(GamePlayer player, eChatType chatType, String message)
+
+        public static void LogChatMessage(GamePlayer player, eChatType chatType, string message)
         {
-            // Format message
-            String formattedMessage = string.Empty;
+            string formattedMessage;
+
             switch (chatType)
             {
                 case eChatType.CT_Broadcast:
@@ -53,62 +52,35 @@ namespace DOL.GS.Scripts.discord
                     formattedMessage = "**[UNKNOWN] ";
                     break;
             }
-            
-            // Add Discord username if available
-            string playerName = player.Name;
-            if (player is BTPlayer btPlayer && btPlayer.AccountSettings != null && !string.IsNullOrEmpty(btPlayer.AccountSettings.DiscordUsername))
-            {
-             //   playerName += $" ({btPlayer.AccountSettings.DiscordUsername})";
-            }
-            
-            formattedMessage += playerName + ":** " + message;
 
-            string avatar;
-            
-            
-            // Send to Discord
+            formattedMessage += player.Name + ":** " + message;
+
             switch (player.Realm)
             {
                 case eRealm.Albion:
-                    if (!string.IsNullOrEmpty(Properties.DISCORD_ALBCHAT_WEBHOOK_ID))
-                    {
-                        avatar = string.Empty;
-                        SendMessage(Properties.DISCORD_ALBCHAT_WEBHOOK_ID,formattedMessage, avatar: avatar);
-                    }
-                    break;
-                case eRealm.Hibernia:
-                    if (!string.IsNullOrEmpty(Properties.DISCORD_HIBCHAT_WEBHOOK_ID))
-                    {
-                        avatar = string.Empty;
-                        SendMessage(Properties.DISCORD_HIBCHAT_WEBHOOK_ID,formattedMessage, avatar: avatar);
-                    }
-                    break;
-                case eRealm.Midgard:
-                    if (!string.IsNullOrEmpty(Properties.DISCORD_MIDCHAT_WEBHOOK_ID))
-                    {
-                        avatar = string.Empty;
-                        SendMessage(Properties.DISCORD_MIDCHAT_WEBHOOK_ID,formattedMessage, avatar: avatar);
-                    }
-                    break;
-            }
-
-        }
-        public static async Task LogDebug(string message)
-        {
-            string avatar = string.Empty;
-            var discordWebhook = new DiscordWebhook(Properties.DISCORD_BLACKTHORN_ERRORS_WEBHOOK);
-
-            var embeds = new[]
-            {
-                new Embed
                 {
-                    title = "Debug",
-                    description = message
-                }
-             };
+                    if (DiscordClientManager.TryGetClient(WebhookType.AlbChat, out var discordClient))
+                        SendMessage(discordClient, formattedMessage);
 
-            await discordWebhook.SendMessageAsync("", embeds);
+                    break;
+                }
+                case eRealm.Midgard:
+                {
+                    if (DiscordClientManager.TryGetClient(WebhookType.MidChat, out var discordClient))
+                        SendMessage(discordClient, formattedMessage);
+
+                    break;
+                }
+                case eRealm.Hibernia:
+                {
+                    if (DiscordClientManager.TryGetClient(WebhookType.HibChat, out var discordClient))
+                        SendMessage(discordClient, formattedMessage);
+
+                    break;
+                }
+            }
         }
+
         public static async Task LogError(string message)
         {
             string avatar = string.Empty;

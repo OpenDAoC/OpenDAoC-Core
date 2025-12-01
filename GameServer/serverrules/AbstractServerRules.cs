@@ -705,7 +705,7 @@ namespace DOL.GS.ServerRules
                 {
                     if (isPattern == false)
                     {
-                        WebhookMessage.LogDebug($"{living.Name} trying to equip broken item {item.Name}");
+                       // WebhookMessage.LogDebug($"{living.Name} trying to equip broken item {item.Name}");
                         if (player != null)
                         {
                             player.Out.SendMessage($"${item.Name} is broken and not equipable!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);

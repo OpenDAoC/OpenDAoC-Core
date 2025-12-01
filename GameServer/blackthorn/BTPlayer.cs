@@ -766,7 +766,7 @@ namespace DOL.GS
             // Check if we HAD bolster in the old zone (not BolsterType, which reflects current zone)
             else if (!shouldHaveBolsterInNewZone && currentlyBolstered && hadBolsterInOldZone)
             {
-                bolsterEffect.Stop();
+                bolsterEffect.End();
                 PlayerObjectCache.Clear();
                 Out.SendMessage("You have left the Old Frontiers. Your bolster has been removed.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
@@ -777,7 +777,7 @@ namespace DOL.GS
             // Cancel existing bolster effects first
             ECSGameEffect existingBolster = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
             if (existingBolster != null)
-                existingBolster.Stop();
+                existingBolster.End();
 
             // Create and apply the bolster effect (200 hours duration like Thidranki)
             const int DURATION = 200 * 60 * 60 * 1000;
@@ -1099,7 +1099,7 @@ namespace DOL.GS
                 if (sputinsEffect != null)
                 {
                     // Remove the 30-second buff and create the 10-minute resurrection effect
-                    sputinsEffect.Stop();
+                    sputinsEffect.End();
                     ECSGameEffectFactory.Create(new(this, 600000, 1), static (in ECSGameEffectInitParams i) => new SputinsLegacyRezzEffect(i));
                 }
             }
@@ -1179,7 +1179,7 @@ namespace DOL.GS
                     {
                         ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
                         if (bolsterEffect != null)
-                            bolsterEffect.Stop();
+                            bolsterEffect.End();
 
                         IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
                         if (handler != null)
@@ -1209,7 +1209,7 @@ namespace DOL.GS
             
             ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.DownLevel);
             if (bolsterEffect != null)
-                bolsterEffect.Stop();
+                bolsterEffect.End();
              
 
             DownLevelTo = prevDownLevelTo;
@@ -1734,7 +1734,8 @@ namespace DOL.GS
 
                 if (true)
                 {
-                    Console.WriteLine($"AddToWorld give the quests");
+                    /*
+
                     List<MobTypeQuest> questsToGive = new List<MobTypeQuest>();
                     foreach (var quest in GameObject.DataQuestCache)
                     {
@@ -1746,7 +1747,7 @@ namespace DOL.GS
 
                         }
                     }
-                    GiveQuests(questsToGive.Select(a => a.ID).ToList(), true, false);
+                    GiveQuests(questsToGive.Select(a => a.ID).ToList(), true, false);*/
 
                 }
 
@@ -2310,18 +2311,18 @@ namespace DOL.GS
                 if (effect is Blackthorn_BGBolsterECSEffect)
                     continue;
 
-                effect.Stop();
+                effect.End();
             }
 
             foreach (var effect in this.effectListComponent.GetPulseEffects())
             {
-                effect.Stop();
+                effect.End();
             }
 
             if (alsoCancelBolster)
             {
                 ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
-                bolsterEffect?.Stop();
+                bolsterEffect?.End();
             }
         }
 

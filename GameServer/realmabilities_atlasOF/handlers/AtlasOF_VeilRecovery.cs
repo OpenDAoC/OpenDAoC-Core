@@ -27,7 +27,7 @@ namespace DOL.GS.RealmAbilities
 			ECSGameEffect pveEffect = EffectListService.GetEffectOnTarget(player, eEffect.ResurrectionIllness);
 			if (pveEffect != null)
 			{
-				pveEffect.Stop();
+				pveEffect.End();
 				removedEffect = true;
 			}
 
@@ -35,7 +35,7 @@ namespace DOL.GS.RealmAbilities
 			ECSGameEffect rvrEffect = EffectListService.GetEffectOnTarget(player, eEffect.RvrResurrectionIllness);
 			if (rvrEffect != null)
 			{
-				rvrEffect.Stop();
+				rvrEffect.End();
 				removedEffect = true;
 			}
 

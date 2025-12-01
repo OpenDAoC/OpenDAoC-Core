@@ -52,7 +52,7 @@ namespace DOL.GS
             // [BT] Pets released from a charm spell no longer clear their own immunity triggering effects.
 
             //foreach (ECSGameSpellEffect immunityEffect in charmNpc.effectListComponent.GetSpellEffects().Where(e => e.TriggersImmunity && e is ECSImmunityEffect))
-            //    immunityEffect.Stop();
+            //    immunityEffect.End();
 
             ControlledMobBrain oldBrain = SpellHandler.Caster.ControlledBrain as ControlledMobBrain;
             SpellHandler.Caster.RemoveControlledBrain(oldBrain);
@@ -131,7 +131,7 @@ namespace DOL.GS
             if (!keepSongAlive)
             {
                 ECSPulseEffect song = EffectListService.GetPulseEffectOnTarget(SpellHandler.Caster, SpellHandler.Spell);
-                song?.Stop();
+                song?.End();
             }
         }
     }

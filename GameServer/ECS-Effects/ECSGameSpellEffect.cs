@@ -31,7 +31,9 @@ namespace DOL.GS
             {
                 PulseFreq = 250;
                 NextTick = 1 + Duration / 2 + StartTick + PulseFreq;
-                TriggersImmunity = spell.IsTriggeringImmunitySnare;
+
+                // Special case for focus snares (BD) since they share the same spell type as normal snares.
+                TriggersImmunity = EffectHelper.GetImmunityEffectFromSpell(spell) is not eEffect.Unknown && !spell.IsFocus;
             }
             else if (spell.IsConcentration)
             {
@@ -59,8 +61,15 @@ namespace DOL.GS
 
         public override void TryApplyImmunity()
         {
+            //BT COMMENTED OUT 30TH NOV DUE TO OD MERGE, NOT SURE IF APPLICABLE; 
+            //if (!TriggersImmunity || (OwnerPlayer == null && Owner is not NecromancerPet))
+
+            if (Owner is NecromancerPet) {
+                return;
+            }
+
             // Only handle players. NPCs have their own immunity logic.
-            if (!TriggersImmunity || (OwnerPlayer == null && Owner is not NecromancerPet))
+            if (AppliedImmunityType is not ImmunityType.Player)
                 return;
 
             // Summoned pets don't give stun immunities (maybe tweak their spells instead?)

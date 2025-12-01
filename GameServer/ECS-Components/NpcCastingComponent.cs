@@ -26,8 +26,8 @@ namespace DOL.GS
             GamePlayer losChecker,
             bool isCastSequenceSpell = false)
         {
-            if (spell.Range == 0 || losChecker == null || target == null)
-                return base.RequestCastSpellInternal(spell, spellLine, spellCastingAbilityHandler, target, losChecker);
+            if (losChecker == null)
+                return base.RequestCastSpellInternal(spell, spellLine, spellCastingAbilityHandler, target, null);
 
             SpellWaitingForLosCheck spellWaitingForLosCheck = new(spell, spellLine);
 
@@ -50,7 +50,7 @@ namespace DOL.GS
             if (losChecker == null && _npcOwner.Brain is IControlledBrain controlledBrain)
                 losChecker = controlledBrain.GetPlayerOwner();
 
-            if (losChecker == null && _npcOwner.Brain is StandardMobBrain brain)
+            if (losChecker == null && _npcOwner.Brain is StandardMobBrain)
             {
                 List<GamePlayer> playersInRadius = _npcOwner.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE);
 

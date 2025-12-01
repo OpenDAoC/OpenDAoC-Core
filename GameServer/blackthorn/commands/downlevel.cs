@@ -78,7 +78,7 @@ namespace DOL.GS.Commands
                     {
                         ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(player, eEffect.DownLevel);
                         if (bolsterEffect != null)
-                            bolsterEffect.Stop();
+                            bolsterEffect.End();
 
                         client.Player.Out.SendMessage($"Effect stopped", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                         break;
@@ -116,7 +116,7 @@ namespace DOL.GS.Commands
 
                         ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(player, eEffect.DownLevel);
                         if (bolsterEffect != null)
-                            bolsterEffect.Stop();
+                            bolsterEffect.End();
 
                         foreach (GameNPC npc in player.GetNPCsInRadius(50000))
                         {

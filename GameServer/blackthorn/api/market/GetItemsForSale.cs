@@ -43,11 +43,12 @@ namespace DOL.GS
                 });
                 return;
             }
-            
-            Console.WriteLine("MarketCache.Items " + MarketCache.Items.Count);
-     
-            List<AppInventoryItem> items = MarketCache.Items.Where(A => A.OwnerID == player.ObjectId + "-forsale").Select(A => new AppInventoryItem(A)).OrderBy(a => a.secondsSinceList).ToList();
-            
+
+            // Console.WriteLine("MarketCache.Items " + MarketCache.Items.Count);
+
+            //     List<AppInventoryItem> items = MarketCache.Items.Where(A => A.OwnerID == player.ObjectId + "-forsale").Select(A => new AppInventoryItem(A)).OrderBy(a => a.secondsSinceList).ToList();
+
+            List<AppInventoryItem> items = new();
             log.Info($"Got {items.Count} items for sale by player");
             await c.Response.WriteAsJsonAsync(new
             {

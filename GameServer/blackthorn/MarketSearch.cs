@@ -80,7 +80,8 @@ namespace DOL.GS
     {
         public static List<DbInventoryItem> SearchMarket(GamePlayer player, MarketSearchDto search)
         {
-
+            return new List<DbInventoryItem>();
+            /*
             eMarketSearchType searchType = eMarketSearchType.None;
             if (!string.IsNullOrEmpty(search.searchType))
             {
@@ -267,7 +268,7 @@ namespace DOL.GS
                     if (items.Count >= maxPageSize) break;
                 }
             }
-            return items;
+            return items;*/
         }
     }
 

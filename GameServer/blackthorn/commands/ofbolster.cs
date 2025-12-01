@@ -159,7 +159,7 @@ namespace DOL.GS.Commands
                 ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(player, eEffect.BGBolster);
                 if (bolsterEffect != null && player.BolsterType == EBolsterType.OldFrontiers)
                 {
-                    bolsterEffect.Stop();
+                    bolsterEffect.End();
                     player.PlayerObjectCache.Clear();
                     client.Out.SendMessage("Your bolster has been removed.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }

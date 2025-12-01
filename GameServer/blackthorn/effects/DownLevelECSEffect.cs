@@ -273,9 +273,9 @@ namespace DOL.GS
 
 
             }
-        }
-
-        public override bool Stop(bool playerCanceled = false)
+        } 
+        /*
+        public override bool End(bool playerCanceled = false)
         {
             // Prevent players from canceling PvE autogroup downlevel effects
             if (playerCanceled && IsPvEAutoGroupEffect)
@@ -284,9 +284,9 @@ namespace DOL.GS
                 return false;
             }
 
-            return base.Stop(playerCanceled);
+            return base.End(playerCanceled);
         }
-
+        */
         public override void OnStopEffect()
         {
             // Cancel buff barrels and item charge buffs when downlevel ends

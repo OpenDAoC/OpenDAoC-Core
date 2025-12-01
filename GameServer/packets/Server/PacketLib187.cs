@@ -51,7 +51,7 @@ namespace DOL.GS.PacketHandler
 
 				if (quest.Summary.Length > 255)
 				{
-					pak.WritePascalString(quest.Summary.Substring(0, 255));
+					pak.WritePascalString(quest.Summary.AsSpan(0, 255));
 				}
 				else
 				{
@@ -63,12 +63,12 @@ namespace DOL.GS.PacketHandler
 					if (quest.Story.Length > (ushort)ServerProperties.Properties.MAX_REWARDQUEST_DESCRIPTION_LENGTH)
 					{
 						pak.WriteShort((ushort)ServerProperties.Properties.MAX_REWARDQUEST_DESCRIPTION_LENGTH);
-						pak.WriteStringBytes(quest.Story.Substring(0, (ushort)ServerProperties.Properties.MAX_REWARDQUEST_DESCRIPTION_LENGTH));
+						pak.WriteNonNullTerminatedString(quest.Story.AsSpan(0, (ushort)ServerProperties.Properties.MAX_REWARDQUEST_DESCRIPTION_LENGTH));
 					}
 					else
 					{
 						pak.WriteShort((ushort)quest.Story.Length);
-						pak.WriteStringBytes(quest.Story);
+						pak.WriteNonNullTerminatedString(quest.Story);
 					}
 				}
 				else
@@ -76,12 +76,12 @@ namespace DOL.GS.PacketHandler
 					if (quest.Conclusion.Length > (ushort)ServerProperties.Properties.MAX_REWARDQUEST_DESCRIPTION_LENGTH)
 					{
 						pak.WriteShort((ushort)ServerProperties.Properties.MAX_REWARDQUEST_DESCRIPTION_LENGTH);
-						pak.WriteStringBytes(quest.Conclusion.Substring(0, (ushort)ServerProperties.Properties.MAX_REWARDQUEST_DESCRIPTION_LENGTH));
+						pak.WriteNonNullTerminatedString(quest.Conclusion.AsSpan(0, (ushort)ServerProperties.Properties.MAX_REWARDQUEST_DESCRIPTION_LENGTH));
 					}
 					else
 					{
 						pak.WriteShort((ushort)quest.Conclusion.Length);
-						pak.WriteStringBytes(quest.Conclusion);
+						pak.WriteNonNullTerminatedString(quest.Conclusion);
 					}
 				}
 
@@ -191,6 +191,6 @@ namespace DOL.GS.PacketHandler
 			else
 				pak.WritePascalString(template.Name);
 		}
-
+		 
 	}
 }

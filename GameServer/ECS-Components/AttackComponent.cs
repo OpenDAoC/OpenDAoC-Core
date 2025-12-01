@@ -6,7 +6,6 @@ using DOL.GS.PacketHandler;
 using DOL.GS.RealmAbilities;
 using DOL.GS.ServerProperties;
 using DOL.GS.SkillHandler;
-using DOL.GS.Spells;
 using DOL.GS.Styles;
 using DOL.Language;
 using System;
@@ -782,7 +781,7 @@ namespace DOL.GS
                 }
 
                 if (owner.effectListComponent.ContainsEffectForEffectType(eEffect.TrueShot))
-                    EffectListService.GetEffectOnTarget(owner, eEffect.TrueShot).Stop();
+                    EffectListService.GetEffectOnTarget(owner, eEffect.TrueShot).End();
             }
 
             attackAction.OnStopAttack();
@@ -880,12 +879,13 @@ namespace DOL.GS
                                 playerOwner.DisableSkill(SkillBase.GetAbility(Abilities.Camouflage), CamouflageSpecHandler.DISABLE_DURATION);
                         }
 
+                        // [BT] custom change
                         // Charge speed boost cancellation on attack.
                         // The Charge effect itself (endurance benefit) persists for the full 15s duration.
                         ECSGameEffect chargeEffect = EffectListService.GetEffectOnTarget(playerOwner, eEffect.Charge);
                         if (chargeEffect is ChargeECSGameEffect charge && charge.SpeedEffect != null)
                         {
-                            charge.SpeedEffect.Stop();
+                            charge.SpeedEffect.End();
                             charge.SpeedEffect = null;
                             playerOwner.Out.SendMessage("Your charge speed boost ends as you attack!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         }
@@ -1300,38 +1300,6 @@ namespace DOL.GS
             SendDefendingCombatMessages(ad);
             BroadcastObserverMessage(ad);
 
-            #region Prevent Flight
-
-            if (ad.Attacker is GamePlayer)
-            {
-                GamePlayer attacker = ad.Attacker as GamePlayer;
-                if (attacker.HasAbilityType(typeof(AtlasOF_PreventFlight)) && Util.Chance(35))
-                {
-                    if (owner.IsObjectInFront(ad.Target, 120) && ad.Target.IsMoving)
-                    {
-                        bool preCheck = false;
-                        float angle = ad.Target.GetAngle(ad.Attacker);
-                        if (angle >= 150 && angle < 210) preCheck = true;
-
-                        if (preCheck)
-                        {
-                            Spell spell = SkillBase.GetSpellByID(7083);
-                            if (spell != null)
-                            {
-                                ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(owner, spell,
-                                    SkillBase.GetSpellLine(GlobalSpellsLines.Reserved_Spells));
-                                if (spellHandler != null)
-                                {
-                                    spellHandler.StartSpell(ad.Target);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            #endregion
-
             // Interrupt the target of the attack.
             ad.Target.StartInterruptTimer(interval, ad.AttackType, ad.Attacker);
 
@@ -1624,7 +1592,7 @@ namespace DOL.GS
                 if (source is GameNPC)
                     guardChance = source.GetModified(eProperty.BlockChance);
                 else
-                    guardChance = source.GetModified(eProperty.BlockChance) * (leftHand.Quality * 0.01) * (leftHand.Condition / (double) leftHand.MaxCondition);
+                    guardChance = source.GetModified(eProperty.BlockChance) * (leftHand.Quality * 0.01) * (leftHand.ConditionPercent * 0.01);
 
                 guardChance *= 0.001;
                 guardChance += source.GetAbilityLevel(Abilities.Guard) * 0.05; // 5% additional chance to guard with each Guard level.
@@ -1764,7 +1732,7 @@ namespace DOL.GS
 
             if (intercept != null && !stealthStyle)
             {
-                if (intercept.Source is not GamePlayer || intercept.Stop())
+                if (intercept.Source is not GamePlayer || intercept.End())
                 {
                     ad.OriginalTarget = ad.Target;
                     ad.Target = intercept.Source;
@@ -1783,7 +1751,7 @@ namespace DOL.GS
                         continue;
 
                     if (savageBuff.SpellHandler.Spell.SpellType is eSpellType.SavageStyleEvadeBuff or eSpellType.SavageStyleParryBuff)
-                        savageBuff.Stop();
+                        savageBuff.End();
                 }
 
                 if (lastAttackData != null && lastAttackData.AttackResult is not eAttackResult.HitStyle)
@@ -1922,7 +1890,7 @@ namespace DOL.GS
                 else if (ad.IsMeleeAttack && !Util.Chance(bladeturn.SpellHandler.Caster.LevelToUse / (double) ad.Attacker.LevelToUse))
                     penetrate = true;
 
-                if (bladeturn.Stop())
+                if (bladeturn.End())
                 {
                     if (penetrate)
                         playerOwner?.Out.SendMessage(LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "GameLiving.CalculateEnemyAttackResult.BlowPenetrated"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
@@ -1936,7 +1904,6 @@ namespace DOL.GS
                             playerOwner.Stealth(false);
                         }
 
-                        // Set miss chance to 100% for combat log display since bladeturn guarantees a miss
                         ad.MissChance = 100;
                         return eAttackResult.Missed;
                     }
