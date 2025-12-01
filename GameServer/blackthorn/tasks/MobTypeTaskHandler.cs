@@ -22,7 +22,6 @@ namespace Blackthorn.GS.Tasks
         /// </summary>
         public static void OnMobKilled(GamePlayer killer, GameNPC victim)
         {
-            Console.WriteLine($"OnMobKilled");
             if (killer == null || victim == null) return;
             if (victim.BTBodyTypes.Count == 0) return;
 
@@ -91,7 +90,6 @@ namespace Blackthorn.GS.Tasks
             // Process each body type
             foreach (var bodyType in victim.BTBodyTypes)
             {
-                Console.WriteLine($"OnMobKilled 22");
                 ProcessTaskProgress(killer, bodyType);
             }
         }
