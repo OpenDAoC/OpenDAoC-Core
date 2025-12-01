@@ -233,6 +233,17 @@ pub async fn run_command(
     class_buttons: Vec<String>,
 ) -> String {
     let app = window.app_handle();
+
+    // Check if game1127.dll is already open (DAOC is running)
+    let current_pid = get_daoc_pid(app.state::<DAOCProcessId>());
+    if current_pid != 0 {
+        log::info!(
+            "[Commands] Game is already running with PID {}, ignoring launch request",
+            current_pid
+        );
+        return "Game already running".to_string();
+    }
+
     let _ = window.clone().minimize();
     //hide_show(HIDE_ALL_NAME, app);
     log::debug!("char_select_combos: {:?}", char_select_combos);
@@ -669,7 +680,7 @@ pub fn hide_btui_window(window: WebviewWindow, label: String) {
 
     // Find and minimize the window by label
     if let Some(window_to_hide) = app.get_webview_window(&label) {
-        log::debug!("[Commands] Found window {} - minimizing", label);
+        log::info!("[Commands] Found window {} - minimizing", label);
         let _ = window_to_hide.minimize();
     } else {
         log::warn!("[Commands] Window with label {} not found", label);
@@ -677,9 +688,25 @@ pub fn hide_btui_window(window: WebviewWindow, label: String) {
 
     // Set DAOC to focused
     let pid = get_daoc_pid(app.state::<DAOCProcessId>());
-    log::debug!("[Commands] Setting DAOC (PID: {}) to focused", pid);
+    log::info!("[Commands] Setting DAOC (PID: {}) to focused", pid);
     unsafe {
         set_foreground(pid);
+    }
+}
+#[tauri::command]
+pub fn show_open_window(window: WebviewWindow, label: String) {
+    let app: &AppHandle = window.app_handle();
+    log::info!("[Commands] show_open_windoww with label: {}", label);
+
+    // Find and minimize the window by label
+    if let Some(window_to_hide) = app.get_webview_window(&label) {
+        log::info!("[Commands] Found window {} - show_open_window", label);
+        let _ = window_to_hide.unminimize();
+    } else {
+        log::warn!(
+            "[Commands] show_open_window Window with label {} not found",
+            label
+        );
     }
 }
 

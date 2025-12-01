@@ -30,19 +30,19 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
     match open_window {
         HIDE_ALL_NAME => {
             let open_windows = app.webview_windows();
-            log::debug!("[Tray] Hiding all windows");
+            log::info!("[Tray] Hiding all windows");
 
             let mut active: Vec<String> = vec![];
             for (l, w) in open_windows {
                 if !w.is_visible().unwrap() {
-                    log::debug!("active window {} minimized", l);
+                    log::info!("active window {} minimized", l);
                     active.push(l.clone());
                 }
                 if (w.label() == "launcher" || l == "launcher") {
                     w.minimize().unwrap();
                     continue;
                 }
-                log::debug!("[Tray] w.hide() {}", l);
+                log::info!("[Tray] w.hide() {}", l);
                 w.hide().unwrap();
             }
             //we don't need this anymore - set_active_windows(active, app.state::<ActiveBTUIWindows>());
@@ -50,7 +50,7 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
         }
         SHOW_ALL_ACTIVE_NAME => {
             let open_windows = app.webview_windows();
-            log::debug!("[Tray] Showing active windows");
+            log::info!("[Tray] Showing active windows");
 
             let active = get_active_windows(app.state::<ActiveBTUIWindows>());
             for (l, w) in open_windows {
@@ -66,8 +66,14 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                         break;
                     }
                 }*/
-                w.show().unwrap();
-                log::debug!("[Tray] w.show() {}", l);
+                if (w.is_minimized().unwrap()) {
+                  //  w.unminimize().unwrap();
+                    log::info!("[Tray] window {} is unminimized, don't show", l);
+                } else {
+                    
+                 w.show().unwrap();
+                }
+                log::info!("[Tray] w.show() {}", l);
             }
             set_current_window(app.state::<CurrentWindow>(), 0);
         }

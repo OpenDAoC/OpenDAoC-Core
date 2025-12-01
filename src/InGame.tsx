@@ -1,16 +1,20 @@
 import "./App.css";
-import { getCurrentWebviewWindow  } from '@tauri-apps/api/webviewWindow';
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 
-getCurrentWebviewWindow ().onFocusChanged((focused) => {
+getCurrentWebviewWindow().onFocusChanged((focused) => {
   console.log("[InGame] onFocusChanged", focused);
 });
 
-
-
 function InGame() {
-
   return (
-    <div className="container" style={{ width: "500px", height: "500px", background: "argba(255,0,0,0.4)" }}>
+    <div
+      className="container"
+      style={{
+        width: "500px",
+        height: "500px",
+        background: "argba(255,0,0,0.4)",
+      }}
+    >
       <div data-tauri-drag-region className="titlebar">
         <div className="titlebar-button" id="titlebar-minimize">
           <img
@@ -28,7 +32,6 @@ function InGame() {
           <img src="https://api.iconify.design/mdi:close.svg" alt="close" />
         </div>
       </div>
-
 
       <h1>Welcome to settings!ee</h1>
 

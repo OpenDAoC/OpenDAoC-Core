@@ -786,15 +786,11 @@
         },
         {
           "name": "Finesse War Sigil (ALL Primary Melee Skills)",
-          "items": [
-            "raw_finesse_war_sigil"
-          ]
+          "items": ["raw_finesse_war_sigil"]
         },
         {
           "name": "Finesse Fervor Sigil (ALL Magic Skills)",
-          "items": [
-            "raw_finesse_fervor_sigil"
-          ]
+          "items": ["raw_finesse_fervor_sigil"]
         }
       ]
     },
@@ -3202,10 +3198,7 @@
         },
         {
           "name": "healing barrel",
-          "items": [
-            "strong_barrel_of_healing",
-            "barrel_of_instant_healing"
-          ]
+          "items": ["strong_barrel_of_healing", "barrel_of_instant_healing"]
         },
         {
           "name": "endurance elixir",
@@ -3229,10 +3222,7 @@
         },
         {
           "name": "endurance barrel",
-          "items": [
-            "strong_barrel_of_endurance",
-            "barrel_of_instant_endurance"
-          ]
+          "items": ["strong_barrel_of_endurance", "barrel_of_instant_endurance"]
         },
         {
           "name": "power elixir",
@@ -3256,10 +3246,7 @@
         },
         {
           "name": "power barrel",
-          "items": [
-            "strong_barrel_of_power",
-            "barrel_of_instant_power"
-          ]
+          "items": ["strong_barrel_of_power", "barrel_of_instant_power"]
         },
         {
           "name": "regeneration elixir",
@@ -4304,15 +4291,11 @@
         },
         {
           "name": "cloak",
-          "items": [
-            "woolen_cloak"
-          ]
+          "items": ["woolen_cloak"]
         },
         {
           "name": "hooded cloak",
-          "items": [
-            "woolen_hooded_cloak"
-          ]
+          "items": ["woolen_hooded_cloak"]
         },
         {
           "name": "reinforced lamellar vest",
@@ -4536,27 +4519,19 @@
         },
         {
           "name": "dressy cloak",
-          "items": [
-            "woolen_dressy_cloak"
-          ]
+          "items": ["woolen_dressy_cloak"]
         },
         {
           "name": "fancy cloak",
-          "items": [
-            "woolen_fancy_cloak"
-          ]
+          "items": ["woolen_fancy_cloak"]
         },
         {
           "name": "regal cloak",
-          "items": [
-            "woolen_regal_cloak"
-          ]
+          "items": ["woolen_regal_cloak"]
         },
         {
           "name": "fine cloak",
-          "items": [
-            "woolen_fine_cloak"
-          ]
+          "items": ["woolen_fine_cloak"]
         },
         {
           "name": "superior quilted steeple hat",
@@ -7058,10 +7033,7 @@
         },
         {
           "name": "healing barrel",
-          "items": [
-            "strong_barrel_of_healing2",
-            "barrel_of_instant_healing2"
-          ]
+          "items": ["strong_barrel_of_healing2", "barrel_of_instant_healing2"]
         },
         {
           "name": "endurance elixir",
@@ -7112,10 +7084,7 @@
         },
         {
           "name": "power barrel",
-          "items": [
-            "strong_barrel_of_power2",
-            "barrel_of_instant_power2"
-          ]
+          "items": ["strong_barrel_of_power2", "barrel_of_instant_power2"]
         },
         {
           "name": "regeneration elixir",
@@ -7843,15 +7812,11 @@
         },
         {
           "name": "cloak",
-          "items": [
-            "woolen_cloak2"
-          ]
+          "items": ["woolen_cloak2"]
         },
         {
           "name": "hooded cloak",
-          "items": [
-            "woolen_hooded_cloak2"
-          ]
+          "items": ["woolen_hooded_cloak2"]
         },
         {
           "name": "padded starklaedar jerkin",
@@ -7987,27 +7952,19 @@
         },
         {
           "name": "dressy cloak",
-          "items": [
-            "woolen_dressy_cloak2"
-          ]
+          "items": ["woolen_dressy_cloak2"]
         },
         {
           "name": "fancy cloak",
-          "items": [
-            "woolen_fancy_cloak2"
-          ]
+          "items": ["woolen_fancy_cloak2"]
         },
         {
           "name": "regal cloak",
-          "items": [
-            "woolen_regal_cloak2"
-          ]
+          "items": ["woolen_regal_cloak2"]
         },
         {
           "name": "fine cloak",
-          "items": [
-            "woolen_fine_cloak2"
-          ]
+          "items": ["woolen_fine_cloak2"]
         },
         {
           "name": "superior padded steeple hat",
@@ -8950,15 +8907,11 @@
         },
         {
           "name": "Finesse War Rune (ALL Primary Melee Skills)",
-          "items": [
-            "raw_finesse_war_rune2"
-          ]
+          "items": ["raw_finesse_war_rune2"]
         },
         {
           "name": "Finesse Primal Rune (ALL Magic Skills)",
-          "items": [
-            "raw_finesse_primal_rune2"
-          ]
+          "items": ["raw_finesse_primal_rune2"]
         }
       ]
     },
@@ -10896,10 +10849,7 @@
         },
         {
           "name": "healing barrel",
-          "items": [
-            "strong_barrel_of_healing3",
-            "barrel_of_instant_healing3"
-          ]
+          "items": ["strong_barrel_of_healing3", "barrel_of_instant_healing3"]
         },
         {
           "name": "endurance elixir",
@@ -10950,10 +10900,7 @@
         },
         {
           "name": "power barrel",
-          "items": [
-            "strong_barrel_of_power3",
-            "barrel_of_instant_power3"
-          ]
+          "items": ["strong_barrel_of_power3", "barrel_of_instant_power3"]
         },
         {
           "name": "regeneration elixir",
@@ -11696,15 +11643,11 @@
         },
         {
           "name": "cloak",
-          "items": [
-            "woolen_cloak3"
-          ]
+          "items": ["woolen_cloak3"]
         },
         {
           "name": "hooded cloak",
-          "items": [
-            "woolen_hooded_cloak3"
-          ]
+          "items": ["woolen_hooded_cloak3"]
         },
         {
           "name": "padded cruaigh jerkin",
@@ -11851,27 +11794,19 @@
         },
         {
           "name": "dressy cloak",
-          "items": [
-            "woolen_dressy_cloak3"
-          ]
+          "items": ["woolen_dressy_cloak3"]
         },
         {
           "name": "fancy cloak",
-          "items": [
-            "woolen_fancy_cloak3"
-          ]
+          "items": ["woolen_fancy_cloak3"]
         },
         {
           "name": "regal cloak",
-          "items": [
-            "woolen_regal_cloak3"
-          ]
+          "items": ["woolen_regal_cloak3"]
         },
         {
           "name": "fine cloak",
-          "items": [
-            "woolen_fine_cloak3"
-          ]
+          "items": ["woolen_fine_cloak3"]
         },
         {
           "name": "superior woven steeple hat",
@@ -12903,15 +12838,11 @@
         },
         {
           "name": "Finesse War Spell Stone (ALL Primary Melee Skills)",
-          "items": [
-            "raw_finesse_war_spell_stone3"
-          ]
+          "items": ["raw_finesse_war_spell_stone3"]
         },
         {
           "name": "Finesse Nature Spell Stone (ALL Magic Skills)",
-          "items": [
-            "raw_finesse_nature_spell_stone3"
-          ]
+          "items": ["raw_finesse_nature_spell_stone3"]
         }
       ]
     }

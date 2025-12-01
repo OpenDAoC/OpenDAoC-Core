@@ -441,6 +441,7 @@ pub fn run() {
             set_mouse_enabled,
             open_window,
             hide_btui_window,
+            show_open_window,
             set_game_focused,
             get_client_version,
             get_hwid,

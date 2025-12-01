@@ -786,343 +786,339 @@
         },
         {
           "name": "Finesse War Sigil (ALL Primary Melee Skills)",
-          "items": [
-            "raw_finesse_war_sigil"
-          ]
+          "items": ["raw_finesse_war_sigil"]
         },
         {
           "name": "Finesse Fervor Sigil (ALL Magic Skills)",
+          "items": ["raw_finesse_fervor_sigil"]
+        }
+      ]
+    },
+    {
+      "skill": "Metalworking",
+      "realm": "Albion",
+      "categories": [
+        {
+          "name": "bracket",
           "items": [
-            "raw_finesse_fervor_sigil"
+            "bronze_bracket",
+            "iron_bracket",
+            "steel_bracket",
+            "alloy_bracket",
+            "fine_alloy_bracket",
+            "mithril_bracket",
+            "adamantium_bracket",
+            "asterite_bracket",
+            "netherium_bracket",
+            "arcanium_bracket"
+          ]
+        },
+        {
+          "name": "hinge",
+          "items": [
+            "bronze_hinge",
+            "iron_hinge",
+            "steel_hinge",
+            "alloy_hinge",
+            "fine_alloy_hinge",
+            "mithril_hinge",
+            "adamantium_hinge",
+            "asterite_hinge",
+            "netherium_hinge",
+            "arcanium_hinge"
+          ]
+        },
+        {
+          "name": "wrought jewelry box",
+          "items": [
+            "bronze_wrought_jewelry_box",
+            "iron_wrought_jewelry_box",
+            "steel_wrought_jewelry_box",
+            "alloy_wrought_jewelry_box",
+            "fine_alloy_wrought_jewelry_box",
+            "mithril_wrought_jewelry_box",
+            "adamantium_wrought_jewelry_box",
+            "asterite_wrought_jewelry_box",
+            "netherium_wrought_jewelry_box",
+            "arcanium_wrought_jewelry_box"
+          ]
+        },
+        {
+          "name": "small lantern",
+          "items": [
+            "bronze_small_lantern",
+            "iron_small_lantern",
+            "steel_small_lantern",
+            "alloy_small_lantern",
+            "fine_alloy_small_lantern",
+            "mithril_small_lantern",
+            "adamantium_small_lantern",
+            "asterite_small_lantern",
+            "netherium_small_lantern",
+            "arcanium_small_lantern"
+          ]
+        },
+        {
+          "name": "gem-studded jewelry box",
+          "items": [
+            "bronze_gem-studded_jewelry_box",
+            "iron_gem-studded_jewelry_box",
+            "steel_gem-studded_jewelry_box",
+            "alloy_gem-studded_jewelry_box",
+            "fine_alloy_gem-studded_jewelry_box",
+            "mithril_gem-studded_jewelry_box",
+            "adamantium_gem-studded_jewelry_box",
+            "asterite_gem-studded_jewelry_box",
+            "netherium_gem-studded_jewelry_box",
+            "arcanium_gem-studded_jewelry_box"
           ]
         }
       ]
     },
-	{
-  "skill": "Metalworking",
-  "realm": "Albion",
-  "categories": [
     {
-      "name": "bracket",
-      "items": [
-        "bronze_bracket",
-        "iron_bracket",
-        "steel_bracket",
-        "alloy_bracket",
-        "fine_alloy_bracket",
-        "mithril_bracket",
-        "adamantium_bracket",
-        "asterite_bracket",
-        "netherium_bracket",
-        "arcanium_bracket"
+      "skill": "Leatherworking",
+      "realm": "Albion",
+      "categories": [
+        {
+          "name": "bridle",
+          "items": [
+            "rawhide_bridle",
+            "tanned_bridle",
+            "cured_bridle",
+            "hard_bridle",
+            "rigid_bridle",
+            "embossed_bridle",
+            "imbued_bridle",
+            "runed_bridle",
+            "eldritch_bridle",
+            "tempered_bridle"
+          ]
+        },
+        {
+          "name": "riding crop",
+          "items": [
+            "rawhide_riding_crop",
+            "tanned_riding_crop",
+            "cured_riding_crop",
+            "hard_riding_crop",
+            "rigid_riding_crop",
+            "embossed_riding_crop",
+            "imbued_riding_crop",
+            "runed_riding_crop",
+            "eldritch_riding_crop",
+            "tempered_riding_crop"
+          ]
+        },
+        {
+          "name": "scabbard",
+          "items": [
+            "rawhide_scabbard",
+            "tanned_scabbard",
+            "cured_scabbard",
+            "hard_scabbard",
+            "rigid_scabbard",
+            "embossed_scabbard",
+            "imbued_scabbard",
+            "runed_scabbard",
+            "eldritch_scabbard",
+            "tempered_scabbard"
+          ]
+        },
+        {
+          "name": "saddlebag",
+          "items": [
+            "rawhide_saddlebag",
+            "tanned_saddlebag",
+            "cured_saddlebag",
+            "hard_saddlebag",
+            "rigid_saddlebag",
+            "embossed_saddlebag",
+            "imbued_saddlebag",
+            "runed_saddlebag",
+            "eldritch_saddlebag",
+            "tempered_saddlebag"
+          ]
+        },
+        {
+          "name": "leather pouch",
+          "items": [
+            "rawhide_leather_pouch",
+            "tanned_leather_pouch",
+            "cured_leather_pouch",
+            "hard_leather_pouch",
+            "rigid_leather_pouch",
+            "embossed_leather_pouch",
+            "imbued_leather_pouch",
+            "runed_leather_pouch",
+            "eldritch_leather_pouch",
+            "tempered_leather_pouch"
+          ]
+        }
       ]
     },
     {
-      "name": "hinge",
-      "items": [
-        "bronze_hinge",
-        "iron_hinge",
-        "steel_hinge",
-        "alloy_hinge",
-        "fine_alloy_hinge",
-        "mithril_hinge",
-        "adamantium_hinge",
-        "asterite_hinge",
-        "netherium_hinge",
-        "arcanium_hinge"
+      "skill": "Clothworking",
+      "realm": "Albion",
+      "categories": [
+        {
+          "name": "doll",
+          "items": [
+            "woolen_doll",
+            "linen_doll",
+            "brocade_doll",
+            "silk_doll",
+            "gossamer_doll",
+            "sylvan_doll",
+            "seamist_doll",
+            "nightshade_doll",
+            "wyvernskin_doll",
+            "silksteel_doll"
+          ]
+        },
+        {
+          "name": "puppet",
+          "items": [
+            "woolen_puppet",
+            "linen_puppet",
+            "brocade_puppet",
+            "silk_puppet",
+            "gossamer_puppet",
+            "sylvan_puppet",
+            "seamist_puppet",
+            "nightshade_puppet",
+            "wyvernskin_puppet",
+            "silksteel_puppet"
+          ]
+        },
+        {
+          "name": "scarf",
+          "items": [
+            "woolen_scarf",
+            "linen_scarf",
+            "brocade_scarf",
+            "silk_scarf",
+            "gossamer_scarf",
+            "sylvan_scarf",
+            "seamist_scarf",
+            "nightshade_scarf",
+            "wyvernskin_scarf",
+            "silksteel_scarf"
+          ]
+        },
+        {
+          "name": "bedroll pillow",
+          "items": [
+            "woolen_bedroll_pillow",
+            "linen_bedroll_pillow",
+            "brocade_bedroll_pillow",
+            "silk_bedroll_pillow",
+            "gossamer_bedroll_pillow",
+            "sylvan_bedroll_pillow",
+            "seamist_bedroll_pillow",
+            "nightshade_bedroll_pillow",
+            "wyvernskin_bedroll_pillow",
+            "silksteel_bedroll_pillow"
+          ]
+        },
+        {
+          "name": "ruffled scarf",
+          "items": [
+            "woolen_ruffled_scarf",
+            "linen_ruffled_scarf",
+            "brocade_ruffled_scarf",
+            "silk_ruffled_scarf",
+            "gossamer_ruffled_scarf",
+            "sylvan_ruffled_scarf",
+            "seamist_ruffled_scarf",
+            "nightshade_ruffled_scarf",
+            "wyvernskin_ruffled_scarf",
+            "silksteel_ruffled_scarf"
+          ]
+        }
       ]
     },
     {
-      "name": "wrought jewelry box",
-      "items": [
-        "bronze_wrought_jewelry_box",
-        "iron_wrought_jewelry_box",
-        "steel_wrought_jewelry_box",
-        "alloy_wrought_jewelry_box",
-        "fine_alloy_wrought_jewelry_box",
-        "mithril_wrought_jewelry_box",
-        "adamantium_wrought_jewelry_box",
-        "asterite_wrought_jewelry_box",
-        "netherium_wrought_jewelry_box",
-        "arcanium_wrought_jewelry_box"
+      "skill": "Woodworking",
+      "realm": "Albion",
+      "categories": [
+        {
+          "name": "breadboard",
+          "items": [
+            "rowan_breadboard",
+            "elm_breadboard",
+            "oaken_breadboard",
+            "ironwood_breadboard",
+            "heartwood_breadboard",
+            "runewood_breadboard",
+            "stonewood_breadboard",
+            "ebonwood_breadboard",
+            "dyrwood_breadboard",
+            "duskwood_breadboard"
+          ]
+        },
+        {
+          "name": "curio box",
+          "items": [
+            "rowan_curio_box",
+            "elm_curio_box",
+            "oaken_curio_box",
+            "ironwood_curio_box",
+            "heartwood_curio_box",
+            "runewood_curio_box",
+            "stonewood_curio_box",
+            "ebonwood_curio_box",
+            "dyrwood_curio_box",
+            "duskwood_curio_box"
+          ]
+        },
+        {
+          "name": "whistle",
+          "items": [
+            "rowan_whistle",
+            "elm_whistle",
+            "oaken_whistle",
+            "ironwood_whistle",
+            "heartwood_whistle",
+            "runewood_whistle",
+            "stonewood_whistle",
+            "ebonwood_whistle",
+            "dyrwood_whistle",
+            "duskwood_whistle"
+          ]
+        },
+        {
+          "name": "toy sword",
+          "items": [
+            "rowan_toy_sword",
+            "elm_toy_sword",
+            "oaken_toy_sword",
+            "ironwood_toy_sword",
+            "heartwood_toy_sword",
+            "runewood_toy_sword",
+            "stonewood_toy_sword",
+            "ebonwood_toy_sword",
+            "dyrwood_toy_sword",
+            "duskwood_toy_sword"
+          ]
+        },
+        {
+          "name": "carved souvenir box",
+          "items": [
+            "rowan_carved_souvenir_box",
+            "elm_carved_souvenir_box",
+            "oaken_carved_souvenir_box",
+            "ironwood_carved_souvenir_box",
+            "heartwood_carved_souvenir_box",
+            "runewood_carved_souvenir_box",
+            "stonewood_carved_souvenir_box",
+            "ebonwood_carved_souvenir_box",
+            "dyrwood_carved_souvenir_box",
+            "duskwood_carved_souvenir_box"
+          ]
+        }
       ]
     },
     {
-      "name": "small lantern",
-      "items": [
-        "bronze_small_lantern",
-        "iron_small_lantern",
-        "steel_small_lantern",
-        "alloy_small_lantern",
-        "fine_alloy_small_lantern",
-        "mithril_small_lantern",
-        "adamantium_small_lantern",
-        "asterite_small_lantern",
-        "netherium_small_lantern",
-        "arcanium_small_lantern"
-      ]
-    },
-    {
-      "name": "gem-studded jewelry box",
-      "items": [
-        "bronze_gem-studded_jewelry_box",
-        "iron_gem-studded_jewelry_box",
-        "steel_gem-studded_jewelry_box",
-        "alloy_gem-studded_jewelry_box",
-        "fine_alloy_gem-studded_jewelry_box",
-        "mithril_gem-studded_jewelry_box",
-        "adamantium_gem-studded_jewelry_box",
-        "asterite_gem-studded_jewelry_box",
-        "netherium_gem-studded_jewelry_box",
-        "arcanium_gem-studded_jewelry_box"
-      ]
-    }
-  ]
-},
-{
-  "skill": "Leatherworking",
-  "realm": "Albion",
-  "categories": [
-    {
-      "name": "bridle",
-      "items": [
-        "rawhide_bridle",
-        "tanned_bridle",
-        "cured_bridle",
-        "hard_bridle",
-        "rigid_bridle",
-        "embossed_bridle",
-        "imbued_bridle",
-        "runed_bridle",
-        "eldritch_bridle",
-        "tempered_bridle"
-      ]
-    },
-    {
-      "name": "riding crop",
-      "items": [
-        "rawhide_riding_crop",
-        "tanned_riding_crop",
-        "cured_riding_crop",
-        "hard_riding_crop",
-        "rigid_riding_crop",
-        "embossed_riding_crop",
-        "imbued_riding_crop",
-        "runed_riding_crop",
-        "eldritch_riding_crop",
-        "tempered_riding_crop"
-      ]
-    },
-    {
-      "name": "scabbard",
-      "items": [
-        "rawhide_scabbard",
-        "tanned_scabbard",
-        "cured_scabbard",
-        "hard_scabbard",
-        "rigid_scabbard",
-        "embossed_scabbard",
-        "imbued_scabbard",
-        "runed_scabbard",
-        "eldritch_scabbard",
-        "tempered_scabbard"
-      ]
-    },
-    {
-      "name": "saddlebag",
-      "items": [
-        "rawhide_saddlebag",
-        "tanned_saddlebag",
-        "cured_saddlebag",
-        "hard_saddlebag",
-        "rigid_saddlebag",
-        "embossed_saddlebag",
-        "imbued_saddlebag",
-        "runed_saddlebag",
-        "eldritch_saddlebag",
-        "tempered_saddlebag"
-      ]
-    },
-    {
-      "name": "leather pouch",
-      "items": [
-        "rawhide_leather_pouch",
-        "tanned_leather_pouch",
-        "cured_leather_pouch",
-        "hard_leather_pouch",
-        "rigid_leather_pouch",
-        "embossed_leather_pouch",
-        "imbued_leather_pouch",
-        "runed_leather_pouch",
-        "eldritch_leather_pouch",
-        "tempered_leather_pouch"
-      ]
-    }
-  ]
-},
-{
-  "skill": "Clothworking",
-  "realm": "Albion",
-  "categories": [
-    {
-      "name": "doll",
-      "items": [
-        "woolen_doll",
-        "linen_doll",
-        "brocade_doll",
-        "silk_doll",
-        "gossamer_doll",
-        "sylvan_doll",
-        "seamist_doll",
-        "nightshade_doll",
-        "wyvernskin_doll",
-        "silksteel_doll"
-      ]
-    },
-    {
-      "name": "puppet",
-      "items": [
-        "woolen_puppet",
-        "linen_puppet",
-        "brocade_puppet",
-        "silk_puppet",
-        "gossamer_puppet",
-        "sylvan_puppet",
-        "seamist_puppet",
-        "nightshade_puppet",
-        "wyvernskin_puppet",
-        "silksteel_puppet"
-      ]
-    },
-    {
-      "name": "scarf",
-      "items": [
-        "woolen_scarf",
-        "linen_scarf",
-        "brocade_scarf",
-        "silk_scarf",
-        "gossamer_scarf",
-        "sylvan_scarf",
-        "seamist_scarf",
-        "nightshade_scarf",
-        "wyvernskin_scarf",
-        "silksteel_scarf"
-      ]
-    },
-    {
-      "name": "bedroll pillow",
-      "items": [
-        "woolen_bedroll_pillow",
-        "linen_bedroll_pillow",
-        "brocade_bedroll_pillow",
-        "silk_bedroll_pillow",
-        "gossamer_bedroll_pillow",
-        "sylvan_bedroll_pillow",
-        "seamist_bedroll_pillow",
-        "nightshade_bedroll_pillow",
-        "wyvernskin_bedroll_pillow",
-        "silksteel_bedroll_pillow"
-      ]
-    },
-    {
-      "name": "ruffled scarf",
-      "items": [
-        "woolen_ruffled_scarf",
-        "linen_ruffled_scarf",
-        "brocade_ruffled_scarf",
-        "silk_ruffled_scarf",
-        "gossamer_ruffled_scarf",
-        "sylvan_ruffled_scarf",
-        "seamist_ruffled_scarf",
-        "nightshade_ruffled_scarf",
-        "wyvernskin_ruffled_scarf",
-        "silksteel_ruffled_scarf"
-      ]
-    }
-  ]
-},
-{
-  "skill": "Woodworking",
-  "realm": "Albion",
-  "categories": [
-    {
-      "name": "breadboard",
-      "items": [
-        "rowan_breadboard",
-        "elm_breadboard",
-        "oaken_breadboard",
-        "ironwood_breadboard",
-        "heartwood_breadboard",
-        "runewood_breadboard",
-        "stonewood_breadboard",
-        "ebonwood_breadboard",
-        "dyrwood_breadboard",
-        "duskwood_breadboard"
-      ]
-    },
-    {
-      "name": "curio box",
-      "items": [
-        "rowan_curio_box",
-        "elm_curio_box",
-        "oaken_curio_box",
-        "ironwood_curio_box",
-        "heartwood_curio_box",
-        "runewood_curio_box",
-        "stonewood_curio_box",
-        "ebonwood_curio_box",
-        "dyrwood_curio_box",
-        "duskwood_curio_box"
-      ]
-    },
-    {
-      "name": "whistle",
-      "items": [
-        "rowan_whistle",
-        "elm_whistle",
-        "oaken_whistle",
-        "ironwood_whistle",
-        "heartwood_whistle",
-        "runewood_whistle",
-        "stonewood_whistle",
-        "ebonwood_whistle",
-        "dyrwood_whistle",
-        "duskwood_whistle"
-      ]
-    },
-    {
-      "name": "toy sword",
-      "items": [
-        "rowan_toy_sword",
-        "elm_toy_sword",
-        "oaken_toy_sword",
-        "ironwood_toy_sword",
-        "heartwood_toy_sword",
-        "runewood_toy_sword",
-        "stonewood_toy_sword",
-        "ebonwood_toy_sword",
-        "dyrwood_toy_sword",
-        "duskwood_toy_sword"
-      ]
-    },
-    {
-      "name": "carved souvenir box",
-      "items": [
-        "rowan_carved_souvenir_box",
-        "elm_carved_souvenir_box",
-        "oaken_carved_souvenir_box",
-        "ironwood_carved_souvenir_box",
-        "heartwood_carved_souvenir_box",
-        "runewood_carved_souvenir_box",
-        "stonewood_carved_souvenir_box",
-        "ebonwood_carved_souvenir_box",
-        "dyrwood_carved_souvenir_box",
-        "duskwood_carved_souvenir_box"
-      ]
-    }
-  ]
-},
-{
       "skill": "Weaponcrafting",
       "realm": "Albion",
       "categories": [
@@ -3526,10 +3522,7 @@
         },
         {
           "name": "healing barrel",
-          "items": [
-            "strong_barrel_of_healing",
-            "barrel_of_instant_healing"
-          ]
+          "items": ["strong_barrel_of_healing", "barrel_of_instant_healing"]
         },
         {
           "name": "endurance elixir",
@@ -3553,10 +3546,7 @@
         },
         {
           "name": "endurance barrel",
-          "items": [
-            "strong_barrel_of_endurance",
-            "barrel_of_instant_endurance"
-          ]
+          "items": ["strong_barrel_of_endurance", "barrel_of_instant_endurance"]
         },
         {
           "name": "power elixir",
@@ -3580,10 +3570,7 @@
         },
         {
           "name": "power barrel",
-          "items": [
-            "strong_barrel_of_power",
-            "barrel_of_instant_power"
-          ]
+          "items": ["strong_barrel_of_power", "barrel_of_instant_power"]
         },
         {
           "name": "regeneration elixir",
@@ -4628,15 +4615,11 @@
         },
         {
           "name": "cloak",
-          "items": [
-            "woolen_cloak"
-          ]
+          "items": ["woolen_cloak"]
         },
         {
           "name": "hooded cloak",
-          "items": [
-            "woolen_hooded_cloak"
-          ]
+          "items": ["woolen_hooded_cloak"]
         },
         {
           "name": "reinforced lamellar vest",
@@ -4860,27 +4843,19 @@
         },
         {
           "name": "dressy cloak",
-          "items": [
-            "woolen_dressy_cloak"
-          ]
+          "items": ["woolen_dressy_cloak"]
         },
         {
           "name": "fancy cloak",
-          "items": [
-            "woolen_fancy_cloak"
-          ]
+          "items": ["woolen_fancy_cloak"]
         },
         {
           "name": "regal cloak",
-          "items": [
-            "woolen_regal_cloak"
-          ]
+          "items": ["woolen_regal_cloak"]
         },
         {
           "name": "fine cloak",
-          "items": [
-            "woolen_fine_cloak"
-          ]
+          "items": ["woolen_fine_cloak"]
         },
         {
           "name": "superior quilted steeple hat",
@@ -5354,7 +5329,7 @@
         }
       ]
     },
-	  {
+    {
       "skill": "Spellcrafting",
       "realm": "Midgard",
       "categories": [
@@ -6050,342 +6025,338 @@
         },
         {
           "name": "Finesse War Rune (ALL Primary Melee Skills)",
-          "items": [
-            "raw_finesse_war_rune2"
-          ]
+          "items": ["raw_finesse_war_rune2"]
         },
         {
           "name": "Finesse Primal Rune (ALL Magic Skills)",
+          "items": ["raw_finesse_primal_rune2"]
+        }
+      ]
+    },
+    {
+      "skill": "Metalworking",
+      "realm": "Midgard",
+      "categories": [
+        {
+          "name": "bracket",
           "items": [
-            "raw_finesse_primal_rune2"
+            "bronze_bracket2",
+            "iron_bracket2",
+            "steel_bracket2",
+            "alloy_bracket2",
+            "fine_alloy_bracket2",
+            "mithril_bracket2",
+            "adamantium_bracket2",
+            "asterite_bracket2",
+            "netherium_bracket2",
+            "arcanium_bracket2"
+          ]
+        },
+        {
+          "name": "hinge",
+          "items": [
+            "bronze_hinge2",
+            "iron_hinge2",
+            "steel_hinge2",
+            "alloy_hinge2",
+            "fine_alloy_hinge2",
+            "mithril_hinge2",
+            "adamantium_hinge2",
+            "asterite_hinge2",
+            "netherium_hinge2",
+            "arcanium_hinge2"
+          ]
+        },
+        {
+          "name": "wrought jewelry box",
+          "items": [
+            "bronze_wrought_jewelry_box2",
+            "iron_wrought_jewelry_box2",
+            "steel_wrought_jewelry_box2",
+            "alloy_wrought_jewelry_box2",
+            "fine_alloy_wrought_jewelry_box2",
+            "mithril_wrought_jewelry_box2",
+            "adamantium_wrought_jewelry_box2",
+            "asterite_wrought_jewelry_box2",
+            "netherium_wrought_jewelry_box2",
+            "arcanium_wrought_jewelry_box2"
+          ]
+        },
+        {
+          "name": "small lantern",
+          "items": [
+            "bronze_small_lantern2",
+            "iron_small_lantern2",
+            "steel_small_lantern2",
+            "alloy_small_lantern2",
+            "fine_alloy_small_lantern2",
+            "mithril_small_lantern2",
+            "adamantium_small_lantern2",
+            "asterite_small_lantern2",
+            "netherium_small_lantern2",
+            "arcanium_small_lantern2"
+          ]
+        },
+        {
+          "name": "gem-studded jewelry box",
+          "items": [
+            "bronze_gem-studded_jewelry_box2",
+            "iron_gem-studded_jewelry_box2",
+            "steel_gem-studded_jewelry_box2",
+            "alloy_gem-studded_jewelry_box2",
+            "fine_alloy_gem-studded_jewelry_box2",
+            "mithril_gem-studded_jewelry_box2",
+            "adamantium_gem-studded_jewelry_box2",
+            "asterite_gem-studded_jewelry_box2",
+            "netherium_gem-studded_jewelry_box2",
+            "arcanium_gem-studded_jewelry_box2"
           ]
         }
       ]
     },
-	{
-  "skill": "Metalworking",
-  "realm": "Midgard",
-  "categories": [
     {
-      "name": "bracket",
-      "items": [
-        "bronze_bracket2",
-        "iron_bracket2",
-        "steel_bracket2",
-        "alloy_bracket2",
-        "fine_alloy_bracket2",
-        "mithril_bracket2",
-        "adamantium_bracket2",
-        "asterite_bracket2",
-        "netherium_bracket2",
-        "arcanium_bracket2"
+      "skill": "Leatherworking",
+      "realm": "Midgard",
+      "categories": [
+        {
+          "name": "bridle",
+          "items": [
+            "rawhide_bridle2",
+            "tanned_bridle2",
+            "cured_bridle2",
+            "hard_bridle2",
+            "rigid_bridle2",
+            "embossed_bridle2",
+            "imbued_bridle2",
+            "runed_bridle2",
+            "eldritch_bridle2",
+            "tempered_bridle2"
+          ]
+        },
+        {
+          "name": "riding crop",
+          "items": [
+            "rawhide_riding_crop2",
+            "tanned_riding_crop2",
+            "cured_riding_crop2",
+            "hard_riding_crop2",
+            "rigid_riding_crop2",
+            "embossed_riding_crop2",
+            "imbued_riding_crop2",
+            "runed_riding_crop2",
+            "eldritch_riding_crop2",
+            "tempered_riding_crop2"
+          ]
+        },
+        {
+          "name": "scabbard",
+          "items": [
+            "rawhide_scabbard2",
+            "tanned_scabbard2",
+            "cured_scabbard2",
+            "hard_scabbard2",
+            "rigid_scabbard2",
+            "embossed_scabbard2",
+            "imbued_scabbard2",
+            "runed_scabbard2",
+            "eldritch_scabbard2",
+            "tempered_scabbard2"
+          ]
+        },
+        {
+          "name": "saddlebag",
+          "items": [
+            "rawhide_saddlebag2",
+            "tanned_saddlebag2",
+            "cured_saddlebag2",
+            "hard_saddlebag2",
+            "rigid_saddlebag2",
+            "embossed_saddlebag2",
+            "imbued_saddlebag2",
+            "runed_saddlebag2",
+            "eldritch_saddlebag2",
+            "tempered_saddlebag2"
+          ]
+        },
+        {
+          "name": "leather pouch",
+          "items": [
+            "rawhide_leather_pouch2",
+            "tanned_leather_pouch2",
+            "cured_leather_pouch2",
+            "hard_leather_pouch2",
+            "rigid_leather_pouch2",
+            "embossed_leather_pouch2",
+            "imbued_leather_pouch2",
+            "runed_leather_pouch2",
+            "eldritch_leather_pouch2",
+            "tempered_leather_pouch2"
+          ]
+        }
       ]
     },
     {
-      "name": "hinge",
-      "items": [
-        "bronze_hinge2",
-        "iron_hinge2",
-        "steel_hinge2",
-        "alloy_hinge2",
-        "fine_alloy_hinge2",
-        "mithril_hinge2",
-        "adamantium_hinge2",
-        "asterite_hinge2",
-        "netherium_hinge2",
-        "arcanium_hinge2"
+      "skill": "Clothworking",
+      "realm": "Midgard",
+      "categories": [
+        {
+          "name": "doll",
+          "items": [
+            "woolen_doll2",
+            "linen_doll2",
+            "brocade_doll2",
+            "silk_doll2",
+            "gossamer_doll2",
+            "sylvan_doll2",
+            "seamist_doll2",
+            "nightshade_doll2",
+            "wyvernskin_doll2",
+            "silksteel_doll2"
+          ]
+        },
+        {
+          "name": "puppet",
+          "items": [
+            "woolen_puppet2",
+            "linen_puppet2",
+            "brocade_puppet2",
+            "silk_puppet2",
+            "gossamer_puppet2",
+            "sylvan_puppet2",
+            "seamist_puppet2",
+            "nightshade_puppet2",
+            "wyvernskin_puppet2",
+            "silksteel_puppet2"
+          ]
+        },
+        {
+          "name": "scarf",
+          "items": [
+            "woolen_scarf2",
+            "linen_scarf2",
+            "brocade_scarf2",
+            "silk_scarf2",
+            "gossamer_scarf2",
+            "sylvan_scarf2",
+            "seamist_scarf2",
+            "nightshade_scarf2",
+            "wyvernskin_scarf2",
+            "silksteel_scarf2"
+          ]
+        },
+        {
+          "name": "bedroll pillow",
+          "items": [
+            "woolen_bedroll_pillow2",
+            "linen_bedroll_pillow2",
+            "brocade_bedroll_pillow2",
+            "silk_bedroll_pillow2",
+            "gossamer_bedroll_pillow2",
+            "sylvan_bedroll_pillow2",
+            "seamist_bedroll_pillow2",
+            "nightshade_bedroll_pillow2",
+            "wyvernskin_bedroll_pillow2",
+            "silksteel_bedroll_pillow2"
+          ]
+        },
+        {
+          "name": "ruffled scarf",
+          "items": [
+            "woolen_ruffled_scarf2",
+            "linen_ruffled_scarf2",
+            "brocade_ruffled_scarf2",
+            "silk_ruffled_scarf2",
+            "gossamer_ruffled_scarf2",
+            "sylvan_ruffled_scarf2",
+            "seamist_ruffled_scarf2",
+            "nightshade_ruffled_scarf2",
+            "wyvernskin_ruffled_scarf2",
+            "silksteel_ruffled_scarf2"
+          ]
+        }
       ]
     },
     {
-      "name": "wrought jewelry box",
-      "items": [
-        "bronze_wrought_jewelry_box2",
-        "iron_wrought_jewelry_box2",
-        "steel_wrought_jewelry_box2",
-        "alloy_wrought_jewelry_box2",
-        "fine_alloy_wrought_jewelry_box2",
-        "mithril_wrought_jewelry_box2",
-        "adamantium_wrought_jewelry_box2",
-        "asterite_wrought_jewelry_box2",
-        "netherium_wrought_jewelry_box2",
-        "arcanium_wrought_jewelry_box2"
+      "skill": "Woodworking",
+      "realm": "Midgard",
+      "categories": [
+        {
+          "name": "breadboard",
+          "items": [
+            "rowan_breadboard2",
+            "elm_breadboard2",
+            "oaken_breadboard2",
+            "ironwood_breadboard2",
+            "heartwood_breadboard2",
+            "runewood_breadboard2",
+            "stonewood_breadboard2",
+            "ebonwood_breadboard2",
+            "dyrwood_breadboard2",
+            "duskwood_breadboard2"
+          ]
+        },
+        {
+          "name": "curio box",
+          "items": [
+            "rowan_curio_box2",
+            "elm_curio_box2",
+            "oaken_curio_box2",
+            "ironwood_curio_box2",
+            "heartwood_curio_box2",
+            "runewood_curio_box2",
+            "stonewood_curio_box2",
+            "ebonwood_curio_box2",
+            "dyrwood_curio_box2",
+            "duskwood_curio_box2"
+          ]
+        },
+        {
+          "name": "whistle",
+          "items": [
+            "rowan_whistle2",
+            "elm_whistle2",
+            "oaken_whistle2",
+            "ironwood_whistle2",
+            "heartwood_whistle2",
+            "runewood_whistle2",
+            "stonewood_whistle2",
+            "ebonwood_whistle2",
+            "dyrwood_whistle2",
+            "duskwood_whistle2"
+          ]
+        },
+        {
+          "name": "toy sword",
+          "items": [
+            "rowan_toy_sword2",
+            "elm_toy_sword2",
+            "oaken_toy_sword2",
+            "ironwood_toy_sword2",
+            "heartwood_toy_sword2",
+            "runewood_toy_sword2",
+            "stonewood_toy_sword2",
+            "ebonwood_toy_sword2",
+            "dyrwood_toy_sword2",
+            "duskwood_toy_sword2"
+          ]
+        },
+        {
+          "name": "carved souvenir box",
+          "items": [
+            "rowan_carved_souvenir_box2",
+            "elm_carved_souvenir_box2",
+            "oaken_carved_souvenir_box2",
+            "ironwood_carved_souvenir_box2",
+            "heartwood_carved_souvenir_box2",
+            "runewood_carved_souvenir_box2",
+            "stonewood_carved_souvenir_box2",
+            "ebonwood_carved_souvenir_box2",
+            "dyrwood_carved_souvenir_box2",
+            "duskwood_carved_souvenir_box2"
+          ]
+        }
       ]
     },
-    {
-      "name": "small lantern",
-      "items": [
-        "bronze_small_lantern2",
-        "iron_small_lantern2",
-        "steel_small_lantern2",
-        "alloy_small_lantern2",
-        "fine_alloy_small_lantern2",
-        "mithril_small_lantern2",
-        "adamantium_small_lantern2",
-        "asterite_small_lantern2",
-        "netherium_small_lantern2",
-        "arcanium_small_lantern2"
-      ]
-    },
-    {
-      "name": "gem-studded jewelry box",
-      "items": [
-        "bronze_gem-studded_jewelry_box2",
-        "iron_gem-studded_jewelry_box2",
-        "steel_gem-studded_jewelry_box2",
-        "alloy_gem-studded_jewelry_box2",
-        "fine_alloy_gem-studded_jewelry_box2",
-        "mithril_gem-studded_jewelry_box2",
-        "adamantium_gem-studded_jewelry_box2",
-        "asterite_gem-studded_jewelry_box2",
-        "netherium_gem-studded_jewelry_box2",
-        "arcanium_gem-studded_jewelry_box2"
-      ]
-    }
-  ]
-},
-{
-  "skill": "Leatherworking",
-  "realm": "Midgard",
-  "categories": [
-    {
-      "name": "bridle",
-      "items": [
-        "rawhide_bridle2",
-        "tanned_bridle2",
-        "cured_bridle2",
-        "hard_bridle2",
-        "rigid_bridle2",
-        "embossed_bridle2",
-        "imbued_bridle2",
-        "runed_bridle2",
-        "eldritch_bridle2",
-        "tempered_bridle2"
-      ]
-    },
-    {
-      "name": "riding crop",
-      "items": [
-        "rawhide_riding_crop2",
-        "tanned_riding_crop2",
-        "cured_riding_crop2",
-        "hard_riding_crop2",
-        "rigid_riding_crop2",
-        "embossed_riding_crop2",
-        "imbued_riding_crop2",
-        "runed_riding_crop2",
-        "eldritch_riding_crop2",
-        "tempered_riding_crop2"
-      ]
-    },
-    {
-      "name": "scabbard",
-      "items": [
-        "rawhide_scabbard2",
-        "tanned_scabbard2",
-        "cured_scabbard2",
-        "hard_scabbard2",
-        "rigid_scabbard2",
-        "embossed_scabbard2",
-        "imbued_scabbard2",
-        "runed_scabbard2",
-        "eldritch_scabbard2",
-        "tempered_scabbard2"
-      ]
-    },
-    {
-      "name": "saddlebag",
-      "items": [
-        "rawhide_saddlebag2",
-        "tanned_saddlebag2",
-        "cured_saddlebag2",
-        "hard_saddlebag2",
-        "rigid_saddlebag2",
-        "embossed_saddlebag2",
-        "imbued_saddlebag2",
-        "runed_saddlebag2",
-        "eldritch_saddlebag2",
-        "tempered_saddlebag2"
-      ]
-    },
-    {
-      "name": "leather pouch",
-      "items": [
-        "rawhide_leather_pouch2",
-        "tanned_leather_pouch2",
-        "cured_leather_pouch2",
-        "hard_leather_pouch2",
-        "rigid_leather_pouch2",
-        "embossed_leather_pouch2",
-        "imbued_leather_pouch2",
-        "runed_leather_pouch2",
-        "eldritch_leather_pouch2",
-        "tempered_leather_pouch2"
-      ]
-    }
-  ]
-},
-{
-  "skill": "Clothworking",
-  "realm": "Midgard",
-  "categories": [
-    {
-      "name": "doll",
-      "items": [
-        "woolen_doll2",
-        "linen_doll2",
-        "brocade_doll2",
-        "silk_doll2",
-        "gossamer_doll2",
-        "sylvan_doll2",
-        "seamist_doll2",
-        "nightshade_doll2",
-        "wyvernskin_doll2",
-        "silksteel_doll2"
-      ]
-    },
-    {
-      "name": "puppet",
-      "items": [
-        "woolen_puppet2",
-        "linen_puppet2",
-        "brocade_puppet2",
-        "silk_puppet2",
-        "gossamer_puppet2",
-        "sylvan_puppet2",
-        "seamist_puppet2",
-        "nightshade_puppet2",
-        "wyvernskin_puppet2",
-        "silksteel_puppet2"
-      ]
-    },
-    {
-      "name": "scarf",
-      "items": [
-        "woolen_scarf2",
-        "linen_scarf2",
-        "brocade_scarf2",
-        "silk_scarf2",
-        "gossamer_scarf2",
-        "sylvan_scarf2",
-        "seamist_scarf2",
-        "nightshade_scarf2",
-        "wyvernskin_scarf2",
-        "silksteel_scarf2"
-      ]
-    },
-    {
-      "name": "bedroll pillow",
-      "items": [
-        "woolen_bedroll_pillow2",
-        "linen_bedroll_pillow2",
-        "brocade_bedroll_pillow2",
-        "silk_bedroll_pillow2",
-        "gossamer_bedroll_pillow2",
-        "sylvan_bedroll_pillow2",
-        "seamist_bedroll_pillow2",
-        "nightshade_bedroll_pillow2",
-        "wyvernskin_bedroll_pillow2",
-        "silksteel_bedroll_pillow2"
-      ]
-    },
-    {
-      "name": "ruffled scarf",
-      "items": [
-        "woolen_ruffled_scarf2",
-        "linen_ruffled_scarf2",
-        "brocade_ruffled_scarf2",
-        "silk_ruffled_scarf2",
-        "gossamer_ruffled_scarf2",
-        "sylvan_ruffled_scarf2",
-        "seamist_ruffled_scarf2",
-        "nightshade_ruffled_scarf2",
-        "wyvernskin_ruffled_scarf2",
-        "silksteel_ruffled_scarf2"
-      ]
-    }
-  ]
-},
-{
-  "skill": "Woodworking",
-  "realm": "Midgard",
-  "categories": [
-    {
-      "name": "breadboard",
-      "items": [
-        "rowan_breadboard2",
-        "elm_breadboard2",
-        "oaken_breadboard2",
-        "ironwood_breadboard2",
-        "heartwood_breadboard2",
-        "runewood_breadboard2",
-        "stonewood_breadboard2",
-        "ebonwood_breadboard2",
-        "dyrwood_breadboard2",
-        "duskwood_breadboard2"
-      ]
-    },
-    {
-      "name": "curio box",
-      "items": [
-        "rowan_curio_box2",
-        "elm_curio_box2",
-        "oaken_curio_box2",
-        "ironwood_curio_box2",
-        "heartwood_curio_box2",
-        "runewood_curio_box2",
-        "stonewood_curio_box2",
-        "ebonwood_curio_box2",
-        "dyrwood_curio_box2",
-        "duskwood_curio_box2"
-      ]
-    },
-    {
-      "name": "whistle",
-      "items": [
-        "rowan_whistle2",
-        "elm_whistle2",
-        "oaken_whistle2",
-        "ironwood_whistle2",
-        "heartwood_whistle2",
-        "runewood_whistle2",
-        "stonewood_whistle2",
-        "ebonwood_whistle2",
-        "dyrwood_whistle2",
-        "duskwood_whistle2"
-      ]
-    },
-    {
-      "name": "toy sword",
-      "items": [
-        "rowan_toy_sword2",
-        "elm_toy_sword2",
-        "oaken_toy_sword2",
-        "ironwood_toy_sword2",
-        "heartwood_toy_sword2",
-        "runewood_toy_sword2",
-        "stonewood_toy_sword2",
-        "ebonwood_toy_sword2",
-        "dyrwood_toy_sword2",
-        "duskwood_toy_sword2"
-      ]
-    },
-    {
-      "name": "carved souvenir box",
-      "items": [
-        "rowan_carved_souvenir_box2",
-        "elm_carved_souvenir_box2",
-        "oaken_carved_souvenir_box2",
-        "ironwood_carved_souvenir_box2",
-        "heartwood_carved_souvenir_box2",
-        "runewood_carved_souvenir_box2",
-        "stonewood_carved_souvenir_box2",
-        "ebonwood_carved_souvenir_box2",
-        "dyrwood_carved_souvenir_box2",
-        "duskwood_carved_souvenir_box2"
-      ]
-    }
-  ]
-},
     {
       "skill": "Weaponcrafting",
       "realm": "Midgard",
@@ -8414,10 +8385,7 @@
         },
         {
           "name": "healing barrel",
-          "items": [
-            "strong_barrel_of_healing2",
-            "barrel_of_instant_healing2"
-          ]
+          "items": ["strong_barrel_of_healing2", "barrel_of_instant_healing2"]
         },
         {
           "name": "endurance elixir",
@@ -8468,10 +8436,7 @@
         },
         {
           "name": "power barrel",
-          "items": [
-            "strong_barrel_of_power2",
-            "barrel_of_instant_power2"
-          ]
+          "items": ["strong_barrel_of_power2", "barrel_of_instant_power2"]
         },
         {
           "name": "regeneration elixir",
@@ -9199,15 +9164,11 @@
         },
         {
           "name": "cloak",
-          "items": [
-            "woolen_cloak2"
-          ]
+          "items": ["woolen_cloak2"]
         },
         {
           "name": "hooded cloak",
-          "items": [
-            "woolen_hooded_cloak2"
-          ]
+          "items": ["woolen_hooded_cloak2"]
         },
         {
           "name": "padded starklaedar jerkin",
@@ -9343,27 +9304,19 @@
         },
         {
           "name": "dressy cloak",
-          "items": [
-            "woolen_dressy_cloak2"
-          ]
+          "items": ["woolen_dressy_cloak2"]
         },
         {
           "name": "fancy cloak",
-          "items": [
-            "woolen_fancy_cloak2"
-          ]
+          "items": ["woolen_fancy_cloak2"]
         },
         {
           "name": "regal cloak",
-          "items": [
-            "woolen_regal_cloak2"
-          ]
+          "items": ["woolen_regal_cloak2"]
         },
         {
           "name": "fine cloak",
-          "items": [
-            "woolen_fine_cloak2"
-          ]
+          "items": ["woolen_fine_cloak2"]
         },
         {
           "name": "superior padded steeple hat",
@@ -9610,7 +9563,7 @@
         }
       ]
     },
-	{
+    {
       "skill": "Spellcrafting",
       "realm": "Hibernia",
       "categories": [
@@ -10321,342 +10274,338 @@
         },
         {
           "name": "Finesse War Spell Stone (ALL Primary Melee Skills)",
-          "items": [
-            "raw_finesse_war_spell_stone3"
-          ]
+          "items": ["raw_finesse_war_spell_stone3"]
         },
         {
           "name": "Finesse Nature Spell Stone (ALL Magic Skills)",
+          "items": ["raw_finesse_nature_spell_stone3"]
+        }
+      ]
+    },
+    {
+      "skill": "Metalworking",
+      "realm": "Hibernia",
+      "categories": [
+        {
+          "name": "bracket",
           "items": [
-            "raw_finesse_nature_spell_stone3"
+            "copper_bracket3",
+            "ferrite_bracket3",
+            "quartz_bracket3",
+            "dolomite_bracket3",
+            "cobalt_bracket3",
+            "carbide_bracket3",
+            "sapphire_bracket3",
+            "diamond_bracket3",
+            "netherite_bracket3",
+            "arcanite_bracket3"
+          ]
+        },
+        {
+          "name": "hinge",
+          "items": [
+            "copper_hinge3",
+            "ferrite_hinge3",
+            "quartz_hinge3",
+            "dolomite_hinge3",
+            "cobalt_hinge3",
+            "carbide_hinge3",
+            "sapphire_hinge3",
+            "diamond_hinge3",
+            "netherite_hinge3",
+            "arcanite_hinge3"
+          ]
+        },
+        {
+          "name": "wrought jewelry box",
+          "items": [
+            "copper_wrought_jewelry_box3",
+            "ferrite_wrought_jewelry_box3",
+            "quartz_wrought_jewelry_box3",
+            "dolomite_wrought_jewelry_box3",
+            "cobalt_wrought_jewelry_box3",
+            "carbide_wrought_jewelry_box3",
+            "sapphire_wrought_jewelry_box3",
+            "diamond_wrought_jewelry_box3",
+            "netherite_wrought_jewelry_box3",
+            "arcanite_wrought_jewelry_box3"
+          ]
+        },
+        {
+          "name": "small lantern",
+          "items": [
+            "copper_small_lantern3",
+            "ferrite_small_lantern3",
+            "quartz_small_lantern3",
+            "dolomite_small_lantern3",
+            "cobalt_small_lantern3",
+            "carbide_small_lantern3",
+            "sapphire_small_lantern3",
+            "diamond_small_lantern3",
+            "netherite_small_lantern3",
+            "arcanite_small_lantern3"
+          ]
+        },
+        {
+          "name": "gem-studded jewelry box",
+          "items": [
+            "copper_gem-studded_jewelry_box3",
+            "ferrite_gem-studded_jewelry_box3",
+            "quartz_gem-studded_jewelry_box3",
+            "dolomite_gem-studded_jewelry_box3",
+            "cobalt_gem-studded_jewelry_box3",
+            "carbide_gem-studded_jewelry_box3",
+            "sapphire_gem-studded_jewelry_box3",
+            "diamond_gem-studded_jewelry_box3",
+            "netherite_gem-studded_jewelry_box3",
+            "arcanite_gem-studded_jewelry_box3"
           ]
         }
       ]
     },
-	{
-  "skill": "Metalworking",
-  "realm": "Hibernia",
-  "categories": [
     {
-      "name": "bracket",
-      "items": [
-        "copper_bracket3",
-        "ferrite_bracket3",
-        "quartz_bracket3",
-        "dolomite_bracket3",
-        "cobalt_bracket3",
-        "carbide_bracket3",
-        "sapphire_bracket3",
-        "diamond_bracket3",
-        "netherite_bracket3",
-        "arcanite_bracket3"
+      "skill": "Leatherworking",
+      "realm": "Hibernia",
+      "categories": [
+        {
+          "name": "bridle",
+          "items": [
+            "rawhide_bridle3",
+            "tanned_bridle3",
+            "cured_bridle3",
+            "hard_bridle3",
+            "rigid_bridle3",
+            "embossed_bridle3",
+            "imbued_bridle3",
+            "runed_bridle3",
+            "eldritch_bridle3",
+            "tempered_bridle3"
+          ]
+        },
+        {
+          "name": "riding crop",
+          "items": [
+            "rawhide_riding_crop3",
+            "tanned_riding_crop3",
+            "cured_riding_crop3",
+            "hard_riding_crop3",
+            "rigid_riding_crop3",
+            "embossed_riding_crop3",
+            "imbued_riding_crop3",
+            "runed_riding_crop3",
+            "eldritch_riding_crop3",
+            "tempered_riding_crop3"
+          ]
+        },
+        {
+          "name": "scabbard",
+          "items": [
+            "rawhide_scabbard3",
+            "tanned_scabbard3",
+            "cured_scabbard3",
+            "hard_scabbard3",
+            "rigid_scabbard3",
+            "embossed_scabbard3",
+            "imbued_scabbard3",
+            "runed_scabbard3",
+            "eldritch_scabbard3",
+            "tempered_scabbard3"
+          ]
+        },
+        {
+          "name": "saddlebag",
+          "items": [
+            "rawhide_saddlebag3",
+            "tanned_saddlebag3",
+            "cured_saddlebag3",
+            "hard_saddlebag3",
+            "rigid_saddlebag3",
+            "embossed_saddlebag3",
+            "imbued_saddlebag3",
+            "runed_saddlebag3",
+            "eldritch_saddlebag3",
+            "tempered_saddlebag3"
+          ]
+        },
+        {
+          "name": "leather pouch",
+          "items": [
+            "rawhide_leather_pouch3",
+            "tanned_leather_pouch3",
+            "cured_leather_pouch3",
+            "hard_leather_pouch3",
+            "rigid_leather_pouch3",
+            "embossed_leather_pouch3",
+            "imbued_leather_pouch3",
+            "runed_leather_pouch3",
+            "eldritch_leather_pouch3",
+            "tempered_leather_pouch3"
+          ]
+        }
       ]
     },
     {
-      "name": "hinge",
-      "items": [
-        "copper_hinge3",
-        "ferrite_hinge3",
-        "quartz_hinge3",
-        "dolomite_hinge3",
-        "cobalt_hinge3",
-        "carbide_hinge3",
-        "sapphire_hinge3",
-        "diamond_hinge3",
-        "netherite_hinge3",
-        "arcanite_hinge3"
+      "skill": "Clothworking",
+      "realm": "Hibernia",
+      "categories": [
+        {
+          "name": "doll",
+          "items": [
+            "woolen_doll3",
+            "linen_doll3",
+            "brocade_doll3",
+            "silk_doll3",
+            "gossamer_doll3",
+            "sylvan_doll3",
+            "seamist_doll3",
+            "nightshade_doll3",
+            "wyvernskin_doll3",
+            "silksteel_doll3"
+          ]
+        },
+        {
+          "name": "puppet",
+          "items": [
+            "woolen_puppet3",
+            "linen_puppet3",
+            "brocade_puppet3",
+            "silk_puppet3",
+            "gossamer_puppet3",
+            "sylvan_puppet3",
+            "seamist_puppet3",
+            "nightshade_puppet3",
+            "wyvernskin_puppet3",
+            "silksteel_puppet3"
+          ]
+        },
+        {
+          "name": "scarf",
+          "items": [
+            "woolen_scarf3",
+            "linen_scarf3",
+            "brocade_scarf3",
+            "silk_scarf3",
+            "gossamer_scarf3",
+            "sylvan_scarf3",
+            "seamist_scarf3",
+            "nightshade_scarf3",
+            "wyvernskin_scarf3",
+            "silksteel_scarf3"
+          ]
+        },
+        {
+          "name": "bedroll pillow",
+          "items": [
+            "woolen_bedroll_pillow3",
+            "linen_bedroll_pillow3",
+            "brocade_bedroll_pillow3",
+            "silk_bedroll_pillow3",
+            "gossamer_bedroll_pillow3",
+            "sylvan_bedroll_pillow3",
+            "seamist_bedroll_pillow3",
+            "nightshade_bedroll_pillow3",
+            "wyvernskin_bedroll_pillow3",
+            "silksteel_bedroll_pillow3"
+          ]
+        },
+        {
+          "name": "ruffled scarf",
+          "items": [
+            "woolen_ruffled_scarf3",
+            "linen_ruffled_scarf3",
+            "brocade_ruffled_scarf3",
+            "silk_ruffled_scarf3",
+            "gossamer_ruffled_scarf3",
+            "sylvan_ruffled_scarf3",
+            "seamist_ruffled_scarf3",
+            "nightshade_ruffled_scarf3",
+            "wyvernskin_ruffled_scarf3",
+            "silksteel_ruffled_scarf3"
+          ]
+        }
       ]
     },
     {
-      "name": "wrought jewelry box",
-      "items": [
-        "copper_wrought_jewelry_box3",
-        "ferrite_wrought_jewelry_box3",
-        "quartz_wrought_jewelry_box3",
-        "dolomite_wrought_jewelry_box3",
-        "cobalt_wrought_jewelry_box3",
-        "carbide_wrought_jewelry_box3",
-        "sapphire_wrought_jewelry_box3",
-        "diamond_wrought_jewelry_box3",
-        "netherite_wrought_jewelry_box3",
-        "arcanite_wrought_jewelry_box3"
+      "skill": "Woodworking",
+      "realm": "Hibernia",
+      "categories": [
+        {
+          "name": "breadboard",
+          "items": [
+            "rowan_breadboard3",
+            "elm_breadboard3",
+            "oaken_breadboard3",
+            "ironwood_breadboard3",
+            "heartwood_breadboard3",
+            "runewood_breadboard3",
+            "stonewood_breadboard3",
+            "ebonwood_breadboard3",
+            "dyrwood_breadboard3",
+            "duskwood_breadboard3"
+          ]
+        },
+        {
+          "name": "curio box",
+          "items": [
+            "rowan_curio_box3",
+            "elm_curio_box3",
+            "oaken_curio_box3",
+            "ironwood_curio_box3",
+            "heartwood_curio_box3",
+            "runewood_curio_box3",
+            "stonewood_curio_box3",
+            "ebonwood_curio_box3",
+            "dyrwood_curio_box3",
+            "duskwood_curio_box3"
+          ]
+        },
+        {
+          "name": "whistle",
+          "items": [
+            "rowan_whistle3",
+            "elm_whistle3",
+            "oaken_whistle3",
+            "ironwood_whistle3",
+            "heartwood_whistle3",
+            "runewood_whistle3",
+            "stonewood_whistle3",
+            "ebonwood_whistle3",
+            "dyrwood_whistle3",
+            "duskwood_whistle3"
+          ]
+        },
+        {
+          "name": "toy sword",
+          "items": [
+            "rowan_toy_sword3",
+            "elm_toy_sword3",
+            "oaken_toy_sword3",
+            "ironwood_toy_sword3",
+            "heartwood_toy_sword3",
+            "runewood_toy_sword3",
+            "stonewood_toy_sword3",
+            "ebonwood_toy_sword3",
+            "dyrwood_toy_sword3",
+            "duskwood_toy_sword3"
+          ]
+        },
+        {
+          "name": "carved souvenir box",
+          "items": [
+            "rowan_carved_souvenir_box3",
+            "elm_carved_souvenir_box3",
+            "oaken_carved_souvenir_box3",
+            "ironwood_carved_souvenir_box3",
+            "heartwood_carved_souvenir_box3",
+            "runewood_carved_souvenir_box3",
+            "stonewood_carved_souvenir_box3",
+            "ebonwood_carved_souvenir_box3",
+            "dyrwood_carved_souvenir_box3",
+            "duskwood_carved_souvenir_box3"
+          ]
+        }
       ]
     },
-    {
-      "name": "small lantern",
-      "items": [
-        "copper_small_lantern3",
-        "ferrite_small_lantern3",
-        "quartz_small_lantern3",
-        "dolomite_small_lantern3",
-        "cobalt_small_lantern3",
-        "carbide_small_lantern3",
-        "sapphire_small_lantern3",
-        "diamond_small_lantern3",
-        "netherite_small_lantern3",
-        "arcanite_small_lantern3"
-      ]
-    },
-    {
-      "name": "gem-studded jewelry box",
-      "items": [
-        "copper_gem-studded_jewelry_box3",
-        "ferrite_gem-studded_jewelry_box3",
-        "quartz_gem-studded_jewelry_box3",
-        "dolomite_gem-studded_jewelry_box3",
-        "cobalt_gem-studded_jewelry_box3",
-        "carbide_gem-studded_jewelry_box3",
-        "sapphire_gem-studded_jewelry_box3",
-        "diamond_gem-studded_jewelry_box3",
-        "netherite_gem-studded_jewelry_box3",
-        "arcanite_gem-studded_jewelry_box3"
-      ]
-    }
-  ]
-},
-{
-  "skill": "Leatherworking",
-  "realm": "Hibernia",
-  "categories": [
-    {
-      "name": "bridle",
-      "items": [
-        "rawhide_bridle3",
-        "tanned_bridle3",
-        "cured_bridle3",
-        "hard_bridle3",
-        "rigid_bridle3",
-        "embossed_bridle3",
-        "imbued_bridle3",
-        "runed_bridle3",
-        "eldritch_bridle3",
-        "tempered_bridle3"
-      ]
-    },
-    {
-      "name": "riding crop",
-      "items": [
-        "rawhide_riding_crop3",
-        "tanned_riding_crop3",
-        "cured_riding_crop3",
-        "hard_riding_crop3",
-        "rigid_riding_crop3",
-        "embossed_riding_crop3",
-        "imbued_riding_crop3",
-        "runed_riding_crop3",
-        "eldritch_riding_crop3",
-        "tempered_riding_crop3"
-      ]
-    },
-    {
-      "name": "scabbard",
-      "items": [
-        "rawhide_scabbard3",
-        "tanned_scabbard3",
-        "cured_scabbard3",
-        "hard_scabbard3",
-        "rigid_scabbard3",
-        "embossed_scabbard3",
-        "imbued_scabbard3",
-        "runed_scabbard3",
-        "eldritch_scabbard3",
-        "tempered_scabbard3"
-      ]
-    },
-    {
-      "name": "saddlebag",
-      "items": [
-        "rawhide_saddlebag3",
-        "tanned_saddlebag3",
-        "cured_saddlebag3",
-        "hard_saddlebag3",
-        "rigid_saddlebag3",
-        "embossed_saddlebag3",
-        "imbued_saddlebag3",
-        "runed_saddlebag3",
-        "eldritch_saddlebag3",
-        "tempered_saddlebag3"
-      ]
-    },
-    {
-      "name": "leather pouch",
-      "items": [
-        "rawhide_leather_pouch3",
-        "tanned_leather_pouch3",
-        "cured_leather_pouch3",
-        "hard_leather_pouch3",
-        "rigid_leather_pouch3",
-        "embossed_leather_pouch3",
-        "imbued_leather_pouch3",
-        "runed_leather_pouch3",
-        "eldritch_leather_pouch3",
-        "tempered_leather_pouch3"
-      ]
-    }
-  ]
-},
-{
-  "skill": "Clothworking",
-  "realm": "Hibernia",
-  "categories": [
-    {
-      "name": "doll",
-      "items": [
-        "woolen_doll3",
-        "linen_doll3",
-        "brocade_doll3",
-        "silk_doll3",
-        "gossamer_doll3",
-        "sylvan_doll3",
-        "seamist_doll3",
-        "nightshade_doll3",
-        "wyvernskin_doll3",
-        "silksteel_doll3"
-      ]
-    },
-    {
-      "name": "puppet",
-      "items": [
-        "woolen_puppet3",
-        "linen_puppet3",
-        "brocade_puppet3",
-        "silk_puppet3",
-        "gossamer_puppet3",
-        "sylvan_puppet3",
-        "seamist_puppet3",
-        "nightshade_puppet3",
-        "wyvernskin_puppet3",
-        "silksteel_puppet3"
-      ]
-    },
-    {
-      "name": "scarf",
-      "items": [
-        "woolen_scarf3",
-        "linen_scarf3",
-        "brocade_scarf3",
-        "silk_scarf3",
-        "gossamer_scarf3",
-        "sylvan_scarf3",
-        "seamist_scarf3",
-        "nightshade_scarf3",
-        "wyvernskin_scarf3",
-        "silksteel_scarf3"
-      ]
-    },
-    {
-      "name": "bedroll pillow",
-      "items": [
-        "woolen_bedroll_pillow3",
-        "linen_bedroll_pillow3",
-        "brocade_bedroll_pillow3",
-        "silk_bedroll_pillow3",
-        "gossamer_bedroll_pillow3",
-        "sylvan_bedroll_pillow3",
-        "seamist_bedroll_pillow3",
-        "nightshade_bedroll_pillow3",
-        "wyvernskin_bedroll_pillow3",
-        "silksteel_bedroll_pillow3"
-      ]
-    },
-    {
-      "name": "ruffled scarf",
-      "items": [
-        "woolen_ruffled_scarf3",
-        "linen_ruffled_scarf3",
-        "brocade_ruffled_scarf3",
-        "silk_ruffled_scarf3",
-        "gossamer_ruffled_scarf3",
-        "sylvan_ruffled_scarf3",
-        "seamist_ruffled_scarf3",
-        "nightshade_ruffled_scarf3",
-        "wyvernskin_ruffled_scarf3",
-        "silksteel_ruffled_scarf3"
-      ]
-    }
-  ]
-},
-{
-  "skill": "Woodworking",
-  "realm": "Hibernia",
-  "categories": [
-    {
-      "name": "breadboard",
-      "items": [
-        "rowan_breadboard3",
-        "elm_breadboard3",
-        "oaken_breadboard3",
-        "ironwood_breadboard3",
-        "heartwood_breadboard3",
-        "runewood_breadboard3",
-        "stonewood_breadboard3",
-        "ebonwood_breadboard3",
-        "dyrwood_breadboard3",
-        "duskwood_breadboard3"
-      ]
-    },
-    {
-      "name": "curio box",
-      "items": [
-        "rowan_curio_box3",
-        "elm_curio_box3",
-        "oaken_curio_box3",
-        "ironwood_curio_box3",
-        "heartwood_curio_box3",
-        "runewood_curio_box3",
-        "stonewood_curio_box3",
-        "ebonwood_curio_box3",
-        "dyrwood_curio_box3",
-        "duskwood_curio_box3"
-      ]
-    },
-    {
-      "name": "whistle",
-      "items": [
-        "rowan_whistle3",
-        "elm_whistle3",
-        "oaken_whistle3",
-        "ironwood_whistle3",
-        "heartwood_whistle3",
-        "runewood_whistle3",
-        "stonewood_whistle3",
-        "ebonwood_whistle3",
-        "dyrwood_whistle3",
-        "duskwood_whistle3"
-      ]
-    },
-    {
-      "name": "toy sword",
-      "items": [
-        "rowan_toy_sword3",
-        "elm_toy_sword3",
-        "oaken_toy_sword3",
-        "ironwood_toy_sword3",
-        "heartwood_toy_sword3",
-        "runewood_toy_sword3",
-        "stonewood_toy_sword3",
-        "ebonwood_toy_sword3",
-        "dyrwood_toy_sword3",
-        "duskwood_toy_sword3"
-      ]
-    },
-    {
-      "name": "carved souvenir box",
-      "items": [
-        "rowan_carved_souvenir_box3",
-        "elm_carved_souvenir_box3",
-        "oaken_carved_souvenir_box3",
-        "ironwood_carved_souvenir_box3",
-        "heartwood_carved_souvenir_box3",
-        "runewood_carved_souvenir_box3",
-        "stonewood_carved_souvenir_box3",
-        "ebonwood_carved_souvenir_box3",
-        "dyrwood_carved_souvenir_box3",
-        "duskwood_carved_souvenir_box3"
-      ]
-    }
-  ]
-},
     {
       "skill": "Weaponcrafting",
       "realm": "Hibernia",
@@ -12591,10 +12540,7 @@
         },
         {
           "name": "healing barrel",
-          "items": [
-            "strong_barrel_of_healing3",
-            "barrel_of_instant_healing3"
-          ]
+          "items": ["strong_barrel_of_healing3", "barrel_of_instant_healing3"]
         },
         {
           "name": "endurance elixir",
@@ -12645,10 +12591,7 @@
         },
         {
           "name": "power barrel",
-          "items": [
-            "strong_barrel_of_power3",
-            "barrel_of_instant_power3"
-          ]
+          "items": ["strong_barrel_of_power3", "barrel_of_instant_power3"]
         },
         {
           "name": "regeneration elixir",
@@ -13391,15 +13334,11 @@
         },
         {
           "name": "cloak",
-          "items": [
-            "woolen_cloak3"
-          ]
+          "items": ["woolen_cloak3"]
         },
         {
           "name": "hooded cloak",
-          "items": [
-            "woolen_hooded_cloak3"
-          ]
+          "items": ["woolen_hooded_cloak3"]
         },
         {
           "name": "padded cruaigh jerkin",
@@ -13546,27 +13485,19 @@
         },
         {
           "name": "dressy cloak",
-          "items": [
-            "woolen_dressy_cloak3"
-          ]
+          "items": ["woolen_dressy_cloak3"]
         },
         {
           "name": "fancy cloak",
-          "items": [
-            "woolen_fancy_cloak3"
-          ]
+          "items": ["woolen_fancy_cloak3"]
         },
         {
           "name": "regal cloak",
-          "items": [
-            "woolen_regal_cloak3"
-          ]
+          "items": ["woolen_regal_cloak3"]
         },
         {
           "name": "fine cloak",
-          "items": [
-            "woolen_fine_cloak3"
-          ]
+          "items": ["woolen_fine_cloak3"]
         },
         {
           "name": "superior woven steeple hat",
@@ -13887,7 +13818,6 @@
         }
       ]
     }
-    
   ],
   "renameCategories": []
 }

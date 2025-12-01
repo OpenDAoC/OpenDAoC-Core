@@ -4,6 +4,7 @@ import { useEntityInfluences } from "../../hooks/useEntityInfluences";
 import regionData from "../../data/region_data.json";
 import zoneData from "../../data/zone_data.json";
 import staticMapMarkers from "../../data/static_map_markers.json";
+import areDataMid from "../../data/areadata_mid.json";
 
 import "react-toastify/dist/ReactToastify.css";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -22,7 +23,14 @@ import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import UIMapMarker, { MapMarkerType } from "../components/MapMarker";
 import { MapMarker, Quest, QuestStep } from "../../models/Quest";
 import { useInterval } from "../../hooks/useInterval";
-import { getEchoesOfZone, getLootRecommendations, LootRecommendation, requestDynamicMapUpdate, ZoneEchoMob } from "../api/player";
+import {
+  getEchoesOfZone,
+  getLootRecommendations,
+  LootRecommendation,
+  requestDynamicMapUpdate,
+  ZoneEchoMob,
+  getQuestMapMarkers,
+} from "../api/player";
 import { useListen } from "../../hooks/useListen";
 import SelectedMapMarker from "../components/SelectedMapMarker";
 import { LogicalSize } from "@tauri-apps/api/dpi";
@@ -31,8 +39,9 @@ import DetailedQuestNew from "../components/DetailedQuestNew";
 import Tooltip from "rc-tooltip";
 import { useLocalStorage } from "@uidotdev/usehooks";
 import ThidrankiParticipation from "../components/ThidrankiParticipation";
-
-
+import DetailedQuestMobslaying from "../components/DetailedQuestMobslaying";
+import AreaRegions from "../components/AreaRegions";
+import DetailedQuestMobslayingContainer from "../components/DetailedQuestMobslayingContainer";
 
 // Lazy loading component for zone images
 interface LazyZoneImageProps {
@@ -42,7 +51,11 @@ interface LazyZoneImageProps {
   style?: React.CSSProperties;
 }
 
-const LazyZoneImage: React.FC<LazyZoneImageProps> = ({ zoneImageUrl, className, style }) => {
+const LazyZoneImage: React.FC<LazyZoneImageProps> = ({
+  zoneImageUrl,
+  className,
+  style,
+}) => {
   const [isLoaded, setIsLoaded] = useState(false);
   const [isInView, setIsInView] = useState(false);
   const imgRef = useRef<HTMLDivElement>(null);
@@ -104,9 +117,12 @@ const ONLY_MAP_SIZE = {
   Width: 610,
   Height: 657,
 };
+const isAreaRegionsEnabled = false;
 function Map() {
+  console.log("[Map] Render");
   const { quests, refetchQuests, isFetching, isFetched } = useGetQuests();
-  const { setEntityInfluences, getInfluence, refetchEntityInfluences } = useEntityInfluences();
+  const { setEntityInfluences, getInfluence, refetchEntityInfluences } =
+    useEntityInfluences();
   // Fetch entity influences data when component loads
   useEffect(() => {
     refetchEntityInfluences();
@@ -118,11 +134,15 @@ function Map() {
 
   const [stateMarkers, setStateMarkers] = useState<MapMarker[]>([]);
   const [customRightSide, setCustomRightSide] = useState<string>("");
+  const [showAreaRegions, setShowAreaRegions] = useLocalStorage(
+    "showAreaRegions",
+    true,
+  );
+  const [showAreaLabels, setShowAreaLabels] = useLocalStorage(
+    "showAreaLabels",
+    false,
+  );
 
-  //const stateMarkers = useClientStore((state) => state.stateMarkers);
-  //const setStateMarkers = useClientStore((state) => state.setStateMarkers);
-
-  console.log("[Map] Wehave quests", quests);
   /*
   const [questCategories, setQuestCategories] = useState<QuestCategory[]>([{
     name: "Test",
@@ -133,7 +153,9 @@ function Map() {
 
   useEffect(() => {
     if (isInExecutable()) {
-      getCurrentWebviewWindow().setSize(new LogicalSize(windowSize.Width, windowSize.Height));
+      getCurrentWebviewWindow().setSize(
+        new LogicalSize(windowSize.Width, windowSize.Height),
+      );
     }
     /*
 if (!showQuestsPanel) {
@@ -170,6 +192,7 @@ const visibleCategories = useMemo(() => {
       let newCategories: QuestCategory[] = [];
       for (let quest of quests) {
         if (onlyShowMyQuests && !quest.playerHas) continue;
+        if (quest.category === "Mob Tasks") continue;
 
         let category = newCategories.find((c) => c.name === quest.category);
         if (!category) {
@@ -181,7 +204,6 @@ const visibleCategories = useMemo(() => {
         }
         category.quests.push({ ...quest });
       }
-      console.log("[Map] newCategories", newCategories);
 
       return newCategories;
     } else {
@@ -189,7 +211,7 @@ const visibleCategories = useMemo(() => {
     }
   }, [quests, onlyShowMyQuests]);
 
-  const onWebsocketMessage = (_message: any) => { };
+  const onWebsocketMessage = (_message: any) => {};
 
   /*
 const questCategories_old: QuestCategory[] = [
@@ -264,19 +286,21 @@ const questCategories_old: QuestCategory[] = [
 ]*/
 
   const [echoesOfZone, setEchoesOfZone] = useState<ZoneEchoMob[]>([]);
-  const [lootRecommendations, setLootRecommendations] = useState<LootRecommendation[]>([]);
-  const [lootRecommendationsMapMarkers, setLootRecommendationsMapMarkers] = useState<MapMarker[]>([]);
+  const [lootRecommendations, setLootRecommendations] = useState<
+    LootRecommendation[]
+  >([]);
+  const [lootRecommendationsMapMarkers, setLootRecommendationsMapMarkers] =
+    useState<MapMarker[]>([]);
+  const [questMapMarkers, setQuestMapMarkers] = useState<MapMarker[]>([]);
 
   useEffect(() => {
     if (customRightSide === "echoes") {
       getEchoesOfZone(playerInfo?.zoneId || 0).then((data) => {
-        console.log("[Map] echoes of zone", data);
         setEchoesOfZone(data.items);
       });
     }
     if (customRightSide === "loot") {
       getLootRecommendations(playerInfo?.zoneId || 0).then((data) => {
-        console.log("[Map] loot recommendations of zone", data);
         setLootRecommendations(data.items);
 
         let markers = [];
@@ -288,8 +312,8 @@ const questCategories_old: QuestCategory[] = [
             x: item.x,
             y: item.y,
             metadata: {
-              item: item.item
-            }
+              item: item.item,
+            },
           };
           markers.push(marker);
         }
@@ -307,6 +331,80 @@ const questCategories_old: QuestCategory[] = [
   const heatmapWidth = 588;
   const heatmapHeight = 588;
 
+  // Heatmap tooltip state
+  const [heatmapTooltip, setHeatmapTooltip] = useState<{
+    x: number;
+    y: number;
+    text: string;
+    conColor: string;
+  } | null>(null);
+
+  const handleHeatmapMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const canvas = heatmapCanvas.current;
+    if (!canvas) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    // Get the pixel data at the mouse position
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const pixelData = ctx.getImageData(x, y, 1, 1).data;
+    const alpha = pixelData[3];
+
+    // If there's significant alpha (heatmap data), show tooltip
+    if (alpha > 10) {
+      // Get the markers used for the heatmap
+      const markers: MapMarker[] =
+        questMapMarkers && questMapMarkers.length > 0
+          ? questMapMarkers.filter((a) => a.zoneId === currentMap?.ZoneID)
+          : (quests?.flatMap((a) => a.markers) || []).filter(
+              (a) =>
+                a.zoneId === currentMap?.ZoneID &&
+                a.type === MapMarkerType.QuestStepGoal &&
+                a.id === `quest_step_goal_${selectedQuest?.currentStepId}`,
+            );
+
+      // Find the closest marker to the mouse position
+      let closestMarker: MapMarker | undefined = undefined;
+      let minDistance = Infinity;
+
+      markers.forEach((marker) => {
+        const markerX = heatmapWidth * (marker.x / 65536);
+        const markerY = heatmapHeight * (marker.y / 65536);
+        const distance = Math.sqrt(
+          Math.pow(x - markerX, 2) + Math.pow(y - markerY, 2),
+        );
+
+        if (distance < minDistance) {
+          minDistance = distance;
+          closestMarker = marker;
+        }
+      });
+
+      let markerName = "Quest Location";
+      if (closestMarker) {
+        markerName = (closestMarker as any).name || "Quest Location";
+      }
+
+      setHeatmapTooltip({
+        x: e.clientX,
+        y: e.clientY,
+        text: markerName,
+        conColor:
+          (closestMarker as any).metadata?.color.toLowerCase() || "daoc-gray",
+      });
+    } else {
+      setHeatmapTooltip(null);
+    }
+  };
+
+  const handleHeatmapMouseLeave = () => {
+    setHeatmapTooltip(null);
+  };
+
   const drawHeatmap = () => {
     const canvas = heatmapCanvas.current;
     if (!canvas) {
@@ -322,16 +420,20 @@ const questCategories_old: QuestCategory[] = [
     // Clear canvas
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    let markers = quests?.flatMap((a) => a.markers) || [];
-    console.log("[Map] heatmap markers for " + currentMap?.ZoneName, markers);
-    markers = markers.filter(
-      (a) =>
-        a.zoneId === currentMap?.ZoneID &&
-        a.type === MapMarkerType.QuestStepGoal &&
-        a.id === `quest_step_goal_${selectedQuest?.currentStepId}`,
-    );
+    // Use quest markers from API if available, otherwise use quest markers from quests
+    let markers: MapMarker[] = [];
+    if (questMapMarkers && questMapMarkers.length > 0) {
+      markers = questMapMarkers.filter((a) => a.zoneId === currentMap?.ZoneID);
+    } else {
+      markers = quests?.flatMap((a) => a.markers) || [];
+      markers = markers.filter(
+        (a) =>
+          a.zoneId === currentMap?.ZoneID &&
+          a.type === MapMarkerType.QuestStepGoal &&
+          a.id === `quest_step_goal_${selectedQuest?.currentStepId}`,
+      );
+    }
 
-    console.log("[Map] heatmap markers for 22" + currentMap?.ZoneName, markers);
     const points = markers.map((marker) => {
       return {
         x: heatmapWidth * (marker.x / 65536),
@@ -492,20 +594,24 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
 
   const { playerInfo, setPlayerInfo } = usePlayerInfo();
 
-
   const allZones: MapZone[] = zoneData;
   const realmXZones: MapZone[] = useMemo(() => {
     //const zones: MapZone[] = [];
 
-    return allZones.filter(a => a.Realm === playerInfo?.realm)
-
+    return allZones.filter(
+      (a) => a.Realm === playerInfo?.realm || a.Realm === 0 || a.IsFrontiers,
+    );
 
     // console.log("[Map] Got maps again");
     // return zones;
   }, [playerInfo]); // only compute once on mount
-  useEffect(() => { }, []);
-  const [overrideMapZone, setOverrideMapZone] = useState<MapZone | undefined>(undefined);
-  const [selectedMarker, setSelectedMarker] = useState<MapMarker | undefined>(undefined);
+  useEffect(() => {}, []);
+  const [overrideMapZone, setOverrideMapZone] = useState<MapZone | undefined>(
+    undefined,
+  );
+  const [selectedMarker, setSelectedMarker] = useState<MapMarker | undefined>(
+    undefined,
+  );
   const currentMap = useMemo(() => {
     if (overrideMapZone) {
       return overrideMapZone;
@@ -513,11 +619,36 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     return allZones.find((a) => a.ZoneID === playerInfo?.zoneId);
   }, [overrideMapZone, playerInfo]);
 
-
-  const showingFrontiers = currentMap?.ZoneName === "Overview" && currentMap?.ZoneType === "frontiers";
+  const showingFrontiers =
+    currentMap?.ZoneName === "Overview" && currentMap?.ZoneType === "frontiers";
   const selectedQuest: Quest | undefined = useMemo(() => {
     return quests?.find((a) => a.id === selectedQuestId);
   }, [selectedQuestId, quests]);
+
+  // Fetch quest markers when a quest is selected
+  useEffect(() => {
+    if (selectedQuestId > 0) {
+      getQuestMapMarkers(selectedQuestId)
+        .then((data) => {
+          console.log("[Map] quest map markers", data);
+          if (data && data.markers) {
+            setQuestMapMarkers(data.markers);
+
+            const marker = data.markers[0];
+            const zone = realmXZones.find((a) => a.ZoneID === marker.zoneId);
+            setOverrideMapZone(zone);
+            console.log("Set marker!", { marker, zone, realmXZones });
+          }
+        })
+        .catch((error) => {
+          console.error("[Map] Error fetching quest markers", error);
+          setQuestMapMarkers([]);
+        });
+    } else {
+      // Clear markers when no quest is selected
+      setQuestMapMarkers([]);
+    }
+  }, [selectedQuestId]);
 
   const staticBTUIMarkers = useMemo(() => {
     const markers: MapMarker[] = [];
@@ -542,7 +673,12 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
 
     if (showRealmOverview) return [];
 
-    console.log("[Map] currentMap changed to " + currentMap?.ZoneName + " - " + selectedQuestId);
+    console.log(
+      "[Map] currentMap changed to " +
+        currentMap?.ZoneName +
+        " - " +
+        selectedQuestId,
+    );
 
     let markers: MapMarker[] = [];
 
@@ -552,7 +688,8 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
       const selectedQuest = quests.find((q) => q.id === selectedQuestId);
       if (selectedQuest) {
         for (let marker of selectedQuest.markers) {
-          if (marker.zoneId !== currentMap?.ZoneID && !showRealmOverview) continue;
+          if (marker.zoneId !== currentMap?.ZoneID && !showRealmOverview)
+            continue;
           if (marker.type === MapMarkerType.QuestStepGoal) continue;
           if (marker.type === MapMarkerType.QuestFinish) {
             if (!selectedQuest.isComplete || !selectedQuest.playerHas) continue;
@@ -562,10 +699,13 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
       }
     } else {
       // No quest selected, show all quest markers
-      console.log("Trying to show markers, currently in map " + currentMap?.ZoneName);
+      console.log(
+        "Trying to show markers, currently in map " + currentMap?.ZoneName,
+      );
       for (let quest of quests) {
         for (let marker of quest.markers) {
-          if (marker.zoneId !== currentMap?.ZoneID && !showRealmOverview) continue;
+          if (marker.zoneId !== currentMap?.ZoneID && !showRealmOverview)
+            continue;
           if (marker.type === MapMarkerType.QuestStepGoal) continue;
           if (marker.type === MapMarkerType.QuestFinish) {
             if (!quest.isComplete || !quest.playerHas) continue;
@@ -577,18 +717,25 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
 
     // Add state markers (these are not quest-specific)
     for (const marker of stateMarkers) {
-      if (marker.zoneId !== currentMap?.ZoneID && (!showRealmOverview && !showingFrontiers)) continue;
+      if (
+        marker.zoneId !== currentMap?.ZoneID &&
+        !showRealmOverview &&
+        !showingFrontiers
+      )
+        continue;
       markers.push(marker);
     }
 
     // Add static markers (towns, etc.)
     markers.push(...staticBTUIMarkers);
     if (allmapobjects) {
-      let serverMapMarkers = (allmapobjects as MapMarker[]);
+      let serverMapMarkers = allmapobjects as MapMarker[];
       if (showingFrontiers) {
         serverMapMarkers = serverMapMarkers;
       } else {
-        serverMapMarkers = serverMapMarkers.filter((a) => a.zoneId === currentMap?.ZoneID);
+        serverMapMarkers = serverMapMarkers.filter(
+          (a) => a.zoneId === currentMap?.ZoneID,
+        );
       }
       markers.push(...serverMapMarkers);
     }
@@ -597,14 +744,26 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     }
 
     console.log("[Map] mapMarkersToDraw - stateMarkers", stateMarkers);
-    console.log("[Map] mapMarkersToDraw for map " + currentMap?.ZoneName, markers);
+    console.log(
+      "[Map] mapMarkersToDraw for map " + currentMap?.ZoneName,
+      markers,
+    );
     console.log("allmapobjects dd", allmapobjects);
     return markers;
-  }, [quests, currentMap, selectedQuestId, stateMarkers, showRealmOverview, customRightSide, allmapobjects, lootRecommendationsMapMarkers]);
+  }, [
+    quests,
+    currentMap,
+    selectedQuestId,
+    stateMarkers,
+    showRealmOverview,
+    customRightSide,
+    allmapobjects,
+    lootRecommendationsMapMarkers,
+  ]);
 
   useEffect(() => {
     drawHeatmap();
-  }, [quests, currentMap, selectedQuestId]);
+  }, [quests, currentMap, selectedQuestId, questMapMarkers]);
 
   const getCurrentMapFileName = () => {
     if (!currentMap) {
@@ -636,11 +795,15 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     setSelectedMarker(undefined);
     setSelectedQuestId(quest.id);
     if (quest.markers?.length > 0) {
-      const playerZoneData = realmXZones.find((a) => a.ZoneID === playerInfo?.zoneId);
+      const playerZoneData = realmXZones.find(
+        (a) => a.ZoneID === playerInfo?.zoneId,
+      );
       if (quest.markers.some((a) => a.zoneId === playerZoneData?.ZoneID)) {
         setOverrideMapZone(playerZoneData);
       } else {
-        const map = realmXZones.find((a) => a.ZoneID === quest.markers[0].zoneId);
+        const map = realmXZones.find(
+          (a) => a.ZoneID === quest.markers[0].zoneId,
+        );
         if (map) {
           setOverrideMapZone(map);
         }
@@ -657,7 +820,9 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
   };
 
   const playerZones = useMemo(() => {
-    return realmXZones.filter((a) => a.Realm === playerInfo?.realm || a.Realm === 0);
+    return realmXZones.filter(
+      (a) => a.Realm === playerInfo?.realm || a.Realm === 0,
+    );
   }, [playerInfo?.realm, realmXZones]);
 
   // Use effect to track component mount state
@@ -702,8 +867,8 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
       setStateMarkers((prevMarkers) => {
         console.log(
           "[Map] update markers currently we have " +
-          prevMarkers.length +
-          " stateMarkers",
+            prevMarkers.length +
+            " stateMarkers",
           markers,
         );
 
@@ -820,10 +985,11 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
 
     //const newScale = Math.max(0.5, Math.min(8, mapTransform.scale * zoomFactor));
 
-
     // Limit zoom level between 0.10 and 1
-    const newScale = Math.max(0.1, Math.min(1, mapTransform.scale * zoomFactor));
-
+    const newScale = Math.max(
+      0.1,
+      Math.min(1, mapTransform.scale * zoomFactor),
+    );
 
     // Calculate new position to zoom toward mouse cursor
     const scaleChange = newScale / mapTransform.scale;
@@ -849,12 +1015,17 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
       if (!playerInfo?.realm) {
         return <div>You are realm 0, no map found</div>;
       }
-      const playerRegion = regionData[playerInfo.realm.toString() as keyof typeof regionData];
+      const playerRegion =
+        regionData[playerInfo.realm.toString() as keyof typeof regionData];
 
       const playerRegionData = playerRegion.Zones;
       // const allZones = Object.values(regionData).flatMap((region) => region.Zones);
       for (let key of Object.keys(regionData)) {
-        for (let i = 0; i < regionData[key as keyof typeof regionData].Zones.length; i++) {
+        for (
+          let i = 0;
+          i < regionData[key as keyof typeof regionData].Zones.length;
+          i++
+        ) {
           const rr: any = regionData[key as keyof typeof regionData].Zones[i];
           rr.Realm = parseInt(key);
         }
@@ -869,7 +1040,10 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
       const maxY = Math.max(...zonesToShow.map((zone) => zone.OffsetY));
 
       //Zone blocks Odin's Gate transformed to 3247.5, 1792.5   offsets: 72, 70
-      console.log(`minX ${minX}, maxX ${maxX}, minY ${minY}, maxY ${maxY}`, mapTransform);
+      console.log(
+        `minX ${minX}, maxX ${maxX}, minY ${minY}, maxY ${maxY}`,
+        mapTransform,
+      );
       // Add padding to ensure zones aren't at the very edge
       const padding = 0;
       //const contentWidth = maxX - minX;
@@ -906,8 +1080,8 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
           x = x - 700;
           y = y - 3500;
         }
-        return { x, y }
-      }
+        return { x, y };
+      };
 
       return (
         <div
@@ -935,7 +1109,6 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
             {/* Removed connection lines between zones */}
 
             {/* Draw zone images */}
-
 
             {zonesToShow.map((zone: any) => {
               if (showingFrontiers && !zone.IsFrontiers) {
@@ -966,7 +1139,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                     top: `${y}px`,
                     width: `${zoneSize}px`,
                     height: `${zoneSize}px`,
-                    zIndex: 0,//isCenter ? 10 : 5,
+                    zIndex: 0, //isCenter ? 10 : 5,
                     border: "none",
                     outline: "none",
                   }}
@@ -1012,12 +1185,15 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                 // Find the zone this marker belongs to
                 const zone = allZones.find(
                   //(zone) => zone.ZoneID === marker.zoneId && (zone.Realm === playerInfo?.realm || zone.Realm === 0),
-                  (zone) => zone.ZoneID === marker.zoneId
+                  (zone) => zone.ZoneID === marker.zoneId,
                 );
-                if ((showingFrontiers || currentMap?.ZoneName === "Frontiers") && !zone?.IsFrontiers) {
+                if (
+                  (showingFrontiers || currentMap?.ZoneName === "Frontiers") &&
+                  !zone?.IsFrontiers
+                ) {
                   //return null;
                 }
-    
+
                 return zone !== undefined; // Only render markers that belong to a zone in this realm
               })
               .map((marker) => {
@@ -1042,8 +1218,8 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                 const zoneSize = Math.max(60, baseScale * 8);
                 // Calculate the marker position relative to the zone center
                 // Adjust by half the zone size to position within the zone boundaries
-                const adjustedX = zoneX + (relativeX) * zoneSize;
-                const adjustedY = zoneY + (relativeY) * zoneSize;
+                const adjustedX = zoneX + relativeX * zoneSize;
+                const adjustedY = zoneY + relativeY * zoneSize;
 
                 // const width = 100 / (8 / mapTransform.scale);
                 //   const width = 100 / 8; /// mapTransform.scale;
@@ -1051,7 +1227,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                 // const width = (40 * (mapTransform.scale / 8));
 
                 //  const width = 100 / 8;
-                const width = 40;// 100 / 16;
+                const width = 40; // 100 / 16;
                 // Create a copy of the marker with adjusted coordinates for rendering
                 const adjustedMarker = {
                   ...marker,
@@ -1061,7 +1237,10 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                 };
 
                 return (
-                  <div className="z-[5000] relative" key={`realm-overview-${marker.id}`}>
+                  <div
+                    className="z-[5000] relative"
+                    key={`realm-overview-${marker.id}`}
+                  >
                     <UIMapMarker
                       currentMap={currentMap}
                       marker={adjustedMarker}
@@ -1105,7 +1284,6 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
               ↺
             </button>
           </div>
-
         </div>
       );
     }
@@ -1118,6 +1296,20 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
           position: "relative",
         }}
       >
+        {/* Area Regions with Voronoi boundaries */}
+        {isAreaRegionsEnabled && showAreaRegions && currentMap && (
+          <AreaRegions
+            areas={areDataMid.areas}
+            currentZoneId={currentMap.ZoneID}
+            mapWidth={588}
+            mapHeight={588}
+            showLabels={showAreaLabels}
+            onAreaClick={(area) => {
+              console.log("Area clicked:", area);
+            }}
+          />
+        )}
+
         {mapMarkersToDraw.map((marker) => (
           <UIMapMarker
             currentMap={currentMap}
@@ -1132,30 +1324,120 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
           width="588"
           height="588"
           className="heatmap-canvas"
+          onMouseMove={handleHeatmapMouseMove}
+          onMouseLeave={handleHeatmapMouseLeave}
         ></canvas>
 
-
+        {/* Heatmap tooltip */}
+        {heatmapTooltip && (
+          <div
+            style={{
+              position: "fixed",
+              left: heatmapTooltip.x + 10,
+              top: heatmapTooltip.y + 10,
+              zIndex: 9999,
+              pointerEvents: "none",
+            }}
+            className={`px-2 py-1 bg-black border border-yellow-500 text-white text-sm rounded shadow-lg daoc-${heatmapTooltip.conColor}`}
+          >
+            {heatmapTooltip.text}
+          </div>
+        )}
       </div>
     );
   };
 
   const zoneExploreProgress = useMemo(() => {
-    if (!playerInfo?.exploreZones || !playerInfo.exploreZones[playerInfo.zoneId]) {
+    if (
+      !playerInfo?.exploreZones ||
+      !playerInfo.exploreZones[playerInfo.zoneId]
+    ) {
       return {
         percent: "0%",
         current: 0,
-        max: 0
-      }
+        max: 0,
+      };
     }
-    const percent = `${(playerInfo.exploreZones[playerInfo.zoneId]?.current / playerInfo.exploreZones[playerInfo.zoneId]?.max * 100).toFixed(0)}%`;
+    const percent = `${(
+      (playerInfo.exploreZones[playerInfo.zoneId]?.current /
+        playerInfo.exploreZones[playerInfo.zoneId]?.max) *
+      100
+    ).toFixed(0)}%`;
     const current = playerInfo.exploreZones[playerInfo.zoneId]?.current || 0;
     const max = playerInfo.exploreZones[playerInfo.zoneId]?.max || 0;
     return {
       percent,
       current,
-      max
-    }
+      max,
+    };
   }, [playerInfo]);
+
+  const renderSelectedQuest = () => {
+    if (selectedQuest?.customDesign === "new") {
+      return (
+        <DetailedQuestNew
+          refetchQuests={refetchQuests}
+          onClickBack={() => {
+            setSelectedQuestId(-1);
+            setSelectedMarker(undefined);
+            setOverrideMapZone(undefined);
+          }}
+          quest={selectedQuest}
+          inventoryItems={inventoryItems}
+        />
+      );
+    }
+    if (selectedQuest?.category === "Mob Tasks") {
+      return (
+        <DetailedQuestMobslaying
+          questMapMarkers={questMapMarkers}
+          onSelectQuest={onSelectQuest}
+          refetchQuests={refetchQuests}
+          playerInfo={playerInfo}
+          onClickBack={() => {
+            setSelectedQuestId(-1);
+            setSelectedMarker(undefined);
+            setOverrideMapZone(undefined);
+          }}
+          allZones={allZones}
+          quest={selectedQuest}
+          allQuests={quests || []}
+          inventoryItems={inventoryItems}
+          setOverrideMapZone={(zone: MapZone) => setOverrideMapZone(zone)}
+        />
+      );
+    }
+    if (selectedQuest?.customDesign === "mobslaying") {
+      return (
+        <DetailedQuestMobslayingContainer
+          onSelectQuest={onSelectQuest}
+          refetchQuests={refetchQuests}
+          playerInfo={playerInfo}
+          onClickBack={() => {
+            setSelectedQuestId(-1);
+            setSelectedMarker(undefined);
+            setOverrideMapZone(undefined);
+          }}
+          quest={selectedQuest}
+          allQuests={quests || []}
+          inventoryItems={inventoryItems}
+        />
+      );
+    }
+
+    return (
+      <DetailedQuest
+        refetchQuests={refetchQuests}
+        onClickBack={() => {
+          setSelectedQuestId(-1);
+          setSelectedMarker(undefined);
+          setOverrideMapZone(undefined);
+        }}
+        quest={selectedQuest}
+        inventoryItems={inventoryItems}
+      />
+    );
+  };
 
   return (
     <BTUIWindow
@@ -1164,7 +1446,10 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
       type={WindowType.Journal}
       onWebsocketMessage={onWebsocketMessage}
       containerClassName={`bg_152p`}
-      style={{ width: `${windowSize.Width}px`, height: `${windowSize.Height}px` }}
+      style={{
+        width: `${windowSize.Width}px`,
+        height: `${windowSize.Height}px`,
+      }}
     >
       <div id="mainBTUI">
         <div
@@ -1181,15 +1466,16 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
 
           <div className="flex justify-start items-start gap-2 w-full ysabeau">
             <div
-              className={`border border-black border-opacity-50 rounded-md ${!showQuestsPanel ? "w-full" : ""
-                }`}
+              className={`border border-black border-opacity-50 rounded-md ${
+                !showQuestsPanel ? "w-full" : ""
+              }`}
             >
               <div className="flex justify-between items-center pr-2 bg-black rounded-t-md">
                 {/*
                 <div className="text-center ysabeauBold text-lg ">Map - {mapMarkersToDraw?.length} markers</div>
                 */}
                 <div className="flex justify-start items-center gap-2">
-                  {(showingFrontiers) ? (
+                  {showingFrontiers ? (
                     <button
                       className="ysabeauBold"
                       onClick={() => setShowRealmOverview(true)}
@@ -1198,7 +1484,6 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                     </button>
                   ) : (
                     <>
-
                       <button
                         className="ysabeauBold"
                         onClick={() => setShowRealmOverview(true)}
@@ -1206,17 +1491,117 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                         {playerInfo?.regionName}
                       </button>
                       <div>&gt;</div>
-                      <button className="whitespace-nowrap">{currentMap?.ZoneName}</button>
+                      <button className="whitespace-nowrap">
+                        {currentMap?.ZoneName}
+                      </button>
                     </>
                   )}
                 </div>
                 <div className="flex justify-end items-center gap-2">
+                  {/* Area Regions Toggle */}
+                  {isAreaRegionsEnabled &&
+                    !showRealmOverview &&
+                    !showingFrontiers && (
+                      <>
+                        <Tooltip
+                          overlayClassName="pop-in pointer-events-none"
+                          destroyTooltipOnHide={true}
+                          placement="top"
+                          trigger={["hover"]}
+                          overlay={
+                            <div className="px-2 py-1 bg-black text-white">
+                              Toggle Area Boundaries
+                            </div>
+                          }
+                        >
+                          <button
+                            onClick={() =>
+                              setShowAreaRegions((prev: boolean) => !prev)
+                            }
+                            className={`flex items-center gap-1 px-2 py-1 text-xs border border-neutral-800 rounded-md transition-colors ${
+                              showAreaRegions
+                                ? "bg-neutral-900 text-yellow-500 hover:bg-neutral-700"
+                                : "bg-black text-gray-300 hover:bg-neutral-900"
+                            }`}
+                            title={
+                              showAreaRegions
+                                ? "Hide area boundaries"
+                                : "Show area boundaries"
+                            }
+                          >
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              strokeWidth={1.5}
+                              stroke="currentColor"
+                              className="w-4 h-4"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M9 6.75V15m6-6v8.25m.503 3.498 4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 0 0-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0Z"
+                              />
+                            </svg>
+                          </button>
+                        </Tooltip>
+                        <Tooltip
+                          overlayClassName="pop-in pointer-events-none"
+                          destroyTooltipOnHide={true}
+                          placement="top"
+                          trigger={["hover"]}
+                          overlay={
+                            <div className="px-2 py-1 bg-black text-white">
+                              Toggle Area Labels
+                            </div>
+                          }
+                        >
+                          <button
+                            onClick={() =>
+                              setShowAreaLabels((prev: boolean) => !prev)
+                            }
+                            className={`flex items-center gap-1 px-2 py-1 text-xs border border-neutral-800 rounded-md transition-colors ${
+                              showAreaLabels
+                                ? "bg-neutral-900 text-yellow-500 hover:bg-neutral-700"
+                                : "bg-black text-gray-300 hover:bg-neutral-900"
+                            }`}
+                            title={
+                              showAreaLabels
+                                ? "Hide area labels"
+                                : "Show area labels"
+                            }
+                          >
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              strokeWidth={1.5}
+                              stroke="currentColor"
+                              className="w-4 h-4"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 0 0 5.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 0 0 9.568 3Z"
+                              />
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M6 6h.008v.008H6V6Z"
+                              />
+                            </svg>
+                          </button>
+                        </Tooltip>
+                      </>
+                    )}
+
                   <button
                     onClick={() => setShowQuestsPanel((prev) => !prev)}
-                    className={`flex items-center gap-1 px-2 py-1 text-xs border border-neutral-800 rounded-md transition-colors ${showQuestsPanel
-                      ? "bg-neutral-900 text-gray-300 hover:bg-neutral-700"
-                      : "bg-black text-yellow-500 hover:bg-neutral-900"
-                      }`}
+                    className={`flex items-center gap-1 px-2 py-1 text-xs border border-neutral-800 rounded-md transition-colors ${
+                      showQuestsPanel
+                        ? "bg-neutral-900 text-gray-300 hover:bg-neutral-700"
+                        : "bg-black text-yellow-500 hover:bg-neutral-900"
+                    }`}
                     title={
                       showQuestsPanel
                         ? "Hide quests panel"
@@ -1262,24 +1647,43 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                     )}
                   </button>
                   <div className="">
-
-                    <Menu as="div" className="relative inline-block text-left z-10">
+                    <Menu
+                      as="div"
+                      className="relative inline-block text-left z-10"
+                    >
                       <div className="inline-flex bg-blafck   mb-1 pl-2 py-1 w-[200px] text-right justify-end items-center rounded-md text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75">
-                        <button className="mr-2" onClick={(e) => {
-                          e.stopPropagation();
-                          e.preventDefault();
-                          setOverrideMapZone(undefined);
-
-                        }}>
-                          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1} stroke="currentColor" className="size-6">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+                        <button
+                          className="mr-2"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            setOverrideMapZone(undefined);
+                          }}
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            strokeWidth={1}
+                            stroke="currentColor"
+                            className="size-6"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
+                            />
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z"
+                            />
                           </svg>
                         </button>
-                        <MenuButton className="min-w-[100px] inline-flex justify-end items-center" >
-
-
-                          <div className="whitespace-nowrap">{currentMap?.ZoneName || "Not set"}</div>
+                        <MenuButton className="min-w-[100px] inline-flex justify-end items-center">
+                          <div className="whitespace-nowrap">
+                            {currentMap?.ZoneName || "Not set"}
+                          </div>
                           <svg
                             xmlns="http://www.w3.org/2000/svg"
                             fill="none"
@@ -1296,61 +1700,76 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                           </svg>
                         </MenuButton>
                       </div>
-                      <MenuItems className="absolute left-0 mt-2 w-[400px] h-[320px]  overflow-y-auto origin-top-right divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none">
+                      <MenuItems className="absolute left-0 mt-2 w-[400px] h-[350px]  overflow-y-auto origin-top-right divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none">
                         <div className="px-1 py-1 text-white flex justify-start items-start">
                           {(() => {
                             // Group zones by category
                             const categories = {
-                              'Main Land': playerZones.filter(zone => zone.ZoneType === 'normal' || !zone.ZoneType),
-                              'Frontiers': playerZones.filter(zone => zone.ZoneType === 'frontiers'),
-                              'Capital City': playerZones.filter(zone => zone.ZoneType === 'capital'),
-                              'Dungeons': playerZones.filter(zone => zone.ZoneType === 'dungeon'),
-
+                              "Main Land": playerZones.filter(
+                                (zone) =>
+                                  zone.ZoneType === "normal" || !zone.ZoneType,
+                              ),
+                              Frontiers: playerZones.filter(
+                                (zone) => zone.ZoneType === "frontiers",
+                              ),
+                              "Capital City": playerZones.filter(
+                                (zone) => zone.ZoneType === "capital",
+                              ),
+                              Dungeons: playerZones.filter(
+                                (zone) => zone.ZoneType === "dungeon",
+                              ),
                             };
 
-                            return Object.entries(categories).map(([categoryName, zones]) => {
-                              if (zones.length === 0) return null;
+                            return Object.entries(categories).map(
+                              ([categoryName, zones]) => {
+                                if (zones.length === 0) return null;
 
-                              return (
-                                <div key={categoryName} className="mb-2 w-[120px]">
-                                  <div className="text-yellow-400 font-semibold text-xs px-1 border-b border-neutral-600 pb-1">
-                                    {categoryName}
+                                return (
+                                  <div
+                                    key={categoryName}
+                                    className="mb-2 w-[120px]"
+                                  >
+                                    <div className="text-yellow-400 font-semibold text-xs px-1 border-b border-neutral-600 pb-1">
+                                      {categoryName}
+                                    </div>
+                                    {categoryName === "Frontiers" && (
+                                      <MenuItem>
+                                        {({}) => (
+                                          <button
+                                            className={`w-full mb-pxf px-1 text-xs text-left hover:text-yellow-500`}
+                                            onClick={() =>
+                                              onSelectMap({
+                                                ZoneID: 0,
+                                                ZoneName: "Overview",
+                                                Realm: playerInfo?.realm || 0,
+                                                OffsetX: 0,
+                                                OffsetY: 0,
+                                                RegionID: 0,
+                                                ZoneType: "frontiers",
+                                              })
+                                            }
+                                          >
+                                            Overview
+                                          </button>
+                                        )}
+                                      </MenuItem>
+                                    )}
+                                    {zones.map((map: MapZone) => (
+                                      <MenuItem key={map.ZoneName}>
+                                        {({}) => (
+                                          <button
+                                            className={`whitespace-nowrap w-full mb-px px-1 text-xs text-left hover:text-yellow-500`}
+                                            onClick={() => onSelectMap(map)}
+                                          >
+                                            {map.ZoneName}
+                                          </button>
+                                        )}
+                                      </MenuItem>
+                                    ))}
                                   </div>
-                                  {categoryName === 'Frontiers' && (
-                                    <MenuItem>
-                                      {({ }) => (
-                                        <button
-                                          className={`w-full mb-px px-1 text-xs text-left hover:text-yellow-500`}
-                                          onClick={() => onSelectMap({
-                                            ZoneID: 0,
-                                            ZoneName: "Overview",
-                                            Realm: playerInfo?.realm || 0,
-                                            OffsetX: 0,
-                                            OffsetY: 0,
-                                            RegionID: 0,
-                                            ZoneType: "frontiers",
-                                          })}
-                                        >
-                                          Overview
-                                        </button>
-                                      )}
-                                    </MenuItem>
-                                  )}
-                                  {zones.map((map: MapZone) => (
-                                    <MenuItem key={map.ZoneName}>
-                                      {({ }) => (
-                                        <button
-                                          className={`whitespace-nowrap w-full mb-px px-1 text-xs text-left hover:text-yellow-500`}
-                                          onClick={() => onSelectMap(map)}
-                                        >
-                                          {map.ZoneName}
-                                        </button>
-                                      )}
-                                    </MenuItem>
-                                  ))}
-                                </div>
-                              );
-                            });
+                                );
+                              },
+                            );
                           })()}
                         </div>
                       </MenuItems>
@@ -1367,18 +1786,31 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
               !selectedMarker && (
                 <div className="bg-neutral-900 h-[570px] border border-black border-opacity-50 rounded-md w-[400px]">
                   <div className="w-full flex justify-between mr-2 mb-2 bg-black rounded-t-md">
-                    <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={(<div className="px-2 py-1 bg-black text-white">Click to refresh quests</div>)}>
-
-                      <div className="text-center ysabeauBold text-lg px-2 py-1 " onClick={() => refetchQuests()}>
+                    <Tooltip
+                      overlayClassName="pop-in pointer-events-none"
+                      destroyTooltipOnHide={true}
+                      placement="top"
+                      trigger={["hover"]}
+                      overlay={
+                        <div className="px-2 py-1 bg-black text-white">
+                          Click to refresh quests
+                        </div>
+                      }
+                    >
+                      <div
+                        className="text-center ysabeauBold text-lg px-2 py-1 "
+                        onClick={() => refetchQuests()}
+                      >
                         {isFetching ? "Refetching Quests..." : "Quests"}
                       </div>
                     </Tooltip>
                     <button
                       onClick={() => setOnlyShowMyQuests((a) => !a)}
-                      className={`ml-auto   rounded-md text-xs px-2 ${onlyShowMyQuests
-                        ? "bg-neutral-800 border border-yellow-900"
-                        : ""
-                        }`}
+                      className={`ml-auto   rounded-md text-xs px-2 ${
+                        onlyShowMyQuests
+                          ? "bg-neutral-800 border border-yellow-900"
+                          : ""
+                      }`}
                     >
                       Only Show My Quests
                     </button>
@@ -1389,8 +1821,19 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                     )}
 
                     <button className="flex justify-between items-center bg-black ysabeauBold w-full border border-neutral-800 px-2 py-1 mb-1 text-base flex gap-1 justify-start items-center relative">
-                      <div style={{ width: `${zoneExploreProgress.percent}`, zIndex: 0, background: 'linear-gradient(90deg,rgba(144, 0, 255, 1) 33%, rgba(0, 0, 0, 1) 98%)' }} className="absolute left-0 top-0 w-full h-full bg-purple-5f00 opacity-50"></div>
-                      <div style={{ zIndex: 1 }} className="f left-0 top-0 w-full h-full text-left flex justify-between items-center">
+                      <div
+                        style={{
+                          width: `${zoneExploreProgress.percent}`,
+                          zIndex: 0,
+                          background:
+                            "linear-gradient(90deg,rgba(144, 0, 255, 1) 33%, rgba(0, 0, 0, 1) 98%)",
+                        }}
+                        className="absolute left-0 top-0 w-full h-full bg-purple-5f00 opacity-50"
+                      ></div>
+                      <div
+                        style={{ zIndex: 1 }}
+                        className="f left-0 top-0 w-full h-full text-left flex justify-between items-center"
+                      >
                         <div>Explore {playerInfo?.zoneName}</div>
 
                         <div className="flex justify-between items-center gap-1">
@@ -1421,11 +1864,15 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
 
                     </button>*/}
 
-
-
-                    {(questCategories.length === 0 && !isFetching && isFetched) && (<div className="px-4 text-center text-xl py-32 ">
-                      {(playerInfo?.level ?? 0) < 5 ? ' You need to reach level 5 to start questing!' : 'There are currently no available quests in your level range!'}
-                    </div>)}
+                    {questCategories.length === 0 &&
+                      !isFetching &&
+                      isFetched && (
+                        <div className="px-4 text-center text-xl py-32 ">
+                          {(playerInfo?.level ?? 0) < 5
+                            ? " You need to reach level 5 to start questing!"
+                            : "There are currently no available quests in your level range!"}
+                        </div>
+                      )}
                     {questCategories.map((category) => (
                       <div className="mb-4" key={category.name}>
                         <div
@@ -1438,22 +1885,21 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                           {category.quests.map((quest) => (
                             <button
                               key={quest.id}
-                              className={`${selectedQuestId === quest.id
-                                ? "text-yellow-300"
-                                : ""
-                                } bg-black text-left ysabeauBold w-full border border-neutral-800 px-2 py-1 mb-1 text-sm text-gray-300 flex gap-1 justify-start items-center`}
+                              className={`${
+                                selectedQuestId === quest.id
+                                  ? "text-yellow-300"
+                                  : ""
+                              } bg-black text-left ysabeauBold w-full border border-neutral-800 px-2 py-1 mb-1 text-sm text-gray-300 flex gap-1 justify-start items-center`}
                               onClick={() => onSelectQuest(quest)}
                             >
-                              {(!quest.isLocked &&
-                                !quest.isComplete) ||
-                                quest.isFinished ? (
+                              {(!quest.isLocked && !quest.isComplete) ||
+                              quest.isFinished ? (
                                 <BoringCheckbox
                                   defaultValue={quest.isFinished}
                                   showHalfValue={quest.steps.some(
-                                    (a: QuestStep) =>
-                                      a.current > 0,
+                                    (a: QuestStep) => a.current > 0,
                                   )}
-                                  onToggled={() => { }}
+                                  onToggled={() => {}}
                                 />
                               ) : null}
                               {quest.isLocked && !quest.isComplete ? (
@@ -1472,29 +1918,22 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                                   />
                                 </svg>
                               ) : null}
-                              {quest.isComplete &&
-                                !quest.isFinished && (
-                                  <div className="w-5 h-5 text-center text-yellow-200  text-2xl relative">
-                                    <div className="handInAnim">
-                                      !
-                                    </div>
-                                  </div>
-                                )}
+                              {quest.isComplete && !quest.isFinished && (
+                                <div className="w-5 h-5 text-center text-yellow-200  text-2xl relative">
+                                  <div className="handInAnim">!</div>
+                                </div>
+                              )}
                               <div
-                                className={`ml-1 ${quest.isLocked ||
-                                  !quest.playerHas
-                                  ? "opacity-30"
-                                  : ""
-                                  }`}
+                                className={`ml-1 ${
+                                  quest.isLocked || !quest.playerHas
+                                    ? "opacity-30"
+                                    : ""
+                                }`}
                               >
                                 {quest.name}{" "}
-                                {category.name !==
-                                  "Introduction" ? (
-                                  <span
-                                    className={`${quest.nameColor}`}
-                                  >
-                                    ({quest.minLevel}-
-                                    {quest.maxLevel})
+                                {category.name !== "Introduction" ? (
+                                  <span className={`${quest.nameColor}`}>
+                                    ({quest.minLevel}-{quest.maxLevel})
                                   </span>
                                 ) : null}
                               </div>
@@ -1508,29 +1947,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
               )}
             {showQuestsPanel && selectedQuestId >= 0 && !selectedMarker && (
               <div className="w-[420px] border border border-black border-opacity-50 rounded-md mt-[35pfx] overflow-hidden flex flex-col justify-start items-start">
-                {selectedQuest?.customDesign === "new" ? (
-                  <DetailedQuestNew
-                    refetchQuests={refetchQuests}
-                    onClickBack={() => {
-                      setSelectedQuestId(-1);
-                      setSelectedMarker(undefined);
-                      setOverrideMapZone(undefined);
-                    }}
-                    quest={selectedQuest}
-                    inventoryItems={inventoryItems}
-                  />
-                ) : (
-                  <DetailedQuest
-                    refetchQuests={refetchQuests}
-                    onClickBack={() => {
-                      setSelectedQuestId(-1);
-                      setSelectedMarker(undefined);
-                      setOverrideMapZone(undefined);
-                    }}
-                    quest={selectedQuest}
-                    inventoryItems={inventoryItems}
-                  />
-                )}
+                {renderSelectedQuest()}
               </div>
             )}
             {showQuestsPanel && selectedMarker && (
@@ -1597,9 +2014,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                 <div>
                   <div>
                     {echoesOfZone.map((echo) => (
-                      <div key={echo.mobName}>
-                        {echo.mobName}
-                      </div>
+                      <div key={echo.mobName}>{echo.mobName}</div>
                     ))}
                   </div>
                 </div>
@@ -1635,9 +2050,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                   <div>
                     <div> {lootRecommendations.length} </div>
                     {lootRecommendations.map((rec, index) => (
-                      <div key={index}>
-                        {rec.mobName}
-                      </div>
+                      <div key={index}>{rec.mobName}</div>
                     ))}
                   </div>
                 </div>

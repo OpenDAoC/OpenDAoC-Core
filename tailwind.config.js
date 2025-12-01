@@ -1,9 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
-  ],
+  content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
       fontSize: {
@@ -19,10 +16,9 @@ export default {
         'd2xl': '1.2rem',
         'd3xl': '1.3rem',    
         'd4xl': '1.4rem',    
-        'd5xl': '1.5rem',  */      
-      }
+        'd5xl': '1.5rem',  */
+      },
     },
   },
   plugins: [],
-}
-
+};

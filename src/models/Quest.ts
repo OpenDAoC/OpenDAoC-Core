@@ -2,64 +2,61 @@ import { MapMarkerType } from "../btui/components/MapMarker";
 import { InventoryItem } from "../btui/auctionhouse";
 
 export class Quest {
-    id!: number;
-    name!: string;
-    description!: string;
-    playerRequirementText?: string;
-    steps: QuestStep[] = [];
-    category!: string;
-    currentStepId!: number;
+  id!: number;
+  name!: string;
+  description!: string;
+  playerRequirementText?: string;
+  steps: QuestStep[] = [];
+  category!: string;
+  currentStepId!: number;
 
-    isComplete!: boolean;
-    isLocked?: boolean;
-    playerHas?: boolean;
-    showProgressBar?: boolean;
-    expReward?: number;
-    moneyReward?: number;
-    finishType?: number;
-    isFinished?: boolean;
-    position?: number;
-    minLevel?: number;
-    maxLevel?: number;
-    customDesign?: string;
+  isComplete!: boolean;
+  isLocked?: boolean;
+  playerHas?: boolean;
+  showProgressBar?: boolean;
+  expReward?: number;
+  moneyReward?: number;
+  finishType?: number;
+  isFinished?: boolean;
+  position?: number;
+  minLevel?: number;
+  maxLevel?: number;
+  customDesign?: string;
 
-    nameColor?: string;
+  nameColor?: string;
 
-    markers: MapMarker[] = [];
+  markers: MapMarker[] = [];
 
-    // Reward properties
-    finalRewards?: InventoryItem[];
-    optionalRewards?: InventoryItem[];
-    finalRewardCount?: number;
-    optionalRewardCount?: number;
-    numOptionalRewardsChoice?: number;
-    rewardBP?: number;
-    rewardRP?: number;
-    rewardCLXP?: number;
-    zone?: string;
-    zoneId?: number;
+  // Reward properties
+  finalRewards?: InventoryItem[];
+  optionalRewards?: InventoryItem[];
+  finalRewardCount?: number;
+  optionalRewardCount?: number;
+  numOptionalRewardsChoice?: number;
+  rewardBP?: number;
+  rewardRP?: number;
+  rewardCLXP?: number;
+  zone?: string;
+  zoneId?: number;
 }
 export class QuestStep {
-
-    id!: number;
-    description!: string;
-    current!: number;
-    max!: number;
-    showProgressBar?: boolean;
-    isComplete?: boolean;
-    townInfluenceRewards?: {name: string, value: number}[];
+  id!: number;
+  description!: string;
+  current!: number;
+  max!: number;
+  showProgressBar?: boolean;
+  isComplete?: boolean;
+  townInfluenceRewards?: { name: string; value: number }[];
 }
 export class MapMarker {
- 
-    id!: string;
-    name!: string;
-    type!: MapMarkerType;
-    x!: number;
-    y!: number;
-    z?: number; 
-    zoneId?: number; 
-    metadata?: any; 
-    questId?: number; 
-    imagePath?: string | null;
-
+  id!: string;
+  name!: string;
+  type!: MapMarkerType;
+  x!: number;
+  y!: number;
+  z?: number;
+  zoneId?: number;
+  metadata?: any;
+  questId?: number;
+  imagePath?: string | null;
 }

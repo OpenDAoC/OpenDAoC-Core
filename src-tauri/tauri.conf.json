@@ -1,23 +1,19 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "build": {
-    "beforeDevCommand": "node ./version-increment-dev.js && npm run dev",
-    "beforeBuildCommand": "node ./version-increment-prod.js && npm run build",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build",
     "devUrl": "http://localhost:1420",
     "frontendDist": "../dist"
   },
   "productName": "Blackthorn Launcher",
-  "version": "0.8.4-1",
+  "version": "0.8.5",
   "plugins": {
     "updater": {
       "active": true,
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDMzN0MxMzNDQUQ2ODAyRUEKUldUcUFtaXRQQk44TXc5R3RVWDh1cEljZGRVNmN0TmkxY0hQZGZvN3NXQnhma1dvQ2hNMnpaSDcK",
-      "endpoints": [
-        "https://blackthorn-daoc.com/api/patcher"
-      ],
-      "windows": {
-        "installMode": "passive"
-      }
+      "endpoints": ["https://blackthorn-daoc.com/api/patcher"],
+      "windows": { "installMode": "passive" }
     }
   },
   "identifier": "com.blackthorn",
@@ -25,7 +21,7 @@
     "createUpdaterArtifacts": true,
     "active": true,
     "targets": "all",
-    "resources": {},
+    "resources": { "data/craft_categories.json": "data/craft_categories.json" },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -33,31 +29,11 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "windows": {
-      "allowDowngrades": false,
-      "wix": {
-        "language": "en-US"
-      },
-      "nsis": {
-        "template": ""
-      },
-      "webviewInstallMode": {
-        "type": "embedBootstrapper"
-      }
-    },
+    "windows": { "allowDowngrades": false, "wix": { "language": "en-US" } },
     "linux": {
-      "appimage": {
-        "bundleMediaFramework": false,
-        "files": {}
-      },
-      "deb": {
-        "files": {}
-      },
-      "rpm": {
-        "epoch": 0,
-        "files": {},
-        "release": "1"
-      }
+      "appimage": { "bundleMediaFramework": false, "files": {} },
+      "deb": { "files": {} },
+      "rpm": { "epoch": 0, "files": {}, "release": "1" }
     }
   },
   "app": {
@@ -130,8 +106,6 @@
         "shadow": false
       }
     ],
-    "security": {
-      "csp": null
-    }
+    "security": { "csp": null }
   }
 }

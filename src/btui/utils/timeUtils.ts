@@ -5,10 +5,11 @@
  */
 export function formatTimeAgo(timestamp: number | string): string {
   // Convert string timestamp to number if needed
-  const timestampNum = typeof timestamp === 'string' ? parseInt(timestamp) : timestamp;
+  const timestampNum =
+    typeof timestamp === "string" ? parseInt(timestamp) : timestamp;
   const now = Math.floor(Date.now() / 1000); // Current time in seconds
   const diff = now - timestampNum; // Difference in seconds
-  
+
   if (diff < 60) {
     // Less than a minute
     return `${diff}s ago`;
