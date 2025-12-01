@@ -5934,10 +5934,10 @@ namespace DOL.GS
                 else
                 {
                     if (TargetObject is GameLiving target && target.IsMoving)
-                        range += 62;
+                        range += 32;
 
                     if (IsMoving)
-                        range += 62;
+                        range += 32;
                 }
 
                 return range;
