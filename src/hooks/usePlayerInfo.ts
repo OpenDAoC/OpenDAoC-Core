@@ -6,10 +6,16 @@ import { getBTToken } from "../main";
 
 //const key = `player_info`
 
+export enum AuthStatus {
+  NotChecked = 0,
+  Valid = 1,
+  InValid = 2,
+}
 export function usePlayerInfo() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [hasToken, setHasToken] = useState(false);
+  const [authStatus, setAuthStatus] = useState(AuthStatus.NotChecked);
 
   useEffect(() => {
     const checkToken = async () => {
@@ -31,6 +37,7 @@ export function usePlayerInfo() {
       console.log("Using ma token", token);
       const response = await getPlayerInfo();
 
+      console.log("hmm got playerinfo..?");
       return response;
     },
 
@@ -39,6 +46,16 @@ export function usePlayerInfo() {
     staleTime: 30000,
   });
 
+  useEffect(() => {
+    if (!playerInfo) return;
+    console.log("[AUTH] playerInfo", playerInfo);
+    console.log(
+      "[AUTH] authStatus changed to ",
+      playerInfo?.isValid ? AuthStatus.Valid : AuthStatus.InValid,
+    );
+    setAuthStatus(playerInfo?.isValid ? AuthStatus.Valid : AuthStatus.InValid);
+  }, [playerInfo]);
+
   async function setPlayerInfo(newInfo: PlayerInfo) {
     queryClient.setQueryData(["player_info"], (old: PlayerInfo | undefined) => {
       if (!old) return newInfo;
@@ -46,12 +63,14 @@ export function usePlayerInfo() {
     });
   }
 
+  /*
   useEffect(() => {
-    console.log("playerInfo changed!", playerInfo);
-    if (playerInfo && playerInfo.isValid === false) {
-      navigate("/");
+    console.log("playerInfoRedirect: playerInfo changed!", playerInfo);
+    if ((playerInfo && playerInfo.isValid === false) || !playerInfo) {
+      console.log("playerInfoRedirect: Navigating to login from " + window.location.pathname);
+      navigate("/?redirect=" + window.location.pathname);
     }
-  }, [playerInfo, navigate]);
+  }, [playerInfo, navigate]);*/
 
   /*
 const { error, data: info, refetch } = useQuery(
@@ -72,5 +91,7 @@ const { error, data: info, refetch } = useQuery(
     setPlayerInfo,
     playerInfo,
     refetchPlayerInfo,
+
+    authStatus,
   };
 }

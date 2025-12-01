@@ -2,7 +2,7 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { useEffect, useRef, useState } from "react";
 import { useClientStore } from "../../store/clientStore";
 import { useListen } from "../../hooks/useListen";
-import { isInExecutable } from "../../http/http";
+import { isInExecutable, isTauri } from "../../http/http";
 import { listen } from "@tauri-apps/api/event";
 import { MessageType } from "../../websockets/MessageType";
 import { saveWindowState, StateFlags } from "@tauri-apps/plugin-window-state";
@@ -14,10 +14,13 @@ import DAoCButton from "./DAoCButton";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { Config } from "../../models/config";
 import { invoke } from "@tauri-apps/api/core";
+import { useNavigate } from "react-router-dom";
+import { AuthStatus } from "../../hooks/usePlayerInfo";
 
 let ws = 1;
 
 interface Props {
+  authStatus?: AuthStatus;
   containerClassName: string;
   type: WindowType;
   children: any;
@@ -35,6 +38,7 @@ interface ActiveWindowState {
 }
 
 export default function BTUIWindow({
+  authStatus,
   width,
   height,
   style,
@@ -52,6 +56,7 @@ export default function BTUIWindow({
   const messages = useClientStore((state) => state.messages);
   const setMessages = useClientStore((state) => state.setMessages);
   // const [number, setNumber] = useState<number>(0);
+  const navigate = useNavigate();
   useEffect(() => {
     console.log("[BTUIWindow] Location changed", window.location);
     const queryString = window.location.search;
@@ -62,6 +67,14 @@ export default function BTUIWindow({
     setWindowScale(wss);
     ws = wss;
   }, [window.location]);
+
+  useEffect(() => {
+    if (authStatus === AuthStatus.InValid) {
+      console.log("[AUTH] Redirect from " + window.location.pathname);
+      navigate("/?redirect=" + window.location.pathname);
+    }
+  }, [authStatus]);
+
   useEffect(() => {
     /*
         getCurrentWebviewWindow().onMoved(({ payload: position }) => {
@@ -156,17 +169,19 @@ export default function BTUIWindow({
   useListen("activeWindow", handleIsGameActive);
 
   useEffect(() => {
-    const unlisten = listen(
-      "update-scale",
-      (event: { payload?: { scale?: number } }) => {
-        if (event.payload && typeof event.payload.scale === "number") {
-          changeScale(event.payload.scale);
-        }
-      },
-    );
-    return () => {
-      unlisten.then((f) => f());
-    };
+    if (isTauri) {
+      const unlisten = listen(
+        "update-scale",
+        (event: { payload?: { scale?: number } }) => {
+          if (event.payload && typeof event.payload.scale === "number") {
+            changeScale(event.payload.scale);
+          }
+        },
+      );
+      return () => {
+        unlisten.then((f) => f());
+      };
+    }
   }, []);
 
   useListen("force_show", (payload: any) => {

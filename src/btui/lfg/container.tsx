@@ -30,7 +30,7 @@ function LFGContainer() {
     Height: 790,
   };
 
-  const { playerInfo, setPlayerInfo } = usePlayerInfo();
+  const { playerInfo, setPlayerInfo, authStatus } = usePlayerInfo();
 
   const handlebtwebsocketmessage = (wspayload: any) => {
     const message = wspayload.payload;
@@ -54,6 +54,7 @@ function LFGContainer() {
 
   return (
     <BTUIWindow
+      authStatus={authStatus}
       width={SIZE.Width}
       height={SIZE.Height}
       containerClassName={`w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}

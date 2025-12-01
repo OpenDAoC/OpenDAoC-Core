@@ -176,6 +176,10 @@ function LFGWindow({ playerInfo }: Props) {
   );
 
   const handleSubmit = async () => {
+    if (!formData.characterId) {
+      setError("Please select a character");
+      return;
+    }
     setError("");
     setIsSubmitting(true);
 
@@ -409,7 +413,7 @@ function LFGWindow({ playerInfo }: Props) {
     setShowCharacterModal(true);
   };
 
-  if (!playerInfo) return <div></div>;
+  //if (!playerInfo) return <div></div>;
 
   const getAgeColorClass = (color: string) => {
     switch (color.toLowerCase()) {
@@ -542,6 +546,7 @@ function LFGWindow({ playerInfo }: Props) {
             isSubmitting={isUpdating}
             onSubmit={handleUpdatePosting}
             onCancel={() => setShowEditModal(false)}
+            playerInfo={playerInfo}
           />
         </div>
       )}
@@ -1085,6 +1090,7 @@ function LFGWindow({ playerInfo }: Props) {
           isSubmitting={isSubmitting}
           onSubmit={handleSubmit}
           onCancel={() => setShowForm(false)}
+          playerInfo={playerInfo}
         />
       )}
 

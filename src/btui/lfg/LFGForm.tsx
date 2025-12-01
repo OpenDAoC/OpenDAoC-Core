@@ -1,5 +1,7 @@
 import DAoCButton from "../components/DAoCButton";
 import { sum } from "../../util";
+import { PlayerInfo } from "../api/player";
+import { eCharacterClass } from "../../utils/eCharacterClass";
 
 // Enums matching the C# backend
 export enum eLFGActivityType {
@@ -42,6 +44,7 @@ export interface CreateLFGPostingDto {
   autosplitLoot: boolean;
   enrollInAutogroup: boolean;
   startTime?: string;
+  characterId?: string;
 }
 
 interface LFGFormProps {
@@ -52,6 +55,7 @@ interface LFGFormProps {
   isSubmitting: boolean;
   onSubmit: () => void;
   onCancel: () => void;
+  playerInfo?: PlayerInfo;
 }
 
 const getRoleLabel = (role: keyof typeof eLFGClassRole) => {
@@ -86,6 +90,7 @@ function LFGForm({
   isSubmitting,
   onSubmit,
   onCancel,
+  playerInfo,
 }: LFGFormProps) {
   const toggleRole = (role: keyof typeof eLFGClassRole) => {
     const existingRole = formData.neededRoles.find((r) => r.role === role);
@@ -116,6 +121,31 @@ function LFGForm({
   return (
     <div className="p-4 overflow-y-auto flex-1">
       <div className="space-y-4">
+        {/* Select Character to Lead */}
+        <div>
+          <label className="block text-sm font-bold mb-2">
+            Select Character to Lead
+          </label>
+          <select
+            value={formData.characterId || ""}
+            onChange={(e) =>
+              setFormData({
+                ...formData,
+                characterId: e.target.value,
+              })
+            }
+            className="w-full bg-neutral-800 border border-neutral-600 rounded px-3 py-2"
+          >
+            <option value="">Select a character...</option>
+            {playerInfo?.allCharactersInfo?.map((character) => (
+              <option key={character.id} value={character.id}>
+                Level {character.level} {character.name} (
+                {eCharacterClass[character.classId]})
+              </option>
+            ))}
+          </select>
+        </div>
+
         {/* Activity Type */}
         <div>
           <label className="block text-sm font-bold mb-2">Activity Type</label>

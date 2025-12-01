@@ -30,6 +30,7 @@ import { trace, debug, info, warn } from "@tauri-apps/plugin-log";
 import { error as err } from "@tauri-apps/plugin-log";
 import { getDevMode, setAuthToken } from "./util";
 import WebHamburgerMenuOptions from "./btui/components/WebHamburgerMenuOptions";
+import { useNavigate } from "react-router-dom";
 
 const isdev = true;
 
@@ -117,7 +118,9 @@ function Login() {
   const [checkForLauncherUpdatesMessage, setCheckForLauncherUpdatesMessage] =
     useState<string>("Check for launcher updates");
 
+  const navigate = useNavigate();
   async function doStuff() {
+    if (!isTauri) return;
     const last_username = localStorage.getItem("last_username") || "";
     const dets = {
       username: last_username,
@@ -249,6 +252,7 @@ function Login() {
   };
 
   const checkForUpdates = async () => {
+    if (!isTauri) return;
     try {
       const update = await check();
       let onUserClick = true;
@@ -633,6 +637,12 @@ function Login() {
               setDebug(`Can't run command ${e}`);
 
               console.error("Can't run command", e);
+            }
+          } else {
+            const params = new URLSearchParams(window.location.search);
+            const redirectUrl = params.get("redirect");
+            if (redirectUrl) {
+              navigate(redirectUrl);
             }
           }
           /*
