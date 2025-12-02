@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import Tooltip from "rc-tooltip";
 import "./../shared.css";
 import "./../components/tooltip.css";
@@ -84,8 +85,11 @@ interface Props {
 }
 
 function LFGWindow({ playerInfo }: Props) {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [showForm, setShowForm] = useState<boolean>(false);
-  const [selectedPostingId, setSelectedPostingId] = useState<string>("");
+  const [selectedPostingId, setSelectedPostingId] = useState<string>(
+    searchParams.get("posting") || "",
+  );
 
   const [formData, setFormData] = useState<CreateLFGPostingDto>({
     activityType: eLFGActivityType.RvR,
@@ -130,6 +134,15 @@ function LFGWindow({ playerInfo }: Props) {
       document.removeEventListener("click", handleClickOutside);
     };
   }, [activeMemberMenuId]);
+
+  // Sync URL with selected posting
+  useEffect(() => {
+    if (selectedPostingId) {
+      setSearchParams({ posting: selectedPostingId }, { replace: true });
+    } else {
+      setSearchParams({}, { replace: true });
+    }
+  }, [selectedPostingId, setSearchParams]);
 
   // Fetch active postings
   const fetchActivePostings = async (): Promise<ActivePostingsResponse> => {

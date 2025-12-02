@@ -73,9 +73,15 @@ export function usePlayerInfo() {
     console.log("[AUTH] playerInfo", playerInfo);
     console.log(
       "[AUTH] authStatus changed to ",
-      playerInfo?.isValid ? AuthStatus.Valid : AuthStatus.InValid,
+      playerInfo?.isValid || playerInfo.zoneName
+        ? AuthStatus.Valid
+        : AuthStatus.InValid,
     );
-    setAuthStatus(playerInfo?.isValid ? AuthStatus.Valid : AuthStatus.InValid);
+    setAuthStatus(
+      playerInfo?.isValid || playerInfo.zoneName
+        ? AuthStatus.Valid
+        : AuthStatus.InValid,
+    );
   }, [playerInfo]);
 
   async function setPlayerInfo(newInfo: PlayerInfo) {
