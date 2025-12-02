@@ -200,6 +200,11 @@ namespace DOL.GS
         public int MaxLevel { get; set; }
         public bool AutosplitCoins { get; set; }
         public bool AutosplitLoot { get; set; }
+        public DateTime StartTime
+        {
+            get;
+            set;
+        }
 
         public LFGPostingConfig()
         {

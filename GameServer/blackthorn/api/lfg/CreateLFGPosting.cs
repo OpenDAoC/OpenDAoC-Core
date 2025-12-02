@@ -96,6 +96,7 @@ namespace DOL.GS
                         MaxLevel = dto.MaxLevel,
                         AutosplitCoins = dto.AutosplitCoins,
                         AutosplitLoot = dto.AutosplitLoot, 
+                        StartTime = dto.startTime,
                     };
 
                     // Create the posting
@@ -170,6 +171,11 @@ namespace DOL.GS
         public bool AutosplitCoins { get; set; }
         public bool AutosplitLoot { get; set; }
         public bool EnrollInAutogroup { get; set; }
+        public DateTime startTime
+        {
+            get;
+            set;
+        }
     }
     public class CreateLFGPostingNeededRoleDto
     {

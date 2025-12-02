@@ -85,6 +85,7 @@ namespace DOL.GS
                 ExpiresAt = DateTime.UtcNow.AddHours(_expirationHours),
                 Realm = creator.Realm,
                 HasRefreshed = false,
+                StartTime = config.StartTime
             };
             GameServer.Database.AddObject(dbPosting);
             var posting = new LFGPosting
@@ -677,7 +678,8 @@ namespace DOL.GS
             posting.DBPosting.MinLevel = config.MinLevel;
             posting.DBPosting.MaxLevel = config.MaxLevel;
             posting.DBPosting.AutosplitCoins = config.AutosplitCoins;
-            posting.DBPosting.AutosplitLoot = config.AutosplitLoot; 
+            posting.DBPosting.AutosplitLoot = config.AutosplitLoot;
+            posting.DBPosting.StartTime = config.StartTime;
 
             foreach (var updatedRole in config.NeededRoles)
             {

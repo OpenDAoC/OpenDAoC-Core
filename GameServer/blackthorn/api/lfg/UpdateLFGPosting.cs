@@ -74,6 +74,7 @@ namespace DOL.GS
                         MaxLevel = dto.MaxLevel,
                         AutosplitCoins = dto.AutosplitCoins,
                         AutosplitLoot = dto.AutosplitLoot, 
+                        StartTime = dto.startTime
                     };
 
                     // Update the posting
