@@ -34,14 +34,36 @@ export function usePlayerInfo() {
         return overridePlayerInfo;
       }*/
       const token = await getBTToken();
-      console.log("Using ma token", token);
+      if (!token) {
+        console.log("[AUTH] no token found, invalid authstatus");
+        setAuthStatus(AuthStatus.InValid);
+        const errorInfo: PlayerInfo = {
+          isValid: false,
+          error: "No token found",
+          realm: 0,
+          level: 0,
+          craftSkill: "BasicCraft",
+          craftSkills: [],
+          regionName: "",
+          zoneName: "",
+          zoneId: 0,
+          craftSkillValue: 0,
+          thidParticipationEffort: 0,
+          thidParticipationNextTick: 0,
+          inRvr: false,
+          currentGameLoopTime: 0,
+          allCharactersInfo: [],
+        };
+        return errorInfo;
+      }
+      console.log("[usePlayerInfo]");
       const response = await getPlayerInfo();
 
       console.log("hmm got playerinfo..?");
       return response;
     },
 
-    enabled: hasToken,
+    enabled: true,
     //reduce stale time to make sure we get most update to date info on player may move this into rust
     staleTime: 30000,
   });

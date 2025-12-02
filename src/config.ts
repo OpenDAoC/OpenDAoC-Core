@@ -7,12 +7,13 @@ export const CONFIG = {
   SERVER_WS_URL: "wss://game.blackthorn-daoc.com/ws",
   DEV_SERVER_WS_URL: "ws://localhost:5001",
 };
+
 /*
 export const CONFIG = {
-  SERVER_IP: "http://localhost:5000",
-  DEV_SERVER_IP: "http://localhost:5000",
+  SERVER_API_URL: "http://localhost:5000",
+  DEV_SERVER_API_URL: "http://localhost:5000",
 
-  WS_SERVER_IP: "ws://localhost:5001",
+  SERVER_WS_URL: "ws://localhost:5001",
   DEV_WS_SERVER_IP: "ws://localhost:5001",
 };
 

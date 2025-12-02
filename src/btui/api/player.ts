@@ -64,6 +64,7 @@ export const getPlayerInfo = async (): Promise<PlayerInfo> => {
   //console.debug(`[API Plyr]: Fetching Player info`);
 
   let data = await httpGet(`player-info`);
+  console.log("hhhhhhhhhh");
   //console.debug(`[API Plyr]: ${JSON.stringify(data)}`);
   return data;
 };

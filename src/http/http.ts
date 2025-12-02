@@ -23,7 +23,7 @@ export const httpGet = async (url: string) => {
       },
     });
     const data = await response.json();
-    console.log("data", data);
+    console.log("dataaaaa", data);
     return data;
   }
 };

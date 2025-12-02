@@ -38,7 +38,6 @@ interface ActivePosting {
   startTime?: string;
   realm: number;
   currentSize: number;
-  maxSize: number;
   isFull: boolean;
   isOnline: boolean;
   ageInMinutes: number;
@@ -56,6 +55,7 @@ interface ActivePostingNeededRole {
 interface ActivePostingNeededRoleJoinRequest {
   id: string;
   isPending: boolean;
+  isAccepted: boolean;
   character: ActivePostingCharacter;
 }
 interface ActivePostingCharacter {
@@ -180,6 +180,33 @@ function LFGWindow({ playerInfo }: Props) {
       setError("Please select a character");
       return;
     }
+    const validRoles = formData.neededRoles.filter(
+      (role) => role.countNeeded > 0,
+    );
+    if (!validRoles.length) {
+      setError("Please select at least one role");
+      return;
+    }
+
+    console.log("formData", formData);
+    // Validate startTime if provided
+    if (formData.startTime) {
+      const startDate = new Date(formData.startTime);
+      const now = new Date();
+      const oneYearFromNow = new Date();
+      oneYearFromNow.setFullYear(oneYearFromNow.getFullYear() + 1);
+
+      if (startDate < now) {
+        setError("Start time cannot be in the past");
+        return;
+      }
+
+      if (startDate > oneYearFromNow) {
+        setError("Start time cannot be more than a year in the future");
+        return;
+      }
+    }
+
     setError("");
     setIsSubmitting(true);
 
@@ -463,6 +490,20 @@ function LFGWindow({ playerInfo }: Props) {
     (role) => role.joinRequests.filter((b) => b.isPending).length > 0,
   );
 
+  const calculatePostingAcceptedGroupSize = (posting: ActivePosting) => {
+    let acceptedCount = 0;
+    posting.neededRoles?.forEach((role) => {
+      acceptedCount += role.joinRequests.filter((b) => b.isAccepted).length;
+    });
+    return acceptedCount;
+  };
+  const calculatePostingMaxSize = (posting: ActivePosting) => {
+    let count = 0;
+    posting.neededRoles?.forEach((role) => {
+      count += role.dbRole.countNeeded;
+    });
+    return count;
+  };
   return (
     <div className="w-full h-[710px] overflow-y-auto flex flex-col">
       <div
@@ -568,7 +609,8 @@ function LFGWindow({ playerInfo }: Props) {
                 </div>
                 <div className="text-right">
                   <div className="text-lg font-bold">
-                    {selectedPosting.currentSize}/{selectedPosting.maxSize}
+                    {calculatePostingAcceptedGroupSize(selectedPosting)}/
+                    {calculatePostingMaxSize(selectedPosting)}
                   </div>
                   <div
                     className={`text-xs ${getAgeColorClass(
@@ -795,7 +837,7 @@ function LFGWindow({ playerInfo }: Props) {
                       key={idx}
                       className="bg-neutral-900 p-2 rounded flex justify-between items-center relative"
                     >
-                      <div>
+                      <div className="text-left">
                         <div className="font-medium">{member.name}</div>
                         <div className="text-xs text-neutral-400">
                           {eCharacterClass[member.classId]}
@@ -987,7 +1029,8 @@ function LFGWindow({ playerInfo }: Props) {
                       </div>
                       <div className="text-right">
                         <div className="text-sm">
-                          {posting.currentSize}/{posting.maxSize}
+                          {calculatePostingAcceptedGroupSize(posting)}/
+                          {calculatePostingMaxSize(posting)}
                         </div>
                         <div
                           className={`text-xs ${getAgeColorClass(

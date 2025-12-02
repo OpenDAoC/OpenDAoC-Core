@@ -2,6 +2,9 @@ import DAoCButton from "../components/DAoCButton";
 import { sum } from "../../util";
 import { PlayerInfo } from "../api/player";
 import { eCharacterClass } from "../../utils/eCharacterClass";
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
+import moment from "moment";
 
 // Enums matching the C# backend
 export enum eLFGActivityType {
@@ -241,13 +244,13 @@ function LFGForm({
                     </div>
                     <input
                       type="number"
-                      min={1}
+                      min={0}
                       max={8}
                       value={neededRole.countNeeded}
                       onChange={(e) =>
                         updateRoleCount(
                           neededRole.role,
-                          parseInt(e.target.value) || 1,
+                          parseInt(e.target.value) || 0,
                         )
                       }
                       className="w-16 bg-neutral-800 border border-neutral-600 rounded px-2 py-1 text-sm"
@@ -300,16 +303,28 @@ function LFGForm({
           <label className="block text-sm font-bold mb-2">
             Start Time (Optional)
           </label>
-          <input
-            type="datetime-local"
-            value={formData.startTime || ""}
-            onChange={(e) =>
+          <DatePicker
+            selected={
+              formData.startTime ? moment(formData.startTime).toDate() : null
+            }
+            onChange={(date: Date | null) => {
               setFormData({
                 ...formData,
-                startTime: e.target.value,
-              })
-            }
-            className="w-full bg-neutral-800 border border-neutral-600 rounded px-3 py-2"
+                startTime: date
+                  ? moment(date).format("YYYY-MM-DDTHH:mm")
+                  : undefined,
+              });
+            }}
+            showTimeSelect
+            timeFormat="HH:mm"
+            timeIntervals={15}
+            dateFormat="MMMM d, yyyy h:mm aa"
+            placeholderText="Select start time..."
+            minDate={new Date()}
+            className="w-full bg-neutral-800 border border-neutral-600 rounded px-3 py-2 text-white focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
+            calendarClassName="medieval-datepicker"
+            wrapperClassName="w-full"
+            isClearable
           />
           <div className="text-xs text-neutral-500 mt-1">
             When will this group start? Leave empty for "starting now"

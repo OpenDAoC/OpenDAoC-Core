@@ -118,12 +118,7 @@ export class WebSocketService {
         await new Promise<void>((resolve, reject) => {
           browserWs.onopen = () => {
             // Send auth header as first message since browser WebSocket doesn't support headers
-            browserWs.send(
-              JSON.stringify({
-                type: "auth",
-                token: token,
-              }),
-            );
+
             resolve();
           };
           browserWs.onerror = (error) => {
