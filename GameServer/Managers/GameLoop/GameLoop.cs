@@ -180,6 +180,7 @@ namespace DOL.GS
             AddStep(BountyService.Instance, BountyService.Instance.Tick);
             AddStep(BattleGuardianService.Instance, BattleGuardianService.Instance.Tick);
             AddStep(MobDeathTrackingService.Instance, MobDeathTrackingService.Instance.Tick);
+            AddStep(EchoService.Instance, EchoService.Instance.Tick);
             // [BT] Blackthorn services end.
 
             AddStep(ClientService.Instance, ClientService.Instance.EndTick);

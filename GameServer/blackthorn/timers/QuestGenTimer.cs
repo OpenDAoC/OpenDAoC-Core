@@ -141,15 +141,12 @@ namespace Blackthorn.GS
         static bool linkedZonePoints = false;
         static bool setupRealmTasks = false;
         static bool setupDeleteLootTemplates = false;
+        static bool setupExplorationManager = false;
         private static async void OnElapsed(object sender, ElapsedEventArgs e)
         {
             log.Info($"QuestGenTimer fired");
 
           //  CreateMobTypeQuests.Create();
-            if (!DOL.GS.ServerProperties.Properties.ENABLE_DYNAMIC_QUEST_GEN)
-            {
-                return;
-            }
             if (GameServer.Instance.ServerStatus != DOL.EGameServerStatus.GSS_Open)
             {
                 log.Info($"QuestGenTimer, server isnt running yet");
@@ -168,6 +165,12 @@ namespace Blackthorn.GS
             {
                 setupDeleteLootTemplates = true;
                 DeleteLootTemplates.Start();
+            }
+            if (!setupExplorationManager)
+            {
+                setupExplorationManager = true;
+                EchoService.Instance.ScanForCamps();
+                EchoService.Instance.RotateEchoedCamps();
             }
 
 
@@ -192,6 +195,10 @@ namespace Blackthorn.GS
                 linkedZonePoints = true;
             }
 
+            if (!DOL.GS.ServerProperties.Properties.ENABLE_DYNAMIC_QUEST_GEN)
+            {
+                return;
+            }
             if (isTryGenerateRunning)
             {
                 log.Info($"QuestGenTimer: TryGenerate is already running, skipping this cycle");

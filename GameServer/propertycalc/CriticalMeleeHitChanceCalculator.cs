@@ -20,6 +20,8 @@ namespace DOL.GS.PropertyCalc
             if (EffectListService.GetEffectOnTarget(living, eEffect.Berserk) != null)
                 return 100;
 
+            if (living is GameNPC n && n.EchoCamp != null) return 50;
+
             int chance = living.OtherBonus[property] + living.AbilityBonus[property];
 
             if (living is GamePlayer)

@@ -1,0 +1,316 @@
+using Blackthorn.GS;
+using DOL.AI.Brain;
+using DOL.Database;
+using DOL.Events;
+using DOL.GS.API;
+using DOL.GS.Commands;
+using DOL.GS.PacketHandler;
+using DOL.Logging;
+using log4net;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
+using static Blackthorn.GS.EchoCampNPC;
+
+namespace DOL.GS
+{
+    public sealed class EchoService : GameServiceBase
+    {
+        private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+
+        public static EchoService Instance { get; }
+
+        // Configuration
+        private const int CAMP_RADIUS = 3000;
+        private const int MIN_MOBS_PER_CAMP = 8;
+        private const int MIN_ECHOED_CAMPS_PER_ZONE = 2;
+        private const int MAX_ECHOED_CAMPS_PER_ZONE = 2;
+        private const int ROTATION_INTERVAL_MS = 2 * 60 * 1000; // 2 minutes
+
+        // State
+        private readonly Dictionary<ushort, List<EchoCamp>> _zoneCamps = new Dictionary<ushort, List<EchoCamp>>();
+        private readonly Dictionary<ushort, List<EchoCamp>> _echoedCamps = new Dictionary<ushort, List<EchoCamp>>();
+        private long _lastRotationTick = 0;
+        private bool _initialized = false;
+
+        static EchoService()
+        {
+            Instance = new();
+        }
+
+        public override void Tick()
+        {
+            // Initialize on first tick
+            if (!_initialized)
+            {
+                log.Info("ExplorationManager: Initializing..."); 
+                _lastRotationTick = GameLoop.GameLoopTime;
+                _initialized = true;
+                log.Info("ExplorationManager: Initialized.");
+                return;
+            }
+
+            // Check if it's time to rotate camps
+            if (_lastRotationTick + ROTATION_INTERVAL_MS <= GameLoop.GameLoopTime)
+            {
+                RotateEchoedCamps();
+                _lastRotationTick = GameLoop.GameLoopTime;
+            }
+        }
+
+        public void ScanForCamps()
+        {
+            log.Info("ExplorationManager: Scanning for monster camps...");
+            log.Info("ExplorationManager: Scanning for monster camps...");
+            log.Info("ExplorationManager: Scanning for monster camps...");
+            _zoneCamps.Clear();
+
+            // Iterate over all regions and zones
+            foreach (var region in WorldMgr.GetAllRegions())
+            {
+                foreach (var zone in region.Zones)
+                {
+                    var mobs = zone.GetNPCsOfZone(eRealm.None); // Get all mobs regardless of realm? Or maybe specific realms? Assuming all for now.
+                    
+                    // Filter out non-monsters if necessary (e.g. merchants, guards might be excluded?)
+                    // For now, we'll assume any GameNPC that isn't a pet/summon is fair game.
+                    // But we should probably filter by Brain type or something to ensure they are "monsters".
+                    // LootList usually checks if it's a monster.
+                    
+                    var validMobs = mobs.Where(m => m.Realm == eRealm.None && !m.Flags.HasFlag(GameNPC.eFlags.PEACE) && m.Brain is not IControlledBrain).ToList();
+
+                    var camps = IdentifyCamps(validMobs);
+                    if (camps.Count > 0)
+                    {
+                        _zoneCamps[zone.ID] = camps;
+                        log.Debug($"ExplorationManager: Found {camps.Count} camps in Zone {zone.ID} ({zone.Description}).");
+                    } else
+                    {
+
+                        log.Info($"ExplorationManager: 0 camps in {zone.Description}");
+                    }
+                }
+            }
+            log.Info($"ExplorationManager: Scan complete. Found camps in {_zoneCamps.Count} zones.");
+        }
+
+        private List<EchoCamp> IdentifyCamps(List<GameNPC> mobs)
+        {
+            var camps = new List<EchoCamp>();
+            // Group by mob name instead of model for better camp identification
+            var mobsByModel = mobs.GroupBy(m => m.Model);
+
+            foreach (var group in mobsByModel)
+            {
+                var remaining = group.ToList();
+                while (remaining.Count >= MIN_MOBS_PER_CAMP)
+                {
+                    var center = remaining[0];
+                    var neighbors = remaining.Where(m => m.IsWithinRadius(center, CAMP_RADIUS)).ToList();
+
+                    if (neighbors.Count >= MIN_MOBS_PER_CAMP)
+                    {
+                        var camp = new EchoCamp(group.Key, neighbors);
+                        camps.Add(camp);
+                        log.Debug($"ExplorationManager: Identified camp of {neighbors.Count} '{group.Key}' at position ({center.X}, {center.Y}, {center.Z})");
+                        foreach (var member in neighbors)
+                        {
+                            remaining.Remove(member);
+                        }
+                    }
+                    else
+                    {
+                        remaining.Remove(center);
+                    }
+                }
+            }
+            return camps;
+        }
+
+        public void RotateEchoedCamps()
+        {
+            log.Info("ExplorationManager: Checking echo camp counts...");
+            log.Info($"ExplorationManager: Processing {_zoneCamps.Count} zones");   
+
+            foreach (var kvp in _zoneCamps)
+            {
+                var zoneId = kvp.Key;
+                var camps = kvp.Value;
+
+                if (camps.Count == 0) continue;
+
+                // Initialize echoed camps list for this zone if needed
+                if (!_echoedCamps.ContainsKey(zoneId))
+                {
+                    _echoedCamps[zoneId] = new List<EchoCamp>();
+                }
+
+                // Count currently active echo camps
+                var activeEchoCamps = _echoedCamps[zoneId].Where(camp => 
+                    camp.NPC != null && camp.NPC.ObjectState == GameObject.eObjectState.Active).ToList();
+
+                int currentActiveCount = activeEchoCamps.Count;
+                int neededCount = MIN_ECHOED_CAMPS_PER_ZONE - currentActiveCount;
+
+                if (neededCount <= 0)
+                {
+                    log.Debug($"ExplorationManager: Zone {zoneId} has {currentActiveCount} active echo camps, no new camps needed");
+                    continue;
+                }
+
+                log.Info($"ExplorationManager: Zone {zoneId} needs {neededCount} new echo camps (currently has {currentActiveCount})");
+
+                // Get camps that are not already echoed
+                var alreadyEchoedIds = new HashSet<string>(_echoedCamps[zoneId].Select(c => c.Id));
+                var availableCamps = camps.Where(c => !alreadyEchoedIds.Contains(c.Id)).ToList();
+
+                if (availableCamps.Count == 0)
+                {
+                    log.Warn($"ExplorationManager: Zone {zoneId} has no available camps to echo!");
+                    continue;
+                }
+
+                // Select random camps from available ones
+                int countToCreate = Math.Min(neededCount, availableCamps.Count);
+                var newCamps = availableCamps.OrderBy(x => Util.RandomDouble()).Take(countToCreate).ToList();
+
+                log.Info($"ExplorationManager: Creating {newCamps.Count} new echo camps in zone {zoneId}");
+
+                foreach (var camp in newCamps)
+                {
+                    // Set echo camp reference on all mobs
+                    foreach (var mob in camp.Members)
+                    {
+                        mob.EchoCamp = camp;
+                    }
+
+                    // Create the echo camp NPC
+                    camp.NPC = new EchoCampNPC()
+                    {
+                        Name = "lost civilian",
+                        Model = 10,
+                        CurrentRegionID = camp.Members[0].CurrentRegionID,
+                        X = camp.Members[0].X + Util.Random(100),
+                        Y = camp.Members[0].Y + Util.Random(100),
+                        Z = camp.Members[0].Z,
+                        Flags = GameNPC.eFlags.PEACE,
+                        Level = camp.Members[0].Level,
+                        EchoCamp = camp
+                    };
+                    camp.NPC.SetOwnBrain(new EchoCampNPCBrain());
+                    camp.NPC.Realm = BTUtils.GetRealmFromRegionId(camp.Members[0].CurrentRegionID);
+                    
+                    switch (camp.NPC.Realm)
+                    {
+                        case eRealm.Albion:
+                            camp.NPC.Model = 2061;
+                            camp.NPC.AliveModel = 5;
+                            camp.NPC.Name = "lost briton";
+                            break;
+                        case eRealm.Midgard:
+                            camp.NPC.Model = 1949;
+                            camp.NPC.AliveModel = 139;
+                            camp.NPC.Name = "lost troll";
+                            break;
+                        case eRealm.Hibernia:
+                            camp.NPC.Model = 1954;
+                            camp.NPC.AliveModel = 337;
+                            camp.NPC.Name = "lost elf";
+                            break;
+                    }
+                    
+                    camp.NPC.AddToWorld();
+                    camp.NPC.Flags ^= GameNPC.eFlags.PEACE;
+                    camp.NPC.Inventory = NGGCommandHandler.GiveCloak();
+                    camp.NPC.BroadcastLivingEquipmentUpdate();
+
+                    // Add to echoed camps list
+                    _echoedCamps[zoneId].Add(camp);
+                }
+
+                // Broadcast the newly created camps
+                BroadcastEchoedCamps(zoneId, newCamps);
+                
+                log.Info($"ExplorationManager: Zone {zoneId} now has {_echoedCamps[zoneId].Count} total echo camps ({newCamps.Count} newly created)");
+            }
+        }
+        public string GetDirectionFromHeading(ushort heading)
+        {
+            if (heading < 0)
+                heading += 4096;
+            if (heading >= 3840 || heading <= 256)
+                return "South";
+            else if (heading > 256 && heading < 768)
+                return "South West";
+            else if (heading >= 768 && heading <= 1280)
+                return "West";
+            else if (heading > 1280 && heading < 1792)
+                return "North West";
+            else if (heading >= 1792 && heading <= 2304)
+                return "North";
+            else if (heading > 2304 && heading < 2816)
+                return "North East";
+            else if (heading >= 2816 && heading <= 3328)
+                return "East";
+            else if (heading > 3328 && heading < 3840)
+                return "South East";
+            return string.Empty;
+        }
+        public void BroadcastEchoedCamps(ushort zoneId, List<EchoCamp> camps)
+        {
+            var zone = WorldMgr.GetZone(zoneId);
+            if (zone == null) return;
+
+            var players = zone.GetPlayersOfZone();
+            if (players.Count == 0) return;
+
+            foreach (var camp in camps)
+            { 
+                foreach (var player in players)
+                {
+                    ushort heading = player.GetHeading(camp.Members[0]);
+                    string msg = $"a strong echo is heard from the {GetDirectionFromHeading(heading)}";
+                    player.Out.SendMessage(msg, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow);
+                    player.MoveTo(camp.Members[0].CurrentRegionID, camp.Members[0].X, camp.Members[0].Y, camp.Members[0].Z, camp.Members[0].Heading);
+                }
+            }
+        }
+
+        public bool IsEchoed(GameNPC mob)
+        { 
+            return mob.EchoCamp != null;
+        }
+
+        public class EchoCamp
+        {
+            public ushort Model { get; }
+            public List<GameNPC> Members { get; }
+            public string Id { get; }
+            public EchoCampNPC NPC { get; set; }
+
+            public EchoCamp(ushort model, List<GameNPC> members)
+            {
+                Model = model;
+                Members = members;
+                // Create a unique ID based on name and approximate location
+                if (members.Count > 0)
+                {
+                    var center = members[0];
+                    Id = $"{model}_{center.CurrentZone?.ID ?? 0}_{(int)center.X}_{(int)center.Y}";
+                }
+                else
+                {
+                    Id = $"{model}_unknown";
+                }
+            }
+
+            public bool Contains(GameNPC mob)
+            {
+                return Members.Contains(mob);
+            }
+        }
+    }
+}

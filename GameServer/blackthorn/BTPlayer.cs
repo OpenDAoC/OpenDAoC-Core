@@ -412,6 +412,7 @@ namespace DOL.GS
             }).ToList();
             return new
             {
+                isValid = true,
                 level = Level,
                 realm = (int)Realm,
                 realmLevel = RealmLevel,
@@ -865,6 +866,34 @@ namespace DOL.GS
                 if (killArgs.Target is GameNPC npc)
                 {
                     MobTypeTaskHandler.OnMobKilled(this, npc);
+
+                    if (npc.EchoCamp != null)
+                    {
+                        int toKill = 0;
+                        int size = npc.EchoCamp.Members.Count;
+                        EchoCampNPC campNpc = npc.EchoCamp.NPC;
+                        foreach (GameNPC onpc in npc.EchoCamp.Members)
+                        {
+                            if (onpc.IsAlive)
+                            {
+                                toKill += 1;
+                            }
+                        } 
+                        if (size > 0 && campNpc != null)
+                        {
+                            if (toKill == 0)
+                            {
+                                Out.SendMessage($"The haunting power binding this camp fades into nothing.", eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
+                                campNpc.NotifyItsOver();
+                            }
+                            else
+                            {
+                                Out.SendMessage($"The haunting power of the camp diminishes: {(size - toKill)}/{size}", eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
+                            }
+                        }
+                    }
+
+
                 }
             }
 
@@ -2103,7 +2132,7 @@ namespace DOL.GS
             if (this is FakePlayer == false)
             {
                 ExploreList = GameServer.Database.SelectObjects<DBPlayerExplored>(DB.Column("PlayerID").IsEqualTo(this.DBCharacter.ObjectId)).Select(a => a.EntityID).ToList();
-                foreach (var grp in ExplorationAreaControllerNPC.Areas.Where(a => a.CurrentZone != null).GroupBy(a => a.CurrentZone.ID))
+                foreach (var grp in ExplorationAreaControllerNPC.Areas.Where(a => a !=  null && a.CurrentZone != null).GroupBy(a => a.CurrentZone.ID))
                 {
                     this.ExploreZones[grp.Key] = new ExploreZoneProgress()
                     {

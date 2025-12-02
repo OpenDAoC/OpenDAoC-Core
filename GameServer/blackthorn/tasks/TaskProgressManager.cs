@@ -8,10 +8,12 @@ using System.Linq;
 
 namespace Blackthorn.GS.Tasks
 {
-    public class TaskProgressItem
+    public class TaskCurrentTypeProgressItem
     {
         [JsonProperty("type")]
         public string Type { get; set; }
+        [JsonProperty("category")]
+        public EBlackthornDailyTaskCategory Category { get; set; }
         [JsonProperty("current")]
         public int Current { get; set; }
         [JsonProperty("max")]
@@ -19,14 +21,29 @@ namespace Blackthorn.GS.Tasks
         [JsonProperty("tier")]
         public int Tier { get; set; }
     }
-
+    public enum EBlackthornDailyTaskCategory
+    {
+        guards = 1,
+        mobtype = 2,
+        playerkills = 3,
+        nameds = 4,
+        dungeon = 5,
+        group = 6,
+    }
     public class TaskProgressManager 
     {
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
-        public static List<TaskProgressItem> GetProgress(GamePlayer player, string taskName)
+        public static TaskCurrentTypeProgressItem GetTaskCurrentTypeProgressItem(GamePlayer player, string type)
         {
-            return player.MobTypeTaskProgressItems;
+            foreach (var item in player.MobTypeTaskProgressItems)
+            {
+                if (item.Type == type)
+                {
+                    return item;
+                }
+            }
+            return null;
         } 
 
     }

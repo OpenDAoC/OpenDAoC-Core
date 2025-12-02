@@ -20,6 +20,7 @@ using System.Text.RegularExpressions;
 using OpenTelemetry.Logs;
 using static DOL.GS.IGameStaticItemOwner;
 using static DOL.GS.ServerRules.IServerRules;
+using Blackthorn.GS.Tasks;
 
 namespace DOL.GS.ServerRules
 {
@@ -2369,6 +2370,13 @@ namespace DOL.GS.ServerRules
             if (playerToAward is BTPlayer btPlayer)
             {
                 btPlayer.OnDoAction(EPlayerAction.KillPlayer, new EnemyKilledEventArgs(killedPlayer));
+                
+                // Track RvR task progress
+                if (killer is GamePlayer killerPlayer)
+                {
+                    MobTypeTaskHandler.ProcessRvRTask(btPlayer, killedPlayer);
+                }
+                
                 QualityAssessmentService.HandleMobKill(btPlayer, killedPlayer);
             }
 

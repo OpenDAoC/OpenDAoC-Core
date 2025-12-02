@@ -12137,12 +12137,12 @@ namespace DOL.GS
                     }; 
                     GameServer.Database.AddObject(m_mobTypeTaskProgress);
                 }
-                MobTypeTaskProgressItems = new List<TaskProgressItem>();
+                MobTypeTaskProgressItems = new List<TaskCurrentTypeProgressItem>();
                 if (!string.IsNullOrEmpty(m_mobTypeTaskProgress.Progress))
                 {
                     try
                     {
-                        MobTypeTaskProgressItems = JsonConvert.DeserializeObject<List<TaskProgressItem>>(progress.Progress) ?? new List<TaskProgressItem>();
+                        MobTypeTaskProgressItems = JsonConvert.DeserializeObject<List<TaskCurrentTypeProgressItem>>(progress.Progress) ?? new List<TaskCurrentTypeProgressItem>();
                     }
                     catch (Exception ex)
                     {
@@ -12869,7 +12869,7 @@ namespace DOL.GS
                 m_mobTypeTaskProgress = value;
             }
         }
-        public List<TaskProgressItem> MobTypeTaskProgressItems
+        public List<TaskCurrentTypeProgressItem> MobTypeTaskProgressItems
         {
             get;
             set;

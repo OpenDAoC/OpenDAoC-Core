@@ -1,10 +1,13 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS;
+using DOL.GS.API;
+using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
+using NLog.Filters;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace Blackthorn.GS.Tasks
 {
@@ -28,9 +31,7 @@ namespace Blackthorn.GS.Tasks
             // Player must be within 1800 units of the dying mob
             if (!killer.IsWithinRadius(victim, 1800)) return;
 
-            // Check if in valid zone
-            if (!victim.CurrentZone.IsRvR) return;
-            if (victim.CurrentRegionID == 238 || victim.CurrentRegionID == 249) return;
+            // Tasks are now global - no zone restrictions
 
             // If player is in a Group, verify someone from their GROUP attacked the mob
             if (killer.Group != null)
@@ -92,6 +93,168 @@ namespace Blackthorn.GS.Tasks
             {
                 ProcessTaskProgress(killer, bodyType);
             }
+
+            // Process additional task types
+            ProcessDungeonTask(killer, victim);
+            ProcessNamedTask(killer, victim);
+            ProcessGuardTask(killer, victim);
+            ProcessGroupTask(killer, victim);
+        }
+
+        /// <summary>
+        /// Track dungeon-specific kills
+        /// </summary>
+        public static void ProcessDungeonTask(GamePlayer player, GameNPC victim)
+        {
+            if (victim?.CurrentZone == null || victim?.CurrentRegion == null) return;
+            if (!victim.CurrentZone.IsDungeon && !victim.CurrentRegion.IsDungeon) return;
+            
+            var item = TaskProgressManager.GetTaskCurrentTypeProgressItem(player, "dungeon monsters");
+            
+            if (item == null)
+            {
+                item = new TaskCurrentTypeProgressItem
+                {
+                    Type = "dungeon monsters",
+                    Current = 0,
+                    Max = CalculateTargetForTier(1),
+                    Tier = 1,
+                    Category = EBlackthornDailyTaskCategory.dungeon
+                };
+                player.MobTypeTaskProgressItems.Add(item);
+            }
+
+            item.Current++;
+            player.Out.SendMessage($"Dungeon Task: {item.Current}/{item.Max} kills (Tier {item.Tier})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            
+            if (item.Current >= item.Max)
+            {
+                CompleteTier(player, item);
+            }
+        }
+
+
+        public static void ProcessGroupTask(GamePlayer player, GameNPC victim)
+        {
+            if (victim?.CurrentZone == null || victim?.CurrentRegion == null) return;
+            if (player.Group == null) return;
+
+            var item = TaskProgressManager.GetTaskCurrentTypeProgressItem(player, "monsters whilst in a group");
+
+            if (item == null)
+            {
+                item = new TaskCurrentTypeProgressItem
+                {
+                    Type = "monsters whilst in a group",
+                    Current = 0,
+                    Max = CalculateTargetForTier(1),
+                    Tier = 1,
+                    Category = EBlackthornDailyTaskCategory.group
+                };
+                player.MobTypeTaskProgressItems.Add(item);
+            }
+
+            item.Current++;
+            player.Out.SendMessage($"Slay monsters whilst in a group Task: {item.Current}/{item.Max} kills (Tier {item.Tier})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            if (item.Current >= item.Max)
+            {
+                CompleteTier(player, item);
+            }
+        }
+
+        /// <summary>
+        /// Track named monster kills
+        /// </summary>
+        public static void ProcessNamedTask(GamePlayer player, GameNPC victim)
+        {
+            if (!victim.IsNamed) return;
+            
+            var item = TaskProgressManager.GetTaskCurrentTypeProgressItem(player, "Named monsters");
+            
+            if (item == null)
+            {
+                item = new TaskCurrentTypeProgressItem
+                {
+                    Type = "Named monsters",
+                    Current = 0,
+                    Max = CalculateTargetForTier(1),
+                    Tier = 1,
+                    Category = EBlackthornDailyTaskCategory.nameds
+                };
+                player.MobTypeTaskProgressItems.Add(item);
+            }
+            
+            item.Current++;
+            player.Out.SendMessage($"Named Monster Task: {item.Current}/{item.Max} kills (Tier {item.Tier})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            
+            if (item.Current >= item.Max)
+            {
+                CompleteTier(player, item);
+            }
+        }
+
+        /// <summary>
+        /// Track RvR player kills
+        /// </summary>
+        public static void ProcessRvRTask(GamePlayer killer, GamePlayer victim)
+        {
+            if (killer == null || victim == null) return;
+            if (killer.Realm == victim.Realm) return; // No credit for same realm
+            
+            var item = TaskProgressManager.GetTaskCurrentTypeProgressItem(killer, "enemy players");
+            
+            if (item == null)
+            {
+                item = new TaskCurrentTypeProgressItem
+                {
+                    Type = "enemy players",
+                    Current = 0,
+                    Max = CalculateTargetForTier(1),
+                    Tier = 1,
+                    Category = EBlackthornDailyTaskCategory.playerkills
+                };
+                killer.MobTypeTaskProgressItems.Add(item);
+            }
+            
+            item.Current++;
+            killer.Out.SendMessage($"RvR Task: {item.Current}/{item.Max} kills (Tier {item.Tier})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            
+            if (item.Current >= item.Max)
+            {
+                CompleteTier(killer, item);
+            }
+        }
+
+        /// <summary>
+        /// Track guard kills
+        /// </summary>
+        public static void ProcessGuardTask(GamePlayer player, GameNPC victim)
+        {
+            if (!(victim is GameGuard) && !(victim is GameKeepGuard)) return;
+            
+            var item = TaskProgressManager.GetTaskCurrentTypeProgressItem(player, "guard kills");
+            
+            if (item == null)
+            {
+                item = new TaskCurrentTypeProgressItem
+                {
+                    Type = "guard kills",
+                    Current = 0,
+                    Max = CalculateTargetForTier(1),
+                    Tier = 1,
+                    Category = EBlackthornDailyTaskCategory.guards
+                };
+                player.MobTypeTaskProgressItems.Add(item);
+            }
+            
+            item.Current++;
+            player.Out.SendMessage($"Guard Task: {item.Current}/{item.Max} kills (Tier {item.Tier})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            
+            if (item.Current >= item.Max)
+            {
+                CompleteTier(player, item);
+            }
         }
 
         /// <summary>
@@ -99,20 +262,20 @@ namespace Blackthorn.GS.Tasks
         /// </summary>
         private static void ProcessTaskProgress(GamePlayer player, string mobType)
         {
-            var progress = TaskProgressManager.GetProgress(player, "MobTypeQuest");
-            var item = progress.FirstOrDefault(x => x.Type == mobType);
+            var item = TaskProgressManager.GetTaskCurrentTypeProgressItem(player, mobType);
 
             if (item == null)
             {
                 // Initialize new task
-                item = new TaskProgressItem
+                item = new TaskCurrentTypeProgressItem
                 {
                     Type = mobType,
                     Current = 0,
                     Max = CalculateTargetForTier(1),
-                    Tier = 1
+                    Tier = 1,
+                    Category =  EBlackthornDailyTaskCategory.mobtype
                 };
-                progress.Add(item);
+                player.MobTypeTaskProgressItems.Add(item);
             }
 
             // Increment progress
@@ -129,10 +292,10 @@ namespace Blackthorn.GS.Tasks
         /// <summary>
         /// Complete a tier and advance to the next
         /// </summary>
-        private static void CompleteTier(GamePlayer player, TaskProgressItem item)
+        private static void CompleteTier(GamePlayer player, TaskCurrentTypeProgressItem item)
         {
-            // Award XP
-            long xpReward = GameServer.ServerRules.GetExperienceForLiving(player.Level) * 15;
+            // Award XP (reduced to 50% of original)
+            long xpReward = (long)(GameServer.ServerRules.GetExperienceForLiving(player.Level) * 7.5);
             player.GainExperience(eXPSource.Quest, xpReward);
 
             // Increment tier
@@ -140,11 +303,11 @@ namespace Blackthorn.GS.Tasks
             item.Current = 0;
             item.Max = CalculateTargetForTier(item.Tier);
 
-            // Award frontier slaying point
+            // Award personal task point
             if (player is BTPlayer btPlayer)
             {
                 btPlayer.Settings.FrontierMonsterSlayingPoints += 1;
-                player.Out.SendMessage($"You now have {btPlayer.Settings.FrontierMonsterSlayingPoints} frontier slaying points, for more information, use /fms", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                player.Out.SendMessage($"You now have {btPlayer.Settings.FrontierMonsterSlayingPoints} personal task points, for more information, use /fms", eChatType.CT_System, eChatLoc.CL_ChatWindow);
             }
 
             // Notify player

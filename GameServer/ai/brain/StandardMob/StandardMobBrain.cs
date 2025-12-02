@@ -68,7 +68,8 @@ namespace DOL.AI.Brain
         }
 
         #region AI
-        
+
+        long lastEchoEffectTime = 0;
         public override void Think()
         {
             FSM.Think();
@@ -76,37 +77,26 @@ namespace DOL.AI.Brain
             if (!Body.AfterAddToWorldHook)
             {
                 Body.OnAfterAddToWorld();
-            } 
-            if (this.Body.CurrentZone != null && this.Body.Realm == 0 && (MobDeathTrackingService.IsRareMob(this.Body.CurrentZone.ID, Body.Name)))
+            }
+            if (this.Body != null && this.Body.EchoCamp != null && GameLoop.GetRealTime() - lastEchoEffectTime > 3000)
             {
-                foreach (GamePlayer player in this.Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                lastEchoEffectTime = GameLoop.GetRealTime();
+                foreach (GamePlayer player in Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                {
+                    player.Out.SendSpellEffectAnimation(Body, Body, 11306, 0, false, 1);
+                }
+            }
+
+            if (this.Body.CurrentZone != null && this.Body.Realm == 0 && this.Body.EchoCamp != null)
+            {
+                foreach (GamePlayer player in this.Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE * 8))
                 {
                     var tempPropKey = $"echoshout_{Body.Name}";
                     long lastShoutKey = player.TempProperties.GetProperty<long>(tempPropKey);
-                    if (lastShoutKey == 0 || GameLoop.GetRealTime() - lastShoutKey > 1000 * 60 * 5) 
+                    if ((lastShoutKey == 0 || GameLoop.GetRealTime() - lastShoutKey > 1000 * 60 * 3))
                     {
-                        int messageIndex = Util.Random(1, 4);
-                        string msg = "";
-                        switch (messageIndex)
-                        {
-                            case 1:
-                                msg = $"{Body.Name}'s thirst for blood echoes around {Body.CurrentZone.Description}.";
-                                break;
-                            case 2:
-                                msg = $"The {Body.Name} lurks unseen, its presence weighing on {Body.CurrentZone.Description}.";
-                                break;
-                            case 3:
-                                msg = $"The {Body.Name} stirs, its hunger spreading fear across {Body.CurrentZone.Description}.";
-                                break;
-                            case 4:
-                                msg = $"{Body.CurrentZone.Description} quivers with the restless stirrings of the {Body.Name}.";
-                                break;
-                        }
-                        if (Body.IsNamed)
-                        {
-                            //cheap fix
-                            msg = msg.Replace("the ", "").Replace("The ", "");
-                        }
+                        ushort heading = player.GetHeading(this.Body);
+                        string msg = $"a strong echo is heard from the {EchoService.Instance.GetDirectionFromHeading(heading)}. {Body.X - Body.CurrentZone.XOffset}, {Body.Y - Body.CurrentZone.YOffset}"; 
                         player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
                         player.TempProperties.SetProperty(tempPropKey, GameLoop.GetRealTime());
                     }

@@ -117,7 +117,11 @@ namespace DOL.GS.Spells
                 MessageToCaster(LanguageMgr.GetTranslation(casterPlayer.Client, "GamePlayer.Target.Spell.SelectATarget"), eChatType.CT_SpellResisted);
                 return false;
             }
-
+            if (charmMob.EchoCamp != null)
+            {
+                MessageToCaster("This monster can not currently be charmed", eChatType.CT_SpellResisted);
+                return false;
+            }
             if (!base.CheckEndCast(charmMob))
                 return false;
 

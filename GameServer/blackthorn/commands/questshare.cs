@@ -84,7 +84,7 @@ namespace DOL.GS.Commands
                     {
                         player.Out.SendMessage($"{btPlayer.Name} can not receive {quest.Name}!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
                         btPlayer.Out.SendMessage($"You can not receive {quest.Name}!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
-                        return;
+                        continue;
                     }
                     player.Out.SendMessage($"You have shared {quest.Name} with {btPlayer.Name}", eChatType.CT_System, eChatLoc.CL_ChatWindow);
                     btPlayer.Out.SendCustomDialog(
