@@ -274,7 +274,7 @@ namespace DOL.GS
                     string msg = $"a strong echo is heard from the {GetDirectionFromHeading(heading)}";
                     player.Out.SendMessage(msg, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                     player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow);
-                    player.MoveTo(camp.Members[0].CurrentRegionID, camp.Members[0].X, camp.Members[0].Y, camp.Members[0].Z, camp.Members[0].Heading);
+                  //  player.MoveTo(camp.Members[0].CurrentRegionID, camp.Members[0].X, camp.Members[0].Y, camp.Members[0].Z, camp.Members[0].Heading);
                 }
             }
         }
