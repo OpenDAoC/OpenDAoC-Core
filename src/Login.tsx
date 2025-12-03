@@ -32,7 +32,9 @@ import { error as err } from "@tauri-apps/plugin-log";
 import Tooltip from "rc-tooltip";
 import "rc-tooltip/assets/bootstrap.css";
 import { getDevMode, setAuthToken } from "./util";
-
+import WebHamburgerMenuOptions from "./btui/components/WebHamburgerMenuOptions";
+import { useNavigate } from "react-router-dom";
+import { usePlayerInfo } from "./btui/components/PlayerInfoProvider";
 
 const isdev = true;
 
@@ -120,7 +122,9 @@ function Login() {
   const [checkForLauncherUpdatesMessage, setCheckForLauncherUpdatesMessage] =
     useState<string>("Check for launcher updates");
 
+  const navigate = useNavigate();
   async function doStuff() {
+    if (!isTauri) return;
     const last_username = localStorage.getItem("last_username") || "";
     const dets = {
       username: last_username,
@@ -252,6 +256,7 @@ function Login() {
   };
 
   const checkForUpdates = async () => {
+    if (!isTauri) return;
     try {
       const update = await check();
       let onUserClick = true;
@@ -513,6 +518,7 @@ function Login() {
   };
   const { setToken } = useClientStore();
 
+  const { refetch } = usePlayerInfo();
   const login = async (skipOpenGame: boolean = false) => {
     setError("");
 
@@ -585,6 +591,7 @@ function Login() {
         lastMsg = "Setting token";
         // await invoke("set_token", { val: token });
         await setAuthToken(token);
+        await refetch();
         lastMsg = "Got token";
         if (true) {
           lastMsg = "Connecting to websocket";
@@ -636,6 +643,12 @@ function Login() {
               setDebug(`Can't run command ${e}`);
 
               console.error("Can't run command", e);
+            }
+          } else {
+            const params = new URLSearchParams(window.location.search);
+            const redirectUrl = params.get("redirect");
+            if (redirectUrl) {
+              navigate(redirectUrl);
             }
           }
           /*

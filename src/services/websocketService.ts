@@ -37,7 +37,7 @@ type WebSocketAdapter = {
 
 export class WebSocketService {
   private ws: WebSocketAdapter | null = null;
-  private token: string = "";
+  private token: string | undefined = undefined;
   private pendingKeybind = false;
   private typing = false;
   private gotTyping = false;
@@ -69,7 +69,9 @@ export class WebSocketService {
       this.token = await getBTToken();
       console.log("updatead wstoken to ", this.token);
     }
-    await this.connect(this.token);
+    if (this.token) {
+      await this.connect(this.token);
+    }
     return true;
   }
   async connect(token: string): Promise<void> {
@@ -116,12 +118,7 @@ export class WebSocketService {
         await new Promise<void>((resolve, reject) => {
           browserWs.onopen = () => {
             // Send auth header as first message since browser WebSocket doesn't support headers
-            browserWs.send(
-              JSON.stringify({
-                type: "auth",
-                token: token,
-              }),
-            );
+
             resolve();
           };
           browserWs.onerror = (error) => {
@@ -220,7 +217,7 @@ export class WebSocketService {
         if (message.reason === "Connection closed") {
           console.log("connection closed, Reconnecting to websocket");
           setTimeout(() => {
-            this.connect(this.token);
+            this.connect(this.token!);
           }, 1000);
           return;
         }
@@ -241,7 +238,7 @@ export class WebSocketService {
         console.error("Error parsing websocket message:", error);
         if (messageStr.includes("An existing connection was forcibly closed")) {
           console.log("Reconnecting to websocket");
-          this.connect(this.token);
+          this.connect(this.token!);
         }
       }
     });

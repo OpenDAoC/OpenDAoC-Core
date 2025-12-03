@@ -25,7 +25,7 @@ import { salvageItems } from "../api/inventory";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { useQuery } from "@tanstack/react-query";
 import { httpPost } from "../../http/http";
-import { usePlayerInfo } from "../../hooks/usePlayerInfo";
+import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import DelveEnhanceItem from "./DelveEnhanceItem";
 
 export interface EnhancementData {

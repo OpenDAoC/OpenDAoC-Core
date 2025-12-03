@@ -6,10 +6,16 @@ import { getBTToken } from "../main";
 
 //const key = `player_info`
 
-export function usePlayerInfo() {
+export enum AuthStatus {
+  NotChecked = 0,
+  Valid = 1,
+  InValid = 2,
+}
+export function useDeprecPlayerInfo() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [hasToken, setHasToken] = useState(false);
+  const [authStatus, setAuthStatus] = useState(AuthStatus.NotChecked);
 
   useEffect(() => {
     const checkToken = async () => {
@@ -28,16 +34,60 @@ export function usePlayerInfo() {
         return overridePlayerInfo;
       }*/
       const token = await getBTToken();
-      console.log("Using ma token", token);
+      if (!token) {
+        console.log("[AUTH] no token found, invalid authstatus");
+        setAuthStatus(AuthStatus.InValid);
+        const errorInfo: PlayerInfo = {
+          isValid: false,
+          error: "No token found",
+          realm: 0,
+          level: 0,
+          craftSkill: "BasicCraft",
+          craftSkills: [],
+          regionName: "",
+          zoneName: "",
+          zoneId: 0,
+          craftSkillValue: 0,
+          thidParticipationEffort: 0,
+          thidParticipationNextTick: 0,
+          inRvr: false,
+          currentGameLoopTime: 0,
+          allCharactersInfo: [],
+        };
+        return errorInfo;
+      }
+      console.log("[usePlayerInfo]");
       const response = await getPlayerInfo();
 
+      console.log("hmm got playerinfo..?");
       return response;
     },
 
-    enabled: hasToken,
+    enabled: true,
     //reduce stale time to make sure we get most update to date info on player may move this into rust
-    staleTime: 30000,
+    staleTime: 1,
   });
+
+  useEffect(() => {
+    if (!playerInfo) return;
+
+    if (playerInfo.error === "No token found") {
+      // setAuthStatus(AuthStatus.NotChecked);
+      //return;
+    }
+    console.log("[AUTH] playerInfoo", playerInfo);
+    console.log(
+      "[AUTH] authStatus changed to ",
+      playerInfo?.isValid || playerInfo.zoneName
+        ? AuthStatus.Valid
+        : AuthStatus.InValid,
+    );
+    setAuthStatus(
+      playerInfo?.isValid || playerInfo.zoneName
+        ? AuthStatus.Valid
+        : AuthStatus.InValid,
+    );
+  }, [playerInfo]);
 
   async function setPlayerInfo(newInfo: PlayerInfo) {
     queryClient.setQueryData(["player_info"], (old: PlayerInfo | undefined) => {
@@ -46,12 +96,14 @@ export function usePlayerInfo() {
     });
   }
 
+  /*
   useEffect(() => {
-    console.log("playerInfo changed!", playerInfo);
-    if (playerInfo && playerInfo.isValid === false) {
-      navigate("/");
+    console.log("playerInfoRedirect: playerInfo changed!", playerInfo);
+    if ((playerInfo && playerInfo.isValid === false) || !playerInfo) {
+      console.log("playerInfoRedirect: Navigating to login from " + window.location.pathname);
+      navigate("/?redirect=" + window.location.pathname);
     }
-  }, [playerInfo, navigate]);
+  }, [playerInfo, navigate]);*/
 
   /*
 const { error, data: info, refetch } = useQuery(
@@ -72,5 +124,7 @@ const { error, data: info, refetch } = useQuery(
     setPlayerInfo,
     playerInfo,
     refetchPlayerInfo,
+
+    authStatus,
   };
 }

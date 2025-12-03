@@ -107,7 +107,8 @@
         "allow": [
           { "url": "http://localhost:5000/*" },
           { "url": "http://49.13.73.75:5000/*" },
-          { "url": "http://168.119.89.228:5000/*" }
+          { "url": "http://168.119.89.228:5000/*" },
+          { "url": "https://game.blackthorn-daoc.com/api/*" }
         ]
       },
       {
@@ -115,7 +116,8 @@
         "allow": [
           { "url": "http://localhost:5000/*" },
           { "url": "http://49.13.73.75:5000/*" },
-          { "url": "http://168.119.89.228:5000/*" }
+          { "url": "http://168.119.89.228:5000/*" },
+          { "url": "https://game.blackthorn-daoc.com/api/*" }
         ]
       },
       {
@@ -123,7 +125,8 @@
         "allow": [
           { "url": "http://localhost:5001/*" },
           { "url": "http://49.13.73.75:5001/*" },
-          { "url": "http://168.119.89.228:5001/*" }
+          { "url": "http://168.119.89.228:5001/*" },
+          { "url": "wss://game.blackthorn-daoc.com/ws/*" }
         ]
       },
       "shell:default",

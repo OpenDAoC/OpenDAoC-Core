@@ -3,7 +3,7 @@ import {
   getAllRealmHonorSkills,
   getPlayerRealmHonorSkills,
 } from "../btui/api/player";
-import { usePlayerInfo } from "./usePlayerInfo";
+import { usePlayerInfo } from "../btui/components/PlayerInfoProvider";
 import { useQuery } from "@tanstack/react-query";
 
 export class RealmHonorCategory {

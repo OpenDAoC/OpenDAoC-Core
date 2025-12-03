@@ -18,7 +18,7 @@ import SoldItemsTab from "../components/SoldItemsTab";
 import BTInput from "../components/BTInput";
 import DAoCCheckbox from "../components/DAoCCheckbox";
 import { httpPost } from "../../http/http";
-import { usePlayerInfo } from "../../hooks/usePlayerInfo";
+import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import itemtypes from "../../data/itemtypes.json";
 import BTUIWindow from "../components/BTUIWindow";
 import DAoCStatSelection from "../components/DAoCStatSelection";

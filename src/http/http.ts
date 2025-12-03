@@ -11,15 +11,19 @@ export const httpGet = async (url: string) => {
   if (isInExecutable()) {
     const response = await tauriFetch(fullUrl, {
       method: "GET",
-      headers: { BT: token },
+      headers: { BT: token ?? "" },
     });
     return await response.json();
   } else {
     let response = await fetch(fullUrl, {
       method: "GET",
-      headers: { "Content-type": "application/json; charset=UTF-8", BT: token },
+      headers: {
+        "Content-type": "application/json; charset=UTF-8",
+        BT: token ?? "",
+      },
     });
     const data = await response.json();
+    console.log("dataaaaa", data);
     return data;
   }
 };
@@ -32,7 +36,10 @@ export const httpPost = async (url: string, bodyData: any) => {
     const response = await tauriFetch(fullUrl, {
       method: "POST",
       body: JSON.stringify(bodyData),
-      headers: { "Content-type": "application/json; charset=UTF-8", BT: token },
+      headers: {
+        "Content-type": "application/json; charset=UTF-8",
+        BT: token ?? "",
+      },
     });
     const data = await response.json();
     return data;
@@ -40,7 +47,10 @@ export const httpPost = async (url: string, bodyData: any) => {
     let response = await fetch(fullUrl, {
       method: "POST",
       body: JSON.stringify(bodyData),
-      headers: { "Content-type": "application/json; charset=UTF-8", BT: token },
+      headers: {
+        "Content-type": "application/json; charset=UTF-8",
+        BT: token ?? "",
+      },
     });
     const data = await response.json();
     return data;
