@@ -17,7 +17,7 @@ import DetailedQuest from "../components/DetailedQuest";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { WindowType } from "../../util";
 import { QuestCategory } from "../journal";
-import { usePlayerInfo } from "../../hooks/usePlayerInfo";
+import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { MapZone } from "../../models/MapZone";
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import UIMapMarker, { MapMarkerType } from "../components/MapMarker";

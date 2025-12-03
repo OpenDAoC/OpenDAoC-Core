@@ -11,7 +11,7 @@ export enum AuthStatus {
   Valid = 1,
   InValid = 2,
 }
-export function usePlayerInfo() {
+export function useDeprecPlayerInfo() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [hasToken, setHasToken] = useState(false);
@@ -65,12 +65,17 @@ export function usePlayerInfo() {
 
     enabled: true,
     //reduce stale time to make sure we get most update to date info on player may move this into rust
-    staleTime: 30000,
+    staleTime: 1,
   });
 
   useEffect(() => {
     if (!playerInfo) return;
-    console.log("[AUTH] playerInfo", playerInfo);
+
+    if (playerInfo.error === "No token found") {
+      // setAuthStatus(AuthStatus.NotChecked);
+      //return;
+    }
+    console.log("[AUTH] playerInfoo", playerInfo);
     console.log(
       "[AUTH] authStatus changed to ",
       playerInfo?.isValid || playerInfo.zoneName

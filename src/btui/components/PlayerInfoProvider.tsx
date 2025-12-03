@@ -1,10 +1,13 @@
 import { createContext, useContext, useState, useEffect } from "react";
 import { getPlayerInfo } from "../api/player";
 import { PlayerInfo } from "../api/player";
+import { AuthStatus } from "../../hooks/usePlayerInfo";
 
 type PlayerInfoContextType = {
-  playerInfo: PlayerInfo | null;
-  setPlayerInfo: React.Dispatch<React.SetStateAction<PlayerInfo | null>>;
+  playerInfo: PlayerInfo | undefined;
+  setPlayerInfo: React.Dispatch<React.SetStateAction<PlayerInfo | undefined>>;
+  authStatus: AuthStatus;
+  refetch: () => void;
 };
 
 const PlayerInfoContext = createContext<PlayerInfoContextType | undefined>(
@@ -16,19 +19,26 @@ export const PlayerInfoProvider = ({
 }: {
   children: React.ReactNode;
 }) => {
-  const [playerInfo, setPlayerInfo] = useState<PlayerInfo | null>(null);
-
+  const [playerInfo, setPlayerInfo] = useState<PlayerInfo | undefined>(
+    undefined,
+  );
+  const [authStatus, setAuthStatus] = useState(AuthStatus.NotChecked);
   useEffect(() => {
-    async function fetchPlayerInfo() {
-      console.log("[PlayerInfoProvider]");
-      const info = await getPlayerInfo();
-      setPlayerInfo(info);
-    }
-    fetchPlayerInfo();
+    refetch();
   }, []);
 
+  const refetch = async () => {
+    console.log("[PlayerInfoProvider] fetchPlayerInfo");
+    const info = await getPlayerInfo();
+    console.log("[PlayerInfoProvider] fetchPlayerInfo info", info);
+    setPlayerInfo(info);
+    setAuthStatus(info.isValid ? AuthStatus.Valid : AuthStatus.InValid);
+  };
+
   return (
-    <PlayerInfoContext.Provider value={{ playerInfo, setPlayerInfo }}>
+    <PlayerInfoContext.Provider
+      value={{ playerInfo, setPlayerInfo, refetch, authStatus }}
+    >
       {children}
     </PlayerInfoContext.Provider>
   );

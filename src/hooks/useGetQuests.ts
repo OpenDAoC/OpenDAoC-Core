@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getQuests } from "../btui/api/player";
-import { usePlayerInfo } from "./usePlayerInfo";
+import { usePlayerInfo } from "../btui/components/PlayerInfoProvider";
 import { getConLevel } from "../util";
 import { useQuery } from "@tanstack/react-query";
 import { Quest } from "../models/Quest";

@@ -31,6 +31,7 @@ import { error as err } from "@tauri-apps/plugin-log";
 import { getDevMode, setAuthToken } from "./util";
 import WebHamburgerMenuOptions from "./btui/components/WebHamburgerMenuOptions";
 import { useNavigate } from "react-router-dom";
+import { usePlayerInfo } from "./btui/components/PlayerInfoProvider";
 
 const isdev = true;
 
@@ -514,6 +515,7 @@ function Login() {
   };
   const { setToken } = useClientStore();
 
+  const { refetch } = usePlayerInfo();
   const login = async (skipOpenGame: boolean = false) => {
     setError("");
 
@@ -586,6 +588,7 @@ function Login() {
         lastMsg = "Setting token";
         // await invoke("set_token", { val: token });
         await setAuthToken(token);
+        await refetch();
         lastMsg = "Got token";
         if (true) {
           lastMsg = "Connecting to websocket";

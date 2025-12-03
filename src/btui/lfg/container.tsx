@@ -7,11 +7,11 @@ import "react-toastify/dist/ReactToastify.css";
 import BTUIWindow from "../components/BTUIWindow";
 import { MessageType } from "../../websockets/MessageType";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { usePlayerInfo } from "../../hooks/usePlayerInfo";
 import { useEffect, useState } from "react";
 import { useListen } from "../../hooks/useListen";
 import { useLocalStorage } from "@uidotdev/usehooks";
 import LFGWindow from ".";
+import { usePlayerInfo } from "../components/PlayerInfoProvider";
 
 function LFGContainer() {
   const [tabJson] = useLocalStorage("lfg_Tab", { tab: "LFG" });
@@ -66,7 +66,7 @@ function LFGContainer() {
           className={`text-sm relative pl-[11px] pr-[34px] bg_61p w-[461px] h-[756px] select-none  overflow-y-auto  text-white text-base flex flex-col justify-start items-start gap-4`}
         >
           <div className={`w-full ${selectedTab === "LFG" ? "" : "hidden"}`}>
-            <LFGWindow playerInfo={playerInfo} />
+            <LFGWindow playerInfo={playerInfo} authStatus={authStatus} />
           </div>
           {/* <Craft playerInfo={playerInfo} updatePlayerInfo={refetchPlayerInfo} chosenCraftSkill={chosenCraftSkill} setChosenCraftSkill={setChosenCraftSkill} inventoryItems={inventoryItems} refetchInventory={refetchInventory} />*/}
         </div>
