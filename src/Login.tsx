@@ -29,8 +29,6 @@ import { httpGet, httpPost, isInExecutable, isTauri } from "./http/http";
 import { trace, debug, info, warn } from "@tauri-apps/plugin-log";
 import { error as err } from "@tauri-apps/plugin-log";
 
-import Tooltip from "rc-tooltip";
-import "rc-tooltip/assets/bootstrap.css";
 import { getDevMode, setAuthToken } from "./util";
 import WebHamburgerMenuOptions from "./btui/components/WebHamburgerMenuOptions";
 import { useNavigate } from "react-router-dom";
@@ -850,6 +848,65 @@ function Login() {
     } catch (err) {}
   }, []);
 
+  const [serverStats, setServerStats] = useState<{
+    Albion?: number;
+    Midgard?: number;
+    Hibernia?: number;
+    Total?: number;
+    Timestamp?: string;
+    status?: string;
+  }>({});
+
+  useEffect(() => {
+    let isMounted = true;
+    const checkStatus = async () => {
+      try {
+        const response = await fetch(
+          `http://${
+            getDevMode() ? CONFIG.DEV_SERVER_API_URL : CONFIG.SERVER_API_URL
+          }:5000/stats`,
+          { method: "GET" },
+        );
+        const data = await response.json();
+        if (isMounted) setServerStats(data);
+      } catch {
+        if (isMounted) setServerStats({ status: "Offline" });
+      }
+    };
+    checkStatus();
+    const interval = setInterval(checkStatus, 5000);
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
+  }, []);
+
+  const checkServerStatus = () => (
+    <>
+      {/* Centered Server Status message near the banner, with tooltip */}
+      <div
+        style={{
+          position: "absolute",
+          top: "70px",
+          left: "50%",
+          transform: "translateX(-50%)",
+          zIndex: 20,
+          fontWeight: "bold",
+          fontSize: "1.05em",
+        }}
+      >
+        <span
+          className={
+            serverStats.status === "Offline" ? "text-red-500" : "text-green-500"
+          }
+        >
+          Server Status: {serverStats.status || "Online"}
+        </span>
+        {/*</Tooltip>*/}
+      </div>
+    </>
+  );
+
   // const currentZoom = useRef<number>(1);
   /*
   const setZoom = async (zoom: number) => {
@@ -983,6 +1040,7 @@ function Login() {
       {state !== "keybindings" && (
         <img src="/blackthorn_banner_final.png" className="w-[500px] mb-12" />
       )}
+      <div>{checkServerStatus()}</div>
       {RenderState(state)}
       <div className="h-8 text-red-500 bg-neutral-800 px-2 py-1 rounded-md">
         <div>{error}</div>
