@@ -91,9 +91,11 @@ namespace DOL.GS
             Owner.IsStunned = true;
             UpdatePlayerStatus();
 
+            // if (TriggersImmunity && Owner is GameNPC npc && npc is not NecromancerPet && !npc.effectListComponent.ContainsEffectForEffectType(eEffect.NPCStunImmunity))
+
             // Immediately start the immunity effect for NPCs. This is used for diminishing returns.
-            // [BT] Exclude Necromancer pets.
-            if (TriggersImmunity && Owner is GameNPC npc && npc is not NecromancerPet && !npc.effectListComponent.ContainsEffectForEffectType(eEffect.NPCStunImmunity))
+            //[BT] Necromancer pets are excluded from this.
+            if (AppliedImmunityType is ImmunityType.Npc && !Owner.effectListComponent.ContainsEffectForEffectType(eEffect.NPCStunImmunity) && Owner is not NecromancerPet)
                 ECSGameEffectFactory.Create(new(Owner, ImmunityDuration, Effectiveness, SpellHandler), static (in ECSGameEffectInitParams i) => new NpcStunImmunityEffect(i));
 
             // "You are stunned!"
@@ -142,7 +144,7 @@ namespace DOL.GS
             UpdatePlayerStatus();
 
             // Immediately start the immunity effect for NPCs. This is used for diminishing returns.
-            if (TriggersImmunity && Owner is GameNPC npc && !npc.effectListComponent.ContainsEffectForEffectType(eEffect.NPCMezImmunity))
+            if (AppliedImmunityType is ImmunityType.Npc && !Owner.effectListComponent.ContainsEffectForEffectType(eEffect.NPCMezImmunity))
                 ECSGameEffectFactory.Create(new(Owner, ImmunityDuration, Effectiveness, SpellHandler), static (in ECSGameEffectInitParams i) => new NpcMezImmunityEffect(i));
 
             // "You are entranced!"

@@ -542,7 +542,7 @@ namespace DOL.GS
 				}
 
 
-				bool shouldAutoEnhance = IsPrimaryEnhancementSkill(eSkill) && recipe.Product.Object_Type != (int)eObjectType.Arrow && recipe.Product.Object_Type != (int)eObjectType.Thrown;
+				bool shouldAutoEnhance = IsPrimaryEnhancementSkill(eSkill) && recipe.Product.Object_Type != (int)eObjectType.Arrow && recipe.Product.Object_Type != (int)eObjectType.Thrown && recipe.Product.Item_Type >= (int)eInventorySlot.MinEquipable && recipe.Product.Item_Type <= (int)eInventorySlot.MaxEquipable;
 				
 				if (recipe.IsForUniqueProduct == false && !shouldAutoEnhance)
 				{
@@ -566,8 +566,8 @@ namespace DOL.GS
 				newItem.Count = -countToAdd;
 				lastCraftedItem = newItem; // Track for final messages
 
-				// Insert DBItemData record when item is crafted
-				if (!string.IsNullOrEmpty(newItem.Id_nb))
+				// Insert DBItemData record when item is crafted if its an equipable item (Might need more checks here still)
+				if (!string.IsNullOrEmpty(newItem.Id_nb) && newItem.Item_Type >= (int)eInventorySlot.MinEquipable && newItem.Item_Type <= (int)eInventorySlot.MaxEquipable)
 				{
 					DbItemData itemData = newItem.ItemData;
 					if (itemData == null)
@@ -1692,7 +1692,8 @@ namespace DOL.GS
             string crafterName = EnhancementManager.GetCrafterName(eSkill);
             // Create and update item data (marking for enhancement)
             if (!string.IsNullOrEmpty(newItem.Id_nb))
-            { 
+            {
+				log.Info($"Auto applying enhancement to {newItem.Id_nb}");
                 if (newItem.ItemData == null)
                 {
                     newItem.ItemData = new DbItemData

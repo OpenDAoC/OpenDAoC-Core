@@ -546,6 +546,48 @@ namespace DOL.GS.ServerProperties
         public static int THIDRANKI_PARTICIPATION_YELLOW_MOB_WORTH;
 
         /// <summary>
+        /// Define toughness for Thidranki keep doors: 100 is 100% player's damages inflicted.
+        /// </summary>
+        [ServerProperty("thidranki", "thidranki_door_toughness", "This value is % of total damages inflicted to Thidranki doors. (100=full damages)", 100)]
+        public static int THIDRANKI_DOOR_TOUGHNESS;
+
+        /// <summary>
+        /// Define toughness for Thidranki keep walls: 100 is 100% player's damages inflicted.
+        /// </summary>
+        [ServerProperty("thidranki", "thidranki_wall_toughness", "This value is % of total damages inflicted to Thidranki walls. (100=full damages)", 100)]
+        public static int THIDRANKI_WALL_TOUGHNESS;
+
+        /// <summary>
+        /// Thidranki doors base health value.
+        /// </summary>
+        [ServerProperty("thidranki", "thidranki_doors_base_health", "Thidranki doors base health. Will be multiplied by the keep's base level.", 50)]
+        public static int THIDRANKI_DOORS_BASE_HEALTH;
+
+        /// <summary>
+        /// Define absorption for Thidranki keep doors.
+        /// </summary>
+        [ServerProperty("thidranki", "thidranki_door_absorption", "Absorption value for Thidranki doors (0.5 = 50%)", 0.3)]
+        public static double THIDRANKI_DOOR_ABSORPTION;
+
+        /// <summary>
+        /// Define absorption for Thidranki keep walls and components.
+        /// </summary>
+        [ServerProperty("thidranki", "thidranki_wall_absorption", "Absorption value for Thidranki walls (0.5 = 50%)", 0.6)]
+        public static double THIDRANKI_WALL_ABSORPTION;
+
+        /// <summary>
+        /// Define resist for Thidranki keep doors.
+        /// </summary>
+        [ServerProperty("thidranki", "thidranki_door_resist", "Resist value for Thidranki doors", 20)]
+        public static int THIDRANKI_DOOR_RESIST;
+
+        /// <summary>
+        /// Define resist for Thidranki keep walls and components.
+        /// </summary>
+        [ServerProperty("thidranki", "thidranki_wall_resist", "Resist value for Thidranki walls", 50)]
+        public static int THIDRANKI_WALL_RESIST;
+
+        /// <summary>
         /// Sets the disabled commands for the server split by ;
         /// </summary>
         [ServerProperty("server", "disabled_commands", "Serialized list of disabled commands separated by semi-colon, example /realm;/toon;/quit", "")]
@@ -1570,6 +1612,18 @@ namespace DOL.GS.ServerProperties
         public static double KEEP_WALL_ABSORPTION;
 
 		/// <summary>
+		/// Define resist for keep doors.
+		/// </summary>
+		[ServerProperty("keeps", "keep_door_resist", "Resist value for keep doors", 80)]
+		public static int KEEP_DOOR_RESIST;
+
+		/// <summary>
+		/// Define resist for keep walls and components.
+		/// </summary>
+		[ServerProperty("keeps", "keep_wall_resist", "Resist value for keep walls", 95)]
+		public static int KEEP_WALL_RESIST;
+
+		/// <summary>
 		/// Allow player pets to attack keep walls
 		/// </summary>
 		[ServerProperty("keeps", "structures_allowpetattack", "Allow player pets to attack keep and tower walls?", true)]
@@ -1892,6 +1946,129 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("keeps", "relic_doors_health", "Relic gates health value", 180000)]
 		public static int RELIC_DOORS_HEALTH;
+
+		#endregion
+
+		#region SUPPLY SYSTEM
+		/// <summary>
+		/// Supply camp capture time at Tier 0 (seconds)
+		/// </summary>
+		[ServerProperty("supply", "camp_capture_time_tier0", "Base capture time for supply camps (seconds)", 10)]
+		public static int SUPPLY_CAMP_CAPTURE_TIME_TIER0;
+
+		/// <summary>
+		/// Supply camp capture time at Tier 1 (seconds)
+		/// </summary>
+		[ServerProperty("supply", "camp_capture_time_tier1", "Tier 1 capture time (seconds)", 15)]
+		public static int SUPPLY_CAMP_CAPTURE_TIME_TIER1;
+
+		/// <summary>
+		/// Supply camp capture time at Tier 2 (seconds)
+		/// </summary>
+		[ServerProperty("supply", "camp_capture_time_tier2", "Tier 2 capture time (seconds)", 20)]
+		public static int SUPPLY_CAMP_CAPTURE_TIME_TIER2;
+
+		/// <summary>
+		/// Supply camp capture time at Tier 3 (seconds)
+		/// </summary>
+		[ServerProperty("supply", "camp_capture_time_tier3", "Tier 3 capture time (seconds)", 30)]
+		public static int SUPPLY_CAMP_CAPTURE_TIME_TIER3;
+
+		/// <summary>
+		/// Supply camp generation interval (minutes)
+		/// </summary>
+		[ServerProperty("supply", "camp_generation_interval", "How often camps generate supplies (minutes)", 5)]
+		public static int SUPPLY_CAMP_GENERATION_INTERVAL;
+
+		/// <summary>
+		/// Supplies generated per tick
+		/// </summary>
+		[ServerProperty("supply", "camp_supplies_per_tick", "Supplies generated per tick interval", 10)]
+		public static int SUPPLY_CAMP_SUPPLIES_PER_TICK;
+
+		/// <summary>
+		/// Supply camp default capacity
+		/// </summary>
+		[ServerProperty("supply", "camp_capacity", "Default camp supply capacity", 500)]
+		public static int SUPPLY_CAMP_CAPACITY;
+
+		/// <summary>
+		/// Player base supply capacity
+		/// </summary>
+		[ServerProperty("supply", "player_capacity_base", "Base player supply capacity", 10)]
+		public static int SUPPLY_PLAYER_CAPACITY_BASE;
+
+		/// <summary>
+		/// Supply per relic bonus percentage
+		/// </summary>
+		[ServerProperty("supply", "relic_bonus_percent", "Generation bonus per relic (%)", 5)]
+		public static int SUPPLY_RELIC_BONUS_PERCENT;
+
+		/// <summary>
+		/// Siege ram supply cost
+		/// </summary>
+		[ServerProperty("supply", "siege_cost_ram", "Ram supply cost", 40)]
+		public static int SUPPLY_SIEGE_COST_RAM;
+
+		/// <summary>
+		/// Siege ballista supply cost
+		/// </summary>
+		[ServerProperty("supply", "siege_cost_ballista", "Ballista supply cost", 25)]
+		public static int SUPPLY_SIEGE_COST_BALLISTA;
+
+		/// <summary>
+		/// Siege catapult supply cost
+		/// </summary>
+		[ServerProperty("supply", "siege_cost_catapult", "Catapult supply cost", 50)]
+		public static int SUPPLY_SIEGE_COST_CATAPULT;
+
+		/// <summary>
+		/// Siege trebuchet supply cost
+		/// </summary>
+		[ServerProperty("supply", "siege_cost_trebuchet", "Trebuchet supply cost", 50)]
+		public static int SUPPLY_SIEGE_COST_TREBUCHET;
+
+		/// <summary>
+		/// Camp upgrade Tier 1 cost
+		/// </summary>
+		[ServerProperty("supply", "camp_upgrade_tier1_cost", "Tier 1 upgrade cost", 100)]
+		public static int SUPPLY_CAMP_UPGRADE_TIER1_COST;
+
+		/// <summary>
+		/// Camp upgrade Tier 2 cost
+		/// </summary>
+		[ServerProperty("supply", "camp_upgrade_tier2_cost", "Tier 2 upgrade cost", 150)]
+		public static int SUPPLY_CAMP_UPGRADE_TIER2_COST;
+
+		/// <summary>
+		/// Camp upgrade Tier 3 cost
+		/// </summary>
+		[ServerProperty("supply", "camp_upgrade_tier3_cost", "Tier 3 upgrade cost", 200)]
+		public static int SUPPLY_CAMP_UPGRADE_TIER3_COST;
+
+		/// <summary>
+		/// Keep base supply capacity
+		/// </summary>
+		[ServerProperty("supply", "keep_capacity_base", "Keep base supply capacity", 500)]
+		public static int SUPPLY_KEEP_CAPACITY_BASE;
+
+		/// <summary>
+		/// Keep supply capacity per level
+		/// </summary>
+		[ServerProperty("supply", "keep_capacity_per_level", "Supply capacity per keep level", 100)]
+		public static int SUPPLY_KEEP_CAPACITY_PER_LEVEL;
+
+		/// <summary>
+		/// HP per supply for repairs
+		/// </summary>
+		[ServerProperty("supply", "repair_hp_per_supply", "HP repaired per supply", 100)]
+		public static int SUPPLY_REPAIR_HP_PER_SUPPLY;
+
+		/// <summary>
+		/// Keep upgrade supply cost per level
+		/// </summary>
+		[ServerProperty("supply", "keep_upgrade_cost_per_level", "Keep upgrade supply cost multiplier", 100)]
+		public static int SUPPLY_KEEP_UPGRADE_COST_PER_LEVEL;
 
 		#endregion
 
@@ -3149,14 +3326,14 @@ namespace DOL.GS.ServerProperties
 				{
 					foreach (Type type in asm.GetTypes())
 					{
-						foreach (FieldInfo field in type.GetFields())
+						foreach (FieldInfo fld in type.GetFields())
 						{
 							// Properties are Static
-							if (!field.IsStatic)
+							if (!fld.IsStatic)
 								continue;
 							
 							// Properties shoud contain a property attribute
-							object[] attribs = field.GetCustomAttributes(typeof(ServerPropertyAttribute), false);
+							object[] attribs = fld.GetCustomAttributes(typeof(ServerPropertyAttribute), false);
 							if (attribs.Length == 0)
 								continue;
 							
@@ -3184,7 +3361,7 @@ namespace DOL.GS.ServerProperties
 								serverProp.Value = serverProp.DefaultValue;
 							}
 							
-							result[att.Key] = new Tuple<ServerPropertyAttribute, FieldInfo, DbServerProperty>(att, field, serverProp);
+							result[att.Key] = new Tuple<ServerPropertyAttribute, FieldInfo, DbServerProperty>(att, fld, serverProp);
 						}
 					}
 				}

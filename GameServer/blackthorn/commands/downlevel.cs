@@ -66,19 +66,20 @@ namespace DOL.GS.Commands
                 client.Player.Out.SendMessage($"You can't downlevel whilst casting!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
                 return;
             } 
+            /*
             if (client.Player.HCFlag)
             {
                 client.Player.Out.SendMessage($"You can't downlevel whilst using hardcore!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
                 return;
 
-            }
+            }*/
             switch (args[1])
             {
                 case "stop":
                     {
                         ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(player, eEffect.DownLevel);
                         if (bolsterEffect != null)
-                            bolsterEffect.Stop();
+                            bolsterEffect.End();
 
                         client.Player.Out.SendMessage($"Effect stopped", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                         break;
@@ -116,7 +117,7 @@ namespace DOL.GS.Commands
 
                         ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(player, eEffect.DownLevel);
                         if (bolsterEffect != null)
-                            bolsterEffect.Stop();
+                            bolsterEffect.End();
 
                         foreach (GameNPC npc in player.GetNPCsInRadius(50000))
                         {

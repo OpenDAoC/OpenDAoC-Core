@@ -40,10 +40,7 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            Broadcast(client.Player, message);
-
-            // Auto-create posting if player doesn't already have one
-            AutoCreatePosting(client.Player, message);
+            Broadcast(client.Player, message); 
         }
 
         private static void Broadcast(GamePlayer player, string message)
@@ -56,48 +53,7 @@ namespace DOL.GS.Commands
 
             if (player.Client.Account.PrivLevel == 1)
                 player.Client.Player.TempProperties.SetProperty(LFG_TIMEOUT_KEY, GameLoop.GameLoopTime);
-        }
-
-        /// <summary>
-        /// Automatically creates a Solo LFG posting when /lfg is used, if player doesn't already have one.
-        /// Requirement 7: /LFG Command Integration
-        /// </summary>
-        private static void AutoCreatePosting(GamePlayer player, string message)
-        {
-            // Only create posting if player doesn't already have one
-            if (LFGPostingService.Instance.GetPlayerPosting(player) != null)
-            {
-                // Player already has a posting, silently skip creation
-                return;
-            }
-
-            // Detect activity type from message keywords
-            eLFGActivityType activityType = DetectActivityType(message, player);
-
-            // Create posting config with smart defaults
-            var config = new LFGPostingConfig
-            {
-                ActivityType = activityType,
-                GroupSize = eLFGGroupSize.Solo, // Always Solo for /lfg command
-                Objective = message.Length > 100 ? message.Substring(0, 100) : message,
-                NeededRoles = new HashSet<eLFGClassRole> { eLFGClassRole.Any },
-                MinLevel = System.Math.Max(1, player.Level - 5),
-                MaxLevel = System.Math.Min(50, player.Level + 5),
-                AutosplitCoins = true,
-                AutosplitLoot = true,
-                EnrollInAutogroup = false // Players can manually use /autogroup if desired
-            };
-
-            // Create the posting
-            var posting = LFGPostingService.Instance.CreatePosting(player, config);
-
-            // Only show confirmation message when creating a NEW posting
-            if (posting != null)
-            {
-                player.Out.SendMessage($"Your LFG message has been broadcast and posted to the LFG board (ID: {posting.PostingId}, expires in 2 hours)",
-                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            }
-        }
+        } 
 
         /// <summary>
         /// Detects activity type from message keywords and player location.

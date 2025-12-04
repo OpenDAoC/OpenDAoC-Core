@@ -507,6 +507,9 @@ namespace DOL.GS
         // Session-based discovery tracking - tracks cards discovered by each player this session
         private static readonly Dictionary<string, List<DiscoveredCard>> _sessionDiscoveries = new();
 
+        private static readonly HashSet<GamePlayer> _processedAbuseKills = new();
+        private static readonly Lock _abuseKillsLock = new();
+
         // Thread safety locks - protects collections from concurrent access between Tick() and external calls
         private static readonly Lock _queueLock = new();
         private static readonly Lock _bountyLock = new();
@@ -704,13 +707,13 @@ namespace DOL.GS
             };
         }
 
-        private static string GetValidZoneNamesForRealm(eRealm realm)
+        private static string GetValidZoneNamesForRegion(ushort regionId)
         {
-            return realm switch
+            return regionId switch
             {
-                eRealm.Albion => "Pennine Mountains or Hadrian's Wall",
-                eRealm.Hibernia => "Emain Macha or Breifine",
-                eRealm.Midgard => "Jamtland Mountains or Odin's Gate",
+                239 => "Pennine Mountains or Hadrian's Wall",  // Albion frontier
+                240 => "Jamtland Mountains or Odin's Gate",    // Midgard frontier
+                241 => "Emain Macha or Breifine",              // Hibernia frontier
                 _ => "valid hunting zones"
             };
         }
@@ -718,6 +721,11 @@ namespace DOL.GS
         public override void Tick()
         {
             long currentTime = GameLoop.GameLoopTime;
+
+            lock (_abuseKillsLock)
+            {
+                _processedAbuseKills.Clear();
+            }
 
             if (!TaskmasterService.IsTaskmasterActive || TaskmasterService.ActiveTaskmasterBt == null)
             {
@@ -843,31 +851,44 @@ namespace DOL.GS
 
                     if (lastBoundsCheck + boundsCheckInterval * 1000 <= currentTime)
                     {
-                        if (bounty.Predator == null || bounty.Predator.ObjectState == GameObject.eObjectState.Deleted)
-                        {
-                            HandleCriticalViolation(bounty, bounty.Predator, "Player disconnected/offline");
-                            bountiesToRemove.Add(bounty);
-                            continue;
-                        }
-
                         if (bounty.Predator.ObjectState != GameObject.eObjectState.Active)
                             continue;
 
-                        if (bounty.Predator.Client?.Account == null || !bounty.Predator.Client.IsPlaying)
+                        // Check if player is dead or jumping BEFORE checking client validity
+                        // This prevents incorrectly disqualifying players during death/respawn or region transitions
+                        bool playerIsDead = !bounty.Predator.IsAlive;
+                        bool playerIsJumping = bounty.Predator.IsJumping;
+
+                        if (!playerIsDead && !playerIsJumping && (bounty.Predator?.Client?.Account == null || !bounty.Predator.Client.IsPlaying ||
+                            bounty.Predator.ObjectState == GameObject.eObjectState.Deleted))
                         {
                             HandleCriticalViolation(bounty, bounty.Predator, "Player disconnected/offline");
                             bountiesToRemove.Add(bounty);
                             continue;
                         }
-
-                        bool playerIsDead = !bounty.Predator.IsAlive;
-
+                        
                         if (playerIsDead && !bounty.IsPaused)
                         {
+                            // If player was abandoning, fully remove them now that they died
+                            if (bounty.IsAbandoning)
+                            {
+                                log.Info($"[PREDATOR] {bounty.Predator.Name} died while abandoning - fully removing from hunt");
+
+                                bounty.Predator.Out.SendMessage(
+                                    "You have been removed from the hunt.",
+                                    eChatType.CT_Important,
+                                    eChatLoc.CL_SystemWindow);
+
+                                CleanupAndDisqualifyPlayer(bounty.Predator, null);
+                                bountiesToRemove.Add(bounty);
+                                continue;
+                            }
+
                             bounty.IsPaused = true;
                             bounty.PauseStartTime = currentTime;
                             bounty.LastPauseNotificationTime = currentTime;
                             bounty.Prey = null;
+                            bounty.HasLeftPortalZone = false; // Reset portal zone tracking when paused - allows protection when porting to different frontier
                             log.Info($"[PREDATOR] {bounty.Predator.Name} hunt paused due to death, target cleared");
 
                             bounty.Predator.Out.SendMessage(
@@ -926,7 +947,7 @@ namespace DOL.GS
                                 else if (IsPlayerOutOfBounds(bounty.Predator))
                                 {
                                     bounty.Predator.Out.SendMessage(
-                                        "Your hunt remains paused. Return to the hunting grounds (Emain Macha or Breifine) to begin.",
+                                        "Your hunt remains paused. Return to a valid hunting ground to begin.",
                                         eChatType.CT_System,
                                         eChatLoc.CL_SystemWindow);
                                 }
@@ -986,6 +1007,21 @@ namespace DOL.GS
                             if (severity == OutOfBoundsSeverity.Critical)
                             {
                                 HandleCriticalViolation(bounty, bounty.Predator, $"Entered Darkness Falls (Zone {bounty.Predator.CurrentZone?.ID})");
+                                bountiesToRemove.Add(bounty);
+                                continue;
+                            }
+
+                            // Abandoning players are immediately removed when they go OOB (no grace period)
+                            if (bounty.IsAbandoning)
+                            {
+                                log.Info($"[PREDATOR] {bounty.Predator.Name} went OOB while abandoning - fully removing from hunt");
+
+                                bounty.Predator.Out.SendMessage(
+                                    "You have left the hunting grounds and been removed from the hunt.",
+                                    eChatType.CT_Important,
+                                    eChatLoc.CL_SystemWindow);
+
+                                CleanupAndDisqualifyPlayer(bounty.Predator, null);
                                 bountiesToRemove.Add(bounty);
                                 continue;
                             }
@@ -1338,7 +1374,7 @@ namespace DOL.GS
                                     newBounty.LastPauseNotificationTime = GameLoop.GameLoopTime;
 
                                     queuedPlayer.Out.SendMessage(
-                                        $"You have joined the hunt, but you are outside the hunting grounds. Enter {GetValidZoneNamesForRealm(queuedPlayer.Realm)} to begin.",
+                                        $"You have joined the hunt, but you are outside the hunting grounds. Enter {GetValidZoneNamesForRegion(queuedPlayer.CurrentRegionID)} to begin.",
                                         eChatType.CT_Important,
                                         eChatLoc.CL_SystemWindow);
 
@@ -1373,7 +1409,7 @@ namespace DOL.GS
             }
 
             var unassignedPredators = bountySnapshot
-                .Where(b => IsPlayerValid(b.Predator) && b.Prey == null && !b.IsPaused)
+                .Where(b => IsPlayerValid(b.Predator) && b.Prey == null && !b.IsPaused && !b.IsAbandoning)
                 .GroupBy(b => b.Predator.Realm)
                 .ToDictionary(g => g.Key, g => g.ToList());
 
@@ -1424,21 +1460,24 @@ namespace DOL.GS
                 if (!hunters.Any())
                     continue;
 
-                var availablePrey = GetExpandedPreyPool(hunters[0].Predator);
-
-                if (!availablePrey.Any())
-                    continue;
-
-                // Randomize both hunters and available prey
+                // Randomize hunters
                 hunters = hunters.OrderBy(_ => Guid.NewGuid()).ToList();
-                availablePrey = availablePrey.OrderBy(_ => Guid.NewGuid()).ToList();
 
-                // Assign prey to hunters from this realm
+                // Assign prey to hunters from this realm - each hunter gets prey from THEIR OWN region
                 for (int i = 0; i < hunters.Count; i++)
                 {
                     var hunter = hunters[i];
                     if(hunter.Prey != null)
                         continue; // Skip if already assigned prey
+
+                    // Get available prey for THIS specific hunter's region (not the first hunter's region)
+                    var availablePrey = GetExpandedPreyPool(hunter.Predator);
+
+                    if (!availablePrey.Any())
+                        continue;
+
+                    // Randomize available prey
+                    availablePrey = availablePrey.OrderBy(_ => Guid.NewGuid()).ToList();
 
                     // Try to find a suitable prey using weighted random selection
                     var assignedPrey = SelectOptimalPreyRandomly(hunter, availablePrey);
@@ -2028,11 +2067,74 @@ namespace DOL.GS
             // return activePredators.Concat(secondaryTargets).ToList();
         }
 
+        /// <summary>
+        /// Called when a player voluntarily abandons the hunt via /predator abandon.
+        /// The player stops hunting but remains as valid prey for anyone hunting them.
+        /// They will be fully removed when they die or go out of bounds.
+        /// </summary>
+        public static void AbandonHunt(GamePlayer player)
+        {
+            if (player == null) return;
+
+            PredatorBounty bounty;
+            lock (_bountyLock)
+            {
+                bounty = _bounties.FirstOrDefault(b => b.Predator == player);
+            }
+
+            if (bounty == null)
+            {
+                // Not an active hunter, just remove from queue if present
+                lock (_queueLock)
+                {
+                    _queuedPlayers.Remove(player);
+                }
+                return;
+            }
+
+            // Check if anyone is currently hunting this player
+            bool isBeingHunted;
+            lock (_bountyLock)
+            {
+                isBeingHunted = _bounties.Any(b => b.Prey == player);
+            }
+
+            if (isBeingHunted)
+            {
+                // Player is being hunted - mark as abandoning but keep them as prey
+                bounty.IsAbandoning = true;
+                bounty.Prey = null; // Stop them from hunting
+
+                player.Out.SendMessage(
+                    "You signal your intent to abandon the hunt. However, you are still being hunted! " +
+                    "You will be removed from the hunt when you die or leave the hunting grounds.",
+                    eChatType.CT_Important,
+                    eChatLoc.CL_SystemWindow);
+
+                log.Info($"[PREDATOR] {player.Name} ({player.Realm}) marked as abandoning - still being hunted, will be removed on death/OOB");
+            }
+            else
+            {
+                // No one is hunting them - can be immediately removed
+                log.Info($"[PREDATOR] {player.Name} ({player.Realm}) abandoned hunt - no active hunters, removing immediately");
+                CleanupAndDisqualifyPlayer(player, null);
+                RemovePlayer(player);
+
+                player.Out.SendMessage(
+                    "You have abandoned the hunt.",
+                    eChatType.CT_Important,
+                    eChatLoc.CL_SystemWindow);
+            }
+        }
+
+        /// <summary>
+        /// Force disqualify a player (used for violations, not voluntary abandonment)
+        /// </summary>
         public static void DisqualifyPlayer(GamePlayer player)
         {
-            log.Info($"[PREDATOR] Manually disqualifying player {player.Name} ({player.Realm}) - User abandoned hunt");
+            log.Info($"[PREDATOR] Disqualifying player {player.Name} ({player.Realm}) - violation or forced removal");
             CleanupAndDisqualifyPlayer(player, null);
-            RemovePlayerAsPredatorOnly(player);  // Only remove as hunter, keep as prey for others
+            RemovePlayer(player);
         }
 
         public static bool PlayerIsActive(GamePlayer player)
@@ -2997,6 +3099,16 @@ namespace DOL.GS
         public static IList<string> GetHuntInfo(GamePlayer player)
         {
             var result = new List<string>();
+
+            // Block Minstrels from viewing hunt information
+            if (player.CharacterClass?.ID == (int)eCharacterClass.Minstrel)
+            {
+                result.Add("=== PREDATOR SYSTEM ===");
+                result.Add("");
+                result.Add("Minstrels are not permitted to participate in the hunt.");
+                return result;
+            }
+
             var reputation = GetOrCreateReputation(player);
             var currentRank = reputation.GetCurrentRank();
             var progress = reputation.GetRankProgress();
@@ -4027,6 +4139,12 @@ namespace DOL.GS
         {
             try
             {
+                lock (_abuseKillsLock)
+                {
+                    if (!_processedAbuseKills.Add(victim))
+                        return;
+                }
+
                 // Gather all accounts involved in the kill using combat session tracking
                 var friendlyAccounts = new List<string>();
                 var enemyAccounts = new List<string>();
@@ -4886,6 +5004,9 @@ namespace DOL.GS
 
         // Portal zone tracking - prevents timeout when players first port into enemy frontier
         public bool HasLeftPortalZone = false; // Tracks if player has left the portal zone since hunt started
+
+        // Abandonment tracking - player wants to leave but remains as prey until death/OOB
+        public bool IsAbandoning = false; // When true, player can't hunt but is still valid prey
 
         // Stealth proximity tracking - for stealther avoidance prevention (applies to hunter OR prey if either is stealth)
         public long ProximityStartTime = 0; // When hunter and prey first came within proximity range (3000 units)

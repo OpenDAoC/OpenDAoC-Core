@@ -112,36 +112,52 @@ namespace DOL.GS
 
         private static void UpdateEnemyCounts()
         {
-            var list = WorldMgr.Zones.Values.Where(zone => zone.IsRvR && !zone.IsBG).ToList();
+            // Get all frontier players in one pass
+            var frontierPlayers = ClientService.Instance.GetPlayers()
+                .Where(p => p.CurrentRegion.ID is 239 or 240 or 241 && p.CurrentZone.IsOF && p.LevelToUse == 50);
 
-            //make sure we have keys for each. if we do it inside the Parallel we get concurrent collection modifications which is bad
-            foreach (var zone in list)
+            // Group players by zone
+            var playersByZone = new Dictionary<int, List<GamePlayer>>();
+            foreach (var player in frontierPlayers)
             {
-                if (PortalPlayerCounts.ContainsKey(zone.ID) == false)
-                    PortalPlayerCounts.Add(zone.ID, new Dictionary<long, Dictionary<eRealm, int>>());
+                int zoneId = player.CurrentZone.ID;
+                if (!playersByZone.TryGetValue(zoneId, out var zoneList))
+                {
+                    zoneList = new List<GamePlayer>();
+                    playersByZone[zoneId] = zoneList;
+                }
+                zoneList.Add(player);
             }
 
-            Parallel.For(0, list.Count, i =>
+            // Initialize dictionary and count enemies in single pass
+            foreach (var (zoneId, players) in playersByZone)
             {
-                var zone = list[i];
-                if (zone == null)
-                    return;
-                try
+                // Initialize dictionary structure
+                if (!PortalPlayerCounts.TryGetValue(zoneId, out var zoneCounts))
                 {
-                    foreach (var realm in new[] {eRealm.Albion, eRealm.Midgard, eRealm.Hibernia})
-                    {
-                        var enemyCount = zone.GetMaxLevelEnemyCount(realm);
-
-                        if (!PortalPlayerCounts[zone.ID].ContainsKey(GameLoop.GameLoopTime)) PortalPlayerCounts[zone.ID][GameLoop.GameLoopTime] = new Dictionary<eRealm, int>();
-
-                        PortalPlayerCounts[zone.ID][GameLoop.GameLoopTime][realm] = enemyCount;
-                    }
+                    zoneCounts = new Dictionary<long, Dictionary<eRealm, int>>();
+                    PortalPlayerCounts[zoneId] = zoneCounts;
                 }
-                catch (Exception e)
+
+                if (!zoneCounts.TryGetValue(GameLoop.GameLoopTime, out var realmCounts))
                 {
-                    log.Error($"Something went wrong with PlayerCount | {zone.Description}", e);
+                    realmCounts = new Dictionary<eRealm, int>();
+                    zoneCounts[GameLoop.GameLoopTime] = realmCounts;
                 }
-            });
+
+                // Count enemies for each realm in single pass through players
+                int albEnemies = 0, midEnemies = 0, hibEnemies = 0;
+                foreach (var player in players)
+                {
+                    if (player.Realm != eRealm.Albion) albEnemies++;
+                    if (player.Realm != eRealm.Midgard) midEnemies++;
+                    if (player.Realm != eRealm.Hibernia) hibEnemies++;
+                }
+
+                realmCounts[eRealm.Albion] = albEnemies;
+                realmCounts[eRealm.Midgard] = midEnemies;
+                realmCounts[eRealm.Hibernia] = hibEnemies;
+            }
         }
         
         private static int GetWeightedEnemyCount(eRealm realm)
@@ -180,7 +196,7 @@ namespace DOL.GS
         }
 
         private static void CheckPortals()
-        {
+        { 
             var list = WorldMgr.Zones.Values.Where(zone => zone.IsRvR && !zone.IsBG).ToList();
 
             //cache the before values so we know what changed at the end
@@ -199,9 +215,9 @@ namespace DOL.GS
             var albEnemies = GetWeightedEnemyCount(eRealm.Albion);
             var hibEnemies = GetWeightedEnemyCount(eRealm.Hibernia);
             var midEnemies = GetWeightedEnemyCount(eRealm.Midgard);
-
+             
             //handle primary port checks
-            if(AlbSecondaryActive)
+            if (AlbSecondaryActive)
                 AlbPrimaryActive = albEnemies <= primaryThreshold;
             
             if(HibSecondaryActive)
@@ -225,7 +241,7 @@ namespace DOL.GS
                 MidSecondaryActive = false;
             else
                 MidSecondaryActive = true;
-            
+             
             AlbSecondaryActive = albEnemies <= secondaryThreshold || albPrimaryCache || AlbPrimaryActive;
             HibSecondaryActive = hibEnemies <= secondaryThreshold || hibPrimaryCache || HibPrimaryActive;
             MidSecondaryActive = midEnemies <= secondaryThreshold || midPrimaryCache || MidPrimaryActive;
@@ -234,7 +250,10 @@ namespace DOL.GS
             foreach (var zone in list)
             {
                 if (zone is null) continue;
-                PortalPlayerCounts[zone.ID]?.Clear();
+                if (PortalPlayerCounts.ContainsKey(zone.ID))
+                {
+                    PortalPlayerCounts[zone.ID]?.Clear();
+                }
                 
                 zone.BonusBountypoints = IsPrimaryZone(zone) || IsSecondaryZone(zone) ? BPBonus : 0;
             }

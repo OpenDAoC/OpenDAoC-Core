@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
@@ -67,7 +68,8 @@ namespace DOL.AI.Brain
         }
 
         #region AI
-        
+
+        long lastEchoEffectTime = 0;
         public override void Think()
         {
             FSM.Think();
@@ -75,37 +77,26 @@ namespace DOL.AI.Brain
             if (!Body.AfterAddToWorldHook)
             {
                 Body.OnAfterAddToWorld();
-            } 
-            if (this.Body.CurrentZone != null && this.Body.Realm == 0 && (MobDeathTrackingService.IsRareMob(this.Body.CurrentZone.ID, Body.Name)))
+            }
+            if (this.Body != null && this.Body.EchoCamp != null && GameLoop.GetRealTime() - lastEchoEffectTime > 3000)
             {
-                foreach (GamePlayer player in this.Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                lastEchoEffectTime = GameLoop.GetRealTime();
+                foreach (GamePlayer player in Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                {
+                    player.Out.SendSpellEffectAnimation(Body, Body, 11306, 0, false, 1);
+                }
+            }
+
+            if (this.Body.CurrentZone != null && this.Body.Realm == 0 && this.Body.EchoCamp != null)
+            {
+                foreach (GamePlayer player in this.Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE * 8))
                 {
                     var tempPropKey = $"echoshout_{Body.Name}";
                     long lastShoutKey = player.TempProperties.GetProperty<long>(tempPropKey);
-                    if (lastShoutKey == 0 || GameLoop.GetRealTime() - lastShoutKey > 1000 * 60 * 5) 
+                    if ((lastShoutKey == 0 || GameLoop.GetRealTime() - lastShoutKey > 1000 * 60 * 3))
                     {
-                        int messageIndex = Util.Random(1, 4);
-                        string msg = "";
-                        switch (messageIndex)
-                        {
-                            case 1:
-                                msg = $"{Body.Name}'s thirst for blood echoes around {Body.CurrentZone.Description}.";
-                                break;
-                            case 2:
-                                msg = $"The {Body.Name} lurks unseen, its presence weighing on {Body.CurrentZone.Description}.";
-                                break;
-                            case 3:
-                                msg = $"The {Body.Name} stirs, its hunger spreading fear across {Body.CurrentZone.Description}.";
-                                break;
-                            case 4:
-                                msg = $"{Body.CurrentZone.Description} quivers with the restless stirrings of the {Body.Name}.";
-                                break;
-                        }
-                        if (Body.IsNamed)
-                        {
-                            //cheap fix
-                            msg = msg.Replace("the ", "").Replace("The ", "");
-                        }
+                        ushort heading = player.GetHeading(this.Body);
+                        string msg = $"a strong echo is heard from the {EchoService.Instance.GetDirectionFromHeading(heading)}. {Body.X - Body.CurrentZone.XOffset}, {Body.Y - Body.CurrentZone.YOffset}"; 
                         player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
                         player.TempProperties.SetProperty(tempPropKey, GameLoop.GetRealTime());
                     }
@@ -147,7 +138,10 @@ namespace DOL.AI.Brain
         {
             foreach (GamePlayer player in Body.GetPlayersInRadius((ushort) AggroRange))
             {
-                if (player.IsStealthed || player.Steed != null)
+                if (player.IsStealthed)
+                    continue;
+
+                if (player.Steed != null && player.Steed is GameTaxi)
                     continue;
 
                 if (!CanAggroTarget(player))
@@ -179,6 +173,10 @@ namespace DOL.AI.Brain
                     continue;
 
                 if (npc is GameTaxi or GameTrainingDummy)
+                    continue;
+
+                if (npc.Brain is ControlledMobBrain controlledBrain && controlledBrain.GetPlayerOwner() is GamePlayer owner && 
+                    owner.IsRiding && owner.Steed is GameTaxi)
                     continue;
 
                 if (Properties.CHECK_LOS_BEFORE_AGGRO)
@@ -281,7 +279,7 @@ namespace DOL.AI.Brain
         /// </summary>
         public virtual int AggroLevel { get; set; }
 
-        private ConcurrentDictionary<GameLiving, AggroAmount> _tempAggroList = new();
+        private ConcurrentDictionary<GameLiving, AggroAmount> _tempAggroList;
         protected ConcurrentDictionary<GameLiving, AggroAmount> AggroList { get; private set; } = new();
         protected List<OrderedAggroListElement> OrderedAggroList { get; private set; } = new();
         protected readonly Lock _orderedAggroListLock = new();
@@ -325,6 +323,13 @@ namespace DOL.AI.Brain
 
         public void ForceAddToAggroList(GameLiving living, long aggroAmount = 0)
         {
+            if (living is GamePlayer pl && pl.IsRiding && pl.Steed is GameTaxi)
+                return;
+
+            if (living is GameNPC npc && npc.Brain is ControlledMobBrain controlledBrain &&
+                controlledBrain.GetPlayerOwner() is GamePlayer owner && owner.IsRiding && owner.Steed is GameTaxi)
+                return;
+
             if (aggroAmount > 0)
             {
                 foreach (ProtectECSGameEffect protect in living.effectListComponent.GetAbilityEffects(eEffect.Protect))
@@ -392,36 +397,6 @@ namespace DOL.AI.Brain
                 NextThinkTick = GameLoop.GameLoopTime;
             }
 
-            void AddPetAndSubPetsToAggroList(GamePlayer player)
-            {
-                GameNPC pet = player.ControlledBrain?.Body;
-
-                if (pet == null)
-                    return;
-
-                if (!AggroList.ContainsKey(pet))
-                    AggroList.TryAdd(pet, new(0));
-
-                IControlledBrain[] controlledBrains = pet.ControlledNpcList;
-
-                if (controlledBrains == null)
-                    return;
-
-                foreach (IControlledBrain subPetBrain in controlledBrains)
-                {
-                    if (subPetBrain == null)
-                        continue;
-
-                    GameNPC subPet = subPetBrain.Body;
-
-                    if (subPet == null)
-                        continue;
-
-                    if (!AggroList.ContainsKey(subPet))
-                        AggroList.TryAdd(subPet, new(0));
-                }
-            }
-
             static AggroAmount Add(GameLiving key, long arg)
             {
                 // Always add at least 1 if the key is not present to ensure the NPC goes to the puller and not a group member.
@@ -441,6 +416,36 @@ namespace DOL.AI.Brain
                 FSM.SetCurrentState(eFSMStateType.AGGRO);
                 FSM.Think();
             }*/
+        }
+
+        private void AddPetAndSubPetsToAggroList(GamePlayer player)
+        {
+            GameNPC pet = player.ControlledBrain?.Body;
+
+            if (pet == null)
+                return;
+
+            if (!AggroList.ContainsKey(pet))
+                AggroList.TryAdd(pet, new(0));
+
+            IControlledBrain[] controlledBrains = pet.ControlledNpcList;
+
+            if (controlledBrains == null)
+                return;
+
+            foreach (IControlledBrain subPetBrain in controlledBrains)
+            {
+                if (subPetBrain == null)
+                    continue;
+
+                GameNPC subPet = subPetBrain.Body;
+
+                if (subPet == null)
+                    continue;
+
+                if (!AggroList.ContainsKey(subPet))
+                    AggroList.TryAdd(subPet, new(0));
+            }
         }
 
         public virtual void RemoveFromAggroList(GameLiving living)
@@ -581,9 +586,9 @@ namespace DOL.AI.Brain
         {
             // Keep Necromancer shades so that we can attack them if their pets die.
             return !living.IsAlive ||
-                   living.ObjectState != GameObject.eObjectState.Active ||
-                   living.CurrentRegion != Body.CurrentRegion ||
-                   !Body.IsWithinRadius(living, MAX_AGGRO_LIST_DISTANCE) ||
+                living.ObjectState != GameObject.eObjectState.Active ||
+                living.CurrentRegion != Body.CurrentRegion ||
+                !Body.IsWithinRadius(living, MAX_AGGRO_LIST_DISTANCE) ||
                    (!GameServer.ServerRules.IsAllowedToAttack(Body, living, true) && !living.effectListComponent.ContainsEffectForEffectType(eEffect.Shade));
         }
 
@@ -772,7 +777,6 @@ namespace DOL.AI.Brain
                 return;
             }
 
-
             GamePlayer playerPuller;
 
             // Only BAF on players and pets of players
@@ -800,12 +804,13 @@ namespace DOL.AI.Brain
             if (Body.CurrentZone.IsDungeon)
                 bafRadius = (int) (bafRadius * BAF_RADIUS_DUNGEON_MODIFIER);
 
-            IEnumerable<StandardMobBrain> brainsInRadius = GetFriendlyAndAvailableBrainsInRadiusOrderedByDistance(bafRadius, maxAdds);
-            int addCount = brainsInRadius.Count();
+            List<GameNPC> brainsInRadius = GetFriendlyAndAvailableNpcsInRadiusOrderedByDistance(bafRadius, maxAdds);
+            int addCount = brainsInRadius.Count;
             BafAddCount = addCount;
 
-            foreach (StandardMobBrain brain in brainsInRadius)
+            foreach (GameNPC npc in brainsInRadius)
             {
+                StandardMobBrain brain = npc.Brain as StandardMobBrain; // Guaranteed by GetFriendlyAndAvailableNpcsInRadiusOrderedByDistance.
                 brain.CanBaf = false;
                 brain.BafAddCount = addCount;
                 GameLiving target;
@@ -895,26 +900,105 @@ namespace DOL.AI.Brain
             }
         }
 
-        public IEnumerable<StandardMobBrain> GetFriendlyAndAvailableBrainsInRadiusOrderedByDistance(int radius, int count)
+        public List<GameNPC> GetFriendlyAndAvailableNpcsInRadiusOrderedByDistance(int radius, int count)
         {
-            return Body.GetNPCsInRadius((ushort) radius).Where(WherePredicate).OrderBy(OrderByPredicate).Take(count).Select(SelectPredicate);
+            List<GameNPC> finalNpcs = GameLoop.GetListForTick<GameNPC>();
 
-            bool WherePredicate(GameNPC npc)
+            if (count <= 0)
+                return finalNpcs;
+
+            NpcWithDistance[] candidates = ArrayPool<NpcWithDistance>.Shared.Rent(count);
+
+            try
             {
-                return npc != Body && npc.IsFriend(Body) && npc.IsAggressive && npc.IsAvailableToJoinFight;
+                int candidateCount = 0;
+
+                foreach (GameNPC npc in Body.GetNPCsInRadius((ushort) radius))
+                {
+                    if (npc == Body || !npc.IsFriend(Body) || !npc.IsAggressive || !npc.IsAvailableToJoinFight || npc.Brain is not StandardMobBrain)
+                        continue;
+
+                    long xDiff = Body.X - npc.X;
+                    long yDiff = Body.Y - npc.Y;
+                    long zDiff = Body.Z - npc.Z;
+                    long distSq = xDiff * xDiff + yDiff * yDiff + zDiff * zDiff;
+
+                    if (candidateCount < count)
+                    {
+                        candidates[candidateCount++] = new(npc, distSq);
+
+                        // Build the heap when we have enough candidates.
+                        if (candidateCount == count)
+                        {
+                            for (int i = count / 2 - 1; i >= 0; i--)
+                                HeapifyDown(candidates, i, count);
+                        }
+                    }
+                    else if (distSq < candidates[0].DistanceSq)
+                    {
+                        candidates[0] = new(npc, distSq);
+                        HeapifyDown(candidates, 0, count);
+                    }
+                }
+
+                if (candidateCount > 0)
+                {
+                    Array.Sort(candidates, 0, candidateCount, NpcDistanceComparer.Instance);
+
+                    for (int i = 0; i < candidateCount; i++)
+                        finalNpcs.Add(candidates[i].Npc);
+                }
+
+                return finalNpcs;
+            }
+            finally
+            {
+                ArrayPool<NpcWithDistance>.Shared.Return(candidates);
             }
 
-            long OrderByPredicate(GameNPC npc)
+            static void HeapifyDown(NpcWithDistance[] heap, int index, int heapSize)
             {
-                int xDiff = Body.X - npc.X;
-                int yDiff = Body.Y - npc.Y;
-                int zDiff = Body.Z - npc.Z;
-                return xDiff * xDiff + yDiff * yDiff + zDiff * zDiff;
-            }
+                int largest = index;
 
-            static StandardMobBrain SelectPredicate(GameNPC npc)
+                while (true)
+                {
+                    int currentIndex = largest;
+                    int left = 2 * currentIndex + 1;
+                    int right = 2 * currentIndex + 2;
+
+                    if (left < heapSize && heap[left].DistanceSq > heap[largest].DistanceSq)
+                        largest = left;
+
+                    if (right < heapSize && heap[right].DistanceSq > heap[largest].DistanceSq)
+                        largest = right;
+
+                    if (largest == currentIndex)
+                        break;
+
+                    (heap[currentIndex], heap[largest]) = (heap[largest], heap[currentIndex]);
+                }
+            }
+        }
+
+        private readonly struct NpcWithDistance
+        {
+            public readonly GameNPC Npc;
+            public readonly long DistanceSq;
+
+            public NpcWithDistance(GameNPC npc, long distanceSq)
             {
-                return npc.Brain as StandardMobBrain;
+                Npc = npc;
+                DistanceSq = distanceSq;
+            }
+        }
+
+        private class NpcDistanceComparer : IComparer<NpcWithDistance>
+        {
+            public static readonly NpcDistanceComparer Instance = new();
+
+            public int Compare(NpcWithDistance a, NpcWithDistance b)
+            {
+                return a.DistanceSq.CompareTo(b.DistanceSq);
             }
         }
 

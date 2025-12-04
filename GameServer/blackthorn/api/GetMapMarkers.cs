@@ -156,6 +156,7 @@ namespace DOL.GS
                             });
                             return;
                         }
+                        /*
                         if (quest is MobTypeQuest mobquest)
                         {
                             List<BTUIMapMarker> markers = new List<BTUIMapMarker>();
@@ -193,7 +194,7 @@ namespace DOL.GS
                                 markers = markers
                             });
                             return;
-                        }
+                        }*/
                         break;
                     }
                 case "exploreareas":

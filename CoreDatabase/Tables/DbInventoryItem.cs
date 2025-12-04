@@ -865,9 +865,7 @@ namespace DOL.Database
 				return Level >= 45 && !DropsInGame && Item_Type >= 10 && Item_Type <= 37 && !IsCrafted && char.IsUpper(Name.ToCharArray()[0]) && string.IsNullOrEmpty(UTemplate_Id);
 			}
 		}
-
-        #endregion
-
+ 
         // Wrapped methods/accessors from DbItemTemplate
         public virtual byte DurabilityPercent
 		{
@@ -877,20 +875,25 @@ namespace DOL.Database
 			}
 		}
 
-		public virtual byte ConditionPercent
-		{
-			get	{
-				return (byte)Math.Round((Template.MaxCondition > 0) ? (double)Condition / Template.MaxCondition * 100 : 0);
-			}
-		}
+        #endregion
+
+		// We're rounding up so that an item with >0 left still shows as 1%, and to ensure 100% doesn't drop to 99% faster than intended.
+		// Prefer using this method over calculating it yourself. This way the displayed value will match game behavior.
+		//public virtual byte DurabilityPercent => (byte) (Template.MaxDurability <= 0 ? 0 : Math.Clamp(Math.Ceiling((double) Durability / Template.MaxDurability * 100), 0, 100));
+		public virtual byte ConditionPercent => (byte) (Template.MaxCondition <= 0 ? 0 : Math.Clamp(Math.Ceiling((double) Condition / Template.MaxCondition * 100), 0, 100));
+
+		// Wrapped methods/accessors from ItemTemplate
+
 		public virtual bool IsMagical
 		{
 			get{ return Template.IsMagical;}
 		}
+
 		public virtual bool IsStackable
 		{
 			get{ return Template.IsStackable;}
 		}
+
 		public virtual string GetName(int article, bool firstLetterUppercase)
 		{
 			return Template.GetName(article,firstLetterUppercase);

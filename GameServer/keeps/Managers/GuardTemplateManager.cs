@@ -343,7 +343,7 @@ namespace DOL.GS.Keeps
         {
             if (guard is GuardFighterRK)
             {
-                (guard.Brain as KeepGuardBrain).SetAggression(99, 1800);
+                (guard.Brain as KeepGuardBrain).SetAggression(99, 2000);
             }
             else if (guard is GuardStaticCaster)
             {

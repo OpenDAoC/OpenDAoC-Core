@@ -70,7 +70,10 @@ namespace DOL.GS
                 HandleNextSequence();
             }
 
-            while (_startSkillRequests.TryDequeue(out StartSkillRequest startSkillRequest))
+            // Only process up to count per tick to avoid infinite loops caused by some scripted NPCs able to call CastSpell recursively.
+            int count = _startSkillRequests.Count;
+
+            while (count-- > 0 && _startSkillRequests.TryDequeue(out StartSkillRequest startSkillRequest))
             {
                 startSkillRequest.StartSkill();
                 startSkillRequest.ResetAndReturn();
@@ -144,11 +147,11 @@ namespace DOL.GS
             Spell spell,
             SpellLine spellLine,
             ISpellCastingAbilityHandler spellCastingAbilityHandler = null,
-            GameLiving target = null,
-            bool checkLos = true,
-            bool isCastSequenceSpell = false)
+            GameLiving target = null, // Always null for players.
+            bool checkLos = true)
         {
-            return RequestCastSpellInternal(spell, spellLine, spellCastingAbilityHandler, target, checkLos ? GetLosChecker(target) : null, isCastSequenceSpell);
+            GamePlayer losChecker = checkLos && spell.RequiresLosCheck() && target != Owner ? GetLosChecker(target) : null;
+            return RequestCastSpellInternal(spell, spellLine, spellCastingAbilityHandler, target, losChecker);
         }
 
         protected virtual bool RequestCastSpellInternal(
@@ -356,7 +359,8 @@ namespace DOL.GS
 
             if (_currentSequence[0].Item1 is Spell spell && _currentSequence[0].Item2 is SpellLine line)
             {
-                RequestCastSpell(spell, line, null, null, true, true);
+                //RequestCastSpell(spell, line, null, null, true, true);
+                RequestCastSpell(spell, line, null, null, true);
             }
             else if (_currentSequence[0].Item1 is Ability ability)
             {
@@ -930,7 +934,6 @@ namespace DOL.GS
                 SpellHandler CreateSpellHandler()
                 {
                     SpellHandler spellHandler = ScriptMgr.CreateSpellHandler(CastingComponent.Owner, Spell, SpellLine) as SpellHandler;
-
                     spellHandler.Target = Target;
                     spellHandler.LosChecker = LosChecker;
                     spellHandler.Ability = SpellCastingAbilityHandler;

@@ -73,7 +73,7 @@ namespace DOL.GS
 
 			if (m_lootGenerators != null) // did we find any loot generators
 			{
-				Parallel.ForEach(m_lootGenerators, (dbGenerator) =>
+				foreach (var dbGenerator in m_lootGenerators)
 				{
 					ILootGenerator generator = GetGeneratorInCache(dbGenerator);
 					if (generator == null)
@@ -94,14 +94,16 @@ namespace DOL.GS
 						{
 							if (log.IsErrorEnabled)
 								log.Error("Could not find LootGenerator: " + dbGenerator.LootGeneratorClass + "!!!");
-							return;
+
+							continue;
+					 
 						}
 						generator = (ILootGenerator)Activator.CreateInstance(generatorType);
 
 						PutGeneratorInCache(dbGenerator, generator);
 					}
 					RegisterLootGenerator(generator, dbGenerator.MobName, dbGenerator.MobGuild, dbGenerator.MobFaction, dbGenerator.RegionID);
-				});
+				}
 			}
 			if (log.IsDebugEnabled)
 			{

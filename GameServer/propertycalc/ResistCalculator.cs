@@ -1,4 +1,6 @@
 using System;
+using DOL.GS.Keeps;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS.PropertyCalc
 {
@@ -20,6 +22,19 @@ namespace DOL.GS.PropertyCalc
 
         private int CalcValueInternal(GameLiving living, eProperty property, bool forCrowdControlDuration)
         {
+            
+            if (living is GameKeepDoor door)
+            {
+                // Thidranki uses its own resist setting
+                return door.CurrentZone is { ID: 299 } ? Properties.THIDRANKI_DOOR_RESIST : Properties.KEEP_DOOR_RESIST;
+            }
+            else if (living is GameKeepComponent component)
+            {
+                // Thidranki uses its own resist setting
+                return component.CurrentZone is { ID: 299 } ? Properties.THIDRANKI_WALL_RESIST : Properties.KEEP_WALL_RESIST;
+            }
+            
+
             // Necromancer pets receive resistances from Avoidance of Magic and other active RAs.
             GameLiving livingToCheck;
 

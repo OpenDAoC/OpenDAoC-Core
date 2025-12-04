@@ -116,12 +116,19 @@ namespace DOL.GS.GameEvents
                 // Refresh template sets up stats, model, level, etc. but will overwrite name
                 GuardTemplateMgr.RefreshTemplate(guard);
 
+                // Explicitly ensure realm is set from the keep (should be set by RefreshTemplate, but being explicit)
+                if (keep != null)
+                {
+                    guard.Realm = keep.Realm;
+                }
+
                 // Set custom name and translation after template refresh to preserve them
                 guard.Name = name;
                 guard.TranslationId = translationId;
 
+                // Ensure relic guard has proper realm and aggression
                 if (log.IsDebugEnabled)
-                    log.Debug($"Created guard: {name} (Level: {guard.Level}, Model: {guard.Model}, Realm: {guard.Realm})");
+                    log.Debug($"Created relic guard: {name} (Level: {guard.Level}, Model: {guard.Model}, Realm: {guard.Realm}, Keep: {keep?.Name}, KeepRealm: {keep?.Realm})");
 
                 return guard;
             }
@@ -180,10 +187,20 @@ namespace DOL.GS.GameEvents
                 // Refresh template to set stats, model, etc.
                 GuardTemplateMgr.RefreshTemplate(squadGuard);
 
+                // Explicitly ensure realm is set from the keep (should be set by RefreshTemplate, but being explicit)
+                if (keep != null)
+                {
+                    squadGuard.Realm = keep.Realm;
+                }
+
+                // Inherit movement speed from the relic knight leader
+                squadGuard.MaxSpeedBase = relicGuard.MaxSpeedBase;
+
+                // Add to squad list - brain will be set after AddToWorld
                 squad.Add(squadGuard);
 
                 if (log.IsDebugEnabled)
-                    log.Debug($"Created squad guard {i + 1}/{squadSize} for {relicGuard.Name}: {squadGuard.GetType().Name} at offset ({offsetX}, {offsetY})");
+                    log.Debug($"Created squad guard {i + 1}/{squadSize} for {relicGuard.Name}: {squadGuard.GetType().Name} (Realm: {squadGuard.Realm}, Speed: {squadGuard.MaxSpeedBase}) at offset ({offsetX}, {offsetY})");
             }
         }
 
@@ -319,17 +336,39 @@ namespace DOL.GS.GameEvents
                     {
                         // Add relic guard to world FIRST so it has valid X/Y/Z coordinates
                         guard.AddToWorld();
+
                         count++;
+
+                        // Patrol paths will be set up manually via /path command in-game
+                        if (log.IsInfoEnabled)
+                            log.Info($"{name} spawned at keep {keep.Name} - ready for manual patrol path assignment");
 
                         // Create squad guards if they don't exist (now that relic guard has valid position)
                         if (squad.Count == 0)
                             CreateSquadGuards(guard, keep, squad);
 
-                        // Add squad guards to world
-                        foreach (GameKeepGuard squadGuard in squad)
+                        // Add squad guards to world and set their custom brains
+                        for (int i = 0; i < squad.Count; i++)
                         {
+                            GameKeepGuard squadGuard = squad[i];
                             if (squadGuard.ObjectState is not GameObject.eObjectState.Active)
+                            {
                                 squadGuard.AddToWorld();
+
+                                // NOW set the brain after AddToWorld to prevent it being overwritten
+                                // Calculate formation offset for this squad guard
+                                double angle = i * ((2 * Math.PI) / squad.Count);
+                                int offsetX = (int)(100 * Math.Cos(angle));
+                                int offsetY = (int)(100 * Math.Sin(angle));
+
+                                DOL.AI.Brain.RelicSquadGuardBrain squadBrain = new DOL.AI.Brain.RelicSquadGuardBrain(guard, offsetX, offsetY);
+                                squadGuard.SetOwnBrain(squadBrain);
+                                squadBrain.Body = squadGuard;
+                                squadBrain.SetAggression(99, 2000);
+
+                                if (log.IsDebugEnabled)
+                                    log.Debug($"Set RelicSquadGuardBrain for squad guard {i} of {name}");
+                            }
                         }
 
                         if (log.IsInfoEnabled)
@@ -383,17 +422,38 @@ namespace DOL.GS.GameEvents
 
                             // Add relic guard to world FIRST so it has valid X/Y/Z coordinates
                             guard.AddToWorld();
+
                             count++;
+
+                            // Patrol paths will be set up manually via /path command in-game
+                            if (log.IsInfoEnabled)
+                                log.Info($"{name} spawned at keep {keep.Name} - ready for manual patrol path assignment");
 
                             // Create squad guards if they don't exist (now that relic guard has valid position)
                             if (squad.Count == 0)
                                 CreateSquadGuards(guard, keep, squad);
 
-                            // Add squad guards to world
-                            foreach (GameKeepGuard squadGuard in squad)
+                            // Add squad guards to world and set their custom brains
+                            for (int i = 0; i < squad.Count; i++)
                             {
+                                GameKeepGuard squadGuard = squad[i];
                                 if (squadGuard.ObjectState is not GameObject.eObjectState.Active)
+                                {
                                     squadGuard.AddToWorld();
+
+                                    // Set the brain after AddToWorld
+                                    double angle = i * ((2 * Math.PI) / squad.Count);
+                                    int offsetX = (int)(100 * Math.Cos(angle));
+                                    int offsetY = (int)(100 * Math.Sin(angle));
+
+                                    DOL.AI.Brain.RelicSquadGuardBrain squadBrain = new DOL.AI.Brain.RelicSquadGuardBrain(guard, offsetX, offsetY);
+                                    squadGuard.SetOwnBrain(squadBrain);
+                                    squadBrain.Body = squadGuard;
+                                    squadBrain.SetAggression(99, 2000);
+
+                                    if (log.IsDebugEnabled)
+                                        log.Debug($"Set RelicSquadGuardBrain for squad guard {i} of {name}");
+                                }
                             }
 
                             if (log.IsInfoEnabled)
@@ -448,6 +508,8 @@ namespace DOL.GS.GameEvents
 
             Init();
         }
+
+        // Patrol paths removed - set up manually in-game using /path command
 
         private class GuardPair
         {

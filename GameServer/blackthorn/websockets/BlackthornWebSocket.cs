@@ -30,6 +30,10 @@ namespace BlackthornLauncher
         public static ConcurrentDictionary<string, string> AccountTokens = new ConcurrentDictionary<string, string>()
         {
             };
+        public static ConcurrentDictionary<string, string> TokenXAccount = new ConcurrentDictionary<string, string>()
+        {
+        };
+
 
         public static ConcurrentDictionary<string, BTPlayer> TokenXPlayer = new ConcurrentDictionary<string, BTPlayer>()
         {
@@ -38,6 +42,16 @@ namespace BlackthornLauncher
         {
             AccountTokens.TryGetValue(accountName.ToLower(), out string token);
             return token;
+        }
+        public static bool GetAccountNameByToken(string token, out string accName)
+        {
+            if (TokenXAccount.TryGetValue(token, out string name))
+            {
+                accName = name;
+                return true;
+            }
+            accName = "";
+            return false;
         }
         public static string GetPlayerToken(GamePlayer player)
         {
@@ -89,6 +103,8 @@ namespace BlackthornLauncher
             {
                 if (AccountTokens.TryRemove(account, out string removedToken))
                 {
+                    log.Info($"Removed stale account token for {account}");
+                    log.Info($"Removed stale account token for {account}");
                     log.Info($"Removed stale account token for {account}");
                     // Also clean up from TokenXPlayer
                     TokenXPlayer.TryRemove(removedToken, out _);
@@ -145,6 +161,8 @@ namespace BlackthornLauncher
 
         protected override void OnClose(CloseEventArgs e)
         {
+            log.Info($"WebSocket OnClose called");
+            log.Info($"WebSocket OnClose called");
             log.Info($"WebSocket OnClose called");
             connectedClients.Remove(this);
             

@@ -30,7 +30,7 @@ using DOL.Language;
 using DOL.Logging;
 using DOL.Mail;
 using DOL.Network;
-using JNogueira.Discord.Webhook.Client;
+using JNogueira.Discord.WebhookClient;
 
 namespace DOL.GS
 {
@@ -309,7 +309,12 @@ namespace DOL.GS
 				// -----------------------------------------------------------
 				// Init Metrics
 				if (!InitComponent(InitMetrics(), "Setup Metric Server"))
-					log.Error("Can't setup Metric Server");
+					return false;
+
+				// -----------------------------------------------------------
+				// Init Discord Client Manager
+				if (!InitComponent(InitDiscordClientManager(), "Setup Discord Client Manager"))
+					return false;
 
 				//---------------------------------------------------------------
 				//Try to compile the Scripts
@@ -446,6 +451,11 @@ namespace DOL.GS
 					return false;
 
 				//---------------------------------------------------------------
+				//Load supply camps
+				if (!InitComponent(SupplyCampService.Instance.Load(), "Supply Camp Service"))
+					return false;
+
+				//---------------------------------------------------------------
 				//Load the door manager
 				if (!InitComponent(DoorMgr.Init(), "Door Manager"))
 					return false;
@@ -523,7 +533,10 @@ namespace DOL.GS
 				if (!InitComponent(StatPrint.Init(), "StatPrint Init"))
 					return false;
 
-				GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced);
+                if (!InitComponent(TriggerManager.Load(), "TriggerManager Init"))
+                    return false;
+
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced);
 
 				if (log.IsInfoEnabled)
 					log.Info($"GarbageCollection IsServerGC: {System.Runtime.GCSettings.IsServerGC}" );
@@ -533,21 +546,8 @@ namespace DOL.GS
 				m_status = EGameServerStatus.GSS_Open;
 				StartupTime = DateTime.Now;
 
-				// Initialize Discord Gateway service
-				if (!string.IsNullOrEmpty(Properties.DISCORD_BOT_TOKEN))
+				if (DiscordClientManager.TryGetClient(WebhookType.Default, out var discordClient))
 				{
-					Task.Run(async () => await DOL.GS.Services.DiscordService.Initialize())
-						.ContinueWith(t => {
-							if (t.IsFaulted)
-								log.Error($"Failed to initialize Discord Gateway service: {t.Exception?.InnerException?.Message}", t.Exception);
-						});
-					log.Info("Discord Gateway service initialization started");
-				}
-				else if (Properties.DISCORD_ACTIVE && (!string.IsNullOrEmpty(Properties.DISCORD_WEBHOOK_ID)))
-				{
-					// Fallback to webhook for server status notifications if Gateway is not configured
-					var client = new DiscordWebhookClient(Properties.DISCORD_WEBHOOK_ID);
-
  					var message = new DiscordMessage(
  						"",
  						username: "Game Server",
@@ -556,14 +556,14 @@ namespace DOL.GS
  						embeds: new[]
  						{
  							new DiscordMessageEmbed(
-	                            color: 3066993,
-	                            description: "Server open for connections!",
-                                thumbnail: new DiscordMessageEmbedThumbnail("")
-                            )
+								color: 3066993,
+								description: "Server open for connections!",
+								thumbnail: new DiscordMessageEmbedThumbnail("")
+							)
  						}
  					);
 
-					client.SendToDiscord(message);
+					discordClient.SendToDiscordAsync(message);
 				}
 				webServerTask = new Task(() => BTWebSocketServer.StartWebSocketServer());
 				webServerTask.Start();
@@ -614,27 +614,44 @@ namespace DOL.GS
 			}
 		}
 
-        /// <summary>
-        /// Setup Metrics, this includes running a dedicated Kestrel Server for prometheus endpoints
-        /// and also starting the MetricsCollector
-        /// </summary>
-        /// <returns></returns>
-        private bool InitMetrics()
-        {
-            try
-            {
-                if (!Instance.Configuration.MetricsEnabled)
-                    return true;
+		/// <summary>
+		/// Setup Metrics, this includes running a dedicated Kestrel Server for prometheus endpoints
+		/// and also starting the MetricsCollector
+		/// </summary>
+		private static bool InitMetrics()
+		{
+			try
+			{
+				if (!Instance.Configuration.MetricsEnabled)
+					return true;
 
-                MeterRegistry.RegisterMeterProviders();
-                return true;
-            }
-            catch (Exception e)
-            {
-                log.Error(e);
-                return false;
-            }
-        }
+				MeterRegistry.RegisterMeterProviders();
+				return true;
+			}
+			catch (Exception e)
+			{
+				if (log.IsErrorEnabled)
+					log.Error(e);
+
+				return false;
+			}
+		}
+
+		private static bool InitDiscordClientManager()
+		{
+			try
+			{
+				DiscordClientManager.Initialize();
+				return true;
+			}
+			catch (Exception e)
+			{
+				if (log.IsErrorEnabled)
+					log.Error(e);
+
+				return false;
+			}
+		}
 
 		public async void GetPatchNotes()
 		{

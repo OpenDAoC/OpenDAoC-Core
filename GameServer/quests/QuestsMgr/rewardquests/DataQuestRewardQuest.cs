@@ -1260,7 +1260,7 @@ namespace DOL.GS.Quests
         /// <returns></returns>
         public override bool CheckQuestQualification(GameObject giver, GamePlayer player)
         {
-            if (player.Level < m_minLevel || player.Level > m_maxLevel)
+            if (player.LevelToUse < m_minLevel || player.LevelToUse > m_maxLevel)
             {
                 return false;
             }

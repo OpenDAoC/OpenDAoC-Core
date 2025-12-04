@@ -86,8 +86,6 @@ namespace Blackthorn.GS
                     HandleCreateFlow(player, input, state);
                 else if (state.CurrentMenu == NPCMenuState.BrowsePostings)
                     HandleBrowse(player, input, state);
-                else if (state.CurrentMenu == NPCMenuState.ViewingPostingDetails)
-                    HandlePostingDetailsView(player, input, state);
                 else if (state.CurrentMenu == NPCMenuState.ManageExisting)
                     HandleManageExisting(player, input, state);
                 else if (state.CurrentMenu == NPCMenuState.FilterMenu)
@@ -229,135 +227,22 @@ namespace Blackthorn.GS
         /// </summary>
         private void HandleStep1_GroupSize(GamePlayer player, string input, NPCInteractionState state)
         {
-            var groupSize = ParseGroupSize(input);
-            state.Config.GroupSize = groupSize;
-
-            // Validate "Any" activity type is only for Solo postings
-            if (state.Config.ActivityType == eLFGActivityType.Any && groupSize != eLFGGroupSize.Solo)
-            {
-                SayTo(player, "The 'Any' activity type is only available for Solo postings. Let's start over.\n\n" +
-                             "What type of activity are you planning?\n" +
-                             "[RvR] [PvE Leveling] [Dragon Raid] [Darkness Falls]\n" +
-                             "[Thidranki] [Keep Siege] [Relic Raid] [Questing] [Other]");
-                state.Step = 0;
-                state.Config = new LFGPostingConfig();
-                return;
-            }
-
-            // Solo players looking to join - simplified flow with smart defaults
-            if (groupSize == eLFGGroupSize.Solo)
-            {
-                // Set smart defaults for solo LFG
-                state.Config.NeededRoles = new HashSet<eLFGClassRole> { eLFGClassRole.Any };
-                state.Config.MinLevel = Math.Max(1, player.Level - 5);
-                state.Config.MaxLevel = Math.Min(50, player.Level + 5);
-                state.Config.AutosplitCoins = true;
-                state.Config.AutosplitLoot = true;
-                state.Config.EnrollInAutogroup = false;
-
-                // Auto-set level range for Thidranki
-                if (state.Config.ActivityType == eLFGActivityType.Thidranki)
-                {
-                    state.Config.MinLevel = 10;
-                    state.Config.MaxLevel = 35;
-                }
-
-                // Offer optional personal message
-                state.Step = 2;
-                SayTo(player, "You're looking to join a group! Would you like to add a brief message about yourself?\n" +
-                             "(Max 100 characters, or [Skip] to use defaults)\n\n" +
-                             "Example: 'Experienced healer' or 'Casual player, new to RvR'");
-                return;
-            }
-
-            // Group leaders - full configuration flow
-            // Auto-set level range for Thidranki
-            if (state.Config.ActivityType == eLFGActivityType.Thidranki)
-            {
-                state.Config.MinLevel = 10;
-                state.Config.MaxLevel = 35;
-            }
-
-            // Move to next step
-            state.Step = 2;
-
-            // Check if we already have an objective from dragon sub-step
-            if (state.Config.ActivityType == eLFGActivityType.DragonRaid && !string.IsNullOrEmpty(state.Config.Objective))
-            {
-                // Skip objective entry since we already have dragon name
-                state.Step = 3;
-                SayTo(player, "What class roles are you looking for? (Select multiple, separated by spaces)\n" +
-                             "[Any] [Tank] [Support] [DPS] [Speed] [Stealth]\n" +
-                             "Example: 'tank support dps' or just 'any' for all roles");
-            }
-            else
-            {
-                SayTo(player, "What's your objective? (Max 100 characters, or [Skip] to leave blank)\n" +
-                             "Example: 'Farm XP in Dartmoor' or 'Need 4 more for dragon raid'");
-            }
+           
         }
 
         /// <summary>
         /// Step 2: Objective Text Input
         /// </summary>
         private void HandleStep2_Objective(GamePlayer player, string input, NPCInteractionState state)
-        {
-            if (input.Contains("skip"))
-            {
-                state.Config.Objective = null;
-            }
-            else
-            {
-                // Truncate to 100 characters
-                state.Config.Objective = input.Length > 100 ? input.Substring(0, 100) : input;
-            }
-
-            // Solo players - finalize posting immediately with defaults already set in Step 1
-            if (state.Config.GroupSize == eLFGGroupSize.Solo)
-            {
-                // Create the posting with smart defaults
-                var posting = LFGPostingService.Instance.CreatePosting(player, state.Config);
-
-                if (posting == null)
-                {
-                    SayTo(player, "Failed to create your posting. You may already have an active posting, or there was a validation error.");
-                    state.Reset();
-                    return;
-                }
-
-                // Build simple confirmation message for solo LFG
-                var confirmation = $"You're now listed as LFG for {posting.ActivityType}!\n\n";
-                confirmation += $"Your Info: {player.Name} (L{player.Level} {player.CharacterClass.Name}";
-                if (player.RealmLevel > 0)
-                    confirmation += $" RR{player.RealmLevel}";
-                confirmation += ")\n";
-
-                if (!string.IsNullOrEmpty(posting.Objective))
-                    confirmation += $"Message: \"{posting.Objective}\"\n";
-
-                var expiresIn = (int)(posting.ExpiresAt - DateTime.Now).TotalMinutes;
-                confirmation += $"\nYour posting will be visible for {expiresIn} minutes.\n";
-                confirmation += "Group leaders can now find you and send you invites!";
-
-                SayTo(player, confirmation);
-
-                // Reset state
-                state.Reset();
-                return;
-            }
-
-            // Group leaders - continue with full flow
-            state.Step = 3;
-            SayTo(player, "What class roles are you looking for? (Select multiple, separated by spaces)\n" +
-                         "[Any] [Tank] [Support] [DPS] [Speed] [Stealth]\n" +
-                         "Example: 'tank support dps' or just 'any' for all roles");
+        { 
         }
 
         /// <summary>
         /// Step 3: Class Roles Selection
         /// </summary>
         private void HandleStep3_ClassRoles(GamePlayer player, string input, NPCInteractionState state)
-        {
+        { 
+            /*
             var roles = ParseClassRoles(input);
             state.Config.NeededRoles = roles;
 
@@ -378,8 +263,8 @@ namespace Blackthorn.GS
             else
             {
                 SayTo(player, "What level range are you looking for?\n" +
-                             "Enter as 'min-max' (e.g., '40-50') or [Any] for no restrictions");
-            }
+                   *          "Enter as 'min-max' (e.g., '40-50') or [Any] for no restrictions");
+            }*/
         }
 
         /// <summary>
@@ -389,8 +274,8 @@ namespace Blackthorn.GS
         {
             if (input.Contains("any"))
             {
-                state.Config.MinLevel = null;
-                state.Config.MaxLevel = null;
+                state.Config.MinLevel = 1;
+                state.Config.MaxLevel = 50;
             }
             else
             {
@@ -469,11 +354,18 @@ namespace Blackthorn.GS
         /// Step 6: Autogroup Enrollment (Final Step)
         /// </summary>
         private void HandleStep6_Autogroup(GamePlayer player, string input, NPCInteractionState state)
-        {
-            state.Config.EnrollInAutogroup = input.Contains("yes") || input.Contains("y");
+        { 
 
             // Create the posting
-            var posting = LFGPostingService.Instance.CreatePosting(player, state.Config);
+            var character = player.Client?.Account?.GetCharacter(player.InternalID);
+            if (character == null)
+            {
+                SayTo(player, "Failed to retrieve your character data.");
+                state.Reset();
+                return;
+            }
+
+            var posting = LFGPostingService.Instance.CreatePosting(character, state.Config);
 
             if (posting == null)
             {
@@ -481,7 +373,7 @@ namespace Blackthorn.GS
                 state.Reset();
                 return;
             }
-
+            /*
             // Build confirmation message
             var confirmation = $"Your {posting.ActivityType} posting has been created!\n\n";
             confirmation += $"Posting ID: {posting.PostingId.Substring(0, 8)}...\n";
@@ -495,22 +387,20 @@ namespace Blackthorn.GS
                 : string.Join(", ", posting.NeededRoles);
             confirmation += $"Looking for: {rolesStr}\n";
 
-            if (posting.MinLevel.HasValue || posting.MaxLevel.HasValue)
-                confirmation += $"Level Range: {posting.MinLevel ?? 1}-{posting.MaxLevel ?? 50}\n";
+          //  if (posting.MinLevel.HasValue || posting.MaxLevel.HasValue)
+            confirmation += $"Level Range: {posting.MinLevel}-{posting.MaxLevel}\n";
 
             var autosplitStr = (posting.AutosplitCoins && posting.AutosplitLoot) ? "Coins & Loot" :
                                posting.AutosplitCoins ? "Coins only" :
                                posting.AutosplitLoot ? "Loot only" : "Disabled";
             confirmation += $"Autosplit: {autosplitStr}\n";
-
-            if (state.Config.EnrollInAutogroup)
-                confirmation += "Enrolled in autogroup queue\n";
-
+             */
+            /*
             var expiresIn = (int)(posting.ExpiresAt - DateTime.Now).TotalMinutes;
             confirmation += $"\nExpires in: {expiresIn} minutes\n";
             confirmation += "\nOther players can now find your posting and request to join!";
 
-            SayTo(player, confirmation);
+            SayTo(player, confirmation);*/
 
             // Reset state
             state.Reset();
@@ -541,11 +431,15 @@ namespace Blackthorn.GS
             {
                 var posting = postings[i];
                 var timeSince = GetTimeSincePosted(posting);
-                message += $"[{i + 1}] {posting.ActivityType} - {posting.Creator.Name} (L{posting.Creator.Level}) - {posting.CurrentSize}/{posting.MaxSize} - {timeSince}\n";
+                var creator = posting.GetCreator();
+                var creatorInfo = creator != null 
+                    ? $"{creator.Name} (L{creator.Level})" 
+                    : $"{posting.DBPosting.CreatorName} (Offline)";
+                message += $"[{i + 1}] {posting.ActivityType} - {creatorInfo} - {posting.CurrentSize}/x- {timeSince}\n";
 
-                if (!string.IsNullOrEmpty(posting.Objective))
+                if (!string.IsNullOrEmpty(posting.DBPosting.Objective))
                 {
-                    var shortObjective = posting.Objective.Length > 40 ? posting.Objective.Substring(0, 37) + "..." : posting.Objective;
+                    var shortObjective = posting.DBPosting.Objective.Length > 40 ? posting.DBPosting.Objective.Substring(0, 37) + "..." : posting.DBPosting.Objective;
                     message += $"    \"{shortObjective}\"\n";
                 }
             }
@@ -617,9 +511,9 @@ namespace Blackthorn.GS
         /// </summary>
         private void ShowManageMenu(GamePlayer player, LFGPosting posting, NPCInteractionState state)
         {
-            var remaining = (posting.ExpiresAt - DateTime.Now).TotalMinutes;
+            var remaining = (posting.DBPosting.ExpiresAt - DateTime.Now).TotalMinutes;
             SayTo(player, $"Your {posting.ActivityType} posting:\n" +
-                         $"Group: {posting.CurrentSize}/{posting.MaxSize}\n" +
+                         $"Group: {posting.CurrentSize}/x\n" +
                          $"Expires in: {(int)remaining} minutes\n\n" +
                          "Would you like to [Cancel Posting] or [Back]?");
 
@@ -679,33 +573,41 @@ namespace Blackthorn.GS
             }
 
             var posting = postings[postingIndex];
+            var creator = posting.GetCreator();
 
             // Build detailed message
             var message = $"=== {posting.ActivityType} Group ===\n\n";
-            message += $"Leader: {posting.Creator.Name} (L{posting.Creator.Level} {posting.Creator.CharacterClass.Name})";
-
-            if (posting.Creator.RealmLevel > 0)
-                message += $" RR{posting.Creator.RealmLevel}";
-
-            message += $"\n\nGroup Size: {posting.CurrentSize}/{posting.MaxSize}\n";
+            
+            // Display creator info (use cached name if offline)
+            if (creator != null)
+            {
+                message += $"Leader: {creator.Name} (L{creator.Level} {creator.CharacterClass.Name})";
+                if (creator.RealmLevel > 0)
+                    message += $" RR{creator.RealmLevel}";
+            }
+            else
+            {
+                message += $"Leader: {posting.DBPosting.CreatorName} (Offline)";
+            } 
 
             // Objective
-            if (!string.IsNullOrEmpty(posting.Objective))
-                message += $"Objective: {posting.Objective}\n";
-
+            if (!string.IsNullOrEmpty(posting.DBPosting.Objective))
+                message += $"Objective: {posting.DBPosting.Objective}\n";
+            /*
             // Roles needed
             var rolesStr = posting.NeededRoles.Contains(eLFGClassRole.Any)
                 ? "Any class welcome"
                 : "Looking for: " + string.Join(", ", posting.NeededRoles);
             message += $"\n{rolesStr}\n";
 
-            // Group composition
-            if (posting.GroupMembers != null && posting.GroupMembers.Count > 0)
+            // Group composition (only show online members)
+            var onlineMembers = posting.GetOnlineGroupMembers();
+            if (onlineMembers != null && onlineMembers.Count > 0)
             {
-                message += "\nCurrent Members:\n";
-                foreach (var member in posting.GroupMembers)
+                message += "\nCurrent Members (Online):\n";
+                foreach (var member in onlineMembers)
                 {
-                    if (member == posting.Creator)
+                    if (member.InternalID == posting.CreatorCharacterId)
                         message += $"  [Leader] {member.Name} (L{member.Level} {member.CharacterClass.Name})\n";
                     else
                         message += $"  {member.Name} (L{member.Level} {member.CharacterClass.Name})\n";
@@ -713,8 +615,7 @@ namespace Blackthorn.GS
             }
 
             // Level range
-            if (posting.MinLevel.HasValue || posting.MaxLevel.HasValue)
-                message += $"\nLevel Range: {posting.MinLevel ?? 1}-{posting.MaxLevel ?? 50}\n";
+            message += $"\nLevel Range: {posting.MinLevel}-{posting.MaxLevel}\n";
 
             // Loot rules
             var autosplitStr = (posting.AutosplitCoins && posting.AutosplitLoot) ? "Coins & Loot" :
@@ -729,13 +630,13 @@ namespace Blackthorn.GS
             message += $"Expires in: {timeRemaining} minutes\n";
 
             // Pending requests count (only show to posting creator)
-            if (player.InternalID == posting.Creator.InternalID && posting.PendingRequests.Count > 0)
+            if (player.InternalID == posting.CreatorCharacterId && posting.PendingRequests.Count > 0)
                 message += $"\n({posting.PendingRequests.Count} pending request(s))\n";
-
+            */
             message += "\n[Request to Join] or [Back] to return to listings";
 
             // Store the posting ID for join requests
-            state.SelectedPostingId = posting.PostingId;
+            state.SelectedPostingId = posting.DBPosting.ObjectId;
             state.CurrentMenu = NPCMenuState.ViewingPostingDetails;
 
             SayTo(player, message);
@@ -766,7 +667,7 @@ namespace Blackthorn.GS
             if (state.BrowseFilter != null)
                 message += ", filtered";
             message += "):\n\n";
-
+            /*
             // Get player's class role for highlighting
             var playerRole = LFGPostingService.Instance.GetClassRole(player);
 
@@ -780,7 +681,11 @@ namespace Blackthorn.GS
                                        posting.NeededRoles.Contains(playerRole);
 
                 var listingNum = startIndex + i + 1;
-                message += $"[{listingNum}] {posting.ActivityType} - {posting.Creator.Name} (L{posting.Creator.Level}) - {posting.CurrentSize}/{posting.MaxSize} - {timeSince}";
+                var creator = posting.GetCreator();
+                var creatorInfo = creator != null 
+                    ? $"{creator.Name} (L{creator.Level})" 
+                    : $"{posting.CreatorName} (Offline)";
+                message += $"[{listingNum}] {posting.ActivityType} - {creatorInfo} - {posting.CurrentSize}/{posting.MaxSize} - {timeSince}";
 
                 if (needsPlayerRole)
                     message += " *MATCH*";
@@ -793,7 +698,7 @@ namespace Blackthorn.GS
                     message += $"    \"{shortObjective}\"\n";
                 }
             }
-
+            */
             message += "\nType a number to view details";
             if (totalPages > 1)
                 message += ", [Next]/[Prev] for pages";
@@ -810,7 +715,7 @@ namespace Blackthorn.GS
         private List<LFGPosting> GetFilteredPostings(GamePlayer player, NPCInteractionState state)
         {
             Func<LFGPosting, bool> filter = null;
-
+            /*
             if (state.BrowseFilter != null)
             {
                 filter = (posting) =>
@@ -823,9 +728,9 @@ namespace Blackthorn.GS
                     // Level range filter
                     if (state.BrowseFilter.CheckLevelRange)
                     {
-                        if (posting.MinLevel.HasValue && player.Level < posting.MinLevel.Value)
+                        if (player.Level < posting.MinLevel)
                             return false;
-                        if (posting.MaxLevel.HasValue && player.Level > posting.MaxLevel.Value)
+                        if (player.Level > posting.MaxLevel)
                             return false;
                     }
 
@@ -851,7 +756,7 @@ namespace Blackthorn.GS
                     return true;
                 };
             }
-
+            */
             return LFGPostingService.Instance.GetPostingsForRealm((eRealm)player.Realm, filter);
         }
 
@@ -959,6 +864,7 @@ namespace Blackthorn.GS
             }
         }
 
+        /*
         /// <summary>
         /// Handle join request from posting details view
         /// </summary>
@@ -994,7 +900,7 @@ namespace Blackthorn.GS
                 SayTo(player, "[Request to Join] or [Back] to return to listings");
             }
         }
-
+        */
         #endregion
 
         #region Parsing Helper Methods
@@ -1018,61 +924,14 @@ namespace Blackthorn.GS
             // Default to Other if nothing matches
             return eLFGActivityType.Other;
         }
-
-        /// <summary>
-        /// Parse group size from player input
-        /// </summary>
-        private eLFGGroupSize ParseGroupSize(string input)
-        {
-            if (input.Contains("solo")) return eLFGGroupSize.Solo;
-            if (input.Contains("small")) return eLFGGroupSize.Small;
-            if (input.Contains("medium") || input.Contains("med")) return eLFGGroupSize.Medium;
-            if (input.Contains("full") || input.Contains("8")) return eLFGGroupSize.Full;
-
-            // Default to Full
-            return eLFGGroupSize.Full;
-        }
-
-        /// <summary>
-        /// Parse class roles from player input (supports multi-select)
-        /// </summary>
-        private HashSet<eLFGClassRole> ParseClassRoles(string input)
-        {
-            var roles = new HashSet<eLFGClassRole>();
-
-            // If "any" is specified, return just "Any"
-            if (input.Contains("any"))
-            {
-                roles.Add(eLFGClassRole.Any);
-                return roles;
-            }
-
-            // Parse multiple roles
-            if (input.Contains("tank"))
-                roles.Add(eLFGClassRole.Tank);
-            if (input.Contains("support") || input.Contains("heal"))
-                roles.Add(eLFGClassRole.Support);
-            if (input.Contains("dps") || input.Contains("damage"))
-                roles.Add(eLFGClassRole.DPS);
-            if (input.Contains("speed"))
-                roles.Add(eLFGClassRole.Speed);
-            if (input.Contains("stealth"))
-                roles.Add(eLFGClassRole.Stealth);
-
-            // If no roles specified, default to "Any"
-            if (roles.Count == 0)
-                roles.Add(eLFGClassRole.Any);
-
-            return roles;
-        }
-
+         
         /// <summary>
         /// Get color-coded text based on posting age
         /// </summary>
         private string GetExpirationColor(LFGPosting posting)
         {
-            var remaining = posting.ExpiresAt - DateTime.Now;
-            var total = posting.ExpiresAt - posting.CreatedAt;
+            var remaining = posting.DBPosting.ExpiresAt - DateTime.Now;
+            var total = posting.DBPosting.ExpiresAt - posting.DBPosting.CreatedAt;
             var percentRemaining = remaining.TotalSeconds / total.TotalSeconds;
 
             if (percentRemaining > 0.5)
@@ -1088,7 +947,7 @@ namespace Blackthorn.GS
         /// </summary>
         private string GetTimeSincePosted(LFGPosting posting)
         {
-            var elapsed = DateTime.Now - posting.CreatedAt;
+            var elapsed = DateTime.Now - posting.DBPosting.CreatedAt;
 
             if (elapsed.TotalMinutes < 1)
                 return "just now";

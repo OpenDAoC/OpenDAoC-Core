@@ -1,9 +1,12 @@
 using Blackthorn.GS;
+using Blackthorn.GS.Tasks;
 using Core.Database;
+using Discord;
 using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.API;
 using DOL.GS.Appeal;
 using DOL.GS.Effects;
 using DOL.GS.Housing;
@@ -21,8 +24,9 @@ using DOL.GS.Spells;
 using DOL.GS.Styles;
 using DOL.GS.Utils;
 using DOL.Language;
-using DOL.Logging;
-using JNogueira.Discord.Webhook.Client;
+using DOL.Logging; 
+using JNogueira.Discord.WebhookClient;
+using Newtonsoft.Json;
 using System;
 using System.Collections;
 using System.Collections.Concurrent;
@@ -4922,7 +4926,7 @@ namespace DOL.GS
                 }
 
                 if (expTotal == 0 && higherPlayer != null)
-                    this.Out.SendMessage($"This kill was not hardcore enough to gain experience. ${higherPlayer.Name} is higher than you by {higherPlayer.LevelToUse - this.LevelToUse} levels.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    this.Out.SendMessage($"This kill was not hardcore enough to gain experience. {higherPlayer.Name} is higher than you by {higherPlayer.LevelToUse - this.LevelToUse} levels.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
 
             // Reduce NPC kill experience by 90% when bolstered in Old Frontiers
@@ -5586,7 +5590,7 @@ namespace DOL.GS
                     if (effect != null)
                     {
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.SwitchWeapon.SpellCancelled"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
-                        effect.Stop();
+                        effect.End();
                     }
                 }
             }
@@ -5934,10 +5938,10 @@ namespace DOL.GS
                 else
                 {
                     if (TargetObject is GameLiving target && target.IsMoving)
-                        range += 62;
+                        range += 32;
 
                     if (IsMoving)
-                        range += 62;
+                        range += 32;
                 }
 
                 return range;
@@ -6199,6 +6203,19 @@ namespace DOL.GS
             return GetModified(eProperty.Strength);
         }
 
+        public int GetArmorFactorCap(eObjectType type)
+        {
+            if (!GlobalConstants.IsArmor((int) type))
+                throw new ArgumentException($"{nameof(type)} must be an armor type");
+
+            int characterLevel = LevelToUse;
+
+            if (RealmLevel > 39)
+                characterLevel++;
+
+            return type is eObjectType.Cloth ? characterLevel : characterLevel * 2;
+        }
+
         /// <summary>
         /// calculate item armor factor influenced by quality, con and duration
         /// </summary>
@@ -6229,10 +6246,13 @@ namespace DOL.GS
             if (RealmLevel > 39)
                 characterLevel++;
 
-            int armorFactorCap = characterLevel * 2;
-            double armorFactor = Math.Min(itemAf, (eObjectType) item.Object_Type is eObjectType.Cloth ? characterLevel : armorFactorCap);
+            //commented out 30th nov 2025, OD merge stuff, this might not play well with bolster. We'll see
+            //int armorFactorCap = characterLevel * 2;
+            //double armorFactor = Math.Min(itemAf, (eObjectType) item.Object_Type is eObjectType.Cloth ? characterLevel : armorFactorCap);
+            int armorFactorCap = GetArmorFactorCap((eObjectType) item.Object_Type);
+            double armorFactor = Math.Min(itemAf, armorFactorCap);
             armorFactor += BaseBuffBonusCategory[eProperty.ArmorFactor] / 6.0; // Base AF buffs need to be applied manually for players.
-            armorFactor *= item.Quality * 0.01 * item.Condition / item.MaxCondition; // Apply condition and quality before the second cap. Maybe incorrect, but it makes base AF buffs a little more useful.
+            armorFactor *= item.Quality * 0.01 * item.ConditionPercent * 0.01; // Apply condition and quality before the second cap. Maybe incorrect, but it makes base AF buffs a little more useful.
             armorFactor = Math.Min(armorFactor, armorFactorCap);
             armorFactor += GetModified(eProperty.ArmorFactor) / 6.0; // Don't call base here.
 
@@ -6288,36 +6308,35 @@ namespace DOL.GS
             return ApplyWeaponQualityAndConditionToDamage(weapon, WeaponDamageWithoutQualityAndCondition(weapon));
         }
 
+        public double GetWeaponDpsCap()
+        {
+            double dpsCap = 1.2 + 0.3 * LevelToUse;
+
+            if (RealmLevel > 39)
+                dpsCap += 0.3;
+
+            return dpsCap;
+        }
+
         public double WeaponDamageWithoutQualityAndCondition(DbInventoryItem weapon)
         {
             if (weapon == null)
                 return 0;
-
-            double Dps = weapon.DPS_AF;
-            //blackthorn - joshi: this will mean weapon dps_Af doesnt do anything in the BG. Come back to this soon
-            if (Bolstered)
-            {
-                Dps = 12 + 3 * LevelToUse ;
-            }
-
-
             // Apply dps cap before quality and condition.
             // http://www.classesofcamelot.com/faq.asp?mode=view&cat=10
-            int dpsCap = 12 + 3 * LevelToUse;
-
-            if (RealmLevel > 39)
-                dpsCap += 3;
-
-            if (Dps > dpsCap)
-                Dps = dpsCap;
-
-            Dps *= 1 + GetModified(eProperty.DPS) * 0.01;
-            return Dps * 0.1;
+            double weaponDps = weapon.DPS_AF * 0.1;
+            if (Bolstered)
+            {
+                weaponDps = (12 + 3 * LevelToUse) * 0.1;
+            }
+            double dps = Math.Min(weaponDps, GetWeaponDpsCap());
+            dps *= 1 + GetModified(eProperty.DPS) * 0.01;
+            return dps;
         }
 
         public static double ApplyWeaponQualityAndConditionToDamage(DbInventoryItem weapon, double damage)
         {
-            return damage * weapon.Quality * 0.01 * weapon.Condition / weapon.MaxCondition;
+            return damage * weapon.Quality * 0.01 * weapon.ConditionPercent * 0.01;
         }
 
         public override bool CanCastWhileAttacking()
@@ -6365,31 +6384,31 @@ namespace DOL.GS
             else
                 playerName = name;
 
-            var DiscordObituaryHook = Properties.DISCORD_WEBHOOK_ID; // Make it a property later
-            var client = new DiscordWebhookClient(DiscordObituaryHook);
+            if (DiscordClientManager.TryGetClient(WebhookType.Default, out var discordClient))
+            {
+                var discordMessage = new DiscordMessage(
+                    "",
+                    username: "Obituary",
+                    avatarUrl: "",
+                    tts: false,
+                    embeds: new[]
+                    {
+                        new DiscordMessageEmbed(
+                            author: new DiscordMessageEmbedAuthor(playerName),
+                            color: color,
+                            description: message,
+                            fields: new[]
+                            {
+                                new DiscordMessageEmbedField("Level", level.ToString()),
+                                new DiscordMessageEmbedField("Class", playerClass),
+                                new DiscordMessageEmbedField("Time alive", timeLivedString)
+                            }
+                        )
+                    }
+                );
 
-            // Create your DiscordMessage with all parameters of your message.
-            var discordMessage = new DiscordMessage(
-                "",
-                username: "Obituary",
-                avatarUrl: "",
-                tts: false,
-                embeds: new[]
-                {
-                    new DiscordMessageEmbed(
-                        author: new DiscordMessageEmbedAuthor(playerName),
-                        color: color,
-                        description: message,
-                        fields: new[]
-                        {
-                            new DiscordMessageEmbedField("Level", level.ToString()),
-                            new DiscordMessageEmbedField("Class", playerClass),
-                            new DiscordMessageEmbedField("Time alive", timeLivedString)
-                        }
-                    )
-                }
-            );
-            client.SendToDiscord(discordMessage);
+                discordClient.SendToDiscordAsync(discordMessage);
+            }
         }
 
         public override void AddXPGainer(GameLiving xpGainer, double damageAmount)
@@ -7356,7 +7375,7 @@ namespace DOL.GS
                                 ECSGameEffect effect = EffectListService.GetEffectOnTarget(this, eEffect.MovementSpeedBuff);
 
                                 effects?.Cancel(false);
-                                effect?.Stop();
+                                effect?.End();
 
                                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.WhistleMount"), eChatType.CT_Emote, eChatLoc.CL_SystemWindow);
                                 m_whistleMountTimer = new(this, new ECSGameTimer.ECSTimerCallback(WhistleMountTimerCallback), 5000);
@@ -7377,6 +7396,23 @@ namespace DOL.GS
                                 }
                                 
                             }
+
+                            if (IsSummoningMount)
+                            {
+                                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.StopCallingMount"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                StopWhistleTimers();
+                                return;
+                            }
+
+                            Out.SendTimerWindow("Summoning Mount", 5);
+
+                            foreach (GamePlayer plr in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                            {
+                                if (plr == null)
+                                    continue;
+                                plr.Out.SendEmoteAnimation(this, eEmote.Horse_whistle);
+                            }
+                             
                         }
 
                         break;
@@ -8733,7 +8769,7 @@ namespace DOL.GS
                             case "crafting_skill_points":
                                 try
                                 {
-                                    var skillData = JsonSerializer.Deserialize<Dictionary<string, object>>(loginReward.Data);
+                                    var skillData = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(loginReward.Data);
                                     if (skillData != null)
                                     {
                                         var enhancementType = (eCraftingSkill)((JsonElement)skillData["enhancementType"]).GetInt32();
@@ -9554,7 +9590,7 @@ namespace DOL.GS
             else
             {
                 ECSGameEffect effect = EffectListService.GetEffectOnTarget(this, eEffect.Sprint);
-                effect?.Stop();
+                effect?.End();
                 return false;
             }
         }
@@ -10466,7 +10502,7 @@ namespace DOL.GS
 
         private void CancelChargeBuff(int spellID)
         {
-            effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spellID)?.Stop();
+            effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spellID)?.End();
         }
 
         /// <summary>
@@ -10502,7 +10538,7 @@ namespace DOL.GS
             // Cancel each effect
             foreach (var effect in effectsToCancel)
             {
-                effect.Stop();
+                effect.End();
             }
 
             // Also cancel any concentration buffs the player is maintaining on other targets
@@ -11390,6 +11426,10 @@ namespace DOL.GS
             var masterLevelsTask = DOLDB<DbCharacterXMasterLevel>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID));
             var loginRewardsTask = DOLDB<DbCharacterLoginReward>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(InternalID));
             var accountAssistanceCraftingTask = DOLDB<DbAccountAssistanceCrafting>.SelectObjectsAsync(DB.Column("HelperAccountId").IsEqualTo(AccountName).And(DB.Column("Realm").IsEqualTo((byte)Realm)));
+
+            //[BT] stuff
+            var mobTypeTaskProgress = DOLDB<DbCharacterXTaskProgress>.SelectObjectAsync(DB.Column("Character_ID").IsEqualTo(InternalID).And(DB.Column("Task").IsEqualTo("MobType")));
+
             // [BT] Use sync version to avoid deadlock when called from sync LoadFromDatabase
             List<string> firstTimeMobKills = RedisManager.GetList(FIRST_TIME_KILL_KEY);
 
@@ -11409,6 +11449,7 @@ namespace DOL.GS
             HandleStats(); // Should be done after loading gear, abilities, buffs.
             HandleTitles(); // Should be done after loading crafting skills.
             HandleFirstTimeMobKills(firstTimeMobKills);
+            HandleMobTypeTaskProgress(await mobTypeTaskProgress);
 
             // No need to do this if the account has already been loaded
             if (AccountAssistanceCraftingManager.Instance.ContainsAccount(AccountName, (byte)Realm) == false)
@@ -12082,6 +12123,33 @@ namespace DOL.GS
                 //Console.WriteLine($"{Name} has {mobNames.Count} first time mob kills");
                 m_firstTimeMobKills = mobNames;
             }
+            //bt
+            void HandleMobTypeTaskProgress(DbCharacterXTaskProgress progress) 
+            {
+                m_mobTypeTaskProgress = progress;
+                if (m_mobTypeTaskProgress == null)
+                {
+                    m_mobTypeTaskProgress = new DbCharacterXTaskProgress()
+                    {
+                        Character_ID = InternalID,
+                        Task = "MobType",
+                        Progress = "", 
+                    }; 
+                    GameServer.Database.AddObject(m_mobTypeTaskProgress);
+                }
+                MobTypeTaskProgressItems = new List<TaskCurrentTypeProgressItem>();
+                if (!string.IsNullOrEmpty(m_mobTypeTaskProgress.Progress))
+                {
+                    try
+                    {
+                        MobTypeTaskProgressItems = JsonConvert.DeserializeObject<List<TaskCurrentTypeProgressItem>>(progress.Progress) ?? new List<TaskCurrentTypeProgressItem>();
+                    }
+                    catch (Exception ex)
+                    {
+                        log.Error($"MobTypeTaskProgressItems failed to load for {Name} - {ex.Message}");
+                    }
+                }
+            }
         }
 
         /// <summary>
@@ -12194,6 +12262,10 @@ namespace DOL.GS
 
                 if (m_mlSteps != null)
                     GameServer.Database.SaveObject(m_mlSteps.OfType<DbCharacterXMasterLevel>());
+
+                m_mobTypeTaskProgress.Progress = JsonConvert.SerializeObject(MobTypeTaskProgressItems);
+                GameServer.Database.SaveObject(m_mobTypeTaskProgress);
+
 
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.SaveIntoDatabase.CharacterSaved"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
@@ -12457,7 +12529,7 @@ namespace DOL.GS
             }
 
             ECSGameEffect effect = EffectListService.GetEffectOnTarget(this, eEffect.Stealth);
-            effect?.Stop();
+            effect?.End();
         }
 
         public override void OnMaxSpeedChange()
@@ -12785,7 +12857,23 @@ namespace DOL.GS
             set;
         } = new();
 
-
+        private DbCharacterXTaskProgress m_mobTypeTaskProgress = null;
+        public DbCharacterXTaskProgress MobTypeTaskProgress
+        {
+            get
+            {
+                return m_mobTypeTaskProgress;
+            }
+            set
+            {
+                m_mobTypeTaskProgress = value;
+            }
+        }
+        public List<TaskCurrentTypeProgressItem> MobTypeTaskProgressItems
+        {
+            get;
+            set;
+        }
         string FIRST_TIME_KILL_KEY
         {
             get

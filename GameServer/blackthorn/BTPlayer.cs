@@ -1,4 +1,5 @@
 using Blackthorn.GS;
+using Blackthorn.GS.Tasks;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
@@ -399,9 +400,19 @@ namespace DOL.GS
                     }
                 }
 
-            }
+            } 
+            var allCharactersInfo = this.Client.Account.Characters.OrderBy(a => a.LastPlayed).Select(A =>
+            new
+            {
+                id = A.ObjectId,
+                name = A.Name,
+                level = A.Level,
+                realm = A.Realm,
+                classId = A.Class
+            }).ToList();
             return new
             {
+                isValid = true,
                 level = Level,
                 realm = (int)Realm,
                 realmLevel = RealmLevel,
@@ -425,7 +436,8 @@ namespace DOL.GS
                 cellSize,
                 heatmap,
                 exploreZones = ExploreZones,
-                frontierMonsterSlayingPoints = Settings.FrontierMonsterSlayingPoints
+                frontierMonsterSlayingPoints = Settings.FrontierMonsterSlayingPoints,
+                allCharactersInfo = allCharactersInfo
             };
         }
 
@@ -691,31 +703,24 @@ namespace DOL.GS
                     if (currentDay > Settings.LastFSMReset || Settings.LastFSMReset.Year == 2000)
                     {
                         Settings.LastFSMReset = currentDay;
-                        var mobTypeQuests = QuestList.Keys
-                       .OfType<MobTypeQuest>()
-                       .OrderBy(q => q.MobType)
-                       .ToList();
 
+                        // Reset mob type tasks (standalone, no quest system)
+                        var progress = MobTypeTaskProgressItems;
                         bool resetAny = false;
-                        foreach (var qq in mobTypeQuests)
+                        foreach (var item in progress)
                         {
-                            MobTypeQuest quest = qq as MobTypeQuest;
-                            if (quest.Tier > 0)
+                            if (item.Tier > 1)
                             {
                                 resetAny = true;
                             }
-                            quest.Tier = 1;
-
-                            foreach (var goal in qq.Goals)
-                            {
-                                goal.Current = 0;
-                                goal.Target = quest.CalculateTargetForTier();
-                            }
+                            item.Tier = 1;
+                            item.Current = 0;
+                            item.Max = 10; // Tier 1 default
                         }
+                        
                         if (resetAny)
                         {
                             Out.SendMessage($"Your Frontier Monster Slaying task progress has received a daily reset!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
-
                         }
                     }
                 }
@@ -756,7 +761,7 @@ namespace DOL.GS
             // Check if we HAD bolster in the old zone (not BolsterType, which reflects current zone)
             else if (!shouldHaveBolsterInNewZone && currentlyBolstered && hadBolsterInOldZone)
             {
-                bolsterEffect.Stop();
+                bolsterEffect.End();
                 PlayerObjectCache.Clear();
                 Out.SendMessage("You have left the Old Frontiers. Your bolster has been removed.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
@@ -767,7 +772,7 @@ namespace DOL.GS
             // Cancel existing bolster effects first
             ECSGameEffect existingBolster = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
             if (existingBolster != null)
-                existingBolster.Stop();
+                existingBolster.End();
 
             // Create and apply the bolster effect (200 hours duration like Thidranki)
             const int DURATION = 200 * 60 * 60 * 1000;
@@ -852,6 +857,43 @@ namespace DOL.GS
                 } else
                 {
                     
+                }
+            }
+
+            // Handle mob type tasks (standalone, no quest system)
+            if (action == EPlayerAction.KillMob && eventArgs is EnemyKilledEventArgs killArgs)
+            {
+                if (killArgs.Target is GameNPC npc)
+                {
+                    MobTypeTaskHandler.OnMobKilled(this, npc);
+
+                    if (npc.EchoCamp != null)
+                    {
+                        int toKill = 0;
+                        int size = npc.EchoCamp.Members.Count;
+                        EchoCampNPC campNpc = npc.EchoCamp.NPC;
+                        foreach (GameNPC onpc in npc.EchoCamp.Members)
+                        {
+                            if (onpc.IsAlive)
+                            {
+                                toKill += 1;
+                            }
+                        } 
+                        if (size > 0 && campNpc != null)
+                        {
+                            if (toKill == 0)
+                            {
+                                Out.SendMessage($"The haunting power binding this camp fades into nothing.", eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
+                                campNpc.NotifyItsOver();
+                            }
+                            else
+                            {
+                                Out.SendMessage($"The haunting power of the camp diminishes: {(size - toKill)}/{size}", eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
+                            }
+                        }
+                    }
+
+
                 }
             }
 
@@ -1089,7 +1131,7 @@ namespace DOL.GS
                 if (sputinsEffect != null)
                 {
                     // Remove the 30-second buff and create the 10-minute resurrection effect
-                    sputinsEffect.Stop();
+                    sputinsEffect.End();
                     ECSGameEffectFactory.Create(new(this, 600000, 1), static (in ECSGameEffectInitParams i) => new SputinsLegacyRezzEffect(i));
                 }
             }
@@ -1169,7 +1211,7 @@ namespace DOL.GS
                     {
                         ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
                         if (bolsterEffect != null)
-                            bolsterEffect.Stop();
+                            bolsterEffect.End();
 
                         IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
                         if (handler != null)
@@ -1199,7 +1241,7 @@ namespace DOL.GS
             
             ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.DownLevel);
             if (bolsterEffect != null)
-                bolsterEffect.Stop();
+                bolsterEffect.End();
              
 
             DownLevelTo = prevDownLevelTo;
@@ -1722,23 +1764,6 @@ namespace DOL.GS
                     }
                 }
 
-                if (true)
-                {
-                    Console.WriteLine($"AddToWorld give the quests");
-                    List<MobTypeQuest> questsToGive = new List<MobTypeQuest>();
-                    foreach (var quest in GameObject.DataQuestCache)
-                    {
-                        if (quest is MobTypeQuest mobtypequest && mobtypequest.Realm == this.Realm)
-                        {
-                            questsToGive.Add(mobtypequest);
-                            //GiveQuest(mobtypequest.ID, true, false);
-                             
-
-                        }
-                    }
-                    GiveQuests(questsToGive.Select(a => a.ID).ToList(), true, false);
-
-                }
 
                 //Probably a weird way but will be cooler ingame? lol - empty
                 int startLevel = Level;
@@ -2107,7 +2132,7 @@ namespace DOL.GS
             if (this is FakePlayer == false)
             {
                 ExploreList = GameServer.Database.SelectObjects<DBPlayerExplored>(DB.Column("PlayerID").IsEqualTo(this.DBCharacter.ObjectId)).Select(a => a.EntityID).ToList();
-                foreach (var grp in ExplorationAreaControllerNPC.Areas.Where(a => a.CurrentZone != null).GroupBy(a => a.CurrentZone.ID))
+                foreach (var grp in ExplorationAreaControllerNPC.Areas.Where(a => a !=  null && a.CurrentZone != null).GroupBy(a => a.CurrentZone.ID))
                 {
                     this.ExploreZones[grp.Key] = new ExploreZoneProgress()
                     {
@@ -2300,18 +2325,18 @@ namespace DOL.GS
                 if (effect is Blackthorn_BGBolsterECSEffect)
                     continue;
 
-                effect.Stop();
+                effect.End();
             }
 
             foreach (var effect in this.effectListComponent.GetPulseEffects())
             {
-                effect.Stop();
+                effect.End();
             }
 
             if (alsoCancelBolster)
             {
                 ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
-                bolsterEffect?.Stop();
+                bolsterEffect?.End();
             }
         }
 

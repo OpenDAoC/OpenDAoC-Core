@@ -80,70 +80,55 @@ namespace DOL.GS
     {
         public static List<DbInventoryItem> SearchMarket(GamePlayer player, MarketSearchDto search)
         {
-
-            eMarketSearchType searchType = eMarketSearchType.None;
-            if (!string.IsNullOrEmpty(search.searchType))
-            {
-                searchType = (eMarketSearchType)Enum.Parse(typeof(eMarketSearchType), search.searchType, true);
-            }
-
-            List<DbInventoryItem> items = new List<DbInventoryItem>();
             if (player == null)
             {
-                return items;
+                return new List<DbInventoryItem>();
             }
-            const int maxPageSize = 100;
-            int toSkip = (search.page - 1) * 100;
 
-            List<DbInventoryItem> marketItems = null;
-            Console.WriteLine($"Sorting by {search.sortBy} - {MarketCache.Items.Count} marketitems");
-            switch (search.sortBy)
+            // Convert MarketSearchDto to MarketSearch.SearchData
+            MarketSearch.SearchData searchData = new MarketSearch.SearchData
             {
-                case "name":
-                    if (search.sortByDirection == "asc")
-                    {
-                        marketItems = MarketCache.Items.OrderBy(a => a.Name).ToList();
-                    }
-                    else
-                    {
-                        marketItems = MarketCache.Items.OrderByDescending(a => a.Name).ToList();
-                    }
-                    break;
-                case "level":
-                    if (search.sortByDirection == "asc")
-                    {
-                        marketItems = MarketCache.Items.OrderBy(a => a.Level).ToList();
-                    }
-                    else
-                    {
-                        marketItems = MarketCache.Items.OrderByDescending(a => a.Level).ToList();
-                    }
-                    break;
-                default:
-                    marketItems = MarketCache.Items.ToList();
-                    break;
-            }
-            int added = 0;
-            foreach (DbInventoryItem item in marketItems)
+                name = search.searchTerm ?? string.Empty,
+                realm = player.Realm,
+                slot = 0, // MarketSearchDto doesn't have slot, using default
+                bonus1 = 0,
+                bonus1Value = 0,
+                bonus2 = 0,
+                bonus2Value = 0,
+                bonus3 = 0,
+                bonus3Value = 0,
+                proc = 0,
+                armorType = 0,
+                damageType = 0,
+                levelMin = search.minLevel,
+                levelMax = search.maxLevel,
+                minQual = search.quality,
+                priceMin = 0,
+                priceMax = (uint)search.maxPrice,
+                playerCrafted = 0,
+                visual = 0,
+                page = (byte)search.page,
+                clientVersion = string.Empty
+            };
+
+            // Use MarketSearch.FindItems to get filtered results
+            MarketSearch marketSearch = new MarketSearch(player);
+            List<DbInventoryItem> items = marketSearch.FindItems(searchData);
+
+            // Apply additional MarketSearchDto-specific filters
+            IEnumerable<DbInventoryItem> filteredItems = items;
+
+            /*
+            // Filter by searchCriteria (objectType/itemType)
+            if (search.searchCriteria != null && search.searchCriteria.Count > 0)
             {
-                if (!string.IsNullOrEmpty(search.searchTerm) && !item.Name.ToLower().Contains(search.searchTerm.ToLower()))
+                filteredItems = filteredItems.Where(item =>
                 {
-                    Console.WriteLine($"{item.Name} does not match term {search.searchTerm}");
-                    continue;
-                }
-                if (item.Realm > 0 && item.Realm != (int)player.Realm) continue;
-                
-                // Check itemType/objectType criteria
-                bool matchesCriteria = true;
-                if (search.searchCriteria != null && search.searchCriteria.Count > 0)
-                {
-                    // Use new multi-criteria search
-                    matchesCriteria = false;
                     foreach (var criteria in search.searchCriteria)
                     {
                         bool objectTypeMatch = criteria.objectType == 0 || item.Object_Type == criteria.objectType;
                         bool itemTypeMatch = criteria.itemType == 0 || item.Item_Type == criteria.itemType;
-                        
+
                         // Handle special cases for bracers and rings
                         if (criteria.itemType != 0)
                         {
@@ -160,114 +145,88 @@ namespace DOL.GS
                                 itemTypeMatch = item.Item_Type == criteria.itemType;
                             }
                         }
-                        
+
                         if (objectTypeMatch && itemTypeMatch)
                         {
-                            matchesCriteria = true;
-                            break;
+                            return true;
                         }
                     }
-                }
-                else
+                    return false;
+                });
+            }
+            else
+            {
+                // Use legacy single objectType/itemType search
+                if (search.objectType != 0)
                 {
-                    // Use legacy single objectType/itemType search for backward compatibility
-                    if (search.objectType != 0 && item.Object_Type != search.objectType) matchesCriteria = false;
-                    if (search.itemType != 0 && item.Item_Type != search.itemType) matchesCriteria = false;
-                    if (search.itemType != 0)
+                    filteredItems = filteredItems.Where(item => item.Object_Type == search.objectType);
+                }
+                if (search.itemType != 0)
+                {
+                    filteredItems = filteredItems.Where(item =>
                     {
                         if (search.itemType == (int)eInventorySlot.LeftBracer || search.itemType == (int)eInventorySlot.RightBracer)
                         {
-                            if (item.Item_Type != (int)eInventorySlot.LeftBracer && item.Item_Type != (int)eInventorySlot.RightBracer)
-                            {
-                                matchesCriteria = false;
-                            }
+                            return item.Item_Type == (int)eInventorySlot.LeftBracer || item.Item_Type == (int)eInventorySlot.RightBracer;
                         }
-                        if (search.itemType == (int)eInventorySlot.LeftRing || search.itemType == (int)eInventorySlot.RightRing)
+                        else if (search.itemType == (int)eInventorySlot.LeftRing || search.itemType == (int)eInventorySlot.RightRing)
                         {
-                            if (item.Item_Type != (int)eInventorySlot.LeftRing && item.Item_Type != (int)eInventorySlot.RightRing)
-                            {
-                                matchesCriteria = false;
-                            }
+                            return item.Item_Type == (int)eInventorySlot.LeftRing || item.Item_Type == (int)eInventorySlot.RightRing;
                         }
-                    }
-                }
-                
-                if (!matchesCriteria) continue;
-                
-                if (search.minLevel > 0 && item.Level < search.minLevel) continue;
-                if (search.maxLevel > 0 && item.Level > search.maxLevel) continue;
-                if (search.maxPrice > 0 && item.SellPrice > search.maxPrice) continue;
-
-                if (item.Quality < search.quality) continue;
-                if (search.effects && item.Effect == 0) continue;
-                if (search.useableOnly && !GameServer.ServerRules.CheckAbilityToUseItem(player, item.Template))
-                {
-                    Console.WriteLine($"Can't use {item.Template.Name}");
-                    continue;
-                }
-                if (searchType != eMarketSearchType.None)
-                {
-
-                    switch (searchType)
-                    {
-                        case eMarketSearchType.AllWeapons:
-                            if (item.Object_Type < (int)eObjectType._FirstWeapon)
-                            {
-                                Console.WriteLine($"{item.Name} {item.Object_Type} doesn't match weapon");
-                                continue;
-                            }
-                            if (item.Object_Type > (int)eObjectType._LastWeapon)
-                            {
-                                Console.WriteLine($"{item.Name} {item.Object_Type} doesn't match weapon");
-                                continue;
-                            }
-                            break;
-
-                        case eMarketSearchType.Swords:
-                            if (item.Object_Type != (int)eObjectType.Sword)
-                            {
-                                Console.WriteLine($"{item.Name} {item.Object_Type} doesn't match sword");
-                                continue;
-                            }
-                            break;
-                        case eMarketSearchType.Axes:
-                            if (item.Object_Type != (int)eObjectType.Axe && item.Object_Type != (int)eObjectType.LeftAxe)
-                            {
-                                Console.WriteLine($"{item.Name} {item.Object_Type} doesn't match sword");
-                                continue;
-                            }
-                            break;
-                        case eMarketSearchType.Hammers:
-                            if (item.Object_Type != (int)eObjectType.Hammer)
-                            {
-                                Console.WriteLine($"{item.Name} {item.Object_Type} doesn't match sword");
-                                continue;
-                            }
-                            break;
-                        case eMarketSearchType.AllArmor:
-                            if (item.Object_Type < (int)eObjectType._FirstArmor)
-                            {
-                                Console.WriteLine($"{item.Name} {item.Object_Type} doesn't match armor");
-                                continue;
-                            }
-                            if (item.Object_Type > (int)eObjectType._LastArmor)
-                            {
-                                Console.WriteLine($"{item.Name} {item.Object_Type} doesn't match armor");
-                                continue;
-                            }
-                            break;
-                    }
-                }
-                added += 1;
-                //toSkip = 0
-                //added = 1
-                if (added > toSkip)
-                {
-                    items.Add(item);
-                    if (items.Count >= maxPageSize) break;
+                        else
+                        {
+                            return item.Item_Type == search.itemType;
+                        }
+                    });
                 }
             }
-            return items;
+
+            // Filter by effects
+            if (search.effects)
+            {
+                filteredItems = filteredItems.Where(item => item.Effect != 0);
+            }
+
+            // Filter by useableOnly
+            if (search.useableOnly)
+            {
+                filteredItems = filteredItems.Where(item => GameServer.ServerRules.CheckAbilityToUseItem(player, item.Template));
+            }
+
+            // Apply sorting
+            if (!string.IsNullOrEmpty(search.sortBy))
+            {
+                switch (search.sortBy.ToLower())
+                {
+                    case "name":
+                        filteredItems = search.sortByDirection == "asc" 
+                            ? filteredItems.OrderBy(a => a.Name) 
+                            : filteredItems.OrderByDescending(a => a.Name);
+                        break;
+                    case "level":
+                        filteredItems = search.sortByDirection == "asc" 
+                            ? filteredItems.OrderBy(a => a.Level) 
+                            : filteredItems.OrderByDescending(a => a.Level);
+                        break;
+                    case "price":
+                        filteredItems = search.sortByDirection == "asc" 
+                            ? filteredItems.OrderBy(a => a.SellPrice) 
+                            : filteredItems.OrderByDescending(a => a.SellPrice);
+                        break;
+                    case "quality":
+                        filteredItems = search.sortByDirection == "asc" 
+                            ? filteredItems.OrderBy(a => a.Quality) 
+                            : filteredItems.OrderByDescending(a => a.Quality);
+                        break;
+                }
+            }
+            */
+            // Apply pagination
+            const int maxPageSize = 100;
+            int toSkip = (search.page - 1) * maxPageSize;
+            List<DbInventoryItem> result = filteredItems.Skip(toSkip).Take(maxPageSize).ToList();
+
+            return result;
         }
     }
 

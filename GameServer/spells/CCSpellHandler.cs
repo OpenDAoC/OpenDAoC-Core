@@ -188,11 +188,6 @@ namespace DOL.GS.Spells
 
             if (isImmune)
                 message = "Your target is immune to this effect!";
-            else if (FindStaticEffectOnTarget(target, typeof(MezzRootImmunityEffect)) != null)
-            {
-                message = "Your target is immune to this effect!";
-                isImmune = true;
-            }
             else if (target is GameNPC && target.HealthPercent < 75)
             {
                 message = "Your target is enraged and resists the spell!";
@@ -309,7 +304,7 @@ namespace DOL.GS.Spells
             {
                 MessageToCaster("Your target is immune to this effect!", eChatType.CT_SpellResisted);
                 target.StartInterruptTimer(target.SpellInterruptDuration, AttackData.eAttackType.Spell, Caster);
-                base.OnSpellNegated(target, SpellNegatedReason.Immune);
+                OnSpellNegated(target, SpellNegatedReason.Immune);
                 return true;
             }
 

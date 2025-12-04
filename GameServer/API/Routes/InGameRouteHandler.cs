@@ -23,7 +23,18 @@ namespace DOL.GS.API.Routes
             get;
             set;
         }
-         
+        public string AccountName
+        {
+            get;
+            set;
+        }
+        public virtual bool RequiresPlayerInGame
+        {
+            get
+            {
+                return true;
+            }
+        }
         public virtual async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
             Player = await GetPlayer(c);
@@ -39,22 +50,69 @@ namespace DOL.GS.API.Routes
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = false,
+                    isValid = false,
                     error = "no auth"
                 });
                 return null;
             }
 
             BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
-            if (player == null)
+            bool valid = BlackthornWebSocket.GetAccountNameByToken(btToken, out string accName);
+            AccountName = accName;
+
+            var characters = BTCache.GetOrUpdate<List<AccountCharacterDto>>(AccountName + "_characters", () =>
+            {
+                return DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("AccountName").IsEqualTo(AccountName)).OrderBy(a => a.LastPlayed).Select(A =>
+                    new AccountCharacterDto()
+                    {
+                        id = A.ObjectId,
+                        name = A.Name,
+                        level = A.Level,
+                        realm = A.Realm,
+                        classId = A.Class
+                    }).ToList();
+
+            }, 600);
+
+            if (player == null && RequiresPlayerInGame)
             {
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = false,
+                    isValid = valid,
+                    allCharactersInfo = characters,
                     error = "no player found"
                 });
                 return null;
             }
             return player;
+        }
+    }
+    public class AccountCharacterDto
+    {
+
+        public string id
+        {
+            get;
+            set;
+        }public string name
+        {
+            get;
+            set;
+        }public int level
+        {
+            get;
+            set;
+        }
+        public int realm
+        {
+            get;
+            set;
+        }
+        public int classId
+        {
+            get;
+            set;
         }
     }
 }

@@ -19,12 +19,11 @@ namespace DOL.GS
         // [BT] Allow pulsing charm spells to run with other pulsing charms (1151 = minstrel, 4211 = mentalist, 1081 = paladin).
         private static readonly int[] PulseSpellGroupsIgnoringOtherPulseSpells = [1151, 4211, 1081];
 
-        // Active effects.
+        // Active and pending effects.
         private readonly Dictionary<eEffect, List<ECSGameEffect>> _effects = new();  // Dictionary of effects by their type.
+        private Queue<PendingEffect> _pendingEffects = new();                        // Queue for effects to be started, stopped.
+        private Queue<PendingEffect> _effectsToProcess = new();                      // Temporary queue for processing pending effects.
         protected readonly Lock _effectsLock = new();
-
-        // Pending effects.
-        private readonly ConcurrentQueue<PendingEffect> _pendingEffects = new();     // Queue for effects to be added, started, removed, stopped.
 
         // Concentration.
         private readonly List<ECSGameSpellEffect> _concentrationEffects = new(20);   // List of concentration effects currently active on the player.
@@ -48,23 +47,36 @@ namespace DOL.GS
                 return new EffectListComponent(living);
         }
 
-        public virtual void Tick()
+        public virtual void BeginTick()
         {
-            // This can cause an infinite loop if an effect keeps adding new effects during processing.
+            // This can become an infinite loop if effects add pending effects recursively during processing.
             // It's however important for immunity effects to be started immediately and not leave a gap.
-            while (_pendingEffects.TryDequeue(out PendingEffect pendingEffect))
-                pendingEffect.Process();
-
-            if (_effects.Count == 0 && _pendingEffects.Count == 0)
+            if (_pendingEffects.Count > 0)
             {
-                ServiceObjectStore.Remove(this);
-                return;
+                do
+                {
+                    lock (_effectsLock)
+                    {
+                        if (_pendingEffects.Count == 0)
+                            break;
+
+                        (_pendingEffects, _effectsToProcess) = (_effectsToProcess, _pendingEffects);
+                    }
+
+                    // Process effects outside of the lock for safety. Some effects may try to acquire locks on other components.
+                    // Currently the case for Guard, Intercept, and Protect.
+                    while (_effectsToProcess.TryDequeue(out PendingEffect pendingEffect))
+                        pendingEffect.Process();
+                } while (true);
             }
 
-            // Don't check `IsAlive`, since it returns false during region change.
-            // Keep ticking even if `ObjectState == Inactive` (region change).
-            if (Owner.Health <= 0 || Owner.ObjectState is GameObject.eObjectState.Deleted)
-                CancelAll();
+            // At this point, new effects can still be enqueued by other components, but they'll be processed on the next tick.
+        }
+
+        public void EndTick()
+        {
+            if (_pendingEffects.Count == 0)
+                ServiceObjectStore.Remove(this);
         }
 
         public void TryEnableBestEffectOfSameType(ECSGameEffect effect)
@@ -121,7 +133,7 @@ namespace DOL.GS
                 if (index < 0 || index >= _concentrationEffects.Count)
                     return;
 
-                _concentrationEffects[index].Stop(playerCancelled);
+                _concentrationEffects[index].End(playerCancelled);
             }
         }
 
@@ -130,7 +142,7 @@ namespace DOL.GS
             lock (_concentrationEffectsLock)
             {
                 for (int i = _concentrationEffects.Count - 1; i >= 0; i--)
-                    _concentrationEffects[i].Stop(playerCancelled);
+                    _concentrationEffects[i].End(playerCancelled);
             }
         }
 
@@ -339,7 +351,7 @@ namespace DOL.GS
         public void CancelAll()
         {
             foreach (ECSGameEffect effect in GetEffects())
-                effect.Stop();
+                effect.End();
         }
 
         public void CancelIncompatiblePulseEffects(ISpellHandler spellHandler)
@@ -349,7 +361,7 @@ namespace DOL.GS
                 IEnumerable<ECSPulseEffect> otherPulseEffects = GetPulseEffects().Where(x => !PulseSpellGroupsIgnoringOtherPulseSpells.Contains(x.SpellHandler.Spell.Group));
 
                 foreach (ECSPulseEffect otherPulseEffect in otherPulseEffects)
-                    otherPulseEffect.Stop();
+                    otherPulseEffect.End();
             }
         }
 
@@ -362,14 +374,17 @@ namespace DOL.GS
 
         public void ProcessEffect(ECSGameEffect effect)
         {
-            ServiceObjectStore.Add(this);
+            lock (_effectsLock)
+            {
+                ServiceObjectStore.Add(this);
 
-            if (effect.IsStarting || effect.IsEnabling)
-                _pendingEffects.Enqueue(new(effect, true));
-            else if (effect.IsStopping || effect.IsDisabling)
-                _pendingEffects.Enqueue(new(effect, false));
-            else if (log.IsErrorEnabled)
-                log.Error($"Effect was added to the queue but is neither starting nor stopping: {effect.Name} ({effect.EffectType}) on {Owner}");
+                if (effect.IsStarting || effect.IsEnabling)
+                    AddOrEnableEffect(effect);
+                else if (effect.IsEnding || effect.IsDisabling)
+                    RemoveOrDisableEffect(effect);
+                else if (log.IsErrorEnabled)
+                    log.Error($"Effect was added to the queue but is neither starting nor stopping: {effect.Name} ({effect.EffectType}) on {Owner}");
+            }
         }
 
         public void HandleConcentrationEffectRangeCheck(ECSGameSpellEffect spellEffect)
@@ -437,6 +452,98 @@ namespace DOL.GS
             // Only used by players.
         }
 
+        private void AddOrEnableEffect(ECSGameEffect effect)
+        {
+            AddEffectResult result = AddOrEnableEffectInternal(effect);
+
+            if (result is not AddEffectResult.Failed)
+                OnEffectAddedOrEnabled(this, result, effect);
+            else
+                OnEffectNotAdded(effect);
+
+            static void OnEffectAddedOrEnabled(EffectListComponent component, AddEffectResult result, ECSGameEffect effect)
+            {
+                try
+                {
+                    bool start = effect.FinalizeState(result);
+                    component._pendingEffects.Enqueue(new(effect, static (effect, start) =>
+                    {
+                        try
+                        {
+                            if (start)
+                                effect.OnStartEffect();
+
+                            effect.Owner.effectListComponent.RequestPlayerUpdate(EffectHelper.GetPlayerUpdateFromEffect(effect.EffectType));
+                            ServiceObjectStore.Add(effect);
+
+                            // Animations must be sent after calling `OnStartEffect` to prevent interrupts from interfering with them.
+                            if (effect is ECSGameSpellEffect spellEffect and not ECSImmunityEffect)
+                            {
+                                ISpellHandler spellHandler = spellEffect.SpellHandler;
+                                Spell spell = spellHandler?.Spell;
+
+                                if (spell.IsPulsing)
+                                {
+                                    // This should allow the caster to see the effect of the first tick of a beneficial pulse effect, even when recasted before the existing effect expired.
+                                    // It means they can spam some spells, but I consider it a good feedback for the player (example: Paladin's endurance chant).
+                                    // It should also allow harmful effects to be played on the targets, but not the caster (example: Reaver's PBAEs -- the flames, not the waves).
+                                    // It should prevent double animations too (only checking 'IsHarmful' and 'RenewEffect' would make resist chants play twice).
+                                    if (spellEffect is ECSPulseEffect)
+                                    {
+                                        if (!spell.IsHarmful && spell.SpellType is not eSpellType.Charm && !spellEffect.IsEnabling)
+                                            EffectHelper.SendSpellAnimation(spellEffect);
+                                    }
+                                    else if (spell.IsHarmful)
+                                        EffectHelper.SendSpellAnimation(spellEffect);
+                                }
+                                else
+                                    EffectHelper.SendSpellAnimation(spellEffect);
+                            }
+                        }
+                        catch (Exception e)
+                        {
+                            if (log.IsErrorEnabled)
+                                log.Error($"Failed processing an effect added to {effect.Owner}'s effect list", e);
+                        }
+                    }, start));
+                }
+                catch (Exception e)
+                {
+                    if (log.IsErrorEnabled)
+                        log.Error($"Failed processing an effect added to {effect.Owner}'s effect list", e);
+                }
+            }
+
+            static void OnEffectNotAdded(ECSGameEffect effect)
+            {
+                try
+                {
+                    if (effect is not ECSGameSpellEffect spellEffect)
+                        return;
+
+                    // Temporarily include `BleedECSEffect` since they're set as pulsing spells in the DB, even though they should work like DoTs instead.
+                    if (spellEffect.SpellHandler.Spell.IsPulsing && spellEffect is not BleedECSEffect)
+                        return;
+
+                    EffectHelper.SendSpellResistAnimation(spellEffect);
+                    GamePlayer playerToNotify = null;
+
+                    if (spellEffect.SpellHandler.Caster is GamePlayer playerCaster)
+                        playerToNotify = playerCaster;
+                    else if (spellEffect.SpellHandler.Caster is GameNPC npcCaster && npcCaster.Brain is IControlledBrain brain && brain.Owner is GamePlayer casterOwner)
+                        playerToNotify = casterOwner;
+
+                    if (playerToNotify != null)
+                        ChatUtil.SendResistMessage(playerToNotify, "GamePlayer.Caster.Buff.EffectAlreadyActive", spellEffect.Owner.GetName(0, true));
+                }
+                catch (Exception e)
+                {
+                    if (log.IsErrorEnabled)
+                        log.Error($"Failed processing an effect not added to {effect.Owner}'s effect list", e);
+                }
+            }
+        }
+
         private AddEffectResult AddOrEnableEffectInternal(ECSGameEffect effect)
         {
             try
@@ -496,13 +603,109 @@ namespace DOL.GS
 
                 ISpellHandler newSpellHandler = effect.SpellHandler;
                 Spell newSpell = newSpellHandler.Spell;
+                AddEffectResult result = AddEffectResult.None;
 
-                // First block handles effects with the same spell ID as an already present effect.
-                // Second block handles effects with a different spell ID.
-                if (existingEffects.Any(e => e.SpellHandler.Spell.ID == newSpell.ID))
+                // Handles effects with the same spell ID as an already present effect.
+                for (int i = 0; i < existingEffects.Count; i++)
                 {
-                    if (effect.IsConcentrationEffect() && !effect.IsEnabling)
-                        return AddEffectResult.Failed;
+                    ECSGameEffect existingEffect = existingEffects[i];
+
+                    if (existingEffect.SpellHandler.Spell.ID != newSpell.ID)
+                        continue;
+
+                    // Prevent refreshing certain effects.
+                    if (!effect.IsEnabling)
+                    {
+                        // Concentration effects cannot be refreshed.
+                        if (effect.IsConcentrationEffect())
+                            return AddEffectResult.Failed;
+
+                        // Immunity triggering effects cannot be refreshed on players.
+                        if (effect.AppliedImmunityType is ECSGameEffect.ImmunityType.Player)
+                            return AddEffectResult.Failed;
+                    }
+
+                    // How effects are refreshed is very badly implemented. New instances are created every time and we need to use them.
+                    // Most of the time, we want to stop the current effect and let the new one be started normally but silently.
+                    // Not calling `OnStopEffect` on the current effect and `OnStartEffect` on the new effect means some initialization may not be performed.
+                    // To give some examples:
+                    // * Effectiveness changes from resurrection illness expiring.
+                    // * Champion debuffs being forced to spec debuffs in `OnStartEffect`.
+                    // This doesn't work will pulsing charm spells, and it's probably safer to exclude every pulsing spell for now.
+                    // This should also ignore effects being re-enabled.
+                    // For those, we replace the instance directly, both in our list and in `ServiceObjectStore`.
+                    if (!existingEffect.IsDisabled && !effect.IsEnabling && !newSpell.IsPulsing)
+                    {
+                        existingEffect.IsBeingReplaced = true;
+
+                        // Abort the process if anything doesn't work as expected. This should be logged.
+                        if (!existingEffect.End(false))
+                        {
+                            existingEffect.IsBeingReplaced = false;
+                            return AddEffectResult.Failed;
+                        }
+
+                        effect.IsBeingReplaced = true;
+                        existingEffects.Add(effect);
+                        result = AddEffectResult.Added;
+                    }
+                    else
+                    {
+                        ServiceObjectStore.Remove(existingEffect);
+                        existingEffect.IsBeingReplaced = true; // Will be checked by the parent pulse effect so that it doesn't call `Stop` on it.
+                        ServiceObjectStore.Add(effect);
+                        existingEffects[i] = effect;
+                        result = existingEffect.IsActive ? AddEffectResult.RenewedActive : AddEffectResult.RenewedDisabled;
+                    }
+
+                    _effects.TryAdd(effect.EffectType, existingEffects);
+                    SetEffectIdToEffect(effect);
+                    return result;
+                }
+
+                List<ECSGameEffect> effectsToDisable = null;
+                List<ECSGameEffect> effectsToStop = null;
+
+                if (effect.EffectType is eEffect.Bladeturn)
+                {
+                    // PBT should only replace itself.
+                    // Self cast BTs should never be overwritten.
+                    for (int i = 0; i < existingEffects.Count; i++)
+                    {
+                        ECSGameEffect existingEffect = existingEffects[i];
+                        ISpellHandler existingSpellHandler = existingEffect.SpellHandler;
+                        Spell existingSpell = existingSpellHandler.Spell;
+
+                        if (newSpell.IsPulsing || existingSpell.Target is eSpellTarget.SELF)
+                            continue;
+
+                        existingEffect.End();
+                        result = AddEffectResult.Added;
+                    }
+                }
+                else if (effect.EffectType is eEffect.AblativeArmor)
+                {
+                    // Special handling for ablative effects.
+                    // We use the remaining amount instead of the spell value. They also can't be added as disabled effects.
+                    for (int i = 0; i < existingEffects.Count; i++)
+                    {
+                        if (existingEffects[i] is not AblativeArmorECSGameEffect existingEffect)
+                            continue;
+
+                        ISpellHandler existingSpellHandler = existingEffect.SpellHandler;
+                        Spell existingSpell = existingSpellHandler.Spell;
+
+                        // 'Damage' represents the absorption% per hit.
+                        if (newSpell.Value * AblativeArmorSpellHandler.ValidateSpellDamage((int) newSpell.Damage) <= existingEffect.RemainingValue * AblativeArmorSpellHandler.ValidateSpellDamage((int) existingSpell.Damage))
+                            continue;
+
+                        existingEffect.End();
+                        result = AddEffectResult.Added;
+                    }
+                }
+                else
+                {
+                    bool addNewEffectAsDisabled = false;
 
                     for (int i = 0; i < existingEffects.Count; i++)
                     {
@@ -510,166 +713,72 @@ namespace DOL.GS
                         ISpellHandler existingSpellHandler = existingEffect.SpellHandler;
                         Spell existingSpell = existingSpellHandler.Spell;
 
-                        if ((existingSpell.IsPulsing && effect.SpellHandler.Caster.ActivePulseSpells.ContainsKey(effect.SpellHandler.Spell.SpellType) && existingSpell.ID == newSpell.ID)
-                            || (existingSpell.IsConcentration && existingEffect == effect)
-                            || existingSpell.ID == newSpell.ID)
+                        // Check if the existing and new effects are compatible.
+                        if (!existingSpellHandler.HasConflictingEffectWith(effect.SpellHandler))
+                            continue;
+
+                        // Compare the two effects to see which one is better.
+                        // We either disable or stop the existing effects, or prevent the new effect from being added.
+                        // Note that `CanCoexist` can only return true for buffs, thus only buffs can be disabled.
+                        if (effect.IsBetterThan(existingEffect))
                         {
-                            AddEffectResult result;
-
-                            // How effects are refreshed is very badly implemented. New instances are created every time and we need to use them.
-                            // Most of the time, we want to stop the current effect and let the new one be started normally but silently.
-                            // Not calling `OnStopEffect` on the current effect and `OnStartEffect` on the new effect means some initialization may not be performed.
-                            // To give some examples:
-                            // * Effectiveness changes from resurrection illness expiring.
-                            // * Champion debuffs being forced to spec debuffs in `OnStartEffect`.
-                            // This doesn't work will pulsing charm spells, and it's probably safer to exclude every pulsing spell for now.
-                            // This should also ignore effects being re-enabled.
-                            // For those, we replace the instance directly, both in our list and in `ServiceObjectStore`.
-                            if (!existingEffect.IsDisabled && !effect.IsEnabling && !newSpell.IsPulsing)
+                            if (CanCoexist(effect, existingEffect))
                             {
-                                existingEffect.IsBeingReplaced = true;
-
-                                // Abort the process if anything doesn't work as expected. This should be logged.
-                                if (!existingEffect.Stop(false))
+                                if (!existingEffect.IsDisabled && !existingEffect.IsDisabling)
                                 {
-                                    existingEffect.IsBeingReplaced = false;
-                                    return AddEffectResult.Failed;
+                                    effectsToDisable ??= GameLoop.GetListForTick<ECSGameEffect>();
+                                    effectsToDisable.Add(existingEffect);
                                 }
-
-                                effect.IsBeingReplaced = true;
-                                existingEffects.Add(effect);
-                                result = AddEffectResult.Added;
+                            }
+                            else if (effect.AppliedImmunityType is not ECSGameEffect.ImmunityType.Player)
+                            {
+                                // This is relevant for most debuffs, but also for snare effects (hard CCs are pre-filtered in their spell handlers),
+                                // allowing them to replace weaker ones as long as they don't trigger immunity or the target isn't a player.
+                                effectsToStop ??= GameLoop.GetListForTick<ECSGameEffect>();
+                                effectsToStop.Add(existingEffect);
                             }
                             else
+                                return AddEffectResult.Failed;
+                        }
+                        else
+                        {
+                            if (CanCoexist(effect, existingEffect))
                             {
-                                ServiceObjectStore.Remove(existingEffect);
-                                existingEffect.IsBeingReplaced = true; // Will be checked by the parent pulse effect so that it doesn't call `Stop` on it.
-                                ServiceObjectStore.Add(effect);
-                                existingEffects[i] = effect;
-                                result = existingEffect.IsActive ? AddEffectResult.RenewedActive : AddEffectResult.RenewedDisabled;
+                                if (!existingEffect.IsDisabled)
+                                    addNewEffectAsDisabled = true;
                             }
-
-                            _effects.TryAdd(effect.EffectType, existingEffects);
-                            SetEffectIdToEffect(effect);
-                            return result;
+                            else
+                                return AddEffectResult.Failed;
                         }
                     }
 
-                    return AddEffectResult.Added;
+                    result = addNewEffectAsDisabled ? AddEffectResult.Disabled : AddEffectResult.Added;
                 }
-                else
+
+                if (result is AddEffectResult.None || !HandleConcentration(effect as ECSGameSpellEffect))
+                    return AddEffectResult.Failed;
+
+                existingEffects.Add(effect);
+                _effects.TryAdd(effect.EffectType, existingEffects);
+
+                if (effect.EffectType is not eEffect.Pulse && effect.Icon != 0)
+                    SetEffectIdToEffect(effect);
+
+                // Disabling and stopping weaker effects must be done after the current effect has been added to the list.
+
+                if (effectsToDisable != null)
                 {
-                    AddEffectResult result = AddEffectResult.None;
-
-                    if (effect.EffectType is eEffect.Bladeturn)
-                    {
-                        // PBT should only replace itself.
-                        // Self cast BTs should never be overwritten.
-                        for (int i = 0; i < existingEffects.Count; i++)
-                        {
-                            ECSGameEffect existingEffect = existingEffects[i];
-                            ISpellHandler existingSpellHandler = existingEffect.SpellHandler;
-                            Spell existingSpell = existingSpellHandler.Spell;
-
-                            if (newSpell.IsPulsing || existingSpell.Target is eSpellTarget.SELF)
-                                continue;
-
-                            existingEffect.Stop();
-                            result = AddEffectResult.Added;
-                        }
-                    }
-                    else if (effect.EffectType is eEffect.AblativeArmor)
-                    {
-                        // Special handling for ablative effects.
-                        // We use the remaining amount instead of the spell value. They also can't be added as disabled effects.
-                        for (int i = 0; i < existingEffects.Count; i++)
-                        {
-                            if (existingEffects[i] is not AblativeArmorECSGameEffect existingEffect)
-                                continue;
-
-                            ISpellHandler existingSpellHandler = existingEffect.SpellHandler;
-                            Spell existingSpell = existingSpellHandler.Spell;
-
-                            // 'Damage' represents the absorption% per hit.
-                            if (newSpell.Value * AblativeArmorSpellHandler.ValidateSpellDamage((int) newSpell.Damage) <= existingEffect.RemainingValue * AblativeArmorSpellHandler.ValidateSpellDamage((int) existingSpell.Damage))
-                                continue;
-
-                            existingEffect.Stop();
-                            result = AddEffectResult.Added;
-                        }
-                    }
-                    else
-                    {
-                        bool addNewEffectAsDisabled = false;
-                        List<ECSGameEffect> effectsToDisable = null;
-                        List<ECSGameEffect> effectsToStop = null;
-
-                        for (int i = 0; i < existingEffects.Count; i++)
-                        {
-                            ECSGameEffect existingEffect = existingEffects[i];
-                            ISpellHandler existingSpellHandler = existingEffect.SpellHandler;
-                            Spell existingSpell = existingSpellHandler.Spell;
-
-                            // Check if the existing and new effects are compatible.
-                            if (!existingSpellHandler.HasConflictingEffectWith(effect.SpellHandler))
-                                continue;
-
-                            if (effect.IsBetterThan(existingEffect))
-                            {
-                                if (CanCoexist(effect, existingEffect))
-                                {
-                                    if (!existingEffect.IsDisabled && !existingEffect.IsDisabling)
-                                    {
-                                        effectsToDisable ??= GameLoop.GetListForTick<ECSGameEffect>();
-                                        effectsToDisable.Add(existingEffect);
-                                    }
-                                }
-                                else
-                                {
-                                    effectsToStop ??= GameLoop.GetListForTick<ECSGameEffect>();
-                                    effectsToStop.Add(existingEffect);
-                                }
-                            }
-                            else
-                            {
-                                if (CanCoexist(effect, existingEffect))
-                                {
-                                    if (!existingEffect.IsDisabled)
-                                        addNewEffectAsDisabled = true;
-                                }
-                                else
-                                    return AddEffectResult.Failed;
-                            }
-                        }
-
-                        // We know for sure the effect will be added. We can now disable and stop weaker effects.
-
-                        if (effectsToDisable != null)
-                        {
-                            foreach (ECSGameEffect effectToDisable in effectsToDisable)
-                                effectToDisable.Disable();
-                        }
-
-                        if (effectsToStop != null)
-                        {
-                            foreach (ECSGameEffect effectToStop in effectsToStop)
-                                effectToStop.Stop();
-                        }
-
-                        result = addNewEffectAsDisabled ? AddEffectResult.Disabled : AddEffectResult.Added;
-                    }
-
-                    if (result is AddEffectResult.None || !HandleConcentration(effect as ECSGameSpellEffect))
-                        return AddEffectResult.Failed;
-
-                    existingEffects.Add(effect);
-                    _effects.TryAdd(effect.EffectType, existingEffects);
-
-                    if (effect.EffectType is not eEffect.Pulse && effect.Icon != 0)
-                        SetEffectIdToEffect(effect);
-
-                    return result;
+                    foreach (ECSGameEffect effectToDisable in effectsToDisable)
+                        effectToDisable.Disable();
                 }
+
+                if (effectsToStop != null)
+                {
+                    foreach (ECSGameEffect effectToStop in effectsToStop)
+                        effectToStop.End();
+                }
+
+                return result;
             }
             catch (Exception e)
             {
@@ -718,6 +827,53 @@ namespace DOL.GS
             }
         }
 
+        private void RemoveOrDisableEffect(ECSGameEffect effect)
+        {
+            RemoveEffectResult result = RemoveOrDisableEffectInternal(effect);
+
+            if (result is not RemoveEffectResult.Failed)
+                OnEffectRemovedOrDisabled(this, result, effect);
+
+            static void OnEffectRemovedOrDisabled(EffectListComponent component, RemoveEffectResult result, ECSGameEffect effect)
+            {
+                try
+                {
+                    bool stop = effect.FinalizeState(result);
+
+                    component._pendingEffects.Enqueue(new(effect, static (effect, stop) =>
+                    {
+                        try
+                        {
+                            if (stop)
+                                effect.OnStopEffect();
+
+                            effect.Owner.effectListComponent.RequestPlayerUpdate(EffectHelper.GetPlayerUpdateFromEffect(effect.EffectType));
+
+                            // Keep disabled effects in the store.
+                            if (!effect.IsDisabled)
+                                ServiceObjectStore.Remove(effect);
+                        }
+                        catch (Exception e)
+                        {
+                            if (log.IsErrorEnabled)
+                                log.Error($"Failed processing an effect removed from {effect.Owner}'s effect list", e);
+                        }
+                    }, stop));
+
+                    if (stop && !effect.IsBeingReplaced)
+                    {
+                        effect.TryApplyImmunity();
+                        component.TryEnableBestEffectOfSameType(effect);
+                    }
+                }
+                catch (Exception e)
+                {
+                    if (log.IsErrorEnabled)
+                        log.Error($"Failed processing an effect removed from {effect.Owner}'s effect list", e);
+                }
+            }
+        }
+
         private RemoveEffectResult RemoveOrDisableEffectInternal(ECSGameEffect effect)
         {
             try
@@ -728,7 +884,7 @@ namespace DOL.GS
                 if (effect.IsDisabling)
                     return RemoveEffectResult.Disabled;
 
-                if (effect.IsStopping)
+                if (effect.IsEnding)
                 {
                     existingEffects.Remove(effect);
                     RemoveEffectIdToEffect(effect);
@@ -808,140 +964,20 @@ namespace DOL.GS
         private readonly struct PendingEffect
         {
             private readonly ECSGameEffect _effect;
-            private readonly bool _start;
+            private readonly Action<ECSGameEffect, bool> _action;
+            private readonly bool _state;
 
-            public PendingEffect(ECSGameEffect effect, bool start)
+            public PendingEffect(ECSGameEffect effect, Action<ECSGameEffect, bool> action, bool state)
             {
                 _effect = effect;
-                _start = start;
+                _action = action;
+                _state = state;
             }
 
             public void Process()
             {
-                if (_start)
-                    TryStartEffect();
-                else
-                    TryStopEffect();
-
+                _action(_effect, _state);
                 _effect.IsBeingReplaced = false; // This need to always be set to false.
-            }
-
-            public void TryStartEffect()
-            {
-                EffectListComponent component = _effect.Owner.effectListComponent;
-                AddEffectResult result = component.AddOrEnableEffectInternal(_effect);
-
-                if (result is not AddEffectResult.Failed)
-                    OnEffectAddedOrEnabled(component, result, _effect);
-                else
-                    OnEffectNotAdded(_effect);
-
-                static void OnEffectAddedOrEnabled(EffectListComponent component, AddEffectResult result, ECSGameEffect effect)
-                {
-                    try
-                    {
-                        if (effect.FinalizeState(result))
-                            effect.OnStartEffect();
-
-                        component.RequestPlayerUpdate(EffectHelper.GetPlayerUpdateFromEffect(effect.EffectType));
-                        ServiceObjectStore.Add(effect);
-
-                        // Animations must be sent after calling `OnStartEffect` to prevent interrupts from interfering with them.
-                        if (effect is ECSGameSpellEffect spellEffect and not ECSImmunityEffect)
-                        {
-                            ISpellHandler spellHandler = spellEffect.SpellHandler;
-                            Spell spell = spellHandler?.Spell;
-
-                            if (spell.IsPulsing)
-                            {
-                                // This should allow the caster to see the effect of the first tick of a beneficial pulse effect, even when recasted before the existing effect expired.
-                                // It means they can spam some spells, but I consider it a good feedback for the player (example: Paladin's endurance chant).
-                                // It should also allow harmful effects to be played on the targets, but not the caster (example: Reaver's PBAEs -- the flames, not the waves).
-                                // It should prevent double animations too (only checking 'IsHarmful' and 'RenewEffect' would make resist chants play twice).
-                                if (spellEffect is ECSPulseEffect)
-                                {
-                                    if (!spell.IsHarmful && spell.SpellType is not eSpellType.Charm && !spellEffect.IsEnabling)
-                                        EffectHelper.SendSpellAnimation(spellEffect);
-                                }
-                                else if (spell.IsHarmful)
-                                    EffectHelper.SendSpellAnimation(spellEffect);
-                            }
-                            else
-                                EffectHelper.SendSpellAnimation(spellEffect);
-                        }
-                    }
-                    catch (Exception e)
-                    {
-                        if (log.IsErrorEnabled)
-                            log.Error($"Failed processing an effect added to {effect.Owner}'s effect list", e);
-                    }
-                }
-
-                static void OnEffectNotAdded(ECSGameEffect effect)
-                {
-                    try
-                    {
-                        if (effect is not ECSGameSpellEffect spellEffect)
-                            return;
-
-                        // Temporarily include `BleedECSEffect` since they're set as pulsing spells in the DB, even though they should work like DoTs instead.
-                        if (spellEffect.SpellHandler.Spell.IsPulsing && spellEffect is not BleedECSEffect)
-                            return;
-
-                        EffectHelper.SendSpellResistAnimation(spellEffect);
-                        GamePlayer playerToNotify = null;
-
-                        if (spellEffect.SpellHandler.Caster is GamePlayer playerCaster)
-                            playerToNotify = playerCaster;
-                        else if (spellEffect.SpellHandler.Caster is GameNPC npcCaster && npcCaster.Brain is IControlledBrain brain && brain.Owner is GamePlayer casterOwner)
-                            playerToNotify = casterOwner;
-
-                        if (playerToNotify != null)
-                            ChatUtil.SendResistMessage(playerToNotify, "GamePlayer.Caster.Buff.EffectAlreadyActive", spellEffect.Owner.GetName(0, true));
-                    }
-                    catch (Exception e)
-                    {
-                        if (log.IsErrorEnabled)
-                            log.Error($"Failed processing an effect not added to {effect.Owner}'s effect list", e);
-                    }
-                }
-            }
-
-            public void TryStopEffect()
-            {
-                EffectListComponent component = _effect.Owner.effectListComponent;
-                RemoveEffectResult result = component.RemoveOrDisableEffectInternal(_effect);
-
-                if (result is not RemoveEffectResult.Failed)
-                    OnEffectRemovedOrDisabled(component, result, _effect);
-
-                static void OnEffectRemovedOrDisabled(EffectListComponent component, RemoveEffectResult result, ECSGameEffect effect)
-                {
-                    try
-                    {
-                        if (effect.FinalizeState(result))
-                        {
-                            effect.OnStopEffect();
-
-                            if (!effect.IsBeingReplaced)
-                            {
-                                effect.TryApplyImmunity();
-                                component.TryEnableBestEffectOfSameType(effect);
-                            }
-                        }
-
-                        component.RequestPlayerUpdate(EffectHelper.GetPlayerUpdateFromEffect(effect.EffectType));
-
-                        // Keep disabled effects in the store.
-                        if (!effect.IsDisabled)
-                            ServiceObjectStore.Remove(effect);
-                    }
-                    catch (Exception e)
-                    {
-                        if (log.IsErrorEnabled)
-                            log.Error($"Failed processing an effect removed from {effect.Owner}'s effect list", e);
-                    }
-                }
             }
         }
     }
