@@ -82,7 +82,7 @@ namespace DOL.GS
         public virtual bool SearchInventory(GamePlayer player, MarketSearch.SearchData searchData)
         {
             MarketSearch marketSearch = new(player);
-            List<DbInventoryItem> items = marketSearch.FindItems(searchData);
+            List<DbInventoryItem> items = marketSearch.FindItems(player as BTPlayer, searchData);
 
             if (items.Count == 0)
             {

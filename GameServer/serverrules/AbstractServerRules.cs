@@ -366,7 +366,7 @@ namespace DOL.GS.ServerRules
             GamePlayer playerAttacker = attacker as GamePlayer;
             GamePlayer playerDefender = defender as GamePlayer;
 
-            if (attacker is EchoCampNPC)
+            if (defender is EchoCampNPC)
             {
                 return false;
             }

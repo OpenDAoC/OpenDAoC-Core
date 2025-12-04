@@ -689,7 +689,14 @@ namespace DOL.Database
 			set { Template.Price = value; }
 		}
 
-		public virtual int ExtraBonus
+		//[BT]
+        public virtual double Utility
+        {
+            get { return Template.Utility; }
+            set { Template.Utility = value; }
+        }
+
+        public virtual int ExtraBonus
 		{
 			get { return Template.ExtraBonus; }
 			set { Template.ExtraBonus = value; }

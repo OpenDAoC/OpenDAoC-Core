@@ -66,6 +66,10 @@ namespace DOL.GS.Commands
                         UpdateItemPrices.StartScript(items);
                         break;
                     }*/
+                case "loadpostings":
+                    LFGPostingService.LoadPostingsFromDatabase();
+                    player.Out.SendMessage($"done", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    break;
                 case "echon":
                     {
                         GameNPC npc = new GameNPC()

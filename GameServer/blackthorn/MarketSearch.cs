@@ -33,6 +33,11 @@ namespace DOL.GS
             get;
             set;
         }
+        public int minUtility
+        {
+            get;
+            set;
+        }
         public List<ItemSearchCriteria> searchCriteria { get; set; }
         public bool effects
         {
@@ -75,10 +80,41 @@ namespace DOL.GS
             set;
         }
         public int maxPrice { get; set; }
+
+        public int btBonus1
+        {
+            get;
+            set;
+        }
+        public int btBonus1Value
+        {
+            get;
+            set;
+        }
+        public int btBonus2
+        {
+            get;
+            set;
+        }
+        public int btBonus2Value
+        {
+            get;
+            set;
+        }
+        public int btBonus3
+        {
+            get;
+            set;
+        }
+        public int btBonus3Value
+        {
+            get;
+            set;
+        }
     }
     public class BlackthornMarketSearch
     {
-        public static List<DbInventoryItem> SearchMarket(GamePlayer player, MarketSearchDto search)
+        public static List<DbInventoryItem> SearchMarket(BTPlayer player, MarketSearchDto search)
         {
             if (player == null)
             {
@@ -108,12 +144,27 @@ namespace DOL.GS
                 playerCrafted = 0,
                 visual = 0,
                 page = (byte)search.page,
-                clientVersion = string.Empty
+                clientVersion = string.Empty,
+
+                btObjectType = search.objectType,
+                btItemType = search.itemType,
+                btMinUtility = search.minUtility,
+
+                btBonus1Type = search.btBonus1,
+                btBonus1Value = search.btBonus1Value,
+
+                btBonus2Type = search.btBonus2,
+                btBonus2Value = search.btBonus2Value,
+
+                btBonus3Type = search.btBonus3,
+                btBonus3Value = search.btBonus3Value,
+                btUsableOnly = search.useableOnly
+
             };
 
             // Use MarketSearch.FindItems to get filtered results
             MarketSearch marketSearch = new MarketSearch(player);
-            List<DbInventoryItem> items = marketSearch.FindItems(searchData);
+            List<DbInventoryItem> items = marketSearch.FindItems(player, searchData);
 
             // Apply additional MarketSearchDto-specific filters
             IEnumerable<DbInventoryItem> filteredItems = items;

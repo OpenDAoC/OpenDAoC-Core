@@ -46,7 +46,50 @@ namespace DOL.GS
             
             public string clientVersion;
 
+            public int btObjectType;
+            public int btItemType;
+            public int btMinUtility;
 
+            /*
+            public int btBonus1Type;
+            public int btBonus2Type;
+            public int btBonus3Type;*/
+
+            public int btBonus1Type
+            {
+                get;
+                set;
+            }
+            public int btBonus1Value
+            {
+                get;
+                set;
+            }
+            public int btBonus2Type
+            {
+                get;
+                set;
+            }
+            public int btBonus2Value
+            {
+                get;
+                set;
+            }
+            public int btBonus3Type
+            {
+                get;
+                set;
+            }
+            public int btBonus3Value
+            {
+                get;
+                set;
+            }
+            public bool btUsableOnly
+            {
+                get;
+                set;
+            }
             #region Market Explorer Packets Debug
             /*
 
@@ -493,7 +536,7 @@ namespace DOL.GS
             m_searchPlayer = player;
         }
 
-        public virtual List<DbInventoryItem> FindItems(SearchData search)
+        public virtual List<DbInventoryItem> FindItems(BTPlayer player, SearchData search)
         {
             m_searchHasError = false;
 
@@ -503,7 +546,7 @@ namespace DOL.GS
             Stopwatch watch = Stopwatch.StartNew();
 
             IEnumerable<DbInventoryItem> candidates = GetInitialCandidates(search);
-            candidates = ApplyFilters(candidates, search);
+            candidates = ApplyFilters(player, candidates, search);
             List<DbInventoryItem> items = candidates.Take(ServerProperties.Properties.MARKET_SEARCH_LIMIT).ToList();
 
             watch.Stop();
@@ -533,7 +576,7 @@ namespace DOL.GS
         /// <summary>
         /// Apply all filters to candidates using efficient LINQ operations
         /// </summary>
-        private IEnumerable<DbInventoryItem> ApplyFilters(IEnumerable<DbInventoryItem> candidates, SearchData search)
+        private IEnumerable<DbInventoryItem> ApplyFilters(BTPlayer player, IEnumerable<DbInventoryItem> candidates, SearchData search)
         {
             // Basic filters.
             candidates = candidates.Where(item =>
@@ -581,6 +624,57 @@ namespace DOL.GS
 
             if (search.bonus3 > 0)
                 candidates = ApplyBonusFilter(candidates, search.bonus3, search.bonus3Value);
+
+            //[BT]
+            if (search.btObjectType > 0)
+                candidates = candidates.Where(item => item.Object_Type == search.btObjectType);
+            if (search.btItemType > 0)
+                candidates = candidates.Where(item => item.Item_Type == search.btItemType);
+            if (search.btMinUtility > 0)
+                candidates = candidates.Where(item => item.Utility >= search.btMinUtility);
+            if (search.btBonus1Type > 0) {
+                candidates = candidates.Where(item =>
+                    (item.Bonus1Type == search.btBonus1Type && item.Bonus1 >= search.btBonus1Value)
+                    || (item.Bonus2Type == search.btBonus1Type && item.Bonus2 >= search.btBonus1Value)
+                    || (item.Bonus3Type == search.btBonus1Type && item.Bonus3 >= search.btBonus1Value)
+                    || (item.Bonus4Type == search.btBonus1Type && item.Bonus4 >= search.btBonus1Value)
+                    || (item.Bonus5Type == search.btBonus1Type && item.Bonus5 >= search.btBonus1Value)
+                    || (item.Bonus6Type == search.btBonus1Type && item.Bonus6 >= search.btBonus1Value)
+                    || (item.Bonus7Type == search.btBonus1Type && item.Bonus7 >= search.btBonus1Value)
+                    || (item.Bonus8Type == search.btBonus1Type && item.Bonus8 >= search.btBonus1Value)
+                    || (item.Bonus9Type == search.btBonus1Type && item.Bonus9 >= search.btBonus1Value)
+                    || (item.Bonus10Type == search.btBonus1Type && item.Bonus10 >= search.btBonus1Value));
+            }
+            if (search.btBonus2Type > 0) {
+                candidates = candidates.Where(item =>
+                    (item.Bonus1Type == search.btBonus2Type && item.Bonus1 >= search.btBonus2Value)
+                    || (item.Bonus2Type == search.btBonus2Type && item.Bonus2 >= search.btBonus2Value)
+                    || (item.Bonus3Type == search.btBonus2Type && item.Bonus3 >= search.btBonus2Value)
+                    || (item.Bonus4Type == search.btBonus2Type && item.Bonus4 >= search.btBonus2Value)
+                    || (item.Bonus5Type == search.btBonus2Type && item.Bonus5 >= search.btBonus2Value)
+                    || (item.Bonus6Type == search.btBonus2Type && item.Bonus6 >= search.btBonus2Value)
+                    || (item.Bonus7Type == search.btBonus2Type && item.Bonus7 >= search.btBonus2Value)
+                    || (item.Bonus8Type == search.btBonus2Type && item.Bonus8 >= search.btBonus2Value)
+                    || (item.Bonus9Type == search.btBonus2Type && item.Bonus9 >= search.btBonus2Value)
+                    || (item.Bonus10Type == search.btBonus2Type && item.Bonus10 >= search.btBonus2Value));
+            }
+            if (search.btBonus3Type > 0) {
+                candidates = candidates.Where(item =>
+                    (item.Bonus1Type == search.btBonus3Type && item.Bonus1 >= search.btBonus3Value) 
+                    || (item.Bonus2Type == search.btBonus3Type && item.Bonus2 >= search.btBonus3Value)
+                    || (item.Bonus3Type == search.btBonus3Type && item.Bonus3 >= search.btBonus3Value)
+                    || (item.Bonus4Type == search.btBonus3Type && item.Bonus4 >= search.btBonus3Value)
+                    || (item.Bonus5Type == search.btBonus3Type && item.Bonus5 >= search.btBonus3Value)
+                    || (item.Bonus6Type == search.btBonus3Type && item.Bonus6 >= search.btBonus3Value)
+                    || (item.Bonus7Type == search.btBonus3Type && item.Bonus7 >= search.btBonus3Value)
+                    || (item.Bonus8Type == search.btBonus3Type && item.Bonus8 >= search.btBonus3Value)
+                    || (item.Bonus9Type == search.btBonus3Type && item.Bonus9 >= search.btBonus3Value)
+                    || (item.Bonus10Type == search.btBonus3Type && item.Bonus10 >= search.btBonus3Value));
+            }
+            if (search.btUsableOnly)
+            {
+                candidates = candidates.Where(item => BTUtils.IsItemGoodForPlayer(player, item.Template));
+            }
 
             return candidates;
         }

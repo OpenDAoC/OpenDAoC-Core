@@ -335,7 +335,14 @@ namespace DOL.GS
             if (!GetClientInventory(player).TryGetValue((int) slot, out DbInventoryItem item))
                 return false;
 
-            MarketCache.UpdateItem(item, static (item, price) => item.SellPrice = item.IsTradable ? (int) price : 0, price);
+            //MarketCache.UpdateItem(item, static (item, price) => item.SellPrice = item.IsTradable ? (int) price : 0, price);
+
+            MarketCache.UpdateItem(item, static (item, price) =>
+            {
+                item.SellPrice = item.IsTradable ? (int)price : 0;
+                item.ListedTime = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+
+            }, price);
 
             if (item.IsTradable)
             {

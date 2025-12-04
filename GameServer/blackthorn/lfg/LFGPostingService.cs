@@ -837,7 +837,7 @@ namespace DOL.GS
         /// <summary>
         /// Loads all active LFG postings from the database
         /// </summary>
-        private static void LoadPostingsFromDatabase()
+        public static void LoadPostingsFromDatabase()
         {
             try
             {

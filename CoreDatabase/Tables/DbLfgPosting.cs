@@ -193,13 +193,13 @@ namespace DOL.Database
 	/// <summary>
 	/// Join requests for this posting
 	/// </summary>
-	[Relation(LocalField = "PostingId", RemoteField = "PostingId", AutoLoad = true, AutoDelete = true)]
+	[Relation(LocalField = "lfg_posting_ID", RemoteField = "PostingId", AutoLoad = true, AutoDelete = true)]
 	public DbLfgJoinRequest[] JoinRequests;
 
 	/// <summary>
 	/// Posting roles defining what classes are needed
 	/// </summary>
-	[Relation(LocalField = "PostingId", RemoteField = "PostingId", AutoLoad = true, AutoDelete = true)]
+	[Relation(LocalField = "lfg_posting_ID", RemoteField = "PostingId", AutoLoad = true, AutoDelete = true)]
 	public DbLfgPostingRole[] PostingRoles;
 }
 }
