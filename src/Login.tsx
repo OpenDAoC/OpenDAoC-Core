@@ -527,14 +527,9 @@ function Login() {
     };
     const { setToken } = useClientStore();
 
-<<<<<<< HEAD
-    const login = async (skipOpenGame: boolean = false) => {
-        setError("");
-=======
   const { refetch } = usePlayerInfo();
   const login = async (skipOpenGame: boolean = false) => {
     setError("");
->>>>>>> origin/main
 
         if (details.username?.includes("@")) {
             setError("Enter username and password. No @ symbols allowed.");
@@ -585,21 +580,6 @@ function Login() {
               body: JSON.stringify(details),
               headers: { "Content-type": "application/json; charset=UTF-8" },
             });*/
-<<<<<<< HEAD
-            // const data = await response.json();
-            console.log("data", data);
-            if (data.error) {
-                setError(data.error);
-            } else {
-                const token = data.token;
-                setToken(token);
-                console.debug(`got token ${token}`);
-                lastMsg = "Setting token";
-                await invoke("set_token", { val: token });
-                lastMsg = "Got token";
-                if (true) {
-                    lastMsg = "Connecting to websocket";
-=======
       // const data = await response.json();
       console.log("data", data);
       if (data.error) {
@@ -615,8 +595,6 @@ function Login() {
         lastMsg = "Got token";
         if (true) {
           lastMsg = "Connecting to websocket";
->>>>>>> origin/main
-
                     try {
                         await websocketService.connect(token);
                         lastMsg = "connected to websocket";
