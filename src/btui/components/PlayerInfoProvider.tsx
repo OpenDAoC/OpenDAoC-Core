@@ -20,6 +20,7 @@ export const PlayerInfoProvider = ({
 
   useEffect(() => {
     async function fetchPlayerInfo() {
+      console.log("[PlayerInfoProvider]");
       const info = await getPlayerInfo();
       setPlayerInfo(info);
     }

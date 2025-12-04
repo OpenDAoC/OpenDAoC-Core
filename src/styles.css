@@ -149,3 +149,161 @@ button {
 ::-webkit-scrollbar-thumb:hover {
   background: rgb(110, 110, 110);
 }
+
+/* Medieval DatePicker Styles */
+.react-datepicker-wrapper {
+  width: 100%;
+}
+
+.react-datepicker__input-container input {
+  cursor: pointer;
+}
+
+.medieval-datepicker {
+  font-family: "Ysabeau";
+  background-color: #1c1c1c;
+  border: 2px solid #d4af37;
+  border-radius: 4px;
+  box-shadow: 0 8px 24px rgba(212, 175, 55, 0.2);
+}
+
+.medieval-datepicker .react-datepicker__header {
+  background-color: #262626;
+  border-bottom: 2px solid #d4af37;
+  padding-top: 12px;
+}
+
+.medieval-datepicker .react-datepicker__current-month,
+.medieval-datepicker .react-datepicker-time__header {
+  color: #d4af37;
+  font-weight: bold;
+  font-size: 1rem;
+  margin-bottom: 8px;
+}
+
+.medieval-datepicker .react-datepicker__day-name {
+  color: #a8a8a8;
+  font-weight: 600;
+  width: 2.2rem;
+  line-height: 2.2rem;
+  margin: 0.2rem;
+}
+
+.medieval-datepicker .react-datepicker__day {
+  color: #e0e0e0;
+  background-color: #2a2a2a;
+  border: 1px solid #404040;
+  border-radius: 4px;
+  width: 2.2rem;
+  line-height: 2.2rem;
+  margin: 0.2rem;
+  transition: all 0.2s ease;
+}
+
+.medieval-datepicker .react-datepicker__day:hover {
+  background-color: #3a3a3a;
+  border-color: #d4af37;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(212, 175, 55, 0.3);
+}
+
+.medieval-datepicker .react-datepicker__day--selected,
+.medieval-datepicker .react-datepicker__day--keyboard-selected {
+  background-color: #d4af37;
+  color: #1c1c1c;
+  font-weight: bold;
+  border-color: #d4af37;
+  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.5);
+}
+
+.medieval-datepicker .react-datepicker__day--disabled {
+  color: #505050;
+  background-color: #1c1c1c;
+  border-color: #303030;
+  cursor: not-allowed;
+}
+
+.medieval-datepicker .react-datepicker__day--disabled:hover {
+  background-color: #1c1c1c;
+  border-color: #303030;
+  transform: none;
+  box-shadow: none;
+}
+
+.medieval-datepicker .react-datepicker__day--outside-month {
+  color: #606060;
+}
+
+.medieval-datepicker .react-datepicker__navigation {
+  top: 12px;
+}
+
+.medieval-datepicker .react-datepicker__navigation-icon::before {
+  border-color: #d4af37;
+  border-width: 2px 2px 0 0;
+}
+
+.medieval-datepicker .react-datepicker__navigation:hover *::before {
+  border-color: #f0d060;
+}
+
+.medieval-datepicker .react-datepicker__time-container {
+  border-left: 2px solid #d4af37;
+}
+
+.medieval-datepicker .react-datepicker__time-container .react-datepicker__time {
+  background-color: #1c1c1c;
+}
+
+.medieval-datepicker
+  .react-datepicker__time-container
+  .react-datepicker__time
+  .react-datepicker__time-box {
+  width: 100%;
+}
+
+.medieval-datepicker .react-datepicker__time-list-item {
+  color: #e0e0e0;
+  transition: all 0.2s ease;
+}
+
+.medieval-datepicker .react-datepicker__time-list-item:hover {
+  background-color: #3a3a3a;
+  color: #d4af37;
+}
+
+.medieval-datepicker .react-datepicker__time-list-item--selected {
+  background-color: #d4af37 !important;
+  color: #1c1c1c !important;
+  font-weight: bold;
+}
+
+.medieval-datepicker .react-datepicker__triangle {
+  display: none;
+}
+
+.medieval-datepicker .react-datepicker__month-container {
+  background-color: #1c1c1c;
+}
+
+.medieval-datepicker .react-datepicker__day--today {
+  border: 2px solid #d4af37;
+  font-weight: bold;
+}
+
+/* Clear button styling */
+.react-datepicker__close-icon::after {
+  background-color: #d4af37;
+  color: #1c1c1c;
+  font-size: 16px;
+  font-weight: bold;
+  padding: 2px;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  line-height: 16px;
+}
+
+.react-datepicker__close-icon:hover::after {
+  background-color: #f0d060;
+}

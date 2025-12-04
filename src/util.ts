@@ -852,3 +852,7 @@ export function getDevMode() {
   const last_username = localStorage.getItem("last_username") || "";
   return last_username.includes("_dev");
 }
+
+export function sum(numbers: number[]): number {
+  return numbers.reduce((total, current) => total + current, 0);
+}
