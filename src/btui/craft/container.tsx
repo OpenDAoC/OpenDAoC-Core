@@ -9,7 +9,7 @@ import Craft from ".";
 import { MessageType } from "../../websockets/MessageType";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { usePlayerInfo } from "../../hooks/usePlayerInfo";
+import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { useClientStore } from "../../store/clientStore";
 import { useEffect, useState } from "react";
 import Salvage from "../salvage";
@@ -40,7 +40,7 @@ function CraftContainer() {
 
   const { inventoryItems, refetchInventory } = usePlayerInventory();
 
-  const { playerInfo, setPlayerInfo, refetchPlayerInfo } = usePlayerInfo();
+  const { playerInfo, setPlayerInfo, refetch } = usePlayerInfo();
 
   const chosenCraftSkill = useClientStore((state) => state.chosenCraftSkill);
   const setChosenCraftSkill = useClientStore(
@@ -106,7 +106,7 @@ function CraftContainer() {
           <div className={`w-full ${selectedTab === "Craft" ? "" : "hidden"}`}>
             <Craft
               playerInfo={playerInfo}
-              updatePlayerInfo={refetchPlayerInfo}
+              updatePlayerInfo={refetch}
               chosenCraftSkill={chosenCraftSkill}
               setChosenCraftSkill={setChosenCraftSkill}
               inventoryItems={inventoryItems}
@@ -118,7 +118,7 @@ function CraftContainer() {
           >
             <Salvage
               playerInfo={playerInfo}
-              updatePlayerInfo={refetchPlayerInfo}
+              updatePlayerInfo={refetch}
               chosenCraftSkill={chosenCraftSkill}
               setChosenCraftSkill={setChosenCraftSkill}
               inventoryItems={inventoryItems}
@@ -130,7 +130,7 @@ function CraftContainer() {
           >
             <Enhance
               playerInfo={playerInfo}
-              updatePlayerInfo={refetchPlayerInfo}
+              updatePlayerInfo={refetch}
               chosenCraftSkill={chosenCraftSkill}
               setChosenCraftSkill={setChosenCraftSkill}
               inventoryItems={inventoryItems}

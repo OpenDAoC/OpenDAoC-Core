@@ -71,7 +71,9 @@ export default function BTUIWindow({
   useEffect(() => {
     if (authStatus === AuthStatus.InValid) {
       console.log("[AUTH] Redirect from " + window.location.pathname);
-      navigate("/?redirect=" + window.location.pathname);
+      navigate(
+        "/?redirect=" + window.location.pathname + window.location.search,
+      );
     }
   }, [authStatus]);
 

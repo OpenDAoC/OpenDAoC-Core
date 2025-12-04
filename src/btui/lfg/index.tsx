@@ -15,6 +15,7 @@ import LFGForm, {
   eLFGClassRole,
   CreateLFGPostingDto,
 } from "./LFGForm";
+import { AuthStatus } from "../../hooks/usePlayerInfo";
 
 interface PendingRequest {
   id: string;
@@ -82,9 +83,10 @@ interface ActivePostingsResponse {
 
 interface Props {
   playerInfo?: PlayerInfo;
+  authStatus: AuthStatus;
 }
 
-function LFGWindow({ playerInfo }: Props) {
+function LFGWindow({ playerInfo, authStatus }: Props) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [showForm, setShowForm] = useState<boolean>(false);
   const [selectedPostingId, setSelectedPostingId] = useState<string>(
@@ -178,7 +180,7 @@ function LFGWindow({ playerInfo }: Props) {
   } = useQuery({
     queryKey: ["lfg-active-postings"],
     queryFn: fetchActivePostings,
-    enabled: !!playerInfo,
+    enabled: authStatus === AuthStatus.Valid,
     refetchInterval: 30000, // Refetch every 30 seconds
     staleTime: 15000,
   });

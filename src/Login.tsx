@@ -27,6 +27,7 @@ import { error as err } from "@tauri-apps/plugin-log";
 import { getDevMode, setAuthToken } from "./util";
 import WebHamburgerMenuOptions from "./btui/components/WebHamburgerMenuOptions";
 import { useNavigate } from "react-router-dom";
+import { usePlayerInfo } from "./btui/components/PlayerInfoProvider";
 
 const isdev = true;
 
@@ -526,8 +527,14 @@ function Login() {
     };
     const { setToken } = useClientStore();
 
+<<<<<<< HEAD
     const login = async (skipOpenGame: boolean = false) => {
         setError("");
+=======
+  const { refetch } = usePlayerInfo();
+  const login = async (skipOpenGame: boolean = false) => {
+    setError("");
+>>>>>>> origin/main
 
         if (details.username?.includes("@")) {
             setError("Enter username and password. No @ symbols allowed.");
@@ -578,6 +585,7 @@ function Login() {
               body: JSON.stringify(details),
               headers: { "Content-type": "application/json; charset=UTF-8" },
             });*/
+<<<<<<< HEAD
             // const data = await response.json();
             console.log("data", data);
             if (data.error) {
@@ -591,6 +599,23 @@ function Login() {
                 lastMsg = "Got token";
                 if (true) {
                     lastMsg = "Connecting to websocket";
+=======
+      // const data = await response.json();
+      console.log("data", data);
+      if (data.error) {
+        setError(data.error);
+      } else {
+        const token = data.token;
+        setToken(token);
+        console.debug(`got token ${token}`);
+        lastMsg = "Setting token";
+        // await invoke("set_token", { val: token });
+        await setAuthToken(token);
+        await refetch();
+        lastMsg = "Got token";
+        if (true) {
+          lastMsg = "Connecting to websocket";
+>>>>>>> origin/main
 
                     try {
                         await websocketService.connect(token);
