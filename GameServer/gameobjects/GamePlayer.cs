@@ -7561,7 +7561,7 @@ namespace DOL.GS
                                 long nextPotionAvailTime = TempProperties.GetProperty<long>($"{NEXT_POTION_AVAIL_TIME}_Type{spell.SharedTimerGroup}");
 
                                 // If you have 2 active buff charges, you cannot use a subsistence potion
-                                if (spell.SpellType == eSpellType.AllStatsBarrel
+                                if ((spell.SpellType == eSpellType.AllStatsBarrel || spell.SpellType == eSpellType.AllStatsBarrelWeak)
                                     && ActiveBuffCharges >= 2
                                     && !HasSubsistenceActive)
                                 {
