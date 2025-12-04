@@ -366,6 +366,11 @@ namespace DOL.GS.ServerRules
             GamePlayer playerAttacker = attacker as GamePlayer;
             GamePlayer playerDefender = defender as GamePlayer;
 
+            if (attacker is EchoCampNPC)
+            {
+                return false;
+            }
+
             // if Pet, let's define the controller once
             if (defender is GameNPC)
                 if ((defender as GameNPC).Brain is IControlledBrain)

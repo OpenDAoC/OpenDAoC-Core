@@ -4,6 +4,7 @@ using DOL.Database;
 using DOL.Events;
 using DOL.GS.API;
 using DOL.GS.Commands;
+using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.Logging;
 using log4net;
@@ -79,7 +80,7 @@ namespace DOL.GS
                     // But we should probably filter by Brain type or something to ensure they are "monsters".
                     // LootList usually checks if it's a monster.
                     
-                    var validMobs = mobs.Where(m => m.Realm == eRealm.None && !m.Flags.HasFlag(GameNPC.eFlags.PEACE) && m.Brain is not IControlledBrain).ToList();
+                    var validMobs = mobs.Where(m => m.Realm == eRealm.None && m is GameKeepGuard == false && m is GameGuard == false && !m.Flags.HasFlag(GameNPC.eFlags.PEACE) && m.Brain is not IControlledBrain).ToList();
 
                     var camps = IdentifyCamps(validMobs);
                     if (camps.Count > 0)

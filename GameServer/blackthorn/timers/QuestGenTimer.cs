@@ -53,6 +53,8 @@ namespace Blackthorn.GS
             new LevelRange(22, 28),
             new LevelRange(29, 35),
             new LevelRange(36, 41),
+            new LevelRange(42, 47),
+            new LevelRange(46, 51),
 
 
 
@@ -170,7 +172,7 @@ namespace Blackthorn.GS
             {
                 setupExplorationManager = true;
                 EchoService.Instance.ScanForCamps();
-                EchoService.Instance.RotateEchoedCamps();
+                //EchoService.Instance.RotateEchoedCamps();
             }
 
 
