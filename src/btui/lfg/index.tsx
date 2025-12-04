@@ -1193,7 +1193,10 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                   <button
                     key={character.id}
                     onClick={() => {
-                      if (character.realm !== selectedPosting?.realm) {
+                      if (
+                        selectedPosting?.realm > 0 &&
+                        character.realm !== selectedPosting?.realm
+                      ) {
                         return;
                       }
                       handleRequestToJoin(
@@ -1202,7 +1205,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                         character.id,
                       );
                     }}
-                    className={`${character.realm !== selectedPosting?.realm ? "opacity-20" : ""} w-full bg-neutral-900 hover:bg-neutral-700 border border-neutral-600 rounded p-3 flex justify-between items-center text-left`}
+                    className={`${selectedPosting?.realm > 0 && character.realm !== selectedPosting?.realm ? "opacity-20" : ""} w-full bg-neutral-900 hover:bg-neutral-700 border border-neutral-600 rounded p-3 flex justify-between items-center text-left`}
                   >
                     <div>
                       <div className="font-bold text-white">
