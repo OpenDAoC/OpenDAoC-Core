@@ -81,10 +81,8 @@ namespace DOL.GS.PacketHandler
 
 				// new in 1.75
 				pak.WriteByte(0x0);
-				if (player.CurrentTitle != PlayerTitleMgr.ClearTitle)
-					pak.WritePascalString(player.CurrentTitle.GetValue(player, player)); // new in 1.74 - Custom title
-				else
-					pak.WritePascalString("None");
+				string title = GameServer.ServerRules.GetPlayerTitle(player, player);
+				pak.WritePascalString(string.IsNullOrEmpty(title) ? "None" : title);
 
 				// new in 1.79
 				if (player.Champion)
