@@ -1,11 +1,9 @@
 ﻿using DOL.Config;
-using DOL.GS;
 using DOL.Logging;
 using NUnit.Framework;
 using System.IO;
-using Tests.Blackthorn.Mocks;
 
-namespace Tests.Blackthorn
+namespace DOL.GS
 {
     public class TestBase
     {

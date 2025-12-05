@@ -1,8 +1,7 @@
 ﻿using NUnit.Framework;
 using NUnit.Framework.Legacy;
-using Tests.Blackthorn.Mocks;
 
-namespace Tests.Blackthorn
+namespace DOL.GS
 {
     internal class StartupTest : TestBase
     {

@@ -1,9 +1,7 @@
-﻿using DOL.GS;
-using log4net;
-using System;
+﻿using System;
 using System.IO;
 
-namespace Tests.Blackthorn.Mocks
+namespace DOL.GS
 {
     public class BTFakeServer : GameServer
     {
