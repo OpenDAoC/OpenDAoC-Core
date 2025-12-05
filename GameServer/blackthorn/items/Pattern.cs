@@ -950,25 +950,32 @@ namespace DOL.GS
         public override bool CanApplyToItem(DbInventoryItem targetItem, out string failureReason)
         {
             failureReason = string.Empty;
-            
+
+            // Potions cannot be recharged
+            if (targetItem.Object_Type == (int)eObjectType.Magical && targetItem.Item_Type == (int)eInventorySlot.FirstBackpack)
+            {
+                failureReason = "Potions cannot be recharged.";
+                return false;
+            }
+
             if (targetItem.MaxCharges == 0)
             {
                 failureReason = "This item does not have charges to recharge.";
                 return false;
             }
-            
+
             if (targetItem.Charges == targetItem.MaxCharges)
             {
                 failureReason = "This item already has maximum charges.";
                 return false;
             }
-            
+
             if (targetItem.Id_nb.Contains("recharge_stone"))
             {
                 failureReason = "Recharge stones cannot be recharged.";
                 return false;
             }
-            
+
             return true;
         }
         
