@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 
@@ -79,52 +80,16 @@ namespace DOL.GS.Spells
             if (Caster is not GamePlayer player)
                 return;
 
-            GameSiegeRam ram = new()
-            {
-                X = Caster.X,
-                Y = Caster.Y,
-                Z = Caster.Z,
-                Heading = Caster.Heading,
-                CurrentRegion = Caster.CurrentRegion,
-                Realm = Caster.Realm
-            };
+            byte ramLevel = (byte)Spell.Damage;
+            var blueprintItem = GameSiegeBlueprint.Create(eObjectType.SiegeRam, ramLevel);
 
-            //determine the ram level based on Spell Damage
-            switch (Spell.Damage)
+            if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, blueprintItem))
             {
-                case 0:
-                {
-                    ram.Level = 0;
-                    ram.Name = "mini siege ram";
-                    ram.Model = 2605;
-                    break;
-                }
-                case 1:
-                {
-                    ram.Level = 1;
-                    ram.Name = "light siege ram";
-                    ram.Model = 2600;
-                    break;
-                }
-                case 2:
-                {
-                    ram.Level = 2;
-                    ram.Name = "medium siege ram";
-                    ram.Model = 2601;
-                    break;
-                }
-                case 3:
-                {
-                    ram.Level = 3;
-                    ram.Name = "heavy siege ram";
-                    ram.Model = 2602;
-                    break;
-                }
+                player.Out.SendMessage("Your inventory is full!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
             }
 
-            ram.AddToWorld();
-            player.MountSteed(ram,true);
-            ram.TakeControl(player);
+            player.Out.SendMessage($"You received a {blueprintItem.Name}. Use it to place a build site.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         public override bool CheckBeginCast(GameLiving selectedTarget)

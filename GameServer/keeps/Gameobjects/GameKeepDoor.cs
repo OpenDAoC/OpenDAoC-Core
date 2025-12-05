@@ -468,7 +468,7 @@ namespace DOL.GS.Keeps
 
             m_repairTimer = new ECSGameTimer(this);
             m_repairTimer.Callback = new ECSGameTimer.ECSTimerCallback(RepairTimerCallback);
-            m_repairTimer.Start(REPAIR_INTERVAL);
+            m_repairTimer.Start(Properties.SUPPLY_AUTO_REPAIR_INTERVAL * 1000); // Convert seconds to milliseconds
         }
 
         public void DeleteObject()
@@ -664,7 +664,6 @@ namespace DOL.GS.Keeps
         }
 
         protected ECSGameTimer m_repairTimer;
-        protected const int REPAIR_INTERVAL = 30 * 60 * 1000;
 
         public int RepairTimerCallback(ECSGameTimer timer)
         {
@@ -674,9 +673,18 @@ namespace DOL.GS.Keeps
             if (HealthPercent >= 100)
                 return 0;
             else if (!Component.Keep.InCombat)
-                Repair(MaxHealth / 100 * 5);
+            {
+                int repairSupplyCost = Properties.SUPPLY_AUTO_REPAIR_COST;
+                int repairPercent = Properties.SUPPLY_AUTO_REPAIR_AMOUNT;
+                int repairAmount = MaxHealth / 100 * repairPercent;
 
-            return REPAIR_INTERVAL;
+                if (KeepSupplyStorage.RemoveSupplies(Component.Keep, repairSupplyCost))
+                {
+                    Repair(repairAmount);
+                }
+            }
+
+            return Properties.SUPPLY_AUTO_REPAIR_INTERVAL * 1000; // Convert seconds to milliseconds
         }
 
         /// <summary>
@@ -698,18 +706,16 @@ namespace DOL.GS.Keeps
             SaveIntoDatabase();
         }
         /// <summary>
-        /// This Function is called when keep is taken to repair door
+        /// This Function is called when keep is taken to change door realm
         /// </summary>
         /// <param name="realm">new realm of keep taken</param>
         public void Reset(eRealm realm)
         {
             Realm = realm;
-            Health = MaxHealth;
             _oldHealthPercent = HealthPercent;
             _relicMessage25 = false;
             _relicMessage50 = false;
             _relicMessage75 = false;
-            CloseDoor();
             SaveIntoDatabase();
         }
 

@@ -13,7 +13,7 @@ namespace DOL.GS
         private static long lastAwardTick = 0;
 
         private const int PLAYER_KILL_CONTRIBUTION = 25;
-        private const int LORD_KILL_CONTRIBUTION = 50;
+        private const int LORD_KILL_CONTRIBUTION = 100;
         private const int DIE_TO_PLAYER_CONTRIBUTION = 15;
         private const int WALL_REPAIR_CONTRIBUTION = 5;
 
@@ -334,6 +334,56 @@ namespace DOL.GS
             if (repairer == null) return;
             if (repairer.CurrentRegionID == 249) return; // Don't count Darkness Falls
             AddPlayerParticipation(repairer.FrontierParticipant, eParticipationType.WallRepair);
+        }
+
+        public static void PlayerCapturesSupplyCamp(BTPlayer capturer)
+        {
+            if (capturer == null) return;
+            if (capturer.CurrentRegionID == 249) return; // Don't count Darkness Falls
+
+            int amount = Properties.SUPPLY_CAMP_CAPTURE_PARTICIPATION;
+            if (amount <= 0) return;
+
+            int before = capturer.FrontierParticipant.TotalEffort;
+            capturer.FrontierParticipant.AddEffort(amount);
+            int gained = capturer.FrontierParticipant.TotalEffort - before;
+
+            if (gained > 0)
+            {
+                SendContributionUpdateMessage(capturer.FrontierParticipant, gained);
+
+                if (capturer.Settings != null)
+                {
+                    capturer.Settings.TotalEffort = capturer.FrontierParticipant.TotalEffort;
+                    capturer.Settings.LastBountyUpdate = DateTime.UtcNow;
+                    capturer.Settings.Dirty = true;
+                }
+            }
+        }
+
+        public static void PlayerCapturesScoutingPost(BTPlayer capturer)
+        {
+            if (capturer == null) return;
+            if (capturer.CurrentRegionID == 249) return; // Don't count Darkness Falls
+
+            int amount = Properties.SCOUTING_POST_CAPTURE_PARTICIPATION;
+            if (amount <= 0) return;
+
+            int before = capturer.FrontierParticipant.TotalEffort;
+            capturer.FrontierParticipant.AddEffort(amount);
+            int gained = capturer.FrontierParticipant.TotalEffort - before;
+
+            if (gained > 0)
+            {
+                SendContributionUpdateMessage(capturer.FrontierParticipant, gained);
+
+                if (capturer.Settings != null)
+                {
+                    capturer.Settings.TotalEffort = capturer.FrontierParticipant.TotalEffort;
+                    capturer.Settings.LastBountyUpdate = DateTime.UtcNow;
+                    capturer.Settings.Dirty = true;
+                }
+            }
         }
 
         public static void PlayerBountyCashIn(BTPlayer player, long amount)
