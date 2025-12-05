@@ -526,6 +526,11 @@ namespace DOL.GS
             Participator = participant;
         }
 
+        public void UpdateParticipator(GamePlayer newParticipator)
+        {
+            Participator = newParticipator;
+        }
+
         // Thread-safe operations
         public void IncrementKill(eParticipationType type)
         {
