@@ -302,7 +302,7 @@ namespace DOL.GS
 		private int GenerateSuppliesForCamp(GameSupplyCamp camp)
 		{
 			int baseAmount = ServerProperties.Properties.SUPPLY_CAMP_SUPPLIES_PER_TICK;
-			float bonus = GetRelicBonus(camp.Realm);
+			float bonus = GetHomeKeepBonus(camp.Realm);
 			int actualAmount = (int)(baseAmount * bonus);
 
 			camp.GenerateSupplies(actualAmount);
@@ -311,11 +311,28 @@ namespace DOL.GS
 			return actualAmount;
 		}
 
-		// Calculates relic bonus for realm
-		private float GetRelicBonus(eRealm realm)
+		// Calculates bonus for realm based on owned keeps in home frontier
+		private float GetHomeKeepBonus(eRealm realm)
 		{
-			int relicCount = RelicMgr.GetRelicCount(realm);
-			return 1.0f + (relicCount * 0.15f); // +15% per relic
+			int homeRegion = realm switch
+			{
+				eRealm.Albion => AlbionFrontierRegion,
+				eRealm.Midgard => MidgardFrontierRegion,
+				eRealm.Hibernia => HiberniaFrontierRegion,
+				_ => 0
+			};
+
+			if (homeRegion == 0)
+				return 1.0f;
+
+			int ownedKeepCount = 0;
+			foreach (var keep in GameServer.KeepManager.GetAllKeeps())
+			{
+				if (keep.Realm == realm && keep.CurrentRegion.ID == homeRegion)
+					ownedKeepCount++;
+			}
+
+			return 1.0f + (ownedKeepCount * 0.03f); // +3% per owned home frontier keep
 		}
 	}
 }
