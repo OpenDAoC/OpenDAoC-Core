@@ -910,17 +910,10 @@ namespace DOL.GS
         public override bool CanApplyToItem(DbInventoryItem targetItem, out string failureReason)
         {
             failureReason = string.Empty;
-            
+
             if (targetItem.Object_Type is < (int)eObjectType._FirstWeapon or > (int)eObjectType._LastWeapon)
             {
                 failureReason = "Speed patterns can only be applied to weapons.";
-                return false;
-            }
-
-            // Celtic Spear != Large Weapon
-            if (targetItem.Object_Type != Object_Type)
-            {
-                failureReason = "This speed pattern is for a different kind of weapon.";
                 return false;
             }
 
@@ -929,6 +922,21 @@ namespace DOL.GS
             {
                 failureReason = "This speed pattern is for a weapon used in another slot.";
                 return false;
+            }
+
+            // Celtic Spear != Large Weapon
+            // Special case: Left Axe (17) is compatible with Axe (13) for left hand slot
+            if (targetItem.Object_Type != Object_Type)
+            {
+                bool isLeftAxeCompatible = Item_Type == (int)eInventorySlot.LeftHandWeapon
+                    && Object_Type == (int)eObjectType.Axe
+                    && targetItem.Object_Type == (int)eObjectType.LeftAxe;
+
+                if (!isLeftAxeCompatible)
+                {
+                    failureReason = "This speed pattern is for a different kind of weapon.";
+                    return false;
+                }
             }
 
             return true;
