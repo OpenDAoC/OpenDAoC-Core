@@ -506,12 +506,13 @@ namespace DOL.GS
                 // Update in database
                 UpdatePostingInDatabase(posting);
                 
+                /*
                 if (posting.IsFull())
                 {
                     CancelPosting(leader);
                     leader.Out.SendMessage("Your group is now full! Your posting has been removed.",
                         eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
+                }*/
             }
         }
 

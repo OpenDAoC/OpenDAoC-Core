@@ -1110,8 +1110,6 @@ namespace DOL.GS
             if(this is BTPlayer btp)
                 FrontierCashoutService.AddParticipant(this.Name, btp.FrontierParticipant);
 
-            // Cancel any active LFG posting
-            LFGPostingService.Instance.CancelPosting(this);
 
             if (IsOnHorse)
                 IsOnHorse = false;
