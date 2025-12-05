@@ -1,4 +1,5 @@
 using Blackthorn.GS;
+using Blackthorn.GS.Tasks;
 using DOL.GS.PacketHandler;
 using DOL.Language;
 using System;
@@ -10,7 +11,7 @@ namespace DOL.GS.Commands
 	[CmdAttribute(
 		"&fms",
 		ePrivLevel.Player,
-		"Displays Frontier Monster Slaying quest information and points")]
+		"Displays Personal Task information and points")]
 	public class FmsCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
 		public void OnCommand(GameClient client, string[] args)
@@ -46,41 +47,26 @@ namespace DOL.GS.Commands
 
 			List<string> msgs = new List<string>()
 			{
-				"=== Frontier Monster Slaying ==="
-			};
+				"=== Personal Tasks ==="
+			}; 
 
-            // Get all MobTypeQuests
-            var mobTypeQuests = btPlayer.QuestList.Keys
-				.OfType<MobTypeQuest>()
-				.OrderBy(q => q.MobType)
-				.ToList();
-
-			if (mobTypeQuests.Count == 0)
-			{
-				btPlayer.Out.SendMessage("You have no active monster slaying quests.", eChatType.CT_System, eChatLoc.CL_PopupWindow);
-			}
-			else
-			{
-				// Display each quest
-				foreach (var quest in mobTypeQuests)
+            // Display each task
+            foreach (var item in client.Player.MobTypeTaskProgressItems.OrderBy(x => x.Type))
+            {
+				if (item.Category ==  EBlackthornDailyTaskCategory.mobtype)
 				{
-					// Get the first step/goal which contains the Current and Target values
-					var step = quest.Goals?.FirstOrDefault() as Step_MobTypeQuest;
-					if (step != null)
-					{
-						msgs.Add($"Slay {step.Current}/{step.Target} {quest.MobType} (Tier {quest.Tier})");
-					}
-					else
-					{
-						//btPlayer.Out.SendMessage($"{quest.MobType}: Quest step not found", eChatType.CT_System, eChatLoc.CL_PopupWindow);
-					}
-				}
-            } 
+					msgs.Add($"Slay {item.Current}/{item.Max} {item.Type} (Tier {item.Tier})");
+				} else
+                {
+                    msgs.Add($"Slay {item.Current}/{item.Max} {item.Type} (Tier {item.Tier})");
+
+                }
+            }
 
             // Display point total
             int points = btPlayer.Settings?.FrontierMonsterSlayingPoints ?? 0;
 			msgs.Add(" ");
-			msgs.Add($"Total Frontier Slaying Points: {points}");
+			msgs.Add($"Total Personal Task Points: {points}");
 			msgs.Add($"Gain 1 point for each task you complete");
 			msgs.Add($"Points can be exchanged for rewards at Thidranki Faste, Caer Benowyc, Bledmeer Faste or Dun Crauchon.");
 			
@@ -101,7 +87,7 @@ namespace DOL.GS.Commands
 			msgs.Add(" ");
 			msgs.Add($"Next tier reset in {hoursUntilReset} hours and {minutesUntilReset} minutes");
 			
-            client.Out.SendCustomTextWindow("Frontier Monster Slaying", msgs);
+            client.Out.SendCustomTextWindow("Personal Tasks", msgs);
         }
 	}
 }

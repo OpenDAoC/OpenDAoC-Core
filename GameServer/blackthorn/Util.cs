@@ -305,6 +305,11 @@ namespace DOL.GS
             return GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb); 
         }
 
+        public static BTPlayer GetRequestor(this DbLfgJoinRequest request)
+        {
+            return ClientService.Instance.GetPlayerByDBID(request.CharacterId) as BTPlayer;
+        }
+
 
         //For a skald, this'll only return true for Chain etc, but not Studded.
         //
@@ -368,6 +373,17 @@ namespace DOL.GS
             }
 
             return 1;
+        }
+        public static int eRealmToID(eRealm realm)
+        {
+            switch (realm)
+            {
+                case eRealm.None: return 0;
+                case eRealm.Albion: return 1;
+                case eRealm.Midgard: return 2;
+                case eRealm.Hibernia: return 3;
+                default: return 0;
+            }
         }
     }
     class GameLoopStopwatch

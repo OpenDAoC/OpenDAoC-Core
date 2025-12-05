@@ -14,6 +14,7 @@ namespace DOL.GS.GameEvents
 
         public static void Start() 
         {
+            return;
             /*
             int total = NpcMgr.GetNPCs().Count;
             List<string> doneIDs = new List<string>();

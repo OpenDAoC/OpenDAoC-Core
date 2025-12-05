@@ -331,7 +331,7 @@ namespace DOL.GS
             // Remove any existing downlevel effect first
             var existingEffect = EffectListService.GetEffectOnTarget(player, eEffect.DownLevel);
             if (existingEffect != null)
-                existingEffect.Stop();
+                existingEffect.End();
 
             // Apply new downlevel effect with PvE autogroup flag
             player.DownLevelTo = (byte) targetLevel;
@@ -347,7 +347,7 @@ namespace DOL.GS
         {
             var effect = EffectListService.GetEffectOnTarget(player, eEffect.DownLevel);
             if (effect != null)
-                effect.Stop();
+                effect.End();
         }
 
         private static void SendAutogroupInvite(GamePlayer leader, GamePlayer target)

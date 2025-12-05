@@ -217,7 +217,7 @@ namespace DOL.GS
 
         /// <summary>
         /// Generate exploration kill items for eligible mobs and add them to loot
-        /// Uses a 10-day scaling probability system for dynamic exploration rewards
+        /// Items only drop from mobs in echoed camps
         /// </summary>
         /// <param name="loot">The existing loot list to add exploration items to</param>
         /// <param name="killedMob">The mob that was killed</param>
@@ -241,18 +241,15 @@ namespace DOL.GS
             if (player == null)
                 return;
 
-            // Calculate drop chance and roll for exploration item
-            double dropChance = ExplorationKillTracker.CalculateDropChance(killedMob, player);
-             
-            
-            // Check if we should drop an exploration item based on probability
-            if (dropChance <= 0.0 || !ExplorationKillTracker.RollForExplorationDrop(killedMob))
+            // Check if this mob is in an echoed camp
+            if (!EchoService.Instance.IsEchoed(killedMob))
                 return;
 
+            if (!Util.Chance(20)) return;
             // Check if this mob qualifies for exploration drops (rare mob check when enabled)
             // Named mobs are always eligible, non-named mobs must be rare
-            if (killedMob.CurrentZone != null && !MobDeathTrackingService.IsRareMob(killedMob.CurrentZone.ID, killedMob.Name) && !killedMob.IsNamed)
-                return;
+            //if (killedMob.CurrentZone != null && !MobDeathTrackingService.IsRareMob(killedMob.CurrentZone.ID, killedMob.Name) && !killedMob.IsNamed)
+             //   return;
 
             // Create the exploration kill item
             ExplorationKillItem explorationItem = ExplorationKillItem.CreateFromMob(killedMob);
@@ -260,12 +257,9 @@ namespace DOL.GS
             {
                 loot.Add(explorationItem.Template);
                 
-                // Optional: notify player of the exploration reward
-                if (dropChance < 0.5) // If it was a relatively rare drop
-                {
-                    player.Out.SendMessage($"You found a rare exploration trophy: {explorationItem.Name}!", 
-                        eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                }
+                // Notify player of the exploration reward
+                player.Out.SendMessage($"You found an exploration trophy: {explorationItem.Name}!", 
+                    eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
             }
         }
     }

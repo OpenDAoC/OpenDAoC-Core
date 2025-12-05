@@ -5,7 +5,7 @@ using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.Language;
-using JNogueira.Discord.Webhook.Client;
+using JNogueira.Discord.WebhookClient;
 
 namespace DOL.GS.Commands
 {
@@ -263,26 +263,25 @@ namespace DOL.GS.Commands
 					}
 				}
 				
-				if (secs == 119 && GameServer.Instance.ServerStatus != EGameServerStatus.GSS_Closed && Properties.DISCORD_ACTIVE && (!string.IsNullOrEmpty(Properties.DISCORD_WEBHOOK_ID))) // 2 mins remaining
-				{
-						var discordClient = new DiscordWebhookClient(Properties.DISCORD_WEBHOOK_ID);
+				if (secs == 119 && GameServer.Instance.ServerStatus != EGameServerStatus.GSS_Closed && DiscordClientManager.TryGetClient(WebhookType.Default, out var discordClient))
+				{ 
 
-						var message = new DiscordMessage(
-							"",
-							username: "Blackthorn GameServer",
-							avatarUrl: "https://cdn.discordapp.com/avatars/924819091028586546/656e2b335e60cb1bfaf3316d7754a8fd.webp",
-							tts: false,
-							embeds: new[]
-							{
-								new DiscordMessageEmbed(
-									color: 15158332,
-									description: "The server will reboot in **2 minutes** and is temporarily not accepting new incoming connections!",
-									thumbnail: new DiscordMessageEmbedThumbnail("")
-								)
-							}
-						);
+					var message = new DiscordMessage(
+						"",
+						username: "Blackthorn GameServer",
+						avatarUrl: "https://cdn.discordapp.com/avatars/924819091028586546/656e2b335e60cb1bfaf3316d7754a8fd.webp",
+						tts: false,
+						embeds: new[]
+						{
+							new DiscordMessageEmbed(
+								color: 15158332,
+								description: "The server will reboot in **2 minutes** and is temporarily not accepting new incoming connections!",
+								thumbnail: new DiscordMessageEmbedThumbnail("")
+							)
+						}
+					);
 
-						discordClient.SendToDiscord(message);
+					discordClient.SendToDiscordAsync(message);
 				}
 			}
 		}
@@ -447,26 +446,25 @@ namespace DOL.GS.Commands
 					}
 				}
 				
-				if (secs == 119 && GameServer.Instance.ServerStatus != EGameServerStatus.GSS_Closed && Properties.DISCORD_ACTIVE && (!string.IsNullOrEmpty(Properties.DISCORD_WEBHOOK_ID))) // 2 mins remaining
-				{
-						var discordClient = new DiscordWebhookClient(Properties.DISCORD_WEBHOOK_ID);
+				if (secs == 119 && GameServer.Instance.ServerStatus != EGameServerStatus.GSS_Closed && DiscordClientManager.TryGetClient(WebhookType.Default, out var discordClient))
+				{ 
 
-						var message = new DiscordMessage(
-							"",
-							username: "Blackthorn GameServer",
-							avatarUrl: "https://cdn.discordapp.com/avatars/924819091028586546/656e2b335e60cb1bfaf3316d7754a8fd.webp",
-							tts: false,
-							embeds: new[]
-							{
-								new DiscordMessageEmbed(
-									color: 15158332,
-									description: "The server will reboot in **2 minutes** and is temporarily not accepting new incoming connections!",
-									thumbnail: new DiscordMessageEmbedThumbnail("")
-								)
-							}
-						);
+					var message = new DiscordMessage(
+						"",
+						username: "Blackthorn GameServer",
+						avatarUrl: "https://cdn.discordapp.com/avatars/924819091028586546/656e2b335e60cb1bfaf3316d7754a8fd.webp",
+						tts: false,
+						embeds: new[]
+						{
+							new DiscordMessageEmbed(
+								color: 15158332,
+								description: "The server will reboot in **2 minutes** and is temporarily not accepting new incoming connections!",
+								thumbnail: new DiscordMessageEmbedThumbnail("")
+							)
+						}
+					);
 
-						discordClient.SendToDiscord(message);
+					discordClient.SendToDiscordAsync(message);
 				}
 			}
 		}
@@ -496,10 +494,10 @@ namespace DOL.GS.Commands
 				DisplaySyntax(client);
 				return;
 			}
-			
+
+			DiscordWebhookClient discordClient;
 			DateTime date;
-			//if (m_counter > 0) return 0;
-			
+
 			// Player executing command
 			GamePlayer user = client.Player;
 
@@ -536,6 +534,7 @@ namespace DOL.GS.Commands
 				// See the comments above 'using' about SendMessage translation IDs
 				case "stop":
 				{
+
 					// If the server is counting down
 					if (m_counter != 0)
 					{
@@ -571,12 +570,8 @@ namespace DOL.GS.Commands
 						else if (log.IsInfoEnabled)
 							log.Info("Shutdown aborted. Server still accepting incoming connections!");
 
-						if (Properties.DISCORD_ACTIVE && (!string.IsNullOrEmpty(Properties.DISCORD_WEBHOOK_ID)))
+						if (DiscordClientManager.TryGetClient(WebhookType.Default, out discordClient))
 						{
-
-							var discordClient = new DiscordWebhookClient(Properties.DISCORD_WEBHOOK_ID);
-							// var discordClient = new DiscordWebhookClient("https://discord.com/api/webhooks/928723074898075708/cyZbVefc0gc__9c2wq3DwVxOBFIT45VyK-1-z7tT_uXDd--WcHrY1lw1y9H6wPg6SEyM");
-
 							var message = new DiscordMessage(
 								"",
 								username: "Blackthorn GameServer",
@@ -592,9 +587,8 @@ namespace DOL.GS.Commands
 								}
 							);
 
-							discordClient.SendToDiscord(message);
+							discordClient.SendToDiscordAsync(message);
 						}
-						
 					}
 					// If no countdown is detected
 					else
@@ -754,11 +748,8 @@ namespace DOL.GS.Commands
 				ChatUtil.SendServerMessage(player.Client, "AdminCommands.Shutdown.Msg.AttentionShutdown", m_counter / 60, date.ToString("HH:mm \"GMT\" zzz"));
 			}
 
-			if (Properties.DISCORD_ACTIVE && (!string.IsNullOrEmpty(Properties.DISCORD_WEBHOOK_ID)))
+			if (DiscordClientManager.TryGetClient(WebhookType.Default, out discordClient))
 			{
-
-				var discordClient = new DiscordWebhookClient(Properties.DISCORD_WEBHOOK_ID);
-
 				var message = new DiscordMessage(
 					"",
 					username: "Blackthorn GameServer",
@@ -774,7 +765,7 @@ namespace DOL.GS.Commands
 					}
 				);
 
-				discordClient.SendToDiscord(message);
+				discordClient.SendToDiscordAsync(message);
 			}
 
 			m_currentCallbackTime = 0;

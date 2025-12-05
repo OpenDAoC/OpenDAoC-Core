@@ -54,7 +54,9 @@ namespace DOL.GS.Effects
 	{
 		public SputinsLegacyRezzEffect(in ECSGameEffectInitParams initParams) : base(initParams)
 		{
-			AllowWhileDead = true;
+		
+			//commenting this out may break the ability?
+			//AllowWhileDead = true; 
 			EffectType = eEffect.SputinsLegacyRezz;
 		}
 		public override void OnStartEffect()
@@ -103,7 +105,7 @@ namespace DOL.GS.Effects
 			OwnerPlayer.UpdatePlayerStatus();
 			OwnerPlayer.Out.SendMessage($"You have been resurrected by Sputin's Legacy!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			OwnerPlayer.Notify(GamePlayerEvent.Revive, OwnerPlayer);
-			Stop();
+			End();
 		}
 	}
 }

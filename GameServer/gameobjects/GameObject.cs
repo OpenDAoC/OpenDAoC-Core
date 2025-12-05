@@ -474,7 +474,7 @@ namespace DOL.GS
             string result = string.Empty;
             if (text == null || text.Length <= 0) return result;
             result = text[0].ToString().ToUpper();
-            if (text.Length > 1) result += text.Substring(1, text.Length - 1);
+            if (text.Length > 1) result += text.Substring(1);
             return result;
         }
 
@@ -1035,7 +1035,7 @@ namespace DOL.GS
 
 			Notify(GameObjectEvent.Interact, this, new InteractEventArgs(player));
 			player.Notify(GameObjectEvent.InteractWith, player, new InteractWithEventArgs(this, player));
-
+			 
             foreach (DQRewardQ q in DQRewardQList)
             {
                 // Notify all our potential quests of the interaction so we can check for quest offers

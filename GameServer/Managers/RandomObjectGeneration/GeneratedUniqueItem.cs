@@ -12,8 +12,9 @@ namespace DOL.GS
     /// GeneratedUniqueItem is a subclass of UniqueItem used to create RoG object
     /// Using it as a class is much more extendable to other usage than just loot and inventory
     /// </summary>
-    public class GeneratedUniqueItem : DbItemUnique {
-        
+    public class GeneratedUniqueItem : DbItemUnique
+    {
+
         //The following properties are weights for each roll
         //It is *not* a direct chance to receive the item. It is instead
         //a chance for that item type to be randomly selected as a valid generation type
@@ -38,13 +39,13 @@ namespace DOL.GS
 
         private eCharacterClass charClass = eCharacterClass.Unknown;
 
-        private static Dictionary<int,Spell> ProcSpells = new Dictionary<int,Spell>();
+        private static Dictionary<int, Spell> ProcSpells = new Dictionary<int, Spell>();
 
         protected static Dictionary<eProperty, string> hPropertyToMagicPrefix = new Dictionary<eProperty, string>();
 
         [ScriptLoadedEvent]
         public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
-        { 
+        {
             InitializeHashtables();
         }
 
@@ -320,7 +321,7 @@ namespace DOL.GS
 
             this.ProcChance = 10;
 
-            if(((this.Object_Type >= (int)eObjectType._FirstWeapon && this.Object_Type <= (int)eObjectType._LastWeapon) || this.Object_Type == (int)eObjectType.Shield))
+            if (((this.Object_Type >= (int)eObjectType._FirstWeapon && this.Object_Type <= (int)eObjectType._LastWeapon) || this.Object_Type == (int)eObjectType.Shield))
             {
                 if (Util.Chance(50))
                 {
@@ -411,7 +412,7 @@ namespace DOL.GS
                     }
                 }
             }
-            else if(this.Object_Type >= (int)eObjectType._FirstArmor && this.Object_Type <= (int)eObjectType._LastArmor && this.Item_Type == Slot.TORSO)
+            else if (this.Object_Type >= (int)eObjectType._FirstArmor && this.Object_Type <= (int)eObjectType._LastArmor && this.Item_Type == Slot.TORSO)
             {
                 if (Util.Chance(50))
                 {
@@ -501,7 +502,7 @@ namespace DOL.GS
                         this.LevelRequirement = 40;
                     }
                 }
-                
+
             }
         }
 
@@ -515,27 +516,27 @@ namespace DOL.GS
                 validColors.Add(6); //grey
                 validColors.Add(4); //old yellow
             }
-            
+
             if (Level > 20)
             {
                 validColors.Add(17); //iron
                 validColors.Add(16); //bronze
             }
-            
+
             if (Level > 30)
             {
                 validColors.Add(18); //steel
                 validColors.Add(19); //alloy
                 validColors.Add(72); //grey1
             }
-            
+
             if (Level > 40)
             {
                 validColors.Add(22); //asterite
                 validColors.Add(20); //fine alloy
                 validColors.Add(73); //gray2
             }
-            
+
             if (Level > 50)
             {
                 validColors.Add(21); //mithril
@@ -545,32 +546,33 @@ namespace DOL.GS
                 validColors.Add(74); //grey3
                 validColors.Add(118); //charcoal
             }
-            
-            switch(realm){
+
+            switch (realm)
+            {
                 case eRealm.Hibernia:
                     if (Level > 10)
                     {
                         validColors.Add(2); //old green
                     }
-            
+
                     if (Level > 20)
                     {
                         validColors.Add(10); //leather green
-                        
+
                     }
-            
+
                     if (Level > 30)
                     {
                         validColors.Add(31); //yellow green
                         validColors.Add(32); //green
                     }
-            
+
                     if (Level > 40)
                     {
                         validColors.Add(33); //blue green
                         validColors.Add(68); //green1
                     }
-            
+
                     if (Level > 50)
                     {
                         validColors.Add(70); //green3
@@ -583,25 +585,25 @@ namespace DOL.GS
                     {
                         validColors.Add(1); //old red
                     }
-            
+
                     if (Level > 20)
                     {
                         validColors.Add(9); //leather red
-                        
+
                     }
-            
+
                     if (Level > 30)
                     {
                         validColors.Add(24); //yellow red
                         validColors.Add(27); //red
                     }
-            
+
                     if (Level > 40)
                     {
                         validColors.Add(64); //red1
                         validColors.Add(65); //red2
                     }
-            
+
                     if (Level > 50)
                     {
                         validColors.Add(66); //red3
@@ -614,25 +616,25 @@ namespace DOL.GS
                     {
                         validColors.Add(3); //old red
                     }
-            
+
                     if (Level > 20)
                     {
                         validColors.Add(14); //leather red
-                        
+
                     }
-            
+
                     if (Level > 30)
                     {
                         validColors.Add(34); //turqoise cloth
                         validColors.Add(35); //light blue
                     }
-            
+
                     if (Level > 40)
                     {
                         validColors.Add(36); //blue
                         validColors.Add(51); //blue1
                     }
-            
+
                     if (Level > 50)
                     {
                         validColors.Add(52); //blue2
@@ -784,12 +786,12 @@ namespace DOL.GS
             //allfocus
             if (CanAddFocus())
                 return eBonusType.Focus;
-            
-			// ToA allows stat cap bonuses
-			if (toa && Util.Chance(ToaItemChance))
-			{
-				return eBonusType.AdvancedStat;
-			}
+
+            // ToA allows stat cap bonuses
+            if (toa && Util.Chance(ToaItemChance))
+            {
+                return eBonusType.AdvancedStat;
+            }
 
             if (Level < 10)
             {
@@ -806,7 +808,7 @@ namespace DOL.GS
                 if (Util.Chance(ItemStatWeight)) { bonTypes.Add(eBonusType.Stat); }
                 if (Util.Chance(ItemResistWeight)) { bonTypes.Add(eBonusType.Resist); }
                 if (Util.Chance(ItemSkillWeight) && !HasSkill) { bonTypes.Add(eBonusType.Skill); }
-            
+
                 //if none of the object types were added, randomly pick between stat/resist
                 if (bonTypes.Count < 1)
                 {
@@ -817,7 +819,7 @@ namespace DOL.GS
 
                 return bonTypes[Util.Random(bonTypes.Count - 1)];
             }
-            
+
             //simple generation
             int rand = Util.Random(100);
             if (rand < 15)
@@ -829,17 +831,20 @@ namespace DOL.GS
 
         private bool HasSkill
         {
-            get { return (this.Bonus1Type == (int) eBonusType.Skill
-                || this.Bonus2Type == (int) eBonusType.Skill
-                || this.Bonus3Type == (int) eBonusType.Skill
-                || this.Bonus4Type == (int) eBonusType.Skill
-                || this.Bonus5Type == (int) eBonusType.Skill
-                || this.Bonus6Type == (int) eBonusType.Skill
-                || this.Bonus7Type == (int) eBonusType.Skill
-                || this.Bonus8Type == (int) eBonusType.Skill
-                || this.Bonus9Type == (int) eBonusType.Skill
-                || this.Bonus10Type == (int) eBonusType.Skill
-                ); }
+            get
+            {
+                return (this.Bonus1Type == (int)eBonusType.Skill
+                || this.Bonus2Type == (int)eBonusType.Skill
+                || this.Bonus3Type == (int)eBonusType.Skill
+                || this.Bonus4Type == (int)eBonusType.Skill
+                || this.Bonus5Type == (int)eBonusType.Skill
+                || this.Bonus6Type == (int)eBonusType.Skill
+                || this.Bonus7Type == (int)eBonusType.Skill
+                || this.Bonus8Type == (int)eBonusType.Skill
+                || this.Bonus9Type == (int)eBonusType.Skill
+                || this.Bonus10Type == (int)eBonusType.Skill
+                );
+            }
         }
 
         private bool CanAddFocus()
@@ -1014,7 +1019,7 @@ namespace DOL.GS
         private bool IsCompetingSkillLine(eProperty prop)
         {
             List<eProperty> skillsToCheck = new List<eProperty>();
-            if(prop == eProperty.Skill_Slashing || prop == eProperty.Skill_Thrusting || prop == eProperty.Skill_Crushing)
+            if (prop == eProperty.Skill_Slashing || prop == eProperty.Skill_Thrusting || prop == eProperty.Skill_Crushing)
             {
                 skillsToCheck.Add(eProperty.Skill_Slashing);
                 skillsToCheck.Add(eProperty.Skill_Thrusting);
@@ -1148,7 +1153,7 @@ namespace DOL.GS
                 case eCharacterClass.Animist:
                     if (Util.Chance(20))
                         return eProperty.MaxMana;
-                    
+
                     //weight stats for casters towards dex, acu, con
                     //keep some 10% chance of str or quick since useful for carrying/occasional melee
                     if (rand <= 30)
@@ -1188,7 +1193,7 @@ namespace DOL.GS
                     else if (rand <= 75)
                         return eProperty.Piety;
                     else return eProperty.Constitution;
-                
+
                 case eCharacterClass.Cleric:
                 case eCharacterClass.Shaman:
                     if (Util.Chance(20))
@@ -1202,7 +1207,7 @@ namespace DOL.GS
                     else if (rand <= 80)
                         return eProperty.Piety;
                     else return eProperty.Constitution;
-                
+
                 case eCharacterClass.Thane:
                 case eCharacterClass.Reaver:
                     if (Util.Chance(20))
@@ -1228,7 +1233,7 @@ namespace DOL.GS
                         return eProperty.Constitution;
                     else return eProperty.Quickness;
 
-                
+
                 case eCharacterClass.Druid:
                     if (Util.Chance(20))
                         return eProperty.MaxMana;
@@ -2003,9 +2008,9 @@ namespace DOL.GS
                     }
                 case eProperty.Skill_Pathfinding:
                 case eProperty.Skill_BeastCraft:
-                {
-                    return false;
-                }
+                    {
+                        return false;
+                    }
                 case eProperty.Skill_Blades:
                     {
                         if (charClass != eCharacterClass.Champion &&
@@ -2530,9 +2535,9 @@ namespace DOL.GS
                         }
                     }
                 case eProperty.Skill_Pacification:
-                {
-                    return false;
-                }
+                    {
+                        return false;
+                    }
                 case eProperty.Skill_Parry:
                     {
                         if (charClass != eCharacterClass.Berserker && //midgard
@@ -2626,9 +2631,9 @@ namespace DOL.GS
                         break;
                     }
                 case eProperty.Skill_Savagery:
-                {
-                    return false;
-                }
+                    {
+                        return false;
+                    }
                 case eProperty.Skill_Scythe:
                     {
                         if (charClass != eCharacterClass.Valewalker) { return false; }
@@ -3151,9 +3156,9 @@ namespace DOL.GS
                         break;
                     }
                 case eProperty.Skill_BeastCraft:
-                {
-                    return false;
-                }
+                    {
+                        return false;
+                    }
                 case eProperty.Skill_Blades:
                     {
                         if (charClass != eCharacterClass.Champion &&
@@ -3332,9 +3337,9 @@ namespace DOL.GS
                         break;
                     }
                 case eProperty.Skill_Nightshade:
-                {
-                    return false;
-                }
+                    {
+                        return false;
+                    }
                 case eProperty.Skill_OdinsWill:
                     {
                         return false;
@@ -3363,9 +3368,9 @@ namespace DOL.GS
                     }
                     return true;
                 case eProperty.Skill_Pathfinding:
-                {
-                    return false;
-                }
+                    {
+                        return false;
+                    }
                 case eProperty.Skill_Piercing:
                     {
                         if (charClass != eCharacterClass.Champion &&
@@ -3388,9 +3393,9 @@ namespace DOL.GS
                         break;
                     }
                 case eProperty.Skill_Savagery:
-                {
-                    return false;
-                }
+                    {
+                        return false;
+                    }
                 case eProperty.Skill_Scythe:
                     {
                         if (charClass != eCharacterClass.Valewalker) { return false; }
@@ -3545,9 +3550,9 @@ namespace DOL.GS
                         return false;
                     }
                 case eProperty.Skill_Pacification:
-                {
-                    return false;
-                }
+                    {
+                        return false;
+                    }
                 case eProperty.Skill_Dementia:
                     {
                         return false;
@@ -4054,16 +4059,16 @@ namespace DOL.GS
             if (utilityMinimum < 1) utilityMinimum = 1;
 
             cap = mobLevel - 5;
-            
+
             if (mobLevel > 70)
                 cap = mobLevel + (Util.Random(1, 5));
-            
+
             if (mobLevel < 65)
                 cap -= (Util.Random(1, 5));
-            
+
             if (mobLevel > 70 && cap < 60)
                 cap = mobLevel - 10;
-            
+
             if (cap > 80) cap = 80;
 
             //randomize cap to be 80-105% of normal value
@@ -4137,7 +4142,7 @@ namespace DOL.GS
                     //then recalculate
                 }
             }
-            
+
             //then cap it down to cieling
             if (GetTotalUtility() > cap)
             {
@@ -4263,7 +4268,7 @@ namespace DOL.GS
 
             return highestLine;
         }
-        
+
         public int GetLowestUtilitySingleLine()
         {
             double lowestUti = GetSingleUtility(Bonus1Type, Bonus1);
@@ -4333,11 +4338,11 @@ namespace DOL.GS
 
         private bool IsValidUpscaleType(int BonusType)
         {
-            return BonusType != 0 
-                   && BonusType != 163 
-                   && BonusType != 164 
-                   && BonusType != 167 
-                   && BonusType != 168 
+            return BonusType != 0
+                   && BonusType != 163
+                   && BonusType != 164
+                   && BonusType != 167
+                   && BonusType != 168
                    && BonusType != 213;
         }
 
@@ -4462,7 +4467,7 @@ namespace DOL.GS
                 }
                 else if (Bonus1Type == 9)
                 {
-                    totalUti += Bonus1 ;
+                    totalUti += Bonus1;
                 }
                 else if (Bonus1Type == 10)
                 {
@@ -4528,7 +4533,7 @@ namespace DOL.GS
                 }
                 else if (Bonus3Type == 9)
                 {
-                    totalUti += Bonus3 ;
+                    totalUti += Bonus3;
                 }
                 else if (Bonus3Type == 10)
                 {
@@ -4627,7 +4632,7 @@ namespace DOL.GS
                 }
                 else if (Bonus6Type == 9)
                 {
-                    totalUti += Bonus6 ;
+                    totalUti += Bonus6;
                 }
                 else if (Bonus6Type == 10)
                 {
@@ -4968,13 +4973,13 @@ namespace DOL.GS
             {
                 if (Util.Chance(ArmorWeight + Util.Random(ArmorWeight))) { genTypes.Add(eGenerateType.Armor); }
                 if (Util.Chance(JewelryWeight)) { genTypes.Add(eGenerateType.Magical); }
-                if (Util.Chance(WeaponWeight + Util.Random(WeaponWeight)/2) ) { genTypes.Add(eGenerateType.Weapon); }
+                if (Util.Chance(WeaponWeight + Util.Random(WeaponWeight) / 2)) { genTypes.Add(eGenerateType.Weapon); }
             }
 
             //if none of the object types were added, default to armor
             if (genTypes.Count < 1)
             {
-                if(Util.Chance(50))
+                if (Util.Chance(50))
                     genTypes.Add(eGenerateType.Armor);
                 else
                     genTypes.Add(eGenerateType.Weapon);
@@ -5038,7 +5043,7 @@ namespace DOL.GS
                 case eCharacterClass.Minstrel:
                 case eCharacterClass.Scout:
                     // some higher weight when specced in the 2h lines because they will also be specced in one hand lines on Albion
-                    
+
                     if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Polearms)) >= minSpec)
                     {
                         weaponTypes.Add(eObjectType.PolearmWeapon);
@@ -5445,7 +5450,7 @@ namespace DOL.GS
                         return GetHiberniaWeapon(charClass);
                 }
             }
-               
+
             return eObjectType.AlchemyTincture;
         }
 
@@ -7038,7 +7043,7 @@ namespace DOL.GS
                         {
                             name = GetNameFromId(model);
                         }
-                         
+
                         break;
                     }
                 case eObjectType.CelticSpear:
@@ -7202,16 +7207,16 @@ namespace DOL.GS
                         switch (name)
                         {
                             case "Drum":
-                                this.DPS_AF=1;
+                                this.DPS_AF = 1;
                                 break;
                             case "Lute":
-                                this.DPS_AF=2;
+                                this.DPS_AF = 2;
                                 break;
                             case "Flute":
-                                this.DPS_AF=3;
+                                this.DPS_AF = 3;
                                 break;
                             case "Harp":
-                                this.DPS_AF=4;
+                                this.DPS_AF = 4;
                                 break;
                         }
                         break;
@@ -8868,7 +8873,7 @@ namespace DOL.GS
                     {
                         validModels.Add(318);
                     }
-                    if(Level > 20)
+                    if (Level > 20)
                         validModels.Add(1030);
                     if (Level > 30)
                     {
@@ -8880,14 +8885,14 @@ namespace DOL.GS
 
                     if (Level > 50)
                         validModels.Add(660);
-                    
+
                     break;
                 default:
                     validModels.Add(2);
                     break;
             }
 
-             
+
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -8923,7 +8928,7 @@ namespace DOL.GS
                     if (Level > 40)
                     {
                         validModels.Add(1010);
-                        validModels.Add(1011);                      
+                        validModels.Add(1011);
                     }
 
                     if (Level > 50)
@@ -8932,14 +8937,14 @@ namespace DOL.GS
                         validModels.Add(1018);
                         validModels.Add(654);
                     }
-                     
+
 
                     break;
                 default:
                     validModels.Add(2);
                     break;
             }
-             
+
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -9010,7 +9015,7 @@ namespace DOL.GS
                 default:
                     validModels.Add(6);
                     break;
-            } 
+            }
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -9039,7 +9044,7 @@ namespace DOL.GS
 
                     if (Level > 50)
                     {
-                        validModels.Add(473);                        
+                        validModels.Add(473);
                     }
                     break;
                 case eRealm.Albion:
@@ -9092,7 +9097,7 @@ namespace DOL.GS
                 default:
                     validModels.Add(445);
                     break;
-            } 
+            }
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -9160,7 +9165,7 @@ namespace DOL.GS
                     if (Level > 40)
                     {
                         validModels.Add(1031);
-                        validModels.Add(1034); 
+                        validModels.Add(1034);
                     }
                     if (Level > 50)
                         validModels.Add(1028);
@@ -9169,7 +9174,7 @@ namespace DOL.GS
                     validModels.Add(449);
                     break;
             }
-             
+
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -9255,7 +9260,7 @@ namespace DOL.GS
                     validModels.Add(449);
                     break;
             }
-             
+
             /*
             if (Util.Chance(1) && Level > 50)
             {
@@ -9281,18 +9286,18 @@ namespace DOL.GS
                         validModels.Add(2661);
                     if (Level > 40)
                     {
-                        
+
                     }
                     if (Level > 50)
                     {
                         validModels.Add(2208);
-                        
+
                     }
                     break;
                 default:
                     validModels.Add(846);
                     break;
-            }  
+            }
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -9374,7 +9379,7 @@ namespace DOL.GS
                     validModels.Add(1);
                     break;
             }
-             
+
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -9397,11 +9402,11 @@ namespace DOL.GS
                                 validModels.Add(649);
                             if (Level > 40)
                             {
-                                validModels.Add(873); 
+                                validModels.Add(873);
                             }
                             if (Level > 50)
                             {
-                                validModels.Add(874); 
+                                validModels.Add(874);
                             }
                             break;
                         case eDamageType.Crush:
@@ -9411,7 +9416,7 @@ namespace DOL.GS
                             if (Level > 20)
                                 validModels.Add(870);
                             if (Level > 30)
-                                validModels.Add(875); 
+                                validModels.Add(875);
                             break;
                         case eDamageType.Thrust:
                             validModels.Add(26);
@@ -9423,11 +9428,11 @@ namespace DOL.GS
                                 validModels.Add(649);
                             if (Level > 40)
                             {
-                                validModels.Add(871); 
+                                validModels.Add(871);
                             }
                             if (Level > 50)
                             {
-                                validModels.Add(872); 
+                                validModels.Add(872);
                             }
                             break;
                     }
@@ -9500,7 +9505,7 @@ namespace DOL.GS
                     validModels.Add(328);
                     break;
             }
-             
+
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -9551,14 +9556,14 @@ namespace DOL.GS
                     if (Level > 50)
                     {
                         validModels.Add(851);
-                        validModels.Add(852); 
+                        validModels.Add(852);
                     }
                     break;
                 default:
                     validModels.Add(132);
                     break;
             }
-             
+
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -9581,8 +9586,8 @@ namespace DOL.GS
                                 validModels.Add(869);
                             if (Level > 40)
                             {
-                                validModels.Add(2669); 
-                            } 
+                                validModels.Add(2669);
+                            }
                             break;
                         case eDamageType.Slash:
                             validModels.Add(857);
@@ -9596,8 +9601,8 @@ namespace DOL.GS
                                 validModels.Add(868);
                             if (Level > 40)
                             {
-                                validModels.Add(2670); 
-                            } 
+                                validModels.Add(2670);
+                            }
                             break;
                     }
                     break;
@@ -9631,13 +9636,13 @@ namespace DOL.GS
                             {
                                 validModels.Add(972);
                                 validModels.Add(974);
-                                validModels.Add(976);                           
+                                validModels.Add(976);
                             }
                             if (Level > 50)
                             {
                                 validModels.Add(978);
                                 validModels.Add(980);
-                                validModels.Add(982);                          
+                                validModels.Add(982);
                             }
                             break;
                         case eDamageType.Slash:
@@ -9654,13 +9659,13 @@ namespace DOL.GS
                             {
                                 validModels.Add(971);
                                 validModels.Add(973);
-                                validModels.Add(975);                             
+                                validModels.Add(975);
                             }
                             if (Level > 50)
                             {
                                 validModels.Add(977);
                                 validModels.Add(979);
-                                validModels.Add(981); 
+                                validModels.Add(981);
                             }
                             break;
                     }
@@ -9689,7 +9694,7 @@ namespace DOL.GS
                     if (Level > 40)
                     {
                         validModels.Add(893);
-                        validModels.Add(894); 
+                        validModels.Add(894);
                     }
                     break;
                 default:
@@ -9756,7 +9761,7 @@ namespace DOL.GS
                         validModels.Add(881);
                         validModels.Add(1168);
                         validModels.Add(1167);
-                        validModels.Add(1170); 
+                        validModels.Add(1170);
                     }
                     break;
                 case eRealm.Hibernia:
@@ -9800,7 +9805,7 @@ namespace DOL.GS
                     break;
             }
 
-            
+
             return validModels[Util.Random(validModels.Count - 1)];
         }
 
@@ -9994,7 +9999,7 @@ namespace DOL.GS
                                 validModels.Add(1140);
                                 validModels.Add(1141);
                             }
-                            if(Level > 30)
+                            if (Level > 30)
                             {
                                 validModels.Add(1130);
                                 validModels.Add(1131);
@@ -10083,20 +10088,21 @@ namespace DOL.GS
             }
             if (Level > 30)
             {
-                if(realm == eRealm.Albion)
+                if (realm == eRealm.Albion)
                 {
                     validModels.Add(2976);
                     validModels.Add(2977);
                     validModels.Add(2978);
-                } else if (realm == eRealm.Hibernia)
+                }
+                else if (realm == eRealm.Hibernia)
                 {
                     validModels.Add(2979);
                     validModels.Add(2980);
                     validModels.Add(2981);
                 }
-               
+
             }
-            if(Level > 40)
+            if (Level > 40)
             {
                 validModels.Add(2114);
                 validModels.Add(2115);
@@ -10666,7 +10672,8 @@ namespace DOL.GS
         #endregion
 
         #region definitions
-        public enum eBonusType {
+        public enum eBonusType
+        {
             Stat,
             AdvancedStat,
             Resist,
@@ -10674,7 +10681,8 @@ namespace DOL.GS
             Focus,
         }
 
-        public enum eGenerateType {
+        public enum eGenerateType
+        {
             Weapon,
             Armor,
             Magical,
@@ -10869,7 +10877,7 @@ namespace DOL.GS
             eObjectType.Longbow,
             eObjectType.Flexible,
             eObjectType.PolearmWeapon,
-			eObjectType.Instrument,
+            eObjectType.Instrument,
         };
 
         public static eObjectType[] AlbionArmor = new eObjectType[]

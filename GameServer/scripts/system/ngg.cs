@@ -155,6 +155,23 @@ namespace DOL.GS.Commands
             return template;
         }
 
+        public static GameNpcInventoryTemplate GetRandomGameNpcInventoryTemplate(int armorType)
+        {
+            GameNpcInventoryTemplate template = new GameNpcInventoryTemplate();
+            for (int i = 0; i < 6; i++)
+            {
+                template.AddNPCEquipment((eInventorySlot)slots[i], armor[armorType][i][Util.Random(armor[armorType][i].Length - 1)], Util.Random(86), 0); 
+            }
+            return template;
+        }
+        public static GameNpcInventoryTemplate GiveCloak()
+        {
+
+            GameNpcInventoryTemplate template = new GameNpcInventoryTemplate();
+            template.AddNPCEquipment((eInventorySlot)slots[6], cloak[Util.Random(cloak.Length - 1)], 1, 0);
+            return template;
+        }
+
         public void OnCommand(GameClient client, string[] args)
         {
             bool getcloak;

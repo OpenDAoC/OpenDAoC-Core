@@ -24,5 +24,13 @@ namespace DOL.GS
                 list[n] = value;
             }
         }
+        public static DbCoreCharacter GetCharacter(this DbAccount account, string id)
+        {
+            foreach (var character in account.Characters)
+            {
+                if (character.ObjectId == id) return character;
+            }
+            return null;
+        }
     }
 }

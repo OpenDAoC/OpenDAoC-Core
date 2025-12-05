@@ -1,51 +1,109 @@
+using DOL.Database;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 
 namespace DOL.GS
 {
+
     public class PendingJoinRequest
     {
-        public GamePlayer Requestor { get; set; }
+        public string RequestorCharacterId { get; set; }
+        public string RequestorName { get; set; } // Cached for display purposes
         public DateTime RequestedAt { get; set; }
         public DateTime ExpiresAt { get; set; }
 
+        public DbLfgPostingRole Role { get; set; }
         public bool IsExpired() => DateTime.Now >= ExpiresAt;
+        
+        /// <summary>
+        /// Gets the requestor's GamePlayer if they are currently online
+        /// </summary>
+        public GamePlayer GetRequestor()
+        {
+            if (string.IsNullOrEmpty(RequestorCharacterId))
+                return null;
+            return ClientService.Instance.GetPlayerByID(RequestorCharacterId);
+        }
     }
 
     public class LFGPosting
-    {
-        // Identifiers
-        public string PostingId { get; set; }
-        public string CreatorCharacterId { get; set; }
-        public GamePlayer Creator { get; set; }
-
+    { 
         // Configuration
-        public eLFGActivityType ActivityType { get; set; }
-        public eLFGGroupSize GroupSize { get; set; }
-        public string Objective { get; set; }
-        public HashSet<eLFGClassRole> NeededRoles { get; set; }
-        public int? MinLevel { get; set; }
-        public int? MaxLevel { get; set; }
-        public bool AutosplitCoins { get; set; }
-        public bool AutosplitLoot { get; set; }
-
-        // Metadata
-        public DateTime CreatedAt { get; set; }
-        public DateTime ExpiresAt { get; set; }
-        public eRealm Realm { get; set; }
+        public eLFGActivityType ActivityType
+        {
+            get
+            {
+                return (eLFGActivityType)DBPosting.ActivityType;
+            }
+            set
+            {
+                DBPosting.ActivityType = (int)value;
+            }
+        }
+         
+        public eLFGTimeType TimeType
+        {
+            get
+            {
+                return (eLFGTimeType)DBPosting.TimeType;
+            }
+        }
+        public List<LFGPostingRoleDto> Roles { get; set; } 
+           
         public bool HasRefreshed { get; set; }
 
+        public DbLfgPosting DBPosting
+        {
+            get;
+            set;
+        }
+
         // State
-        public List<GamePlayer> GroupMembers { get; set; }
-        public ConcurrentDictionary<string, PendingJoinRequest> PendingRequests { get; set; }
+        public List<string> GroupMemberIds { get; set; }
+        //public ConcurrentDictionary<string, DbLfgJoinRequest> PendingRequests { get; set; }
 
         // Helper methods
-        public bool IsExpired() => DateTime.Now >= ExpiresAt;
-        public bool IsOnline() => Creator?.Client?.IsPlaying ?? false;
-        public bool IsFull() => GroupMembers.Count >= 8;
-        public int CurrentSize => GroupMembers?.Count ?? 1;
+        public bool IsExpired() => DateTime.Now >= DBPosting.ExpiresAt;
+        
+        /// <summary>
+        /// Gets the creator's GamePlayer if they are currently online
+        /// </summary>
+        public GamePlayer GetCreator()
+        {
+            if (string.IsNullOrEmpty(DBPosting.CreatorCharacterId))
+                return null;
+            return ClientService.Instance.GetPlayerByID(DBPosting.CreatorCharacterId);
+        }
+        
+        /// <summary>
+        /// Checks if the creator is currently online
+        /// </summary>
+        public bool IsOnline()
+        {
+            var creator = GetCreator();
+            return creator?.Client?.IsPlaying ?? false;
+        }
+        
+        /// <summary>
+        /// Gets list of currently online group members
+        /// </summary>
+        public List<GamePlayer> GetOnlineGroupMembers()
+        {
+            if (GroupMemberIds == null || GroupMemberIds.Count == 0)
+                return new List<GamePlayer>();
+                
+            return GroupMemberIds
+                .Select(id => ClientService.Instance.GetPlayerByID(id))
+                .Where(p => p != null)
+                .ToList();
+        }
+        
+        public bool IsFull() => (GroupMemberIds?.Count ?? 1) >= 8;
+        public int CurrentSize => GroupMemberIds?.Count ?? 1;
+        /*
         public int MaxSize => GroupSize switch
         {
             eLFGGroupSize.Solo => 1,
@@ -53,17 +111,17 @@ namespace DOL.GS
             eLFGGroupSize.Medium => 6,
             eLFGGroupSize.Full => 8,
             _ => 8
-        };
+        };*/
 
         /// <summary>
         /// Gets the age of the posting in minutes
         /// </summary>
-        public int AgeInMinutes => (int)(DateTime.Now - CreatedAt).TotalMinutes;
+        public int AgeInMinutes => (int)(DateTime.Now - DBPosting.CreatedAt).TotalMinutes;
 
         /// <summary>
         /// Gets the time remaining until expiration in minutes
         /// </summary>
-        public int MinutesUntilExpiration => (int)(ExpiresAt - DateTime.Now).TotalMinutes;
+        public int MinutesUntilExpiration => (int)(DBPosting.ExpiresAt - DateTime.Now).TotalMinutes;
 
         /// <summary>
         /// Determines the visual indicator color based on posting age and expiration
@@ -111,30 +169,56 @@ namespace DOL.GS
 
         public LFGPosting()
         {
-            NeededRoles = new HashSet<eLFGClassRole>();
-            GroupMembers = new List<GamePlayer>();
-            PendingRequests = new ConcurrentDictionary<string, PendingJoinRequest>();
+            Roles = new List<LFGPostingRoleDto>();
+            GroupMemberIds = new List<string>(); 
         }
+    }
+
+    public class LFGPostingRoleDto
+    {
+        public DbLfgPostingRole DBRole
+        {
+            get;
+            set;
+        }
+        public ConcurrentBag<DbLfgJoinRequest> JoinRequests
+        {
+            get;
+            set;
+        }
+      //  public readonly Lock joinLock = new();
+        public SemaphoreSlim semaphore = new SemaphoreSlim(1, 1);
     }
 
     public class LFGPostingConfig
     {
-        public eLFGActivityType ActivityType { get; set; }
-        public eLFGGroupSize GroupSize { get; set; }
+        public eLFGActivityType ActivityType { get; set; } 
+        public eLFGTimeType TimeType { get; set; }
         public string Objective { get; set; }
-        public HashSet<eLFGClassRole> NeededRoles { get; set; }
-        public int? MinLevel { get; set; }
-        public int? MaxLevel { get; set; }
+        public List<CreateLFGPostingNeededRoleDto> NeededRoles { get; set; }
+        public int MinLevel { get; set; }
+        public int MaxLevel { get; set; }
         public bool AutosplitCoins { get; set; }
         public bool AutosplitLoot { get; set; }
-        public bool EnrollInAutogroup { get; set; }
+        public DateTime StartTime
+        {
+            get;
+            set;
+        }
 
         public LFGPostingConfig()
         {
-            NeededRoles = new HashSet<eLFGClassRole> { eLFGClassRole.Any };
+            NeededRoles = new List<CreateLFGPostingNeededRoleDto>()
+            {
+                new CreateLFGPostingNeededRoleDto()
+                {
+                    role = eLFGClassRole.Any,
+                    countNeeded = 7
+                }
+            };
             AutosplitCoins = true;
             AutosplitLoot = true;
-            EnrollInAutogroup = false;
+            TimeType = eLFGTimeType.Live; // Default to Live
         }
     }
 }

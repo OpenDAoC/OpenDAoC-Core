@@ -159,7 +159,8 @@ namespace DOL.GS
             AddStep(AttackService.Instance, AttackService.Instance.Tick);
             AddStep(CastingService.Instance, CastingService.Instance.Tick);
             AddStep(EffectService.Instance, EffectService.Instance.Tick);
-            AddStep(EffectListService.Instance, EffectListService.Instance.Tick);
+            AddStep(EffectListService.Instance, EffectListService.Instance.BeginTick);
+            AddStep(EffectListService.Instance, EffectListService.Instance.EndTick);
             AddStep(MovementService.Instance, MovementService.Instance.Tick);
             AddStep(CraftingService.Instance, CraftingService.Instance.Tick);
             AddStep(ReaperService.Instance, ReaperService.Instance.Tick);
@@ -180,6 +181,7 @@ namespace DOL.GS
             AddStep(BountyService.Instance, BountyService.Instance.Tick);
             AddStep(BattleGuardianService.Instance, BattleGuardianService.Instance.Tick);
             AddStep(MobDeathTrackingService.Instance, MobDeathTrackingService.Instance.Tick);
+            AddStep(EchoService.Instance, EchoService.Instance.Tick);
             // [BT] Blackthorn services end.
 
             AddStep(ClientService.Instance, ClientService.Instance.EndTick);

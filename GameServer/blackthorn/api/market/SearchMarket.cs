@@ -38,7 +38,7 @@ namespace DOL.GS
                 return;
             }
             
-            GamePlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
+            BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
             if (player == null)
             {
                 await c.Response.WriteAsJsonAsync(new

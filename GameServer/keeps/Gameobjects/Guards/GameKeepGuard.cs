@@ -97,7 +97,18 @@ namespace DOL.GS.Keeps
             }
         }
 
-        public override int RespawnInterval { get => base.RespawnInterval * 2; set => base.RespawnInterval = value; }
+        public override int RespawnInterval
+        {
+            get
+            {
+                if (Component != null && Component.Keep.Guild != null)
+                {
+                    return base.RespawnInterval * 2;
+                }
+                return base.RespawnInterval * 4;
+            }
+            set { base.RespawnInterval = value; }
+        }
 
         /// <summary>
         /// We do this because if we set level when a guard is waiting to respawn,

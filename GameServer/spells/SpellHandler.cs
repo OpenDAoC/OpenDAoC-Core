@@ -272,7 +272,7 @@ namespace DOL.GS.Spells
 			{
 				if (effect.SpellHandler.Spell.SpellType == spellType)
 				{
-					effect.Stop();
+					effect.End();
 					return true;
 				}
 			}
@@ -520,7 +520,7 @@ namespace DOL.GS.Spells
 			{
 				ECSPulseEffect effect = EffectListService.GetPulseEffectOnTarget(m_caster, m_spell);
 
-				if (effect != null && effect.Stop())
+				if (effect != null && effect.End())
 				{
 					if (m_spell.InstrumentRequirement == 0)
 						MessageToCaster("You cancel your effect.", eChatType.CT_Spell);
@@ -1080,9 +1080,9 @@ namespace DOL.GS.Spells
 			{
 				_lastDuringCastLosCheckTime = GameLoop.GameLoopTime;
 
-				if (m_spell.Target is not eSpellTarget.SELF and not eSpellTarget.GROUP and not eSpellTarget.CONE and not eSpellTarget.PET &&
-					m_spell.Range > 0 &&
-					LosChecker != null)
+				// Target check may appear redundant since CastingComponent is supposed to set LosChecker to null when no LoS check is required.
+				// But for player casted spells, the target is determined by SpellHandler.
+				if (LosChecker != null && target != Caster)
 				{
 					if (Caster is GameNPC npc)
 						LosChecker.Out.SendCheckLos(npc, target, CheckNpcLosDuringCastCallback);
@@ -2241,7 +2241,7 @@ namespace DOL.GS.Spells
 				if (instrument != null)
 				{
 					duration *= 1.0 + Math.Min(1.0, instrument.Level / (double) Caster.Level); // Up to 200% duration for songs.
-					duration *= instrument.Condition / (double) instrument.MaxCondition * instrument.Quality / 100;
+					duration *= instrument.Quality * 0.01 * instrument.ConditionPercent * 0.01;
 				}
 			}
 
@@ -2671,7 +2671,7 @@ namespace DOL.GS.Spells
 				if (!pulseSpell.SpellHandler.Spell.IsFocus)
 					continue;
 
-				pulseSpell.Stop();
+				pulseSpell.End();
 			}
 		}
 
@@ -3298,14 +3298,9 @@ namespace DOL.GS.Spells
 			ad.Target.OnAttackedByEnemy(ad);
 			ad.Attacker.DealDamage(ad);
 
-			if (ad.Damage > 0)
-			{
-				foreach (GamePlayer player in ad.Target.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-				{
-					if (player.IsSimulatedPlayer) continue;
-					player.Out.SendCombatAnimation(null, ad.Target, 0, 0, 0, 0, (byte) attackResult, ad.Target.HealthPercent);
-				}
-			}
+
+			foreach (GamePlayer player in ad.Target.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+				player.Out.SendCombatAnimation(ad.Attacker, ad.Target, 0, 0, 0, 0, (byte) attackResult, ad.Target.HealthPercent);
 
 			m_lastAttackData = ad;
 		}

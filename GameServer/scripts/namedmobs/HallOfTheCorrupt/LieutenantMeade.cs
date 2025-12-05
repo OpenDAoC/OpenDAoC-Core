@@ -152,6 +152,7 @@ namespace DOL.GS
                 HOC.Level = 50;
                 HOC.Size = 50;
                 HOC.CurrentRegionID = 277; //hall of the corrupt
+                HOC.RespawnInterval = ServerProperties.Properties.SET_SI_EPIC_ENCOUNTER_RESPAWNINTERVAL * 60000; //1min is 60000 miliseconds
                 HOC.Faction = FactionMgr.GetFactionByID(187);
 
                 HOC.X = 31874;
@@ -195,7 +196,7 @@ namespace DOL.AI.Brain
                 var effects = Body.effectListComponent.GetPulseEffects();
 
                 for (int i = 0; i < effects.Count; i++)
-                    effects[i].Stop();//cancel here all pulse effect
+                    effects[i].End();//cancel here all pulse effect
             }
             if (Body.InCombat && HasAggro)
             {

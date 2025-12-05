@@ -66,6 +66,47 @@ namespace DOL.GS.Commands
                         UpdateItemPrices.StartScript(items);
                         break;
                     }*/
+                case "loadpostings":
+                    LFGPostingService.LoadPostingsFromDatabase();
+                    player.Out.SendMessage($"done", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    break;
+                case "echon":
+                    {
+                        GameNPC npc = new GameNPC()
+                        {
+                            Name = "Belinda",
+                            Model = 10,
+                            CurrentRegionID = player.CurrentRegionID,
+                            X = player.X,
+                            Y = player.Y,
+                            Z = player.Z,
+                            Flags = GameNPC.eFlags.PEACE,
+                            Level = player.Level,
+                        };
+                        npc.AddToWorld();
+                        npc.Flags ^= GameNPC.eFlags.PEACE;
+                        npc.Inventory = NGGCommandHandler.GiveCloak();
+                        npc.BroadcastLivingEquipmentUpdate();
+                        break;
+                    }
+                case "echotest":
+                    EchoService.Instance.RotateEchoedCamps();
+                    player.Out.SendMessage($"rotate", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    break;
+                case "echoscan":
+                    EchoService.Instance.ScanForCamps();
+                    player.Out.SendMessage($"rotate", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    break;
+                case "echoport":
+                    foreach (var gamenpc in player.CurrentZone.GetNPCsOfZone(eRealm.None))
+                    {
+                        if (gamenpc.EchoCamp != null)
+                        {
+                            player.MoveTo(gamenpc.CurrentRegionID, gamenpc.X, gamenpc.Y, gamenpc.Z, 0);
+                        }
+                    }
+                    player.Out.SendMessage($"rotate", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    break;
                 case "dlt":
                     DeleteLootTemplates.Start();
                     player.Out.SendMessage($"DLT done", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
@@ -100,8 +141,7 @@ namespace DOL.GS.Commands
                         break;
                     }
                 case "cmtq":
-                    {
-                        CreateMobTypeQuests.Create();
+                    { 
                         break;
                     }
                 case "ce":
