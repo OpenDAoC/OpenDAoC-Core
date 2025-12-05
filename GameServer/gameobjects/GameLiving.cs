@@ -1333,7 +1333,7 @@ namespace DOL.GS
 					return 0;
 
 				baseBlockChance = GetModified(eProperty.BlockChance);
-				baseBlockChance *= shield.Quality * 0.01 * (shield.Condition / (double) shield.MaxCondition);
+				baseBlockChance *= shield.Quality * 0.01 * shield.ConditionPercent * 0.01;
 			}
 			else
 				baseBlockChance = GetModified(eProperty.BlockChance);
@@ -1402,7 +1402,7 @@ namespace DOL.GS
 					{
 						foreach (GameLiving living in attackerPlayer.Group.GetMembersInTheGroup())
 						{
-							if (IsWithinRadius(living, WorldMgr.MAX_EXPFORKILL_DISTANCE) && living.IsAlive && living.ObjectState is eObjectState.Active)
+							if (IsWithinRadius(living, WorldMgr.MAX_EXPFORKILL_DISTANCE) && living.ObjectState is eObjectState.Active)
 							{
 								if (living == attackerPlayer)
 									AddXPGainer(living, damageDealt);
@@ -1619,7 +1619,7 @@ namespace DOL.GS
 							playerAttacker.Out.SendMessage(LanguageMgr.GetTranslation(playerAttacker.Client, "AblativeArmor.Attacker", damageAbsorbed), eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
 
 						if (ablativeHp <= 0)
-							effect.Stop();
+							effect.End();
 						else
 							effect.RemainingValue = ablativeHp;
 					}
@@ -1801,28 +1801,30 @@ namespace DOL.GS
 				return false;
 
 			bool removeMez = false;
-			bool removeSnare = false; // Immunity-triggering snare/root spells
-			bool removeMovementSpeedDebuff = false; // Non-immunity snares like focus snare, melee snares, DD+Snare spells, etc.
+			bool removeMovementSpeedDebuff = false;
 
 			// Attack was Melee
-			if (ad.AttackType != AttackData.eAttackType.Spell)
+			if (ad.AttackType is not eAttackType.Spell)
 			{
 				switch (ad.AttackResult)
 				{
 					case eAttackResult.HitStyle:
 					case eAttackResult.HitUnstyled:
-						removeSnare = true;
+					{
 						removeMez = true;
 						removeMovementSpeedDebuff = true;
 						break;
+					}
 					case eAttackResult.Blocked:
 					case eAttackResult.Evaded:
 					case eAttackResult.Fumbled:
 					case eAttackResult.Missed:
 					case eAttackResult.Parried:
+					{
 						// Missed melee swings still break mez.
 						removeMez = true;
 						break;
+					}
 				}
 			}
 			// Attack was a Spell. Note that a spell being resisted does not mean it does not break mez.
@@ -1835,7 +1837,6 @@ namespace DOL.GS
 					if (ad.SpellHandler is not DamageShieldSpellHandler)
 					{
 						removeMez = true;
-						removeSnare = true;
 						removeMovementSpeedDebuff = true;
 					}
 				}
@@ -1862,35 +1863,32 @@ namespace DOL.GS
 					case eEffect.Mez:
 					{
 						if (removeMez)
-							effect.Stop();
-
-						break;
-					}
-					case eEffect.Snare:
-					{
-						if (removeSnare)
-							effect.Stop();
+							effect.End();
 
 						break;
 					}
 					case eEffect.MovementSpeedDebuff:
 					{
-						if (removeMovementSpeedDebuff && effect is ECSGameSpellEffect spellEffect && spellEffect.SpellHandler.Spell.SpellType is not eSpellType.UnbreakableSpeedDecrease)
-							effect.Stop();
+						if (removeMovementSpeedDebuff &&
+							effect is ECSGameSpellEffect spellEffect &&
+							spellEffect.SpellHandler.Spell.SpellType is not eSpellType.UnbreakableSpeedDecrease and not eSpellType.PreventFlight)
+						{
+							effect.End();
+						}
 
 						break;
 					}
 					case eEffect.Ichor:
 					{
 						if (removeMovementSpeedDebuff)
-							effect.Stop();
+							effect.End();
 
 						break;
 					}
 				}
 			}
 
-			return removeMez || removeSnare || removeMovementSpeedDebuff;
+			return removeMez || removeMovementSpeedDebuff;
 		}
 
 		public virtual void TryCancelMovementSpeedBuffs(AttackData attackData, bool isAttacker)
@@ -1912,7 +1910,7 @@ namespace DOL.GS
 						continue;
 
 					if (ShouldBeCancelled(attackData, effect) )
-						effect.Stop();
+						effect.End();
 				}
 			}
 
@@ -1922,7 +1920,7 @@ namespace DOL.GS
 				var sosEffect = effectListComponent.GetAbilityEffects(eEffect.SpeedOfSound);
                 foreach (var sos in sosEffect)
                 {
-                    sos.Stop();
+                    sos.End();
                 }
             }
 
@@ -1934,7 +1932,7 @@ namespace DOL.GS
 				foreach (ECSGameSpellEffect effect in ownerEffects)
 				{
 					if (ShouldBeCancelled(attackData, effect))
-						effect.Stop();
+						effect.End();
 				}
 			}
 
@@ -2889,7 +2887,13 @@ namespace DOL.GS
 
 			// Cancel all active conc spell effects from other casters.
 			foreach (ECSGameSpellEffect effect in effectListComponent.GetSpellEffects().Where(e => e.IsConcentrationEffect()))
-				effect.Stop(false);
+				effect.End(false);
+		}
+
+		public override void Delete()
+		{
+			effectListComponent.CancelAll();
+			base.Delete();
 		}
 
 		#endregion

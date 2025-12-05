@@ -57,19 +57,7 @@ namespace DOL.GS
                     error = "quest not found"
                 });
                 return;
-            }
-            if (quest.GoalsCompleted())
-            {
-                player.OnQuestsChanged();
-                await c.Response.WriteAsJsonAsync(new
-                {
-                    success = false,
-                    error = "You can't abandon a finished quest"
-                });
-                return;
-
-            }
-            quest.AbortQuest();
+            } 
 
             await c.Response.WriteAsJsonAsync(new
             {

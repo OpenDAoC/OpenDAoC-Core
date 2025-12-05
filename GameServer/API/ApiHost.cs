@@ -372,6 +372,11 @@ namespace DOL.GS.API
             get;
             set;
         }
+        public int sellPrice
+        {
+            get;
+            set;
+        }
         public long secondsSinceList
         {
             get;
@@ -627,7 +632,14 @@ namespace DOL.GS.API
                 val = item.Price * itemCount / packSize;
 
             this.price = (int)val;
-            this.secondsSinceList = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - item.ListedTime;
+            this.sellPrice = item.SellPrice;
+            if (item.ListedTime > 0)
+            {
+                this.secondsSinceList = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - item.ListedTime;
+            } else
+            {
+                this.secondsSinceList = -1;
+            }
             this.count = item.Count;
             this.level = item.Level;
             this.isTradable = item.IsTradable;

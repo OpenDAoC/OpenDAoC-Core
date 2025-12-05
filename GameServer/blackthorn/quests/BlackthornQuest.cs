@@ -57,13 +57,6 @@ namespace Blackthorn.GS
         protected virtual void DiscoverAndAddQuestSteps(BTPlayer player)
         {
             if (player == null) return;
-
-            //stupid workaround as this code is kinda slow
-            if (this is MobTypeQuest)
-            {
-                AddStep(new Step_MobTypeQuest(player, this as MobTypeQuest));
-                return;
-            }
             var questType = this.GetType();
             var stepAttributes = questType.GetCustomAttributes<QuestStepAttribute>();
 

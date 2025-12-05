@@ -104,6 +104,8 @@ namespace BlackthornLauncher
                 if (AccountTokens.TryRemove(account, out string removedToken))
                 {
                     log.Info($"Removed stale account token for {account}");
+                    log.Info($"Removed stale account token for {account}");
+                    log.Info($"Removed stale account token for {account}");
                     // Also clean up from TokenXPlayer
                     TokenXPlayer.TryRemove(removedToken, out _);
                 }
@@ -159,6 +161,8 @@ namespace BlackthornLauncher
 
         protected override void OnClose(CloseEventArgs e)
         {
+            log.Info($"WebSocket OnClose called");
+            log.Info($"WebSocket OnClose called");
             log.Info($"WebSocket OnClose called");
             connectedClients.Remove(this);
             

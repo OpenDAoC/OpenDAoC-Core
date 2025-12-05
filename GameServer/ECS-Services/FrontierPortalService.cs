@@ -196,7 +196,7 @@ namespace DOL.GS
         }
 
         private static void CheckPortals()
-        {
+        { 
             var list = WorldMgr.Zones.Values.Where(zone => zone.IsRvR && !zone.IsBG).ToList();
 
             //cache the before values so we know what changed at the end
@@ -215,9 +215,9 @@ namespace DOL.GS
             var albEnemies = GetWeightedEnemyCount(eRealm.Albion);
             var hibEnemies = GetWeightedEnemyCount(eRealm.Hibernia);
             var midEnemies = GetWeightedEnemyCount(eRealm.Midgard);
-
+             
             //handle primary port checks
-            if(AlbSecondaryActive)
+            if (AlbSecondaryActive)
                 AlbPrimaryActive = albEnemies <= primaryThreshold;
             
             if(HibSecondaryActive)
@@ -241,7 +241,7 @@ namespace DOL.GS
                 MidSecondaryActive = false;
             else
                 MidSecondaryActive = true;
-            
+             
             AlbSecondaryActive = albEnemies <= secondaryThreshold || albPrimaryCache || AlbPrimaryActive;
             HibSecondaryActive = hibEnemies <= secondaryThreshold || hibPrimaryCache || HibPrimaryActive;
             MidSecondaryActive = midEnemies <= secondaryThreshold || midPrimaryCache || MidPrimaryActive;
@@ -250,7 +250,10 @@ namespace DOL.GS
             foreach (var zone in list)
             {
                 if (zone is null) continue;
-                PortalPlayerCounts[zone.ID]?.Clear();
+                if (PortalPlayerCounts.ContainsKey(zone.ID))
+                {
+                    PortalPlayerCounts[zone.ID]?.Clear();
+                }
                 
                 zone.BonusBountypoints = IsPrimaryZone(zone) || IsSecondaryZone(zone) ? BPBonus : 0;
             }

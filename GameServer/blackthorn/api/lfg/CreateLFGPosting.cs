@@ -1,0 +1,200 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using DOL.Database;
+using DOL.GS.API;
+using DOL.GS.API.Routes;
+using Microsoft.AspNetCore.Http;
+using Newtonsoft.Json;
+
+namespace DOL.GS
+{
+    [APIRoute(APIMethod.POST, "/lfg/create-posting", "Create a new LFG posting", runOnGameLoop: true)]
+    public class CreateLFGPosting : InGameRouteHandler
+    {
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        public override bool RequiresPlayerInGame => false;
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            await base.HandleRequest(c, taskCompletionSource); 
+
+            using var reader = new StreamReader(c.Request.Body);
+            var body = await reader.ReadToEndAsync();
+
+            CreateLFGPostingDto dto;
+            try
+            {
+                dto = JsonConvert.DeserializeObject<CreateLFGPostingDto>(body);
+            }
+            catch (Exception ex)
+            {
+                log.Error($"[API] Failed to deserialize CreateLFGPostingDto: {ex.Message}");
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Invalid request data"
+                });
+                taskCompletionSource.SetResult();
+                return;
+            }
+
+            if (dto == null ||  string.IsNullOrEmpty(dto.characterId))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Missing request data"
+                });
+                taskCompletionSource.SetResult();
+                return;
+            }
+
+            GameLoopService.Instance.Post(static async state =>
+            {
+                var (context, taskCompletionSource, dto) = state;
+
+                try
+                {
+                // Get the character data
+                    var character = DOLDB<DbCoreCharacter>.FindObjectByKey(dto.characterId);
+                    if (character == null)
+                    {
+                        await context.Response.WriteAsJsonAsync(new
+                        {
+                            success = false,
+                            error = "Character data not found " + dto.characterId
+                        });
+                        taskCompletionSource.SetResult();
+                        return;
+                    }
+
+                    // Check if player already has a posting
+                    /*
+                    var existingPosting = LFGPostingService.Instance.GetPlayerPosting(player);
+                    if (existingPosting != null)
+                    {
+                        await context.Response.WriteAsJsonAsync(new
+                        {
+                            success = false,
+                            error = "You already have an active posting"
+                        });
+                        taskCompletionSource.SetResult();
+                        return;
+                    }
+                    */
+                    // Build config from DTO
+                    var config = new LFGPostingConfig
+                    {
+                        ActivityType = dto.ActivityType, 
+                        TimeType = dto.TimeType,
+                        Objective = dto.Objective,
+                        NeededRoles = dto.NeededRoles,// dto.NeededRoles ?? new HashSet<eLFGClassRole> { eLFGClassRole.Any },
+                        MinLevel = dto.MinLevel,
+                        MaxLevel = dto.MaxLevel,
+                        AutosplitCoins = dto.AutosplitCoins,
+                        AutosplitLoot = dto.AutosplitLoot, 
+                        StartTime = dto.startTime,
+                    };
+
+                    // Create the posting
+                    var posting = LFGPostingService.Instance.CreatePosting(character, config);
+
+                    if (posting == null)
+                    {
+                        await context.Response.WriteAsJsonAsync(new
+                        {
+                            success = false,
+                            error = "Failed to create posting. Please check your settings and try again."
+                        });
+                        taskCompletionSource.SetResult();
+                        return;
+                    }
+
+                    // Return success with posting details
+                    await context.Response.WriteAsJsonAsync(new
+                    {
+                        success = true,
+                        posting = new
+                        {
+                            postingId = posting.DBPosting.ObjectId,
+                            creatorName = posting.DBPosting.CreatorName,
+                            activityType = posting.ActivityType.ToString(), 
+                            timeType = posting.TimeType.ToString(),
+                            objective = posting.DBPosting.Objective,
+                            neededRoles = posting.Roles,
+                            minLevel = posting.DBPosting.MinLevel,
+                            maxLevel = posting.DBPosting.MaxLevel,
+                            autosplitCoins = posting.DBPosting.AutosplitCoins,
+                            autosplitLoot = posting.DBPosting.AutosplitLoot,
+                            createdAt = posting.DBPosting.CreatedAt,
+                            expiresAt = posting.DBPosting.ExpiresAt,
+                            currentSize = posting.CurrentSize, 
+                            minutesUntilExpiration = posting.MinutesUntilExpiration
+                        }
+                    });
+
+                    log.Info($"[API] Created LFG posting for   {posting.ActivityType} ({posting.DBPosting.ObjectId})");
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"[API] Error creating LFG posting: {ex.Message}", ex);
+                    await context.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "An error occurred while creating the posting"
+                    });
+                }
+
+                taskCompletionSource.SetResult();
+            }, (context: c, taskCompletionSource, dto));
+
+            await taskCompletionSource.Task;
+        }
+    }
+
+    public class CreateLFGPostingDto
+    {
+        public string characterId
+        {
+            get;
+            set;
+        }
+        public eLFGActivityType ActivityType { get; set; } 
+        public eLFGTimeType TimeType { get; set; }
+        public string Objective { get; set; }
+        public List<CreateLFGPostingNeededRoleDto> NeededRoles { get; set; }
+        public int MinLevel { get; set; }
+        public int MaxLevel { get; set; }
+        public bool AutosplitCoins { get; set; }
+        public bool AutosplitLoot { get; set; }
+        public bool EnrollInAutogroup { get; set; }
+        public DateTime startTime
+        {
+            get;
+            set;
+        }
+    }
+    public class CreateLFGPostingNeededRoleDto
+    {
+        public string id
+        {
+            get;
+            set;
+        }
+        public eLFGClassRole role
+        {
+            get;
+            set;
+        }
+        public int countNeeded
+        {
+            get;
+            set;
+        }
+    }
+}
+
+

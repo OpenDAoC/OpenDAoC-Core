@@ -10,6 +10,7 @@ namespace DOL.GS.Commands
     {
         public void OnCommand(GameClient client, string[] args)
         {
+            return;
             GameNPC[] npcs = WorldMgr.GetAllRegions().SelectMany(r => r.Objects.OfType<GameNPC>()).ToArray();
             Group group = null;
 

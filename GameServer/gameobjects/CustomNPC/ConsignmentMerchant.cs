@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 using System.Threading;
 using DOL.Database;
@@ -142,10 +141,15 @@ namespace DOL.GS
         /// <summary>
         /// List of items in the consignment merchants Inventory.
         /// </summary>
-        public virtual IList<DbInventoryItem> GetDbItems(GamePlayer player)
+        public virtual IEnumerable<DbInventoryItem> GetDbItems(GamePlayer player)
         {
             House house = HouseMgr.GetHouse(CurrentRegionID, HouseNumber);
-            return house == null ? null : MarketCache.Items.Where(item => item?.OwnerID == house?.OwnerID).ToList();
+
+            if (house == null)
+                return null;
+
+            ItemQuery query = new() { Owner = house.OwnerID };
+            return MarketCache.SearchItems(query);
         }
 
         /// <summary>
@@ -287,7 +291,11 @@ namespace DOL.GS
             if (ServerProperties.Properties.MARKET_ENABLE_LOG)
                 log.Debug($"CM: {player.Name}:{player.Client.Account.Name} adding '{item.Name}' to consignment merchant on lot {HouseNumber}.");
 
-            return MarketCache.AddItem(item);
+            // Update owner lot and ID before adding to the cache, so that the item can be retrieved when its price will be set (from another packet).
+            item.OwnerLot = HouseNumber;
+            item.OwnerID = GetOwner(player);
+            MarketCache.AddItem(item);
+            return true;
         }
 
         public virtual bool OnRemoveItem(GamePlayer player, DbInventoryItem item, int previousSlot)
@@ -295,9 +303,11 @@ namespace DOL.GS
             if (ServerProperties.Properties.MARKET_ENABLE_LOG)
                 log.Debug($"CM: {player.Name}:{player.Client.Account.Name} removing '{item.Name}' from consignment merchant on lot {HouseNumber}.");
 
+            // Remove from the cache before changing item data.
+            MarketCache.RemoveItem(item);
             item.OwnerLot = 0;
             item.SellPrice = 0;
-            return MarketCache.RemoveItem(item);
+            return true;
         }
 
         public virtual bool OnMoveItem(GamePlayer player, DbInventoryItem firstItem, int previousFirstSlot, DbInventoryItem secondItem, int previousSecondSlot)
@@ -325,25 +335,27 @@ namespace DOL.GS
             if (!GetClientInventory(player).TryGetValue((int) slot, out DbInventoryItem item))
                 return false;
 
+            //MarketCache.UpdateItem(item, static (item, price) => item.SellPrice = item.IsTradable ? (int) price : 0, price);
+
+            MarketCache.UpdateItem(item, static (item, price) =>
+            {
+                item.SellPrice = item.IsTradable ? (int)price : 0;
+                item.ListedTime = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+
+            }, price);
+
             if (item.IsTradable)
             {
-                item.SellPrice = (int) price;
                 ChatUtil.SendDebugMessage(player, $"{item.Name} SellPrice={price} OwnerLot={item.OwnerLot} OwnerID={item.OwnerID}");
                 player.Out.SendMessage("Price set!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
             else
-            {
-                item.SellPrice = 0;
                 player.Out.SendCustomDialog("This item is not tradable. You can store it here but cannot sell it.", null);
-            }
-
-            item.OwnerLot = conMerchant.HouseNumber;
-            item.OwnerID = conMerchant.GetOwner(player);
-            GameServer.Database.SaveObject(item);
 
             if (ServerProperties.Properties.MARKET_ENABLE_LOG)
                 log.Debug($"CM: {player.Name}:{player.Client.Account.Name} set sell price of '{item.Name}' to {item.SellPrice} for consignment merchant on lot {HouseNumber}.");
 
+            GameServer.Database.SaveObject(item);
             return true;
         }
 

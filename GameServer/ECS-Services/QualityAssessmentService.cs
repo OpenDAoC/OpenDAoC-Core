@@ -1434,8 +1434,9 @@ namespace DOL.GS
             var itemData = item.ItemData;
             if (itemData != null)
             {
-                itemData.Deleted = true;
-                GameServer.Database.SaveObject(itemData);
+                //itemData.Deleted = true;
+                itemData.Dirty = true;
+                GameServer.Database.DeleteObject(itemData);
                 
                // log.Info($"Item {item.Name} (ID: {item.Id_nb}) marked as deleted in database");
             }

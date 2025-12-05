@@ -359,7 +359,7 @@ namespace DOL.GS.Effects
 
         private void Cancel()
         {
-            Stop();
+            End();
 
             foreach (GamePlayer playerInRadius in OwnerPlayer.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
                 playerInRadius.Out.SendInterruptAnimation(OwnerPlayer);

@@ -53,7 +53,7 @@ namespace DOL.GS.Commands
             int index = 0;
             foreach (var f in player.effectListComponent.GetEffects())
             {
-                f.Stop(false);
+                f.End(false);
             }
             if (args.Length >= 2)
             {

@@ -277,7 +277,7 @@ namespace DOL.GS
                     {
                         continue;
                     }
-                    else if (!(quest is MobTypeQuest))
+                    else
                     {
                         string str = "str";
                         foreach (var kvp in quest.StartCriteria)

@@ -20,6 +20,7 @@ using System.Text.RegularExpressions;
 using OpenTelemetry.Logs;
 using static DOL.GS.IGameStaticItemOwner;
 using static DOL.GS.ServerRules.IServerRules;
+using Blackthorn.GS.Tasks;
 
 namespace DOL.GS.ServerRules
 {
@@ -365,6 +366,11 @@ namespace DOL.GS.ServerRules
             GamePlayer playerAttacker = attacker as GamePlayer;
             GamePlayer playerDefender = defender as GamePlayer;
 
+            if (defender is EchoCampNPC)
+            {
+                return false;
+            }
+
             // if Pet, let's define the controller once
             if (defender is GameNPC)
                 if ((defender as GameNPC).Brain is IControlledBrain)
@@ -705,7 +711,7 @@ namespace DOL.GS.ServerRules
                 {
                     if (isPattern == false)
                     {
-                        WebhookMessage.LogDebug($"{living.Name} trying to equip broken item {item.Name}");
+                       // WebhookMessage.LogDebug($"{living.Name} trying to equip broken item {item.Name}");
                         if (player != null)
                         {
                             player.Out.SendMessage($"${item.Name} is broken and not equipable!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
@@ -1655,6 +1661,10 @@ namespace DOL.GS.ServerRules
                 if (highestLevelPlayer.Bolstered)
                 {
                     var highestConLvl = ConLevels.GetCharacterConLevel(highestLevelPlayer.LevelToUse, killedNpc.LevelToUse);
+                    if (highestConLvl >= (int)ConColor.ORANGE)
+                    {
+                        highestConLvl = (int)ConColor.ORANGE;
+                    }
                     int lvlFromCon = ConLevels.GetLevelFromCharacterConLevel(playerToAward.Level, highestConLvl);
                     conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestConLvl);
 
@@ -2365,6 +2375,13 @@ namespace DOL.GS.ServerRules
             if (playerToAward is BTPlayer btPlayer)
             {
                 btPlayer.OnDoAction(EPlayerAction.KillPlayer, new EnemyKilledEventArgs(killedPlayer));
+                
+                // Track RvR task progress
+                if (killer is GamePlayer killerPlayer)
+                {
+                    MobTypeTaskHandler.ProcessRvRTask(btPlayer, killedPlayer);
+                }
+                
                 QualityAssessmentService.HandleMobKill(btPlayer, killedPlayer);
             }
 

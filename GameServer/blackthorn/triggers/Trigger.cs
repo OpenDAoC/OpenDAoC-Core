@@ -526,7 +526,7 @@ namespace DOL.GS
                             }
                             catch (Exception e)
                             {
-                                WebhookMessage.LogError(
+                                WebhookMessage.LogChatMessage(
                                     $"Something went wrong giving item {triggerResult.DBTriggerResult.Data}"
                                 );
                             }

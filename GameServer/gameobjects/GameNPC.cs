@@ -1,12 +1,3 @@
-using System;
-using System.Collections;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Linq;
-using System.Numerics;
-using System.Reflection;
-using System.Text;
-using System.Threading;
 using Blackthorn.GS;
 using DOL.AI;
 using DOL.AI.Brain;
@@ -19,6 +10,16 @@ using DOL.GS.Quests;
 using DOL.GS.ServerProperties;
 using DOL.GS.Styles;
 using DOL.Language;
+using System;
+using System.Collections;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using System.Reflection;
+using System.Text;
+using System.Threading;
+using static DOL.GS.EchoService;
 
 namespace DOL.GS
 {
@@ -3370,6 +3371,11 @@ namespace DOL.GS
 			{
 				if (m_respawnInterval < 0) return m_respawnInterval;
 
+				if (EchoCamp != null)
+				{
+					return 1000 * 60 * 100;
+				}
+
 				int nearbyPlayers = m_PlayersInRadiusCache.GetOrUpdate(() =>
 				{
 					if (this.CurrentZone.IsDungeon)
@@ -3532,6 +3538,7 @@ namespace DOL.GS
             if (IsAlive || ObjectState == eObjectState.Active)
 				return 0;
 
+			EchoCamp = null;
 			DeathRealmTaskCalculated = false;
 
 
@@ -4654,6 +4661,23 @@ namespace DOL.GS
 				m_LastKilledTime = value;
 				Dirty = true;
             }
+		}
+
+		//[bt]
+        public EchoCamp EchoCamp { get; set; }
+
+		//[bt]
+        public override short MaxSpeedBase
+		{
+			get
+			{
+				if (EchoCamp != null) return (short)(base.MaxSpeedBase * 1.2);
+				return base.MaxSpeedBase;
+			}
+			set
+			{
+				base.MaxSpeedBase = value;
+			}
 		}
     }
 

@@ -161,6 +161,8 @@ namespace DOL.GS
                 {
                     BlackthornLauncher.BlackthornWebSocket.AccountTokens.TryRemove(account, out _);
                     log.Info($"Removed account token for {account} on WebSocket close");
+                    log.Info($"Removed account token for {account} on WebSocket close");
+                    log.Info($"Removed account token for {account} on WebSocket close");
                 }
             }
         }
