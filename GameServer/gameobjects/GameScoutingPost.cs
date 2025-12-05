@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Reflection;
 using DOL.Database;
 using DOL.GS.PacketHandler;
@@ -396,11 +397,8 @@ namespace DOL.GS
 
 		private void ShowFriendlyInfo(GamePlayer player)
 		{
-			player.Out.SendMessage($"=== {Post.PostName} ===", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-			player.Out.SendMessage($"Controlled by: {GlobalConstants.RealmToName(Post.Realm)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-			player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-			player.Out.SendMessage("This scouting post provides intel on enemy movements.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-			player.Out.SendMessage("Use /scoutreport to view current intelligence.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			// Automatically show the scout report for friendly players
+			ScoutingPostService.Instance.DisplayScoutReport(player);
 		}
 	}
 }

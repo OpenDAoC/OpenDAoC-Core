@@ -172,6 +172,55 @@ namespace DOL.GS
 		#region Intel System
 
 		/// <summary>
+		/// Displays the scouting report to a player (used by /scoutreport command and post interaction)
+		/// </summary>
+		public void DisplayScoutReport(GamePlayer player)
+		{
+			var reports = GetIntelForPlayer(player);
+
+			if (reports.Count == 0)
+			{
+				player.Out.SendMessage("No friendly scouting posts in this region.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			int totalSightings = reports.Sum(r => r.Sightings.Count);
+			int observerGroupSize = player.Group?.MemberCount ?? 1;
+
+			player.Out.SendMessage("=== Scouting Report ===", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Detecting enemy groups larger than {observerGroupSize} players", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+			foreach (var report in reports)
+			{
+				player.Out.SendMessage($"[{report.PostName}] ({GlobalConstants.RealmToName(report.PostRealm)})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+				if (report.Sightings.Count == 0)
+				{
+					player.Out.SendMessage("  No threats detected", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				}
+				else
+				{
+					foreach (var sighting in report.Sightings.OrderBy(s => s.DistanceUnits))
+					{
+						string message = $"  - {sighting.GroupSizeDescription} to the {sighting.Direction}, {sighting.Distance}";
+
+						if (!string.IsNullOrEmpty(sighting.Landmark))
+						{
+							message += $", {sighting.Landmark}";
+						}
+
+						player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					}
+				}
+
+				player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			}
+
+			player.Out.SendMessage($"Total: {totalSightings} enemy group(s) detected", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+		}
+
+		/// <summary>
 		/// Gets consolidated intel from all friendly scouting posts for a player
 		/// </summary>
 		public List<ScoutingIntelReport> GetIntelForPlayer(GamePlayer player)
