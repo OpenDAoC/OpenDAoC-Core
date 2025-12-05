@@ -38,7 +38,26 @@ namespace DOL.GS.Spells
                 return;
             }
 
+            // Regular snares cannot overwrite unbreakable snares.
+            if (Spell.SpellType is not eSpellType.UnbreakableSpeedDecrease && HasExistingUnbreakableSnare(target))
+            {
+                SendSpellResistAnimation(target);
+                MessageToCaster($"{target.GetName(0, true)} already has this effect.", eChatType.CT_SpellResisted);
+                return;
+            }
+
             base.ApplyEffectOnTarget(target);
+        }
+
+        private static bool HasExistingUnbreakableSnare(GameLiving target)
+        {
+            foreach (ECSGameEffect effect in target.effectListComponent.GetEffects(eEffect.MovementSpeedDebuff))
+            {
+                if (effect.SpellHandler?.Spell.SpellType is eSpellType.UnbreakableSpeedDecrease)
+                    return true;
+            }
+
+            return false;
         }
 
         public override bool HasConflictingEffectWith(ISpellHandler compare)
