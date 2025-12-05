@@ -19,8 +19,10 @@ namespace DOL.Database
 		private ushort m_heading;
 		private byte m_realm;
 		private byte m_originalRealm;
-		private byte m_currentTier;
-		private int m_upgradeProgress;
+		private string m_guardSlots;
+		private string m_barricadeSlots;
+		private int m_totalGuardsUnlocked;
+		private int m_totalBarricadesUnlocked;
 		private int m_supplyCapacity;
 		private int m_supplyGenerationRate;
 		private int m_currentSupplies;
@@ -31,13 +33,13 @@ namespace DOL.Database
 		public DbSupplyCamp()
 		{
 			m_name = string.Empty;
-			m_currentTier = 0;
-			m_upgradeProgress = 0;
+			m_guardSlots = "0,0,0";
+			m_barricadeSlots = "0,0,0";
 			m_supplyCapacity = 500;
 			m_supplyGenerationRate = 10;
 			m_currentSupplies = 0;
 			m_captureRadius = 500;
-			m_model = 665; // Default supply crate model
+			m_model = 665;
 		}
 
 		/// <summary>
@@ -131,24 +133,43 @@ namespace DOL.Database
 		}
 
 		/// <summary>
-		/// Current upgrade tier (0-3)
-		/// 0 = Base/Captured state, 1-3 = Fortification levels
+		/// Guard slots status (0=empty,1=unlocked) as comma-separated: "0,1,0"
 		/// </summary>
-		[DataElement(AllowDbNull = false)]
-		public byte CurrentTier
+		[DataElement(AllowDbNull = false, Varchar = 20)]
+		public string GuardSlots
 		{
-			get { return m_currentTier; }
-			set { Dirty = true; m_currentTier = value; }
+			get { return m_guardSlots; }
+			set { Dirty = true; m_guardSlots = value; }
 		}
 
 		/// <summary>
-		/// Supplies contributed toward next tier upgrade
+		/// Barricade slots status (0=empty,1+=upgrade level) as comma-separated: "0,2,1"
+		/// </summary>
+		[DataElement(AllowDbNull = false, Varchar = 20)]
+		public string BarricadeSlots
+		{
+			get { return m_barricadeSlots; }
+			set { Dirty = true; m_barricadeSlots = value; }
+		}
+
+		/// <summary>
+		/// Total number of guards ever unlocked (for cost/capture time calculation)
 		/// </summary>
 		[DataElement(AllowDbNull = false)]
-		public int UpgradeProgress
+		public int TotalGuardsUnlocked
 		{
-			get { return m_upgradeProgress; }
-			set { Dirty = true; m_upgradeProgress = value; }
+			get { return m_totalGuardsUnlocked; }
+			set { Dirty = true; m_totalGuardsUnlocked = value; }
+		}
+
+		/// <summary>
+		/// Total number of barricades ever unlocked (for cost calculation)
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int TotalBarricadesUnlocked
+		{
+			get { return m_totalBarricadesUnlocked; }
+			set { Dirty = true; m_totalBarricadesUnlocked = value; }
 		}
 
 		/// <summary>

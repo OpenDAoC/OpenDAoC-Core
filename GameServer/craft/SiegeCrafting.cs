@@ -65,52 +65,23 @@ namespace DOL.GS
 		public override void BuildCraftedItem(GamePlayer player, Recipe recipe)
 		{
 			var product = recipe.Product;
-			GameSiegeWeapon siegeweapon;
-			switch ((eObjectType)product.Object_Type)
+			var objectType = (eObjectType)product.Object_Type;
+
+			if (objectType < eObjectType.SiegeBalista || objectType > eObjectType.SiegeTrebuchet)
 			{
-				case eObjectType.SiegeBalista:
-					{
-						siegeweapon = new GameSiegeBallista();
-					}
-					break;
-				case eObjectType.SiegeCatapult:
-					{
-						siegeweapon = new GameSiegeCatapult();
-					}
-					break;
-				case eObjectType.SiegeCauldron:
-					{
-						siegeweapon = new GameSiegeCauldron();
-					}
-					break;
-				case eObjectType.SiegeRam:
-					{
-						siegeweapon = new GameSiegeRam();
-					}
-					break;
-				case eObjectType.SiegeTrebuchet:
-					{
-						siegeweapon = new GameSiegeTrebuchet();
-					}
-					break;
-				default:
-					{
-						base.BuildCraftedItem(player, recipe);
-						return;
-					}
+				base.BuildCraftedItem(player, recipe);
+				return;
 			}
 
-			//actually stores the Id_nb of the siegeweapon
-			siegeweapon.ItemId = product.Id_nb;
+			var blueprintItem = GameSiegeBlueprint.Create(objectType);
 
-			siegeweapon.LoadFromDatabase(product);
-			siegeweapon.CurrentRegion = player.CurrentRegion;
-			siegeweapon.Heading = player.Heading;
-			siegeweapon.X = player.X;
-			siegeweapon.Y = player.Y;
-			siegeweapon.Z = player.Z;
-			siegeweapon.Realm = player.Realm;
-			siegeweapon.AddToWorld();
+			if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, blueprintItem))
+			{
+				player.Out.SendMessage("Your inventory is full!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			player.Out.SendMessage($"You crafted a {blueprintItem.Name}. Use it to place a build site.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}
 	}
 }

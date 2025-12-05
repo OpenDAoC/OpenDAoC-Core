@@ -1989,8 +1989,32 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// Supply camp default capacity
 		/// </summary>
-		[ServerProperty("supply", "camp_capacity", "Default camp supply capacity", 500)]
+		[ServerProperty("supply", "camp_capacity", "Default camp supply capacity", 150)]
 		public static int SUPPLY_CAMP_CAPACITY;
+
+		/// <summary>
+		/// Scouting post capture time (seconds)
+		/// </summary>
+		[ServerProperty("supply", "scouting_post_capture_time", "Scouting post capture time (seconds)", 30)]
+		public static int SCOUTING_POST_CAPTURE_TIME;
+
+		/// <summary>
+		/// Scouting post detection range (units)
+		/// </summary>
+		[ServerProperty("supply", "scouting_post_detection_range", "Scouting post detection range (units)", 20000)]
+		public static int SCOUTING_POST_DETECTION_RANGE;
+
+		/// <summary>
+		/// Frontier participation points for capturing a supply camp
+		/// </summary>
+		[ServerProperty("supply", "supply_camp_capture_participation", "Frontier participation points for capturing a supply camp", 15)]
+		public static int SUPPLY_CAMP_CAPTURE_PARTICIPATION;
+
+		/// <summary>
+		/// Frontier participation points for capturing a scouting post
+		/// </summary>
+		[ServerProperty("supply", "scouting_post_capture_participation", "Frontier participation points for capturing a scouting post", 5)]
+		public static int SCOUTING_POST_CAPTURE_PARTICIPATION;
 
 		/// <summary>
 		/// Player base supply capacity
@@ -2005,10 +2029,28 @@ namespace DOL.GS.ServerProperties
 		public static int SUPPLY_RELIC_BONUS_PERCENT;
 
 		/// <summary>
-		/// Siege ram supply cost
+		/// Siege mini ram supply cost (level 0)
 		/// </summary>
-		[ServerProperty("supply", "siege_cost_ram", "Ram supply cost", 40)]
-		public static int SUPPLY_SIEGE_COST_RAM;
+		[ServerProperty("supply", "siege_cost_ram_mini", "Mini ram supply cost", 10)]
+		public static int SUPPLY_SIEGE_COST_RAM_MINI;
+
+		/// <summary>
+		/// Siege light ram supply cost (level 1)
+		/// </summary>
+		[ServerProperty("supply", "siege_cost_ram_light", "Light ram supply cost", 25)]
+		public static int SUPPLY_SIEGE_COST_RAM_LIGHT;
+
+		/// <summary>
+		/// Siege medium ram supply cost (level 2)
+		/// </summary>
+		[ServerProperty("supply", "siege_cost_ram_medium", "Medium ram supply cost", 50)]
+		public static int SUPPLY_SIEGE_COST_RAM_MEDIUM;
+
+		/// <summary>
+		/// Siege heavy ram supply cost (level 3)
+		/// </summary>
+		[ServerProperty("supply", "siege_cost_ram_heavy", "Heavy ram supply cost", 75)]
+		public static int SUPPLY_SIEGE_COST_RAM_HEAVY;
 
 		/// <summary>
 		/// Siege ballista supply cost
@@ -2019,7 +2061,7 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// Siege catapult supply cost
 		/// </summary>
-		[ServerProperty("supply", "siege_cost_catapult", "Catapult supply cost", 50)]
+		[ServerProperty("supply", "siege_cost_catapult", "Catapult supply cost", 30)]
 		public static int SUPPLY_SIEGE_COST_CATAPULT;
 
 		/// <summary>
@@ -2027,6 +2069,18 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("supply", "siege_cost_trebuchet", "Trebuchet supply cost", 50)]
 		public static int SUPPLY_SIEGE_COST_TREBUCHET;
+
+		/// <summary>
+		/// Siege oil cauldron supply cost
+		/// </summary>
+		[ServerProperty("supply", "siege_cost_oil", "Oil cauldron supply cost", 100)]
+		public static int SUPPLY_SIEGE_COST_OIL;
+
+		/// <summary>
+		/// BP cost multiplier for siege blueprints (BP cost = supply cost * multiplier)
+		/// </summary>
+		[ServerProperty("supply", "siege_blueprint_bp_multiplier", "BP cost multiplier for blueprints", 10)]
+		public static int SUPPLY_SIEGE_BLUEPRINT_BP_MULTIPLIER;
 
 		/// <summary>
 		/// Camp upgrade Tier 1 cost
@@ -2049,13 +2103,13 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// Keep base supply capacity
 		/// </summary>
-		[ServerProperty("supply", "keep_capacity_base", "Keep base supply capacity", 500)]
+		[ServerProperty("supply", "keep_capacity_base", "Keep base supply capacity", 300)]
 		public static int SUPPLY_KEEP_CAPACITY_BASE;
 
 		/// <summary>
 		/// Keep supply capacity per level
 		/// </summary>
-		[ServerProperty("supply", "keep_capacity_per_level", "Supply capacity per keep level", 100)]
+		[ServerProperty("supply", "keep_capacity_per_level", "Supply capacity per keep level", 50)]
 		public static int SUPPLY_KEEP_CAPACITY_PER_LEVEL;
 
 		/// <summary>
@@ -2069,6 +2123,60 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("supply", "keep_upgrade_cost_per_level", "Keep upgrade supply cost multiplier", 100)]
 		public static int SUPPLY_KEEP_UPGRADE_COST_PER_LEVEL;
+
+		/// <summary>
+		/// Manual repair: Keep door supply cost
+		/// </summary>
+		[ServerProperty("supply", "repair_cost_door", "Supply cost to manually repair keep doors", 10)]
+		public static int SUPPLY_REPAIR_COST_DOOR;
+
+		/// <summary>
+		/// Manual repair: Keep component/wall supply cost
+		/// </summary>
+		[ServerProperty("supply", "repair_cost_component", "Supply cost to manually repair keep components/walls", 10)]
+		public static int SUPPLY_REPAIR_COST_COMPONENT;
+
+		/// <summary>
+		/// Manual repair: Siege weapon supply cost
+		/// </summary>
+		[ServerProperty("supply", "repair_cost_siege", "Supply cost to manually repair siege weapons", 5)]
+		public static int SUPPLY_REPAIR_COST_SIEGE;
+
+		/// <summary>
+		/// Manual repair: Keep door repair amount (percentage)
+		/// </summary>
+		[ServerProperty("supply", "repair_amount_door", "Percentage of max HP repaired for keep doors (5 = 5%)", 5)]
+		public static int SUPPLY_REPAIR_AMOUNT_DOOR;
+
+		/// <summary>
+		/// Manual repair: Keep component/wall repair amount (percentage)
+		/// </summary>
+		[ServerProperty("supply", "repair_amount_component", "Percentage of max HP repaired for keep components/walls (5 = 5%)", 5)]
+		public static int SUPPLY_REPAIR_AMOUNT_COMPONENT;
+
+		/// <summary>
+		/// Manual repair: Siege weapon repair amount (percentage)
+		/// </summary>
+		[ServerProperty("supply", "repair_amount_siege", "Percentage of max HP repaired for siege weapons (15 = 15%)", 15)]
+		public static int SUPPLY_REPAIR_AMOUNT_SIEGE;
+
+		/// <summary>
+		/// Auto-repair: Keep door auto-repair interval (seconds)
+		/// </summary>
+		[ServerProperty("supply", "auto_repair_interval", "Auto-repair interval for keep doors (seconds)", 300)]
+		public static int SUPPLY_AUTO_REPAIR_INTERVAL;
+
+		/// <summary>
+		/// Auto-repair: Keep door supply cost per tick
+		/// </summary>
+		[ServerProperty("supply", "auto_repair_cost", "Supply cost per auto-repair tick for keep doors", 10)]
+		public static int SUPPLY_AUTO_REPAIR_COST;
+
+		/// <summary>
+		/// Auto-repair: Keep door repair amount (percentage)
+		/// </summary>
+		[ServerProperty("supply", "auto_repair_amount", "Percentage of max HP repaired per auto-repair tick (5 = 5%)", 5)]
+		public static int SUPPLY_AUTO_REPAIR_AMOUNT;
 
 		#endregion
 
