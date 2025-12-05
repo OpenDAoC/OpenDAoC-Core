@@ -136,7 +136,7 @@ namespace DOL.GS
 		{
 			log.Info($"[SCOUTING POST] {post.PostName} (ID: {post.PostID}) captured by {capturer?.Name ?? "Unknown"}: {oldRealm} -> {newRealm}");
 
-			BroadcastToRegion(post, $"{post.PostName} has been captured by {newRealm}!", eChatType.CT_Important);
+			BroadcastToRegion(post, $"{post.PostName} has been captured by {GlobalConstants.RealmToName(newRealm)}!", eChatType.CT_Important);
 
 			// Award frontier participation
 			if (capturer is BTPlayer btPlayer)
