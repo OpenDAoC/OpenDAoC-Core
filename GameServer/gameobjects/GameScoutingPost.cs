@@ -230,6 +230,12 @@ namespace DOL.GS
 				return false;
 			}
 
+			if (player.IsStealthed)
+			{
+				reason = "You cannot capture while stealthed!";
+				return false;
+			}
+
 			if (IsCaptureInProgress)
 			{
 				reason = "This post is already being captured!";
