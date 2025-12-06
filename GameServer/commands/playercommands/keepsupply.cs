@@ -80,6 +80,10 @@ namespace DOL.GS.Commands
 			SupplyCurrency.RemoveSupplies(player, toDeposit);
 			KeepSupplyStorage.AddSupplies(keep, toDeposit);
 
+			// Award contribution for supplying the keep
+			if (player is BTPlayer btPlayer)
+				FrontierParticipationService.PlayerSuppliesKeep(btPlayer);
+
 			DisplayMessage(player, $"You deposited {toDeposit} supplies to {keep.Name}.");
 		}
 
