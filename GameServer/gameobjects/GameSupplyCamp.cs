@@ -706,6 +706,12 @@ namespace DOL.GS
                     return 0;
                 }
 
+                if (_player.IsStealthed)
+                {
+                    _camp.CancelCapture("Entered stealth");
+                    return 0;
+                }
+
                 _elapsed += 1000;
 
                 if (_elapsed % 5000 == 0)
