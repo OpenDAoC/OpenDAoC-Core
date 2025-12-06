@@ -667,16 +667,20 @@ namespace DOL.GS
             if (log.IsDebugEnabled)
                 log.Debug("Saving all players to database.");
 
-            HashSet<GamePlayer> uniquePlayers = new();
+            Dictionary<string, GamePlayer> uniquePlayers = new();
             List<GamePlayer> players = GetPlayers();
 
             foreach (GamePlayer player in players)
             {
-                if (!uniquePlayers.Add(player))
+                if (uniquePlayers.TryGetValue(player.ObjectId, out GamePlayer existingPlayer))
                 {
+                    bool isSameInstance = ReferenceEquals(player, existingPlayer);
+
                     if (log.IsErrorEnabled)
-                        log.Error($"Player found multiple times during save operation. (Player: {player}) (Level: {player.Level})");
+                        log.Error($"Player found multiple times during save operation. (Player: {player}) (Level: {player.Level}) (SameInstance: {isSameInstance})");
                 }
+                else
+                    uniquePlayers[player.ObjectId] = player;
 
                 player.SaveIntoDatabase();
 
