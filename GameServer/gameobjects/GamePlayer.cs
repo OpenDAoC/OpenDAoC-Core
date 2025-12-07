@@ -10039,6 +10039,13 @@ namespace DOL.GS
                     TempProperties.SetProperty("ITEMREUSEDELAY" + item.Id_nb, CurrentRegion.Time);
             }
 
+            // [BT] Recalculate bolster bonuses when equipment changes to prevent naked bolster exploit
+            if (Bolstered)
+            {
+                var bolsterEffect = effectListComponent.GetAbilityEffects(eEffect.BGBolster).FirstOrDefault() as Blackthorn_BGBolsterECSEffect;
+                bolsterEffect?.RecalculateBonuses();
+            }
+
             _statsSenderOnEquipmentChange ??= new(this, OnStatsSendCompletionAfterEquipmentChange);
         }
 
@@ -10439,6 +10446,13 @@ namespace DOL.GS
 
             if (item is IGameInventoryItem inventoryItem)
                 inventoryItem.OnUnEquipped(this);
+
+            // [BT] Recalculate bolster bonuses when equipment changes to prevent naked bolster exploit
+            if (Bolstered)
+            {
+                var bolsterEffect = effectListComponent.GetAbilityEffects(eEffect.BGBolster).FirstOrDefault() as Blackthorn_BGBolsterECSEffect;
+                bolsterEffect?.RecalculateBonuses();
+            }
 
             _statsSenderOnEquipmentChange ??= new(this, OnStatsSendCompletionAfterEquipmentChange);
         }
