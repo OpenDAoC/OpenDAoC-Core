@@ -1,16 +1,10 @@
-﻿using DOL.Database;
-using DOL.GS.API;
-using DOL.GS.Commands;
-using DOL.GS.Housing;
-using DOL.GS.ServerProperties;
-using ECS.Debug;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
-using System.Threading.Tasks;
 using DOL.Database;
+using DOL.GS.Commands;
 using DOL.GS.Housing;
 using DOL.GS.ServerProperties;
 using DOL.Logging;
@@ -669,10 +663,25 @@ namespace DOL.GS
 
         public int SavePlayers()
         {
+            // [BT] Temporary logging to track down save issues.
+            if (log.IsDebugEnabled)
+                log.Debug("Saving all players to database.");
+
+            Dictionary<string, GamePlayer> uniquePlayers = new();
             List<GamePlayer> players = GetPlayers();
 
             foreach (GamePlayer player in players)
             {
+                if (uniquePlayers.TryGetValue(player.ObjectId, out GamePlayer existingPlayer))
+                {
+                    bool isSameInstance = ReferenceEquals(player, existingPlayer);
+
+                    if (log.IsErrorEnabled)
+                        log.Error($"Player found multiple times during save operation. (Player: {player}) (Level: {player.Level}) (SameInstance: {isSameInstance}) (Dirty: {player.DBCharacter?.Dirty})");
+                }
+                else
+                    uniquePlayers[player.ObjectId] = player;
+
                 player.SaveIntoDatabase();
 
                 // Save predator progression during periodic save
