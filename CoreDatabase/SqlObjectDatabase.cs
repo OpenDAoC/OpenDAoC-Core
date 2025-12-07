@@ -237,6 +237,14 @@ namespace DOL.Database
                         // Get the list of bindings for properties that have actually changed.
                         List<ElementBinding> dirtyBindings = dataObject.GetDirtyBindings(tableHandler);
 
+                        // [BT] Temporary logging to track down save issues. Not using debug since it's disabled.
+                        if (dataObject is DbCoreCharacter character && log.IsInfoEnabled)
+                        {
+                            const string LevelColumnName = "Level";
+                            string levelBeingSaved = dirtyBindings.Any(b => b.ColumnName.Equals(LevelColumnName, StringComparison.OrdinalIgnoreCase)) ? character.Level.ToString() : "none";
+                            log.Info($"{LevelColumnName} being saved for character '{character.Name}': {levelBeingSaved}");
+                        }
+
                         // If nothing changed, just mark it clean and continue.
                         if (dirtyBindings.Count == 0)
                         {

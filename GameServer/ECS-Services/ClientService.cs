@@ -677,7 +677,7 @@ namespace DOL.GS
                     bool isSameInstance = ReferenceEquals(player, existingPlayer);
 
                     if (log.IsErrorEnabled)
-                        log.Error($"Player found multiple times during save operation. (Player: {player}) (Level: {player.Level}) (SameInstance: {isSameInstance})");
+                        log.Error($"Player found multiple times during save operation. (Player: {player}) (Level: {player.Level}) (SameInstance: {isSameInstance}) (Dirty: {player.DBCharacter?.Dirty})");
                 }
                 else
                     uniquePlayers[player.ObjectId] = player;
