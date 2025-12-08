@@ -122,10 +122,16 @@ function Login() {
             username: last_username,
             password: "",
         };
-        setDetails((d) => (d = dets));
+        setDetails((d) => {
+            d = dets;
+            return d;
+        });
         const appVersion = await getVersion();
 
-        setVersion((ver) => (ver = appVersion));
+        setVersion((ver) => {
+            ver = appVersion;
+            return ver;
+        });
         if (!(await exists(`data`, { baseDir: BaseDirectory.Resource }))) {
             await mkdir(`data`, { baseDir: BaseDirectory.Resource });
         }
@@ -164,7 +170,10 @@ function Login() {
             });
         }
 
-        setExecutablePath((exePathNew) => (exePathNew = executableDirPath));
+        setExecutablePath((exePathNew) => {
+            exePathNew = executableDirPath;
+            return exePathNew;
+        });
         const contents = await readTextFile("config.json", {
             baseDir: BaseDirectory.Resource,
         });
@@ -178,7 +187,10 @@ function Login() {
         });
 
         console.debug("[Login] HWID: ", hwinfo);
-        setHWID((hwid_new) => (hwid_new = hwinfo));
+        setHWID((hwid_new) => {
+            hwid_new = hwinfo;
+            return hwid_new;
+        });
         if (!conf.devOptions) {
             conf.devOptions = {
                 logLevel: LogFilter.Info,
@@ -195,20 +207,35 @@ function Login() {
             await saveConfig(conf);
         }
 
-        setConfig((cnf) => (cnf = conf));
+        setConfig((cnf) => {
+            cnf = conf;
+            return cnf;
+        });
         // Load key bindings from config or use defaults
         if (conf.keyBindings) {
-            setKeyBindings((k) => (k = conf.keyBindings));
+            setKeyBindings((k) => {
+                k = conf.keyBindings;
+                return k;
+            });
         }
 
         if (false && (!conf.lastPatchVersion || conf.lastPatchVersion !== appVersion)) {
             //alert(`${conf.lastPatchVersion} !== ${appVersion}`);
-            setState((state) => (state = "patching"));
+            setState((state) => {
+                state = "patching";
+                return state;
+            });
         } else if (dllGood) {
-            setState((state) => (state = "ready to login"));
+            setState((state) => {
+                state = "ready to login";
+                return state;
+            });
             //setState("patching")
         } else {
-            setPathError((pathErr) => (pathErr = "Please select a valid Blackthorn directory"));
+            setPathError((pathErr) => {
+                pathErr = "Please select a valid Blackthorn directory";
+                return pathErr;
+            });
         }
     }
 
@@ -264,7 +291,10 @@ function Login() {
             const minorNew = parseInt(newVersions[2]);
             if (majorCurr >= majorNew && minorCurr >= minorNew) {
                 console.log("No update available");
-                setCheckForLauncherUpdatesMessage((m) => (m = "Your launcher is up to date"));
+                setCheckForLauncherUpdatesMessage((m) => {
+                    m = "Your launcher is up to date";
+                    return m;
+                });
                 return;
             } else if (majorCurr < majorNew || minorCurr < minorNew) {
                 const yes = await ask(
@@ -527,9 +557,9 @@ function Login() {
     };
     const { setToken } = useClientStore();
 
-  const { refetch } = usePlayerInfo();
-  const login = async (skipOpenGame: boolean = false) => {
-    setError("");
+    const { refetch } = usePlayerInfo();
+    const login = async (skipOpenGame: boolean = false) => {
+        setError("");
 
         if (details.username?.includes("@")) {
             setError("Enter username and password. No @ symbols allowed.");
@@ -580,21 +610,21 @@ function Login() {
               body: JSON.stringify(details),
               headers: { "Content-type": "application/json; charset=UTF-8" },
             });*/
-      // const data = await response.json();
-      console.log("data", data);
-      if (data.error) {
-        setError(data.error);
-      } else {
-        const token = data.token;
-        setToken(token);
-        console.debug(`got token ${token}`);
-        lastMsg = "Setting token";
-        // await invoke("set_token", { val: token });
-        await setAuthToken(token);
-        await refetch();
-        lastMsg = "Got token";
-        if (true) {
-          lastMsg = "Connecting to websocket";
+            // const data = await response.json();
+            console.log("data", data);
+            if (data.error) {
+                setError(data.error);
+            } else {
+                const token = data.token;
+                setToken(token);
+                console.debug(`got token ${token}`);
+                lastMsg = "Setting token";
+                // await invoke("set_token", { val: token });
+                await setAuthToken(token);
+                await refetch();
+                lastMsg = "Got token";
+                if (true) {
+                    lastMsg = "Connecting to websocket";
                     try {
                         await websocketService.connect(token);
                         lastMsg = "connected to websocket";
@@ -729,7 +759,10 @@ function Login() {
 
     const getClientVersion = async (selectedPath: string) => {
         console.debug(`[Login] Getting client version at "${selectedPath}"`);
-        setCVersion((c) => (c = "0"));
+        setCVersion((c) => {
+            c = "0";
+            return c;
+        });
         if (selectedPath) {
             const clientVersion: number = await invoke("get_client_version", {
                 gamePath: await path.join(selectedPath),
@@ -747,20 +780,26 @@ function Login() {
             let data = await response.json();
             console.debug("[Login] data json", JSON.stringify(data));
             const minVersion = data.version;
-            setCVersion((c) => (c = clientVersion.toString()));
+            setCVersion((c) => {
+                c = clientVersion.toString();
+                return c;
+            });
             if (clientVersion < minVersion) {
                 console.log("[Login] clientVersion < minVersion", clientVersion, minVersion);
                 //await message(`Please update your client to the latest version, download it on the main Blackthorn DAoC website`, "Blackthorn");
-                setPathError(
-                    (p) =>
-                        (p =
-                            "Please update your client to the latest version, download it on the Blackthorn DAoC website. If may have selected an invalid Blackthorn Client Directory"),
-                );
+                setPathError((p) => {
+                    p =
+                        "Please update your client to the latest version, download it on the Blackthorn DAoC website. If may have selected an invalid Blackthorn Client Directory";
+                    return p;
+                });
                 return false;
             }
             return true;
         } else {
-            setCVersion((c) => (c = "0"));
+            setCVersion((c) => {
+                c = "0";
+                return c;
+            });
             return false;
         }
     };
@@ -777,16 +816,18 @@ function Login() {
 
         if (selectedPath && (await !getExeExists(selectedPath))) {
             // await message(`Please select a valid Blackthorn directory`, "Blackthorn");
-            setPathError((p) => (p = "Please select a valid Blackthorn directory"));
+            setPathError((p) => {
+                p = "Please select a valid Blackthorn directory";
+                return p;
+            });
             return;
         }
 
         if (selectedPath && (await !getClientVersion(selectedPath))) {
-            setPathError(
-                (p) =>
-                    (p =
-                        "Please select a valid Blackthorn directory with the latest client version"),
-            );
+            setPathError((p) => {
+                p = "Please select a valid Blackthorn directory with the latest client version";
+                return p;
+            });
             return;
         }
 
@@ -795,10 +836,16 @@ function Login() {
             gamePath: selectedPath ? await path.join(selectedPath) : "",
         };
         const oldPath = conf.gamePath;
-        setConfig((c) => (c = conf));
+        setConfig((c) => {
+            c = conf;
+            return c;
+        });
         saveConfig(conf);
         console.log("Done", selectedPath?.toString());
-        setPathError((c) => (c = ""));
+        setPathError((c) => {
+            c = "";
+            return c;
+        });
         if (oldPath !== conf.gamePath) {
             //setState("patching")
         }
@@ -986,7 +1033,7 @@ function Login() {
                 <div className="text-white">
                     <div className="mb-4">Patching</div>
                     <div className="ml-2 bg-neutral-900 relative w-[200px] h-6 rounded-md overflow-hidden">
-                        <div className="absolute inset-0 text-sm text-2xl text-white z-50">
+                        <div className="absolute inset-0 text-2xl text-white z-50">
                             {updateProgress.percent === 1000
                                 ? "Complete"
                                 : updateProgress.percent + "%"}
