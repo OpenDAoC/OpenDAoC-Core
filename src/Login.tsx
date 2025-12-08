@@ -893,10 +893,6 @@ function Login() {
         } catch (err) {}
     }, []);
 
-<<<<<<< HEAD
-    // const currentZoom = useRef<number>(1);
-    /*
-=======
   const [serverStats, setServerStats] = useState<{
     Albion?: number;
     Midgard?: number;
@@ -958,7 +954,6 @@ function Login() {
 
   // const currentZoom = useRef<number>(1);
   /*
->>>>>>> origin/main
   const setZoom = async (zoom: number) => {
     const oldSize = await getCurrentWindow().outerSize();
     await getCurrentWebview().setZoom(zoom);
@@ -1079,16 +1074,6 @@ function Login() {
                 className="fadein z-[-1] absolute inset-0 w-full h-full"
             />
 
-<<<<<<< HEAD
-            {state !== "keybindings" && (
-                <img src="/blackthorn_banner_final.png" className="w-[500px] mb-12" />
-            )}
-            {RenderState(state)}
-            <div className="h-8 text-red-500 bg-neutral-800 px-2 py-1 rounded-md">
-                <div>{error}</div>
-            </div>
-            {/*<div className="text-white">
-=======
       {state !== "keybindings" && (
         <img src="/blackthorn_banner_final.png" className="w-[500px] mb-12" />
       )}
@@ -1098,7 +1083,6 @@ function Login() {
         <div>{error}</div>
       </div>
       {/*<div className="text-white">
->>>>>>> origin/main
         <div>Debug: {debug}</div>
       </div>*/}
         </div>
