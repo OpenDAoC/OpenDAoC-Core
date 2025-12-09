@@ -128,9 +128,12 @@ namespace DOL.GS
             var weapon = targetItem as GameInventoryItem;
             if (weapon == null) return false;
 
-            if (weapon.Object_Type is < (int) eObjectType._FirstWeapon or > (int) eObjectType._LastWeapon)
+            bool isWeapon = weapon.Object_Type is >= (int)eObjectType._FirstWeapon and <= (int)eObjectType._LastWeapon;
+            bool isShield = weapon.Object_Type == (int)eObjectType.Shield;
+
+            if (!isWeapon && !isShield)
             {
-                player.Out.SendMessage("You can only apply speed patterns to weapons.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("You can only apply speed patterns to weapons and shields.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return false;
             }
 
@@ -911,9 +914,12 @@ namespace DOL.GS
         {
             failureReason = string.Empty;
 
-            if (targetItem.Object_Type is < (int)eObjectType._FirstWeapon or > (int)eObjectType._LastWeapon)
+            bool isWeapon = targetItem.Object_Type is >= (int)eObjectType._FirstWeapon and <= (int)eObjectType._LastWeapon;
+            bool isShield = targetItem.Object_Type == (int)eObjectType.Shield;
+
+            if (!isWeapon && !isShield)
             {
-                failureReason = "Speed patterns can only be applied to weapons.";
+                failureReason = "Speed patterns can only be applied to weapons and shields.";
                 return false;
             }
 
@@ -944,7 +950,7 @@ namespace DOL.GS
         
         public override string GetCompatibilityDescription()
         {
-            return "Can be applied to a weapon to adjust its speed.";
+            return "Can be applied to weapons and shields to adjust their speed.";
         }
     }
     
