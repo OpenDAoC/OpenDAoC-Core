@@ -64,7 +64,8 @@ namespace DOL.GS.Commands
                 Spell spell = SkillBase.GetSpellByID(spellID);
                 if (spell != null)
                 {
-                    ScriptMgr.CreateSpellHandler(player, spell, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells));
+                    var handler = ScriptMgr.CreateSpellHandler(player, spell, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells));
+                    handler.StartSpell(player);
                 }
             }
         }
