@@ -50,14 +50,6 @@ namespace DOL.GS
             return true;
         }
 
-        // Resets supplies to 0 when keep is captured
-        public static void OnKeepCaptured(AbstractGameKeep keep)
-        {
-            var storage = LoadOrCreateKeepSupplyStorage(keep.DBKeep.KeepID);
-            storage.CurrentSupplies = 0;
-            SaveKeepSupplyStorage(storage);
-        }
-
         // Loads keep supply storage from database
         private static DbKeepSupplyStorage LoadKeepSupplyStorage(int keepId)
         {

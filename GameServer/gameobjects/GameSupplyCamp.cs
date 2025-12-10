@@ -441,7 +441,6 @@ namespace DOL.GS
 
             ResetUpgrades();
             UpdateBannerRealm();
-            CurrentSupplies = 0;
             LastCaptureTime = DateTime.Now;
             IsCaptureInProgress = false;
             CapturingPlayer = null;
