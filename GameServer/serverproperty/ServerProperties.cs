@@ -2125,6 +2125,18 @@ namespace DOL.GS.ServerProperties
 		public static int SUPPLY_KEEP_UPGRADE_COST_PER_LEVEL;
 
 		/// <summary>
+		/// Keep guard respawn supply cost
+		/// </summary>
+		[ServerProperty("supply", "guard_respawn_cost", "Supply cost to respawn a keep guard", 10)]
+		public static int SUPPLY_GUARD_RESPAWN_COST;
+
+		/// <summary>
+		/// Keep guard respawn check interval when waiting for supplies (in seconds)
+		/// </summary>
+		[ServerProperty("supply", "guard_respawn_check_interval", "Interval in seconds to check for supplies when guard respawn is pending", 60)]
+		public static int SUPPLY_GUARD_RESPAWN_CHECK_INTERVAL;
+
+		/// <summary>
 		/// Manual repair: Keep door supply cost
 		/// </summary>
 		[ServerProperty("supply", "repair_cost_door", "Supply cost to manually repair keep doors", 10)]
