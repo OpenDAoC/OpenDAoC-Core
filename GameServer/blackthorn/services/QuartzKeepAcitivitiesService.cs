@@ -1,12 +1,10 @@
 ﻿using DOL.Database;
-using DOL.GS.API;
 using DOL.GS.Keeps;
 using DOL.Logging;
 using Quartz;
 using Quartz.Impl.Matchers;
 using System.Collections.Generic;
 using System.Collections.Specialized;
-using System.ComponentModel;
 using System.Linq;
 using System.Reflection;
 using static DOL.GS.Services.IKeepAcitivitiesService;
@@ -82,6 +80,27 @@ namespace DOL.GS.Services
             }
 
             return list;
+        }
+
+        public int KillJobs(string keepName)
+        {
+            int rewardComponents = 0;
+
+            var jobKeys = m_scheduler.GetJobKeys(GroupMatcher<JobKey>.GroupEquals(keepName)).Result;
+
+            foreach (var jobKey in jobKeys)
+            {
+                var jobDetail = m_scheduler.GetJobDetail(jobKey).Result;
+                var inputId = (string)jobDetail.JobDataMap.Get("input");
+
+                var brokenItemRecipe = GameServer.Database.SelectObject<DbBrokenItemRecipe>(DB.Column("Input_id_nb").IsEqualTo(inputId));
+
+                rewardComponents += brokenItemRecipe.CraftTime;
+
+                m_scheduler.DeleteJob(jobKey);
+            }
+
+            return rewardComponents;
         }
     }
 }

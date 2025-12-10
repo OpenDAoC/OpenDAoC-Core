@@ -1,11 +1,8 @@
 ﻿using DOL.Database;
 using DOL.Events;
 using DOL.GS.PacketHandler;
-using DOL.GS.Services;
-using Quartz;
 using System;
 using System.Collections;
-using System.Threading.Tasks;
 
 namespace DOL.GS.Keeps
 {

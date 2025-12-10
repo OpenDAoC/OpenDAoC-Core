@@ -10,6 +10,8 @@ namespace DOL.GS.Services
 
         abstract IList<BrokenItemRepairStatus> GetJobsAtKeep(string keepName);
 
+        abstract int KillJobs(string keepName);
+
         public class BrokenItemRepairStatus
         {
             public string Player { get; set; }
