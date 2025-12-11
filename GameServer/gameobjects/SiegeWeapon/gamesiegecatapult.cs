@@ -20,6 +20,7 @@
 using System.Collections;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS
 {
@@ -44,7 +45,7 @@ namespace DOL.GS
 				0,//loading
 				0//fireing base delay
 			};//en ms
-			BaseDamage = 100;
+			BaseDamage = Properties.SIEGE_DAMAGE_CATAPULT;
 			MinAttackRange = 1000;
 			MaxAttackRange = 3000;
 			AttackRadius = 150;
@@ -259,6 +260,8 @@ namespace DOL.GS
 			return;
 		}
 
+		public override int MaxHealth => Properties.SIEGE_HEALTH_CATAPULT;
+
 		/// <summary>
 		/// Calculates the damage based on the target type (door, siege, player)
 		/// <summary>
@@ -271,7 +274,7 @@ namespace DOL.GS
 				return BaseDamage;
 		}
 
-		
+
 		public override bool ReceiveItem(GameLiving source, DOL.Database.DbInventoryItem item)
 		{
 			//todo check if bullet

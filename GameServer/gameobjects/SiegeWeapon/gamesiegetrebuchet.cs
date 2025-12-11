@@ -18,6 +18,7 @@
  */
 using System;
 using DOL.GS.Keeps;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS
 {
@@ -44,11 +45,13 @@ namespace DOL.GS
 				0,//loading
 				1000//fireing base delay
 			};//en ms
-			BaseDamage = 100;
+			BaseDamage = Properties.SIEGE_DAMAGE_TREBUCHET;
 			MinAttackRange = 2000;
 			MaxAttackRange = 5000;
 			AttackRadius = 150;
 		}
+
+		public override int MaxHealth => Properties.SIEGE_HEALTH_TREBUCHET;
 
 		/// <summary>
 		/// Calculates the damage based on the target type (door, siege, player)
