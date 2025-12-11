@@ -2091,7 +2091,7 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// Catapult base damage
 		/// </summary>
-		[ServerProperty("siege", "siege_damage_catapult", "Catapult base damage", 200)]
+		[ServerProperty("siege", "siege_damage_catapult", "Catapult base damage", 150)]
 		public static int SIEGE_DAMAGE_CATAPULT;
 
 		/// <summary>
