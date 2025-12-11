@@ -199,7 +199,17 @@ namespace DOL.GS
 		/// The maximum range a target/groundtarget must be below for this siege to fire
 		/// </summary>
 		public int MaxAttackRange;
-		
+
+		/// <summary>
+		/// Cached ground target coordinates at the time of firing.
+		/// Prevents exploit where player moves ground target after firing but before damage is applied.
+		/// </summary>
+		protected Point3D m_cachedFireTarget;
+
+		/// <summary>
+		/// Gets the cached fire target location. Returns the cached location if set, otherwise falls back to current GroundTarget.
+		/// </summary>
+		public Point3D FireTarget => m_cachedFireTarget ?? GroundTarget;
 
 		#endregion
 		#region public methode
@@ -289,6 +299,10 @@ namespace DOL.GS
 			CurrentState &= ~eState.Aimed;
 			SetGroundTarget(Owner.TargetObject.X, Owner.TargetObject.Y, Owner.TargetObject.Z);
 			TargetObject = Owner.TargetObject;
+
+			// Cache the fire target location when aiming to prevent ground target manipulation exploit
+			m_cachedFireTarget = new Point3D(Owner.TargetObject.X, Owner.TargetObject.Y, Owner.TargetObject.Z);
+
 			SiegeWeaponTimer.CurrentAction = SiegeTimer.eAction.Aiming;
             Heading = GetHeading( GroundTarget );
 			PreAction();
@@ -356,6 +370,14 @@ namespace DOL.GS
 				}
 			}
    
+			// Stop any running timer and close interface before moving
+			if (SiegeWeaponTimer.IsAlive)
+			{
+				SiegeWeaponTimer.Stop();
+				if (Owner != null)
+					Owner.Out.SendSiegeWeaponCloseInterface();
+			}
+
 			//unarmed & unaim siege weapon
 			CurrentState &= ~eState.Armed;
 			TargetObject = null;
