@@ -188,7 +188,7 @@ namespace DOL.GS
 			int observerGroupSize = player.Group?.MemberCount ?? 1;
 
 			player.Out.SendMessage("=== Scouting Report ===", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-			player.Out.SendMessage($"Detecting enemy groups larger than {observerGroupSize} players", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Detecting enemy groups of {observerGroupSize} or more players", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
 			foreach (var report in reports)
@@ -270,8 +270,8 @@ namespace DOL.GS
 				{
 					int groupSize = group.Key.MemberCount;
 
-					// Only show groups LARGER than observer's group
-					if (groupSize > observerGroupSize)
+					// Only show groups of equal size or larger than observer's group
+					if (groupSize >= observerGroupSize)
 					{
 						// Use the leader or first member as reference point
 						var reference = group.Key.Leader ?? group.Value.First();
