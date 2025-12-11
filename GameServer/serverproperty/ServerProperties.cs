@@ -2103,7 +2103,7 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// Ram mini (level 0) base damage
 		/// </summary>
-		[ServerProperty("siege", "siege_damage_ram_mini", "Mini ram base damage", 100)]
+		[ServerProperty("siege", "siege_damage_ram_mini", "Mini ram base damage", 75)]
 		public static int SIEGE_DAMAGE_RAM_MINI;
 
 		/// <summary>

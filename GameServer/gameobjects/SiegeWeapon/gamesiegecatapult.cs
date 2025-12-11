@@ -18,6 +18,7 @@
  */
 
 using System.Collections;
+using System.Collections.Generic;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
@@ -192,6 +193,20 @@ namespace DOL.GS
 				else if (door is GameKeepDoor && GameServer.ServerRules.IsAllowedToAttack(this, (GameKeepDoor)door, true)) //use this siege as attacker if Owner is null
 				{
 					list.Add(door);
+				}
+			}
+
+			List<GameKeepComponent> keepComponents = new List<GameKeepComponent>();
+			CurrentRegion.GetInRadius(GroundTarget, eGameObjectType.KEEP_COMPONENT, AttackRadius, keepComponents);
+			foreach (GameKeepComponent component in keepComponents)
+			{
+				if (Owner != null && GameServer.ServerRules.IsAllowedToAttack(Owner, component, true))
+				{
+					list.Add(component);
+				}
+				else if (GameServer.ServerRules.IsAllowedToAttack(this, component, true))
+				{
+					list.Add(component);
 				}
 			}
 
