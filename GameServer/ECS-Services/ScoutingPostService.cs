@@ -283,11 +283,11 @@ namespace DOL.GS
 				// Process solo enemies (only if observer is also solo or they wouldn't see them)
 				foreach (var solo in soloEnemies)
 				{
-					// Solo = group size of 1, so only show if observer has group size 0 (impossible)
-					// Actually, solo enemies are never shown since 1 is not > 1
-					// But we could make an exception if observer is also solo (1 > 1 is false)
-					// So solo enemies are effectively invisible to the scouting system
-					// This is intentional - the system is meant for group detection
+				    if (observerGroupSize == 1) // Observer is solo
+				    {
+				        var sighting = CreateSighting(post, solo, 1);
+				        postReport.Sightings.Add(sighting);
+				    }
 				}
 
 				reports.Add(postReport);
@@ -300,6 +300,8 @@ namespace DOL.GS
 		{
 			double distance = post.GetDistanceTo(enemy);
 			ushort heading = post.GetHeading(enemy);
+			// Invert heading to show direction from post to enemy (where enemy is located)
+			heading = (ushort)((heading + 2048) % 4096);
 
 			return new EnemySighting
 			{
