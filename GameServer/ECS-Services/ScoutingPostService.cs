@@ -184,40 +184,58 @@ namespace DOL.GS
 				return;
 			}
 
-			int totalSightings = reports.Sum(r => r.Sightings.Count);
 			int observerGroupSize = player.Group?.MemberCount ?? 1;
+
+			// Collect all sightings with their post names into a flat list
+			var allSightings = reports
+				.SelectMany(r => r.Sightings.Select(s => new { Sighting = s, PostName = r.PostName }))
+				.OrderBy(x => x.Sighting.DistanceUnits)
+				.ToList();
 
 			player.Out.SendMessage("=== Scouting Report ===", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Detecting enemy groups of {observerGroupSize} or more players", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-			player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-			foreach (var report in reports)
+			// Show player's location relative to nearest friendly post
+			var nearestPost = reports
+				.Select(r => new { Report = r, Post = GetFriendlyPostsInRegion(player).FirstOrDefault(p => p.PostName == r.PostName) })
+				.Where(x => x.Post != null)
+				.OrderBy(x => player.GetDistanceTo(x.Post))
+				.FirstOrDefault();
+
+			if (nearestPost?.Post != null)
 			{
-				player.Out.SendMessage($"[{report.PostName}] ({GlobalConstants.RealmToName(report.PostRealm)})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-				if (report.Sightings.Count == 0)
-				{
-					player.Out.SendMessage("  No threats detected", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				}
-				else
-				{
-					foreach (var sighting in report.Sightings.OrderBy(s => s.DistanceUnits))
-					{
-						string message = $"  - {sighting.GroupSizeDescription} to the {sighting.Direction}, {sighting.Distance}";
-
-						if (!string.IsNullOrEmpty(sighting.Landmark))
-						{
-							message += $", {sighting.Landmark}";
-						}
-
-						player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-					}
-				}
-
-				player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				double distToPost = player.GetDistanceTo(nearestPost.Post);
+				ushort headingToPlayer = nearestPost.Post.GetHeading(player);
+				headingToPlayer = (ushort)((headingToPlayer + 2048) % 4096); // Invert to get direction from post to player
+				string playerDirection = GetCardinalDirection(headingToPlayer);
+				string playerDistance = GetRoughDistance(distToPost);
+				player.Out.SendMessage($"You are currently {playerDistance} to the {playerDirection} of {nearestPost.Post.PostName}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
 
-			player.Out.SendMessage($"Total: {totalSightings} enemy group(s) detected", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+			if (allSightings.Count == 0)
+			{
+				player.Out.SendMessage("No threats detected", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			}
+			else
+			{
+				foreach (var item in allSightings)
+				{
+					var sighting = item.Sighting;
+					string message = $"- {sighting.GroupSizeDescription}, {sighting.Distance} to the {sighting.Direction} of {item.PostName}";
+
+					if (!string.IsNullOrEmpty(sighting.Landmark))
+					{
+						message += $" ({sighting.Landmark})";
+					}
+
+					player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				}
+			}
+
+			player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Total: {allSightings.Count} enemy group(s) detected", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 		}
 
 		/// <summary>
