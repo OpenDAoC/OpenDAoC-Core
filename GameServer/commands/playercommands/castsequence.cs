@@ -6,10 +6,11 @@ using DOL.GS.ServerProperties;
 
 namespace DOL.GS.Commands
 {
-    [CmdAttribute("&castsequence", ePrivLevel.Player, 
-        "Modify automatic spell sequences.", 
-        "/castsequence <set | list | clear> # - where # is an integer above 0.", 
+    [CmdAttribute("&castsequence", ePrivLevel.Player,
+        "Modify automatic spell sequences.",
+        "/castsequence <set | list | clear> # - where # is an integer above 0.",
         "/castsequence # - to cast your sequence.",
+        "/castsequence finish - to finish binding a sequence early.",
         "/castsequence upgrade on/off - toggle upgrading the spells in sequences when you train (on by default).",
         "You can shorten these commands to /casts")]
     public class CastSequenceCommandHandler : AbstractCommandHandler, ICommandHandler

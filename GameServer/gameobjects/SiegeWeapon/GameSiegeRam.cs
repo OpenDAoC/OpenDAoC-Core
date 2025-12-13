@@ -19,6 +19,7 @@
 
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS
 {
@@ -246,27 +247,29 @@ namespace DOL.GS
 		{
 			get
 			{
-				int damageAmount = 0;
-				switch (Level)
+				return Level switch
 				{
-					case 0:
-						//damageAmount = 200;
-						damageAmount = 100;
-						break;
-					case 1:
-						//damageAmount = 300;
-						damageAmount = 150;
-						break;
-					case 2:
-						//damageAmount = 450;
-						damageAmount = 250;
-						break;
-					case 3:
-						//damageAmount = 750;
-						damageAmount = 320;
-						break;
-				}
-				return damageAmount;
+					0 => Properties.SIEGE_DAMAGE_RAM_MINI,
+					1 => Properties.SIEGE_DAMAGE_RAM_LIGHT,
+					2 => Properties.SIEGE_DAMAGE_RAM_MEDIUM,
+					3 => Properties.SIEGE_DAMAGE_RAM_HEAVY,
+					_ => Properties.SIEGE_DAMAGE_RAM_MINI
+				};
+			}
+		}
+
+		public override int MaxHealth
+		{
+			get
+			{
+				return Level switch
+				{
+					0 => Properties.SIEGE_HEALTH_RAM_MINI,
+					1 => Properties.SIEGE_HEALTH_RAM_LIGHT,
+					2 => Properties.SIEGE_HEALTH_RAM_MEDIUM,
+					3 => Properties.SIEGE_HEALTH_RAM_HEAVY,
+					_ => Properties.SIEGE_HEALTH_RAM_MINI
+				};
 			}
 		}
 

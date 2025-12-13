@@ -1808,6 +1808,7 @@ namespace DOL.GS
                 if (participant != null)
                 {
                     this.FrontierParticipant = participant;
+                    participant.UpdateParticipator(this);
                 }
 
                 if (!receivedEntryMessage)

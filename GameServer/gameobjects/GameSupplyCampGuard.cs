@@ -1,3 +1,4 @@
+using DOL.AI.Brain;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS
@@ -16,6 +17,7 @@ namespace DOL.GS
         public GameSupplyCampGuard()
         {
             RespawnInterval = -1; // Never respawn
+            SetOwnBrain(new GuardBrain { Body = this });
         }
 
         // Override AddToWorld to ensure no respawn

@@ -1,12 +1,19 @@
+using System;
+using System.Collections;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 using Blackthorn.GS;
 using Blackthorn.GS.Tasks;
 using Core.Database;
-using Discord;
-using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
-using DOL.GS.API;
 using DOL.GS.Appeal;
 using DOL.GS.Effects;
 using DOL.GS.Housing;
@@ -24,19 +31,9 @@ using DOL.GS.Spells;
 using DOL.GS.Styles;
 using DOL.GS.Utils;
 using DOL.Language;
-using DOL.Logging; 
+using DOL.Logging;
 using JNogueira.Discord.WebhookClient;
 using Newtonsoft.Json;
-using System;
-using System.Collections;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using System.Text;
-using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace DOL.GS
 {
@@ -10042,6 +10039,13 @@ namespace DOL.GS
                     TempProperties.SetProperty("ITEMREUSEDELAY" + item.Id_nb, CurrentRegion.Time);
             }
 
+            // [BT] Recalculate bolster bonuses when equipment changes to prevent naked bolster exploit
+            if (Bolstered)
+            {
+                var bolsterEffect = effectListComponent.GetAbilityEffects(eEffect.BGBolster).FirstOrDefault() as Blackthorn_BGBolsterECSEffect;
+                bolsterEffect?.RecalculateBonuses();
+            }
+
             _statsSenderOnEquipmentChange ??= new(this, OnStatsSendCompletionAfterEquipmentChange);
         }
 
@@ -10212,6 +10216,11 @@ namespace DOL.GS
                     m_secondaryBuffIds = new List<int>();
                     
                     //AF
+                    m_secondaryBuffIds.Add(16000);
+                    m_secondaryBuffIds.Add(16001);
+                    m_secondaryBuffIds.Add(16002);
+                    m_secondaryBuffIds.Add(16003);
+                    m_secondaryBuffIds.Add(16004);
                     m_secondaryBuffIds.Add(62059); //Barrel 60
                     m_secondaryBuffIds.Add(62057); //Draught 60
                     m_secondaryBuffIds.Add(62055); //Elixir 60
@@ -10220,6 +10229,10 @@ namespace DOL.GS
                     m_secondaryBuffIds.Add(62056); //Strong elixir 75
                     
                     //Haste
+                    m_secondaryBuffIds.Add(31019);
+                    m_secondaryBuffIds.Add(31020);
+                    m_secondaryBuffIds.Add(31021);
+                    m_secondaryBuffIds.Add(31022);
                     m_secondaryBuffIds.Add(62081); //weak barrel
                     m_secondaryBuffIds.Add(62077); //weak draught
                     m_secondaryBuffIds.Add(62073); //weak elixir
@@ -10433,6 +10446,13 @@ namespace DOL.GS
 
             if (item is IGameInventoryItem inventoryItem)
                 inventoryItem.OnUnEquipped(this);
+
+            // [BT] Recalculate bolster bonuses when equipment changes to prevent naked bolster exploit
+            if (Bolstered)
+            {
+                var bolsterEffect = effectListComponent.GetAbilityEffects(eEffect.BGBolster).FirstOrDefault() as Blackthorn_BGBolsterECSEffect;
+                bolsterEffect?.RecalculateBonuses();
+            }
 
             _statsSenderOnEquipmentChange ??= new(this, OnStatsSendCompletionAfterEquipmentChange);
         }
@@ -12164,6 +12184,10 @@ namespace DOL.GS
         /// </summary>
         public override void SaveIntoDatabase()
         {
+            // [BT] Temporary logging to track down save issues.
+            if (log.IsDebugEnabled)
+                log.Debug($"Saving player (Player: {this}) (Level: {Level})");
+
             try
             {
                 // [BT] GoldEvents
