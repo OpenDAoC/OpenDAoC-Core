@@ -20,7 +20,7 @@ namespace DOL.GS
                 {
                    // var items = GameServer.Database.SelectAllObjects
                 }
-                return true;
+                return true; 
             }
             return false;
         }

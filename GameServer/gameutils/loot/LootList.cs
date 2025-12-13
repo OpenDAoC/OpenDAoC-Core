@@ -245,7 +245,7 @@ namespace DOL.GS
             if (!EchoService.Instance.IsEchoed(killedMob))
                 return;
 
-            if (!Util.Chance(30) return;
+            if (!Util.Chance(30)) return;
             // Check if this mob qualifies for exploration drops (rare mob check when enabled)
             // Named mobs are always eligible, non-named mobs must be rare
             //if (killedMob.CurrentZone != null && !MobDeathTrackingService.IsRareMob(killedMob.CurrentZone.ID, killedMob.Name) && !killedMob.IsNamed)
