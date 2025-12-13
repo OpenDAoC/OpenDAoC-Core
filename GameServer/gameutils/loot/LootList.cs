@@ -242,7 +242,7 @@ namespace DOL.GS
                 return;
 
             // Check if this mob is in an echoed camp
-            if (!EchoService.Instance.IsEchoed(killedMob))
+            if (!EchoService.Instance.IsEchoed(killedMob) || killedMob.IsNamed)
                 return;
 
             if (!Util.Chance(30)) return;
