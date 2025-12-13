@@ -290,7 +290,8 @@ namespace DOL.GS
                 return;
 
             // Check 0.5% drop chance
-            if (!Util.Chance(0.05))
+            double dropChance = killedMob.IsNamed ? 0.015 : 0.005;
+            if (!Util.Chance(dropChance))
                 return;
 
             // Get the zone where the mob was killed

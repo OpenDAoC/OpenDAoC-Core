@@ -4679,7 +4679,7 @@ namespace DOL.GS
 			get
 			{
 				if (EchoCamp != null) return (short)(base.MaxSpeedBase * 1.2);
-                if (IsNamed != null) return (short)(base.MaxSpeedBase * 1.2);
+                if (IsNamed) return (short)(base.MaxSpeedBase * 1.2);
                 return base.MaxSpeedBase;
 			}
 			set

@@ -78,7 +78,7 @@ namespace DOL.AI.Brain
             {
                 Body.OnAfterAddToWorld();
             }
-            if (this.Body != null && this.Body.EchoCamp != null && GameLoop.GetRealTime() - lastEchoEffectTime > 3000)
+            if (this.Body != null && this.Body.EchoCamp != null && GameLoop.GetRealTime() - lastEchoEffectTime > 6000)
             {
                 lastEchoEffectTime = GameLoop.GetRealTime();
                 ushort effectId = 11306;

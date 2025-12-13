@@ -374,7 +374,7 @@ namespace DOL.GS.ServerRules
             if (defender is GameNPC ff && ff.EchoCamp != null)
             {
                 var conDifference = ConLevels.GetConColor(attacker.GetCharacterConLevel(defender));
-                if (conDifference <= ConColor.GREEN)
+                if (conDifference <= ConColor.GREY)
                 {
                     if (playerAttacker != null)
                     {
