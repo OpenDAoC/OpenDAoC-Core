@@ -227,9 +227,20 @@ namespace DOL.GS.Commands
 			}
 
 			player.Out.SendMessage($"Supply Camp: {camp.CampName}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-			player.Out.SendMessage($"Realm: {camp.Realm}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Realm: {GlobalConstants.RealmToName(camp.Realm)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Guards: {camp.Guards.Count}/3", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Available Supplies: {camp.CurrentSupplies}/{camp.SupplyCapacity}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+			// Show capture cooldown if active
+			int cooldownRemaining = camp.GetCaptureCooldownRemaining();
+			if (cooldownRemaining > 0)
+			{
+				int minutes = cooldownRemaining / 60;
+				int seconds = cooldownRemaining % 60;
+				string timeStr = minutes > 0 ? $"{minutes}m {seconds}s" : $"{seconds}s";
+				player.Out.SendMessage($"Capture Immunity: {timeStr} remaining", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			}
+
 			player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
 			player.Out.SendMessage("Guard Slots:", eChatType.CT_System, eChatLoc.CL_SystemWindow);

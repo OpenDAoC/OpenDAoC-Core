@@ -420,7 +420,32 @@ namespace DOL.GS
                 return false;
             }
 
+            // Check capture cooldown
+            int cooldownRemaining = GetCaptureCooldownRemaining();
+            if (cooldownRemaining > 0)
+            {
+                reason = $"This camp was recently captured and is immune for {cooldownRemaining} more seconds.";
+                return false;
+            }
+
             return true;
+        }
+
+        /// <summary>
+        /// Gets the remaining capture cooldown in seconds, or 0 if no cooldown is active
+        /// </summary>
+        public int GetCaptureCooldownRemaining()
+        {
+            if (LastCaptureTime == DateTime.MinValue)
+                return 0;
+
+            int cooldownSeconds = Properties.SUPPLY_CAMP_CAPTURE_COOLDOWN;
+            DateTime cooldownEnd = LastCaptureTime.AddSeconds(cooldownSeconds);
+
+            if (DateTime.Now >= cooldownEnd)
+                return 0;
+
+            return (int)(cooldownEnd - DateTime.Now).TotalSeconds;
         }
 
         public void StartCapture(GamePlayer player)

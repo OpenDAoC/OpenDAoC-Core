@@ -2011,6 +2011,12 @@ namespace DOL.GS.ServerProperties
 		public static int SUPPLY_CAMP_CAPTURE_PARTICIPATION;
 
 		/// <summary>
+		/// Cooldown in seconds before a supply camp can be captured again after being captured
+		/// </summary>
+		[ServerProperty("supply", "supply_camp_capture_cooldown", "Cooldown in seconds before camp can be recaptured", 300)]
+		public static int SUPPLY_CAMP_CAPTURE_COOLDOWN;
+
+		/// <summary>
 		/// Frontier participation points for capturing a scouting post
 		/// </summary>
 		[ServerProperty("supply", "scouting_post_capture_participation", "Frontier participation points for capturing a scouting post", 5)]
