@@ -2083,6 +2083,96 @@ namespace DOL.GS.ServerProperties
 		public static int SUPPLY_SIEGE_BLUEPRINT_BP_MULTIPLIER;
 
 		/// <summary>
+		/// Ballista base damage
+		/// </summary>
+		[ServerProperty("siege", "siege_damage_ballista", "Ballista base damage", 150)]
+		public static int SIEGE_DAMAGE_BALLISTA;
+
+		/// <summary>
+		/// Catapult base damage
+		/// </summary>
+		[ServerProperty("siege", "siege_damage_catapult", "Catapult base damage", 150)]
+		public static int SIEGE_DAMAGE_CATAPULT;
+
+		/// <summary>
+		/// Trebuchet base damage
+		/// </summary>
+		[ServerProperty("siege", "siege_damage_trebuchet", "Trebuchet base damage", 175)]
+		public static int SIEGE_DAMAGE_TREBUCHET;
+
+		/// <summary>
+		/// Ram mini (level 0) base damage
+		/// </summary>
+		[ServerProperty("siege", "siege_damage_ram_mini", "Mini ram base damage", 75)]
+		public static int SIEGE_DAMAGE_RAM_MINI;
+
+		/// <summary>
+		/// Ram light (level 1) base damage
+		/// </summary>
+		[ServerProperty("siege", "siege_damage_ram_light", "Light ram base damage", 150)]
+		public static int SIEGE_DAMAGE_RAM_LIGHT;
+
+		/// <summary>
+		/// Ram medium (level 2) base damage
+		/// </summary>
+		[ServerProperty("siege", "siege_damage_ram_medium", "Medium ram base damage", 250)]
+		public static int SIEGE_DAMAGE_RAM_MEDIUM;
+
+		/// <summary>
+		/// Ram heavy (level 3) base damage
+		/// </summary>
+		[ServerProperty("siege", "siege_damage_ram_heavy", "Heavy ram base damage", 320)]
+		public static int SIEGE_DAMAGE_RAM_HEAVY;
+
+		/// <summary>
+		/// Ballista max health
+		/// </summary>
+		[ServerProperty("siege", "siege_health_ballista", "Ballista max health", 10000)]
+		public static int SIEGE_HEALTH_BALLISTA;
+
+		/// <summary>
+		/// Catapult max health
+		/// </summary>
+		[ServerProperty("siege", "siege_health_catapult", "Catapult max health", 10000)]
+		public static int SIEGE_HEALTH_CATAPULT;
+
+		/// <summary>
+		/// Trebuchet max health
+		/// </summary>
+		[ServerProperty("siege", "siege_health_trebuchet", "Trebuchet max health", 10000)]
+		public static int SIEGE_HEALTH_TREBUCHET;
+
+		/// <summary>
+		/// Ram mini (level 0) max health
+		/// </summary>
+		[ServerProperty("siege", "siege_health_ram_mini", "Mini ram max health", 10000)]
+		public static int SIEGE_HEALTH_RAM_MINI;
+
+		/// <summary>
+		/// Ram light (level 1) max health
+		/// </summary>
+		[ServerProperty("siege", "siege_health_ram_light", "Light ram max health", 10000)]
+		public static int SIEGE_HEALTH_RAM_LIGHT;
+
+		/// <summary>
+		/// Ram medium (level 2) max health
+		/// </summary>
+		[ServerProperty("siege", "siege_health_ram_medium", "Medium ram max health", 10000)]
+		public static int SIEGE_HEALTH_RAM_MEDIUM;
+
+		/// <summary>
+		/// Ram heavy (level 3) max health
+		/// </summary>
+		[ServerProperty("siege", "siege_health_ram_heavy", "Heavy ram max health", 10000)]
+		public static int SIEGE_HEALTH_RAM_HEAVY;
+
+		/// <summary>
+		/// Oil cauldron max health
+		/// </summary>
+		[ServerProperty("siege", "siege_health_cauldron", "Oil cauldron max health", 10000)]
+		public static int SIEGE_HEALTH_CAULDRON;
+
+		/// <summary>
 		/// Camp upgrade Tier 1 cost
 		/// </summary>
 		[ServerProperty("supply", "camp_upgrade_tier1_cost", "Tier 1 upgrade cost", 100)]
@@ -2123,6 +2213,18 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("supply", "keep_upgrade_cost_per_level", "Keep upgrade supply cost multiplier", 100)]
 		public static int SUPPLY_KEEP_UPGRADE_COST_PER_LEVEL;
+
+		/// <summary>
+		/// Keep guard respawn supply cost
+		/// </summary>
+		[ServerProperty("supply", "guard_respawn_cost", "Supply cost to respawn a keep guard", 10)]
+		public static int SUPPLY_GUARD_RESPAWN_COST;
+
+		/// <summary>
+		/// Keep guard respawn check interval when waiting for supplies (in seconds)
+		/// </summary>
+		[ServerProperty("supply", "guard_respawn_check_interval", "Interval in seconds to check for supplies when guard respawn is pending", 60)]
+		public static int SUPPLY_GUARD_RESPAWN_CHECK_INTERVAL;
 
 		/// <summary>
 		/// Manual repair: Keep door supply cost

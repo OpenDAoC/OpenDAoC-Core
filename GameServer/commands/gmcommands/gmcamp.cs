@@ -15,7 +15,6 @@ namespace DOL.GS.Commands
 		"/gmcamp reset <campID> - Reset camp to base state",
 		"/gmcamp list - List all camps in region",
 		"/gmcamp addguard <campID> <slot> - Add guard template at your location (slot 0-2)",
-		"/gmcamp addbarricade <campID> <slot> - Add barricade template at your location (slot 0-2)",
 		"/gmcamp reload <campID> - Reload camp templates from database")]
 	public class GMCampCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
@@ -59,10 +58,6 @@ namespace DOL.GS.Commands
 
 				case "addguard":
 					AddGuardTemplate(player, args);
-					break;
-
-				case "addbarricade":
-					AddBarricadeTemplate(player, args);
 					break;
 
 				case "reload":
@@ -112,7 +107,6 @@ namespace DOL.GS.Commands
 				Realm = (byte)realm,
 				OriginalRealm = (byte)realm,
 				GuardSlots = "0,0,0",
-				BarricadeSlots = "0,0,0",
 				SupplyCapacity = ServerProperties.Properties.SUPPLY_CAMP_CAPACITY,
 				SupplyGenerationRate = ServerProperties.Properties.SUPPLY_CAMP_SUPPLIES_PER_TICK,
 				CurrentSupplies = 0,
@@ -235,7 +229,7 @@ namespace DOL.GS.Commands
 			camp.CurrentSupplies = 0;
 			camp.SaveToDatabase();
 
-			player.Out.SendMessage($"Reset {camp.CampName} (cleared all guards and barricades).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Reset {camp.CampName} (cleared all guards).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}
 
 		private void ListCamps(GamePlayer player)
@@ -253,8 +247,7 @@ namespace DOL.GS.Commands
 			foreach (var camp in camps)
 			{
 				int guardsUnlocked = camp.GuardSlots.Count(s => s == 1);
-				int barricadesUnlocked = camp.BarricadeSlots.Count(s => s > 0);
-				player.Out.SendMessage($"  [{camp.CampID}] {camp.CampName} - {camp.Realm} - Guards:{guardsUnlocked}/3 Barricades:{barricadesUnlocked}/3 - {camp.CurrentSupplies}/{camp.SupplyCapacity} supplies", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage($"  [{camp.CampID}] {camp.CampName} - {camp.Realm} - Guards:{guardsUnlocked}/3 - {camp.CurrentSupplies}/{camp.SupplyCapacity} supplies", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
 		}
 
@@ -302,51 +295,6 @@ namespace DOL.GS.Commands
 			player.Out.SendMessage($"Added guard template for slot {slot} to {camp.CampName} at your location.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}
 
-		private void AddBarricadeTemplate(GamePlayer player, string[] args)
-		{
-			if (args.Length < 4)
-			{
-				player.Out.SendMessage("Usage: /gmcamp addbarricade <campID> <slot>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
-			}
-
-			if (!int.TryParse(args[2], out int campID) || !byte.TryParse(args[3], out byte slot))
-			{
-				player.Out.SendMessage("Invalid parameters.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
-			}
-
-			if (slot > 2)
-			{
-				player.Out.SendMessage("Slot must be 0-2.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
-			}
-
-			var camp = SupplyCampService.Instance.GetCamp(campID);
-			if (camp == null)
-			{
-				player.Out.SendMessage($"Camp {campID} not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
-			}
-
-			var barricadeTemplate = new DbSupplyCampBarricade
-			{
-				CampID = campID,
-				RequiredTier = slot,
-				ModelID = 4222,
-				X = player.X,
-				Y = player.Y,
-				Z = player.Z,
-				Heading = player.Heading,
-				Name = $"Slot {slot} Barricade"
-			};
-
-			GameServer.Database.AddObject(barricadeTemplate);
-
-			player.Out.SendMessage($"Added barricade position template for slot {slot} to {camp.CampName} at your location.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-			player.Out.SendMessage("Model will change based on upgrade level (4222/4223/4221).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-		}
-
 		private void ReloadCamp(GamePlayer player, string[] args)
 		{
 			if (args.Length < 3)
@@ -369,7 +317,6 @@ namespace DOL.GS.Commands
 			}
 
 			camp.LoadGuardTemplates();
-			camp.BarricadeTemplates.Clear();
 
 			player.Out.SendMessage($"Reloaded templates for {camp.CampName}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}

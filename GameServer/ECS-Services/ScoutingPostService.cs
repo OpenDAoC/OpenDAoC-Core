@@ -136,7 +136,7 @@ namespace DOL.GS
 		{
 			log.Info($"[SCOUTING POST] {post.PostName} (ID: {post.PostID}) captured by {capturer?.Name ?? "Unknown"}: {oldRealm} -> {newRealm}");
 
-			BroadcastToRegion(post, $"{post.PostName} has been captured by {newRealm}!", eChatType.CT_Important);
+			BroadcastToRegion(post, $"{post.PostName} has been captured by {GlobalConstants.RealmToName(newRealm)}!", eChatType.CT_Important);
 
 			// Award frontier participation
 			if (capturer is BTPlayer btPlayer)
@@ -170,6 +170,73 @@ namespace DOL.GS
 		}
 
 		#region Intel System
+
+		/// <summary>
+		/// Displays the scouting report to a player (used by /scoutreport command and post interaction)
+		/// </summary>
+		public void DisplayScoutReport(GamePlayer player)
+		{
+			var reports = GetIntelForPlayer(player);
+
+			if (reports.Count == 0)
+			{
+				player.Out.SendMessage("No friendly scouting posts in this region.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			int observerGroupSize = player.Group?.MemberCount ?? 1;
+
+			// Collect all sightings with their post names into a flat list
+			var allSightings = reports
+				.SelectMany(r => r.Sightings.Select(s => new { Sighting = s, PostName = r.PostName }))
+				.OrderBy(x => x.Sighting.DistanceUnits)
+				.ToList();
+
+			player.Out.SendMessage("=== Scouting Report ===", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Detecting enemy groups of {observerGroupSize} or more players", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+			// Show player's location relative to nearest friendly post
+			var nearestPost = reports
+				.Select(r => new { Report = r, Post = GetFriendlyPostsInRegion(player).FirstOrDefault(p => p.PostName == r.PostName) })
+				.Where(x => x.Post != null)
+				.OrderBy(x => player.GetDistanceTo(x.Post))
+				.FirstOrDefault();
+
+			if (nearestPost?.Post != null)
+			{
+				double distToPost = player.GetDistanceTo(nearestPost.Post);
+				ushort headingToPlayer = nearestPost.Post.GetHeading(player);
+				headingToPlayer = (ushort)((headingToPlayer + 2048) % 4096); // Invert to get direction from post to player
+				string playerDirection = GetCardinalDirection(headingToPlayer);
+				string playerDistance = GetRoughDistance(distToPost);
+				player.Out.SendMessage($"You are currently {playerDistance} to the {playerDirection} of {nearestPost.Post.PostName}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			}
+
+			player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+			if (allSightings.Count == 0)
+			{
+				player.Out.SendMessage("No threats detected", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			}
+			else
+			{
+				foreach (var item in allSightings)
+				{
+					var sighting = item.Sighting;
+					string message = $"- {sighting.GroupSizeDescription}, {sighting.Distance} to the {sighting.Direction} of {item.PostName}";
+
+					if (!string.IsNullOrEmpty(sighting.Landmark))
+					{
+						message += $" ({sighting.Landmark})";
+					}
+
+					player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				}
+			}
+
+			player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Total: {allSightings.Count} enemy group(s) detected", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+		}
 
 		/// <summary>
 		/// Gets consolidated intel from all friendly scouting posts for a player
@@ -221,8 +288,8 @@ namespace DOL.GS
 				{
 					int groupSize = group.Key.MemberCount;
 
-					// Only show groups LARGER than observer's group
-					if (groupSize > observerGroupSize)
+					// Only show groups of equal size or larger than observer's group
+					if (groupSize >= observerGroupSize)
 					{
 						// Use the leader or first member as reference point
 						var reference = group.Key.Leader ?? group.Value.First();
@@ -234,11 +301,11 @@ namespace DOL.GS
 				// Process solo enemies (only if observer is also solo or they wouldn't see them)
 				foreach (var solo in soloEnemies)
 				{
-					// Solo = group size of 1, so only show if observer has group size 0 (impossible)
-					// Actually, solo enemies are never shown since 1 is not > 1
-					// But we could make an exception if observer is also solo (1 > 1 is false)
-					// So solo enemies are effectively invisible to the scouting system
-					// This is intentional - the system is meant for group detection
+				    if (observerGroupSize == 1) // Observer is solo
+				    {
+				        var sighting = CreateSighting(post, solo, 1);
+				        postReport.Sightings.Add(sighting);
+				    }
 				}
 
 				reports.Add(postReport);
@@ -251,6 +318,8 @@ namespace DOL.GS
 		{
 			double distance = post.GetDistanceTo(enemy);
 			ushort heading = post.GetHeading(enemy);
+			// Invert heading to show direction from post to enemy (where enemy is located)
+			heading = (ushort)((heading + 2048) % 4096);
 
 			return new EnemySighting
 			{

@@ -1,5 +1,6 @@
 using DOL.Database;
 using DOL.GS.Keeps;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS
 {
@@ -30,6 +31,8 @@ namespace DOL.GS
                     1000 //fireing
                 }; //en ms
 		}
+
+		public override int MaxHealth => Properties.SIEGE_HEALTH_CAULDRON;
 
 		public override bool AddToWorld()
 		{

@@ -21,20 +21,16 @@ namespace DOL.GS
         public eRealm OriginalRealm { get; set; }
 
         public byte[] GuardSlots { get; set; }
-        public byte[] BarricadeSlots { get; set; }
         public int TotalGuardsUnlocked { get; set; }
-        public int TotalBarricadesUnlocked { get; set; }
 
         public int CurrentSupplies { get; set; }
         public int SupplyCapacity { get; set; }
         public int SupplyGenerationRate { get; set; }
 
         public List<GameSupplyCampGuard> Guards { get; set; }
-        public Dictionary<byte, GameStaticItem> BarricadesBySlot { get; set; }
         public GameSupplyCampBanner BannerInteractive { get; set; }
         public GameStaticItem BannerVisual { get; set; }
         public Dictionary<byte, DbSupplyCampGuard> GuardTemplates { get; set; }
-        public Dictionary<byte, List<DbSupplyCampBarricade>> BarricadeTemplates { get; set; }
 
         public int CaptureRadius { get; set; }
         public DateTime LastCaptureTime { get; set; }
@@ -44,11 +40,8 @@ namespace DOL.GS
         public GameSupplyCamp()
         {
             GuardSlots = new byte[3];
-            BarricadeSlots = new byte[3];
             Guards = new List<GameSupplyCampGuard>();
-            BarricadesBySlot = new Dictionary<byte, GameStaticItem>();
             GuardTemplates = new Dictionary<byte, DbSupplyCampGuard>();
-            BarricadeTemplates = new Dictionary<byte, List<DbSupplyCampBarricade>>();
             SupplyCapacity = Properties.SUPPLY_CAMP_CAPACITY;
             SupplyGenerationRate = Properties.SUPPLY_CAMP_SUPPLIES_PER_TICK;
             CaptureRadius = 500;
@@ -85,9 +78,7 @@ namespace DOL.GS
             Realm = (eRealm)dbCamp.Realm;
             OriginalRealm = (eRealm)dbCamp.OriginalRealm;
             GuardSlots = ParseSlotString(dbCamp.GuardSlots);
-            BarricadeSlots = ParseSlotString(dbCamp.BarricadeSlots);
             TotalGuardsUnlocked = dbCamp.TotalGuardsUnlocked;
-            TotalBarricadesUnlocked = dbCamp.TotalBarricadesUnlocked;
             SupplyCapacity = dbCamp.SupplyCapacity;
             SupplyGenerationRate = dbCamp.SupplyGenerationRate;
             CurrentSupplies = dbCamp.CurrentSupplies;
@@ -114,9 +105,7 @@ namespace DOL.GS
             m_dbCamp.Realm = (byte)Realm;
             m_dbCamp.OriginalRealm = (byte)OriginalRealm;
             m_dbCamp.GuardSlots = SerializeSlots(GuardSlots);
-            m_dbCamp.BarricadeSlots = SerializeSlots(BarricadeSlots);
             m_dbCamp.TotalGuardsUnlocked = TotalGuardsUnlocked;
-            m_dbCamp.TotalBarricadesUnlocked = TotalBarricadesUnlocked;
             m_dbCamp.SupplyCapacity = SupplyCapacity;
             m_dbCamp.SupplyGenerationRate = SupplyGenerationRate;
             m_dbCamp.CurrentSupplies = CurrentSupplies;
@@ -303,77 +292,6 @@ namespace DOL.GS
             return true;
         }
 
-        public bool UnlockBarricadeSlot(GamePlayer player, int slotIndex, int cost)
-        {
-            // Barricades disabled - silently return false
-            return false;
-
-            //if (slotIndex < 0 || slotIndex >= BarricadeSlots.Length)
-            //    return false;
-
-            //if (BarricadeSlots[slotIndex] != 0)
-            //{
-            //    player.Out.SendMessage("This slot is already unlocked!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            //    return false;
-            //}
-
-            //if (CurrentSupplies < cost)
-            //{
-            //    player.Out.SendMessage($"This camp needs {cost} supplies! (Currently: {CurrentSupplies})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            //    return false;
-            //}
-
-            //CurrentSupplies -= cost;
-            //BarricadeSlots[slotIndex] = 1;
-            //TotalBarricadesUnlocked++; // Increment total (never decreases)
-            //SpawnBarricade((byte)slotIndex, 1);
-            //SaveToDatabase();
-
-            //player.Out.SendMessage($"Barricade Slot {slotIndex + 1} unlocked!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-            //BroadcastToRealm($"{player.Name} unlocked a barricade slot at {CampName}!");
-
-            //return true;
-        }
-
-        public bool UpgradeBarricadeSlot(GamePlayer player, int slotIndex, int cost)
-        {
-            // Barricades disabled - silently return false
-            return false;
-
-            //if (slotIndex < 0 || slotIndex >= BarricadeSlots.Length)
-            //    return false;
-
-            //if (BarricadeSlots[slotIndex] == 0)
-            //{
-            //    player.Out.SendMessage("This slot must be unlocked first!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            //    return false;
-            //}
-
-            //if (BarricadeSlots[slotIndex] >= 2)
-            //{
-            //    player.Out.SendMessage("This barricade is already at maximum level!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            //    return false;
-            //}
-
-            //if (CurrentSupplies < cost)
-            //{
-            //    player.Out.SendMessage($"This camp needs {cost} supplies! (Currently: {CurrentSupplies})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            //    return false;
-            //}
-
-            //CurrentSupplies -= cost;
-            //BarricadeSlots[slotIndex]++;
-
-            //DespawnBarricade((byte)slotIndex);
-            //SpawnBarricade((byte)slotIndex, BarricadeSlots[slotIndex]);
-            //SaveToDatabase();
-
-            //player.Out.SendMessage($"Barricade Slot {slotIndex + 1} upgraded to level {BarricadeSlots[slotIndex]}!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-            //BroadcastToRealm($"{player.Name} upgraded a barricade at {CampName}!");
-
-            //return true;
-        }
-
         public int GetGuardSlotCost(int slotIndex)
         {
             // Cost based on total guards ever unlocked (never decreases)
@@ -384,23 +302,6 @@ namespace DOL.GS
                 2 => Properties.SUPPLY_CAMP_UPGRADE_TIER3_COST,  // Third unlock: 200
                 _ => 0
             };
-        }
-
-        public int GetBarricadeSlotCost(int slotIndex)
-        {
-            // Cost based on total barricades ever unlocked (never decreases)
-            return TotalBarricadesUnlocked switch
-            {
-                0 => Properties.SUPPLY_CAMP_UPGRADE_TIER1_COST,  // First unlock: 100
-                1 => Properties.SUPPLY_CAMP_UPGRADE_TIER2_COST,  // Second unlock: 150
-                2 => Properties.SUPPLY_CAMP_UPGRADE_TIER3_COST,  // Third unlock: 200
-                _ => 0
-            };
-        }
-
-        public int GetBarricadeUpgradeCost(int currentLevel)
-        {
-            return currentLevel == 1 ? Properties.SUPPLY_CAMP_UPGRADE_TIER2_COST : 0;
         }
 
         private void BroadcastToRealm(string message)
@@ -507,6 +408,12 @@ namespace DOL.GS
                 return false;
             }
 
+            if (player.IsStealthed)
+            {
+                reason = "You cannot capture while stealthed!";
+                return false;
+            }
+
             if (IsCaptureInProgress)
             {
                 reason = "This camp is already being captured!";
@@ -534,7 +441,6 @@ namespace DOL.GS
 
             ResetUpgrades();
             UpdateBannerRealm();
-            CurrentSupplies = 0;
             LastCaptureTime = DateTime.Now;
             IsCaptureInProgress = false;
             CapturingPlayer = null;
@@ -572,12 +478,9 @@ namespace DOL.GS
         public void ResetUpgrades()
         {
             DespawnAllGuards();
-            DespawnAllBarricades();
 
             GuardSlots = new byte[3];
-            BarricadeSlots = new byte[3];
             TotalGuardsUnlocked = 0;
-            TotalBarricadesUnlocked = 0;
         }
 
         public void DespawnAllGuards()
@@ -588,15 +491,6 @@ namespace DOL.GS
             }
             Guards.Clear();
             DeleteAllGuardInstances();
-        }
-
-        public void DespawnAllBarricades()
-        {
-            foreach (var kvp in BarricadesBySlot.ToList())
-            {
-                kvp.Value.RemoveFromWorld();
-            }
-            BarricadesBySlot.Clear();
         }
 
         public void LoadGuardTemplates()
@@ -626,16 +520,6 @@ namespace DOL.GS
                 GuardTemplates[guardIndex] = dbTemplate;
 
             return dbTemplate;
-        }
-
-        public List<DbSupplyCampBarricade> LoadBarricadeTemplates(byte slotIndex, byte level)
-        {
-            var dbTemplates = GameServer.Database.SelectObjects<DbSupplyCampBarricade>(
-                DB.Column("CampID").IsEqualTo(CampID)
-                    .And(DB.Column("RequiredTier").IsEqualTo(slotIndex))
-            );
-
-            return new List<DbSupplyCampBarricade>(dbTemplates);
         }
 
         public void SpawnGuard(byte guardIndex)
@@ -686,51 +570,6 @@ namespace DOL.GS
             log.Info($"Despawned guard {guardIndex} from {CampName}");
         }
 
-        public void SpawnBarricade(byte slotIndex, byte level)
-        {
-            var template = LoadBarricadeTemplate(slotIndex);
-            if (template == null)
-            {
-                log.Warn($"No barricade template found for camp {CampName} slot {slotIndex}");
-                return;
-            }
-
-            var barricade = new GameStaticItem();
-            barricade.Model = GetBarricadeModel(level);
-            barricade.X = template.X;
-            barricade.Y = template.Y;
-            barricade.Z = template.Z;
-            barricade.Heading = template.Heading;
-            barricade.CurrentRegionID = CurrentRegionID;
-            barricade.Name = $"{CampName} Barricade (Slot {slotIndex + 1}, Level {level})";
-            barricade.Realm = Realm;
-
-            barricade.AddToWorld();
-            BarricadesBySlot[slotIndex] = barricade;
-
-            log.Info($"Spawned barricade for slot {slotIndex} level {level} at {CampName}");
-        }
-
-        public void DespawnBarricade(byte slotIndex)
-        {
-            if (BarricadesBySlot.TryGetValue(slotIndex, out var barricade))
-            {
-                barricade.RemoveFromWorld();
-                BarricadesBySlot.Remove(slotIndex);
-                log.Info($"Despawned barricade from slot {slotIndex} at {CampName}");
-            }
-        }
-
-        private DbSupplyCampBarricade LoadBarricadeTemplate(byte slotIndex)
-        {
-            var templates = GameServer.Database.SelectObjects<DbSupplyCampBarricade>(
-                DB.Column("CampID").IsEqualTo(CampID)
-                    .And(DB.Column("RequiredTier").IsEqualTo(slotIndex))
-            );
-
-            return templates.FirstOrDefault();
-        }
-
         public void LoadExistingGuards()
         {
             for (byte i = 0; i < GuardSlots.Length; i++)
@@ -742,17 +581,6 @@ namespace DOL.GS
                     {
                         SpawnGuard(i);
                     }
-                }
-            }
-        }
-
-        public void LoadExistingBarricades()
-        {
-            for (byte i = 0; i < BarricadeSlots.Length; i++)
-            {
-                if (BarricadeSlots[i] > 0)
-                {
-                    SpawnBarricade(i, BarricadeSlots[i]);
                 }
             }
         }
@@ -826,16 +654,6 @@ namespace DOL.GS
             };
         }
 
-        private static ushort GetBarricadeModel(byte level)
-        {
-            return level switch
-            {
-                1 => 4222,
-                2 => 4221,
-                _ => 4222
-            };
-        }
-
         private static void EquipGuard(GameSupplyCampGuard guard, eRealm realm)
         {
             switch (realm)
@@ -884,6 +702,12 @@ namespace DOL.GS
                 if (!_camp.IsPlayerInCaptureRadius(_player))
                 {
                     _camp.CancelCapture("Moved too far away");
+                    return 0;
+                }
+
+                if (_player.IsStealthed)
+                {
+                    _camp.CancelCapture("Entered stealth");
                     return 0;
                 }
 

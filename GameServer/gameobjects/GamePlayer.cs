@@ -10039,6 +10039,13 @@ namespace DOL.GS
                     TempProperties.SetProperty("ITEMREUSEDELAY" + item.Id_nb, CurrentRegion.Time);
             }
 
+            // [BT] Recalculate bolster bonuses when equipment changes to prevent naked bolster exploit
+            if (Bolstered)
+            {
+                var bolsterEffect = effectListComponent.GetAbilityEffects(eEffect.BGBolster).FirstOrDefault() as Blackthorn_BGBolsterECSEffect;
+                bolsterEffect?.RecalculateBonuses();
+            }
+
             _statsSenderOnEquipmentChange ??= new(this, OnStatsSendCompletionAfterEquipmentChange);
         }
 
@@ -10209,6 +10216,11 @@ namespace DOL.GS
                     m_secondaryBuffIds = new List<int>();
                     
                     //AF
+                    m_secondaryBuffIds.Add(16000);
+                    m_secondaryBuffIds.Add(16001);
+                    m_secondaryBuffIds.Add(16002);
+                    m_secondaryBuffIds.Add(16003);
+                    m_secondaryBuffIds.Add(16004);
                     m_secondaryBuffIds.Add(62059); //Barrel 60
                     m_secondaryBuffIds.Add(62057); //Draught 60
                     m_secondaryBuffIds.Add(62055); //Elixir 60
@@ -10217,6 +10229,10 @@ namespace DOL.GS
                     m_secondaryBuffIds.Add(62056); //Strong elixir 75
                     
                     //Haste
+                    m_secondaryBuffIds.Add(31019);
+                    m_secondaryBuffIds.Add(31020);
+                    m_secondaryBuffIds.Add(31021);
+                    m_secondaryBuffIds.Add(31022);
                     m_secondaryBuffIds.Add(62081); //weak barrel
                     m_secondaryBuffIds.Add(62077); //weak draught
                     m_secondaryBuffIds.Add(62073); //weak elixir
@@ -10430,6 +10446,13 @@ namespace DOL.GS
 
             if (item is IGameInventoryItem inventoryItem)
                 inventoryItem.OnUnEquipped(this);
+
+            // [BT] Recalculate bolster bonuses when equipment changes to prevent naked bolster exploit
+            if (Bolstered)
+            {
+                var bolsterEffect = effectListComponent.GetAbilityEffects(eEffect.BGBolster).FirstOrDefault() as Blackthorn_BGBolsterECSEffect;
+                bolsterEffect?.RecalculateBonuses();
+            }
 
             _statsSenderOnEquipmentChange ??= new(this, OnStatsSendCompletionAfterEquipmentChange);
         }

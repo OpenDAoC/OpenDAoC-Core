@@ -150,6 +150,11 @@ namespace DOL.GS
 			if (SupplyCurrency.RemoveSupplies(player, amount))
 			{
 				KeepSupplyStorage.AddSupplies(keep, amount);
+
+				// Award contribution for supplying the keep
+				if (player is BTPlayer btPlayer)
+					FrontierParticipationService.PlayerSuppliesKeep(btPlayer);
+
 				SayTo(player, $"You deposited {amount} supplies into {keep.Name}'s storage.");
 			}
 			else

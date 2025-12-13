@@ -151,7 +151,7 @@ namespace DOL.GS
 		{
 			log.Info($"[{SupplyCampEvent.Captured}] {camp.CampName} (ID: {camp.CampID}) captured by {capturer?.Name ?? "Unknown"}: {oldRealm} -> {newRealm}");
 
-			BroadcastToRegion(camp, $"{camp.CampName} has been captured by {newRealm}!", eChatType.CT_Important);
+			BroadcastToRegion(camp, $"{camp.CampName} has been captured by {GlobalConstants.RealmToName(newRealm)}!", eChatType.CT_Important);
 
 			// Award frontier participation
 			if (capturer is BTPlayer btPlayer)
@@ -291,10 +291,41 @@ namespace DOL.GS
 
 				if (albionCamps > 0 || midgardCamps > 0 || hiberniaCamps > 0)
 					log.Info($"[KEEP SUPPLY GEN] Alb: {albionCamps}, Mid: {midgardCamps}, Hib: {hiberniaCamps} camps -> supplies added to frontier keeps");
+
+				// Thidranki keep special handling: generates supplies equivalent to 3 supply camps with home keep bonus
+				ProcessThidrankiKeepSupplyGeneration();
 			}
 			catch (Exception ex)
 			{
 				log.Error($"[KEEP SUPPLY GENERATION] Error: {ex}");
+			}
+		}
+
+		// Generates supplies for Thidranki keep - equivalent to 3 supply camps with home realm keep bonus
+		private void ProcessThidrankiKeepSupplyGeneration()
+		{
+			try
+			{
+				var thidrankiKeep = GameServer.KeepManager.ThidrankiCK;
+				if (thidrankiKeep == null)
+					return;
+
+				// Base generation rate: 3x the supply camp rate (equivalent to 3 supply camps)
+				int baseAmount = ServerProperties.Properties.SUPPLY_CAMP_SUPPLIES_PER_TICK * 3;
+
+				// Apply home realm keep bonus (same as supply camps get)
+				float bonus = GetHomeKeepBonus(thidrankiKeep.Realm);
+				int actualAmount = (int)(baseAmount * bonus);
+
+				if (actualAmount > 0)
+				{
+					KeepSupplyStorage.AddSupplies(thidrankiKeep, actualAmount);
+					log.Info($"[THIDRANKI SUPPLY GEN] {thidrankiKeep.Name} ({thidrankiKeep.Realm}): +{actualAmount} supplies (base: {baseAmount}, bonus: {bonus:F2}x)");
+				}
+			}
+			catch (Exception ex)
+			{
+				log.Error($"[THIDRANKI SUPPLY GENERATION] Error: {ex}");
 			}
 		}
 

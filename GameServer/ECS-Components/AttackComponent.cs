@@ -1406,14 +1406,19 @@ namespace DOL.GS
                 double specVsTargetLevelMod = (spec - 1) / ((double) target.LevelToUse + 1);
                 varianceRange = (Math.Min(0.75 * specVsTargetLevelMod + 0.25, 1.0), Math.Min(Math.Max(1.25 + (3.0 * specVsTargetLevelMod - 2) * 0.25, 1.25), 1.5));
 
-                // [BT] Bolster
-                if (playerOwner.Bolstered)
+                // [BT] Bolster - scale variance based on spec investment ratio
+                // A level 20 with 10 spec (50% investment) should have the same variance as a level 50 with 25 spec
+                if (playerOwner.Bolstered && playerOwner.Level < playerOwner.BolsterLevel)
                 {
-                    //playerOwner.Out.SendMessage($"varianceRange was {varianceRange.lowerLimit} -> {varianceRange.upperLimit}, spec {spec}, specVs {specVsTargetLevelMod}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    if (varianceRange.lowerLimit < 1.0)
-                        varianceRange.lowerLimit = 1.0;
+                    // Calculate the player's spec investment as a percentage of their actual level
+                    // Then project that to what their spec would be at bolster level
+                    double specRatio = (double)spec / playerOwner.Level;
+                    int scaledSpec = (int)(specRatio * playerOwner.BolsterLevel);
+                    scaledSpec = Math.Max(1, scaledSpec);
 
-                    varianceRange.upperLimit = 1.25;
+                    // Recalculate variance using scaled spec vs target's bolstered level
+                    double scaledSpecVsTargetMod = (scaledSpec - 1) / ((double)target.LevelToUse + 1);
+                    varianceRange = (Math.Min(0.75 * scaledSpecVsTargetMod + 0.25, 1.0), Math.Min(Math.Max(1.25 + (3.0 * scaledSpecVsTargetMod - 2) * 0.25, 1.25), 1.5));
                 }
 
                 // [BT] Extra info.
