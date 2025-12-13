@@ -2132,6 +2132,10 @@ namespace DOL.GS
             if (this is FakePlayer == false)
             {
                 ExploreList = GameServer.Database.SelectObjects<DBPlayerExplored>(DB.Column("PlayerID").IsEqualTo(this.DBCharacter.ObjectId)).Select(a => a.EntityID).ToList();
+                //Things with AccountName in will be shared across all characters
+                //!!! make sure AccountName is indexed in the database
+                var accountExploreList = GameServer.Database.SelectObjects<DBPlayerExplored>(DB.Column("AccountName").IsEqualTo(this.DBCharacter.AccountName)).Select(a => a.EntityID).ToList();
+                ExploreList.AddRange(accountExploreList);
                 foreach (var grp in ExplorationAreaControllerNPC.Areas.Where(a => a !=  null && a.CurrentZone != null).GroupBy(a => a.CurrentZone.ID))
                 {
                     this.ExploreZones[grp.Key] = new ExploreZoneProgress()

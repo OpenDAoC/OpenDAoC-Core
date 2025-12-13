@@ -90,6 +90,11 @@ namespace DOL.GS
                 get;
                 set;
             }
+            public int btDamageType
+            {
+                get;
+                set;
+            } 
             #region Market Explorer Packets Debug
             /*
 
@@ -670,6 +675,10 @@ namespace DOL.GS
                     || (item.Bonus8Type == search.btBonus3Type && item.Bonus8 >= search.btBonus3Value)
                     || (item.Bonus9Type == search.btBonus3Type && item.Bonus9 >= search.btBonus3Value)
                     || (item.Bonus10Type == search.btBonus3Type && item.Bonus10 >= search.btBonus3Value));
+            }
+            if (search.btDamageType > 0)
+            {
+                candidates = candidates.Where(item => item.Type_Damage == search.btDamageType);
             }
             if (search.btUsableOnly)
             {

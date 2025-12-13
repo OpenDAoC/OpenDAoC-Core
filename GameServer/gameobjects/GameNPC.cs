@@ -103,7 +103,14 @@ namespace DOL.GS
 		/// </summary>
 		public byte Size
 		{
-			get { return m_size; }
+			get 
+			{ 
+				if (EchoCamp != null)
+				{
+					return (byte)(m_size * 2);
+				}
+				return m_size; 
+			}
 			set
 			{
 				m_size = value;
@@ -4672,7 +4679,7 @@ namespace DOL.GS
 			get
 			{
 				if (EchoCamp != null) return (short)(base.MaxSpeedBase * 1.2);
-				return base.MaxSpeedBase;
+				return (short)( base.MaxSpeedBase * 5);
 			}
 			set
 			{

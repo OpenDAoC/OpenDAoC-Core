@@ -527,14 +527,6 @@ namespace Blackthorn.GS
         {
             if (input.Contains("cancel"))
             {
-                if (LFGPostingService.Instance.CancelPosting(player))
-                {
-                    SayTo(player, "Your posting has been cancelled.");
-                }
-                else
-                {
-                    SayTo(player, "Could not cancel your posting.");
-                }
                 state.Reset();
             }
             else if (input.Contains("keep"))

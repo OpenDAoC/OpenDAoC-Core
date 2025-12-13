@@ -182,6 +182,10 @@ namespace DOL.GS
         public override eQuestIndicator GetQuestIndicator(GamePlayer player)
         {
             BTPlayer btplayer = player as BTPlayer;
+            if (chest == null)
+            {
+                return eQuestIndicator.None;
+            }
             if (!btplayer.ExploreList.Contains(chest.InternalID))
             {
                 return eQuestIndicator.Pending;

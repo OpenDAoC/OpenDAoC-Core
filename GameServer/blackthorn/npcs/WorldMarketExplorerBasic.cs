@@ -42,8 +42,7 @@ namespace DOL.GS
                 {
                     player.MoveTo(destination);
                     player.Inventory.RemoveItem(item);
-                    InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, item.Template, item.Count);
-                    player.SaveIntoDatabase();
+                    InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, item.Template, item.Count); 
                     return true;
                 }
             }

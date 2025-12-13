@@ -458,6 +458,8 @@ namespace DOL.GS
             {
                 // Add exploration kill items if eligible
                 LootList.AddExplorationKillItems(allLoot, mob, killer);
+                // Add zone tome items
+                LootList.AddZoneTomeItems(allLoot, mob, killer);
                 return allLoot;
             }
             measurer?.End($"GetLoot exlpore1");
@@ -473,6 +475,8 @@ namespace DOL.GS
 
             // Add exploration kill items to the combined loot
             LootList.AddExplorationKillItems(allLoot, mob, killer);
+            // Add zone tome items
+            LootList.AddZoneTomeItems(allLoot, mob, killer);
             measurer?.End($"GetLoot exlpore2");
             return allLoot;
 		}

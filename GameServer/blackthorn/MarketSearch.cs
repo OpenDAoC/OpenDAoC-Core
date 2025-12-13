@@ -28,6 +28,11 @@ namespace DOL.GS
         {
             get; set;
         }
+        public int typeDamage
+        {
+            get;
+            set;
+        }
         public int itemType
         {
             get;
@@ -158,7 +163,8 @@ namespace DOL.GS
 
                 btBonus3Type = search.btBonus3,
                 btBonus3Value = search.btBonus3Value,
-                btUsableOnly = search.useableOnly
+                btUsableOnly = search.useableOnly,
+                btDamageType = search.typeDamage
 
             };
 
@@ -275,7 +281,7 @@ namespace DOL.GS
             // Apply pagination
             const int maxPageSize = 100;
             int toSkip = (search.page - 1) * maxPageSize;
-            List<DbInventoryItem> result = filteredItems.Skip(toSkip).Take(maxPageSize).ToList();
+            List<DbInventoryItem> result = filteredItems.OrderByDescending(a => a.ListedTime).Skip(toSkip).Take(maxPageSize).ToList();
 
             return result;
         }

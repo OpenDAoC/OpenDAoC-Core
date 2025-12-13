@@ -585,6 +585,21 @@ namespace DOL.GS.API
         }
         public AppInventoryItemSalvageReturn salvage { get; set; }
 
+        public List<MobThatDropItem> MobsThatDrop
+        {
+            get;
+            set;
+        }
+        public bool locked
+        {
+            get;
+            set;
+        }
+        public string unlockMessage
+        {
+            get;
+            set;
+        }
         public AppInventoryItem(DbInventoryItem item)
         {
             this.id_nb = item.Id_nb;
@@ -667,6 +682,63 @@ namespace DOL.GS.API
 
         public AppInventoryItem(DbItemTemplate template) : this(new DbInventoryItem(template))
         {
+        }
+        public AppInventoryItem(ItemDatabaseItem template, BTPlayer player) : this(new DbInventoryItem(template))
+        {
+            MobsThatDrop = template.MobsThatDrop.Select(a => new MobThatDropItem(a)).ToList();
+            
+            bool unlocked = false;
+            foreach (var mob in MobsThatDrop)
+            {
+                string zoneKey = $"zonedb_{mob.ZoneID.ToString()}";
+                if (!player.ExploreList.Contains(zoneKey))
+                {
+                 //   mob.Name = "";
+                  //  mob.ZoneName = "";
+
+                } else
+                {
+                    unlocked = true;
+                }
+
+            }
+            if (!unlocked)
+            {
+                if (MobsThatDrop.Count == 0)
+                {
+                    unlockMessage = "Unlock";
+                } else
+                {
+                    unlockMessage = $"Requires Tome of {MobsThatDrop[0].ZoneName}";
+                }
+                this.locked = true;
+                this.name = "?";
+                this.level = -1;
+                this.MobsThatDrop = new List<MobThatDropItem>();
+                this.bonus1 = 0;
+                this.bonus2 = 0;
+                this.bonus3 = 0;
+                this.bonus4 = 0;
+                this.bonus5 = 0;
+                this.bonus6 = 0;
+                this.bonus7 = 0;
+                this.bonus8 = 0;
+                this.bonus9 = 0;
+                this.bonus10 = 0;
+
+                this.bonus1Type = 0;
+                this.bonus2Type = 0;
+                this.bonus3Type = 0;
+                this.bonus4Type = 0;
+                this.bonus5Type = 0;
+                this.bonus6Type = 0;
+                this.bonus7Type = 0;
+                this.bonus8Type = 0;
+                this.bonus9Type = 0;
+                this.bonus10Type = 0;
+                this.dps_af = 0;
+            }
+
         }
     }
     public class AppEnhancementData
