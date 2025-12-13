@@ -91,7 +91,7 @@ namespace DOL.GS
 
                 // Use ceiling to avoid rounding down and losing stats
                 int targetItemBonus = (int)Math.Ceiling(currentPercentage * maxItemBonus);
-                int toGive = targetItemBonus - currentItemBonus;
+                int toGive = targetItemBonus - clampedItemBonus;
 
                 OwnerPlayer.AbilityBonus[property] += toGive;
                 AddGivenAbilityBonus(property, toGive);
