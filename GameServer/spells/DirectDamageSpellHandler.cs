@@ -157,7 +157,7 @@ namespace DOL.GS.Spells
 			{
 				target.StartInterruptTimer(target.SpellInterruptDuration, ad.AttackType, Caster);
 				if (Spell.Target.ToString().ToLower() == "area")
-					ECSGameEffectFactory.Create(new(target, 20000, 1, this), 0, static (in ECSGameEffectInitParams i, int pulseFreq) => new GTAoEInterruptImmunityECSEffect(i, pulseFreq));
+					ECSGameEffectFactory.Create(new(target, 20000, 1, this), 0, static (in i, pulseFreq) => new GTAoEInterruptImmunityECSEffect(i, pulseFreq));
 			}
 			
 		}
