@@ -58,7 +58,7 @@ namespace DOL.GS.RealmAbilities
             foreach (GameLiving enemyPet in SelectTargets(anchorPoint))
             {
                 m_player.Out.SendMessage($"You Cast Severing The Tether! on {enemyPet.Name}", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                ECSGameEffectFactory.Create(new(enemyPet, DURATION, 1), m_player, static (in ECSGameEffectInitParams i, GameLiving caster) => new AtlasOF_SeveringTheTetherECSEffect(i, caster));
+                ECSGameEffectFactory.Create(new(enemyPet, DURATION, 1), m_player, static (in i, caster) => new AtlasOF_SeveringTheTetherECSEffect(i, caster));
             }
             DisableSkill(living);
         }

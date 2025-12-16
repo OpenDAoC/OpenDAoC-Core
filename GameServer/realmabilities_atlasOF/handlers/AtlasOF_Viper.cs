@@ -29,7 +29,7 @@ namespace DOL.GS.RealmAbilities
             SendCasterSpellEffectAndCastMessage(living, VIPER_SPELL_EFFECT_ID, true);
             
 
-            ECSGameEffectFactory.Create(new(player, m_duration, 1, CreateSpell(living)), static (in ECSGameEffectInitParams i) => new AtlasOF_ViperECSEffect(i));
+            ECSGameEffectFactory.Create(new(player, m_duration, 1, CreateSpell(living)), static (in i) => new AtlasOF_ViperECSEffect(i));
         }
         
         private SpellHandler CreateSpell(GameLiving owner)

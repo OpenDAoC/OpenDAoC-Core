@@ -460,40 +460,11 @@ namespace DOL.GS.Keeps
 
         public override void StartHealthRegeneration()
         {
-            if (!IsAttackableDoor)
+            if (!IsAttackableDoor || m_healthRegenerationTimer.IsAlive || Health >= MaxHealth)
                 return;
 
-            if ((m_repairTimer != null && m_repairTimer.IsAlive) || Health >= MaxHealth)
-                return;
-
-            m_repairTimer = new ECSGameTimer(this);
-            m_repairTimer.Callback = new ECSGameTimer.ECSTimerCallback(RepairTimerCallback);
-            m_repairTimer.Start(Properties.SUPPLY_AUTO_REPAIR_INTERVAL * 1000); // Convert seconds to milliseconds
-        }
-
-        public void DeleteObject()
-        {
-            RemoveTimers();
-
-            if (Component != null)
-            {
-                Component.Keep?.Doors.Remove(ObjectID.ToString());
-                Component.Delete();
-            }
-
-            Component = null;
-            Position = null;
-            base.Delete();
-            CurrentRegion = null;
-        }
-
-        public virtual void RemoveTimers()
-        {
-            if (m_repairTimer != null)
-            {
-                m_repairTimer.Stop();
-                m_repairTimer = null;
-            }
+            // [BT] Not using REPAIR_INTERVAL.
+            m_healthRegenerationTimer.Start(Properties.SUPPLY_AUTO_REPAIR_INTERVAL * 1000); // Convert seconds to milliseconds);
         }
 
         #endregion
@@ -663,25 +634,20 @@ namespace DOL.GS.Keeps
             }
         }
 
-        protected ECSGameTimer m_repairTimer;
-
-        public int RepairTimerCallback(ECSGameTimer timer)
+        protected override int HealthRegenerationTimerCallback(ECSGameTimer timer)
         {
-            if (Component == null || Component.Keep == null)
+            if (Component?.Keep == null || HealthPercent >= 100)
                 return 0;
 
-            if (HealthPercent >= 100)
-                return 0;
-            else if (!Component.Keep.InCombat)
+            // [BT] Custom repair amount.
+            if (!Component.Keep.InCombat)
             {
                 int repairSupplyCost = Properties.SUPPLY_AUTO_REPAIR_COST;
                 int repairPercent = Properties.SUPPLY_AUTO_REPAIR_AMOUNT;
                 int repairAmount = MaxHealth / 100 * repairPercent;
 
                 if (KeepSupplyStorage.RemoveSupplies(Component.Keep, repairSupplyCost))
-                {
                     Repair(repairAmount);
-                }
             }
 
             return Properties.SUPPLY_AUTO_REPAIR_INTERVAL * 1000; // Convert seconds to milliseconds

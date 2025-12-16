@@ -73,7 +73,7 @@ namespace DOL.GS.RealmAbilities
                 if (npc.Brain is ControlledMobBrain petBrain && petBrain is not NecromancerPetBrain)
                 {
                     // Apply Battle Yell taunt effect for 30 seconds
-                    ECSGameEffectFactory.Create(new(npc, 30000, 1), caster, static (in ECSGameEffectInitParams i, GameLiving c) => new BattleYellTauntECSEffect(i, c));
+                    ECSGameEffectFactory.Create(new(npc, 30000, 1), caster, static (in i, c) => new BattleYellTauntECSEffect(i, c));
                 }
             
                 // Apply normal taunt to regular enemy NPCs
