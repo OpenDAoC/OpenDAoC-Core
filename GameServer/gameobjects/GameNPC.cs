@@ -2775,10 +2775,18 @@ namespace DOL.GS
 
             return list;
 		}
-		public bool IsNamed
+		private bool m_isNamed = false;
+		public virtual bool IsNamed
 		{
-			get;
-			set;
+			get
+			{
+				return m_isNamed;
+
+            }
+			set
+			{
+				m_isNamed = value;
+            }
 		}
 
         /*		/// <summary>
