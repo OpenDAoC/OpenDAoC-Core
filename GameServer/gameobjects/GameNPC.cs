@@ -2775,10 +2775,18 @@ namespace DOL.GS
 
             return list;
 		}
-		public bool IsNamed
+		private bool m_isNamed = false;
+		public virtual bool IsNamed
 		{
-			get;
-			set;
+			get
+			{
+				return m_isNamed;
+
+            }
+			set
+			{
+				m_isNamed = value;
+            }
 		}
 
         /*		/// <summary>
@@ -3098,7 +3106,6 @@ namespace DOL.GS
 		}
 
 		private double damageFactor = 1;
-		private int orbsReward = 0;
 
 		public override double GetWeaponSkill(DbInventoryItem weapon)
 		{
@@ -3477,16 +3484,7 @@ namespace DOL.GS
 		/// </summary>
 		public virtual void StartRespawn()
 		{
-			if (IsAlive)
-				return;
-
-			if (m_healthRegenerationTimer != null)
-			{
-				m_healthRegenerationTimer.Stop();
-				m_healthRegenerationTimer = null;
-			}
-
-			if (RespawnInterval <= 0)
+			if (IsAlive || RespawnInterval <= 0)
 				return;
 
 			lock (_respawnTimerLock)
@@ -4535,7 +4533,6 @@ namespace DOL.GS
 		}
 
 		public double DamageFactor { get => damageFactor; set => damageFactor = value; }
-		public int OrbsReward { get => orbsReward; set => orbsReward = value; }
 
 		public override byte GetDisplayLevel(GamePlayer player)
         {

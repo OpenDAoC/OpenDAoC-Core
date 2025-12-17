@@ -28,9 +28,11 @@ If the boss is out of combat for a certain period, he resets to full health and 
 */
     public class OFGreenKnight : GameEpicBoss
     {
+
         public OFGreenKnight() : base()
         {
         }
+        public override bool IsNamed { get => true; }
         public static int TauntID = 103;
         public static int TauntClassID = 2; //armsman
         public static Style taunt = SkillBase.GetStyleByID(TauntID, TauntClassID);

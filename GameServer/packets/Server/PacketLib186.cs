@@ -56,12 +56,25 @@ namespace DOL.GS.PacketHandler
 			using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.CombatAnimation)))
 			{
 				if (attacker != null)
-					pak.WriteShort((ushort)attacker.ObjectID);
+				{
+
+					ushort attackerObjectId;
+
+					// Fixes issues with combat animations caused by out of range or invisible attackers.
+					if (defender != null && !defender.IsWithinRadius(attacker, WorldMgr.VISIBILITY_DISTANCE))
+						attackerObjectId = 0;
+					else if (defender != null && defender is GamePlayer playerTarget && !playerTarget.CanDetect(attacker))
+						attackerObjectId = 0;
+					else
+						attackerObjectId = attacker.ObjectID;
+
+					pak.WriteShort(attackerObjectId);
+				}
 				else
 					pak.WriteShort(0x00);
 
 				if (defender != null)
-					pak.WriteShort((ushort)defender.ObjectID);
+					pak.WriteShort(defender.ObjectID);
 				else
 					pak.WriteShort(0x00);
 
@@ -72,7 +85,7 @@ namespace DOL.GS.PacketHandler
 				pak.WriteByte(result);
 
 				// If Health Percent is invalid get the living Health.
-				if (defender is GameLiving && targetHealthPercent > 100)
+				if (defender != null && defender is GameLiving && targetHealthPercent > 100)
 				{
 					targetHealthPercent = (defender as GameLiving).HealthPercent;
 				}

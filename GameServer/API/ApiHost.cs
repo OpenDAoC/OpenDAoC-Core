@@ -124,6 +124,7 @@ namespace DOL.GS.API
                 options.EndpointLimits["/map"] = new EndpointRateLimit(10, 30); // 10 requests per 30 seconds
                 options.EndpointLimits["/mail"] = new EndpointRateLimit(20, 60); // 20 requests per minute
                 options.EndpointLimits["/login"] = new EndpointRateLimit(20, 60); // 20 requests per minute
+                options.EndpointLimits["/db/items/search"] = new EndpointRateLimit(30, 60); // 20 requests per minute
             });
 
             var api = builder.Build();
@@ -600,6 +601,11 @@ namespace DOL.GS.API
             get;
             set;
         }
+        public int ownerLot
+        {
+            get;
+            set;
+        }
         public AppInventoryItem(DbInventoryItem item)
         {
             this.id_nb = item.Id_nb;
@@ -648,6 +654,7 @@ namespace DOL.GS.API
 
             this.price = (int)val;
             this.sellPrice = item.SellPrice;
+            sellPrice += sellPrice * ServerProperties.Properties.MARKET_FEE_PERCENT / 100;
             if (item.ListedTime > 0)
             {
                 this.secondsSinceList = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - item.ListedTime;
@@ -675,6 +682,7 @@ namespace DOL.GS.API
             {
                 this.enhancePointsNeeded = QualityAssessmentService.GetItemThresholds(item.Level).pointsNeeded;
             }
+            this.ownerLot = item.OwnerLot;
 
 
             // this.secondsSinceList = (ulong)DateTime.Now.Subtract(DateTime.UnixEpoch).TotalSeconds;

@@ -61,8 +61,7 @@ namespace Blackthorn.GS {
                     }
                 }
             }
-
-            Say($"IsCasting {IsCasting}, {Camp != null}");
+            
             if (!IsCasting && Model == AliveModel && Camp != null)
             {
                 this.TargetObject = player;

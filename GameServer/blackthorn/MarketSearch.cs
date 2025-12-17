@@ -164,7 +164,8 @@ namespace DOL.GS
                 btBonus3Type = search.btBonus3,
                 btBonus3Value = search.btBonus3Value,
                 btUsableOnly = search.useableOnly,
-                btDamageType = search.typeDamage
+                btDamageType = search.typeDamage,
+                isBtSearch = true
 
             };
 

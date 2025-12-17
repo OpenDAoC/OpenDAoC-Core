@@ -2517,12 +2517,7 @@ namespace DOL.GS
 
         public override void StartPowerRegeneration()
         {
-            if (m_health == 0 || ObjectState is not eObjectState.Active)
-                return;
-
-            if (m_powerRegenerationTimer == null)
-                m_powerRegenerationTimer = new(this, new ECSGameTimer.ECSTimerCallback(PowerRegenerationTimerCallback));
-            else if (m_powerRegenerationTimer.IsAlive)
+            if (m_health == 0 || ObjectState is not eObjectState.Active || m_powerRegenerationTimer.IsAlive)
                 return;
 
             m_powerRegenerationTimer.Start(Properties.POWER_REGEN_TIMER);
@@ -2530,12 +2525,7 @@ namespace DOL.GS
 
         public override void StartEnduranceRegeneration()
         {
-            if (m_health == 0 || ObjectState is not eObjectState.Active)
-                return;
-
-            if (m_enduRegenerationTimer == null)
-                m_enduRegenerationTimer = new(this, new ECSGameTimer.ECSTimerCallback(EnduranceRegenerationTimerCallback));
-            else if (m_enduRegenerationTimer.IsAlive)
+            if (m_health == 0 || ObjectState is not eObjectState.Active || m_enduRegenerationTimer.IsAlive)
                 return;
 
             m_enduRegenerationTimer.Start(m_enduranceRegenerationPeriod);
@@ -6587,12 +6577,6 @@ namespace DOL.GS
                     _quitTimer = null;
                 }
 
-                if (m_healthRegenerationTimer != null)
-                {
-                    m_healthRegenerationTimer.Stop();
-                    m_healthRegenerationTimer = null;
-                }
-
                 m_automaticRelease = m_releaseType == eReleaseType.Duel;
                 m_releasePhase = 0;
                 DeathTick = GameLoop.GameLoopTime; // we use realtime, because timer window is realtime
@@ -9579,7 +9563,7 @@ namespace DOL.GS
                     return false;
                 }
 
-                ECSGameEffectFactory.Create(new(this, 0, 1), static (in ECSGameEffectInitParams i) => new SprintECSGameEffect(i));
+                ECSGameEffectFactory.Create(new(this, 0, 1), static (in i) => new SprintECSGameEffect(i));
                 return true;
             }
             else
@@ -12546,7 +12530,7 @@ namespace DOL.GS
                 if (IsOnHorse || IsSummoningMount)
                     IsOnHorse = false;
 
-                ECSGameEffectFactory.Create(new(this, 0, 1), static (in ECSGameEffectInitParams i) => new StealthECSGameEffect(i));
+                ECSGameEffectFactory.Create(new(this, 0, 1), static (in i) => new StealthECSGameEffect(i));
                 return;
             }
 
@@ -14230,7 +14214,12 @@ namespace DOL.GS
         public void Achieve(string achievementName, int count = 1)
         {
             //DOL.Database.Achievement
-            DbAchievement achievement = DOLDB<DbAchievement>.SelectObject(DB.Column("AccountID").IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo((int)this.Realm)).And(DB.Column("AchievementName").IsEqualTo(achievementName)));
+            // DbAchievement achievement = DOLDB<DbAchievement>.SelectObject(DB.Column("AccountID").IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo((int)this.Realm)).And(DB.Column("AchievementName").IsEqualTo(achievementName)));
+
+            DbAchievement achievement = this.Client.Account.Achievements.FirstOrDefault(a => a.Realm == (int)Realm && a.AchievementName == achievementName);
+
+            int previousCount = achievement == null ? 0 : achievement.Count;
+            int newCount = previousCount + count;
 
             if (achievement == null)
             {
@@ -14240,18 +14229,77 @@ namespace DOL.GS
                 achievement.Realm = (int) this.Realm;
                 achievement.Count = count;
                 GameServer.Database.AddObject(achievement);
-                return;
+            }
+            else
+            {
+                achievement.Count = newCount;
+                GameServer.Database.SaveObject(achievement);
             }
 
-            achievement.Count += count;
-            GameServer.Database.SaveObject(achievement);
+            CheckBadges(achievementName, previousCount, newCount);
         }
+
+        public void CheckBadges(string achievementName, int previousCount, int newCount)
+        {
+            foreach (var reward in BadgeManager.Rewards)
+            {
+                // Check if this badge requires the updated achievement
+                if (reward.AchievementsToComplete.ContainsKey(achievementName))
+                {
+                    int requiredCount = reward.AchievementsToComplete[achievementName];
+
+                    // Check if this update triggered the completion for this specific requirement
+                    // Use >= for newCount to handle over-achievement, and < for previousCount to ensure edge trigger
+                    if (newCount >= requiredCount && previousCount < requiredCount)
+                    {
+                        List<string> missingRequirements = new List<string>();
+
+                        // Verify all other requirements for this badge
+                        foreach (var req in reward.AchievementsToComplete)
+                        {
+                            if (req.Key == achievementName) continue; // Already checked and we know it's done
+
+                            int currentProgress = GetAchievementProgress(req.Key);
+                            if (currentProgress < req.Value)
+                            {
+                                missingRequirements.Add($"{req.Key} ({currentProgress}/{req.Value})");
+                            }
+                        }
+
+                        if (missingRequirements.Count == 0)
+                        {
+                            Out.SendMessage($"You have earned the bad: {reward.BadgeRewardKey}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            DbBadgeXAccount badge = new DbBadgeXAccount()
+                            {
+                                BadgeKey = $"{reward.BadgeRewardKey}",
+                                AccountName = Client.Account.Name,
+                                Dirty = true
+                            };
+                            if (Client.Account.Badges == null)
+                            {
+                                Client.Account.Badges = new DbBadgeXAccount[1];
+                            }
+                            Client.Account.Badges.Append(badge);
+                            GameServer.Database.SaveObject(Client.Account);
+                        }
+                        else
+                        {
+                            // If there are multiple requirements and we just finished one, show what's left
+                            if (reward.AchievementsToComplete.Count > 1)
+                            {
+                                Out.SendMessage($"Badge progress '{reward.BadgeRewardKey}': Requirement met! Remaining: {string.Join(", ", missingRequirements)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            }
+                        }
+                    }
+                }
+            }
+        }   
 
         public void SetAchievementTo(string achievementName, int value)
         {
             //DOL.Database.Achievement
-            DbAchievement achievement = DOLDB<DbAchievement>.SelectObject(DB.Column("AccountID").IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo((int)this.Realm)).And(DB.Column("AchievementName").IsEqualTo(achievementName)));
-
+           // DbAchievement achievement = DOLDB<DbAchievement>.SelectObject(DB.Column("AccountID").IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo((int)this.Realm)).And(DB.Column("AchievementName").IsEqualTo(achievementName)));
+            DbAchievement achievement = this.Client.Account.Achievements.FirstOrDefault(a => a.Realm == (int)this.Realm && a.AchievementName == achievementName);
             if (achievement == null)
             {
                 achievement = new DbAchievement();
@@ -14259,18 +14307,18 @@ namespace DOL.GS
                 achievement.AchievementName = achievementName;
                 achievement.Realm = (int) this.Realm;
                 achievement.Count = value;
-                GameServer.Database.AddObject(achievement);
                 return;
             }
 
             achievement.Count = value;
-            GameServer.Database.SaveObject(achievement);
         }
 
         public int GetAchievementProgress(string achievementName)
         {
-            DbAchievement achievement = DOLDB<DbAchievement>.SelectObject(DB.Column("AccountID")
-                .IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo((int)this.Realm)).And(DB.Column("AchievementName").IsEqualTo(achievementName)));
+
+            DbAchievement achievement = this.Client.Account.Achievements.FirstOrDefault(a => a.AccountId == this.Client.Account.ObjectId && a.Realm == (int)this.Realm && a.AchievementName == achievementName);
+            // DbAchievement achievement = DOLDB<DbAchievement>.SelectObject(DB.Column("AccountID")
+            //  .IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo((int)this.Realm)).And(DB.Column("AchievementName").IsEqualTo(achievementName)));
 
             if (achievement == null)
                 return 0;
@@ -15584,7 +15632,53 @@ namespace DOL.GS
         }
         private static readonly int[] ShardSkinIDArray = new[] { 62069, 62070, 62071, 62072 };
 
+
         public virtual void OnProgressQuestStep(DQRewardQ quest, DQRQuestGoal step) {  }
+
+        public void CheckBadges()
+        {
+            if (Client == null || Client.Account == null)
+                return;
+
+            var achievements = DOLDB<DbAchievement>.SelectObjects(DB.Column("AccountID").IsEqualTo(Client.Account.ObjectId));
+            if (achievements == null)
+                return;
+
+            foreach (var badge in BadgeManager.Rewards)
+            {
+                if (BadgeManager.HasBadge(this, badge.BadgeRewardKey))
+                    continue;
+
+                bool completed = true;
+                foreach (var req in badge.AchievementsToComplete)
+                {
+                    // Check if we have this achievement with sufficient count.
+                    // Note: AchievementUtils.AchievementNames are strings.
+                    // DbAchievement has AchievementName.
+                    // We sum up counts if there are multiple entries (e.g. cross-realm?) 
+                    // or just find the First matching one. 
+                    // Looking at AchievementUtils, it separates by Realm.
+                    // Badge requirements likely target specific achievement names which might be realm specific 
+                    // (e.g. "Albion Deathblows").
+                    // So we sum counts of all achievements with that name for this account.
+                    
+                    var totalCount = achievements
+                        .Where(a => a.AchievementName == req.Key)
+                        .Sum(a => a.Count);
+
+                    if (totalCount < req.Value)
+                    {
+                        completed = false;
+                        break;
+                    }
+                }
+
+                if (completed)
+                {
+                    BadgeManager.AwardBadge(this, badge.BadgeRewardKey);
+                }
+            }
+        }
     }
     public enum EBolsterType : int
     {
