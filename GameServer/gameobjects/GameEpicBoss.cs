@@ -16,7 +16,6 @@ namespace DOL.GS
         {
             DamageFactor = 2.25;
             ArmorFactorScalingFactor = DefaultArmorFactorScalingFactor;
-            OrbsReward = Properties.EPICBOSS_ORBS;
         }
 
         public override void ReturnToSpawnPoint(short speed)

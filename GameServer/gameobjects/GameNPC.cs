@@ -4533,7 +4533,6 @@ namespace DOL.GS
 		}
 
 		public double DamageFactor { get => damageFactor; set => damageFactor = value; }
-		public int OrbsReward { get => orbsReward; set => orbsReward = value; }
 
 		public override byte GetDisplayLevel(GamePlayer player)
         {
