@@ -8,7 +8,8 @@ namespace DOL.GS.Commands
 		"&supply",
 		ePrivLevel.Player,
 		"Manage supplies at keeps and camps",
-		"/supply - Show your current supplies",
+		"/supply - Show command options",
+		"/supply info - Show your current supplies",
 		"/supply keeps - Show all friendly keep supply status",
 		"/supply camp - Show nearby camp status",
 		"/supply deposit <amount> - Deposit supplies at nearby keep",
@@ -26,7 +27,7 @@ namespace DOL.GS.Commands
 
 			if (args.Length < 2)
 			{
-				ShowPlayerSupplies(player);
+				DisplaySyntax(client);
 				return;
 			}
 
@@ -34,6 +35,10 @@ namespace DOL.GS.Commands
 
 			switch (subcommand)
 			{
+				case "info":
+					ShowPlayerSupplies(player);
+					break;
+
 				case "keeps":
 					ShowKeepSupplies(player);
 					break;
