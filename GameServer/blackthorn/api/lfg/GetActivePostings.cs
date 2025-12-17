@@ -215,6 +215,7 @@ namespace DOL.GS
                             ageInMinutes = p.AgeInMinutes,
                             minutesUntilExpiration = p.MinutesUntilExpiration,
                             formattedAge = p.GetFormattedAge(),
+                            formattedTimeUntil = p.GetFormattedTimeUntil(),
                             ageColor = p.GetAgeColor(),
                             // Include group member info
                             groupMembers =  groupMembers

@@ -332,5 +332,11 @@ namespace DOL.Database
 		/// </summary>
 		[Relation(LocalField = "Name", RemoteField = "Name", AutoLoad = true, AutoDelete = true)]
 		public DbAccountXCustomParam[] CustomParams;
-	}
+
+        [Relation(LocalField = "Account_ID", RemoteField = "AccountId", AutoLoad = true, AutoDelete = true)]
+        public DbAchievement[] Achievements;
+
+        [Relation(LocalField = "Name", RemoteField = "AccountName", AutoLoad = true, AutoDelete = true)]
+        public DbBadgeXAccount[] Badges;
+    }
 }

@@ -95,6 +95,11 @@ namespace DOL.GS
                 get;
                 set;
             } 
+            public bool isBtSearch
+            {
+                get;
+                set;
+            }
             #region Market Explorer Packets Debug
             /*
 
@@ -552,7 +557,16 @@ namespace DOL.GS
 
             IEnumerable<DbInventoryItem> candidates = GetInitialCandidates(search);
             candidates = ApplyFilters(player, candidates, search);
-            List<DbInventoryItem> items = candidates.Take(ServerProperties.Properties.MARKET_SEARCH_LIMIT).ToList();
+            List<DbInventoryItem> items = null;
+            if (search.isBtSearch)
+            {
+                //pagination is done in a different place for bt api search
+                items = candidates.ToList(); 
+            }
+            else
+            {
+                items = candidates.Take(ServerProperties.Properties.MARKET_SEARCH_LIMIT).ToList();
+            }
 
             watch.Stop();
 

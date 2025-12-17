@@ -108,7 +108,7 @@ public class RealmTimer
         {
             playerAccount.Realm_Timer_Last_Combat = LastCombatTickPvPDateTime;
             playerAccount.Realm_Timer_Realm = (int)player.Realm;
-            GameServer.Database.SaveObject(playerAccount);
+       //     GameServer.Database.SaveObject(playerAccount);
         }
 
         

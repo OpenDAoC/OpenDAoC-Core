@@ -147,7 +147,8 @@ namespace DOL.GS.API.Routes
                     {
                         success = true,
                         newAcccount = true,
-                        token
+                        token,
+                        otp = number
                     });
                     return;
                 }

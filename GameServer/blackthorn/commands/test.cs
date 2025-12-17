@@ -66,6 +66,16 @@ namespace DOL.GS.Commands
                         UpdateItemPrices.StartScript(items);
                         break;
                     }*/
+                case "achieve":
+                    if (player.Client.Account.Badges != null)
+                    {
+                        player.Out.SendMessage($"You currently haveee {player.Client.Account.Badges.Length} badges", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    } else
+                    {
+
+                        player.Achieve(AchievementUtils.AchievementNames.Alb_Deathblows, 1);
+                    }
+                    break;
                 case "effect":
                     {
                         ushort id = ushort.Parse(args[2]);
