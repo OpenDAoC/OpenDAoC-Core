@@ -621,17 +621,19 @@ namespace DOL.AI.Brain
         {
             // Keep Necromancer shades so that we can attack them if their pets die.
             return !living.IsAlive ||
-                living.ObjectState != GameObject.eObjectState.Active ||
-                living.CurrentRegion != Body.CurrentRegion ||
-                !Body.IsWithinRadius(living, MAX_AGGRO_LIST_DISTANCE) ||
+                   living.CurrentRegion != Body.CurrentRegion ||
                    (!GameServer.ServerRules.IsAllowedToAttack(Body, living, true) && !living.effectListComponent.ContainsEffectForEffectType(eEffect.Shade));
         }
 
         protected virtual bool ShouldBeIgnoredFromAggroList(GameLiving living)
         {
+            // [BT] Ignore stleathed players.
+            if (living.effectListComponent.ContainsEffectForEffectType(eEffect.Stealth))
+                return true;
+
             // We're keeping shades in the aggro list so that mobs attack them after their pet dies, so they need to be filtered out here.
-            // Ignore stealthed players
-            return living.effectListComponent.ContainsEffectForEffectType(eEffect.Stealth) || living.effectListComponent.ContainsEffectForEffectType(eEffect.Shade);
+            // We also keep entities outside MAX_AGGRO_LIST_DISTANCE in case they come back.
+            return living.effectListComponent.ContainsEffectForEffectType(eEffect.Shade) || !Body.IsWithinRadius(living, MAX_AGGRO_LIST_DISTANCE);
         }
 
         protected virtual GameLiving CleanUpAggroListAndGetHighestModifiedThreat()
