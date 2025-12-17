@@ -65,6 +65,18 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
     let type: WindowType = WindowType.Intro;
     if (dto) {
       switch (dto.WindowName) {
+        case "Items":
+          url = "/btui/itemdatabase";
+          type = WindowType.ItemDatabase;
+          width = 1568;
+          height = 650;
+          break;
+        case "MarketExplorer":
+          url = "/btui/auctionhouse";
+          type = WindowType.AuctionHouse;
+          width = 948;
+          height = 630;
+          break;
         case "Craft":
         case "Enhance":
           url = "/btui/craft";
@@ -207,6 +219,7 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
     textScale = textScale / scaleFactor;
     console.log("textScale", textScale);
 
+    width = 2000;
     var offsetWidth = 0 + width * textScale;
     var offsetHeight = 0 + height * textScale;
     offsetWidth *= windowScale;
@@ -242,10 +255,6 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
       event.preventDefault();
       //  openWindows.splice(openWindows.indexOf(d), 1);
       //openWindows = openWindows.filter((a) => a.windowName !== dto.WindowName);
-    });
-    localStorage.setItem("Dooodi", "josh");
-    d.emit("statetest", {
-      name: "joshhhh",
     });
 
     console.log(" window.devicePixelRatio ", window.devicePixelRatio);

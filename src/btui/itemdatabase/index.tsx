@@ -1,0 +1,580 @@
+import { useEffect, useRef, useState } from "react";
+import "./../shared.css";
+import "./../components/tooltip.css";
+import { GetShortString, WindowType, setWindowHasFocus } from "../../util";
+import DAoCButton from "../components/DAoCButton";
+import SellItemsTab from "../components/SellItemsTab";
+
+import { ToastContainer, toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+import SoldItemsTab from "../components/SoldItemsTab";
+import BTInput from "../components/BTInput";
+import { httpPost } from "../../http/http";
+import { usePlayerInfo } from "../components/PlayerInfoProvider";
+import BTUIWindow from "../components/BTUIWindow";
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { InventoryItem } from "../auctionhouse";
+import AdvancedFiltersPanel from "../auctionhouse/AdvancedFiltersPanel";
+import BottomActionBar from "./BottomActionBar";
+import CategoryMenu from "../auctionhouse/CategoryMenu";
+import { buildMenusFromItemTypes } from "../auctionhouse/menuUtils";
+import SaveFilterModal from "../auctionhouse/SaveFilterModal";
+import SearchResultsPanel from "../auctionhouse/SearchResultsPanel";
+import { SearchFilter, DefaultSearchFilter, Menu } from "../auctionhouse/types";
+import ItemDBSearchResultsPanel from "./ItemDBSearchResultsPanel";
+
+function ItemDatabase() {
+  const [menus, setMenus] = useState<Menu[]>([]);
+
+  const [toggledType, setToggledType] = useState<string>("");
+  const [results, setResults] = useState<null | Array<InventoryItem>>(null);
+  const [isSearching, setIsSearching] = useState<boolean>(false);
+  const [, setToggledMenu] = useState<string>("");
+
+  // Server-side pagination state
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [isLastPage, setIsLastPage] = useState<boolean>(false);
+  const RESULTS_PER_PAGE = 100;
+
+  // Search results cache (60 second expiry)
+  const CACHE_EXPIRY_MS = 60 * 1000;
+  const searchCacheRef = useRef<
+    Map<string, { items: InventoryItem[]; timestamp: number }>
+  >(new Map());
+
+  const [selectedMenu, setSelectedMenu] = useState<Menu | undefined>(undefined);
+  const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
+
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState<boolean>(true);
+  const [searchFilter, setSearchFilter] =
+    useState<SearchFilter>(DefaultSearchFilter);
+
+  // Filter save/load state
+  const [showSaveFilterModal, setShowSaveFilterModal] =
+    useState<boolean>(false);
+  const [filterName, setFilterName] = useState<string>("");
+  const [savedFilters, setSavedFilters] = useState<
+    Array<{ name: string; filter: SearchFilter }>
+  >([]);
+  const [showLoadFilterMenu, setShowLoadFilterMenu] = useState<boolean>(false);
+
+  let { playerInfo } = usePlayerInfo();
+
+  useEffect(() => {
+    if (!playerInfo?.zoneName) return;
+
+    const realmId = playerInfo.realm.toString();
+    const builtMenus = buildMenusFromItemTypes(realmId);
+    setMenus(builtMenus);
+  }, [playerInfo]);
+
+  // Load saved filters from localStorage
+  useEffect(() => {
+    const stored = localStorage.getItem("auctionFilters");
+    if (stored) {
+      try {
+        setSavedFilters(JSON.parse(stored));
+      } catch (e) {
+        console.error("[Auction] Failed to load saved filters", e);
+      }
+    }
+  }, []);
+
+  // Close load filter menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = () => {
+      if (showLoadFilterMenu) {
+        setShowLoadFilterMenu(false);
+      }
+    };
+
+    if (showLoadFilterMenu) {
+      document.addEventListener("click", handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener("click", handleClickOutside);
+    };
+  }, [showLoadFilterMenu]);
+
+  const saveFilter = () => {
+    if (!filterName.trim()) {
+      error("Please enter a filter name");
+      return;
+    }
+
+    const newFilter = {
+      name: filterName.trim(),
+      filter: {
+        ...searchFilter,
+        stat1Value: stat1Ref.current || 0,
+        stat1Type: stat1TypeRef.current || 0,
+        stat2Value: stat2Ref.current || 0,
+        stat2Type: stat2TypeRef.current || 0,
+        stat3Value: stat3Ref.current || 0,
+        stat3Type: stat3TypeRef.current || 0,
+      },
+    };
+
+    const updatedFilters = [
+      ...savedFilters.filter((f) => f.name !== filterName.trim()),
+      newFilter,
+    ];
+    setSavedFilters(updatedFilters);
+    localStorage.setItem("auctionFilters", JSON.stringify(updatedFilters));
+
+    setShowSaveFilterModal(false);
+    setFilterName("");
+    success(`Filter "${newFilter.name}" saved!`);
+  };
+
+  const loadFilter = (filterData: { name: string; filter: SearchFilter }) => {
+    setSearchFilter(filterData.filter);
+
+    // Update stat refs
+    if (stat1Ref.current !== undefined)
+      (stat1Ref as any).current = filterData.filter.btBonus1Value || null;
+    if (stat1TypeRef.current !== undefined)
+      (stat1TypeRef as any).current = filterData.filter.btBonus1 || null;
+    if (stat2Ref.current !== undefined)
+      (stat2Ref as any).current = filterData.filter.btBonus2Value || null;
+    if (stat2TypeRef.current !== undefined)
+      (stat2TypeRef as any).current = filterData.filter.btBonus2 || null;
+    if (stat3Ref.current !== undefined)
+      (stat3Ref as any).current = filterData.filter.btBonus3Value || null;
+    if (stat3TypeRef.current !== undefined)
+      (stat3TypeRef as any).current = filterData.filter.btBonus3 || null;
+
+    setShowLoadFilterMenu(false);
+    success(`Filter "${filterData.name}" loaded!`);
+
+    // Trigger search after state updates
+    setTimeout(() => {
+      search();
+    }, 100);
+  };
+
+  const deleteFilter = (filterNameToDelete: string) => {
+    const updatedFilters = savedFilters.filter(
+      (f) => f.name !== filterNameToDelete,
+    );
+    setSavedFilters(updatedFilters);
+    localStorage.setItem("auctionFilters", JSON.stringify(updatedFilters));
+    success(`Filter "${filterNameToDelete}" deleted!`);
+  };
+
+  const search = async (page: number = 1) => {
+    console.log("[ItemDB] search", { searchFilter, page });
+    setShowAdvancedFilters(false);
+
+    // Build search params with current filter values
+    const searchParams = {
+      searchTerm: searchFilter.searchTerm,
+      ...selectedMenu?.searchData,
+      ...searchFilter,
+      btBonus1Value: stat1Ref.current?.valueOf() || 0,
+      btBonus1: stat1TypeRef.current?.valueOf() || 0,
+      btBonus2Value: stat2Ref.current?.valueOf() || 0,
+      btBonus2: stat2TypeRef.current?.valueOf() || 0,
+      btBonus3Value: stat3Ref.current?.valueOf() || 0,
+      btBonus3: stat3TypeRef.current?.valueOf() || 0,
+      page,
+    };
+
+    // Generate cache key from search params
+    const cacheKey = JSON.stringify(searchParams);
+
+    // Check cache for valid results
+    const cached = searchCacheRef.current.get(cacheKey);
+    if (cached && Date.now() - cached.timestamp < CACHE_EXPIRY_MS) {
+      setResults(cached.items);
+      setCurrentPage(page);
+      setIsLastPage(cached.items.length < RESULTS_PER_PAGE);
+      return;
+    }
+
+    setIsSearching(true);
+
+    // Only clear results when starting a new search (page 1)
+    if (page === 1) {
+      setResults([]);
+    }
+
+    let response = await httpPost(`db/items/search`, searchParams);
+
+    setIsSearching(false);
+    console.log("[ItemDB] results", response);
+
+    if (!response.items) {
+      error(response.error);
+      return;
+    }
+
+    // Store in cache
+    searchCacheRef.current.set(cacheKey, {
+      items: response.items,
+      timestamp: Date.now(),
+    });
+
+    setResults(response.items);
+    setCurrentPage(page);
+    // If we get less than 100 results, we're on the last page
+    setIsLastPage(response.items.length < RESULTS_PER_PAGE);
+  };
+
+  const reset = () => {
+    setResults(null);
+    setSearchFilter(DefaultSearchFilter);
+    setToggledType("");
+    setToggledMenu("");
+    setSelectedItem(null);
+    setSelectedMenu(undefined);
+    setCurrentPage(1);
+    setIsLastPage(false);
+  };
+
+  const onContextMenu = async (e: React.MouseEvent, item: InventoryItem) => {
+    console.log("[Auction] type", item);
+    e.preventDefault();
+
+    let response = await httpPost(`delveItem`, {
+      objectId: item.objectId,
+    });
+    console.log("[Auction] resp", response);
+  };
+
+  const buyItem = async () => {
+    if (!selectedItem) return;
+    const response = await httpPost(`market/buy`, {
+      objectId: selectedItem.objectId,
+      price: selectedItem.price,
+    });
+    if (response.error) {
+      error(response.error);
+    } else {
+      success(
+        `You bought ${selectedItem.name} for ${GetShortString(selectedItem.price)}`,
+      );
+    }
+    await search();
+    setSelectedItem(null);
+  };
+
+  const error = (msg: string) => {
+    toast.error(msg, {
+      position: "top-left",
+      theme: "dark",
+      autoClose: 3000,
+      hideProgressBar: true,
+    });
+  };
+
+  const success = (msg: string) => {
+    toast.success(msg, {
+      position: "top-left",
+      theme: "dark",
+      autoClose: 3000,
+      hideProgressBar: true,
+    });
+  };
+
+  const daocInputClasses = "daocInput focus:outline-none ";
+  const daocSmallInputClasses = "daocInputSmall focus:outline-none ";
+
+  const [toggledTab, setToggledTab] = useState<"browse" | "sell" | "sold">(
+    "browse",
+  );
+
+  const [minPrice] = useState<{
+    silver: number;
+    gold: number;
+    platinum: number;
+  }>({
+    silver: 0,
+    gold: 0,
+    platinum: 0,
+  });
+
+  const [maxPrice, setMaxPrice] = useState<{
+    silver: number;
+    gold: number;
+    platinum: number;
+  }>({
+    silver: 0,
+    gold: 0,
+    platinum: 0,
+  });
+
+  useEffect(() => {
+    setSearchFilter({
+      ...searchFilter,
+      minPrice:
+        minPrice.platinum * 100000 +
+        minPrice.gold * 10000 +
+        minPrice.silver * 100,
+
+      maxPrice:
+        maxPrice.platinum * 100000 +
+        maxPrice.gold * 10000 +
+        maxPrice.silver * 100,
+    });
+  }, [minPrice, maxPrice]);
+
+  const stat1Ref = useRef<number>(null);
+  const stat1TypeRef = useRef<number>(null);
+  const stat2Ref = useRef<number>(null);
+  const stat2TypeRef = useRef<number>(null);
+  const stat3Ref = useRef<number>(null);
+  const stat3TypeRef = useRef<number>(null);
+
+  const SIZE = {
+    Width: 950,
+    Height: 620,
+  };
+
+  return (
+    <BTUIWindow
+      width={SIZE.Width}
+      height={SIZE.Height}
+      type={WindowType.ItemDatabase}
+      containerClassName={`bg_152p  w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
+      style={{ width: SIZE.Width, height: SIZE.Height }}
+    >
+      <div id="mainBTUI">
+        <div className="pl-[10px] pr-[33px] select-none text-base text-white relative">
+          <button
+            data-tauri-drag-region
+            className="absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move"
+          ></button>
+          <button
+            onClick={() => getCurrentWebviewWindow().hide()}
+            className="absolute right-[0px] top-0 w-[30px] h-[30px]"
+          ></button>
+          <ToastContainer />
+
+          {showSaveFilterModal && (
+            <SaveFilterModal
+              filterName={filterName}
+              setFilterName={setFilterName}
+              onSave={saveFilter}
+              onClose={() => {
+                setShowSaveFilterModal(false);
+                setFilterName("");
+              }}
+            />
+          )}
+
+          {toggledTab === "browse" && (
+            <div className="h-[620px] rounded-md rounded-bl-none">
+              <div
+                data-tauri-drag-region
+                className="font-bold rounded-lg py-1 text-center outlineText"
+              >
+                Item Database
+              </div>
+
+              {/* Search Header */}
+              <div className="text-left flex justify-start items-center p-2 px-2 gap-8 border-b border-neutral-700">
+                <div>
+                  <div className="mb-px text-neutral-200">Name</div>
+                  <BTInput
+                    className={`px-2 ${daocInputClasses}`}
+                    value={searchFilter.searchTerm}
+                    onChange={(e) =>
+                      setSearchFilter({
+                        ...searchFilter,
+                        searchTerm: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+                <div>
+                  <div className="mb-px text-neutral-200">Level Range</div>
+                  <div className="flex justify-start items-start gap-2">
+                    <input
+                      onFocus={() => setWindowHasFocus(true)}
+                      onBlur={() => setWindowHasFocus(false)}
+                      className={`px-2 ${daocSmallInputClasses}`}
+                      type="number"
+                      value={searchFilter.minLevel}
+                      onChange={(e) =>
+                        setSearchFilter({
+                          ...searchFilter,
+                          minLevel: e.target.valueAsNumber,
+                        })
+                      }
+                      min={1}
+                      max={51}
+                    />
+                    <div>-</div>
+                    <input
+                      onFocus={() => setWindowHasFocus(true)}
+                      onBlur={() => setWindowHasFocus(false)}
+                      className={`px-2 ${daocSmallInputClasses}`}
+                      type="number"
+                      value={searchFilter.maxLevel}
+                      onChange={(e) =>
+                        setSearchFilter({
+                          ...searchFilter,
+                          maxLevel: e.target.valueAsNumber,
+                        })
+                      }
+                      min={1}
+                      max={51}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="mb-px text-neutral-200">Max Price</div>
+                  <div className="flex justify-start items-center gap-px">
+                    <input
+                      onFocus={() => setWindowHasFocus(true)}
+                      onBlur={() => setWindowHasFocus(false)}
+                      type="number"
+                      min={0}
+                      value={maxPrice.platinum}
+                      max={999}
+                      onChange={(e) => {
+                        if (e.target.valueAsNumber > 99) return;
+                        setMaxPrice({
+                          ...minPrice,
+                          platinum: e.target.valueAsNumber,
+                        });
+                      }}
+                      className={`daocInputSmaller`}
+                    />
+                    <img
+                      src="/client/platinum.png"
+                      className="w-[12px] h-[8px] mr-2"
+                    />
+                    <input
+                      onFocus={() => setWindowHasFocus(true)}
+                      onBlur={() => setWindowHasFocus(false)}
+                      type="number"
+                      min={0}
+                      value={maxPrice.gold}
+                      max={999}
+                      onChange={(e) => {
+                        if (e.target.valueAsNumber > 999) return;
+                        setMaxPrice({
+                          ...minPrice,
+                          gold: e.target.valueAsNumber,
+                        });
+                      }}
+                      className={`daocInputSmaller`}
+                    />
+                    <img
+                      src="/client/gold.png"
+                      className="w-[12px] h-[8px] mr-2"
+                    />
+                    <input
+                      onFocus={() => setWindowHasFocus(true)}
+                      onBlur={() => setWindowHasFocus(false)}
+                      type="number"
+                      min={0}
+                      value={maxPrice.silver}
+                      max={99}
+                      onChange={(e) => {
+                        if (e.target.valueAsNumber > 99) return;
+                        setMaxPrice({
+                          ...minPrice,
+                          silver: e.target.valueAsNumber,
+                        });
+                      }}
+                      className="daocInputSmaller"
+                    />
+                    <img
+                      src="/client/silver.png"
+                      className="w-[12px] h-[8px] mr-2"
+                    />
+                  </div>
+                </div>
+                <div className="ml-auto mt-8">
+                  <DAoCButton onClick={search} className="w-[150px]">
+                    SEARCH
+                  </DAoCButton>
+                </div>
+              </div>
+
+              {/* Main Content Area */}
+              <div className="flex items-stretch py-0 mb-4">
+                <div className="w-[200px] text-sm px-2 pt-2 border-r border-neutral-700">
+                  <CategoryMenu
+                    menus={menus}
+                    toggledType={toggledType}
+                    setToggledType={setToggledType}
+                    setToggledMenu={setToggledMenu}
+                    setSelectedMenu={setSelectedMenu}
+                  />
+
+                  <DAoCButton
+                    className={`w-full ${showAdvancedFilters ? "current" : ""}`}
+                    onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+                  >
+                    ADVANCED
+                  </DAoCButton>
+                </div>
+
+                {showAdvancedFilters ? (
+                  <AdvancedFiltersPanel
+                    searchFilter={searchFilter}
+                    setSearchFilter={setSearchFilter}
+                    stat1Ref={stat1Ref}
+                    stat1TypeRef={stat1TypeRef}
+                    stat2Ref={stat2Ref}
+                    stat2TypeRef={stat2TypeRef}
+                    stat3Ref={stat3Ref}
+                    stat3TypeRef={stat3TypeRef}
+                  />
+                ) : (
+                  <ItemDBSearchResultsPanel
+                    results={results}
+                    isSearching={isSearching}
+                    selectedItem={selectedItem}
+                    setSelectedItem={setSelectedItem}
+                    playerLevel={playerInfo ? playerInfo.level : 12}
+                    onContextMenu={onContextMenu}
+                    currentPage={currentPage}
+                    isLastPage={isLastPage}
+                    onPageChange={(page) => search(page)}
+                  />
+                )}
+              </div>
+
+              <BottomActionBar
+                onReset={reset}
+                onSaveFilter={() => setShowSaveFilterModal(true)}
+                onLoadFilter={loadFilter}
+                onDeleteFilter={deleteFilter}
+                onBuyItem={buyItem}
+                savedFilters={savedFilters}
+                showLoadFilterMenu={showLoadFilterMenu}
+                setShowLoadFilterMenu={setShowLoadFilterMenu}
+                selectedItemExists={selectedItem !== null}
+              />
+            </div>
+          )}
+
+          {toggledTab === "sell" && <SellItemsTab error={error} />}
+          {toggledTab === "sold" && <SoldItemsTab error={error} />}
+        </div>
+
+        {/*<div className="bg-transparent flex justify-start items-center px-1">
+          <button
+            onClick={() => setToggledTab("browse")}
+            className={`charCreationButton ${
+              toggledTab === "browse" ? "current" : ""
+            } w-[150px] h-[32px] px-8 rounded-b-2xl text-lg ${
+              toggledTab === "browse" ? "text-yellow-500" : ""
+            }`}
+          >
+            <div className="text outlineText">BROWSE</div>
+          </button>
+        </div>*/}
+      </div>
+    </BTUIWindow>
+  );
+}
+
+export default ItemDatabase;

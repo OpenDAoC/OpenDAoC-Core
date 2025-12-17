@@ -24,10 +24,12 @@
 }
 body {
   font-family: "Ysabeau";
-  background-color: #000000;
   display: flex;
   justify-content: center;
   align-items: center;
+}
+body.is-web {
+  background-color: #000000;
 }
 #mainBTUI {
 }

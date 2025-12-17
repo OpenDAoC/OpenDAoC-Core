@@ -52,7 +52,7 @@
           ]
         },
         {
-          "name": "Studded Leather",
+          "name": "Studded",
           "objectType": 34,
           "itemTypes": [
             { "name": "Boots", "itemType": 23 },
@@ -130,7 +130,7 @@
           ]
         },
         {
-          "name": "Studded Leather",
+          "name": "Studded",
           "objectType": 34,
           "itemTypes": [
             { "name": "Boots", "itemType": 23 },

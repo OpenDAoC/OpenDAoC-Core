@@ -75,6 +75,17 @@ export default function ItemTooltip({ item, showIcon, playerLevel }: Props) {
     setItemInfo(newItemInfo);
   }, [item]);
 
+  const getShieldName = (typeDamage: number) => {
+    switch (typeDamage) {
+      case 1:
+        return "Small Shield";
+      case 2:
+        return "Medium Shield";
+      case 3:
+        return "Large Shield";
+    }
+  };
+
   if (!item) {
     return <></>;
   }
@@ -120,6 +131,9 @@ export default function ItemTooltip({ item, showIcon, playerLevel }: Props) {
               </div>
             )}
             <div className="">Level {item?.level}</div>
+            {(itemInfo?.isArmor || itemInfo?.isWeapon) && (
+              <div className="">Quality: {item?.quality}%</div>
+            )}
           </div>
           {Array(10)
             .fill(1)
@@ -136,6 +150,9 @@ export default function ItemTooltip({ item, showIcon, playerLevel }: Props) {
                 </div>
               );
             })}
+          {item.object_type === eObjectType.Shield && (
+            <div className="">{getShieldName(item?.type_damage || 1)}</div>
+          )}
         </div>
       </div>
     </div>

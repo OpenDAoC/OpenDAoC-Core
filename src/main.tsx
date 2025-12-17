@@ -26,6 +26,8 @@ import { getCookie } from "./util";
 import { isTauri } from "./http/http";
 import BTUIProvider from "./btui/components/BTUIProvider";
 import { PlayerInfoProvider } from "./btui/components/PlayerInfoProvider";
+import ItemDatabase from "./btui/itemdatabase";
+import BadgesPage from "./btui/badges";
 
 export const getBTToken = async (): Promise<string | undefined> => {
   const defaultToken =
@@ -57,6 +59,16 @@ const router = createBrowserRouter([
   {
     path: "/btui/auctionhouse",
     element: <AuctionHouse />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/itemdatabase",
+    element: <ItemDatabase />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/badges",
+    element: <BadgesPage />,
     errorElement: <RouterErrorBoundary />,
   },
   {
