@@ -844,7 +844,7 @@ namespace DOL.GS
             //}
 
             player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage("Commands: /camp guard <1-3>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage("Commands: /supply guard <1-3>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
     }
 }
