@@ -70,7 +70,7 @@ namespace DOL.GS.RealmAbilities
             // Create the Charge effect (endurance benefit, 15s)
             ChargeECSGameEffect chargeEffect = ECSGameEffectFactory.Create(
                 new(living, CHARGE_DURATION, 1, spellHandler),
-                static (in ECSGameEffectInitParams i) => new ChargeECSGameEffect(i));
+                static (in i) => new ChargeECSGameEffect(i));
 
             // Cast the speed spell (135% speed boost, 7s)
             player.CastSpell(this);

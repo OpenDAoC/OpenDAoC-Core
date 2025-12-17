@@ -151,7 +151,7 @@ namespace DOL.GS
             bool checkLos = true,
             bool isCastSequenceSpell = false)
         {
-            GamePlayer losChecker = checkLos && spell.RequiresLosCheck() && target != Owner ? GetLosChecker(target) : null;
+            GamePlayer losChecker = checkLos && spell.RequiresLosCheck() ? GetLosChecker(target) : null;
             return RequestCastSpellInternal(spell, spellLine, spellCastingAbilityHandler, target, losChecker, isCastSequenceSpell);
         }
 
