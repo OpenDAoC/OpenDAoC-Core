@@ -674,7 +674,6 @@ function Login() {
                   args.push(data.createdCharacter);
                   args.push(data.createdCharacterRealm.toString());
                 }
-                //console.debug("args", args);
                 const ddd = await invoke("run_command", {
                   command: `connect.exe`,
                   args,
@@ -786,9 +785,9 @@ function Login() {
       console.log("clientVersion", clientVersion);
 
       const response = await fetch(
-        `http://${
+        `${
           getDevMode() ? CONFIG.DEV_SERVER_API_URL : CONFIG.SERVER_API_URL
-        }:5000/minimum-client-version`,
+        }/minimum-client-version`,
         {
           method: "GET",
         },

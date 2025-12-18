@@ -44,6 +44,24 @@ export default function WebHamburgerMenuOptions({}: Props) {
             >
               Bugs
             </button>
+            <button
+              onClick={() => {
+                navigate("/btui/itemdatabase");
+                setShowMenu(false);
+              }}
+              className="w-full text-left px-4 py-2 text-white hover:bg-gray-700 rounded transition-colors"
+            >
+              Item Database
+            </button>
+            <button
+              onClick={() => {
+                navigate("/btui/auctionhouse");
+                setShowMenu(false);
+              }}
+              className="w-full text-left px-4 py-2 text-white hover:bg-gray-700 rounded transition-colors"
+            >
+              Auction House
+            </button>
           </nav>
         </div>
       </div>

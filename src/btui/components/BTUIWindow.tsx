@@ -328,7 +328,7 @@ export default function BTUIWindow({
 
   const onContextMenu = async (e: any) => {
     let d = 3;
-    if (d === 5) {
+    if (d === 3) {
       e.preventDefault();
     }
   };

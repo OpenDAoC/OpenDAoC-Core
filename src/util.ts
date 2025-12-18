@@ -79,6 +79,8 @@ export enum WindowType {
   Macros,
   MiniMenu,
   DelveWindow,
+  ItemDatabase,
+  Badges,
 }
 export enum AppConfigFlag {
   DebugCraft = "DebugCraft",

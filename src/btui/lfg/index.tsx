@@ -45,6 +45,7 @@ interface ActivePosting {
   ageInMinutes: number;
   minutesUntilExpiration: number;
   formattedAge: string;
+  formattedTimeUntil: string;
   ageColor: string;
   pendingRequestCount: number;
   groupMembers: ActivePostingCharacter[];
@@ -632,7 +633,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                       selectedPosting.ageColor,
                     )}`}
                   >
-                    {selectedPosting.formattedAge}
+                    {selectedPosting.formattedTimeUntil}
                   </div>
                 </div>
               </div>
@@ -1052,7 +1053,7 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                             posting.ageColor,
                           )}`}
                         >
-                          {posting.formattedAge}
+                          starts in {posting.formattedTimeUntil}
                         </div>
                       </div>
                     </div>

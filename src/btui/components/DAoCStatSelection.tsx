@@ -11,8 +11,8 @@ export const getPropertyName = (property: number) => {
   return propertyData.find((a) => property == a.name)?.value || "Unknown";
 };
 interface Props {
-  ref: React.MutableRefObject<null>;
-  refType: React.MutableRefObject<null>;
+  ref: React.MutableRefObject<number | null>;
+  refType: React.MutableRefObject<number | null>;
 }
 
 export default function DAoCStatSelection({ ref, refType }: Props) {
@@ -65,7 +65,7 @@ export default function DAoCStatSelection({ ref, refType }: Props) {
       <div>
         <BTInput
           type="number"
-          ref={ref}
+          ref={ref as any}
           min={0}
           max={999}
           onChange={(_) => {}}
