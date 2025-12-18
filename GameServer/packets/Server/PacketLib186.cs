@@ -57,14 +57,18 @@ namespace DOL.GS.PacketHandler
 			{
 				if (attacker != null)
 				{
-
 					ushort attackerObjectId;
 
 					// Fixes issues with combat animations caused by out of range or invisible attackers.
-					if (defender != null && !defender.IsWithinRadius(attacker, WorldMgr.VISIBILITY_DISTANCE))
-						attackerObjectId = 0;
-					else if (defender != null && defender is GamePlayer playerTarget && !playerTarget.CanDetect(attacker))
-						attackerObjectId = 0;
+					if (defender != null)
+					{
+						if (!defender.IsWithinRadius(attacker, WorldMgr.VISIBILITY_DISTANCE))
+							attackerObjectId = 0;
+						else if (defender is GamePlayer playerTarget && !playerTarget.CanDetect(attacker))
+							attackerObjectId = 0;
+						else
+							attackerObjectId = attacker.ObjectID;
+					}
 					else
 						attackerObjectId = attacker.ObjectID;
 
@@ -85,7 +89,7 @@ namespace DOL.GS.PacketHandler
 				pak.WriteByte(result);
 
 				// If Health Percent is invalid get the living Health.
-				if (defender != null && defender is GameLiving && targetHealthPercent > 100)
+				if (defender is GameLiving && targetHealthPercent > 100)
 				{
 					targetHealthPercent = (defender as GameLiving).HealthPercent;
 				}
