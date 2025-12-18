@@ -428,6 +428,13 @@ namespace DOL.GS
                 return false;
             }
 
+            // Check if any guards are alive
+            if (Guards != null && Guards.Any(guard => guard.IsAlive))
+            {
+                reason = "This camp cannot be captured while guards are alive!";
+                return false;
+            }
+
             return true;
         }
 
