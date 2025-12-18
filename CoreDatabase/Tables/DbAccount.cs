@@ -333,10 +333,21 @@ namespace DOL.Database
 		[Relation(LocalField = "Name", RemoteField = "Name", AutoLoad = true, AutoDelete = true)]
 		public DbAccountXCustomParam[] CustomParams;
 
+        private DbAchievement[] m_achievements;
+        private DbBadgeXAccount[] m_badges;
+
         [Relation(LocalField = "Account_ID", RemoteField = "AccountId", AutoLoad = true, AutoDelete = true)]
-        public DbAchievement[] Achievements;
+        public DbAchievement[] Achievements
+        {
+            get => m_achievements ?? (m_achievements = Array.Empty<DbAchievement>());
+            set => m_achievements = value;
+        }
 
         [Relation(LocalField = "Name", RemoteField = "AccountName", AutoLoad = true, AutoDelete = true)]
-        public DbBadgeXAccount[] Badges;
+        public DbBadgeXAccount[] Badges
+        {
+            get => m_badges ?? (m_badges = Array.Empty<DbBadgeXAccount>());
+            set => m_badges = value;
+        }
     }
 }
