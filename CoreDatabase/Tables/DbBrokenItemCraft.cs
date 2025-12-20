@@ -12,22 +12,20 @@ namespace DOL.Database
     {
         #region Members
         private string m_parentRecipeId;
-        private string m_processingUniqueItemId;
         private string m_owningPlayerId;
-        private string m_processingNpcId;
+        private string m_keepName;
         private DateTime m_completionTime;
         #endregion
 
         #region Constructors
-        public DbBrokenItemCraft(string parentRecipeId, string itemId, string playerId, String npcId, DateTime completionTime)
+        public DbBrokenItemCraft(string parentRecipeId, string playerId, String keepName, DateTime completionTime)
         {
             AllowAdd = true;
             AllowDelete = true;
 
             m_parentRecipeId = parentRecipeId;
-            m_processingUniqueItemId = itemId;
             m_owningPlayerId = playerId;
-            m_processingNpcId = npcId;
+            m_keepName = keepName;
             m_completionTime = completionTime;
         }
         #endregion
@@ -48,20 +46,6 @@ namespace DOL.Database
         }
 
         [DataElement(AllowDbNull = false)]
-        public string ProcessingUniqueItemId
-        {
-            get
-            {
-                return m_processingUniqueItemId;
-            }
-            set
-            {
-                Dirty = true;
-                m_processingUniqueItemId = value;
-            }
-        }
-
-        [DataElement(AllowDbNull = false)]
         public string OwningPlayerId
         {
             get
@@ -76,16 +60,16 @@ namespace DOL.Database
         }
 
         [DataElement(AllowDbNull = false)]
-        public string ProcessingNpcId
+        public string KeepName
         {
             get
             {
-                return m_processingNpcId;
+                return m_keepName;
             }
             set
             {
                 Dirty = true;
-                m_processingNpcId = value;
+                m_keepName = value;
             }
         }
 

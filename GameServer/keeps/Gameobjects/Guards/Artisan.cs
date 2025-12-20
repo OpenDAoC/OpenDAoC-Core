@@ -73,23 +73,22 @@ namespace DOL.GS.Keeps
                 return false;
             }
 
-            if (player.Realm != Realm)
-            {
-                log.Info("Realm check failed");
+            if (!RealmMatches(player))
                 return false;
-            }
                 
 
             TurnTo(player, 5000);
 
             // TODO: Show item processing queues
             log.Info($"Getting jobs at {Component.Keep.Name}");
-            var jobs = GameServer.Instance.KeepAcitivitiesService.GetJobsAtKeep(Component.Keep.Name);
+            var jobs = GameServer.Instance.KeepActivitiesService.GetJobsAtKeep(Component.Keep.Name);
 
             log.Info($"Found {jobs.Count} jobs at {Component.Keep.Name}");
             foreach (var job in jobs)
             {
-                log.Info($"{job.Player}: {job.Input} - {job.Output} @ {job.FinishTime}");
+                var owningCharacter = GameServer.Instance.IDatabase.FindObjectByKey<DbCoreCharacter>(job.OwningPlayerId);
+                var recipe = GameServer.Instance.IDatabase.FindObjectByKey<DbBrokenItemRecipe>(job.ParentRecipeId);
+                log.Info($"{owningCharacter.Name}: {recipe.Input_id_nb} -> {recipe.Output_id_nb}  @ {job.CompletionTime}");
             }
 
             return true;
@@ -108,6 +107,9 @@ namespace DOL.GS.Keeps
             if (!(receiveArgs.Source is GamePlayer player))
                 return;
 
+            if (!RealmMatches(receiveArgs.Source))
+                return;
+
             var item = receiveArgs.Item;
 
             var brokenItemRecipe = GameServer.Database.SelectObject<DbBrokenItemRecipe>(DB.Column("Input_id_nb").IsEqualTo(item.ITemplate_Id));
@@ -116,7 +118,7 @@ namespace DOL.GS.Keeps
                 ProcessBrokenItemTurnIn(player, (GameInventoryItem)item, brokenItemRecipe);
         }
 
-        private void ProcessBrokenItemTurnIn(GamePlayer player, GameInventoryItem broken, DbBrokenItemRecipe recipe)
+        private async void ProcessBrokenItemTurnIn(GamePlayer player, GameInventoryItem broken, DbBrokenItemRecipe recipe)
         {
             if (recipe.CraftTime == 0)
             {
@@ -135,9 +137,20 @@ namespace DOL.GS.Keeps
                 player.Out.SendMessage($"The artisan will begin the process of restoring the broken item",
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-                if (GameServer.Instance.KeepAcitivitiesService.ScheduleJob(Component.Keep.Name, player.ObjectId, recipe))
+                if(await GameServer.Instance.KeepActivitiesService.ScheduleJob(Component.Keep.Name, player.ObjectId, recipe))
                     player.Inventory.RemoveItem(broken);
             }
+        }
+
+        private bool RealmMatches(GameLiving player)
+        {
+            if (player.Realm == Realm)
+            {
+                return true;
+            }
+
+            log.Debug("Realm check failed");
+            return false;
         }
     }
 }

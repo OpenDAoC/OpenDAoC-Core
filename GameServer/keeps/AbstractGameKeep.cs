@@ -1167,7 +1167,7 @@ namespace DOL.GS.Keeps
 			SaveIntoDatabase();
 
 			#region Broken Item Schedule
-			var rewardComponents = GameServer.Instance.KeepAcitivitiesService.KillJobs(Name);
+			var rewardComponents = GameServer.Instance.KeepActivitiesService.KillJobs(Name);
 			log.Info($"Capturing this keep which had broken item crafts running would have rewarded {rewardComponents} components");
             #endregion
 

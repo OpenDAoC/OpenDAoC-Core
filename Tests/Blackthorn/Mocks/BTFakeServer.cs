@@ -1,4 +1,5 @@
-﻿using System;
+﻿using DOL.GS.Services;
+using System;
 using System.IO;
 
 namespace DOL.GS
@@ -30,7 +31,7 @@ namespace DOL.GS
 
         public BTFakeServer() : base(CreateTestConfiguration())
         {
-
+            KeepActivitiesService = new DbKeepAcitivitesService();
         }
 
         private static GameServerConfiguration CreateTestConfiguration()

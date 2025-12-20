@@ -160,7 +160,7 @@ namespace DOL.GS
 		/// </summary>
 		public NpcManager NpcManager { get; protected set; }
 
-		public IKeepAcitivitiesService KeepAcitivitiesService { get; protected set; }
+		public IKeepActivitiesService KeepActivitiesService { get; protected set; }
 
 		protected virtual IServerRules ServerRulesImpl
 		{
@@ -455,7 +455,7 @@ namespace DOL.GS
 
 				//---------------------------------------------------------------
 				//Load keep activities service
-				if (!InitComponent(() => KeepAcitivitiesService = new QuartzKeepAcitivitiesService(), "Keep Activities Service"))
+				if (!InitComponent(() => KeepActivitiesService = new DbKeepAcitivitesService(), "Keep Activities Service"))
 					return false;
 
                 //---------------------------------------------------------------

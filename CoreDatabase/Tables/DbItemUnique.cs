@@ -108,8 +108,5 @@ namespace DOL.Database
 			SalvageYieldID = template.SalvageYieldID;
             CanDropAsLoot = template.CanDropAsLoot;
         }
-
-        [Relation(LocalField = "Id_nb", RemoteField = "DOLCharactersObjectId", AutoLoad = true, AutoDelete = true)]
-        public DbBrokenItemCraft[] dbBrokenItemCrafts;
     }
 }
