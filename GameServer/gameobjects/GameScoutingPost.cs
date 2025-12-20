@@ -335,6 +335,7 @@ namespace DOL.GS
                 if (_player.IsStealthed)
                 {
                     _post.CancelCapture("Entered stealth");
+                    return 0;
                 }
 
 				_elapsed += 1000;
