@@ -437,19 +437,31 @@ namespace DOL.AI.Brain
             if (Body.IsAlive)
             {
                 #region GK walking and healing
-                
+
+                // Find the next healing phase to trigger (closest threshold <= current health, not yet walked)
+                HealingPhase phaseToTrigger = null;
                 foreach (var phase in healingPhases)
                 {
-                    // Randomize point if not already set for this phase
                     if (Body.HealthPercent <= phase.HealthThreshold && !phase.Walked && HasAggro)
                     {
-                        phase.SelectedPoint = healingPoints[Util.Random(0, healingPoints.Count - 1)];
-                        phase.CanHeal = false;
-                        SpawnTrees(new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(SpawnTrees), 1000));
-                        new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback((timer) => GkTeleport(timer, phase)), 1000);
-                        phase.Walked = true;
+                        if (phaseToTrigger == null || phase.HealthThreshold > phaseToTrigger.HealthThreshold)
+                            phaseToTrigger = phase;
                     }
+                }
 
+                // Only trigger one phase per Think
+                if (phaseToTrigger != null)
+                {
+                    phaseToTrigger.SelectedPoint = healingPoints[Util.Random(0, healingPoints.Count - 1)];
+                    phaseToTrigger.CanHeal = false;
+                    SpawnTrees(new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(SpawnTrees), 1000));
+                    new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback((timer) => GkTeleport(timer, phaseToTrigger)), 1000);
+                    phaseToTrigger.Walked = true;
+                }
+
+                // Handle healing at the selected point
+                foreach (var phase in healingPhases)
+                {
                     if (phase.SelectedPoint != null && Body.IsWithinRadius(phase.SelectedPoint.Location, 40) && !phase.CanHeal)
                     {
                         List<GameNPC> npcs = new List<GameNPC>();
@@ -513,26 +525,18 @@ namespace DOL.AI.Brain
             if (Body.IsAlive && Body.InCombat && HasAggro)
             {
                 Body.Yell("The forest will not fall!");
-                //spawning each tree in radius of 4000 on every player
-                List<GamePlayer> player = new List<GamePlayer>();
                 foreach (GamePlayer ppl in Body.GetPlayersInRadius(4000))
                 {
-                    player.Add(ppl);
-
                     if (ppl.IsAlive)
                     {
-                        for (int i = 0; i <= player.Count - 1; i++)
-                        {
-                            GKTrees add = new GKTrees();
-                            add.X = ppl.X;
-                            add.Y = ppl.Y;
-                            add.Z = ppl.Z;
-                            add.CurrentRegion = Body.CurrentRegion;
-                            add.Heading = ppl.Heading;
-                            add.AddToWorld();
-                        }
+                        GKTrees add = new GKTrees();
+                        add.X = ppl.X;
+                        add.Y = ppl.Y;
+                        add.Z = ppl.Z;
+                        add.CurrentRegion = Body.CurrentRegion;
+                        add.Heading = ppl.Heading;
+                        add.AddToWorld();
                     }
-                    player.Clear();
                 }
                 IsSpawningTrees = false;
             }
