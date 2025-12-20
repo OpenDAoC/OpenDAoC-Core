@@ -77,7 +77,7 @@ namespace DOL.Tests.Integration.Server
 		if(WorldMgr.GetRegion(testRegionData.Id) == null)
 			WorldMgr.RegisterRegion(testRegionData);
 		if(WorldMgr.GetZone(testZoneData.ZoneID) == null)
-			WorldMgr.RegisterZone(testZoneData, 0, 0, "TEST", 1, 1, 1, 1, (byte)eRealm.None);
+			WorldMgr.RegisterZone(testZoneData, 0, 0, "TEST", 1, 1, 1, 1, (byte)eRealm.None, false);
 	}
 
 		[Test]
