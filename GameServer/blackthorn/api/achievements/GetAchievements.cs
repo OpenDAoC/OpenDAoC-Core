@@ -42,7 +42,7 @@ namespace DOL.GS
             }
 
             // Using logic from AchievementUtils reference
-            var achievements = player.Client.Account.Achievements.ToList() ?? new List<DbAchievement>();
+            var achievements = player.Client.Account.GetAchievementsSnapshot();
 
             // We can return the raw list or format it. Returning the list is simplest and flexible.
             // DbAchievement likely has: AchievementName, Realm, Count, etc.

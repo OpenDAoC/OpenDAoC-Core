@@ -47,12 +47,12 @@ namespace DOL.GS
             // ).ToDictionary(b => b.BadgeKey, b => b);
 
             // Handle potential duplicate BadgeKey entries by taking the most recent
-            var accountBadges = player.Client.Account.Badges
+            var accountBadges = player.Client.Account.GetBadgesSnapshot()
                 .GroupBy(b => b.BadgeKey)
                 .ToDictionary(g => g.Key, g => g.OrderByDescending(b => b.DateAwarded).First());
 
             // Get all player achievements for progress calculation
-            var accountAchievements = player.Client.Account.Achievements.ToList() ?? new List<DbAchievement>();
+            var accountAchievements = player.Client.Account.GetAchievementsSnapshot();
             var achievementLookup = accountAchievements
                 .GroupBy(a => a.AchievementName)
                 .ToDictionary(g => g.Key, g => g.First().Count);
