@@ -4146,8 +4146,22 @@ namespace DOL.GS
                 }
 
                 // Gather all accounts involved in the kill using combat session tracking
-                var friendlyAccounts = new List<string>();
-                var enemyAccounts = new List<string>();
+                var friendlyAccounts = new HashSet<string>();
+                var enemyAccounts = new HashSet<string>();
+
+                // Always include the killer themselves in friendly participants
+                string killerAccountName = killer.Client?.Account?.Name;
+                if (!string.IsNullOrEmpty(killerAccountName))
+                {
+                    friendlyAccounts.Add(killerAccountName);
+                }
+
+                // Always include the victim themselves in enemy participants
+                string victimAccountName = victim.Client?.Account?.Name;
+                if (!string.IsNullOrEmpty(victimAccountName))
+                {
+                    enemyAccounts.Add(victimAccountName);
+                }
 
                 // Analyze killer's side (their allies from combat session)
                 foreach (var participant in victim.GetCombatSessionParticipants())
@@ -4224,7 +4238,7 @@ namespace DOL.GS
         /// <summary>
         /// Update abuse record for a player and check for escalating violations
         /// </summary>
-        private static void UpdateAbuseRecord(GamePlayer player, List<string> accomplices, int outnumberRatio)
+        private static void UpdateAbuseRecord(GamePlayer player, HashSet<string> accomplices, int outnumberRatio)
         {
             try
             {

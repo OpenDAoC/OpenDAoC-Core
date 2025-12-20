@@ -98,8 +98,8 @@ public class AchievementUtils
         //var achievements = DOLDB<DbAchievement>.SelectObjects(DB.Column("AccountID")
             //.IsEqualTo(player.Client.Account.ObjectId));
 
-        var achievements = player.Client.Account.Achievements;
-        if (achievements == null) return temp;
+        var achievements = player.Client.Account.GetAchievementsSnapshot();
+        if (achievements == null || achievements.Length == 0) return temp;
 
         //need to do this to avoid displaying realm as _FirstRealm or _LastRealm
         Dictionary<int, string> realmDict = new Dictionary<int, string>();
@@ -165,9 +165,9 @@ public class AchievementUtils
     
     public static List<DbAchievement> GetAchievementInfoForPlayerPerRealm(GamePlayer player, int realm)
     {
-        var achievements = player.Client.Account.Achievements;
+        var achievements = player.Client.Account.GetAchievementsSnapshot();
 
-        if (achievements == null) return null;
+        if (achievements == null || achievements.Length == 0) return null;
         
         var RealmAchievements = new List<DbAchievement>();
         
@@ -182,7 +182,7 @@ public class AchievementUtils
 
     public static bool CheckPlayerCredit(string mob, GamePlayer player, int realm)
     {
-        var achievements = player.Client.Account.Achievements;
+        var achievements = player.Client.Account.GetAchievementsSnapshot();
         var hasCredit = false;
         
         var achievementMob = Regex.Replace(mob, @"\s+", "").ToLower();
@@ -203,7 +203,7 @@ public class AchievementUtils
     
     public static bool CheckAccountCredit(string mob, GamePlayer player)
     {
-        var achievements = player.Client.Account.Achievements;
+        var achievements = player.Client.Account.GetAchievementsSnapshot();
         var hasCredit = false;
         
         var achievementMob = Regex.Replace(mob, @"\s+", "").ToLower();

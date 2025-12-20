@@ -12272,6 +12272,17 @@ namespace DOL.GS
                 m_mobTypeTaskProgress.Progress = JsonConvert.SerializeObject(MobTypeTaskProgressItems);
                 GameServer.Database.SaveObject(m_mobTypeTaskProgress);
 
+                var achievements = Client.Account.GetAchievementsSnapshot();
+                foreach (var achievement in achievements)
+                {
+                    if (achievement != null && achievement.Dirty)
+                    {
+                        if (achievement.AchievementID == 0)
+                            GameServer.Database.AddObject(achievement);
+                        else
+                            GameServer.Database.SaveObject(achievement);
+                    }
+                }
 
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.SaveIntoDatabase.CharacterSaved"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
@@ -14213,28 +14224,14 @@ namespace DOL.GS
 
         public void Achieve(string achievementName, int count = 1)
         {
-            //DOL.Database.Achievement
-            // DbAchievement achievement = DOLDB<DbAchievement>.SelectObject(DB.Column("AccountID").IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo((int)this.Realm)).And(DB.Column("AchievementName").IsEqualTo(achievementName)));
+            var achievement = this.Client.Account.FindOrCreateAchievement(
+                this.Client.Account.ObjectId,
+                (int)this.Realm,
+                achievementName);
 
-            DbAchievement achievement = this.Client.Account.Achievements.FirstOrDefault(a => a.Realm == (int)Realm && a.AchievementName == achievementName);
-
-            int previousCount = achievement == null ? 0 : achievement.Count;
-            int newCount = previousCount + count;
-
-            if (achievement == null)
-            {
-                achievement = new DbAchievement();
-                achievement.AccountId = this.Client.Account.ObjectId;
-                achievement.AchievementName = achievementName;
-                achievement.Realm = (int) this.Realm;
-                achievement.Count = count;
-                GameServer.Database.AddObject(achievement);
-            }
-            else
-            {
-                achievement.Count = newCount;
-                GameServer.Database.SaveObject(achievement);
-            }
+            int previousCount = achievement.Count;
+            achievement.Count += count;
+            int newCount = achievement.Count;
 
             CheckBadges(achievementName, previousCount, newCount);
         }
@@ -14275,12 +14272,7 @@ namespace DOL.GS
                                 AccountName = Client.Account.Name,
                                 Dirty = true
                             };
-                            if (Client.Account.Badges == null)
-                            {
-                                Client.Account.Badges = new DbBadgeXAccount[1];
-                            }
-                            Client.Account.Badges.Append(badge);
-                            GameServer.Database.SaveObject(Client.Account);
+                            Client.Account.AddBadgeToArray(badge);
                         }
                         else
                         {
@@ -14297,18 +14289,10 @@ namespace DOL.GS
 
         public void SetAchievementTo(string achievementName, int value)
         {
-            //DOL.Database.Achievement
-           // DbAchievement achievement = DOLDB<DbAchievement>.SelectObject(DB.Column("AccountID").IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo((int)this.Realm)).And(DB.Column("AchievementName").IsEqualTo(achievementName)));
-            DbAchievement achievement = this.Client.Account.Achievements.FirstOrDefault(a => a.Realm == (int)this.Realm && a.AchievementName == achievementName);
-            if (achievement == null)
-            {
-                achievement = new DbAchievement();
-                achievement.AccountId = this.Client.Account.ObjectId;
-                achievement.AchievementName = achievementName;
-                achievement.Realm = (int) this.Realm;
-                achievement.Count = value;
-                return;
-            }
+            var achievement = this.Client.Account.FindOrCreateAchievement(
+                this.Client.Account.ObjectId,
+                (int)this.Realm,
+                achievementName);
 
             achievement.Count = value;
         }
@@ -14316,7 +14300,7 @@ namespace DOL.GS
         public int GetAchievementProgress(string achievementName)
         {
 
-            DbAchievement achievement = this.Client.Account.Achievements.FirstOrDefault(a => a.AccountId == this.Client.Account.ObjectId && a.Realm == (int)this.Realm && a.AchievementName == achievementName);
+            DbAchievement achievement = this.Client.Account.FindAchievement(a => a.AccountId == this.Client.Account.ObjectId && a.Realm == (int)this.Realm && a.AchievementName == achievementName);
             // DbAchievement achievement = DOLDB<DbAchievement>.SelectObject(DB.Column("AccountID")
             //  .IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo((int)this.Realm)).And(DB.Column("AchievementName").IsEqualTo(achievementName)));
 

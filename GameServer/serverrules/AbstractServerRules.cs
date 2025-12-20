@@ -1247,7 +1247,11 @@ namespace DOL.GS.ServerRules
                     totalDamage += pair.Value; // Should be done before excluding players.
 
                     // If the killed NPC is gray to any of the entities, or if a guard is involved, don't give any XP, drop any loot, change faction relations, etc.
-                    if (pair.Key.IsObjectGreyCon(killedNpc) || pair.Key is GameGuard)
+                    // Check for GameGuard class or any NPC with GuardBrain (includes supply camp guards)
+                    bool isGuardInvolved = pair.Key is GameGuard ||
+                                          (pair.Key is GameNPC npc && npc.Brain is GuardBrain);
+
+                    if (pair.Key.IsObjectGreyCon(killedNpc) || isGuardInvolved)
                         return false;
 
                     // We only care about players in range.

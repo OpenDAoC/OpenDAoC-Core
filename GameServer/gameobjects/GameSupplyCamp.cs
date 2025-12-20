@@ -420,7 +420,39 @@ namespace DOL.GS
                 return false;
             }
 
+            // Check capture cooldown
+            int cooldownRemaining = GetCaptureCooldownRemaining();
+            if (cooldownRemaining > 0)
+            {
+                reason = $"This camp was recently captured and is immune for {cooldownRemaining} more seconds.";
+                return false;
+            }
+
+            // Check if any guards are alive
+            if (Guards != null && Guards.Any(guard => guard.IsAlive))
+            {
+                reason = "This camp cannot be captured while guards are alive!";
+                return false;
+            }
+
             return true;
+        }
+
+        /// <summary>
+        /// Gets the remaining capture cooldown in seconds, or 0 if no cooldown is active
+        /// </summary>
+        public int GetCaptureCooldownRemaining()
+        {
+            if (LastCaptureTime == DateTime.MinValue)
+                return 0;
+
+            int cooldownSeconds = Properties.SUPPLY_CAMP_CAPTURE_COOLDOWN;
+            DateTime cooldownEnd = LastCaptureTime.AddSeconds(cooldownSeconds);
+
+            if (DateTime.Now >= cooldownEnd)
+                return 0;
+
+            return (int)(cooldownEnd - DateTime.Now).TotalSeconds;
         }
 
         public void StartCapture(GamePlayer player)
@@ -819,7 +851,7 @@ namespace DOL.GS
             //}
 
             player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage("Commands: /camp guard <1-3>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage("Commands: /supply guard <1-3>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
     }
 }

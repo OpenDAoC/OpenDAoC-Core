@@ -61,14 +61,10 @@ namespace DOL.GS
 
         public override void TryApplyImmunity()
         {
-            //BT COMMENTED OUT 30TH NOV DUE TO OD MERGE, NOT SURE IF APPLICABLE; 
+            //BT COMMENTED OUT 30TH NOV DUE TO OD MERGE, NOT SURE IF APPLICABLE;
             //if (!TriggersImmunity || (OwnerPlayer == null && Owner is not NecromancerPet))
 
-            if (Owner is NecromancerPet) {
-                return;
-            }
-
-            // Only handle players. NPCs have their own immunity logic.
+            // Only handle players and necromancer pets. NPCs have their own immunity logic.
             if (AppliedImmunityType is not ImmunityType.Player)
                 return;
 
