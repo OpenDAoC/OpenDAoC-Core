@@ -505,6 +505,11 @@ namespace DOL.AI.Brain
             return AggroList.TryGetValue(living, out AggroAmount aggroAmount) ? aggroAmount.Base : 0;
         }
 
+        public bool HasAggroOn(GameLiving living)
+        {
+            return AggroList.ContainsKey(living);
+        }
+
         public bool SetTemporaryAggroList()
         {
             if (_tempAggroList != null)
