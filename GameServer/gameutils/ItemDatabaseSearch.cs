@@ -165,6 +165,10 @@ namespace DOL.GS
             {
                 candidates = candidates.Where(item => item.Type_Damage == search.btDamageType);
             }
+            if (search.btZoneId > 0)
+            {
+                candidates = candidates.Where(item => item.MobsThatDrop.Any(m => m.ZoneID == search.btZoneId));
+            }
             if (search.btUsableOnly)
             {
                 candidates = candidates.Where(item => BTUtils.IsItemGoodForPlayer(player, item));

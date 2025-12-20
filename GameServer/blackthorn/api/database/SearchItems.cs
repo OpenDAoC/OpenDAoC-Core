@@ -73,7 +73,8 @@ namespace DOL.GS
                     btBonus3Type = searchDto.btBonus3,
                     btBonus3Value = searchDto.btBonus3Value,
                     btUsableOnly = searchDto.useableOnly,
-                    btDamageType = searchDto.typeDamage
+                    btDamageType = searchDto.typeDamage,
+                    btZoneId = searchDto.zoneId
 
                 };
 
@@ -81,7 +82,37 @@ namespace DOL.GS
                 ItemDatabaseSearch search = new ItemDatabaseSearch(Player);
                 const int maxPageSize = 100;
                 int toSkip = (searchDto.page - 1) * maxPageSize;
-                List<ItemDatabaseItem> result = search.FindItems(Player, searchData).OrderByDescending(a => a.Level).Skip(toSkip).Take(maxPageSize).ToList();
+                var query = search.FindItems(Player, searchData);
+                IEnumerable<ItemDatabaseItem> sortedQuery;
+
+                string sortCol = (!string.IsNullOrEmpty(searchDto.sortBy) ? searchDto.sortBy : "level").ToLower();
+                bool asc = (searchDto.sortByDirection ?? "").ToLower() == "asc";
+
+                switch (sortCol)
+                {
+                    case "name":
+                        sortedQuery = asc ? query.OrderBy(a => a.Name) : query.OrderByDescending(a => a.Name);
+                        break;
+                    case "level":
+                    case "utility":
+                        sortedQuery = asc ? query.OrderBy(a => a.Level) : query.OrderByDescending(a => a.Level);
+                        break;
+                    case "zone":
+                        sortedQuery = asc
+                            ? query.OrderBy(a => a.MobsThatDrop.FirstOrDefault()?.ZoneName)
+                            : query.OrderByDescending(a => a.MobsThatDrop.FirstOrDefault()?.ZoneName);
+                        break;
+                    case "monster":
+                        sortedQuery = asc
+                            ? query.OrderBy(a => a.MobsThatDrop.FirstOrDefault()?.Name)
+                            : query.OrderByDescending(a => a.MobsThatDrop.FirstOrDefault()?.Name);
+                        break;
+                    default:
+                        sortedQuery = query.OrderByDescending(a => a.Level);
+                        break;
+                }
+
+                List<ItemDatabaseItem> result = sortedQuery.Skip(toSkip).Take(maxPageSize).ToList();
 
 
                  
@@ -96,6 +127,20 @@ namespace DOL.GS
                 }
                 
                 log.Info($"Got {appItems.Count} items for search db");
+
+                List<object> zoneData = new List<object>();
+                foreach (var zone in WorldMgr.GetAllRegions().SelectMany(r => r.Zones).Distinct())
+                {
+                    if (!zone.InGame) continue;
+
+                    string zoneKey = $"zonedb_{zone.ID.ToString()}";
+                    zoneData.Add(new
+                    {
+                        id = zone.ID,
+                        name = zone.Description, 
+                        unlocked = Player.ExploreList.Contains(zoneKey)
+                    });
+                }
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = true,

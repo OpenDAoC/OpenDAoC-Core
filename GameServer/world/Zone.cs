@@ -38,6 +38,11 @@ namespace DOL.GS
         public int Waterlevel { get; set; }
         public bool IsDivingEnabled { get; set; }
         public virtual bool IsLava { get; set; }
+        public virtual bool InGame
+        {
+            get;
+            set;
+        }
         public bool IsPathingEnabled { get; set; }
         public int ObjectCount => _objectCount;
 
@@ -231,7 +236,7 @@ namespace DOL.GS
         /// <param name="width">the Width of this zone</param>
         /// <param name="height">the Height of this zone</param>
         /// <param name="zoneskinID">For clientside positioning in instances: The 'fake' zoneid we send to clients.</param>
-        public Zone(Region region, ushort id, string desc, int xoff, int yoff, int width, int height, ushort zoneskinID, bool isDivingEnabled, int waterlevel, bool islava, int xpBonus, int rpBonus, int bpBonus, int coinBonus, byte realm)
+        public Zone(Region region, ushort id, string desc, int xoff, int yoff, int width, int height, ushort zoneskinID, bool isDivingEnabled, int waterlevel, bool islava, int xpBonus, int rpBonus, int bpBonus, int coinBonus, byte realm, bool inGame)
         {
             ZoneRegion = region;
             ID = id;
@@ -249,6 +254,7 @@ namespace DOL.GS
             BonusBountypoints = bpBonus;
             BonusCoin = coinBonus;
             Realm = (eRealm)realm;
+            InGame = inGame;
 
             for (int i = 0; i < SUBZONE_NBR; i++)
                 _subZones[i] = new SubZone(this);

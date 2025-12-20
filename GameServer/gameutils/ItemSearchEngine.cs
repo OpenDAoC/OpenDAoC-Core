@@ -1,5 +1,7 @@
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.API;
+using DOL.GS.Spells;
 using DOL.Logging;
 using System;
 using System.Collections.Generic;
@@ -119,7 +121,18 @@ namespace DOL.GS
         private bool AddItemInternal(DbItemTemplate item, Dictionary<string, List<GameNPC>> lootListIdXNPCs)
         {
 
+            item.Utility = Math.Round(item.GetTotalUtility(), 1);
             ItemDatabaseItem dbItem = new ItemDatabaseItem(item);
+         /*   if (item.ProcSpellID > 0)
+            {
+                Spell spell = SkillBase.GetSpellByID(item.ProcSpellID);
+                SpellLine spellLine = GlobalSpellsLines.BTUI_DelveSpellLine;
+                ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(null, spell, spellLine);
+                string description = spellHandler.ShortDescription;
+                dbItem.ProcDescription = description;
+
+            }*/
+
             var lootListIds = LootGeneratorTemplateSets.GetLootListIDsForItem(item.Id_nb.ToLower());
             foreach (string lootListId in lootListIds)
             {
@@ -136,10 +149,6 @@ namespace DOL.GS
                     }).ToList();
                     addedMobDataCount += npcsWhichDrop.Count;
                 } 
-            }
-            if (  addedMobDataCount % 100 == 0)
-            {
-                Console.WriteLine($"addedMobDataCount {addedMobDataCount} npcs: {NpcMgr.GetNPCs().Count}");
             }
             if (!_allItems.Add(dbItem))
                 return false;

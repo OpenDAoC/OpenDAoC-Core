@@ -215,7 +215,7 @@ namespace DOL.GS
                         Camp = camp
                     };
                     camp.NPC.SetOwnBrain(new EchoCampNPCBrain());
-                    camp.NPC.Realm = BTUtils.GetRealmFromRegionId(camp.Members[0].CurrentRegionID);
+                    camp.NPC.Realm = eRealm.None;// BTUtils.GetRealmFromRegionId(camp.Members[0].CurrentRegionID);
                     
                     switch (camp.NPC.Realm)
                     {

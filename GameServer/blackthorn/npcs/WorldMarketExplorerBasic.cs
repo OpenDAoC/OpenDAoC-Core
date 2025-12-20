@@ -56,12 +56,12 @@ namespace DOL.GS
 			if (!base.Interact(player))
 				return false;
 
-			player.Out.SendMessage($"{BlackthornWebSocket.AccountTokens.Count} accounttotkens", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+			//player.Out.SendMessage($"{BlackthornWebSocket.AccountTokens.Count} accounttotkens", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
 			string token = BlackthornWebSocket.GetPlayerToken(player);
             if (string.IsNullOrEmpty(token))
             {
 
-                player.Out.SendMessage($"you have no token", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"Please reconnect to the server using the launcher", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                 return true;
             }
             //player.Out.SendMessage($"your token is {token}", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);

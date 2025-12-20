@@ -174,7 +174,8 @@ namespace Blackthorn.GS {
             spell.CastTime = 3;
             spell.RecastDelay = 0;
             spell.Duration = 60 * 30; // 30mins
-            spell.Value = player.LevelToUse;
+          //  spell.Value = player.LevelToUse;
+            spell.Value = Math.Max(2, player.LevelToUse / 3);
             spell.Frequency = 20; // Every 2 seconds
             spell.ClientEffect = 4413;
             spell.Icon = 4413;

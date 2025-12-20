@@ -95,6 +95,11 @@ namespace DOL.GS
                 get;
                 set;
             } 
+            public int btZoneId
+            {
+                get;
+                set;
+            }
             public bool isBtSearch
             {
                 get;

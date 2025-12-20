@@ -343,6 +343,11 @@ namespace DOL.GS.API
             get;
             set;
         }
+        public double utility
+        {
+            get;
+            set;
+        }
         public int model
         {
             get;
@@ -610,6 +615,17 @@ namespace DOL.GS.API
         {
             this.id_nb = item.Id_nb;
             this.name = item.Name;
+            if (item.Template?.Utility > 0)
+            {
+                this.utility = item.Template.Utility;
+            }
+            else if (item.Utility > 0)
+            {
+                this.utility = item.Utility;
+            } else
+            {
+                this.utility = item.Template.GetTotalUtility();
+            }
             this.model = item.Model;
             this.objectId = item.ObjectId;
             this.object_type = item.Object_Type;
@@ -683,8 +699,7 @@ namespace DOL.GS.API
                 this.enhancePointsNeeded = QualityAssessmentService.GetItemThresholds(item.Level).pointsNeeded;
             }
             this.ownerLot = item.OwnerLot;
-
-
+             
             // this.secondsSinceList = (ulong)DateTime.Now.Subtract(DateTime.UnixEpoch).TotalSeconds;
         }
 

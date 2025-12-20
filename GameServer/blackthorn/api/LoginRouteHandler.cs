@@ -30,6 +30,8 @@ namespace DOL.GS.API.Routes
         {
             try
             {
+                string ipAddress = c.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
                 using var reader = new StreamReader(c.Request.Body);
                 var body = await reader.ReadToEndAsync();
                 // As well as a bound model
@@ -142,6 +144,74 @@ namespace DOL.GS.API.Routes
                 }
                 if (playerAccount == null)
                 {
+                    TimeSpan timeSpan;
+                    int totalAccount = 0; 
+                    var accountsFromSameIp = await DOLDB<DbAccount>.SelectObjectsAsync(DB.Column("LastLoginIP").IsEqualTo(ipAddress));
+
+                    foreach (DbAccount ac in accountsFromSameIp)
+                    {
+                        timeSpan = DateTime.Now - ac.CreationDate;
+
+                        if (timeSpan.TotalMinutes < Properties.TIME_BETWEEN_ACCOUNT_CREATION_SAMEIP)
+                        {
+                            if (log.IsWarnEnabled)
+                                log.Warn($"Account creation: too many from same IP within set minutes - {username}");
+                              
+                            return;
+                        }
+
+                        totalAccount++;
+                    }
+
+                    if (totalAccount >= Properties.TOTAL_ACCOUNTS_ALLOWED_SAMEIP)
+                    {
+                        if (log.IsWarnEnabled)
+                            log.Warn($"Account creation: too many accounts created from same ip - {username}:{ipAddress}");
+
+                        await c.Response.WriteAsJsonAsync(new
+                        {
+                            success = false
+                        });
+
+                        return;
+                    }
+                    /*
+                    if (Properties.TIME_BETWEEN_ACCOUNT_CREATION > 0)
+                    {
+                        timeSpan = DateTime.Now - _lastAccountCreateTime;
+
+                        if (timeSpan.TotalMinutes < Properties.TIME_BETWEEN_ACCOUNT_CREATION)
+                        {
+                            if (log.IsWarnEnabled)
+                                log.Warn($"Account creation: time between account creation too small - {username}:{ipAddress}");
+
+                            await c.Response.WriteAsJsonAsync(new
+                            {
+                                success = false
+                            });
+                            return;
+                        }
+                    }
+
+                    _lastAccountCreateTime = DateTime.Now;*/
+
+                    playerAccount = new DbAccount();
+                    playerAccount.Name = username;
+                    playerAccount.Password = LoginRequestHandler.CryptPassword(password);
+                    playerAccount.Realm = 0;
+                    playerAccount.CreationDate = DateTime.Now;
+                    playerAccount.LastLogin = DateTime.Now;
+                    playerAccount.LastLoginIP = ipAddress;
+                    playerAccount.LastClientVersion = 1.ToString();
+                    playerAccount.Language = Properties.SERV_LANGUAGE;
+                    playerAccount.PrivLevel = 1;
+
+                    if (log.IsInfoEnabled)
+                        log.Info("New account created: " + username);
+
+                    GameServer.Database.AddObject(playerAccount);
+
+
                     log.Info($"API Login Attempt - New account {username}");
                     await c.Response.WriteAsJsonAsync(new
                     {
