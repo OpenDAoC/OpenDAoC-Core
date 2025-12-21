@@ -172,9 +172,9 @@ namespace Blackthorn.GS
             {
                 setupExplorationManager = true;
                 EchoService.Instance.ScanForCamps();
+                FMSBosses.Generate();
                 //EchoService.Instance.RotateEchoedCamps();
-            }
-
+            } 
 
 
             if (!linkedZonePoints)
