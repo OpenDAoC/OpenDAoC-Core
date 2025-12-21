@@ -17,9 +17,21 @@ namespace DOL.Database
         private int m_craftTime;
         #endregion
 
+        public DbBrokenItemRecipe(string brokenItemRecipeId, string input_id_nb, string output_id_nb, int craftTime)
+        {
+            AllowAdd = false;
+            AllowDelete = false;
+
+            m_brokenItemRecipeId = brokenItemRecipeId;
+            m_input_id_nb = input_id_nb;
+            m_output_id_nb = output_id_nb;
+            m_craftTime = craftTime;
+        }
+
         public DbBrokenItemRecipe()
         {
             AllowAdd = false;
+            AllowDelete = false;
         }
 
         /// <summary>

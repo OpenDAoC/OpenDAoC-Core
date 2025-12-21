@@ -13,6 +13,11 @@ namespace DOL.GS.Keeps
             get { return eFlags.PEACE; }
         }
 
+        protected override void SetName()
+        {
+            Name = "Keep Artisan";
+        }
+
         protected override void SetModel()
         {
             if (!ServerProperties.Properties.AUTOMODEL_GUARDS_LOADED_FROM_DB && !LoadedFromScript)
@@ -66,29 +71,41 @@ namespace DOL.GS.Keeps
 
         public override bool Interact(GamePlayer player)
         {
-            log.Info("Interacting");
-            if (!base.Interact(player))
-            {
-                log.Info("Failed to interact");
-                return false;
-            }
-
             if (!RealmMatches(player))
                 return false;
                 
 
             TurnTo(player, 5000);
 
-            // TODO: Show item processing queues
-            log.Info($"Getting jobs at {Component.Keep.Name}");
             var jobs = GameServer.Instance.KeepActivitiesService.GetJobsAtKeep(Component.Keep.Name);
 
-            log.Info($"Found {jobs.Count} jobs at {Component.Keep.Name}");
             foreach (var job in jobs)
             {
                 var owningCharacter = GameServer.Instance.IDatabase.FindObjectByKey<DbCoreCharacter>(job.OwningPlayerId);
                 var recipe = GameServer.Instance.IDatabase.FindObjectByKey<DbBrokenItemRecipe>(job.ParentRecipeId);
-                log.Info($"{owningCharacter.Name}: {recipe.Input_id_nb} -> {recipe.Output_id_nb}  @ {job.CompletionTime}");
+
+                if(owningCharacter.ObjectId == player.ObjectId)
+                {
+                    if(job.CompletionTime <= DateTime.Now)
+                    {
+                        player.SendSystemMessage($"Great news! I have completed crafting the {recipe.Output_id_nb} for you!");
+                        // TODO: add item to player and set job inactive
+                        DbItemTemplate outputTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>(recipe.Output_id_nb);
+
+                        DbInventoryItem output = GameInventoryItem.Create(outputTemplate);
+                        if (player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, output))
+                        {
+                            if(!GameServer.Instance.IDatabase.DeleteObject(job))
+                            {
+                                log.Error($"Failed to delete BrokenItemCraft entry for {job.ObjectId}! This could result in a dupe!");
+                            }
+                        }
+                        else
+                            player.SendSystemMessage("An error occurred placing the reward in your backpack.");
+                    }
+                    else
+                        player.SendSystemMessage($"Job {recipe.Input_id_nb} -> {recipe.Output_id_nb} @ {job.CompletionTime} is processing for you at this keep");
+                }
             }
 
             return true;

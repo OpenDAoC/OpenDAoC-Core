@@ -18,15 +18,21 @@ namespace DOL.Database
         #endregion
 
         #region Constructors
-        public DbBrokenItemCraft(string parentRecipeId, string playerId, String keepName, DateTime completionTime)
+        public DbBrokenItemCraft(string parentRecipeId, string owningPlayerId, String keepName, DateTime completionTime)
         {
             AllowAdd = true;
             AllowDelete = true;
 
             m_parentRecipeId = parentRecipeId;
-            m_owningPlayerId = playerId;
+            m_owningPlayerId = owningPlayerId;
             m_keepName = keepName;
             m_completionTime = completionTime;
+        }
+
+        public DbBrokenItemCraft()
+        {
+            AllowAdd = true;
+            AllowDelete = true;
         }
         #endregion
 
