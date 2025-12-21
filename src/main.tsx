@@ -28,6 +28,7 @@ import BTUIProvider from "./btui/components/BTUIProvider";
 import { PlayerInfoProvider } from "./btui/components/PlayerInfoProvider";
 import ItemDatabase from "./btui/itemdatabase";
 import BadgesPage from "./btui/badges";
+import PlayerDashboard from "./btui/dashboard";
 
 export const getBTToken = async (): Promise<string | undefined> => {
   const defaultToken =
@@ -69,6 +70,11 @@ const router = createBrowserRouter([
   {
     path: "/btui/badges",
     element: <BadgesPage />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/dashboard",
+    element: <PlayerDashboard />,
     errorElement: <RouterErrorBoundary />,
   },
   {

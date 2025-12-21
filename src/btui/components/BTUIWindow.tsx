@@ -1,5 +1,5 @@
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useClientStore } from "../../store/clientStore";
 import { useListen } from "../../hooks/useListen";
 import { isInExecutable, isTauri } from "../../http/http";
@@ -18,6 +18,10 @@ import { useNavigate } from "react-router-dom";
 import { AuthStatus } from "../../hooks/usePlayerInfo";
 
 let ws = 1;
+
+// Minimum and maximum scale factors for resizing
+const MIN_SCALE = 0.5;
+const MAX_SCALE = 1.5;
 
 interface Props {
   authStatus?: AuthStatus;
@@ -212,6 +216,7 @@ export default function BTUIWindow({
 
   useEffect(() => {
     async function dstuff() {
+      console.log(`[${new Date().toISOString()}] openWindow_test doStuff`);
       try {
         const container = document.getElementById("mainBTUI");
         if (!container) {
@@ -270,26 +275,25 @@ export default function BTUIWindow({
 
                 })*/
 
-        getCurrentWebviewWindow()
-          .setZoom(newScale)
-          .then(() => {
-            // alert(`Done? ${a}`)
-            if (width && height) {
-              var newWidth = width * textScale * newScale;
-              var newHeight = height * textScale * newScale;
+        // Set window size based on scale (using CSS transform, not zoom)
+        // Use Math.floor to avoid sub-pixel issues that can cause scrollbars
+        if (width && height) {
+          const scaledWidth = Math.floor(width * newScale);
+          const scaledHeight = Math.floor(height * newScale);
+          console.log(
+            `[BTUIWindow] Changing window size to ${scaledWidth}x${scaledHeight} (scale: ${newScale})`,
+          );
+          console.log(
+            `[${new Date().toISOString()}] openWindow_test window resizing`,
+          );
+          getCurrentWebviewWindow()
+            .setSize(new LogicalSize(scaledWidth, scaledHeight))
+            .then((a) => {
               console.log(
-                `[BTUIWindow] Changing window size to ${newWidth}x${newHeight}`,
+                `[${new Date().toISOString()}] openWindow_test window resized`,
               );
-              getCurrentWebviewWindow().setSize(
-                new LogicalSize(newWidth, newHeight),
-              );
-            } else {
-              alert("no width/height");
-            }
-          })
-          .catch(() => {
-            alert("problem");
-          });
+            });
+        }
         /*
            await Promise.allSettled([
                getCurrentWebview().setZoom(newScale),
@@ -327,13 +331,27 @@ export default function BTUIWindow({
   }, [isGameWindowActive, isClosed]);
 
   const onContextMenu = async (e: any) => {
-    let d = 3;
+    let d = 5;
     if (d === 3) {
       e.preventDefault();
     }
   };
 
   const [showSettings, setShowSettings] = useState<boolean>(false);
+
+  // Resize state for drag-to-resize functionality
+  const [isResizing, setIsResizing] = useState(false);
+  const resizeStartRef = useRef<{ x: number; y: number; scale: number } | null>(
+    null,
+  );
+  const containerRef = useRef<HTMLDivElement>(null);
+  const windowScaleRef = useRef(windowScale);
+
+  // Keep ref in sync with state
+  useEffect(() => {
+    windowScaleRef.current = windowScale;
+  }, [windowScale]);
+
   const changeScale = async (scale: number) => {
     //   getCurrentWebView().setZoom(scale);
     setWindowScale(scale);
@@ -352,6 +370,66 @@ export default function BTUIWindow({
       },
     );
   };
+
+  // Resize handlers using refs for stable references
+  const handleResizeMove = useCallback(
+    (e: MouseEvent) => {
+      if (!resizeStartRef.current || !width) return;
+
+      const deltaX = e.clientX - resizeStartRef.current.x;
+      const deltaY = e.clientY - resizeStartRef.current.y;
+
+      // Use the larger of the two deltas to maintain aspect ratio
+      const delta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
+
+      // Calculate new scale based on drag distance
+      const scaleDelta = delta / width;
+      const newScale = Math.max(
+        MIN_SCALE,
+        Math.min(MAX_SCALE, resizeStartRef.current.scale + scaleDelta),
+      );
+
+      setWindowScale(newScale);
+    },
+    [width],
+  );
+
+  const handleResizeEnd = useCallback(() => {
+    setIsResizing(false);
+    if (resizeStartRef.current) {
+      // Save the scale when resize ends using the ref for current value
+      changeScale(windowScaleRef.current);
+    }
+    resizeStartRef.current = null;
+    document.removeEventListener("mousemove", handleResizeMove);
+    document.removeEventListener("mouseup", handleResizeEnd);
+  }, [handleResizeMove]);
+
+  const handleResizeStart = useCallback(
+    (e: React.MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setIsResizing(true);
+      resizeStartRef.current = {
+        x: e.clientX,
+        y: e.clientY,
+        scale: windowScaleRef.current,
+      };
+
+      document.addEventListener("mousemove", handleResizeMove);
+      document.addEventListener("mouseup", handleResizeEnd);
+    },
+    [handleResizeMove, handleResizeEnd],
+  );
+
+  // Cleanup resize listeners on unmount
+  useEffect(() => {
+    return () => {
+      document.removeEventListener("mousemove", handleResizeMove);
+      document.removeEventListener("mouseup", handleResizeEnd);
+    };
+  }, [handleResizeMove, handleResizeEnd]);
+
   const renderContent = () => {
     if (showSettings) {
       return (
@@ -456,10 +534,23 @@ export default function BTUIWindow({
   // };
 
   const debugWindowState = false; //= config?.devMode;
+
+  // Calculate scaled dimensions - use Math.floor to avoid sub-pixel scrollbar issues
+  const scaledWidth = width ? Math.floor(width * windowScale) : undefined;
+  const scaledHeight = height ? Math.floor(height * windowScale) : undefined;
+
   return (
-    <>
+    <div
+      ref={containerRef}
+      style={{
+        width: scaledWidth ? `${scaledWidth}px` : undefined,
+        height: scaledHeight ? `${scaledHeight}px` : undefined,
+        position: "relative",
+        overflow: "hidden", // Prevent scrollbars from appearing due to transform
+      }}
+    >
       {debugWindowState && (
-        <div className="absolute top-0 left-0 bg-red-500 text-white p-4">
+        <div className="absolute top-0 left-0 bg-red-500 text-white p-4 z-50">
           {isGameWindowActive ? "active" : "inactive"}
           <br />
           {isIngame ? "ingame" : "not ingame"}
@@ -469,7 +560,11 @@ export default function BTUIWindow({
       )}
       <main
         tabIndex={-1}
-        style={style}
+        style={{
+          ...style,
+          transform: `scale(${windowScale})`,
+          transformOrigin: "top left",
+        }}
         onFocus={(_e) => {
           /*e.target.blur()*/
         }}
@@ -508,30 +603,71 @@ export default function BTUIWindow({
           }}
           className="absolute z-10 right-[0px] top-0 w-[30px] h-[30px]"
         ></button>
-        <button
-          tabIndex={-1}
-          onClick={() => {
-            setShowSettings(true);
-          }}
-          className="absolute z-10 bottom-[0px] right-0  w-[20px] h-[20px] p-2"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            strokeWidth={1.5}
-            stroke="#FFFFFF"
-            className="size-3"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="m4.5 4.5 15 15m0 0V8.25m0 11.25H8.25"
-            />
-          </svg>
-        </button>
         <div className="h-full">{renderContent()}</div>
       </main>
-    </>
+
+      {/* Resize handle in bottom-right corner */}
+      <div
+        onMouseDown={handleResizeStart}
+        onDoubleClick={() => changeScale(1)}
+        className="group"
+        style={{
+          position: "absolute",
+          right: 0,
+          bottom: 0,
+          width: "24px",
+          height: "24px",
+          cursor: "nwse-resize",
+          zIndex: 9999,
+          background: "transparent",
+        }}
+        title="Drag to resize. Double-click to reset to 100%."
+      >
+        {/* Resize grip visual */}
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          className="text-gray-500 group-hover:text-yellow-500 transition-colors"
+          style={{
+            position: "absolute",
+            right: 4,
+            bottom: 4,
+          }}
+        >
+          <path
+            d="M12 14L14 12M8 14L14 8M4 14L14 4"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            fill="none"
+          />
+        </svg>
+      </div>
+
+      {/* Scale indicator - shows when resizing or when scale is not 100% */}
+      {(isResizing || windowScale !== 1) && (
+        <div
+          style={{
+            position: "absolute",
+            right: 28,
+            bottom: 4,
+            background: isResizing
+              ? "rgba(0, 0, 0, 0.9)"
+              : "rgba(0, 0, 0, 0.6)",
+            color: isResizing ? "#fbbf24" : "#9ca3af",
+            padding: "2px 6px",
+            borderRadius: "4px",
+            fontSize: "11px",
+            zIndex: 9999,
+            pointerEvents: "none",
+            fontFamily: "monospace",
+            transition: "all 0.15s ease",
+          }}
+        >
+          {Math.round(windowScale * 100)}%
+        </div>
+      )}
+    </div>
   );
 }

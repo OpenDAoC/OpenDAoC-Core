@@ -9,7 +9,7 @@
 }
 
 .launcherBg {
-  background-image: url("/launcherbg.png");
+  background-image: url("/launcherbg2.webp");
   background-size: cover;
 }
 
@@ -20,7 +20,7 @@
 }
 
 .testbg2 {
-  background-image: url("/test/bg2.jpg");
+  background-image: url("/test/bg2.webp");
   background-size: cover;
   opacity: 0.2;
 }
@@ -41,7 +41,7 @@
 
 @keyframes myanim {
   0% {
-    background-image: url("/test/TNN.jpg");
+    background-image: url("/test/TNN.webp");
     background-size: cover;
     opacity: 0.5;
   }
@@ -51,7 +51,7 @@
   }
 
   33% {
-    background-image: url("/test/Camelot.jpg");
+    background-image: url("/test/Camelot.webp");
     background-size: cover;
     opacity: 0.5;
   }
@@ -61,7 +61,7 @@
   }
 
   66% {
-    background-image: url("/test/Jord3.jpg");
+    background-image: url("/test/Jord3.webp");
     background-size: cover;
     opacity: 0.5;
   }
@@ -71,7 +71,7 @@
   }
 
   100% {
-    background-image: url("/test/TNN.jpg");
+    background-image: url("/test/TNN.webp");
     background-size: cover;
     opacity: 0.5;
   }
@@ -86,8 +86,11 @@
   animation-name: fade;
   animation-iteration-count: infinite;
   animation-duration: 30s;
+  will-change: opacity;
+  transform: translateZ(0);
   @apply rounded-lg;
 }
+
 /*
 @-webkit-keyframes fade {
   0% {
@@ -115,12 +118,15 @@
   32% {
     opacity: 0;
   }
+
   100% {
     opacity: 0;
   }
 }
+
 #f1 {
 }
+
 #f2 {
   animation-delay: 5s;
 }
@@ -132,9 +138,11 @@
 #f4 {
   animation-delay: 15s;
 }
+
 #f5 {
   animation-delay: 20s;
 }
+
 #f6 {
   animation-delay: 25s;
 }
@@ -153,6 +161,7 @@
 
   border-top-left-radius: 1px;
 }
+
 .titlebar-button {
   background: transparent;
   display: inline-flex;
@@ -162,6 +171,7 @@
   height: 30px;
   @apply text-white cursor-pointer;
 }
+
 .titlebar-button:hover {
   @apply text-yellow-500 bg-transparent;
 }

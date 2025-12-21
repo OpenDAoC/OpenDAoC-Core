@@ -355,7 +355,7 @@ function AuctionHouse() {
       containerClassName={`bg_152p  w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
     >
       <div id="mainBTUI">
-        <div className="pl-[10px] pr-[33px] select-none text-base text-white relative">
+        <div className="pl-[10px] pr-[10px] select-none text-base text-white relative">
           <button
             data-tauri-drag-region
             className="absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move"
@@ -574,6 +574,7 @@ function AuctionHouse() {
           {toggledTab === "sold" && <SoldItemsTab error={error} />}
         </div>
 
+        {/*
         <div className="bg-transparent flex justify-start items-center px-1">
           <button
             onClick={() => setToggledTab("browse")}
@@ -586,6 +587,7 @@ function AuctionHouse() {
             <div className="text outlineText">BROWSE</div>
           </button>
         </div>
+        */}
       </div>
     </BTUIWindow>
   );

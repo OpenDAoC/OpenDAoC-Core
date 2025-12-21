@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useCallback } from "react";
 import "./../shared.css";
 import "./../components/tooltip.css";
 import {
@@ -31,6 +31,85 @@ import {
   getCraftSkill,
   onBuyIngredients,
 } from "../utils/craftUtils";
+
+// Memoized component for craft item buttons to prevent unnecessary re-renders
+const CraftItemButton = React.memo(
+  ({
+    item,
+    playerInfo,
+    chosenCraftSkill,
+    selectedItem,
+    onSelect,
+    onAddToQueue,
+    categoryName = "",
+  }: {
+    item: CraftRecipe;
+    playerInfo: PlayerInfo;
+    chosenCraftSkill: eCraftingSkill;
+    selectedItem?: CraftRecipe;
+    onSelect: (item: CraftRecipe) => void;
+    onAddToQueue: (item: CraftRecipe, count: number) => void;
+    categoryName?: string;
+  }) => {
+    const displayName = categoryName
+      ? item.name.replace(" " + categoryName, "")
+      : item.name;
+
+    return (
+      <div className="flex justify-between items-center w-[370px]">
+        <button
+          tabIndex={-1}
+          onFocus={(e) => e.target.blur()}
+          onClick={() => onSelect(item)}
+          className={`${getCraftItemClassName(
+            playerInfo,
+            chosenCraftSkill,
+            item,
+          )} px-4 w-full text-sm flex justify-start items-center ${
+            selectedItem === item ? "text-yellow-500 bg-neutral-700" : ""
+          }`}
+        >
+          <Tooltip
+            overlayClassName="pop-in pointer-events-none"
+            destroyTooltipOnHide={true}
+            placement="top"
+            trigger={["hover"]}
+            overlay={
+              <ItemTooltip
+                playerLevel={playerInfo?.level || 1}
+                showIcon={false}
+                item={item.item}
+              />
+            }
+          >
+            <div
+              style={{
+                background: getItemImageUrl2(
+                  item?.item?.model,
+                  categoryName ? 0.75 : 1,
+                ),
+              }}
+              className={`mr-1 rounded-lg cursor-pointer border border-transparent ${
+                categoryName ? "w-[24px] h-[24px]" : "w-[32px] h-[32px]"
+              }`}
+            ></div>
+          </Tooltip>
+          <div>{displayName}</div>
+          <div className="ml-auto">{item.skill}</div>
+        </button>
+        <DAoCButtonSmall
+          onClick={() => onAddToQueue(item, 1)}
+          className="baseButton text-xs flex items-center justify-center w-14 h-4"
+          title="Add to queue"
+        >
+          + Add
+        </DAoCButtonSmall>
+      </div>
+    );
+  },
+);
+
+CraftItemButton.displayName = "CraftItemButton";
 
 /*
 async function customizeTauriWindow() {
@@ -324,7 +403,6 @@ function Craft({
 
     return localParentCategories;
   }, [
-    countToCraft,
     inventoryItems,
     playerInfo,
     chosenCraftSkill,
@@ -344,7 +422,7 @@ function Craft({
     craftingItem ? 33 : null,
   );
 
-  const getIngredientClassName = (ingredient: any) => {
+  const getIngredientClassName = useCallback((ingredient: any) => {
     /*
     console.log("[Craft] ingredient", ingredient);
     console.log("[Craft] invitems", inventoryItems);
@@ -359,7 +437,7 @@ function Craft({
       return "text-neutral-500";
     }
     return "text-white";
-  };
+  }, []);
 
   const selectedRecipe = useMemo(() => {
     if (!selectedItem) return undefined;
@@ -389,8 +467,9 @@ function Craft({
 
     return {
       ingredients: ingredients,
-      buyButtonDisabled:
-        ingredients.filter((a: any) => a.needed > a.currentCount).length === 0,
+      buyButtonDisabled: ingredients.every(
+        (a: any) => a.currentCount >= a.needed,
+      ),
       selectedItem: selectedItem,
     };
   }, [selectedItem, countToCraft, inventoryItems]);
@@ -601,6 +680,11 @@ function Craft({
       0,
     );
 
+  const isBuyButtonDisabled =
+    craftQueue.length > 0
+      ? calculateQueueIngredients.every((ing) => ing.currentCount >= ing.needed)
+      : selectedRecipe?.buyButtonDisabled;
+
   return (
     <div className="w-full" id={chosenCraftSkill.toString() ?? "nocraftmm"}>
       {chosenCraftSkill == eCraftingSkill.BasicCrafting && (
@@ -624,6 +708,7 @@ function Craft({
                 <div
                   className="text-lg font-bold ysabeauBold"
                   onClick={() => {
+                    console.log("[Craft] onClickCraft refetchInventory");
                     refetchManualCraftCategories();
                     refetchInventory();
                   }}
@@ -859,58 +944,15 @@ function Craft({
               />
               {searchItemsToShow.length > 0 &&
                 searchItemsToShow.map((item: any) => (
-                  <>
-                    <div
-                      key={"searchitem" + item.id_nb}
-                      className="flex justify-between items-center w-[370px]"
-                    >
-                      <button
-                        key={item.id_nb}
-                        tabIndex={-1}
-                        onFocus={(e) => e.target.blur()}
-                        onClick={() => setSelectedItem(item)}
-                        className={`${getCraftItemClassName(
-                          playerInfo,
-                          chosenCraftSkill,
-                          item,
-                        )} px-4 w-full text-sm flex justify-start items-center ${
-                          selectedItem === item
-                            ? "text-yellow-500 bg-neutral-700"
-                            : ""
-                        }`}
-                      >
-                        <Tooltip
-                          overlayClassName="pop-in pointer-events-none"
-                          destroyTooltipOnHide={true}
-                          placement="top"
-                          trigger={["hover"]}
-                          overlay={
-                            <ItemTooltip
-                              playerLevel={playerInfo?.level || 1}
-                              showIcon={false}
-                              item={item.item}
-                            />
-                          }
-                        >
-                          <div
-                            style={{
-                              background: getItemImageUrl2(item?.model, 1),
-                            }}
-                            className="mr-1 rounded-lg cursor-pointer border border-transparent w-[32px] h-[32px]"
-                          ></div>
-                        </Tooltip>
-                        <div>{item.name}</div>
-                        <div className="ml-auto">{item.skill}</div>
-                      </button>
-                      <DAoCButtonSmall
-                        onClick={() => addToQueue(item, 1)}
-                        className="baseButton text-xs flex items-center justify-center w-14 h-4"
-                        title="Add to queue"
-                      >
-                        + Add
-                      </DAoCButtonSmall>
-                    </div>
-                  </>
+                  <CraftItemButton
+                    key={"searchitem" + item.id_nb}
+                    item={item}
+                    playerInfo={playerInfo}
+                    chosenCraftSkill={chosenCraftSkill}
+                    selectedItem={selectedItem}
+                    onSelect={setSelectedItem}
+                    onAddToQueue={addToQueue}
+                  />
                 ))}
               {searchItemsToShow.length === 0 &&
                 parentCraftCategories.map((parent: ParentCraftCategory, key) =>
@@ -941,61 +983,16 @@ function Craft({
                       </div>
                       {openedCategories.includes(category.name) &&
                         category.items.map((item: CraftRecipe) => (
-                          <div
+                          <CraftItemButton
                             key={item.id_nb}
-                            className="flex justify-between items-center w-[370px]"
-                          >
-                            <button
-                              key={item.id_nb}
-                              tabIndex={-1}
-                              onFocus={(e) => e.target.blur()}
-                              onClick={() => setSelectedItem(item)}
-                              className={`${getCraftItemClassName(
-                                playerInfo,
-                                chosenCraftSkill,
-                                item,
-                              )} px-4 w-full text-sm flex justify-start items-center ${
-                                selectedItem === item
-                                  ? "text-yellow-500 bg-neutral-700"
-                                  : ""
-                              }`}
-                            >
-                              <Tooltip
-                                overlayClassName="pop-in pointer-events-none"
-                                destroyTooltipOnHide={true}
-                                placement="top"
-                                trigger={["hover"]}
-                                overlay={
-                                  <ItemTooltip
-                                    playerLevel={playerInfo?.level || 1}
-                                    showIcon={false}
-                                    item={item.item}
-                                  />
-                                }
-                              >
-                                <div
-                                  style={{
-                                    background: getItemImageUrl2(
-                                      item?.item?.model,
-                                      0.75,
-                                    ),
-                                  }}
-                                  className="mr-1 rounded-lg cursor-pointer border border-transparent w-[24px] h-[24px]"
-                                ></div>
-                              </Tooltip>
-                              <div>
-                                {item.name.replace(" " + category.name, "")}
-                              </div>
-                              <div className="ml-auto">{item.skill}</div>
-                            </button>
-                            <DAoCButtonSmall
-                              onClick={() => addToQueue(item, 1)}
-                              className="baseButton text-xs flex items-center justify-center w-14 h-4"
-                              title="Add to queue"
-                            >
-                              + Add
-                            </DAoCButtonSmall>
-                          </div>
+                            item={item}
+                            playerInfo={playerInfo}
+                            chosenCraftSkill={chosenCraftSkill}
+                            selectedItem={selectedItem}
+                            onSelect={setSelectedItem}
+                            onAddToQueue={addToQueue}
+                            categoryName={category.name}
+                          />
                         ))}
                     </div>
                   )),
@@ -1209,6 +1206,19 @@ function Craft({
                         </div>
                       ))}
                     </div>
+                    {/*<div className="max-h-[100px] text-xs overflow-y-scroll">
+                      <div>Debug</div>
+                      <br/>
+                      craftQueueLength: {craftQueue.length}
+                      <br/>
+                      needCraftQueueIngredients: {calculateQueueIngredients.some(
+                        (ing) => ing.needed > ing.currentCount,
+                      ) ? 'needed' : 'not needed'}
+                      <br/>
+                      buyButtonDisabled: {selectedRecipe?.buyButtonDisabled ? "true" : "false"}
+                      <br/>
+                      ingreds {JSON.stringify(selectedRecipe?.ingredients)}
+                    </div>*/}
                   </div>
                 )
               )}
@@ -1286,7 +1296,9 @@ function Craft({
               </button>
             </div>
             <button
-              disabled={selectedRecipe?.buyButtonDisabled}
+              disabled={
+                isBuyButtonDisabled
+              } /*calculateQueueIngredients.every((a: any) => a.currentCount >= a.needed)}*/
               onClick={() =>
                 onBuyIngredients(
                   craftQueue,
@@ -1302,13 +1314,7 @@ function Craft({
               Buy Ingredients
             </button>
             <DAoCButton
-              disabled={
-                craftQueue.length > 0
-                  ? calculateQueueIngredients.some(
-                      (ing) => ing.needed > ing.currentCount,
-                    )
-                  : !selectedRecipe?.buyButtonDisabled
-              }
+              disabled={!isBuyButtonDisabled}
               onClick={() => onClickCraft()}
               className="ml-4 w-32"
             >

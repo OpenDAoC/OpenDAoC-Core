@@ -14,10 +14,29 @@ use std::{
     thread,
     time::Duration,
 };
-use tauri::{ipc::Channel, menu::Menu, AppHandle, Emitter, Manager, State, WebviewWindow, Wry};
+use tauri::{ipc::Channel, menu::Menu, AppHandle, Emitter, Manager, State, WebviewWindow, Wry, WebviewWindowBuilder};
+use windows::Win32::Graphics::Dwm::DWMWINDOWATTRIBUTE;
 
 use inputbot::KeybdKey::*;
 use tokio;
+use sysinfo::System; 
+
+
+#[cfg(target_os = "windows")]
+use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+
+
+
+
+#[cfg(target_os = "windows")]
+use windows::{
+  Win32::Foundation::HWND,
+  Win32::Graphics::Dwm::DwmSetWindowAttribute,
+};
+
+#[cfg(target_os = "windows")]
+const DWMWA_TRANSITIONS_FORCEDISABLED: u32 = 3;
+
 
 //use zip_extensions::zip_extract;
 
@@ -194,20 +213,258 @@ pub fn open_window(win: WebviewWindow, open: String) {
     }
 }
 
-// #[tauri::command]
-// pub fn reload_windows(app: AppHandle, win_to_open: String) {
-//     let craft = app.get_webview_window(CRAFTING_WINDOW_NAME).unwrap();
-//     let map = app.get_webview_window(MAP_WINDOW_NAME).unwrap();
-//     //let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
-//     let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
-//     // let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
-//     // let enhance = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
-//     craft.reload().unwrap();
-//     map.reload().unwrap();
-//     market.reload().unwrap();
-//     // journal.reload().unwrap();
-//     // enhance.reload().unwrap();
-// }
+
+#[derive(serde::Deserialize)]
+pub struct OpenWindowDto {
+    #[serde(rename = "WindowName")]
+    window_name: String,
+}
+
+#[derive(serde::Deserialize)]
+pub struct OpenWindowExtra {
+    scale: Option<f64>,
+}
+
+#[derive(serde::Deserialize, Debug)]
+pub struct WindowPosConfig {
+    x: f64,
+    y: f64,
+    windowScale: f64,
+}
+
+#[tauri::command]
+pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data: Option<OpenWindowExtra>) {
+    let mut window_name_label = dto.window_name.clone();
+    let mut url = "/btui/auctionhouse".to_string();
+    let mut width: f64 = 470.0;
+    let mut height: f64 = 785.0;
+    let mut type_str = "Intro";
+    let mut init_script = String::new();
+
+    // Match logic from OpenWindowHandler.ts
+    match dto.window_name.as_str() {
+        "Items" => {
+            url = "/btui/itemdatabase".to_string();
+            type_str = "ItemDatabase";
+            width = 1568.0;
+            height = 650.0;
+        }
+        "MarketExplorer" => {
+            url = "/btui/auctionhouse".to_string();
+            type_str = "AuctionHouse";
+            width = 948.0;
+            height = 630.0;
+        }
+        "Craft" | "Enhance" => {
+            url = "/btui/craft".to_string();
+            width = 650.0;
+            type_str = "Craft";
+            if dto.window_name == "Enhance" {
+                init_script.push_str("localStorage.setItem('Tab', JSON.stringify({ tab: 'Enhance' }));");
+            } else {
+                init_script.push_str("localStorage.setItem('Tab', JSON.stringify({ tab: 'Craft' }));");
+            }
+            window_name_label = "Craft".to_string();
+        }
+        "Bug" => {
+            url = "/btui/bugs".to_string();
+            width = 650.0;
+            type_str = "Craft";
+        }
+        "Journal" | "Map" => {
+            url = "/btui/map".to_string();
+            type_str = "Map";
+            width = 1000.0;
+            height = 657.0;
+            window_name_label = "Map".to_string();
+        }
+        "RealmWarMap" => {
+            url = "/btui/map".to_string();
+            type_str = "Map";
+            width = 1000.0;
+            height = 657.0;
+            window_name_label = "Map".to_string();
+            init_script.push_str("localStorage.setItem('Map', JSON.stringify({ map: 'Frontiers' }));");
+        }
+        "Basic" => {
+            url = "/btui/basic".to_string();
+        }
+        "Macros" => {
+            url = "/btui/macros".to_string();
+            type_str = "Macros";
+        }
+         "Menu" => {
+             url = "/btui/menu".to_string();
+             type_str = "Menu";
+             width = 600.0;
+             height = 80.0;
+         }
+        "RealmHonor" => {
+             url = "/btui/realmhonormenu".to_string();
+             type_str = "RealmHonor";
+             width = 1000.0;
+             height = 657.0;
+        }
+        "None" => {
+            return;
+        }
+        _ => {}
+    }
+
+    let label_lower = window_name_label.to_lowercase();
+    
+    // Check if window exists
+    if let Some(win) = app.get_webview_window(&label_lower) {
+        log::info!("[WindowHandler] found open window... using magic to unminiimize");
+        
+        let mut scale = 1.0;
+        if let Some(extra) = &extra_data {
+            if let Some(s) = extra.scale {
+                if s >= 50.0 && s <= 150.0 {
+                    scale = s / 100.0;
+                    log::info!("[WindowHandler] Sending scale update to window: {}", scale);
+                }
+            }
+        }
+
+        // Disable animations FIRST before any other window operations
+        #[cfg(target_os = "windows")]
+        {
+             if let Ok(hwnd) = win.hwnd() {
+                 let _ = unsafe {
+                      use windows::Win32::Graphics::Dwm::DwmSetWindowAttribute;
+                      use windows::Win32::Graphics::Dwm::DWMWA_TRANSITIONS_FORCEDISABLED;
+                      use windows::Win32::Foundation::HWND;
+                      use std::mem::size_of;
+                      let value: i32 = 1;
+                      let _ = DwmSetWindowAttribute(
+                            HWND(hwnd.0), 
+                            DWMWA_TRANSITIONS_FORCEDISABLED, 
+                            &value as *const i32 as *const _, 
+                            size_of::<i32>() as u32
+                      );
+                 };
+             }
+        }
+
+        // Small delay to allow event loop to process
+        tokio::time::sleep(Duration::from_millis(10)).await;
+
+        // Unminimize the window
+        let _ = win.unminimize();
+        
+        // Small delay before emitting events
+        tokio::time::sleep(Duration::from_millis(10)).await;
+
+        // Emit events
+        if scale != 1.0 {
+            let _ = win.emit("update-scale", serde_json::json!({ "scale": scale }));
+        }
+        let _ = win.emit("force_show", serde_json::json!({ "url": url, "windowName": window_name_label }));
+        
+        // Small delay before setting focus
+        tokio::time::sleep(Duration::from_millis(10)).await;
+
+        // set_game_focused call logic if needed
+        let pid = get_daoc_pid(app.state::<DAOCProcessId>());
+        unsafe { set_foreground(pid); }
+
+        return;
+    }
+
+    // Window creation logic
+    let mut pos = WindowPosConfig { x: 100.0, y: 100.0, windowScale: 1.0 };
+    
+    if let Ok(resource_dir) = app.path().resource_dir() {
+        let file_path = resource_dir.join("data").join(format!("window_{}", type_str));
+        if file_path.exists() {
+             if let Ok(content) = std::fs::read_to_string(file_path) {
+                 if let Ok(parsed) = serde_json::from_str::<WindowPosConfig>(&content) {
+                     pos = parsed;
+                     log::info!("Read file :) {:?}", pos);
+                 }
+             }
+        }
+    }
+
+    if let Some(extra) = &extra_data {
+        if let Some(s) = extra.scale {
+            if s >= 50.0 && s <= 150.0 {
+                pos.windowScale = s / 100.0;
+                log::info!("[WindowHandler] Using command scale: {}", s);
+            }
+        }
+    }
+
+    // Calculate dimensions
+    let final_width = width * pos.windowScale;
+    let final_height = height * pos.windowScale;
+    let url_with_param = format!("{}?windowScale={}", url, pos.windowScale);
+
+    // Create window as HIDDEN initially to avoid event loop warnings
+    let mut builder = WebviewWindowBuilder::new(
+        &app, 
+        &label_lower, 
+        tauri::WebviewUrl::App(url_with_param.into())
+    )
+    .title(format!("BTUI - {}", window_name_label))
+    .always_on_top(true)
+    .skip_taskbar(true)
+    .inner_size(final_width, final_height)
+    .position(pos.x, pos.y)
+    .transparent(true)
+    .decorations(false)
+    .resizable(false)
+    .visible(false) // Start HIDDEN to configure before showing
+    .shadow(false);
+
+    if !init_script.is_empty() {
+        builder = builder.initialization_script(&init_script);
+    }
+
+    match builder.build() {
+        Ok(win) => {
+             log::info!("[WindowHandler] Window created: {}", window_name_label);
+             
+             // Disable animations BEFORE showing the window
+             #[cfg(target_os = "windows")]
+            {
+                 if let Ok(hwnd) = win.hwnd() {
+                     let _ = unsafe {
+                          use windows::Win32::Graphics::Dwm::DwmSetWindowAttribute;
+                          use windows::Win32::Graphics::Dwm::DWMWA_TRANSITIONS_FORCEDISABLED;
+                          use windows::Win32::Foundation::HWND;
+                          use std::mem::size_of;
+                          let value: i32 = 1;
+                          let _ = DwmSetWindowAttribute(
+                                HWND(hwnd.0), 
+                                DWMWA_TRANSITIONS_FORCEDISABLED, 
+                                &value as *const i32 as *const _, 
+                                size_of::<i32>() as u32
+                          );
+                     };
+                 }
+            }
+
+             // Small delay to allow window to fully initialize
+             tokio::time::sleep(Duration::from_millis(50)).await;
+
+             // Now show the window
+             let _ = win.show();
+             
+             // Small delay before setting focus
+             tokio::time::sleep(Duration::from_millis(10)).await;
+             
+             // TS code: set_game_focused
+             let pid = get_daoc_pid(app.state::<DAOCProcessId>());
+             unsafe { set_foreground(pid); }
+        },
+        Err(e) => {
+            log::error!("[WindowHandler] got error opening {}: {}", window_name_label, e);
+        }
+    }
+}
+
 
 #[tauri::command]
 pub async fn run_command(
@@ -220,10 +477,17 @@ pub async fn run_command(
     let app = window.app_handle();
     
     // Check if game1127.dll is already open (DAOC is running)
-    let current_pid = get_daoc_pid(app.state::<DAOCProcessId>());
-    if current_pid != 0 {
-        log::info!("[Commands] Game is already running with PID {}, ignoring launch request", current_pid);
-        return "Game already running".to_string();
+    // Check if game1127.dll is already open (DAOC is running)
+    let mut sys = System::new_all();
+    sys.refresh_all();
+    for (pid, process) in sys.processes() {
+        if process.name() == "game1127.dll" {
+            let p: u32 = pid.as_u32();
+            set_daoc_pid(app.state::<DAOCProcessId>(), p);
+            log::info!("[Commands] Game is already running with PID {}, ignoring launch request", p);
+            set_foreground_hook();
+            return "Game already running".to_string();
+        }
     }
     
     let _ = window.clone().minimize();
@@ -821,4 +1085,46 @@ pub fn get_hwid(key: String) -> String {
         Ok(hwid) => hwid,
         Err(e) => "No HWID".to_string(),
     }
+}
+
+
+#[tauri::command]
+pub fn disable_window_animations(app: tauri::AppHandle, label: String) -> Result<(), String> {
+  #[cfg(not(target_os = "windows"))]
+  {
+    let _ = (app, label);
+    return Ok(());
+  }
+
+  #[cfg(target_os = "windows")]
+  {
+    let webview = app
+      .get_webview_window(&label)
+      .ok_or_else(|| format!("No webview window found with label '{label}'"))?;
+
+    // Get the platform window handle (raw-window-handle 0.6)
+    let handle = webview
+      .window_handle()
+      .map_err(|e| format!("window_handle() failed: {e:?}"))?;
+
+    let RawWindowHandle::Win32(win32) = handle.as_raw() else {
+      return Err("Not a Win32 window handle".into());
+    };
+
+    // win32.hwnd is NonZeroIsize
+    let hwnd = HWND(win32.hwnd.get() as *mut std::ffi::c_void);
+
+    unsafe {
+      let disable: i32 = 1;
+      DwmSetWindowAttribute(
+        hwnd,
+        DWMWINDOWATTRIBUTE(3), // DWMWA_TRANSITIONS_FORCEDISABLED
+        &disable as *const _ as _,
+        std::mem::size_of::<i32>() as u32,
+      )
+      .map_err(|e| format!("DwmSetWindowAttribute failed: {e:?}"))?;
+    }
+
+    Ok(())
+  }
 }

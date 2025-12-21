@@ -14,6 +14,10 @@ interface ItemDBSearchResultsPanelProps {
   currentPage: number;
   isLastPage: boolean;
   onPageChange: (page: number) => void;
+  sortBy: string;
+  sortDirection: "asc" | "desc";
+  onSort: (column: string) => void;
+  onZoneClick: (zoneId: number, zoneName: string) => void;
 }
 
 export default function ItemDBSearchResultsPanel({
@@ -26,6 +30,10 @@ export default function ItemDBSearchResultsPanel({
   currentPage,
   isLastPage,
   onPageChange,
+  sortBy,
+  sortDirection,
+  onSort,
+  onZoneClick,
 }: ItemDBSearchResultsPanelProps) {
   const goToPage = (page: number) => {
     if (page >= 1 && (page <= currentPage || !isLastPage)) {
@@ -41,18 +49,32 @@ export default function ItemDBSearchResultsPanel({
       >
         <div className="rounded-t-lg text-left text-[#94EF7B] px-2 flex justify-start items-center">
           <div
-            className={`${selectedItem ? "w-[200px]" : "w-[270px]"} mr-1 outlineText`}
+            onClick={() => onSort("name")}
+            className={`${selectedItem ? "w-[200px]" : "w-[270px]"} mr-1 outlineText cursor-pointer hover:text-white select-none`}
           >
-            Name
+            Name {sortBy === "name" && (sortDirection === "asc" ? "▲" : "▼")}
           </div>
-          <div className="w-[70px] outlineText">Level</div>
           <div
-            className={`${selectedItem ? "w-[120px]" : "w-[160px]"} outlineText`}
+            onClick={() => onSort("level")}
+            className="w-[70px] outlineText cursor-pointer hover:text-white select-none"
           >
-            Zone
+            Utility{" "}
+            {sortBy === "level" && (sortDirection === "asc" ? "▲" : "▼")}
+          </div>
+          <div
+            onClick={() => onSort("zone")}
+            className={`${selectedItem ? "w-[120px]" : "w-[160px]"} outlineText cursor-pointer hover:text-white select-none`}
+          >
+            Zone {sortBy === "zone" && (sortDirection === "asc" ? "▲" : "▼")}
           </div>
           {!selectedItem && (
-            <div className="w-[160px] outlineText">Monster</div>
+            <div
+              onClick={() => onSort("monster")}
+              className="w-[160px] outlineText cursor-pointer hover:text-white select-none"
+            >
+              Monster{" "}
+              {sortBy === "monster" && (sortDirection === "asc" ? "▲" : "▼")}
+            </div>
           )}
         </div>
         <div className="overflow-y-auto flex-grow">
@@ -110,7 +132,19 @@ export default function ItemDBSearchResultsPanel({
               >
                 {item.level === -1 ? (
                   <span className="text-purple-500">
-                    [{item.unlockMessage}]
+                    <Tooltip
+                      overlayClassName="pop-in pointer-events-none"
+                      destroyTooltipOnHide={true}
+                      placement="top"
+                      trigger={["hover"]}
+                      overlay={
+                        <div className="bg-black py-1 px-2">
+                          Tomes can be obtained from slaying monsters.
+                        </div>
+                      }
+                    >
+                      <span>[{item.unlockMessage}]</span>
+                    </Tooltip>
                   </span>
                 ) : (
                   <>
@@ -120,12 +154,35 @@ export default function ItemDBSearchResultsPanel({
               </div>
 
               <div className="w-[70px]">
-                {item.level === -1 ? "-" : item.level}
+                {item.level === -1
+                  ? "-"
+                  : Math.round((item.utility ?? 0) * 10) / 10}
               </div>
               <div
                 className={`${selectedItem ? "w-[120px]" : "w-[160px]"} whitespace-nowrap overflow-hidden text-ellipsis`}
               >
-                {item.level === -1 ? "-" : item.mobsThatDrop?.[0]?.zoneName}
+                {item.level === -1 ? (
+                  "-"
+                ) : (
+                  <span
+                    className="hover:text-yellow-500 hover:underline cursor-pointer"
+                    onClick={(e) => {
+                      console.log("zoneId");
+                      const zoneId = item.mobsThatDrop?.[0]?.zoneID;
+                      const zoneName = item.mobsThatDrop?.[0]?.zoneName;
+                      console.log("mobThatDrop", {
+                        zoneId,
+                        zoneName,
+                      });
+                      if (zoneId && zoneName) {
+                        e.stopPropagation();
+                        onZoneClick(zoneId, zoneName);
+                      }
+                    }}
+                  >
+                    {item.mobsThatDrop?.[0]?.zoneName}
+                  </span>
+                )}
               </div>
               {!selectedItem && (
                 <div className="w-[160px] whitespace-nowrap overflow-hidden text-ellipsis">
