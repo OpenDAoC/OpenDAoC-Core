@@ -1,12 +1,19 @@
+using System;
+using System.Collections;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 using Blackthorn.GS;
 using Blackthorn.GS.Tasks;
 using Core.Database;
-using Discord;
-using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
-using DOL.GS.API;
 using DOL.GS.Appeal;
 using DOL.GS.Effects;
 using DOL.GS.Housing;
@@ -24,19 +31,9 @@ using DOL.GS.Spells;
 using DOL.GS.Styles;
 using DOL.GS.Utils;
 using DOL.Language;
-using DOL.Logging; 
+using DOL.Logging;
 using JNogueira.Discord.WebhookClient;
 using Newtonsoft.Json;
-using System;
-using System.Collections;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using System.Text;
-using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace DOL.GS
 {
@@ -1110,8 +1107,6 @@ namespace DOL.GS
             if(this is BTPlayer btp)
                 FrontierCashoutService.AddParticipant(this.Name, btp.FrontierParticipant);
 
-            // Cancel any active LFG posting
-            LFGPostingService.Instance.CancelPosting(this);
 
             if (IsOnHorse)
                 IsOnHorse = false;
@@ -2522,12 +2517,7 @@ namespace DOL.GS
 
         public override void StartPowerRegeneration()
         {
-            if (m_health == 0 || ObjectState is not eObjectState.Active)
-                return;
-
-            if (m_powerRegenerationTimer == null)
-                m_powerRegenerationTimer = new(this, new ECSGameTimer.ECSTimerCallback(PowerRegenerationTimerCallback));
-            else if (m_powerRegenerationTimer.IsAlive)
+            if (m_health == 0 || ObjectState is not eObjectState.Active || m_powerRegenerationTimer.IsAlive)
                 return;
 
             m_powerRegenerationTimer.Start(Properties.POWER_REGEN_TIMER);
@@ -2535,12 +2525,7 @@ namespace DOL.GS
 
         public override void StartEnduranceRegeneration()
         {
-            if (m_health == 0 || ObjectState is not eObjectState.Active)
-                return;
-
-            if (m_enduRegenerationTimer == null)
-                m_enduRegenerationTimer = new(this, new ECSGameTimer.ECSTimerCallback(EnduranceRegenerationTimerCallback));
-            else if (m_enduRegenerationTimer.IsAlive)
+            if (m_health == 0 || ObjectState is not eObjectState.Active || m_enduRegenerationTimer.IsAlive)
                 return;
 
             m_enduRegenerationTimer.Start(m_enduranceRegenerationPeriod);
@@ -6592,12 +6577,6 @@ namespace DOL.GS
                     _quitTimer = null;
                 }
 
-                if (m_healthRegenerationTimer != null)
-                {
-                    m_healthRegenerationTimer.Stop();
-                    m_healthRegenerationTimer = null;
-                }
-
                 m_automaticRelease = m_releaseType == eReleaseType.Duel;
                 m_releasePhase = 0;
                 DeathTick = GameLoop.GameLoopTime; // we use realtime, because timer window is realtime
@@ -9584,7 +9563,7 @@ namespace DOL.GS
                     return false;
                 }
 
-                ECSGameEffectFactory.Create(new(this, 0, 1), static (in ECSGameEffectInitParams i) => new SprintECSGameEffect(i));
+                ECSGameEffectFactory.Create(new(this, 0, 1), static (in i) => new SprintECSGameEffect(i));
                 return true;
             }
             else
@@ -10044,6 +10023,13 @@ namespace DOL.GS
                     TempProperties.SetProperty("ITEMREUSEDELAY" + item.Id_nb, CurrentRegion.Time);
             }
 
+            // [BT] Recalculate bolster bonuses when equipment changes to prevent naked bolster exploit
+            if (Bolstered)
+            {
+                var bolsterEffect = effectListComponent.GetAbilityEffects(eEffect.BGBolster).FirstOrDefault() as Blackthorn_BGBolsterECSEffect;
+                bolsterEffect?.RecalculateBonuses();
+            }
+
             _statsSenderOnEquipmentChange ??= new(this, OnStatsSendCompletionAfterEquipmentChange);
         }
 
@@ -10214,6 +10200,11 @@ namespace DOL.GS
                     m_secondaryBuffIds = new List<int>();
                     
                     //AF
+                    m_secondaryBuffIds.Add(16000);
+                    m_secondaryBuffIds.Add(16001);
+                    m_secondaryBuffIds.Add(16002);
+                    m_secondaryBuffIds.Add(16003);
+                    m_secondaryBuffIds.Add(16004);
                     m_secondaryBuffIds.Add(62059); //Barrel 60
                     m_secondaryBuffIds.Add(62057); //Draught 60
                     m_secondaryBuffIds.Add(62055); //Elixir 60
@@ -10222,6 +10213,10 @@ namespace DOL.GS
                     m_secondaryBuffIds.Add(62056); //Strong elixir 75
                     
                     //Haste
+                    m_secondaryBuffIds.Add(31019);
+                    m_secondaryBuffIds.Add(31020);
+                    m_secondaryBuffIds.Add(31021);
+                    m_secondaryBuffIds.Add(31022);
                     m_secondaryBuffIds.Add(62081); //weak barrel
                     m_secondaryBuffIds.Add(62077); //weak draught
                     m_secondaryBuffIds.Add(62073); //weak elixir
@@ -10435,6 +10430,13 @@ namespace DOL.GS
 
             if (item is IGameInventoryItem inventoryItem)
                 inventoryItem.OnUnEquipped(this);
+
+            // [BT] Recalculate bolster bonuses when equipment changes to prevent naked bolster exploit
+            if (Bolstered)
+            {
+                var bolsterEffect = effectListComponent.GetAbilityEffects(eEffect.BGBolster).FirstOrDefault() as Blackthorn_BGBolsterECSEffect;
+                bolsterEffect?.RecalculateBonuses();
+            }
 
             _statsSenderOnEquipmentChange ??= new(this, OnStatsSendCompletionAfterEquipmentChange);
         }
@@ -12166,6 +12168,10 @@ namespace DOL.GS
         /// </summary>
         public override void SaveIntoDatabase()
         {
+            // [BT] Temporary logging to track down save issues.
+            if (log.IsDebugEnabled)
+                log.Debug($"Saving player (Player: {this}) (Level: {Level})");
+
             try
             {
                 // [BT] GoldEvents
@@ -12266,6 +12272,17 @@ namespace DOL.GS
                 m_mobTypeTaskProgress.Progress = JsonConvert.SerializeObject(MobTypeTaskProgressItems);
                 GameServer.Database.SaveObject(m_mobTypeTaskProgress);
 
+                var achievements = Client.Account.GetAchievementsSnapshot();
+                foreach (var achievement in achievements)
+                {
+                    if (achievement != null && achievement.Dirty)
+                    {
+                        if (achievement.AchievementID == 0)
+                            GameServer.Database.AddObject(achievement);
+                        else
+                            GameServer.Database.SaveObject(achievement);
+                    }
+                }
 
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.SaveIntoDatabase.CharacterSaved"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
@@ -12524,7 +12541,7 @@ namespace DOL.GS
                 if (IsOnHorse || IsSummoningMount)
                     IsOnHorse = false;
 
-                ECSGameEffectFactory.Create(new(this, 0, 1), static (in ECSGameEffectInitParams i) => new StealthECSGameEffect(i));
+                ECSGameEffectFactory.Create(new(this, 0, 1), static (in i) => new StealthECSGameEffect(i));
                 return;
             }
 
@@ -14207,48 +14224,85 @@ namespace DOL.GS
 
         public void Achieve(string achievementName, int count = 1)
         {
-            //DOL.Database.Achievement
-            DbAchievement achievement = DOLDB<DbAchievement>.SelectObject(DB.Column("AccountID").IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo((int)this.Realm)).And(DB.Column("AchievementName").IsEqualTo(achievementName)));
+            var achievement = this.Client.Account.FindOrCreateAchievement(
+                this.Client.Account.ObjectId,
+                (int)this.Realm,
+                achievementName);
 
-            if (achievement == null)
-            {
-                achievement = new DbAchievement();
-                achievement.AccountId = this.Client.Account.ObjectId;
-                achievement.AchievementName = achievementName;
-                achievement.Realm = (int) this.Realm;
-                achievement.Count = count;
-                GameServer.Database.AddObject(achievement);
-                return;
-            }
-
+            int previousCount = achievement.Count;
             achievement.Count += count;
-            GameServer.Database.SaveObject(achievement);
+            int newCount = achievement.Count;
+
+            CheckBadges(achievementName, previousCount, newCount);
         }
+
+        public void CheckBadges(string achievementName, int previousCount, int newCount)
+        {
+            foreach (var reward in BadgeManager.Rewards)
+            {
+                // Check if this badge requires the updated achievement
+                if (reward.AchievementsToComplete.ContainsKey(achievementName))
+                {
+                    int requiredCount = reward.AchievementsToComplete[achievementName];
+
+                    // Check if this update triggered the completion for this specific requirement
+                    // Use >= for newCount to handle over-achievement, and < for previousCount to ensure edge trigger
+                    if (newCount >= requiredCount && previousCount < requiredCount)
+                    {
+                        List<string> missingRequirements = new List<string>();
+
+                        // Verify all other requirements for this badge
+                        foreach (var req in reward.AchievementsToComplete)
+                        {
+                            if (req.Key == achievementName) continue; // Already checked and we know it's done
+
+                            int currentProgress = GetAchievementProgress(req.Key);
+                            if (currentProgress < req.Value)
+                            {
+                                missingRequirements.Add($"{req.Key} ({currentProgress}/{req.Value})");
+                            }
+                        }
+
+                        if (missingRequirements.Count == 0)
+                        {
+                            Out.SendMessage($"You have earned the bad: {reward.BadgeRewardKey}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            DbBadgeXAccount badge = new DbBadgeXAccount()
+                            {
+                                BadgeKey = $"{reward.BadgeRewardKey}",
+                                AccountName = Client.Account.Name,
+                                Dirty = true
+                            };
+                            Client.Account.AddBadgeToArray(badge);
+                        }
+                        else
+                        {
+                            // If there are multiple requirements and we just finished one, show what's left
+                            if (reward.AchievementsToComplete.Count > 1)
+                            {
+                                Out.SendMessage($"Badge progress '{reward.BadgeRewardKey}': Requirement met! Remaining: {string.Join(", ", missingRequirements)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            }
+                        }
+                    }
+                }
+            }
+        }   
 
         public void SetAchievementTo(string achievementName, int value)
         {
-            //DOL.Database.Achievement
-            DbAchievement achievement = DOLDB<DbAchievement>.SelectObject(DB.Column("AccountID").IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo((int)this.Realm)).And(DB.Column("AchievementName").IsEqualTo(achievementName)));
-
-            if (achievement == null)
-            {
-                achievement = new DbAchievement();
-                achievement.AccountId = this.Client.Account.ObjectId;
-                achievement.AchievementName = achievementName;
-                achievement.Realm = (int) this.Realm;
-                achievement.Count = value;
-                GameServer.Database.AddObject(achievement);
-                return;
-            }
+            var achievement = this.Client.Account.FindOrCreateAchievement(
+                this.Client.Account.ObjectId,
+                (int)this.Realm,
+                achievementName);
 
             achievement.Count = value;
-            GameServer.Database.SaveObject(achievement);
         }
 
         public int GetAchievementProgress(string achievementName)
         {
-            DbAchievement achievement = DOLDB<DbAchievement>.SelectObject(DB.Column("AccountID")
-                .IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo((int)this.Realm)).And(DB.Column("AchievementName").IsEqualTo(achievementName)));
+
+            DbAchievement achievement = this.Client.Account.FindAchievement(a => a.AccountId == this.Client.Account.ObjectId && a.Realm == (int)this.Realm && a.AchievementName == achievementName);
+            // DbAchievement achievement = DOLDB<DbAchievement>.SelectObject(DB.Column("AccountID")
+            //  .IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo((int)this.Realm)).And(DB.Column("AchievementName").IsEqualTo(achievementName)));
 
             if (achievement == null)
                 return 0;
@@ -15562,7 +15616,53 @@ namespace DOL.GS
         }
         private static readonly int[] ShardSkinIDArray = new[] { 62069, 62070, 62071, 62072 };
 
+
         public virtual void OnProgressQuestStep(DQRewardQ quest, DQRQuestGoal step) {  }
+
+        public void CheckBadges()
+        {
+            if (Client == null || Client.Account == null)
+                return;
+
+            var achievements = DOLDB<DbAchievement>.SelectObjects(DB.Column("AccountID").IsEqualTo(Client.Account.ObjectId));
+            if (achievements == null)
+                return;
+
+            foreach (var badge in BadgeManager.Rewards)
+            {
+                if (BadgeManager.HasBadge(this, badge.BadgeRewardKey))
+                    continue;
+
+                bool completed = true;
+                foreach (var req in badge.AchievementsToComplete)
+                {
+                    // Check if we have this achievement with sufficient count.
+                    // Note: AchievementUtils.AchievementNames are strings.
+                    // DbAchievement has AchievementName.
+                    // We sum up counts if there are multiple entries (e.g. cross-realm?) 
+                    // or just find the First matching one. 
+                    // Looking at AchievementUtils, it separates by Realm.
+                    // Badge requirements likely target specific achievement names which might be realm specific 
+                    // (e.g. "Albion Deathblows").
+                    // So we sum counts of all achievements with that name for this account.
+                    
+                    var totalCount = achievements
+                        .Where(a => a.AchievementName == req.Key)
+                        .Sum(a => a.Count);
+
+                    if (totalCount < req.Value)
+                    {
+                        completed = false;
+                        break;
+                    }
+                }
+
+                if (completed)
+                {
+                    BadgeManager.AwardBadge(this, badge.BadgeRewardKey);
+                }
+            }
+        }
     }
     public enum EBolsterType : int
     {

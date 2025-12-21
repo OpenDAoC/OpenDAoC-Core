@@ -335,6 +335,10 @@ namespace Blackthorn.GS
             {
                 names.Add("fanatic");
             }
+            if (mob.Name.Contains(" spider"))
+            {
+                names.Add("spider");
+            }
             if (mob.Name.Contains(" telamon") || mob.Name.Contains("telamon "))
             {
                 names.Add("telamon");

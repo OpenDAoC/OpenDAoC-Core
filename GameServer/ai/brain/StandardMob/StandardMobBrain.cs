@@ -78,12 +78,28 @@ namespace DOL.AI.Brain
             {
                 Body.OnAfterAddToWorld();
             }
-            if (this.Body != null && this.Body.EchoCamp != null && GameLoop.GetRealTime() - lastEchoEffectTime > 3000)
+            if (this.Body != null && this.Body.EchoCamp != null && GameLoop.GetRealTime() - lastEchoEffectTime > 6000)
             {
                 lastEchoEffectTime = GameLoop.GetRealTime();
+                ushort effectId = 11306;
+                switch (this.Body.EchoCamp.Type)
+                {
+                    case EchoCampType.DamageAdd:
+                        effectId = 18;
+                        break;
+                    case EchoCampType.HealOverTime:
+                        effectId = 4413;
+                        break;
+                    case EchoCampType.PowerOverMana:
+                        effectId = 4413;
+                        break;
+                }
                 foreach (GamePlayer player in Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
                 {
-                    player.Out.SendSpellEffectAnimation(Body, Body, 11306, 0, false, 1);
+                    //fire dd 11262
+                    //pom 11257
+                    //end regen 11218 
+                    player.Out.SendSpellEffectAnimation(Body, Body, effectId, 0, false, 1);
                 }
             }
 
@@ -91,6 +107,8 @@ namespace DOL.AI.Brain
             {
                 foreach (GamePlayer player in this.Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE * 8))
                 {
+                    if (player.CurrentZone.ID != this.Body.CurrentZone.ID) continue;
+
                     var tempPropKey = $"echoshout_{Body.Name}";
                     long lastShoutKey = player.TempProperties.GetProperty<long>(tempPropKey);
                     if ((lastShoutKey == 0 || GameLoop.GetRealTime() - lastShoutKey > 1000 * 60 * 3))
@@ -274,10 +292,27 @@ namespace DOL.AI.Brain
             set => _aggroRange = value;
         }
 
+        //[bt]
+        private int m_aggroLevel;
+
         /// <summary>
         /// Aggressive Level in % 0..100, 0 means not Aggressive
         /// </summary>
-        public virtual int AggroLevel { get; set; }
+        public virtual int AggroLevel
+        {
+            get
+            {
+                if (Body?.EchoCamp != null)
+                {
+                    return 100;
+                }
+                return m_aggroLevel;
+            }
+            set
+            {
+                m_aggroLevel = value;
+            }
+        }
 
         private ConcurrentDictionary<GameLiving, AggroAmount> _tempAggroList;
         protected ConcurrentDictionary<GameLiving, AggroAmount> AggroList { get; private set; } = new();
@@ -470,6 +505,11 @@ namespace DOL.AI.Brain
             return AggroList.TryGetValue(living, out AggroAmount aggroAmount) ? aggroAmount.Base : 0;
         }
 
+        public bool HasAggroOn(GameLiving living)
+        {
+            return AggroList.ContainsKey(living);
+        }
+
         public bool SetTemporaryAggroList()
         {
             if (_tempAggroList != null)
@@ -586,17 +626,19 @@ namespace DOL.AI.Brain
         {
             // Keep Necromancer shades so that we can attack them if their pets die.
             return !living.IsAlive ||
-                living.ObjectState != GameObject.eObjectState.Active ||
-                living.CurrentRegion != Body.CurrentRegion ||
-                !Body.IsWithinRadius(living, MAX_AGGRO_LIST_DISTANCE) ||
+                   living.CurrentRegion != Body.CurrentRegion ||
                    (!GameServer.ServerRules.IsAllowedToAttack(Body, living, true) && !living.effectListComponent.ContainsEffectForEffectType(eEffect.Shade));
         }
 
         protected virtual bool ShouldBeIgnoredFromAggroList(GameLiving living)
         {
+            // [BT] Ignore stleathed players.
+            if (living.effectListComponent.ContainsEffectForEffectType(eEffect.Stealth))
+                return true;
+
             // We're keeping shades in the aggro list so that mobs attack them after their pet dies, so they need to be filtered out here.
-            // Ignore stealthed players
-            return living.effectListComponent.ContainsEffectForEffectType(eEffect.Stealth) || living.effectListComponent.ContainsEffectForEffectType(eEffect.Shade);
+            // We also keep entities outside MAX_AGGRO_LIST_DISTANCE in case they come back.
+            return living.effectListComponent.ContainsEffectForEffectType(eEffect.Shade) || !Body.IsWithinRadius(living, MAX_AGGRO_LIST_DISTANCE);
         }
 
         protected virtual GameLiving CleanUpAggroListAndGetHighestModifiedThreat()

@@ -148,10 +148,11 @@ namespace DOL.GS
             SpellLine spellLine,
             ISpellCastingAbilityHandler spellCastingAbilityHandler = null,
             GameLiving target = null, // Always null for players.
-            bool checkLos = true)
+            bool checkLos = true,
+            bool isCastSequenceSpell = false)
         {
-            GamePlayer losChecker = checkLos && spell.RequiresLosCheck() && target != Owner ? GetLosChecker(target) : null;
-            return RequestCastSpellInternal(spell, spellLine, spellCastingAbilityHandler, target, losChecker);
+            GamePlayer losChecker = checkLos && spell.RequiresLosCheck() ? GetLosChecker(target) : null;
+            return RequestCastSpellInternal(spell, spellLine, spellCastingAbilityHandler, target, losChecker, isCastSequenceSpell);
         }
 
         protected virtual bool RequestCastSpellInternal(
@@ -359,8 +360,7 @@ namespace DOL.GS
 
             if (_currentSequence[0].Item1 is Spell spell && _currentSequence[0].Item2 is SpellLine line)
             {
-                //RequestCastSpell(spell, line, null, null, true, true);
-                RequestCastSpell(spell, line, null, null, true);
+                RequestCastSpell(spell, line, null, null, true, true);
             }
             else if (_currentSequence[0].Item1 is Ability ability)
             {

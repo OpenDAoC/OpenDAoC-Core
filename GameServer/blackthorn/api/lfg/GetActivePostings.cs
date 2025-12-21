@@ -168,6 +168,23 @@ namespace DOL.GS
                                 joinRequests = a.JoinRequests.Select(b =>
                                 {
                                     var character = pendingRequestCharacters.FirstOrDefault(c => c.ObjectId == b.CharacterId);
+                                    if (character == null)
+                                    {
+                                        return new
+                                        {
+                                            id = b.ObjectId,
+                                            isPending = b.IsPending,
+                                            character = new PostingCharacterDto()
+                                            {
+                                                id = b.CharacterId,
+                                                name = "Deleted",
+                                                level = 1,
+                                                classId =1,
+                                                isMe = false
+                                            }
+                                        };
+
+                                    }
                                     return new
                                     {
                                         id = b.ObjectId,
@@ -198,6 +215,7 @@ namespace DOL.GS
                             ageInMinutes = p.AgeInMinutes,
                             minutesUntilExpiration = p.MinutesUntilExpiration,
                             formattedAge = p.GetFormattedAge(),
+                            formattedTimeUntil = p.GetFormattedTimeUntil(),
                             ageColor = p.GetAgeColor(),
                             // Include group member info
                             groupMembers =  groupMembers

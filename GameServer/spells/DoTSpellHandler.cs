@@ -21,7 +21,7 @@ namespace DOL.GS.Spells
 
         public override ECSGameSpellEffect CreateECSEffect(in ECSGameEffectInitParams initParams)
         {
-            return ECSGameEffectFactory.Create(initParams, static (in ECSGameEffectInitParams i) => new DamageOverTimeECSGameEffect(i));
+            return ECSGameEffectFactory.Create(initParams, static (in i) => new DamageOverTimeECSGameEffect(i));
         }
 
         public override void FinishSpellCast(GameLiving target)
@@ -32,7 +32,7 @@ namespace DOL.GS.Spells
 
         public override double CalculateDamageVarianceOffsetFromLevelDifference(GameLiving caster, GameLiving target)
         {
-            return 0;
+            return base.CalculateDamageVarianceOffsetFromLevelDifference(caster, target);   
         }
 
         protected override double CalculateDistanceFallOff(int distance, int radius)

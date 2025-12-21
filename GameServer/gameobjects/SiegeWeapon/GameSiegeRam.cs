@@ -19,6 +19,7 @@
 
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS
 {
@@ -37,6 +38,7 @@ namespace DOL.GS
 			//this.Effect = 0x8A1;
 			AmmoType = 0x26;
 			this.Model = 0xA2A;//0xA28
+			EnableToMove = false; // Rams cannot move - must be built in place near doors
 			//TODO find all value for ram
 			ActionDelay = new int[]
 			{
@@ -245,43 +247,47 @@ namespace DOL.GS
 		{
 			get
 			{
-				int damageAmount = 0;
-				switch (Level)
+				return Level switch
 				{
-					case 0:
-						//damageAmount = 200;
-						damageAmount = 125;
-						break;
-					case 1:
-						//damageAmount = 300;
-						damageAmount = 175;
-						break;
-					case 2:
-						//damageAmount = 450;
-						damageAmount = 225;
-						break;
-					case 3:
-						//damageAmount = 750;
-						damageAmount = 350;
-						break;
-				}
-				return damageAmount;
+					0 => Properties.SIEGE_DAMAGE_RAM_MINI,
+					1 => Properties.SIEGE_DAMAGE_RAM_LIGHT,
+					2 => Properties.SIEGE_DAMAGE_RAM_MEDIUM,
+					3 => Properties.SIEGE_DAMAGE_RAM_HEAVY,
+					_ => Properties.SIEGE_DAMAGE_RAM_MINI
+				};
+			}
+		}
+
+		public override int MaxHealth
+		{
+			get
+			{
+				return Level switch
+				{
+					0 => Properties.SIEGE_HEALTH_RAM_MINI,
+					1 => Properties.SIEGE_HEALTH_RAM_LIGHT,
+					2 => Properties.SIEGE_HEALTH_RAM_MEDIUM,
+					3 => Properties.SIEGE_HEALTH_RAM_HEAVY,
+					_ => Properties.SIEGE_HEALTH_RAM_MINI
+				};
 			}
 		}
 
 		public override int MeleeAttackRange
 		{
-			get
+			get { return GetAttackRangeForLevel(Level); }
+		}
+
+		public static int GetAttackRangeForLevel(int level)
+		{
+			return level switch
 			{
-				switch (Level)
-				{
-					case 0: return 300;
-					case 1: return 400;
-					case 2:
-					case 3: return 500;
-					default: return 500;
-				}
-			}
+				0 => 300,
+				1 => 400,
+				2 => 500,
+				3 => 500,
+				_ => 500
+			};
 		}
 
 		public override short MaxSpeed

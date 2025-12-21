@@ -366,9 +366,23 @@ namespace DOL.GS.ServerRules
             GamePlayer playerAttacker = attacker as GamePlayer;
             GamePlayer playerDefender = defender as GamePlayer;
 
-            if (defender is EchoCampNPC)
+            if (defender is EchoCampNPC || attacker is EchoCampNPC)
             {
                 return false;
+            }
+
+            if (defender is GameNPC ff && ff.EchoCamp != null)
+            {
+                var conDifference = ConLevels.GetConColor(attacker.GetCharacterConLevel(defender));
+                if (conDifference <= ConColor.GREY)
+                {
+                    if (playerAttacker != null)
+                    {
+                        playerAttacker.Out.SendMessage($"This monster echoes your powerful attack", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    }
+                    return false;
+                }
+
             }
 
             // if Pet, let's define the controller once
@@ -1233,7 +1247,11 @@ namespace DOL.GS.ServerRules
                     totalDamage += pair.Value; // Should be done before excluding players.
 
                     // If the killed NPC is gray to any of the entities, or if a guard is involved, don't give any XP, drop any loot, change faction relations, etc.
-                    if (pair.Key.IsObjectGreyCon(killedNpc) || pair.Key is GameGuard)
+                    // Check for GameGuard class or any NPC with GuardBrain (includes supply camp guards)
+                    bool isGuardInvolved = pair.Key is GameGuard ||
+                                          (pair.Key is GameNPC npc && npc.Brain is GuardBrain);
+
+                    if (pair.Key.IsObjectGreyCon(killedNpc) || isGuardInvolved)
                         return false;
 
                     // We only care about players in range.

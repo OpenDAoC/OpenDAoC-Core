@@ -392,7 +392,7 @@ namespace DOL.AI.Brain
 							if (existingEffectFromAnotherSource != null)
 								existingEffectFromAnotherSource.End();
 
-							ECSGameEffectFactory.Create(new(Body, 0, 1, null), Body, playerOwner, static (in ECSGameEffectInitParams i, GameNPC body, GamePlayer owner) => new InterceptECSGameEffect(i, body, owner));
+							ECSGameEffectFactory.Create(new(Body, 0, 1, null), Body, playerOwner, static (in i, body, owner) => new InterceptECSGameEffect(i, body, owner));
 						}
 
 						break;
@@ -411,7 +411,7 @@ namespace DOL.AI.Brain
 							if (existingEffectFromAnotherSource != null)
 								existingEffectFromAnotherSource.End();
 
-							ECSGameEffectFactory.Create(new(Body, 0, 1), Body, playerOwner, static (in ECSGameEffectInitParams i, GameNPC body, GamePlayer owner) => new GuardECSGameEffect(i, body, owner));
+							ECSGameEffectFactory.Create(new(Body, 0, 1), Body, playerOwner, static (in i, body, owner) => new GuardECSGameEffect(i, body, owner));
 						}
 
 						break;
@@ -430,7 +430,7 @@ namespace DOL.AI.Brain
 							if (existingEffectFromAnotherSource != null)
 								existingEffectFromAnotherSource.End();
 
-							ECSGameEffectFactory.Create(new(Body, 0, 1), Body, playerOwner, static (in ECSGameEffectInitParams i, GameNPC body, GamePlayer owner) => new ProtectECSGameEffect(i, body, owner));
+							ECSGameEffectFactory.Create(new(Body, 0, 1), Body, playerOwner, static (in i, body, owner) => new ProtectECSGameEffect(i, body, owner));
 						}
 
 						break;
@@ -777,15 +777,12 @@ namespace DOL.AI.Brain
 
 		protected override bool ShouldBeRemovedFromAggroList(GameLiving living)
 		{
-			if (living.IsMezzed ||
-				!living.IsAlive ||
-				living.ObjectState is not GameObject.eObjectState.Active ||
-				living.CurrentRegion != Body.CurrentRegion ||
-				!Body.IsWithinRadius(living, MAX_AGGRO_LIST_DISTANCE) ||
-				!GameServer.ServerRules.IsAllowedToAttack(Body, living, true))
-			{
+			if (base.ShouldBeRemovedFromAggroList(living))
 				return true;
-			}
+
+			// Pets forget about mezzed and rooted players.
+			if (living.IsMezzed)
+				return true;
 
 			ECSGameEffect root = EffectListService.GetEffectOnTarget(living, eEffect.MovementSpeedDebuff);
 			return root != null && root.SpellHandler.Spell.Value == 99;

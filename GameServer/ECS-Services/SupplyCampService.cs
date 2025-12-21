@@ -4,6 +4,8 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 using DOL.Database;
+using DOL.GS.Keeps;
+using DOL.GS.PacketHandler;
 using DOL.Logging;
 
 namespace DOL.GS
@@ -25,6 +27,14 @@ namespace DOL.GS
 		private readonly Dictionary<int, GameSupplyCamp> _camps = new();
 		private readonly Dictionary<ushort, List<GameSupplyCamp>> _campsByRegion = new();
 		private readonly Lock _lock = new();
+
+		private long _lastGenerationTick;
+		private const long GENERATION_TICK_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
+
+		// Frontier region IDs per realm
+		private const int AlbionFrontierRegion = 239;
+		private const int MidgardFrontierRegion = 240;
+		private const int HiberniaFrontierRegion = 241;
 
 		private SupplyCampService()
 		{
@@ -134,6 +144,226 @@ namespace DOL.GS
 			return camps.OrderBy(c =>
 				Math.Sqrt(Math.Pow(c.X - x, 2) + Math.Pow(c.Y - y, 2))
 			).FirstOrDefault();
+		}
+
+		// Event: Camp captured by realm
+		public void OnCampCaptured(GameSupplyCamp camp, eRealm oldRealm, eRealm newRealm, GamePlayer capturer)
+		{
+			log.Info($"[{SupplyCampEvent.Captured}] {camp.CampName} (ID: {camp.CampID}) captured by {capturer?.Name ?? "Unknown"}: {oldRealm} -> {newRealm}");
+
+			BroadcastToRegion(camp, $"{camp.CampName} has been captured by {GlobalConstants.RealmToName(newRealm)}!", eChatType.CT_Important);
+
+			// Award frontier participation
+			if (capturer is BTPlayer btPlayer)
+				FrontierParticipationService.PlayerCapturesSupplyCamp(btPlayer);
+		}
+
+		// Event: Camp upgraded to new tier
+		public void OnCampUpgraded(GameSupplyCamp camp, byte oldTier, byte newTier)
+		{
+			log.Info($"[{SupplyCampEvent.Upgraded}] {camp.CampName} (ID: {camp.CampID}) upgraded: Tier {oldTier} -> Tier {newTier}");
+
+			string tierName = newTier switch
+			{
+				1 => "Light Fortification",
+				2 => "Medium Fortification",
+				3 => "Heavy Fortification",
+				_ => $"Tier {newTier}"
+			};
+
+			BroadcastToRegion(camp, $"{camp.CampName} upgraded to {tierName}!", eChatType.CT_Important, camp.Realm);
+		}
+
+		// Event: Camp guard killed
+		public void OnCampGuardKilled(GameSupplyCamp camp, GameSupplyCampGuard guard, GameObject killer)
+		{
+			log.Info($"[{SupplyCampEvent.GuardKilled}] Guard {guard.GuardIndex} killed at {camp.CampName} (ID: {camp.CampID}) by {killer?.Name ?? "Unknown"}");
+
+			BroadcastToRegion(camp, $"A guard at {camp.CampName} has been slain!", eChatType.CT_System, camp.Realm);
+		}
+
+		// Event: Supplies withdrawn from camp
+		public void OnSupplyWithdrawn(GameSupplyCamp camp, GamePlayer player, int amount)
+		{
+			log.Debug($"[{SupplyCampEvent.SupplyWithdrawn}] {player.Name} withdrew {amount} supplies from {camp.CampName} (ID: {camp.CampID})");
+		}
+
+		// Event: Supplies contributed toward upgrade
+		public void OnSupplyContributed(GameSupplyCamp camp, GamePlayer player, int amount, int progress, int cost)
+		{
+			log.Debug($"[{SupplyCampEvent.SupplyContributed}] {player.Name} contributed {amount} supplies to {camp.CampName} (ID: {camp.CampID}) - Progress: {progress}/{cost}");
+		}
+
+		// Broadcasts message to all players in camp's region
+		private void BroadcastToRegion(GameSupplyCamp camp, string message, eChatType chatType, eRealm? realmFilter = null)
+		{
+			var region = WorldMgr.GetRegion(camp.CurrentRegionID);
+			if (region == null)
+				return;
+
+			foreach (GamePlayer player in ClientService.Instance.GetPlayersOfRegion(region))
+			{
+				if (player == null || !player.IsAlive)
+					continue;
+
+				if (realmFilter.HasValue && player.Realm != realmFilter.Value)
+					continue;
+
+				player.Out.SendMessage(message, chatType, eChatLoc.CL_SystemWindow);
+			}
+		}
+
+		// Service tick for supply generation
+		public override void Tick()
+		{
+			long currentTime = GameLoop.GameLoopTime;
+
+			if (_lastGenerationTick + GENERATION_TICK_INTERVAL_MS <= currentTime)
+			{
+				_lastGenerationTick = currentTime;
+				ProcessSupplyGeneration();
+			}
+		}
+
+		// Generates supplies for all camps
+		private void ProcessSupplyGeneration()
+		{
+			try
+			{
+				var camps = GetAllCamps();
+				int totalGenerated = 0;
+
+				log.Info($"[SUPPLY GENERATION] Processing {camps.Count} supply camps...");
+
+				foreach (var camp in camps)
+				{
+					int generated = GenerateSuppliesForCamp(camp);
+					totalGenerated += generated;
+				}
+
+				log.Info($"[SUPPLY GENERATION] Tick complete: {totalGenerated} supplies generated across {camps.Count} camps");
+
+				// Generate supplies for keeps based on owned camps in home frontier
+				ProcessKeepSupplyGeneration(camps);
+			}
+			catch (Exception ex)
+			{
+				log.Error($"[SUPPLY GENERATION] Error in supply generation tick: {ex}");
+			}
+		}
+
+		// Generates supplies for keeps based on number of owned camps in home frontier
+		private void ProcessKeepSupplyGeneration(List<GameSupplyCamp> camps)
+		{
+			try
+			{
+				// Count camps per realm in their home frontier
+				int albionCamps = 0, midgardCamps = 0, hiberniaCamps = 0;
+
+				foreach (var camp in camps)
+				{
+					if (camp.Realm == eRealm.Albion && camp.CurrentRegionID == AlbionFrontierRegion)
+						albionCamps++;
+					else if (camp.Realm == eRealm.Midgard && camp.CurrentRegionID == MidgardFrontierRegion)
+						midgardCamps++;
+					else if (camp.Realm == eRealm.Hibernia && camp.CurrentRegionID == HiberniaFrontierRegion)
+						hiberniaCamps++;
+				}
+
+				// Get all keeps once
+				var allKeeps = GameServer.KeepManager.GetAllKeeps();
+
+				// Distribute supplies to keeps
+				foreach (var keep in allKeeps)
+				{
+					int suppliesPerTick = 0;
+
+					if (keep.Realm == eRealm.Albion && keep.CurrentRegion.ID == AlbionFrontierRegion)
+						suppliesPerTick = albionCamps;
+					else if (keep.Realm == eRealm.Midgard && keep.CurrentRegion.ID == MidgardFrontierRegion)
+						suppliesPerTick = midgardCamps;
+					else if (keep.Realm == eRealm.Hibernia && keep.CurrentRegion.ID == HiberniaFrontierRegion)
+						suppliesPerTick = hiberniaCamps;
+
+					if (suppliesPerTick > 0)
+						KeepSupplyStorage.AddSupplies(keep, suppliesPerTick);
+				}
+
+				if (albionCamps > 0 || midgardCamps > 0 || hiberniaCamps > 0)
+					log.Info($"[KEEP SUPPLY GEN] Alb: {albionCamps}, Mid: {midgardCamps}, Hib: {hiberniaCamps} camps -> supplies added to frontier keeps");
+
+				// Thidranki keep special handling: generates supplies equivalent to 3 supply camps with home keep bonus
+				ProcessThidrankiKeepSupplyGeneration();
+			}
+			catch (Exception ex)
+			{
+				log.Error($"[KEEP SUPPLY GENERATION] Error: {ex}");
+			}
+		}
+
+		// Generates supplies for Thidranki keep - equivalent to 3 supply camps with home realm keep bonus
+		private void ProcessThidrankiKeepSupplyGeneration()
+		{
+			try
+			{
+				var thidrankiKeep = GameServer.KeepManager.ThidrankiCK;
+				if (thidrankiKeep == null)
+					return;
+
+				// Base generation rate: 3x the supply camp rate (equivalent to 3 supply camps)
+				int baseAmount = ServerProperties.Properties.SUPPLY_CAMP_SUPPLIES_PER_TICK * 3;
+
+				// Apply home realm keep bonus (same as supply camps get)
+				float bonus = GetHomeKeepBonus(thidrankiKeep.Realm);
+				int actualAmount = (int)(baseAmount * bonus);
+
+				if (actualAmount > 0)
+				{
+					KeepSupplyStorage.AddSupplies(thidrankiKeep, actualAmount);
+					log.Info($"[THIDRANKI SUPPLY GEN] {thidrankiKeep.Name} ({thidrankiKeep.Realm}): +{actualAmount} supplies (base: {baseAmount}, bonus: {bonus:F2}x)");
+				}
+			}
+			catch (Exception ex)
+			{
+				log.Error($"[THIDRANKI SUPPLY GENERATION] Error: {ex}");
+			}
+		}
+
+		// Generates supplies for a single camp
+		private int GenerateSuppliesForCamp(GameSupplyCamp camp)
+		{
+			int baseAmount = ServerProperties.Properties.SUPPLY_CAMP_SUPPLIES_PER_TICK;
+			float bonus = GetHomeKeepBonus(camp.Realm);
+			int actualAmount = (int)(baseAmount * bonus);
+
+			camp.GenerateSupplies(actualAmount);
+
+			log.Info($"[SUPPLY GEN] {camp.CampName} ({camp.Realm}): +{actualAmount} supplies (now {camp.CurrentSupplies}/{camp.SupplyCapacity})");
+			return actualAmount;
+		}
+
+		// Calculates bonus for realm based on owned keeps in home frontier
+		private float GetHomeKeepBonus(eRealm realm)
+		{
+			int homeRegion = realm switch
+			{
+				eRealm.Albion => AlbionFrontierRegion,
+				eRealm.Midgard => MidgardFrontierRegion,
+				eRealm.Hibernia => HiberniaFrontierRegion,
+				_ => 0
+			};
+
+			if (homeRegion == 0)
+				return 1.0f;
+
+			int ownedKeepCount = 0;
+			foreach (var keep in GameServer.KeepManager.GetAllKeeps())
+			{
+				if (keep.Realm == realm && keep.CurrentRegion.ID == homeRegion)
+					ownedKeepCount++;
+			}
+
+			return 1.0f + (ownedKeepCount * 0.03f); // +3% per owned home frontier keep
 		}
 	}
 }

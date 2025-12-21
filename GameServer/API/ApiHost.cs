@@ -124,6 +124,7 @@ namespace DOL.GS.API
                 options.EndpointLimits["/map"] = new EndpointRateLimit(10, 30); // 10 requests per 30 seconds
                 options.EndpointLimits["/mail"] = new EndpointRateLimit(20, 60); // 20 requests per minute
                 options.EndpointLimits["/login"] = new EndpointRateLimit(20, 60); // 20 requests per minute
+                options.EndpointLimits["/db/items/search"] = new EndpointRateLimit(30, 60); // 20 requests per minute
             });
 
             var api = builder.Build();
@@ -338,6 +339,11 @@ namespace DOL.GS.API
             get;set;
         }
         public string name
+        {
+            get;
+            set;
+        }
+        public double utility
         {
             get;
             set;
@@ -585,10 +591,41 @@ namespace DOL.GS.API
         }
         public AppInventoryItemSalvageReturn salvage { get; set; }
 
+        public List<MobThatDropItem> MobsThatDrop
+        {
+            get;
+            set;
+        }
+        public bool locked
+        {
+            get;
+            set;
+        }
+        public string unlockMessage
+        {
+            get;
+            set;
+        }
+        public int ownerLot
+        {
+            get;
+            set;
+        }
         public AppInventoryItem(DbInventoryItem item)
         {
             this.id_nb = item.Id_nb;
             this.name = item.Name;
+            if (item.Template?.Utility > 0)
+            {
+                this.utility = item.Template.Utility;
+            }
+            else if (item.Utility > 0)
+            {
+                this.utility = item.Utility;
+            } else
+            {
+                this.utility = item.Template.GetTotalUtility();
+            }
             this.model = item.Model;
             this.objectId = item.ObjectId;
             this.object_type = item.Object_Type;
@@ -633,6 +670,7 @@ namespace DOL.GS.API
 
             this.price = (int)val;
             this.sellPrice = item.SellPrice;
+            sellPrice += sellPrice * ServerProperties.Properties.MARKET_FEE_PERCENT / 100;
             if (item.ListedTime > 0)
             {
                 this.secondsSinceList = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - item.ListedTime;
@@ -660,13 +698,70 @@ namespace DOL.GS.API
             {
                 this.enhancePointsNeeded = QualityAssessmentService.GetItemThresholds(item.Level).pointsNeeded;
             }
-
-
+            this.ownerLot = item.OwnerLot;
+             
             // this.secondsSinceList = (ulong)DateTime.Now.Subtract(DateTime.UnixEpoch).TotalSeconds;
         }
 
         public AppInventoryItem(DbItemTemplate template) : this(new DbInventoryItem(template))
         {
+        }
+        public AppInventoryItem(ItemDatabaseItem template, BTPlayer player) : this(new DbInventoryItem(template))
+        {
+            MobsThatDrop = template.MobsThatDrop.Select(a => new MobThatDropItem(a)).ToList();
+            
+            bool unlocked = false;
+            foreach (var mob in MobsThatDrop)
+            {
+                string zoneKey = $"zonedb_{mob.ZoneID.ToString()}";
+                if (!player.ExploreList.Contains(zoneKey))
+                {
+                 //   mob.Name = "";
+                  //  mob.ZoneName = "";
+
+                } else
+                {
+                    unlocked = true;
+                }
+
+            }
+            if (!unlocked)
+            {
+                if (MobsThatDrop.Count == 0)
+                {
+                    unlockMessage = "Unlock";
+                } else
+                {
+                    unlockMessage = $"Requires Tome of {MobsThatDrop[0].ZoneName}";
+                }
+                this.locked = true;
+                this.name = "?";
+                this.level = -1;
+                this.MobsThatDrop = new List<MobThatDropItem>();
+                this.bonus1 = 0;
+                this.bonus2 = 0;
+                this.bonus3 = 0;
+                this.bonus4 = 0;
+                this.bonus5 = 0;
+                this.bonus6 = 0;
+                this.bonus7 = 0;
+                this.bonus8 = 0;
+                this.bonus9 = 0;
+                this.bonus10 = 0;
+
+                this.bonus1Type = 0;
+                this.bonus2Type = 0;
+                this.bonus3Type = 0;
+                this.bonus4Type = 0;
+                this.bonus5Type = 0;
+                this.bonus6Type = 0;
+                this.bonus7Type = 0;
+                this.bonus8Type = 0;
+                this.bonus9Type = 0;
+                this.bonus10Type = 0;
+                this.dps_af = 0;
+            }
+
         }
     }
     public class AppEnhancementData

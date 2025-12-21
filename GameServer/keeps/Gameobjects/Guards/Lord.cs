@@ -2,6 +2,8 @@ using Blackthorn.GS;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.API;
+using DOL.GS.GameEvents;
 using DOL.GS.PacketHandler;
 using DOL.GS.PlayerClass;
 using DOL.GS.ServerProperties;
@@ -51,6 +53,8 @@ namespace DOL.GS.Keeps
 
         private eRealm m_lastRealm = eRealm.None;
         private long m_lastSpawnTime = 0;
+
+  
 
         public override double GetArmorAbsorb(eArmorSlot slot)
         {
@@ -357,7 +361,7 @@ namespace DOL.GS.Keeps
             {
                 if (points >= 3)
                 {
-                    message += $"\n\nIt appears you have some Monster Slaying Points! do you want to [exchange them] for a random item reward? I'll try hand you something that you need! The more points that you exchange, the better the reward!";
+                    message += $"\n\n[BETA ONLY FEATURE]\nIt appears you have some Monster Slaying Points! do you want to [exchange them] for a random item reward? I'll try hand you something that you need! The more points that you exchange, the better the reward!";
                     hasOptions = true;
                 }
                 else
@@ -491,7 +495,6 @@ namespace DOL.GS.Keeps
 
             if (str == "exchange them" && this.Component?.Keep != null && HAND_IN_POINTS_KEEP_IDs.Contains(Component.Keep.KeepID))
             {
-
                 int points = player.Settings.FrontierMonsterSlayingPoints;
                 if (points <= 0)
                 {
@@ -503,64 +506,114 @@ namespace DOL.GS.Keeps
                     SayTo(player, $"Come back when you have at least 3 Frontier Monster Slaying points!");
                     return true;
                 }
+                // Get available bosses for player's realm
+                var availableBosses = FMSBosses.BossesByRealm.ContainsKey(player.Realm) 
+                    ? FMSBosses.BossesByRealm[player.Realm].ToList()
+                    : new List<FMSBoss>();
+                availableBosses.AddRange(FMSBosses.BossesByRealm[eRealm.None]);
+                player.Out.SendMessage($"FMSBosses.BossesByRealm[eRealm.None] realm 0 {FMSBosses.BossesByRealm[eRealm.None].Count}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+
+                if (availableBosses.Count == 0)
+                {
+                    SayTo(player, $"I don't have any boss rewards available for your realm at this time.");
+                    return true;
+                }
+
+                // Store that player is selecting a boss
+                player.TempProperties.SetProperty("FMS_SELECTING_BOSS", true);
+
+                // Build boss selection message
+                string message = "Select a boss to receive a reward from their loot table:\n\n";
+                foreach (var boss in availableBosses.OrderBy(a => a.Name))
+                {
+                    message += $"[{boss.Name}]\n";
+                }
+                message += "\nWhisper the boss name to receive a reward from their loot!";
+
+                player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_PopupWindow);
+                return true;
+            }
+
+            // Check if player is in boss selection mode
+            if (player.TempProperties.GetProperty<bool>("FMS_SELECTING_BOSS"))
+            {
+                int points = player.Settings.FrontierMonsterSlayingPoints;
+                if (points < 3)
+                {
+                    player.TempProperties.RemoveProperty("FMS_SELECTING_BOSS");
+                    SayTo(player, $"You no longer have enough points!");
+                    return true;
+                }
+
+                // Get available bosses for player's realm
+                var availableBosses = FMSBosses.BossesByRealm.ContainsKey(player.Realm) 
+                    ? FMSBosses.BossesByRealm[player.Realm].ToList()
+                    : new List<FMSBoss>();
+
+                availableBosses.AddRange(FMSBosses.BossesByRealm[eRealm.None]);
+                // Find matching boss (case-insensitive)
+                var selectedBoss = availableBosses.FirstOrDefault(b => 
+                    b.Name.Equals(str, StringComparison.OrdinalIgnoreCase));
+
+                if (selectedBoss == null)
+                {
+                    SayTo(player, $"I don't recognize that boss name. Please select from the available options.");
+                    return true;
+                }
+
+
                 int minUtility = Math.Min(65, (50 - 5) + (points / 3));
 
                 DbItemTemplate chosenReward = null;
                 if (Util.Chance(10) && points >= 10)
                 {
                     List<DbItemTemplate> patterns = PatternLootGen.RarePatterns.Where(A => A.Realm == 0 || A.Realm == (int)player.Realm).ToList();
-
                     chosenReward = patterns[Util.Random(0, patterns.Count - 1)];
-                   
                 }
                 else
                 {
-
+                    // Get loot from selected boss's loot table
                     List<DbItemTemplate> potentialRewards2 = new List<DbItemTemplate>();
 
-                
-                    foreach (var item in LootGeneratorTemplateSets.GetAllItems())
+                    var loot = LootGeneratorTemplateSets.GetLootTemplatesForName(selectedBoss.LootListID);
+                    foreach (var lootEntry in loot.Values)
                     {
+                        var item = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootEntry.ItemTemplateID);
+                        if (item == null) continue;
                         if (!item.DropsInGame) continue;
-
                         if (!BTUtils.IsItemGoodForPlayer(player as BTPlayer, item)) continue;
                         if (item.Level < player.Level - 1) continue;
-                        // if (item.Level > player.Level + 10) continue;
-                        if (item.Realm != (int)player.Realm) continue;
+                        if (item.Realm != (int)player.Realm && item.Realm != 0) continue;
                         if (item.Utility < minUtility) continue;
                         if (item.Utility > minUtility + 5) continue;
 
-                        //  Console.WriteLine($"{item.Name}!");
                         potentialRewards2.Add(item);
                     }
+
                     if (potentialRewards2.Count == 0)
                     {
-                        SayTo(player, $"Something went wrong");
+                        SayTo(player, $"I couldn't find any suitable rewards from {selectedBoss.Name}'s loot for you, you may need more points first!");
                         return true;
                     }
                     chosenReward = potentialRewards2[Util.Random(0, potentialRewards2.Count - 1)];
-
                 }
-                
+
                 if (chosenReward != null)
                 {
                     DbInventoryItem invitem = GameInventoryItem.Create(chosenReward);
                     player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, invitem);
 
-
-                    player.Out.SendMessage($"You receive {chosenReward.Name} in exchange for your {player.Settings.FrontierMonsterSlayingPoints} points!", eChatType.CT_Loot, eChatLoc.CL_ChatWindow);
+                    player.Out.SendMessage($"You receive {chosenReward.Name} from {selectedBoss.Name}'s loot in exchange for your {player.Settings.FrontierMonsterSlayingPoints} points!", eChatType.CT_Loot, eChatLoc.CL_ChatWindow);
                     foreach (var p2 in ClientService.Instance.GetPlayers())
                     {
                         if (p2.Realm != player.Realm) continue;
                         bool turnedOn = p2.TempProperties.GetProperty<bool>("FMS_SEE_LOOT");
                         if (!turnedOn) continue;
-                        p2.Out.SendMessage($"{player.Name} received {invitem.Name} from {this.Name} in exchange for {player.Settings.FrontierMonsterSlayingPoints} monster slaying points!", eChatType.CT_Loot, eChatLoc.CL_ChatWindow);
+                        p2.Out.SendMessage($"{player.Name} received {invitem.Name} from {selectedBoss.Name} via {this.Name} in exchange for {player.Settings.FrontierMonsterSlayingPoints} monster slaying points!", eChatType.CT_Loot, eChatLoc.CL_ChatWindow);
                     }
                     player.Settings.FrontierMonsterSlayingPoints = 0;
-
-
-                   
-
+                    // Clear selection state
+                    player.TempProperties.RemoveProperty("FMS_SELECTING_BOSS");
                 }
 
                 return true;

@@ -66,6 +66,40 @@ namespace DOL.GS.Commands
                         UpdateItemPrices.StartScript(items);
                         break;
                     }*/
+                case "achieve":
+                    if (player.Client.Account.Badges != null)
+                    {
+                        player.Out.SendMessage($"You currently haveee {player.Client.Account.Badges.Length} badges", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    } else
+                    {
+
+                        player.Achieve(AchievementUtils.AchievementNames.Alb_Deathblows, 1);
+                    }
+                    break;
+                case "effect":
+                    {
+                        ushort id = ushort.Parse(args[2]);
+                        player.Out.SendSpellEffectAnimation(player, player, id, 0, false, 1);
+                    }
+                    break;
+                case "effect--":
+                    {
+                        ushort id = player.TempProperties.GetProperty<ushort>("effectidtest", 11306);
+                        id -= 1;
+                        player.TempProperties.SetProperty("effectidtest", id);
+                        player.Out.SendSpellEffectAnimation(player, player, id, 0, false, 1);
+                        player.Out.SendMessage($"Showing id {id}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    }
+                    break;
+                case "effect++":
+                    {
+                        ushort id = player.TempProperties.GetProperty<ushort>("effectidtest", 11306);
+                        id += 1;
+                        player.TempProperties.SetProperty("effectidtest", id);
+                        player.Out.SendSpellEffectAnimation(player, player, id, 0, false, 1);
+                        player.Out.SendMessage($"Showing id {id}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    }
+                    break;
                 case "loadpostings":
                     LFGPostingService.LoadPostingsFromDatabase();
                     player.Out.SendMessage($"done", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
@@ -128,7 +162,8 @@ namespace DOL.GS.Commands
                         foreach (var item2 in LootGeneratorTemplateSets.GetAllItems())
                         {
                             if (!BTUtils.IsItemGoodForPlayer(player as BTPlayer, item2)) continue;
-                            if (item2.Utility < 60) continue;
+                            if (item2.Utility < player.Level + 10) continue;
+                            if (item2.Level > player.Level + 8) continue;
                             string key = item2.Object_Type + "_" + item2.Item_Type;
                             if (keysGiven.Contains(key)) continue;
                             keysGiven.Add(key);

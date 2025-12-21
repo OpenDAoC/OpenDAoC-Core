@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using DOL.Database.Attributes;
 
 namespace DOL.Database
@@ -30,6 +31,9 @@ namespace DOL.Database
 		private int m_realm_timer_realm;
 		private DateTime m_realm_timer_last_combat;
 		private DateTime m_lastDisconnected;
+
+		// Lock object for thread-safe access to achievements and badges
+		private readonly object m_achievementsLock = new object();
 		
 		/// <summary>
 		/// Create account row in DB
@@ -332,5 +336,142 @@ namespace DOL.Database
 		/// </summary>
 		[Relation(LocalField = "Name", RemoteField = "Name", AutoLoad = true, AutoDelete = true)]
 		public DbAccountXCustomParam[] CustomParams;
-	}
+
+        [Relation(LocalField = "Account_ID", RemoteField = "AccountId", AutoLoad = true, AutoDelete = true)]
+        public DbAchievement[] Achievements;
+
+        [Relation(LocalField = "Name", RemoteField = "AccountName", AutoLoad = true, AutoDelete = true)]
+        public DbBadgeXAccount[] Badges;
+
+		public DbAchievement[] GetAchievementsSnapshot()
+		{
+			lock (m_achievementsLock)
+			{
+				if (Achievements == null)
+					return Array.Empty<DbAchievement>();
+
+				return Achievements.Where(a => a != null).ToArray();
+			}
+		}
+
+		public DbAchievement FindAchievement(Func<DbAchievement, bool> predicate)
+		{
+			lock (m_achievementsLock)
+			{
+				if (Achievements == null)
+					return null;
+
+				return Achievements.Where(a => a != null).FirstOrDefault(predicate);
+			}
+		}
+
+		public bool AnyAchievement(Func<DbAchievement, bool> predicate)
+		{
+			lock (m_achievementsLock)
+			{
+				if (Achievements == null)
+					return false;
+
+				return Achievements.Where(a => a != null).Any(predicate);
+			}
+		}
+
+		public DbBadgeXAccount[] GetBadgesSnapshot()
+		{
+			lock (m_achievementsLock)
+			{
+				if (Badges == null)
+					return Array.Empty<DbBadgeXAccount>();
+
+				return Badges.Where(b => b != null).ToArray();
+			}
+		}
+
+		public DbAchievement FindOrCreateAchievement(string accountId, int realm, string achievementName, int initialCount = 0)
+		{
+			lock (m_achievementsLock)
+			{
+				var achievement = Achievements?.FirstOrDefault(a => a != null &&
+					a.AccountId == accountId &&
+					a.Realm == realm &&
+					a.AchievementName == achievementName);
+
+				if (achievement == null)
+				{
+					achievement = new DbAchievement
+					{
+						AccountId = accountId,
+						AchievementName = achievementName,
+						Realm = realm,
+						Count = initialCount
+					};
+
+					if (Achievements == null)
+						Achievements = new DbAchievement[1] { achievement };
+					else
+					{
+						var newArray = new DbAchievement[Achievements.Length + 1];
+						Array.Copy(Achievements, newArray, Achievements.Length);
+						newArray[Achievements.Length] = achievement;
+						Achievements = newArray;
+					}
+				}
+
+				return achievement;
+			}
+		}
+
+		public void AddAchievementToArray(DbAchievement achievement)
+		{
+			if (achievement == null)
+				return;
+
+			lock (m_achievementsLock)
+			{
+				if (Achievements == null)
+				{
+					Achievements = new DbAchievement[1] { achievement };
+				}
+				else
+				{
+					if (Achievements.Any(a => a != null &&
+						a.AccountId == achievement.AccountId &&
+						a.Realm == achievement.Realm &&
+						a.AchievementName == achievement.AchievementName))
+						return;
+
+					var newArray = new DbAchievement[Achievements.Length + 1];
+					Array.Copy(Achievements, newArray, Achievements.Length);
+					newArray[Achievements.Length] = achievement;
+					Achievements = newArray;
+				}
+			}
+		}
+
+		public void AddBadgeToArray(DbBadgeXAccount badge)
+		{
+			if (badge == null)
+				return;
+
+			lock (m_achievementsLock)
+			{
+				if (Badges == null)
+				{
+					Badges = new DbBadgeXAccount[1] { badge };
+				}
+				else
+				{
+					if (Badges.Any(b => b != null &&
+						b.AccountName == badge.AccountName &&
+						b.BadgeKey == badge.BadgeKey))
+						return;
+
+					var newArray = new DbBadgeXAccount[Badges.Length + 1];
+					Array.Copy(Badges, newArray, Badges.Length);
+					newArray[Badges.Length] = badge;
+					Badges = newArray;
+				}
+			}
+		}
+    }
 }

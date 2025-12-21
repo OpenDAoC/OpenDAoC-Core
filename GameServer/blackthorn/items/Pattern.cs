@@ -128,9 +128,12 @@ namespace DOL.GS
             var weapon = targetItem as GameInventoryItem;
             if (weapon == null) return false;
 
-            if (weapon.Object_Type is < (int) eObjectType._FirstWeapon or > (int) eObjectType._LastWeapon)
+            bool isWeapon = weapon.Object_Type is >= (int)eObjectType._FirstWeapon and <= (int)eObjectType._LastWeapon;
+            bool isShield = weapon.Object_Type == (int)eObjectType.Shield;
+
+            if (!isWeapon && !isShield)
             {
-                player.Out.SendMessage("You can only apply speed patterns to weapons.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("You can only apply speed patterns to weapons and shields.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return false;
             }
 
@@ -910,17 +913,13 @@ namespace DOL.GS
         public override bool CanApplyToItem(DbInventoryItem targetItem, out string failureReason)
         {
             failureReason = string.Empty;
-            
-            if (targetItem.Object_Type is < (int)eObjectType._FirstWeapon or > (int)eObjectType._LastWeapon)
-            {
-                failureReason = "Speed patterns can only be applied to weapons.";
-                return false;
-            }
 
-            // Celtic Spear != Large Weapon
-            if (targetItem.Object_Type != Object_Type)
+            bool isWeapon = targetItem.Object_Type is >= (int)eObjectType._FirstWeapon and <= (int)eObjectType._LastWeapon;
+            bool isShield = targetItem.Object_Type == (int)eObjectType.Shield;
+
+            if (!isWeapon && !isShield)
             {
-                failureReason = "This speed pattern is for a different kind of weapon.";
+                failureReason = "Speed patterns can only be applied to weapons and shields.";
                 return false;
             }
 
@@ -931,12 +930,27 @@ namespace DOL.GS
                 return false;
             }
 
+            // Celtic Spear != Large Weapon
+            // Special case: Left Axe (17) is compatible with Axe (13) for left hand slot
+            if (targetItem.Object_Type != Object_Type)
+            {
+                bool isLeftAxeCompatible = Item_Type == (int)eInventorySlot.LeftHandWeapon
+                    && Object_Type == (int)eObjectType.Axe
+                    && targetItem.Object_Type == (int)eObjectType.LeftAxe;
+
+                if (!isLeftAxeCompatible)
+                {
+                    failureReason = "This speed pattern is for a different kind of weapon.";
+                    return false;
+                }
+            }
+
             return true;
         }
         
         public override string GetCompatibilityDescription()
         {
-            return "Can be applied to a weapon to adjust its speed.";
+            return "Can be applied to weapons and shields to adjust their speed.";
         }
     }
     
@@ -950,25 +964,32 @@ namespace DOL.GS
         public override bool CanApplyToItem(DbInventoryItem targetItem, out string failureReason)
         {
             failureReason = string.Empty;
-            
+
+            // Potions cannot be recharged
+            if (targetItem.Object_Type == (int)eObjectType.Magical && targetItem.Item_Type == (int)eInventorySlot.FirstBackpack)
+            {
+                failureReason = "Potions cannot be recharged.";
+                return false;
+            }
+
             if (targetItem.MaxCharges == 0)
             {
                 failureReason = "This item does not have charges to recharge.";
                 return false;
             }
-            
+
             if (targetItem.Charges == targetItem.MaxCharges)
             {
                 failureReason = "This item already has maximum charges.";
                 return false;
             }
-            
+
             if (targetItem.Id_nb.Contains("recharge_stone"))
             {
                 failureReason = "Recharge stones cannot be recharged.";
                 return false;
             }
-            
+
             return true;
         }
         

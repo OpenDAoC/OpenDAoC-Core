@@ -90,6 +90,21 @@ namespace DOL.GS
                 get;
                 set;
             }
+            public int btDamageType
+            {
+                get;
+                set;
+            } 
+            public int btZoneId
+            {
+                get;
+                set;
+            }
+            public bool isBtSearch
+            {
+                get;
+                set;
+            }
             #region Market Explorer Packets Debug
             /*
 
@@ -547,7 +562,16 @@ namespace DOL.GS
 
             IEnumerable<DbInventoryItem> candidates = GetInitialCandidates(search);
             candidates = ApplyFilters(player, candidates, search);
-            List<DbInventoryItem> items = candidates.Take(ServerProperties.Properties.MARKET_SEARCH_LIMIT).ToList();
+            List<DbInventoryItem> items = null;
+            if (search.isBtSearch)
+            {
+                //pagination is done in a different place for bt api search
+                items = candidates.ToList(); 
+            }
+            else
+            {
+                items = candidates.Take(ServerProperties.Properties.MARKET_SEARCH_LIMIT).ToList();
+            }
 
             watch.Stop();
 
@@ -670,6 +694,10 @@ namespace DOL.GS
                     || (item.Bonus8Type == search.btBonus3Type && item.Bonus8 >= search.btBonus3Value)
                     || (item.Bonus9Type == search.btBonus3Type && item.Bonus9 >= search.btBonus3Value)
                     || (item.Bonus10Type == search.btBonus3Type && item.Bonus10 >= search.btBonus3Value));
+            }
+            if (search.btDamageType > 0)
+            {
+                candidates = candidates.Where(item => item.Type_Damage == search.btDamageType);
             }
             if (search.btUsableOnly)
             {

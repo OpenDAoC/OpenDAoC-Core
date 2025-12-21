@@ -380,10 +380,12 @@ namespace DOL.GS.PacketHandler
 				}
 
 				// buffs/debuffs only; remove base, item bonus, RA bonus, race bonus
+				// Also include AbilityBonus so bolster resists display in the buff section
 				for (int i = 0; i < updateResists.Length; i++)
 				{
 					int buff = m_gameClient.Player.GetModifiedFromBuffs((eProperty) updateResists[i]);
-					pak.WriteShort((ushort) buff);
+					int abilityBonus = m_gameClient.Player.AbilityBonus[(eProperty) updateResists[i]];
+					pak.WriteShort((ushort) (buff + abilityBonus));
 				}
 
 				// item bonuses

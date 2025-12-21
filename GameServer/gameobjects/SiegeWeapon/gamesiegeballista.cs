@@ -17,6 +17,8 @@
  *
  */
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
+
 /*1,Ballista,1,ammo,0.46,1
 2,Catapult,2,ammo,0.39,1
 3,Trebuchet,2,ammo,1.03,1
@@ -56,7 +58,7 @@ namespace DOL.GS
 				0,//loading
 				0//fireing base delay
 			};
-			BaseDamage = 75;
+			BaseDamage = Properties.SIEGE_DAMAGE_BALLISTA;
 			MinAttackRange = 50;
 			MaxAttackRange = 4000;
 			SIEGE_WEAPON_CONTROLE_DISTANCE=75; //since LOS is based on Owner, making distance smaller
@@ -134,6 +136,8 @@ namespace DOL.GS
 
 
 		}
+
+		public override int MaxHealth => Properties.SIEGE_HEALTH_BALLISTA;
 
 		/// <summary>
 		/// Calculates the damage based on the target type (door, siege, player)

@@ -167,8 +167,10 @@ namespace DOL.GS
             AddStep(ZoneService.Instance, ZoneService.Instance.Tick);
 
             // [BT] Blackthorn services start.
+            AddStep(SupplyCampService.Instance, SupplyCampService.Instance.Tick);
             AddStep(ThidrankiParticipationService.Instance, ThidrankiParticipationService.Instance.Tick);
             AddStep(FrontierParticipationService.Instance, FrontierParticipationService.Instance.Tick);
+            AddStep(RvrQueueService.Instance, RvrQueueService.Instance.Tick);
             AddStep(FrontierPortalService.Instance, FrontierPortalService.Instance.Tick);
             AddStep(FrontierCashoutService.Instance, FrontierCashoutService.Instance.Tick);
             AddStep(KeepSiegeService.Instance, KeepSiegeService.Instance.Tick);
@@ -182,6 +184,7 @@ namespace DOL.GS
             AddStep(MobDeathTrackingService.Instance, MobDeathTrackingService.Instance.Tick);
             AddStep(EchoService.Instance, EchoService.Instance.Tick);
             // [BT] Blackthorn services end.
+
 
             AddStep(ClientService.Instance, ClientService.Instance.EndTick);
 

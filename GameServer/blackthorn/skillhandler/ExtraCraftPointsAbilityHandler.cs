@@ -101,7 +101,7 @@ namespace DOL.GS.SkillHandler
                 }
             }
 
-            ECSGameEffectFactory.Create(new(player, duration, 1), skill, charges, iconId, static (in ECSGameEffectInitParams i, eCraftingSkill skill, int charges, ushort iconId) => new ExtraCraftPointsECSAbilityEffect(i, skill, charges, iconId));
+            ECSGameEffectFactory.Create(new(player, duration, 1), skill, charges, iconId, static (in i, skill, charges, iconId) => new ExtraCraftPointsECSAbilityEffect(i, skill, charges, iconId));
         }
     }
 } 

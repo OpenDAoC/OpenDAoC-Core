@@ -16,9 +16,8 @@ namespace DOL.GS
 	/// </summary>
 	public class GameSiegeWeapon : GameMovingObject
 	{
-		public GameSiegeWeapon()
+		public GameSiegeWeapon() : base(new BlankBrain())
 		{
-			SetOwnBrain(new BlankBrain());
 			this.Realm = 0;
 			Level = 1;
 			CurrentState = eState.Inactive;
@@ -199,7 +198,17 @@ namespace DOL.GS
 		/// The maximum range a target/groundtarget must be below for this siege to fire
 		/// </summary>
 		public int MaxAttackRange;
-		
+
+		/// <summary>
+		/// Cached ground target coordinates at the time of firing.
+		/// Prevents exploit where player moves ground target after firing but before damage is applied.
+		/// </summary>
+		protected Point3D m_cachedFireTarget;
+
+		/// <summary>
+		/// Gets the cached fire target location. Returns the cached location if set, otherwise falls back to current GroundTarget.
+		/// </summary>
+		public Point3D FireTarget => m_cachedFireTarget ?? GroundTarget;
 
 		#endregion
 		#region public methode
@@ -289,6 +298,10 @@ namespace DOL.GS
 			CurrentState &= ~eState.Aimed;
 			SetGroundTarget(Owner.TargetObject.X, Owner.TargetObject.Y, Owner.TargetObject.Z);
 			TargetObject = Owner.TargetObject;
+
+			// Cache the fire target location when aiming to prevent ground target manipulation exploit
+			m_cachedFireTarget = new Point3D(Owner.TargetObject.X, Owner.TargetObject.Y, Owner.TargetObject.Z);
+
 			SiegeWeaponTimer.CurrentAction = SiegeTimer.eAction.Aiming;
             Heading = GetHeading( GroundTarget );
 			PreAction();
@@ -356,6 +369,14 @@ namespace DOL.GS
 				}
 			}
    
+			// Stop any running timer and close interface before moving
+			if (SiegeWeaponTimer.IsAlive)
+			{
+				SiegeWeaponTimer.Stop();
+				if (Owner != null)
+					Owner.Out.SendSiegeWeaponCloseInterface();
+			}
+
 			//unarmed & unaim siege weapon
 			CurrentState &= ~eState.Armed;
 			TargetObject = null;
@@ -403,16 +424,16 @@ namespace DOL.GS
 			}
 			if (TargetObject != null)
 				SetGroundTarget(TargetObject.X, TargetObject.Y, TargetObject.Z);
-			if (GroundTarget == null)
+			if (FireTarget == null)
 				return;
 
 			//Range Checks
-			if (MinAttackRange != -1 && this.GetDistanceTo(GroundTarget) < MinAttackRange)
+			if (MinAttackRange != -1 && this.GetDistanceTo(FireTarget) < MinAttackRange)
 			{
 				Owner.Out.SendMessage("Your target is too close to this siege weapon!", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
 				return;
 			}
-			if (MaxAttackRange != -1 && this.GetDistanceTo(GroundTarget) > MaxAttackRange)
+			if (MaxAttackRange != -1 && this.GetDistanceTo(FireTarget) > MaxAttackRange)
 			{
 				Owner.Out.SendMessage("Your target is too far away to this siege weapon!", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
 				return;
@@ -812,13 +833,30 @@ namespace DOL.GS
 				default: break;
 			}
 
+			// If not armed, chain to arming action and return the delay to keep timer alive
+			if ((SiegeWeapon.CurrentState & GameSiegeWeapon.eState.Armed) != GameSiegeWeapon.eState.Armed)
+			{
+				CurrentAction = eAction.Arming;
+				int armingDelay = SiegeWeapon.GetActionDelay(eAction.Arming);
+
+				if (SiegeWeapon.Owner != null)
+				{
+					SiegeWeapon.Owner.Out.SendMessage("You prepare " + SiegeWeapon.GetName(0, false) + " for firing. (" + (armingDelay / 1000).ToString("N") + "s until armed)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					if (SiegeWeapon is GameSiegeRam)
+						SiegeWeapon.Owner.Out.SendSiegeWeaponInterface(SiegeWeapon, (armingDelay + 2000) / 100);
+					else
+						SiegeWeapon.Owner.Out.SendSiegeWeaponInterface(SiegeWeapon, armingDelay / 100);
+				}
+
+				return armingDelay;
+			}
+
+			// Action complete, no chaining needed
 			if (SiegeWeapon.Owner != null)
 			{
-				SiegeWeapon.Owner.Out.SendSiegeWeaponInterface(this.SiegeWeapon, 0);
+				SiegeWeapon.Owner.Out.SendSiegeWeaponInterface(SiegeWeapon, 0);
 			}
-			if ((SiegeWeapon.CurrentState & GameSiegeWeapon.eState.Armed) != GameSiegeWeapon.eState.Armed)
-				SiegeWeapon.Arm();
-			
+
 			return 0;
 		}
 	}

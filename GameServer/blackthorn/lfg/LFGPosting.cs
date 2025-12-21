@@ -117,6 +117,7 @@ namespace DOL.GS
         /// Gets the age of the posting in minutes
         /// </summary>
         public int AgeInMinutes => (int)(DateTime.Now - DBPosting.CreatedAt).TotalMinutes;
+        public int TimeUntilInMinutes => (int)(DBPosting.StartTime - DateTime.UtcNow).TotalMinutes;
 
         /// <summary>
         /// Gets the time remaining until expiration in minutes
@@ -166,6 +167,36 @@ namespace DOL.GS
 
             return minutes == 0 ? $"{hours} hours ago" : $"{hours} hours {minutes} min ago";
         }
+        public string GetFormattedTimeUntil()
+        {
+            int until = TimeUntilInMinutes;
+            if (until < 0)
+            {
+                return "expired";
+            }
+            if (until < 60)
+                return $"{until} minutes";
+
+            int totalHours = until / 60;
+            int minutes = until % 60;
+            
+            if (totalHours < 24)
+            {
+                if (totalHours == 1)
+                    return minutes == 0 ? "1 hour" : $"1 hour {minutes} mins";
+
+                return minutes == 0 ? $"{totalHours} hours" : $"{totalHours} hours {minutes} mins";
+            }
+
+            int days = totalHours / 24;
+            int hours = totalHours % 24;
+            
+            if (days == 1)
+                return hours == 0 ? "1 day" : $"1 day {hours} hours";
+
+            return hours == 0 ? $"{days} days" : $"{days} days {hours} hours";
+        }
+
 
         public LFGPosting()
         {

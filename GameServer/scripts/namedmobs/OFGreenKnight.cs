@@ -9,11 +9,30 @@ using DOL.GS.Styles;
 
 namespace DOL.GS
 {
+
+/*
+Green Knight Epic Boss Script
+
+Fight Mechanics: 
+**Note** Have not fully verified this is how it works. 
+This is what I have found so far based on online information
+
+Boss has an AOE heat damage attack that triggers on melee hits
+The boss will periodically spawn adds (trees) around players in combat
+At certain health thresholds, the boss will walk to specific locations to heal himself
+While healing, the boss is immune to attacks and will not engage players
+The boss should use the tree adds to heal himself
+If there are no adds available, the healing phase ends and he clears aggro
+If the boss is out of combat for a certain period, he resets to full health and returns to his spawn point
+
+*/
     public class OFGreenKnight : GameEpicBoss
     {
+
         public OFGreenKnight() : base()
         {
         }
+        public override bool IsNamed { get => true; }
         public static int TauntID = 103;
         public static int TauntClassID = 2; //armsman
         public static Style taunt = SkillBase.GetStyleByID(TauntID, TauntClassID);
@@ -295,6 +314,9 @@ namespace DOL.AI.Brain
         List<GamePlayer> healer = new List<GamePlayer>();
         public int PickHeal(ECSGameTimer timer)
         {
+            //reset healer list, we dont want to keep it forever.
+            healer.Clear();
+
             if (Body.IsAlive)
             {
                 if (Body.InCombat && Body.IsAlive && HasAggro)
@@ -318,9 +340,19 @@ namespace DOL.AI.Brain
                         }
                         if (healer.Count > 0)
                         {
-                            GamePlayer Target =(GamePlayer) healer[Util.Random(0, healer.Count - 1)]; //pick random target from list
-                            RandomTarget = Target; //set random target to static RandomTarget
-                            if (RandomTarget != null) //check if it's not null
+                            while (RandomTarget == null)
+                            {
+                                var candidate = healer[Util.Random(0, healer.Count - 1)]; //pick random target from list
+                                if (candidate != null && candidate.IsAlive && candidate.IsWithinRadius(Body, 2500))
+                                {
+                                    RandomTarget = candidate; //set random target to static RandomTarget
+                                    break;
+                                }
+                                healer.Remove(candidate); //remove candidate from list so we dont pick it again
+                                if (healer.Count == 0)
+                                    break; //break if list is empty
+                            }
+                            if (RandomTarget != null)
                             {
                                 ClearAggroList(); //clear aggro list or it may still stick to current target
                                 AddToAggroList(RandomTarget, 550); //set that target big aggro so boss will attack him
@@ -556,6 +588,10 @@ namespace DOL.AI.Brain
                     new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(SpawnTrees),Util.Random(25000, 35000)); //25s-35s will spawn trees
                     IsSpawningTrees = true;
                 }
+                if (Body.TargetObject is GamePlayer targetPlayer && !targetPlayer.IsAlive)
+                {
+                    AttackMostWanted();
+                }
                 if (Body.TargetObject != null && HasAggro)
                     Body.styleComponent.NextCombatStyle = OFGreenKnight.taunt;
             }
@@ -587,6 +623,8 @@ namespace DOL.AI.Brain
                 CanHeal2 = false;
                 CanHeal3 = false;
                 CanHeal4 = false;
+                //clear healer list on reset as well.
+                healer.Clear();
             }
             base.Think();
         }

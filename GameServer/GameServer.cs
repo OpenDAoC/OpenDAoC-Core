@@ -314,11 +314,6 @@ namespace DOL.GS
 				if (!InitComponent(InitMetrics(), "Setup Metric Server"))
 					return false;
 
-				// -----------------------------------------------------------
-				// Init Discord Client Manager
-				if (!InitComponent(InitDiscordClientManager(), "Setup Discord Client Manager"))
-					return false;
-
 				//---------------------------------------------------------------
 				//Try to compile the Scripts
 				if (!InitComponent(CompileScripts(), "Script compilation"))
@@ -327,6 +322,11 @@ namespace DOL.GS
 				//---------------------------------------------------------------
 				//Try to init Server Properties
 				if (!InitComponent(Properties.InitProperties, "Server Properties Lookup"))
+					return false;
+
+				// -----------------------------------------------------------
+				// Init Discord Client Manager (must be after Server Properties are loaded)
+				if (!InitComponent(InitDiscordClientManager(), "Setup Discord Client Manager"))
 					return false;
 
 				//---------------------------------------------------------------
@@ -461,6 +461,11 @@ namespace DOL.GS
                 //---------------------------------------------------------------
                 //Load supply camps
                 if (!InitComponent(SupplyCampService.Instance.Load(), "Supply Camp Service"))
+					return false;
+
+				//---------------------------------------------------------------
+				//Load scouting posts
+				if (!InitComponent(ScoutingPostService.Instance.Load(), "Scouting Post Service"))
 					return false;
 
 				//---------------------------------------------------------------

@@ -44,6 +44,9 @@ namespace DOL.GS.GameEvents
 
 			RestedExperienceUtil.ApplyRestedExperience(player);
 
+			// RvR Queue: Check if player has pending queue entry
+			RvrQueueService.Instance.OnPlayerLogin(player);
+
 			if (!ServerProperties.Properties.SHOW_LOGINS || player.IsAnonymous)
 				return;
 
@@ -90,6 +93,9 @@ namespace DOL.GS.GameEvents
 				return;
 				
 			player.RestedExperience.LastLogoutTime = DateTime.Now;
+
+			// RvR Queue: Update queue entry to mark player as offline
+			RvrQueueService.Instance.OnPlayerLogout(player);
 
 			if (ServerProperties.Properties.SHOW_LOGINS == false)
 				return;

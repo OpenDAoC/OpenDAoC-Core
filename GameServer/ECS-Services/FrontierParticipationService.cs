@@ -13,9 +13,10 @@ namespace DOL.GS
         private static long lastAwardTick = 0;
 
         private const int PLAYER_KILL_CONTRIBUTION = 25;
-        private const int LORD_KILL_CONTRIBUTION = 50;
+        private const int LORD_KILL_CONTRIBUTION = 100;
         private const int DIE_TO_PLAYER_CONTRIBUTION = 15;
         private const int WALL_REPAIR_CONTRIBUTION = 5;
+        private const int KEEP_SUPPLY_CONTRIBUTION = 5;
 
         private static long AWARD_INTERVAL = Properties.FRONTIER_PARTICIPATION_AWARD_INTERVAL * 60000;
 
@@ -191,6 +192,12 @@ namespace DOL.GS
                     before = killer.TotalEffort;
                     killer.AddEffort(awardAmount);
                     break;
+                case eParticipationType.KeepSupply:
+                    activeParticipant = killer;
+                    awardAmount = CalculateAwardFromParticipation(killer, partType);
+                    before = killer.TotalEffort;
+                    killer.AddEffort(awardAmount);
+                    break;
             }
             if(activeParticipant == null) return;
 
@@ -282,6 +289,9 @@ namespace DOL.GS
                 case eParticipationType.WallRepair:
                     value = WALL_REPAIR_CONTRIBUTION;
                     break;
+                case eParticipationType.KeepSupply:
+                    value = KEEP_SUPPLY_CONTRIBUTION;
+                    break;
             }
 
             return Math.Max(0, value);
@@ -334,6 +344,63 @@ namespace DOL.GS
             if (repairer == null) return;
             if (repairer.CurrentRegionID == 249) return; // Don't count Darkness Falls
             AddPlayerParticipation(repairer.FrontierParticipant, eParticipationType.WallRepair);
+        }
+
+        public static void PlayerSuppliesKeep(BTPlayer supplier)
+        {
+            if (supplier == null) return;
+            if (supplier.CurrentRegionID == 249) return; // Don't count Darkness Falls
+            AddPlayerParticipation(supplier.FrontierParticipant, eParticipationType.KeepSupply);
+        }
+
+        public static void PlayerCapturesSupplyCamp(BTPlayer capturer)
+        {
+            if (capturer == null) return;
+            if (capturer.CurrentRegionID == 249) return; // Don't count Darkness Falls
+
+            int amount = Properties.SUPPLY_CAMP_CAPTURE_PARTICIPATION;
+            if (amount <= 0) return;
+
+            int before = capturer.FrontierParticipant.TotalEffort;
+            capturer.FrontierParticipant.AddEffort(amount);
+            int gained = capturer.FrontierParticipant.TotalEffort - before;
+
+            if (gained > 0)
+            {
+                SendContributionUpdateMessage(capturer.FrontierParticipant, gained);
+
+                if (capturer.Settings != null)
+                {
+                    capturer.Settings.TotalEffort = capturer.FrontierParticipant.TotalEffort;
+                    capturer.Settings.LastBountyUpdate = DateTime.UtcNow;
+                    capturer.Settings.Dirty = true;
+                }
+            }
+        }
+
+        public static void PlayerCapturesScoutingPost(BTPlayer capturer)
+        {
+            if (capturer == null) return;
+            if (capturer.CurrentRegionID == 249) return; // Don't count Darkness Falls
+
+            int amount = Properties.SCOUTING_POST_CAPTURE_PARTICIPATION;
+            if (amount <= 0) return;
+
+            int before = capturer.FrontierParticipant.TotalEffort;
+            capturer.FrontierParticipant.AddEffort(amount);
+            int gained = capturer.FrontierParticipant.TotalEffort - before;
+
+            if (gained > 0)
+            {
+                SendContributionUpdateMessage(capturer.FrontierParticipant, gained);
+
+                if (capturer.Settings != null)
+                {
+                    capturer.Settings.TotalEffort = capturer.FrontierParticipant.TotalEffort;
+                    capturer.Settings.LastBountyUpdate = DateTime.UtcNow;
+                    capturer.Settings.Dirty = true;
+                }
+            }
         }
 
         public static void PlayerBountyCashIn(BTPlayer player, long amount)
@@ -474,6 +541,11 @@ namespace DOL.GS
         public FrontierParticipant(GamePlayer participant)
         {
             Participator = participant;
+        }
+
+        public void UpdateParticipator(GamePlayer newParticipator)
+        {
+            Participator = newParticipator;
         }
 
         // Thread-safe operations

@@ -18,8 +18,10 @@
  */
 
 using System.Collections;
+using System.Collections.Generic;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS
 {
@@ -44,7 +46,7 @@ namespace DOL.GS
 				0,//loading
 				0//fireing base delay
 			};//en ms
-			BaseDamage = 100;
+			BaseDamage = Properties.SIEGE_DAMAGE_CATAPULT;
 			MinAttackRange = 1000;
 			MaxAttackRange = 3000;
 			AttackRadius = 150;
@@ -105,6 +107,10 @@ namespace DOL.GS
 
 			CurrentState &= ~eState.Aimed;
 			SetGroundTarget(newGroundTarget.X, newGroundTarget.Y, newGroundTarget.Z);
+
+			// Cache the fire target location when aiming to prevent ground target manipulation exploit
+			m_cachedFireTarget = new Point3D(newGroundTarget.X, newGroundTarget.Y, newGroundTarget.Z);
+
 			SiegeWeaponTimer.CurrentAction = SiegeTimer.eAction.Aiming;
             Heading = GetHeading( GroundTarget );
 			PreAction();
@@ -170,7 +176,12 @@ namespace DOL.GS
 		{
 			ArrayList list = new ArrayList(20);
 
-			foreach (GamePlayer player in WorldMgr.GetPlayersCloseToSpot(CurrentRegionID, GroundTarget.X, GroundTarget.Y, GroundTarget.Z, (ushort) AttackRadius))
+			// Use FireTarget (cached location from when Fire() was called) to prevent ground target manipulation exploit
+			var fireTarget = FireTarget;
+			if (fireTarget == null)
+				return list;
+
+			foreach (GamePlayer player in WorldMgr.GetPlayersCloseToSpot(CurrentRegionID, fireTarget.X, fireTarget.Y, fireTarget.Z, (ushort) AttackRadius))
 			{
 				if (Owner != null && GameServer.ServerRules.IsAllowedToAttack(Owner, player, true))
 				{
@@ -182,7 +193,7 @@ namespace DOL.GS
 				}
 			}
 
-			foreach (GameDoorBase door in CurrentRegion.GetDoorsInRadius(GroundTarget, (ushort) AttackRadius))
+			foreach (GameDoorBase door in CurrentRegion.GetDoorsInRadius(fireTarget, (ushort) AttackRadius))
 			{
 				if (Owner != null && door is GameKeepDoor && GameServer.ServerRules.IsAllowedToAttack(Owner, (GameKeepDoor)door, true))
 				{
@@ -194,7 +205,21 @@ namespace DOL.GS
 				}
 			}
 
-			foreach (GameNPC npc in WorldMgr.GetNPCsCloseToSpot(CurrentRegionID, GroundTarget.X, GroundTarget.Y, GroundTarget.Z, (ushort) AttackRadius))
+			List<GameKeepComponent> keepComponents = new List<GameKeepComponent>();
+			CurrentRegion.GetInRadius(fireTarget, eGameObjectType.KEEP_COMPONENT, AttackRadius, keepComponents);
+			foreach (GameKeepComponent component in keepComponents)
+			{
+				if (Owner != null && GameServer.ServerRules.IsAllowedToAttack(Owner, component, true))
+				{
+					list.Add(component);
+				}
+				else if (GameServer.ServerRules.IsAllowedToAttack(this, component, true))
+				{
+					list.Add(component);
+				}
+			}
+
+			foreach (GameNPC npc in WorldMgr.GetNPCsCloseToSpot(CurrentRegionID, fireTarget.X, fireTarget.Y, fireTarget.Z, (ushort) AttackRadius))
 			{
 				if (Owner != null &&GameServer.ServerRules.IsAllowedToAttack(Owner, npc, true))
 				{
@@ -205,7 +230,7 @@ namespace DOL.GS
 					list.Add(npc);
 				}
 			}
-			
+
 			if (!list.Contains(this.TargetObject))
 			{
 				list.Add(this.TargetObject);
@@ -219,7 +244,7 @@ namespace DOL.GS
 			//todo remove ammo + spell in db and uncomment
 			//m_spellHandler.StartSpell(player);
 			base.DoDamage();//anim mut be called after damage
-			if (GroundTarget == null) return;
+			if (FireTarget == null) return;
 			IList targets = SelectTargets();
 
 			foreach (GameLiving living in targets)
@@ -234,14 +259,14 @@ namespace DOL.GS
 				ad.AttackResult = eAttackResult.HitUnstyled;
 				ad.Damage = damageAmount;
 				ad.DamageType = MeleeDamageType;
-				
+
 
 				if(Owner != null)
 				{
 					ad.Attacker = Owner;
 					living.TakeDamage(Owner, eDamageType.Crush, damageAmount, 0);
 					living.OnAttackedByEnemy(ad);
-	
+
 					Owner.OnAttackEnemy(ad);
 					Owner.Out.SendMessage("The " + this.Name + " hits " + living.Name + " for " + damageAmount + " damage!", eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
 				}
@@ -256,8 +281,9 @@ namespace DOL.GS
 				foreach (GamePlayer player in living.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
 					player.Out.SendCombatAnimation(this, living, 0x0000, 0x0000, 0x00, 0x00, 0x14, living.HealthPercent);
 			}
-			return;
 		}
+
+		public override int MaxHealth => Properties.SIEGE_HEALTH_CATAPULT;
 
 		/// <summary>
 		/// Calculates the damage based on the target type (door, siege, player)
@@ -271,7 +297,7 @@ namespace DOL.GS
 				return BaseDamage;
 		}
 
-		
+
 		public override bool ReceiveItem(GameLiving source, DOL.Database.DbInventoryItem item)
 		{
 			//todo check if bullet

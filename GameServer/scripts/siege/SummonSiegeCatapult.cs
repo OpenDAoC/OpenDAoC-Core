@@ -1,5 +1,7 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
+using DOL.Database;
 using DOL.GS.Keeps;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Spells
 {
@@ -13,66 +15,62 @@ namespace DOL.GS.Spells
         {
             if (!Caster.CurrentZone.IsOF || Caster.CurrentRegion.IsDungeon)
             {
-			    MessageToCaster("You cannot use siege weapons here!", PacketHandler.eChatType.CT_SpellResisted);
+			    MessageToCaster("You cannot use siege weapons here!", eChatType.CT_SpellResisted);
 			    return false;
 		    }
-            
+
             foreach (AbstractArea area in Caster.CurrentAreas)
             {
-	            if (area is KeepArea)
+	            if (area is KeepArea keepArea)
 	            {
-		            if (((KeepArea)area).Keep.IsPortalKeep)
+		            if (keepArea.Keep.IsPortalKeep)
 		            {
-			            MessageToCaster("You cannot use siege weapons here (PK)!", PacketHandler.eChatType.CT_SpellResisted);
+			            MessageToCaster("You cannot use siege weapons here (PK)!", eChatType.CT_SpellResisted);
 			            return false;
 		            }
 	            }
             }
 
-            //Only allow one treb/catapult in the radius
             ushort catapultSummonRadius = 500;
 			foreach (GameNPC npc in Caster.GetNPCsInRadius(catapultSummonRadius))
 			{
 				if (npc is GameSiegeCatapult)
 				{
-					MessageToCaster("You are too close to another trebuchet or catapult and cannot summon here!", PacketHandler.eChatType.CT_SpellResisted);
+					MessageToCaster("You are too close to another trebuchet or catapult and cannot summon here!", eChatType.CT_SpellResisted);
                     return false;
 				}
 			}
 
             return base.StartSpell(target);
         }
-        
+
 	    public override void ApplyEffectOnTarget(GameLiving target)
         {
-	        
 	        if (!Caster.CurrentZone.IsOF || Caster.CurrentRegion.IsDungeon){
-		        MessageToCaster("You cannot use siege weapons here!", PacketHandler.eChatType.CT_SpellResisted);
+		        MessageToCaster("You cannot use siege weapons here!", eChatType.CT_SpellResisted);
 		        return;
 	        }
-	        
+
             base.ApplyEffectOnTarget(target);
-            
-            GameSiegeCatapult cat = new GameSiegeCatapult();
-            cat.X = Caster.X;
-            cat.Y = Caster.Y;
-            cat.Z = Caster.Z;
-            cat.Heading = Caster.Heading;
-            cat.CurrentRegion = Caster.CurrentRegion;
-            cat.Model = 0xA26;
-            cat.Level = 3;
-            cat.Name = "catapult";
-            cat.Realm = Caster.Realm;
-            cat.AddToWorld();
-            if(Caster is GamePlayer player)
-                cat.TakeControl(player);
-            
+
+            if (Caster is not GamePlayer player)
+                return;
+
+            var blueprintItem = GameSiegeBlueprint.Create(eObjectType.SiegeCatapult);
+
+            if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, blueprintItem))
+            {
+                player.Out.SendMessage("Your inventory is full!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            player.Out.SendMessage($"You received a {blueprintItem.Name}. Use it to place a build site.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         public override bool CheckBeginCast(GameLiving selectedTarget)
         {
 	        if (!Caster.CurrentZone.IsOF || Caster.CurrentRegion.IsDungeon){
-		        MessageToCaster("You cannot use siege weapons here!", PacketHandler.eChatType.CT_SpellResisted);
+		        MessageToCaster("You cannot use siege weapons here!", eChatType.CT_SpellResisted);
 		        return false;
 	        }
 

@@ -361,8 +361,9 @@ namespace DOL.GS
 				zoneData.WaterLevel = dbZone.WaterLevel;
 				zoneData.DivingFlag = dbZone.DivingFlag;
 				zoneData.IsLava = dbZone.IsLava;
+				zoneData.InGame = dbZone.InGame;
 				RegisterZone(zoneData, zoneData.ZoneID, zoneData.RegionID, zoneData.Description,
-							 dbZone.Experience, dbZone.Realmpoints, dbZone.Bountypoints, dbZone.Coin, dbZone.Realm);
+							 dbZone.Experience, dbZone.Realmpoints, dbZone.Bountypoints, dbZone.Coin, dbZone.Realm, zoneData.InGame);
 
 				//Save the zonedata.
 				if (!m_zonesData.ContainsKey(zoneData.RegionID))
@@ -578,7 +579,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Registers a Zone into a Region
 		/// </summary>
-		public static void RegisterZone(ZoneData zoneData, ushort zoneID, ushort regionID, string zoneName, int xpBonus, int rpBonus, int bpBonus, int coinBonus, byte realm)
+		public static void RegisterZone(ZoneData zoneData, ushort zoneID, ushort regionID, string zoneName, int xpBonus, int rpBonus, int bpBonus, int coinBonus, byte realm, bool inGame)
 		{
 			Region region = GetRegion(regionID);
 			if (region == null)
@@ -617,7 +618,8 @@ namespace DOL.GS
 			                     rpBonus,
 			                     bpBonus,
 			                     coinBonus,
-			                     realm);
+			                     realm,
+								 inGame);
 
 			//Dinberg:Instances
 			//ZoneID will always be constant as last parameter, because ZoneSkinID will effectively be a bluff, to remember
@@ -1112,7 +1114,7 @@ namespace DOL.GS
 				{
 					if (m_zones.TryAdd(zoneID, null))
 					{
-						RegisterZone(dat, zoneID, ID, string.Format("{0} (Instance)", dat.Description), 0, 0, 0, 0, 0);
+						RegisterZone(dat, zoneID, ID, string.Format("{0} (Instance)", dat.Description), 0, 0, 0, 0, 0, true);
 						break;
 					}
 				}

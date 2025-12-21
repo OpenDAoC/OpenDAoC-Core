@@ -242,10 +242,10 @@ namespace DOL.GS
                 return;
 
             // Check if this mob is in an echoed camp
-            if (!EchoService.Instance.IsEchoed(killedMob))
+            if (!EchoService.Instance.IsEchoed(killedMob) || killedMob.IsNamed)
                 return;
 
-            if (!Util.Chance(20)) return;
+            if (!Util.Chance(30)) return;
             // Check if this mob qualifies for exploration drops (rare mob check when enabled)
             // Named mobs are always eligible, non-named mobs must be rare
             //if (killedMob.CurrentZone != null && !MobDeathTrackingService.IsRareMob(killedMob.CurrentZone.ID, killedMob.Name) && !killedMob.IsNamed)
@@ -259,6 +259,57 @@ namespace DOL.GS
                 
                 // Notify player of the exploration reward
                 player.Out.SendMessage($"You found an exploration trophy: {explorationItem.Name}!", 
+                    eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+            }
+        }
+
+        /// <summary>
+        /// Add zone exploration tomes to loot with 0.5% drop chance
+        /// Monsters drop tomes for their current zone
+        /// </summary>
+        /// <param name="loot">The existing loot list to add zone tomes to</param>
+        /// <param name="killedMob">The mob that was killed</param>
+        /// <param name="killer">The killer (should be a player or player's pet)</param>
+        public static void AddZoneTomeItems(List<DbItemTemplate> loot, GameNPC killedMob, GameObject killer)
+        {
+            if (killedMob == null || killer == null || loot == null)
+                return;
+
+            // Find the actual player (killer might be a pet)
+            GamePlayer player = null;
+            if (killer is GamePlayer gamePlayer)
+            {
+                player = gamePlayer;
+            }
+            else if (killer is GameNPC npc && npc.Brain is IControlledBrain controlledBrain)
+            {
+                player = controlledBrain.GetPlayerOwner();
+            }
+
+            if (player == null)
+                return;
+
+            // Check 0.5% drop chance
+            double dropChance = killedMob.IsNamed ? 0.015 : 0.005;
+            if (!Util.Chance(dropChance))
+                return;
+
+            // Get the zone where the mob was killed
+            Zone mobZone = killedMob.CurrentZone;
+            if (mobZone == null || string.IsNullOrEmpty(mobZone.Description) || mobZone.Description == "default")
+                return;
+ 
+            string tomeId =  $"zonetome_{mobZone.ID}";
+
+            // Try to get the tome template from database
+            DbItemTemplate tomeTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>(tomeId);
+            if (tomeTemplate != null)
+            {
+                loot.Add(tomeTemplate);
+                
+                // Notify player of the rare drop
+                string tomeName = $"Tome of {mobZone.Description}";
+                player.Out.SendMessage($"You found a rare zone tome: {tomeName}!", 
                     eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
             }
         }

@@ -105,9 +105,12 @@ namespace DOL.GS
 		public const string Realm_Spells = "Realm Spells"; // Resurrection illness, speed of the realm...
 		public const string Nightshade = "Nightshade"; // Used for variance calculation.
 		public const string Valor = "Valor"; // Used to put debuffs in the correct category.
+		public const string GM_Buff	= "GM Buffs"; //Used for GM Buff command...
+        public const string BTUI_Delve = "BTUIDelve"; //
 
-		public static readonly SpellLine RealmSpellsSpellLine = new(Realm_Spells, Realm_Spells, Realm_Spells, true);
-	}
+        public static readonly SpellLine RealmSpellsSpellLine = new(Realm_Spells, Realm_Spells, Realm_Spells, true);
+        public static readonly SpellLine BTUI_DelveSpellLine = new(BTUI_Delve, BTUI_Delve, BTUI_Delve, true);
+    }
 
 	public static class GlobalConstants
 	{

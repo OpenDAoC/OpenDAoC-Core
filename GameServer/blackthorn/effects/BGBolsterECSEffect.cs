@@ -68,6 +68,138 @@ namespace DOL.GS
                 givenBuffBonus4Bonuses[property] += amount;
             }
         }
+
+        /// <summary>
+        /// Calculate and apply gear-fill stat bonuses based on current equipment.
+        /// </summary>
+        private void ApplyGearFillStatBonuses(List<eProperty> classStats)
+        {
+            foreach (eProperty property in statProperties)
+            {
+                double levelCap = OwnerPlayer.Level * 1.5;
+                double bolsterCap = OwnerPlayer.BolsterLevel * 1.5;
+                int maxItemBonus = (int)Math.Floor(bolsterCap);
+
+                int currentItemBonus = OwnerPlayer.ItemBonus[property];
+                int clampedItemBonus = currentItemBonus >= levelCap
+                    ? (int)Math.Floor(levelCap)
+                    : currentItemBonus;
+
+                double currentPercentage = clampedItemBonus / levelCap;
+                if (classStats.Contains(property) && currentPercentage < 0.3)
+                    currentPercentage = 0.3;
+
+                // Use ceiling to avoid rounding down and losing stats
+                int targetItemBonus = (int)Math.Ceiling(currentPercentage * maxItemBonus);
+                int toGive = targetItemBonus - clampedItemBonus;
+
+                OwnerPlayer.AbilityBonus[property] += toGive;
+                AddGivenAbilityBonus(property, toGive);
+            }
+        }
+
+        /// <summary>
+        /// Calculate and apply fixed level-up stat bonuses (not gear-dependent).
+        /// </summary>
+        private void ApplyLevelUpStatBonuses()
+        {
+            for (int i = OwnerPlayer.LevelToUse; i > Math.Max((int)OwnerPlayer.Level, 5); i--)
+            {
+                if (OwnerPlayer.CharacterClass.PrimaryStat != eStat.UNDEFINED)
+                {
+                    OwnerPlayer.AbilityBonus[(eProperty)OwnerPlayer.CharacterClass.PrimaryStat] += 1;
+                    AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.PrimaryStat, 1);
+                }
+                if (OwnerPlayer.CharacterClass.SecondaryStat != eStat.UNDEFINED && ((i - 6) % 2 == 0))
+                {
+                    OwnerPlayer.AbilityBonus[(eProperty)OwnerPlayer.CharacterClass.SecondaryStat] += 1;
+                    AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.SecondaryStat, 1);
+                }
+                if (OwnerPlayer.CharacterClass.TertiaryStat != eStat.UNDEFINED && ((i - 6) % 3 == 0))
+                {
+                    OwnerPlayer.AbilityBonus[(eProperty)OwnerPlayer.CharacterClass.TertiaryStat] += 1;
+                    AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.TertiaryStat, 1);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Calculate and apply resist bonuses based on current equipment.
+        /// Uses AbilityBonus so it doesn't conflict with casted resist buffs.
+        /// The packet includes AbilityBonus in the buff display for client visibility.
+        /// </summary>
+        private void ApplyResistBonuses()
+        {
+            // Current level's resist cap (what items are capped at)
+            int currentResistCap = OwnerPlayer.Level / 2 + 1;
+            // Bolster level's resist cap (what we want to scale up to)
+            int bolsterResistCap = OwnerPlayer.LevelToUse / 2 + 1;
+
+            for (eProperty resist = eProperty.Resist_First; resist <= eProperty.Resist_Last; resist++)
+            {
+                // Get raw item bonus and clamp to current level's cap
+                int rawItemBonus = OwnerPlayer.ItemBonus[resist];
+                int clampedItemBonus = Math.Min(rawItemBonus, currentResistCap);
+
+                // Calculate how much to give to reach bolster cap
+                int toGive = bolsterResistCap - clampedItemBonus;
+
+                if (toGive > 0)
+                {
+                    // Use AbilityBonus so it doesn't conflict with casted resist buffs
+                    OwnerPlayer.AbilityBonus[resist] += toGive;
+                    AddGivenAbilityBonus(resist, toGive);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Remove all currently applied ability and buff bonuses.
+        /// </summary>
+        private void RemoveAllBonuses()
+        {
+            foreach (var kvp in givenAbilityBonuses)
+            {
+                OwnerPlayer.AbilityBonus[kvp.Key] -= kvp.Value;
+            }
+            givenAbilityBonuses.Clear();
+
+            foreach (var kvp in givenBuffBonus4Bonuses)
+            {
+                OwnerPlayer.SpecBuffBonusCategory[kvp.Key] -= kvp.Value;
+            }
+            givenBuffBonus4Bonuses.Clear();
+        }
+
+        /// <summary>
+        /// Recalculates all bolster bonuses based on current equipment.
+        /// Call this when equipment changes to keep bonuses accurate.
+        /// </summary>
+        public void RecalculateBonuses()
+        {
+            if (OwnerPlayer == null || OwnerPlayer.Level >= OwnerPlayer.BolsterLevel)
+                return;
+
+            List<eProperty> classStats = new List<eProperty>()
+            {
+                (eProperty)OwnerPlayer.CharacterClass.PrimaryStat,
+                (eProperty)OwnerPlayer.CharacterClass.SecondaryStat,
+                (eProperty)OwnerPlayer.CharacterClass.TertiaryStat,
+                eProperty.Constitution
+            };
+
+            // Remove old bonuses
+            RemoveAllBonuses();
+
+            // Recalculate and apply fresh
+            ApplyGearFillStatBonuses(classStats);
+            ApplyLevelUpStatBonuses();
+            ApplyResistBonuses();
+
+            OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumberance | EffectHelper.PlayerUpdate.Resists);
+            OwnerPlayer.Out.SendCharResistsUpdate();
+        }
+
         public override void OnStartEffect()
         { 
             givenAbilityBonuses.Clear();
@@ -153,74 +285,13 @@ namespace DOL.GS
                     eProperty.Constitution
                 };
 
-                foreach (eProperty property in statProperties)
-                {
-                    int maxItemBonus = (int)((double)OwnerPlayer.BolsterLevel * 1.5);
-                    //int currentItemBonus = (int)((double)OwnerPlayer.Level * 1.5);
-
-                    int currentItemBonus = (int)((double)OwnerPlayer.ItemBonus[property]);
-                    if (currentItemBonus >= OwnerPlayer.Level * 1.5) currentItemBonus = (int)(OwnerPlayer.Level * 1.5);
-
-                    double currentPercentage = (double)currentItemBonus / (double)(OwnerPlayer.Level * 1.5);
-                    if (classStats.Contains(property) && currentPercentage < 0.3)
-                    {
-                        currentPercentage = 0.3;
-                    }
-
-                    int targetItemBonus = (int)(currentPercentage * maxItemBonus);
-
-                    int toGive = (targetItemBonus - currentItemBonus);
-
-                    // qOwnerPlayer.Say($"Giving {toGive} {property}| current is {currentItemBonus} max is {maxItemBonus}");
-                    OwnerPlayer.AbilityBonus[property] += toGive;
-                    AddGivenAbilityBonus(property, toGive);
-                }
-
-                int prim = 0;
-                for (int i = OwnerPlayer.LevelToUse; i > Math.Max((int)OwnerPlayer.Level, (int)5); i--)
-                {
-                    if (OwnerPlayer.CharacterClass.PrimaryStat != eStat.UNDEFINED)
-                    {
-                        OwnerPlayer.AbilityBonus[(eProperty)OwnerPlayer.CharacterClass.PrimaryStat] += 1;
-                        AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.PrimaryStat, 1);
-                        prim += 1;
-                    }
-                    if (OwnerPlayer.CharacterClass.SecondaryStat != eStat.UNDEFINED && ((i - 6) % 2 == 0))
-                    {
-                        OwnerPlayer.AbilityBonus[(eProperty)OwnerPlayer.CharacterClass.SecondaryStat] += 1;
-                        AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.SecondaryStat, 1);
-                    }
-                    if (OwnerPlayer.CharacterClass.TertiaryStat != eStat.UNDEFINED && ((i - 6) % 3 == 0))
-                    {
-                        OwnerPlayer.AbilityBonus[(eProperty)OwnerPlayer.CharacterClass.TertiaryStat] += 1;
-                        AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.TertiaryStat, 1);
-                    }
-                }
-
-                int maxResist = OwnerPlayer.LevelToUse / 2;
-                for (eProperty resist = eProperty.Resist_First; resist <= eProperty.Resist_Last; resist++)
-                {
-                    int diff = maxResist - OwnerPlayer.ItemBonus[resist];
-                    if (diff > 0)
-                    {
-                        OwnerPlayer.AbilityBonus[resist] += diff;
-                        AddGivenAbilityBonus(resist, diff);
-                    }
-                }
-
-                /*
-                int afBuff = (OwnerPlayer.LevelToUse - OwnerPlayer.Level) * 6;
-
-                OwnerPlayer.BuffBonusCategory4[(int)eProperty.ArmorFactor] += afBuff;
-                AddGivenBonus(eProperty.ArmorFactor, afBuff);
-                OwnerPlayer.Say($"aff buff +{afBuff}");*/
-                /*
-                int afBuff = GetLevelAFCap(OwnerPlayer, OwnerPlayer.LevelToUse) - GetLevelAFCap(OwnerPlayer, OwnerPlayer.Level);
-                OwnerPlayer.BuffBonusCategory4[(int)eProperty.ArmorFactor] += afBuff;
-                AddGivenBuffBonus4Bonus(eProperty.ArmorFactor, afBuff);
-                OwnerPlayer.Say($"giving {afBuff} AF");*/
+                // Apply all stat/resist bonuses through shared helper methods
+                ApplyGearFillStatBonuses(classStats);
+                ApplyLevelUpStatBonuses();
+                ApplyResistBonuses();
 
                 OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumberance | EffectHelper.PlayerUpdate.Resists);
+                OwnerPlayer.Out.SendCharResistsUpdate();
                 OwnerPlayer.Out.SendUpdatePlayer();
                 OwnerPlayer.Out.SendUpdatePlayerSkills(true);
             }
@@ -237,7 +308,7 @@ namespace DOL.GS
             }
             foreach (var kvp in givenBuffBonus4Bonuses)
             {
-                OwnerPlayer.OtherBonus[kvp.Key] -= kvp.Value;
+                OwnerPlayer.SpecBuffBonusCategory[kvp.Key] -= kvp.Value;
             }
             /*
             int maxItemBonus = (int)(GamePlayer.BOLSTER_LEVEL * 1.5);
@@ -256,6 +327,7 @@ namespace DOL.GS
 
         //    OwnerPlayer.Out.SendUpdatePlayer();
             OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumberance | EffectHelper.PlayerUpdate.Resists);
+            OwnerPlayer.Out.SendCharResistsUpdate();
             OwnerPlayer.Out.SendUpdatePlayer();
             OwnerPlayer.Out.SendUpdatePlayerSkills(true);
             OwnerPlayer.PlayerObjectCache.Clear();

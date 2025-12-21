@@ -33,6 +33,7 @@ namespace DOL.Database
     {
         private string m_playerId;
         private string m_entityId;
+        private string m_accountName;
         private DateTime m_date;
 
         [DataElement(AllowDbNull = false, Index = true)]
@@ -79,6 +80,18 @@ namespace DOL.Database
             }
         }
 
+        [DataElement(AllowDbNull = true, Index = true)]
+        public string AccountName
+        {
+            get
+            {
+                return m_accountName;
+            }
+            set
+            {
+                m_accountName = value;
+            }
+        }
         [ScriptLoadedEvent]
         public static void OnScriptCompiled(DOLEvent e, object sender, EventArgs args)
         {

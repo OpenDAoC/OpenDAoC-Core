@@ -118,33 +118,7 @@ namespace DOL.GS
              
 
             return posting;
-        }
-
-        public bool CancelPosting(GamePlayer player)
-        {
-            if (player == null)
-                return false;
-
-            return CancelPosting(player.InternalID);
-        }
-
-        public bool CancelPosting(string characterId)
-        {
-            if (string.IsNullOrEmpty(characterId))
-                return false;
-
-            if (_postingsByCharacter.TryRemove(characterId, out var posting))
-            {
-                _postingsById.TryRemove(posting.DBPosting.ObjectId, out _);
-                
-                // Delete from database
-                DeletePostingFromDatabase(posting.DBPosting.ObjectId);
-                
-                return true;
-            }
-            return false;
-        }
-
+        } 
         public LFGPosting GetPlayerPosting(GamePlayer player)
         {
             if (player == null)
@@ -506,12 +480,13 @@ namespace DOL.GS
                 // Update in database
                 UpdatePostingInDatabase(posting);
                 
+                /*
                 if (posting.IsFull())
                 {
                     CancelPosting(leader);
                     leader.Out.SendMessage("Your group is now full! Your posting has been removed.",
                         eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
+                }*/
             }
         }
 

@@ -17,6 +17,15 @@ using static Blackthorn.GS.EchoCampNPC;
 
 namespace DOL.GS
 {
+    public enum EchoCampType  : byte
+    {
+        PowerOverMana = 1,
+        DamageAdd = 2,
+        HealOverTime = 3,
+       // DirectDamageProc = 4,
+     //   LifedrainProc = 5,
+    }
+
     public sealed class EchoService : GameServiceBase
     {
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
@@ -73,6 +82,7 @@ namespace DOL.GS
             {
                 foreach (var zone in region.Zones)
                 {
+                    if (zone.IsDungeon) continue;
                     var mobs = zone.GetNPCsOfZone(eRealm.None); // Get all mobs regardless of realm? Or maybe specific realms? Assuming all for now.
                     
                     // Filter out non-monsters if necessary (e.g. merchants, guards might be excluded?)
@@ -113,7 +123,11 @@ namespace DOL.GS
 
                     if (neighbors.Count >= MIN_MOBS_PER_CAMP)
                     {
-                        var camp = new EchoCamp(group.Key, neighbors);
+                        // Randomly assign a camp type
+                        var campTypes = Enum.GetValues(typeof(EchoCampType));
+                        var randomType = (EchoCampType)campTypes.GetValue(Util.Random(campTypes.Length - 1));
+                        
+                        var camp = new EchoCamp(group.Key, neighbors, randomType);
                         camps.Add(camp);
                         log.Debug($"ExplorationManager: Identified camp of {neighbors.Count} '{group.Key}' at position ({center.X}, {center.Y}, {center.Z})");
                         foreach (var member in neighbors)
@@ -193,16 +207,16 @@ namespace DOL.GS
                         Name = "lost civilian",
                         Model = 10,
                         CurrentRegionID = camp.Members[0].CurrentRegionID,
-                        X = camp.Members[0].X + Util.Random(100),
-                        Y = camp.Members[0].Y + Util.Random(100),
+                        X = camp.Members[0].X,
+                        Y = camp.Members[0].Y ,
                         Z = camp.Members[0].Z,
                         Flags = GameNPC.eFlags.PEACE,
                         Level = camp.Members[0].Level,
-                        EchoCamp = camp
+                        Camp = camp
                     };
                     camp.NPC.SetOwnBrain(new EchoCampNPCBrain());
-                    camp.NPC.Realm = BTUtils.GetRealmFromRegionId(camp.Members[0].CurrentRegionID);
-                    
+
+                    camp.NPC.Realm =  BTUtils.GetRealmFromRegionId(camp.Members[0].CurrentRegionID);
                     switch (camp.NPC.Realm)
                     {
                         case eRealm.Albion:
@@ -221,7 +235,8 @@ namespace DOL.GS
                             camp.NPC.Name = "lost elf";
                             break;
                     }
-                    
+                    camp.NPC.Realm = eRealm.None;// BTUtils.GetRealmFromRegionId(camp.Members[0].CurrentRegionID);
+
                     camp.NPC.AddToWorld();
                     camp.NPC.Flags ^= GameNPC.eFlags.PEACE;
                     camp.NPC.Inventory = NGGCommandHandler.GiveCloak();
@@ -291,11 +306,13 @@ namespace DOL.GS
             public List<GameNPC> Members { get; }
             public string Id { get; }
             public EchoCampNPC NPC { get; set; }
+            public EchoCampType Type { get; set; }
 
-            public EchoCamp(ushort model, List<GameNPC> members)
+            public EchoCamp(ushort model, List<GameNPC> members, EchoCampType type)
             {
                 Model = model;
                 Members = members;
+                Type = type;
                 // Create a unique ID based on name and approximate location
                 if (members.Count > 0)
                 {
