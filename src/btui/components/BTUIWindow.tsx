@@ -288,7 +288,7 @@ export default function BTUIWindow({
           );
           getCurrentWebviewWindow()
             .setSize(new LogicalSize(scaledWidth, scaledHeight))
-            .then((a) => {
+            .then((_a) => {
               console.log(
                 `[${new Date().toISOString()}] openWindow_test window resized`,
               );
