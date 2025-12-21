@@ -215,8 +215,8 @@ namespace DOL.GS
                         Camp = camp
                     };
                     camp.NPC.SetOwnBrain(new EchoCampNPCBrain());
-                    camp.NPC.Realm = eRealm.None;// BTUtils.GetRealmFromRegionId(camp.Members[0].CurrentRegionID);
-                    
+
+                    camp.NPC.Realm =  BTUtils.GetRealmFromRegionId(camp.Members[0].CurrentRegionID);
                     switch (camp.NPC.Realm)
                     {
                         case eRealm.Albion:
@@ -235,7 +235,8 @@ namespace DOL.GS
                             camp.NPC.Name = "lost elf";
                             break;
                     }
-                    
+                    camp.NPC.Realm = eRealm.None;// BTUtils.GetRealmFromRegionId(camp.Members[0].CurrentRegionID);
+
                     camp.NPC.AddToWorld();
                     camp.NPC.Flags ^= GameNPC.eFlags.PEACE;
                     camp.NPC.Inventory = NGGCommandHandler.GiveCloak();
