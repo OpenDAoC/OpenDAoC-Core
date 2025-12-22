@@ -3,6 +3,7 @@ using DOL.Events;
 using DOL.GS.PacketHandler;
 using System;
 using System.Collections;
+using System.Linq;
 
 namespace DOL.GS.Keeps
 {
@@ -86,16 +87,17 @@ namespace DOL.GS.Keeps
 
                 if(owningCharacter.ObjectId == player.ObjectId)
                 {
-                    if(job.CompletionTime <= DateTime.Now)
+                    string outputName = GameServer.Instance.IDatabase.SelectObject<DbItemTemplate>(DB.Column("Id_nb").IsEqualTo(recipe.Output_id_nb)).Name;
+                    if (job.CompletionTime <= DateTime.Now)
                     {
-                        player.SendSystemMessage($"Great news! I have completed crafting the {recipe.Output_id_nb} for you!");
+                        player.SendSystemMessage($"Great news! I have completed crafting the {outputName} for you!");
                         // TODO: add item to player and set job inactive
                         DbItemTemplate outputTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>(recipe.Output_id_nb);
 
                         DbInventoryItem output = GameInventoryItem.Create(outputTemplate);
                         if (player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, output))
                         {
-                            if(!GameServer.Instance.IDatabase.DeleteObject(job))
+                            if (!GameServer.Instance.IDatabase.DeleteObject(job))
                             {
                                 log.Error($"Failed to delete BrokenItemCraft entry for {job.ObjectId}! This could result in a dupe!");
                             }
@@ -104,7 +106,10 @@ namespace DOL.GS.Keeps
                             player.SendSystemMessage("An error occurred placing the reward in your backpack.");
                     }
                     else
-                        player.SendSystemMessage($"Job {recipe.Input_id_nb} -> {recipe.Output_id_nb} @ {job.CompletionTime} is processing for you at this keep");
+                    {
+                        String inputName = GameServer.Instance.IDatabase.SelectObject<DbItemTemplate>(DB.Column("Id_nb").IsEqualTo(recipe.Input_id_nb)).Name;
+                        player.SendSystemMessage($"Job {inputName} -> {outputName} @ {job.CompletionTime} is processing for you at this keep");
+                    }
                 }
             }
 
@@ -139,8 +144,8 @@ namespace DOL.GS.Keeps
         {
             if (recipe.CraftTime == 0)
             {
-                player.Out.SendMessage($"The artisan has restored the broken {broken.Name}, yielding {recipe.Output_id_nb}!",
-                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                string outputName = GameServer.Instance.IDatabase.SelectObject<DbItemTemplate>(DB.Column("Id_nb").IsEqualTo(recipe.Output_id_nb)).Name;
+                player.SendSystemMessage($"The artisan has restored the broken {broken.Name}, yielding {outputName}!");
 
                 DbItemTemplate outputTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>(recipe.Output_id_nb);
 
@@ -151,9 +156,14 @@ namespace DOL.GS.Keeps
 
             else
             {
-                player.Out.SendMessage($"The artisan will begin the process of restoring the broken item",
-                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                if(GameServer.Instance.KeepActivitiesService.GetJobsAtKeepForPlayer(Component.Keep.Name, player.ObjectId)
+                    .Any(j => j.ParentRecipeId.Equals(recipe.ObjectId)))
+                {
+                    player.SendSystemMessage("The artisan is already restoring this type of item for you");
+                    return;
+                }
 
+                player.SendSystemMessage($"The artisan will begin the process of restoring the broken item");
                 if(await GameServer.Instance.KeepActivitiesService.ScheduleJob(Component.Keep.Name, player.ObjectId, recipe))
                     player.Inventory.RemoveItem(broken);
             }

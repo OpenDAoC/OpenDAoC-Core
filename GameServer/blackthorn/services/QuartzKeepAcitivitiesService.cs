@@ -109,5 +109,10 @@ namespace DOL.GS.Services
 
             return rewardComponents;
         }
+
+        public IList<DbBrokenItemCraft> GetJobsAtKeepForPlayer(string keepName, string playerId)
+        {
+            throw new NotImplementedException();
+        }
     }
 }

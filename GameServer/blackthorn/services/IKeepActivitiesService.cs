@@ -12,5 +12,6 @@ namespace DOL.GS.Services
         IList<DbBrokenItemCraft> GetJobsAtKeep(string keepName);
 
         int KillJobs(string keepName);
+        IList<DbBrokenItemCraft> GetJobsAtKeepForPlayer(string keepName, string playerId);
     }
 }

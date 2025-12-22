@@ -27,6 +27,11 @@ namespace DOL.GS.Services
             return GameServer.Instance.IDatabase.SelectObjects<DbBrokenItemCraft>(DB.Column("keepName").IsEqualTo(keepName));
         }
 
+        public IList<DbBrokenItemCraft> GetJobsAtKeepForPlayer(string keepName, string playerId)
+        {
+            return GameServer.Instance.IDatabase.SelectObjects<DbBrokenItemCraft>(DB.Column("keepName").IsEqualTo(keepName).And(DB.Column("owningPlayerId").IsEqualTo(playerId)));
+        }
+
         public int KillJobs(string keepName)
         {
             int rewardComponents = 0;
