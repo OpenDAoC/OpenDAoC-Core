@@ -6188,17 +6188,14 @@ namespace DOL.GS
             return GetModified(eProperty.Strength);
         }
 
-        public int GetArmorFactorCap(eObjectType type)
+        public int GetArmorFactorCap()
         {
-            if (!GlobalConstants.IsArmor((int) type))
-                throw new ArgumentException($"{nameof(type)} must be an armor type");
-
             int characterLevel = LevelToUse;
 
             if (RealmLevel > 39)
                 characterLevel++;
 
-            return type is eObjectType.Cloth ? characterLevel : characterLevel * 2;
+            return characterLevel * 2;
         }
 
         /// <summary>
@@ -6234,7 +6231,7 @@ namespace DOL.GS
             //commented out 30th nov 2025, OD merge stuff, this might not play well with bolster. We'll see
             //int armorFactorCap = characterLevel * 2;
             //double armorFactor = Math.Min(itemAf, (eObjectType) item.Object_Type is eObjectType.Cloth ? characterLevel : armorFactorCap);
-            int armorFactorCap = GetArmorFactorCap((eObjectType) item.Object_Type);
+            int armorFactorCap = GetArmorFactorCap();
             double armorFactor = Math.Min(itemAf, armorFactorCap);
             armorFactor += BaseBuffBonusCategory[eProperty.ArmorFactor] / 6.0; // Base AF buffs need to be applied manually for players.
             armorFactor *= item.Quality * 0.01 * item.ConditionPercent * 0.01; // Apply condition and quality before the second cap. Maybe incorrect, but it makes base AF buffs a little more useful.
