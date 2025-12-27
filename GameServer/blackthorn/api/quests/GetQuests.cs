@@ -100,7 +100,7 @@ namespace DOL.GS
                 BTUIQuest mobTypeContainerQuest = new BTUIQuest()
                 {
                     ID = 9999990,
-                    Name = $"Frontiers Mob Slaying Tasks",
+                    Name = $"Mob Slaying Tasks",
                     CustomDesign = $"mobslaying",
                     Steps = new List<BTUIQuestStep>(),
                     Markers = new List<BTUIMapMarker>()
