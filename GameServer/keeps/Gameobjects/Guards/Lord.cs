@@ -468,13 +468,6 @@ namespace DOL.GS.Keeps
                 // Process skull turn-in
                 ProcessSkullTurnIn(player, (GameInventoryItem)item);
             }
-            else
-            {
-                var brokenItemRecipe = GameServer.Database.SelectObject<DbBrokenItemRecipe>(DB.Column("Input_id_nb").IsEqualTo(item.ITemplate_Id));
-
-                if (brokenItemRecipe != null)
-                    ProcessBrokenItemTurnIn(player, (GameInventoryItem)item, brokenItemRecipe);
-            }
         }
 
         static List<int> HAND_IN_POINTS_KEEP_IDs = new List<int>()
@@ -707,29 +700,6 @@ namespace DOL.GS.Keeps
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
         }
-
-        #region Broken Items
-        private void ProcessBrokenItemTurnIn(GamePlayer player, GameInventoryItem broken, DbBrokenItemRecipe recipe)
-        {
-            if (recipe.CraftTime == 0)
-            {
-                player.Out.SendMessage($"The keep lord has restored the broken {broken.Name}, yielding {recipe.Output_id_nb}!",
-                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-                DbItemTemplate outputTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>(recipe.Output_id_nb);
-
-                DbInventoryItem output = GameInventoryItem.Create(outputTemplate);
-                player.Inventory.RemoveItem(broken);
-                player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, output);
-            }
-
-            else
-            {
-                player.Out.SendMessage($"The keep lord will begin the process of restoring the broken item",
-                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            }
-        }
-        #endregion
 
         protected override ICharacterClass GetClass()
         {
