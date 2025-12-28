@@ -85,7 +85,7 @@ namespace DOL.GS
         public virtual bool ShouldApplyOFBolster()
         {
             // Check if player is in level range for OF bolster
-            if (Level < 36 || Level >= 50)
+            if (Level < 10 || Level >= 50)
                 return false;
 
             // Check if in Old Frontiers zone

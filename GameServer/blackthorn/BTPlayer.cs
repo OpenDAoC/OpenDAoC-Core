@@ -1738,6 +1738,7 @@ namespace DOL.GS
             if (base.AddToWorld())
             {
                 LastTrackPositionChangeTime = GameLoop.GameLoopTime;
+                HandlePlayerPositionChange();
                 if (this.Name.Contains("FooWi") || this.Client.Account.DiscordID == "BlackthornSimulator")
                 {
                     this.BTPlayerType = BTPlayerType.LoadTestWizard;

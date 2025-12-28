@@ -128,7 +128,7 @@ namespace DOL.GS.Commands
 
                 client.Out.SendMessage("Old Frontiers bolster has been enabled.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
-                if (inOFZone && player.Level >= 36 && player.Level <= 50)
+                if (inOFZone && player.Level >= 10 && player.Level <= 50)
                 {
                     // Apply the bolster effect immediately
                     player.StartOFBolsterEffect();

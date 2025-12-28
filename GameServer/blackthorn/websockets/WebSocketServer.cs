@@ -190,11 +190,11 @@ namespace DOL.GS
                     if (result.MessageType == WebSocketMessageType.Text)
                     {
                         string message = Encoding.UTF8.GetString(buffer, 0, result.Count);
-                        log.Info($"WS Message {message}");
+                        //log.Info($"WS Message {message}");
                         WebSocketBaseMessage baseMessage = JsonConvert.DeserializeObject<WebSocketBaseMessage>(message);
                         if (baseMessage.Type.ToString() == "99")
                         {
-                            log.Info($"Ping received");
+                            //log.Info($"Ping received");
                             byte[] bytesToSend = Encoding.UTF8.GetBytes("pong");
                             await webSocket.SendAsync(new ArraySegment<byte>(bytesToSend, 0, bytesToSend.Length), WebSocketMessageType.Text, true, CancellationToken.None);
                         }
