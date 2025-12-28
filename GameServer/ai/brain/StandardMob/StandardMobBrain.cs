@@ -108,13 +108,16 @@ namespace DOL.AI.Brain
                 foreach (GamePlayer player in this.Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE * 8))
                 {
                     if (player.CurrentZone.ID != this.Body.CurrentZone.ID) continue;
+                    var conDifference = ConLevels.GetConColor(player.GetCharacterConLevel(this.Body));
+                    if (conDifference <= ConColor.GREEN) continue;
+                    if (conDifference >= ConColor.PURPLE) continue;
 
                     var tempPropKey = $"echoshout_{Body.Name}";
                     long lastShoutKey = player.TempProperties.GetProperty<long>(tempPropKey);
                     if ((lastShoutKey == 0 || GameLoop.GetRealTime() - lastShoutKey > 1000 * 60 * 3))
                     {
                         ushort heading = player.GetHeading(this.Body);
-                        string msg = $"a strong echo is heard from the {EchoService.Instance.GetDirectionFromHeading(heading)}. {Body.X - Body.CurrentZone.XOffset}, {Body.Y - Body.CurrentZone.YOffset}"; 
+                        string msg = $"{this.Body.Name} lets out a a strong echo is heard from the {EchoService.Instance.GetDirectionFromHeading(heading)}. {Body.X - Body.CurrentZone.XOffset}, {Body.Y - Body.CurrentZone.YOffset}"; 
                         player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
                         player.TempProperties.SetProperty(tempPropKey, GameLoop.GetRealTime());
                     }

@@ -58,10 +58,10 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            // Must be level 36+
-            if (client.Player.Level < 36)
+            // Must be level 10+
+            if (client.Player.Level < 10)
             {
-                client.Out.SendMessage("You must be at least level 36 to use Old Frontiers bolster.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                client.Out.SendMessage("You must be at least level 10 to use Old Frontiers bolster.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 

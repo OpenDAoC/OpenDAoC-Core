@@ -115,6 +115,7 @@ namespace Blackthorn.GS
             {
                 StandardMobBrain brain = enemy.Brain as StandardMobBrain;
                 if (brain == null) continue;
+                if (enemy.EchoCamp != null) continue;
 
                 int chance = msgBeenSent ? 20 : 80;
                 if (Util.Chance(chance))

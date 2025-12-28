@@ -28,11 +28,12 @@ namespace DOL.Database
 		private int m_realm;
 		private bool m_hasRefreshed;
 		private string m_groupMemberIds;
+		private string m_PromoteMessage;
 
-		/// <summary>
-		/// Create a new LFG posting
-		/// </summary>
-		public DbLfgPosting()
+        /// <summary>
+        /// Create a new LFG posting
+        /// </summary>
+        public DbLfgPosting()
 		{
 			m_createdAt = DateTime.Now;
 			m_autosplitCoins = true;
@@ -187,13 +188,19 @@ namespace DOL.Database
 		{
 			get { return m_hasRefreshed; }
 			set { Dirty = true; m_hasRefreshed = value; }
-		}
-		 
+        }
+        [DataElement(AllowDbNull = false)]
+        public string PromoteMessage
+        {
+            get { return m_PromoteMessage; }
+            set { Dirty = true; m_PromoteMessage = value; }
+        }
 
-	/// <summary>
-	/// Join requests for this posting
-	/// </summary>
-	[Relation(LocalField = "lfg_posting_ID", RemoteField = "PostingId", AutoLoad = true, AutoDelete = true)]
+
+        /// <summary>
+        /// Join requests for this posting
+        /// </summary>
+        [Relation(LocalField = "lfg_posting_ID", RemoteField = "PostingId", AutoLoad = true, AutoDelete = true)]
 	public DbLfgJoinRequest[] JoinRequests;
 
 	/// <summary>

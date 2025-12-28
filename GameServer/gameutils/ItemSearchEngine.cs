@@ -232,9 +232,16 @@ namespace DOL.GS
             if (query.Realm.HasValue)
             {
                 if (_byRealm.TryGetValue(query.Realm.Value, out var realmSet))
+                {
                     sets.Add(realmSet);
+                }
                 else
                     return null;
+
+                if (_byRealm.TryGetValue(eRealm.None, out var realmZeroSet))
+                {
+                    sets.Add(realmZeroSet);
+                }
             }
 
             if (query.Slot.HasValue)

@@ -110,6 +110,61 @@ namespace DOL.GS
                 _ = BTWebSocketServer.SendTo(token, str);
             });
         }
+
+        public void SendWSSTest(ICollection<eInventorySlot> slots)
+        {
+            if (slots == null || slots.Any() == false)
+                return;
+
+            var slotsSnapshot = slots.ToList();
+            Task.Run(() =>
+            {
+                List<object> itemSlots = new List<object>();
+                foreach (eInventorySlot slot in slotsSnapshot)
+                {
+                    var item = player.Inventory.GetItem(slot);
+                    AppInventoryItem appItem = null;
+                    if (item != null)
+                    {
+                        appItem = new AppInventoryItem(item);
+                        appItem.slot = (int)slot;
+
+                        var salvageReturn = calc.GetSalvage(player, item, false);
+                        if (appItem.isTrash)
+                        {
+                            salvageReturn = trashCalc.GetSalvage(player, item);
+                        }
+                        if (!string.IsNullOrEmpty(salvageReturn.ID) && salvageReturn.Count >= 1)
+                        {
+                            DbItemTemplate materialItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(salvageReturn.ID);
+                            if (materialItem == null) continue;
+                            appItem.salvage = new AppInventoryItemSalvageReturn()
+                            {
+                                count = salvageReturn.Count,
+                                id_nb = salvageReturn.ID,
+                                model = materialItem.Model,
+                                name = materialItem.Name,
+                                craftSkill = CraftingMgr.GetSkillFriendlyName(TrashLootSalvageCalculator.GetCraftSkillForLoot(item))
+                            };
+                        }
+                    }
+
+                    itemSlots.Add(new
+                    {
+                        slot = (int)slot,
+                        item = item == null ? null : appItem
+                    });
+                }
+                string token = BlackthornWebSocket.GetPlayerToken(player);
+                dynamic msg = new
+                {
+                    Type = BTWebSocketMessageType.PartialInventoryUpdate,
+                    Data = itemSlots
+                };
+                string str = JsonConvert.SerializeObject(msg);
+                _ = BTWebSocketServer.SendTo(token, str);
+            });
+        }
         public void SendUpdateClientState(eClientState state)
         {
             Task.Run(() =>

@@ -66,6 +66,15 @@ namespace DOL.GS.Commands
                         UpdateItemPrices.StartScript(items);
                         break;
                     }*/
+                case "wss":
+                    for (int i = 1; i <= 20; i++)
+                    {
+                        player.WebSocket.SendWSSTest(new List<eInventorySlot>() { (eInventorySlot)40, (eInventorySlot)41, (eInventorySlot)42 });
+
+
+                    }
+                    player.Out.SendMessage($"sent", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    break;
                 case "achieve":
                     if (player.Client.Account.Badges != null)
                     {

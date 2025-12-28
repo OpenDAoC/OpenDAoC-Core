@@ -1838,6 +1838,57 @@ namespace DOL.GS
                     }
                     //Out.SendMessage($"Launcher Version: {accountVersion}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 }
+
+                var postings = LFGPostingService.Instance.GetAllPostings();
+
+                if (postings == null)
+                {
+                    postings = new List<LFGPosting>();
+                }
+
+                List<string> gatheringPromotions = new List<string>();
+                 
+                foreach (var posting in postings)
+                {
+                    if (posting.IsExpired()) continue;
+                    if (string.IsNullOrWhiteSpace(posting.DBPosting.PromoteMessage)) continue;
+                    if (posting.TimeType == eLFGTimeType.Scheduled && posting.DBPosting.GroupType == (int)eLFGGroupType.RealmGathering)
+                    {
+                        //gatheringPromotions.Add($"{posting.DBPosting.PromoteMessage} at {posting.DBPosting.StartTime.ToLocalTime():HH:mm} ({(int)(posting.DBPosting.StartTime - DateTime.UtcNow).TotalMinutes} minutes remaining)\n");
+                        // Replace the time calculation and formatting logic in the gatheringPromotions.Add line
+
+                        TimeSpan timeRemaining = posting.DBPosting.StartTime - DateTime.UtcNow;
+                        string timeRemainingText;
+
+                        if (timeRemaining.TotalDays >= 1)
+                        {
+                            int days = (int)timeRemaining.TotalDays;
+                            int hours = timeRemaining.Hours;
+                            timeRemainingText = $"{days} day{(days > 1 ? "s" : "")}, {hours} hour{(hours != 1 ? "s" : "")}";
+                        }
+                        else if (timeRemaining.TotalHours >= 1)
+                        {
+                            int hours = (int)timeRemaining.TotalHours;
+                            int minutes = timeRemaining.Minutes;
+                            timeRemainingText = $"{hours} hour{(hours != 1 ? "s" : "")}, {minutes} minute{(minutes != 1 ? "s" : "")}";
+                        }
+                        else
+                        {
+                            int minutes = (int)timeRemaining.TotalMinutes;
+                            timeRemainingText = $"{minutes} minute{(minutes != 1 ? "s" : "")}";
+                        }
+
+                        gatheringPromotions.Add($"      {posting.DBPosting.PromoteMessage} at {posting.DBPosting.StartTime.ToLocalTime():MMM dd HH:mm} ({timeRemainingText} remaining)\n");
+                    }
+                }
+                if (gatheringPromotions.Count > 0) {
+
+                    Out.SendMessage($"Upcoming Gatherings:", eChatType.CT_LFG, eChatLoc.CL_ChatWindow);
+                    foreach (var gathering in gatheringPromotions)
+                    {
+                        Out.SendMessage(gathering, eChatType.CT_LFG, eChatLoc.CL_ChatWindow);
+                    }
+                }
                 return true;
             }
             return false;
@@ -1933,7 +1984,7 @@ namespace DOL.GS
             else
             {
                 Console.WriteLine($"This shouldn't be happening");
-                //Out.SendMessage($"Something went wrong regarding leveling up", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                //Out.SendMessage($"Something went wrong regarding leveling up", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
             }
 
             castingComponent?.UpdateSequences();
