@@ -243,6 +243,14 @@ namespace DOL.GS.Commands
 				return false;
 			}
 
+			// Check if the keep is in combat for components and doors
+			var keep = GetKeepFromTarget(obj);
+			if (keep != null && keep.InCombat)
+			{
+				DisplayMessage(player, $"You can't repair while {keep.Name} is under attack!");
+				return false;
+			}
+
 			if (!player.IsWithinRadius(obj, WorldMgr.INTERACT_DISTANCE))
 			{
 				DisplayMessage(player, "You are too far away to repair this component.");
