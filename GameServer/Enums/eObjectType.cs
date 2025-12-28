@@ -118,5 +118,8 @@ namespace DOL.GS
 		SiegeCauldron = 82, // need log
 		SiegeRam = 83, // need log
 		SiegeTrebuchet = 84, // need log
+
+		BrokenItemLowTier = 85,
+		BrokenItemHighTier = 86
 	}
 }
