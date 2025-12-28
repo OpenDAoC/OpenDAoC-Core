@@ -1,5 +1,4 @@
 using Blackthorn.GS;
-using Discord;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
@@ -9,11 +8,9 @@ using DOL.GS.PacketHandler;
 using DOL.GS.PlayerClass;
 using DOL.GS.ServerProperties;
 using DOL.Language;
-using NLog.Targets;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Numerics;
 
 namespace DOL.GS.Keeps
 {
