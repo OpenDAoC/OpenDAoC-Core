@@ -2185,15 +2185,8 @@ namespace DOL.GS
         /// </summary>
         public override string GuildName
         {
-            get
-            {
-                if (m_guild == null)
-                    return string.Empty;
-
-                return m_guild.Name;
-            }
-            set
-            { }
+            get => m_guild == null ? string.Empty : m_guild.Name;
+            set { }
         }
 
         /// <summary>
@@ -6188,17 +6181,21 @@ namespace DOL.GS
             return GetModified(eProperty.Strength);
         }
 
-        public int GetArmorFactorCap(eObjectType type)
+        public int GetArmorFactorCap(eObjectType type, out int itemArmorFactorCap)
         {
-            if (!GlobalConstants.IsArmor((int) type))
-                throw new ArgumentException($"{nameof(type)} must be an armor type");
-
             int characterLevel = LevelToUse;
 
-            if (RealmLevel > 39)
-                characterLevel++;
+            int modifiedCharacterLevel = Level;
 
-            return type is eObjectType.Cloth ? characterLevel : characterLevel * 2;
+            if (RealmLevel > 39)
+                modifiedCharacterLevel++;
+
+            // Returns two caps:
+            // * One for player AF, which is twice the modified character level and is meant to be applied after base AF buffs.
+            // * One for the item AF, which depends on the armor type and is meant to be applied first.
+            int playerArmorFactorCap = modifiedCharacterLevel * 2;
+            itemArmorFactorCap = type is eObjectType.Cloth ? modifiedCharacterLevel : playerArmorFactorCap;
+            return playerArmorFactorCap;
         }
 
         /// <summary>
@@ -6234,8 +6231,8 @@ namespace DOL.GS
             //commented out 30th nov 2025, OD merge stuff, this might not play well with bolster. We'll see
             //int armorFactorCap = characterLevel * 2;
             //double armorFactor = Math.Min(itemAf, (eObjectType) item.Object_Type is eObjectType.Cloth ? characterLevel : armorFactorCap);
-            int armorFactorCap = GetArmorFactorCap((eObjectType) item.Object_Type);
-            double armorFactor = Math.Min(itemAf, armorFactorCap);
+            int armorFactorCap = GetArmorFactorCap((eObjectType) item.Object_Type, out int itemArmorFactorCap);
+            double armorFactor = Math.Min(item.DPS_AF, itemArmorFactorCap); // Cap item AF first.
             armorFactor += BaseBuffBonusCategory[eProperty.ArmorFactor] / 6.0; // Base AF buffs need to be applied manually for players.
             armorFactor *= item.Quality * 0.01 * item.ConditionPercent * 0.01; // Apply condition and quality before the second cap. Maybe incorrect, but it makes base AF buffs a little more useful.
             armorFactor = Math.Min(armorFactor, armorFactorCap);
