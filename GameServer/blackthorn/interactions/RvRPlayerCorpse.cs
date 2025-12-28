@@ -41,7 +41,7 @@ namespace Blackthorn.GS
             if (checkObject is GamePlayer player)
             {
                 // Only visible to players level 49 and below
-                return player.Level <= 49 && base.IsVisibleTo(checkObject);
+                return (player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM || player.Level <= 49) && base.IsVisibleTo(checkObject);
             }
             
             // Not visible to NPCs or other objects
@@ -54,7 +54,7 @@ namespace Blackthorn.GS
                 return false;
 
             // Only players under level 50 can loot RvR corpses
-            if (player.Level >= 50)
+            if (player.Level >= 50 && !(player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM))
             {
                 player.Out.SendMessage("You cannot loot fallen warriors.",
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -238,8 +238,8 @@ namespace Blackthorn.GS
                                 groupMember.GetDistance(this) <= 1000) // Within 1000 units range
                             {
                                 // Check if group member has a pet too
-                                bool groupMemberHasPet = groupMember.ControlledBrain?.Body != null && 
-                                                       groupMember.ControlledBrain.Body.IsAlive && 
+                                bool groupMemberHasPet = groupMember.ControlledBrain?.Body != null &&
+                                                       groupMember.ControlledBrain.Body.IsAlive &&
                                                        groupMember.GetDistance(groupMember.ControlledBrain.Body) <= 1000;
 
                                 ApplySpeedBuffLikeGameNPCHelper(groupMember, groupMemberHasPet);
@@ -252,18 +252,36 @@ namespace Blackthorn.GS
                     new ECSGameTimer(this, RemoveCorpse, Util.Random(2500, 3000));
                     break;
 
-                case 5: // Standard skull loot
-                    player.Out.SendMessage($"You have obtained the skull of {_deadPlayerName}!",
-                        eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                    GiveSkullToPlayer(player);
-                    BroadcastLootMessage(player);
-                    new ECSGameTimer(this, RemoveCorpse, 3000);
+                case 5: // Standard skull or broken item loot
+                    if (player.Level >= 50)
+                    {
+                        player.Out.SendMessage($"You find a badly damaged item on the corpse of {_deadPlayerName}! A Keep Artisan might be able to restore the item to its former glory.",
+                                eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                        GivenBrokenItemToPlayer(player);
+                    }
+                    else
+                    {
+                        player.Out.SendMessage($"You have obtained the skull of {_deadPlayerName}!",
+                            eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                        GiveSkullToPlayer(player);
+                        BroadcastLootMessage(player);
+                        new ECSGameTimer(this, RemoveCorpse, 3000);
+                    }
                     break;
 
-                case 6: // Skull + speed buff
-                    player.Out.SendMessage($"You obtain {_deadPlayerName}'s skull and feel empowered by their warrior spirit!",
-                        eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                    GiveSkullToPlayer(player);
+                case 6: // Skull or broken item + speed buff
+                    if (player.Level >= 50)
+                    {
+                        player.Out.SendMessage($"You find a badly damaged item on the corpse of {_deadPlayerName}! A Keep Artisan might be able to restore the item to its former glory.",
+                                eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                        GivenBrokenItemToPlayer(player);
+                    }
+                    else
+                    {
+                        player.Out.SendMessage($"You obtain {_deadPlayerName}'s skull and feel empowered by their warrior spirit!",
+                            eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                        GiveSkullToPlayer(player);
+                    }
                     
                     // Apply speed buff using GameNPCHelper logic but with player as caster
                     ApplySpeedBuffLikeGameNPCHelper(player, hasPet);
@@ -292,15 +310,30 @@ namespace Blackthorn.GS
                     new ECSGameTimer(this, RemoveCorpse, Util.Random(2500, 3000)); 
                     break;
 
-                case 7: // Multiple skulls (rare)
-                    player.Out.SendMessage($"You find not only {_deadPlayerName}'s skull, but trophies they had collected!",
-                        eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                    GiveSkullToPlayer(player);
+                case 7: // Multiple skulls or broken items(rare)
+                    if (player.Level >= 50)
+                    {
+                        player.Out.SendMessage($"You find a few badly damaged items on the corpse of {_deadPlayerName}! A Keep Artisan might be able to restore them to their former glory.",
+                                eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                        GivenBrokenItemToPlayer(player);
+                        GivenBrokenItemToPlayer(player);
+                        if (Util.Chance(5))
+                            GivenBrokenItemToPlayer(player);
+                        if (Util.Chance(1))
+                            GivenBrokenItemToPlayer(player);
+                    }
+                    else
+                    {
+                        player.Out.SendMessage($"You find not only {_deadPlayerName}'s skull, but trophies they had collected!",
+                            eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                        GiveSkullToPlayer(player);
 
-                    // 1% chance for a second skull
-                    if (Util.Chance(1))
-                        GiveRandomSkull(player);
-                    BroadcastLootMessage(player);
+
+                        // 1% chance for a second skull
+                        if (Util.Chance(1))
+                            GiveRandomSkull(player);
+                        BroadcastLootMessage(player);
+                    }
                     new ECSGameTimer(this, RemoveCorpse, 3000);
                     break;
             }
@@ -624,6 +657,45 @@ namespace Blackthorn.GS
         #endregion
 
         #region Original RvRPlayerCorpse Methods
+
+        private bool GivenBrokenItemToPlayer(GamePlayer player)
+        {
+            if(player.Client.Account.PrivLevel < (uint)ePrivLevel.GM)
+                return false;
+
+            DbItemTemplate selectedItem = GetBrokenItemTemplate(player.Realm);
+            if (selectedItem == null)
+                return false;
+
+            GameInventoryItem item = GameInventoryItem.Create(selectedItem);
+
+            if (player.ReceiveItem(this, item))
+                return true;
+            else
+            {
+                // Fallback: drop item on ground
+                WorldInventoryItem worldItem = player.CreateItemOnTheGround(item);
+                if (worldItem != null)
+                {
+                    worldItem.AddOwner(player);
+                    player.Out.SendMessage("Your inventory is full, the broken item has been placed on the ground.",
+                        eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return true;
+                }
+            }
+
+            return false; 
+        }
+
+        private DbItemTemplate GetBrokenItemTemplate(eRealm playerRealm)
+        {
+            IList<DbItemTemplate> candidates = 
+                GameServer.Instance.IDatabase.SelectObjects<DbItemTemplate>(
+                    DB.Column("Object_Type").IsEqualTo<int>((int)eObjectType.BrokenItemLowTier)
+                    .And(DB.Column("Realm").IsIn<int>([0, ((int)playerRealm)])));
+
+            return candidates.ElementAt(Util.Random(0, candidates.Count - 1));
+        }
 
         private bool GiveSkullToPlayer(GamePlayer player)
         {

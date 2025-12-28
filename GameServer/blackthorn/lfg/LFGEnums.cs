@@ -117,5 +117,12 @@ namespace DOL.GS
         /// </summary>
         Scheduled = 1
     }
-     
+
+    public enum eLFGGroupType
+    {
+        Group = 0,
+        Raid = 1,
+        RealmGathering = 20,
+        ServerGathering = 21
+    }
 }

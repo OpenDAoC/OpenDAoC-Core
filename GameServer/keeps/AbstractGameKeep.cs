@@ -1183,7 +1183,12 @@ namespace DOL.GS.Keeps
 
 			SaveIntoDatabase();
 
-			GameEventMgr.Notify(KeepEvent.KeepTaken, new KeepEventArgs(this));
+			#region Broken Item Schedule
+			var rewardComponents = GameServer.Instance.KeepActivitiesService.KillJobs(Name);
+			log.Info($"Capturing this keep which had broken item crafts running would have rewarded {rewardComponents} components");
+            #endregion
+
+            GameEventMgr.Notify(KeepEvent.KeepTaken, new KeepEventArgs(this));
 
 		}
 

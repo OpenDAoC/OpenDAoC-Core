@@ -26,8 +26,6 @@ namespace Blackthorn.GS {
         }
         public override bool Interact(GamePlayer player)
         {
-            if (!base.Interact(player))
-                return false;
 
             if (Model != AliveModel)
             {

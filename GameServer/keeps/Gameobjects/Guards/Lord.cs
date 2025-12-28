@@ -1,5 +1,4 @@
 using Blackthorn.GS;
-using Discord;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
@@ -9,11 +8,9 @@ using DOL.GS.PacketHandler;
 using DOL.GS.PlayerClass;
 using DOL.GS.ServerProperties;
 using DOL.Language;
-using NLog.Targets;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Numerics;
 
 namespace DOL.GS.Keeps
 {
@@ -580,11 +577,11 @@ namespace DOL.GS.Keeps
                         if (!BTUtils.IsItemGoodForPlayer(player as BTPlayer, item)) continue;
                         if (item.Level < player.Level - 1) continue;
                         if (item.Realm != (int)player.Realm && item.Realm != 0) continue;
-                        if (item.Utility < minUtility) continue;
                         if (item.Utility > minUtility + 5) continue;
 
                         potentialRewards2.Add(item);
                     }
+                    potentialRewards2 = potentialRewards2.OrderByDescending(a => a.Utility).Take(5).ToList();
 
                     if (potentialRewards2.Count == 0)
                     {

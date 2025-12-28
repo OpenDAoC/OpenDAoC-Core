@@ -228,10 +228,18 @@ namespace DOL.GS.Commands
 								guard = new GuardOrbConjurer();
 								break;
 							}
-							#endregion GateKeeper
-						}
+							#endregion OrbConjurer
+							#region Artisan
+							case "artisan":
+								{
+									guard = new Artisan();
+									break;
+								}
+                            #endregion Artisan
 
-						if (guard == null)
+                        }
+
+                        if (guard == null)
 						{
 							DisplaySyntax(client);
 							return;

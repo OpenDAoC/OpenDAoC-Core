@@ -123,7 +123,7 @@ namespace DOL.GS
 			int craftingTime = GetCraftingTime(player, recipe);
             if (player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
             {
-				craftingTime = 0;
+				craftingTime = 1;
             }
             var chanceToMakeItem = CalculateChanceToMakeItem(player, recipe.Level);
 			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.CraftItem.BeginWork", recipe.Product.Name, chanceToMakeItem.ToString()), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
@@ -777,7 +777,7 @@ namespace DOL.GS
 		public virtual int GetCraftingTime(GamePlayer player, Recipe recipe)
 		{
 			if ((ePrivLevel) player.Client.Account.PrivLevel >= ePrivLevel.GM)
-				return 0;
+				return 1;
 
             // the crafting time before any modification
             int craftingTime = GetBaseCraftingTime(player, recipe, out var unused);

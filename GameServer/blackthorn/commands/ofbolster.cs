@@ -58,10 +58,10 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            // Must be level 36+
-            if (client.Player.Level < 36)
+            // Must be level 10+
+            if (client.Player.Level < 10)
             {
-                client.Out.SendMessage("You must be at least level 36 to use Old Frontiers bolster.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                client.Out.SendMessage("You must be at least level 10 to use Old Frontiers bolster.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 
@@ -128,7 +128,7 @@ namespace DOL.GS.Commands
 
                 client.Out.SendMessage("Old Frontiers bolster has been enabled.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
-                if (inOFZone && player.Level >= 36 && player.Level <= 50)
+                if (inOFZone && player.Level >= 10 && player.Level <= 50)
                 {
                     // Apply the bolster effect immediately
                     player.StartOFBolsterEffect();

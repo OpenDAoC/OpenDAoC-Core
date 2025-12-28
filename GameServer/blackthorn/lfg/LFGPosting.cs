@@ -66,7 +66,7 @@ namespace DOL.GS
         //public ConcurrentDictionary<string, DbLfgJoinRequest> PendingRequests { get; set; }
 
         // Helper methods
-        public bool IsExpired() => DateTime.Now >= DBPosting.ExpiresAt;
+        public bool IsExpired() => DateTime.UtcNow >= DBPosting.ExpiresAt;
         
         /// <summary>
         /// Gets the creator's GamePlayer if they are currently online

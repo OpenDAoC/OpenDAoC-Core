@@ -82,7 +82,6 @@ namespace DOL.GS
 		/// <summary>
 		/// send the merchants item offer window to a player
 		/// </summary>
-		/// <param name="player"></param>
 		public virtual void SendMerchantWindow(GamePlayer player)
 		{
 			player.Out.SendMerchantWindow(m_tradeItems, eMerchantWindowType.Normal);
@@ -638,15 +637,6 @@ namespace DOL.GS
 	{
 		protected readonly static Dictionary<string, int> m_currencyValues = null;
 
-        /// <summary>
-        /// send the merchants item offer window to a player
-        /// </summary>
-        /// <param name="player"></param>
-        public override void SendMerchantWindow(GamePlayer player)
-        {
-            player.Out.SendMerchantWindow(m_tradeItems, eMerchantWindowType.Bp);
-        }
-        
 		/// <summary>
 		/// Populate bp conversion rates
 		/// </summary>
@@ -666,6 +656,11 @@ namespace DOL.GS
 						m_currencyValues[asVal[0]] = currencyValue;
 					}
 				} // foreach
+		}
+
+		public override void SendMerchantWindow(GamePlayer player)
+		{
+			player.Out.SendMerchantWindow(m_tradeItems, eMerchantWindowType.Bp);
 		}
 
 		/// <summary>
@@ -769,16 +764,7 @@ namespace DOL.GS
         protected DbItemTemplate m_itemTemplate = null;
 		protected WorldInventoryItem m_moneyItem = null;
 		protected static readonly Dictionary<String, int> m_currencyValues = null;
-        
-        /// <summary>
-        /// send the merchants item offer window to a player
-        /// </summary>
-        /// <param name="player"></param>
-        public override void SendMerchantWindow(GamePlayer player)
-        {
-            player.Out.SendMerchantWindow(m_tradeItems, eMerchantWindowType.Count);
-        }
-        
+
 		/// <summary>
 		/// The item to use as currency
 		/// </summary>
@@ -914,6 +900,11 @@ namespace DOL.GS
 			TurnTo(player, 10000);
 			SendInteractMessage(player);
 			return true;
+		}
+
+		public override void SendMerchantWindow(GamePlayer player)
+		{
+			player.Out.SendMerchantWindow(m_tradeItems, eMerchantWindowType.Count);
 		}
 
         protected virtual void SendInteractMessage(GamePlayer player)

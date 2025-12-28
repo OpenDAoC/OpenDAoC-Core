@@ -108,5 +108,5 @@ namespace DOL.Database
 			SalvageYieldID = template.SalvageYieldID;
             CanDropAsLoot = template.CanDropAsLoot;
         }
-	}
+    }
 }

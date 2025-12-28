@@ -26,6 +26,7 @@ using DOL.GS.PlayerTitles;
 using DOL.GS.Quests;
 using DOL.GS.ServerProperties;
 using DOL.GS.ServerRules;
+using DOL.GS.Services;
 using DOL.Language;
 using DOL.Logging;
 using DOL.Mail;
@@ -42,7 +43,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Defines a logger for this class.
 		/// </summary>
-		private static Logger log;
+		protected static Logger log;
 
 		#region Variables
 
@@ -158,6 +159,8 @@ namespace DOL.GS
 		/// Gets the server NpcManager
 		/// </summary>
 		public NpcManager NpcManager { get; protected set; }
+
+		public IKeepActivitiesService KeepActivitiesService { get; protected set; }
 
 		protected virtual IServerRules ServerRulesImpl
 		{
@@ -451,8 +454,13 @@ namespace DOL.GS
 					return false;
 
 				//---------------------------------------------------------------
-				//Load supply camps
-				if (!InitComponent(SupplyCampService.Instance.Load(), "Supply Camp Service"))
+				//Load keep activities service
+				if (!InitComponent(() => KeepActivitiesService = new DbKeepAcitivitesService(), "Keep Activities Service"))
+					return false;
+
+                //---------------------------------------------------------------
+                //Load supply camps
+                if (!InitComponent(SupplyCampService.Instance.Load(), "Supply Camp Service"))
 					return false;
 
 				//---------------------------------------------------------------
