@@ -13831,6 +13831,12 @@ namespace DOL.GS
 
             if (ControlledBrain is TurretMainPetBrain)
             {
+                if (target != null && GetDistance(new Point2D(target.X, target.Y)) > 1250)
+                {
+                    Out.SendMessage("Your target is too far away for your pet to reach!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
                 npc.Goto(target);
                 return;
             }
