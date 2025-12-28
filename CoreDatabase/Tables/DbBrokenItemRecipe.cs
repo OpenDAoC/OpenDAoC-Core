@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace DOL.Database
 {
-    [DataTable(TableName ="BrokenItemRecipe", PreCache = true)]
+    [DataTable(TableName ="BrokenItemRecipe")]
     public class DbBrokenItemRecipe : DataObject
     {
         #region Members
