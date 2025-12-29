@@ -139,11 +139,6 @@ namespace DOL.GS
 
 		public virtual void Execute(GameLiving living)
 		{
-			// Track TimedRealmAbility usage for fight metrics
-			if (this is RealmAbilities.TimedRealmAbility && living is GamePlayer player && player.InCombatPvP)
-			{
-				Services.PvPFightTrackingService.TrackRealmAbilityUsage(player, KeyName);
-			}
 		}
 
 		/// <summary>
