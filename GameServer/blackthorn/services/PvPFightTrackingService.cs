@@ -17,7 +17,7 @@ namespace DOL.GS.Services
 		private class FightData
 		{
 			public long FightStartTime { get; set; }
-			public HashSet<string> RealmAbilitiesUsed { get; set; } = new HashSet<string>();
+			public List<(string AbilityName, long RelativeTimestampMs)> RealmAbilitiesUsed { get; set; } = new List<(string, long)>();
 			public long LastCombatActivity { get; set; }
 		}
 
@@ -100,8 +100,10 @@ namespace DOL.GS.Services
 
 			if (_activeFights.TryGetValue(playerKey, out var fightData))
 			{
-				fightData.RealmAbilitiesUsed.Add(abilityKeyName);
-				fightData.LastCombatActivity = GameLoop.GameLoopTime;
+				long currentTime = GameLoop.GameLoopTime;
+				long relativeTime = currentTime - fightData.FightStartTime;
+				fightData.RealmAbilitiesUsed.Add((abilityKeyName, relativeTime));
+				fightData.LastCombatActivity = currentTime;
 			}
 		}
 
@@ -202,7 +204,9 @@ namespace DOL.GS.Services
 			if (fight == null || fight.RealmAbilitiesUsed.Count == 0)
 				return string.Empty;
 
-			return string.Join(",", fight.RealmAbilitiesUsed.OrderBy(x => x));
+			return string.Join(",", fight.RealmAbilitiesUsed
+				.OrderBy(x => x.RelativeTimestampMs)
+				.Select(x => $"{x.AbilityName}:{x.RelativeTimestampMs}"));
 		}
 	}
 }
