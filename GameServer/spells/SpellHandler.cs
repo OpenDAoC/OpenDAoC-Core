@@ -2255,9 +2255,6 @@ namespace DOL.GS.Spells
 			return (int) duration;
 		}
 
-        public int GetEffectDuration(GameLiving target) => CalculateEffectDuration(target);
-        public double GetBuffDebuffEffectiveness() => CalculateBuffDebuffEffectiveness(); 
-        
 		/// <summary>
 		/// Creates the corresponding spell effect for the spell
 		/// </summary>

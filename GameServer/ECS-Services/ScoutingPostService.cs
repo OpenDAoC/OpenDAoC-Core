@@ -184,9 +184,7 @@ namespace DOL.GS
 				return;
 			}
 
-			int observerGroupSize = player is BTPlayer btPlayer
-				? btPlayer.GetScoutingEffectiveGroupSize()
-				: (player.Group?.MemberCount ?? 1);
+			int observerGroupSize = player.Group?.MemberCount ?? 1;
 
 			// Collect all sightings with their post names into a flat list
 			var allSightings = reports
@@ -251,9 +249,7 @@ namespace DOL.GS
 			if (friendlyPosts.Count == 0)
 				return reports;
 
-			int observerGroupSize = player is BTPlayer btPlayer
-				? btPlayer.GetScoutingEffectiveGroupSize()
-				: (player.Group?.MemberCount ?? 1);
+			int observerGroupSize = player.Group?.MemberCount ?? 1;
 
 			foreach (var post in friendlyPosts)
 			{
