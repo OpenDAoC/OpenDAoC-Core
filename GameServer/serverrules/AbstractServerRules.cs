@@ -2180,8 +2180,33 @@ namespace DOL.GS.ServerRules
                 // Valid 1v1 means exactly 2 players involved
                 if (involvedPlayers.Count == 2 && involvedPlayers.Contains(killerPlayer.Name) && involvedPlayers.Contains(killedPlayer.Name))
                 {
-                    double killerDamage = playerCountAndDamage.TryGetValue(killerPlayer, out var kd) ? kd.Damage : 0;
-                    double killedDamage = playerCountAndDamage.TryGetValue(killedPlayer, out var ld) ? ld.Damage : 0;
+                    // Build complete damage picture for both fighters
+                    var fightDamage = new Dictionary<GamePlayer, double>();
+
+                    // Collect damage TO the killed player
+                    lock (killedPlayer.XpGainersLock)
+                    {
+                        foreach (var pair in killedPlayer.XPGainers)
+                        {
+                            if (pair.Key is GamePlayer attacker)
+                                fightDamage[attacker] = pair.Value;
+                        }
+                    }
+
+                    // Collect damage TO the killer
+                    lock (killerPlayer.XpGainersLock)
+                    {
+                        foreach (var pair in killerPlayer.XPGainers)
+                        {
+                            if (pair.Key is GamePlayer attacker)
+                                fightDamage[attacker] = pair.Value;
+                        }
+                    }
+
+                    // Now symmetric access to both players' damage
+                    double killerDamage = fightDamage.GetValueOrDefault(killerPlayer, 0);
+                    double killedDamage = fightDamage.GetValueOrDefault(killedPlayer, 0);
+
                     Services.PvPFightTrackingService.RecordFightCompletion(killerPlayer, killedPlayer, killerDamage, killedDamage);
                 }
             }
