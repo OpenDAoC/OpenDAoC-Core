@@ -32,19 +32,20 @@ namespace DOL.GS.Services
 			Instance = new PvPFightTrackingService();
 		}
 
-		public static void Init()
+		public static bool Init()
 		{
 			if (!Properties.ENABLE_1V1_FIGHT_TRACKING)
 			{
 				log.Info("PvPFightTrackingService is disabled via server properties");
-				return;
+				return true;
 			}
 
 			if (_isInitialized)
-				return;
+				return true;
 
 			_isInitialized = true;
 			log.Info("PvPFightTrackingService initialized");
+			return true;
 		}
 
 		public override void Tick()
