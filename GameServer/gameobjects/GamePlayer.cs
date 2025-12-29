@@ -11458,14 +11458,14 @@ namespace DOL.GS
             GuildMgr.AddPlayerToGuildMemberViews(this); // Needed for starter guilds since they are forced onto the `DBCharacter`.
             styleComponent.OnPlayerLoadFromDatabase(); // Sets `AutomaticBackupStyle`.
             castingComponent.OnPlayerLoadFromDatabase(); // Sets cast sequences
-            
+
             // [BT] Rewritten
             Task<DQRewardQ[]> LoadDataQuestsAsync()
             {
                 return DOLDB<DbCharacterXRewardQuest>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID)).ContinueWith(task2 =>
                 {
                     var characterDataQuests = task2.Result;
-                    var innerTasks = characterDataQuests.Select(characterQuest => DOLDB<DBRewardQuest>.SelectObjectAsync(DB.Column("ID").IsEqualTo(characterQuest.DataQuestID))
+                    var innerTasks = characterDataQuests.Select(characterQuest => DOLDB<DBRewardQuest>.FindObjectByKeyAsync(characterQuest.DataQuestID)
                         .ContinueWith(dbDataQuestTask =>
                         {
                             var dbDataQuest = dbDataQuestTask.Result;
