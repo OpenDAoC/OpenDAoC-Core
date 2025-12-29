@@ -269,7 +269,6 @@ namespace DOL.GS.Commands
 			if (!HasCombinedSupplies(player, obj, supplyCost))
 			{
 				int playerSupplies = SupplyCurrency.GetPlayerSupplies(player);
-				var keep = GetKeepFromTarget(obj);
 				int keepSupplies = keep != null ? KeepSupplyStorage.GetSupplies(keep) : 0;
 
 				if (keep != null)
