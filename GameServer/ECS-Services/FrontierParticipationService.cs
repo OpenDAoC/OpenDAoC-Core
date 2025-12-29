@@ -358,22 +358,47 @@ namespace DOL.GS
             if (capturer == null) return;
             if (capturer.CurrentRegionID == 249) return; // Don't count Darkness Falls
 
-            int amount = Properties.SUPPLY_CAMP_CAPTURE_PARTICIPATION;
-            if (amount <= 0) return;
+            int totalAmount = Properties.SUPPLY_CAMP_CAPTURE_PARTICIPATION;
+            if (totalAmount <= 0) return;
 
-            int before = capturer.FrontierParticipant.TotalEffort;
-            capturer.FrontierParticipant.AddEffort(amount);
-            int gained = capturer.FrontierParticipant.TotalEffort - before;
-
-            if (gained > 0)
+            // Get all group members or just the capturer if solo
+            List<BTPlayer> recipients = new List<BTPlayer>();
+            if (capturer.Group != null)
             {
-                SendContributionUpdateMessage(capturer.FrontierParticipant, gained);
-
-                if (capturer.Settings != null)
+                foreach (GamePlayer member in capturer.Group.GetMembersInTheGroup())
                 {
-                    capturer.Settings.TotalEffort = capturer.FrontierParticipant.TotalEffort;
-                    capturer.Settings.LastBountyUpdate = DateTime.UtcNow;
-                    capturer.Settings.Dirty = true;
+                    if (member is BTPlayer btMember && btMember.IsAlive && btMember.ObjectState == GameObject.eObjectState.Active)
+                    {
+                        recipients.Add(btMember);
+                    }
+                }
+            }
+            else
+            {
+                recipients.Add(capturer);
+            }
+
+            if (recipients.Count == 0) return;
+
+            // Divide contribution among group members, rounding up
+            int amountPerPlayer = (int)Math.Ceiling((double)totalAmount / recipients.Count);
+
+            foreach (BTPlayer recipient in recipients)
+            {
+                int before = recipient.FrontierParticipant.TotalEffort;
+                recipient.FrontierParticipant.AddEffort(amountPerPlayer);
+                int gained = recipient.FrontierParticipant.TotalEffort - before;
+
+                if (gained > 0)
+                {
+                    SendContributionUpdateMessage(recipient.FrontierParticipant, gained);
+
+                    if (recipient.Settings != null)
+                    {
+                        recipient.Settings.TotalEffort = recipient.FrontierParticipant.TotalEffort;
+                        recipient.Settings.LastBountyUpdate = DateTime.UtcNow;
+                        recipient.Settings.Dirty = true;
+                    }
                 }
             }
         }
@@ -383,22 +408,47 @@ namespace DOL.GS
             if (capturer == null) return;
             if (capturer.CurrentRegionID == 249) return; // Don't count Darkness Falls
 
-            int amount = Properties.SCOUTING_POST_CAPTURE_PARTICIPATION;
-            if (amount <= 0) return;
+            int totalAmount = Properties.SCOUTING_POST_CAPTURE_PARTICIPATION;
+            if (totalAmount <= 0) return;
 
-            int before = capturer.FrontierParticipant.TotalEffort;
-            capturer.FrontierParticipant.AddEffort(amount);
-            int gained = capturer.FrontierParticipant.TotalEffort - before;
-
-            if (gained > 0)
+            // Get all group members or just the capturer if solo
+            List<BTPlayer> recipients = new List<BTPlayer>();
+            if (capturer.Group != null)
             {
-                SendContributionUpdateMessage(capturer.FrontierParticipant, gained);
-
-                if (capturer.Settings != null)
+                foreach (GamePlayer member in capturer.Group.GetMembersInTheGroup())
                 {
-                    capturer.Settings.TotalEffort = capturer.FrontierParticipant.TotalEffort;
-                    capturer.Settings.LastBountyUpdate = DateTime.UtcNow;
-                    capturer.Settings.Dirty = true;
+                    if (member is BTPlayer btMember && btMember.IsAlive && btMember.ObjectState == GameObject.eObjectState.Active)
+                    {
+                        recipients.Add(btMember);
+                    }
+                }
+            }
+            else
+            {
+                recipients.Add(capturer);
+            }
+
+            if (recipients.Count == 0) return;
+
+            // Divide contribution among group members, rounding up
+            int amountPerPlayer = (int)Math.Ceiling((double)totalAmount / recipients.Count);
+
+            foreach (BTPlayer recipient in recipients)
+            {
+                int before = recipient.FrontierParticipant.TotalEffort;
+                recipient.FrontierParticipant.AddEffort(amountPerPlayer);
+                int gained = recipient.FrontierParticipant.TotalEffort - before;
+
+                if (gained > 0)
+                {
+                    SendContributionUpdateMessage(recipient.FrontierParticipant, gained);
+
+                    if (recipient.Settings != null)
+                    {
+                        recipient.Settings.TotalEffort = recipient.FrontierParticipant.TotalEffort;
+                        recipient.Settings.LastBountyUpdate = DateTime.UtcNow;
+                        recipient.Settings.Dirty = true;
+                    }
                 }
             }
         }

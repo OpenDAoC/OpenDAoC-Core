@@ -512,6 +512,15 @@ namespace DOL.GS.Keeps
                 return temp;
             }
 
+            // Keep lords always respawn regardless of supply status
+            if (this is GuardLord)
+            {
+                int temp = base.RespawnTimerCallback(respawnTimer);
+                RefreshTemplate();
+                log.Debug($"[GUARD RESPAWN] {Name} (Lord) respawned at {Component.Keep.Name} (no supply cost)");
+                return temp;
+            }
+
             int supplyCost = Properties.SUPPLY_GUARD_RESPAWN_COST;
 
             // Try to consume supplies from keep storage
