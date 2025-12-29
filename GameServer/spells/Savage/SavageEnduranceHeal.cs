@@ -28,6 +28,18 @@ namespace DOL.GS.Spells
 
         public override bool CheckBeginCast(GameLiving selectedTarget)
         {
+            // Check for Blissful Ignorance ECS effect first
+            var blissfulIgnorance = EffectListService.GetEffectOnTarget(m_caster, eEffect.BlissfulIgnorance) as BlissfulIgnoranceECSGameEffect;
+            if (blissfulIgnorance != null)
+            {
+                // Try to use this spell type for free
+                if (blissfulIgnorance.TryUseSpellType(m_spell.SpellType))
+                {
+                    // Spell can be cast for free, skip normal health check
+                    return base.CheckBeginCast(selectedTarget);
+                }
+            }
+
             // Normal health cost check
             if (Caster.Health < PowerCost(Caster))
             {

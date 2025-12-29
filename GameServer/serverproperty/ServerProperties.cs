@@ -1579,12 +1579,6 @@ namespace DOL.GS.ServerProperties
 		public static bool ENABLE_KEEP_UPGRADE_TIMER;
 
 		/// <summary>
-		/// Duration in minutes that a keep remains in combat after being attacked
-		/// </summary>
-		[ServerProperty("keeps", "keep_combat_timeout_minutes", "Duration in minutes that a keep remains in combat after being attacked (prevents claiming, releasing, and repair)", 15)]
-		public static int KEEP_COMBAT_TIMEOUT_MINUTES;
-
-		/// <summary>
 		/// Define toughness for keep and tower walls: 100 is 100% player's damages inflicted.
 		/// </summary>
 		[ServerProperty("keeps", "set_structures_toughness", "This value is % of total damages inflicted to walls. (100=full damages)", 100)]

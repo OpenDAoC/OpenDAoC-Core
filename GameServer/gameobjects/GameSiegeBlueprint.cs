@@ -14,8 +14,6 @@ namespace DOL.GS
 
 		public GameSiegeBlueprint(DbItemUnique template) : base(template) { }
 
-		public GameSiegeBlueprint(DbInventoryItem item) : base(item) { }
-
 		public static GameSiegeBlueprint Create(eObjectType siegeType, byte level = 3)
 		{
 			string siegeName = GetSiegeName(siegeType, level);

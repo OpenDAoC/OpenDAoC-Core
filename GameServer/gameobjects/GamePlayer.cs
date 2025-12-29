@@ -11428,7 +11428,9 @@ namespace DOL.GS
 
             //[BT] stuff
             var mobTypeTaskProgress = DOLDB<DbCharacterXTaskProgress>.SelectObjectAsync(DB.Column("Character_ID").IsEqualTo(InternalID).And(DB.Column("Task").IsEqualTo("MobType")));
-            var firstTimeMobKillsTask = DOLDB<DbCharacterXMobKill>.SelectObjectsAsync(DB.Column("CharacterID").IsEqualTo(InternalID));
+
+            // [BT] Use sync version to avoid deadlock when called from sync LoadFromDatabase
+            List<string> firstTimeMobKills = RedisManager.GetList(FIRST_TIME_KILL_KEY);
 
             SetCharacterClass(DBCharacter.Class);
             HandleWorldPosition();
@@ -11445,7 +11447,7 @@ namespace DOL.GS
             HandleLoginRewards(await loginRewardsTask);
             HandleStats(); // Should be done after loading gear, abilities, buffs.
             HandleTitles(); // Should be done after loading crafting skills.
-            HandleFirstTimeMobKills(await firstTimeMobKillsTask);
+            HandleFirstTimeMobKills(firstTimeMobKills);
             HandleMobTypeTaskProgress(await mobTypeTaskProgress);
 
             // No need to do this if the account has already been loaded
@@ -12115,24 +12117,10 @@ namespace DOL.GS
             }
 
             //bt
-            void HandleFirstTimeMobKills(IList<DbCharacterXMobKill> mobKills)
+            void HandleFirstTimeMobKills(List<string> mobNames)
             {
-                lock (m_mobKillLock)
-                {
-                    m_firstTimeMobKills.Clear();
-                    m_unsavedMobKills.Clear();
-
-                    if (mobKills != null && mobKills.Count > 0)
-                    {
-                        foreach (var kill in mobKills)
-                        {
-                            m_firstTimeMobKills.Add(kill.MobName);
-                        }
-
-                        if (log.IsDebugEnabled)
-                            log.Debug($"Loaded {mobKills.Count} first-time mob kills for player {Name}");
-                    }
-                }
+                //Console.WriteLine($"{Name} has {mobNames.Count} first time mob kills");
+                m_firstTimeMobKills = mobNames;
             }
             //bt
             void HandleMobTypeTaskProgress(DbCharacterXTaskProgress progress) 
@@ -12280,19 +12268,6 @@ namespace DOL.GS
 
                 m_mobTypeTaskProgress.Progress = JsonConvert.SerializeObject(MobTypeTaskProgressItems);
                 GameServer.Database.SaveObject(m_mobTypeTaskProgress);
-
-                // Save first-time mob kills to database
-                lock (m_mobKillLock)
-                {
-                    if (m_unsavedMobKills.Count > 0)
-                    {
-                        if (log.IsDebugEnabled)
-                            log.Debug($"Saving {m_unsavedMobKills.Count} first-time mob kills for player {Name}");
-
-                        GameServer.Database.AddObject(m_unsavedMobKills);
-                        m_unsavedMobKills.Clear();
-                    }
-                }
 
                 var achievements = Client.Account.GetAchievementsSnapshot();
                 foreach (var achievement in achievements)
@@ -12890,22 +12865,11 @@ namespace DOL.GS
 
         #region Quest
 
-        /// <summary>
-        /// In-memory cache of all mob names this character has killed (loaded from database on login)
-        /// Uses HashSet for O(1) lookup performance
-        /// </summary>
-        private HashSet<string> m_firstTimeMobKills = new HashSet<string>();
-
-        /// <summary>
-        /// List of mob kills that have not yet been saved to the database
-        /// Cleared after successful save in SaveIntoDatabase()
-        /// </summary>
-        private List<DbCharacterXMobKill> m_unsavedMobKills = new List<DbCharacterXMobKill>();
-
-        /// <summary>
-        /// Lock for thread-safe access to mob kill tracking
-        /// </summary>
-        private readonly object m_mobKillLock = new object();
+        private List<string> m_firstTimeMobKills
+        {
+            get;
+            set;
+        } = new();
 
         private DbCharacterXTaskProgress m_mobTypeTaskProgress = null;
         public DbCharacterXTaskProgress MobTypeTaskProgress
@@ -12924,46 +12888,33 @@ namespace DOL.GS
             get;
             set;
         }
-        /// <summary>
-        /// Check if this player has killed a mob with the given name before
-        /// Thread-safe with O(1) lookup performance
-        /// </summary>
-        /// <param name="name">The exact name of the mob</param>
-        /// <returns>True if the player has killed this mob before, false otherwise</returns>
-        public bool HasPlayerKilledMob(string name)
+        string FIRST_TIME_KILL_KEY
         {
-            lock (m_mobKillLock)
+            get
             {
-                return m_firstTimeMobKills.Contains(name);
+                return $"first_time_mob_kills_{this.InternalID}";
             }
         }
-
         /// <summary>
-        /// Record that this player has killed a mob with the given name
-        /// Marks the kill as dirty for the next database save cycle
-        /// Thread-safe operation
+        /// This system tracks the last mobs we killed, and gives players a reward for the first time they kill a new type of monster
+        /// Not super reliable as we only store the last 100
         /// </summary>
-        /// <param name="name">The exact name of the mob</param>
+        /// <param name="name"></param>
+        /// <returns></returns>
+        public bool HasPlayerKilledMob(string name)
+        {
+            return m_firstTimeMobKills.Contains(name);
+        }
         public void AddPlayerKilledMob(string name)
         {
-            lock (m_mobKillLock)
+            m_firstTimeMobKills.Add(name);
+            try
             {
-                // Add to in-memory cache
-                if (m_firstTimeMobKills.Add(name))
-                {
-                    // Only create DB record if this is truly a new kill
-                    DbCharacterXMobKill killRecord = new DbCharacterXMobKill()
-                    {
-                        CharacterID = this.InternalID,
-                        MobName = name,
-                        KillDate = DateTime.UtcNow
-                    };
-
-                    m_unsavedMobKills.Add(killRecord);
-
-                    if (log.IsDebugEnabled)
-                        log.Debug($"Player {Name} first-time kill recorded: {name} (unsaved kills: {m_unsavedMobKills.Count})");
-                }
+                RedisManager.AddToList(FIRST_TIME_KILL_KEY, name, 100);
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"Error adding redis mob kill for {name} to {this.Name}: " + e);
             }
         }
 
@@ -13880,12 +13831,6 @@ namespace DOL.GS
 
             if (ControlledBrain is TurretMainPetBrain)
             {
-                if (target != null && GetDistance(new Point2D(target.X, target.Y)) > 1250)
-                {
-                    Out.SendMessage("Your target is too far away for your pet to reach!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return;
-                }
-
                 npc.Goto(target);
                 return;
             }

@@ -91,7 +91,7 @@ namespace DOL.GS.Keeps
 			{
 				if (m_lastAttackedByEnemyTick == 0)
 					return false;
-				return CurrentRegion.Time - m_lastAttackedByEnemyTick < (ServerProperties.Properties.KEEP_COMBAT_TIMEOUT_MINUTES * 60 * 1000);
+				return CurrentRegion.Time - m_lastAttackedByEnemyTick < (5 * 60 * 1000);
 			}
 		}
 
