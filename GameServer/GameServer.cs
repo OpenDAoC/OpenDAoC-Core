@@ -468,6 +468,8 @@ namespace DOL.GS
 				if (!InitComponent(ScoutingPostService.Instance.Load(), "Scouting Post Service"))
 					return false;
 
+				InitComponent(Services.PvPFightTrackingService.Init(), "PvP Fight Tracking Service");
+
 				//---------------------------------------------------------------
 				//Load the door manager
 				if (!InitComponent(DoorMgr.Init(), "Door Manager"))
