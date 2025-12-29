@@ -137,12 +137,13 @@ namespace DOL.GS
 		{
 		}
 
-		/// <summary>
-		/// Active Abilities (clicked by icon) are called back here
-		/// </summary>
-		/// <param name="living"></param>
 		public virtual void Execute(GameLiving living)
 		{
+			// Track TimedRealmAbility usage for fight metrics
+			if (this is RealmAbilities.TimedRealmAbility && living is GamePlayer player && player.InCombatPvP)
+			{
+				Services.PvPFightTrackingService.TrackRealmAbilityUsage(player, KeyName);
+			}
 		}
 
 		/// <summary>

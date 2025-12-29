@@ -1969,6 +1969,14 @@ namespace DOL.GS
 
 			// Track player participants in current combat session
 			AddCombatSessionParticipant(xpGainer);
+
+			// Track PvP fight start for fight metrics
+			if (ServerProperties.Properties.ENABLE_1V1_FIGHT_TRACKING &&
+			    xpGainer is GamePlayer attacker && this is GamePlayer defender && attacker.Realm != defender.Realm)
+			{
+				Services.PvPFightTrackingService.OnPlayerEnterPvPCombat(attacker);
+				Services.PvPFightTrackingService.OnPlayerEnterPvPCombat(defender);
+			}
 		}
 
 		// Temporary locks to help a little with the race condition mess around health, endurance, and power.
