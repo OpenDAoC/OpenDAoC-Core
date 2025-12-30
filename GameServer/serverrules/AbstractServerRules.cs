@@ -2167,6 +2167,50 @@ namespace DOL.GS.ServerRules
 
             killedPlayer.DeathsPvP++;
 
+            // Track 1v1 fight metrics
+            if (Properties.ENABLE_1V1_FIGHT_TRACKING && killer is GamePlayer killerPlayer)
+            {
+                // Check if this was a true 1v1 (includes healers/assisters, not just damage dealers)
+                var involvedPlayers = new HashSet<string>();
+                foreach (var participant in killedPlayer.GetCombatSessionParticipants())
+                    involvedPlayers.Add(participant.Name);
+                foreach (var participant in killerPlayer.GetCombatSessionParticipants())
+                    involvedPlayers.Add(participant.Name);
+
+                // Valid 1v1 means exactly 2 players involved
+                if (involvedPlayers.Count == 2 && involvedPlayers.Contains(killerPlayer.Name) && involvedPlayers.Contains(killedPlayer.Name))
+                {
+                    // Build complete damage picture for both fighters
+                    var fightDamage = new Dictionary<GamePlayer, double>();
+
+                    // Collect damage TO the killed player
+                    lock (killedPlayer.XpGainersLock)
+                    {
+                        foreach (var pair in killedPlayer.XPGainers)
+                        {
+                            if (pair.Key is GamePlayer attacker)
+                                fightDamage[attacker] = pair.Value;
+                        }
+                    }
+
+                    // Collect damage TO the killer
+                    lock (killerPlayer.XpGainersLock)
+                    {
+                        foreach (var pair in killerPlayer.XPGainers)
+                        {
+                            if (pair.Key is GamePlayer attacker)
+                                fightDamage[attacker] = pair.Value;
+                        }
+                    }
+
+                    // Now symmetric access to both players' damage
+                    double killerDamage = fightDamage.GetValueOrDefault(killerPlayer, 0);
+                    double killedDamage = fightDamage.GetValueOrDefault(killedPlayer, 0);
+
+                    Services.PvPFightTrackingService.RecordFightCompletion(killerPlayer, killedPlayer, killerDamage, killedDamage);
+                }
+            }
+
             if (isWorthAnything)
                 killedPlayer.LastDeathRealmPoints = killedPlayer.RealmPointsValue;
 

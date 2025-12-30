@@ -1483,6 +1483,9 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("pvp", "bg_release_to_portal_keep", "Whether releasing in a battleground should teleport the player to the portal keep", false)]
 		public static bool BG_RELEASE_TO_PORTAL_KEEP;
 
+		[ServerProperty("pvp", "enable_1v1_fight_tracking", "Enable tracking of 1v1 PvP fight metrics to database", true)]
+		public static bool ENABLE_1V1_FIGHT_TRACKING;
+
 		#endregion
 
 		#region Daily / Weekly / Monthly / Beetle Quest
