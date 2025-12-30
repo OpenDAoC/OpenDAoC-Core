@@ -273,7 +273,7 @@ namespace Blackthorn.GS {
             foreach (GamePlayer pl in this.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
                 pl.Out.SendSpellEffectAnimation(this, this, 1315, 0, false, 1);
-                pl.Out.SendMessage($"{this.Name} yells, The curse is lifted! my soul is my own again!", DOL.GS.PacketHandler.eChatType.CT_System, DOL.GS.PacketHandler.eChatLoc.CL_ChatWindow);
+                pl.Out.SendMessage($"{this.Name} yells, The curse is lifted! My soul is my own again!", DOL.GS.PacketHandler.eChatType.CT_System, DOL.GS.PacketHandler.eChatLoc.CL_ChatWindow);
                 if (pickedPlayer == null)
                 {
                     pickedPlayer = pl;
