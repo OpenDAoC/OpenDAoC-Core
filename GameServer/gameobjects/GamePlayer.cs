@@ -6183,9 +6183,7 @@ namespace DOL.GS
 
         public int GetArmorFactorCap(eObjectType type, out int itemArmorFactorCap)
         {
-            int characterLevel = LevelToUse;
-
-            int modifiedCharacterLevel = Level;
+            int modifiedCharacterLevel = LevelToUse;
 
             if (RealmLevel > 39)
                 modifiedCharacterLevel++;

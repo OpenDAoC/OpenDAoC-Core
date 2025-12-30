@@ -1,6 +1,7 @@
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.API;
+using DOL.GS.GameEvents;
 using DOL.GS.Spells;
 using DOL.Logging;
 using System;
@@ -94,7 +95,7 @@ namespace DOL.GS
                 foreach (var template in allTemplates)
                 {
                     AddItemInternal(template, lootListIdXNPCs);
-                }
+                } 
                 watch.Stop();
 
                 log.Info($"ItemSearchEngine initialized with {_allItems.Count} item templates, took {watch.ElapsedMilliseconds}ms");
@@ -105,6 +106,7 @@ namespace DOL.GS
             {
                 _lock.ExitWriteLock();
             }
+            BrokenItemsGen.Start(_allItems);
         }
          
         List<GameNPC> GetNPCsWithLootListID(string id)
@@ -155,18 +157,28 @@ namespace DOL.GS
 
 
             AddToIndex<eRealm>(_byRealm, (eRealm)item.Realm, dbItem);
+            if (dbItem.Realm == (byte)eRealm.None)
+            {
+                AddToIndex<eRealm>(_byRealm, eRealm.Albion, dbItem);
+                AddToIndex<eRealm>(_byRealm, eRealm.Midgard, dbItem);
+                AddToIndex<eRealm>(_byRealm, eRealm.Hibernia, dbItem);
+            } else
+            {
+                AddToIndex<eRealm>(_byRealm, (eRealm)item.Realm, dbItem);
+
+            }
 
             /*
              * 
              * item.MobsThatDrop { mobName, zoneName } 
              * item.MerchantsThatSell { mobName, zoneName }
              * 
-             */ 
+             */
 
 
-           // AddToIndex(_bySlot, GetClientSlot(item), item);
+            // AddToIndex(_bySlot, GetClientSlot(item), item);
             //AddToIndex(_byCrafted, item.IsCrafted, item);
-           // AddToIndex(_byVisual, item.Effect > 0, item);
+            // AddToIndex(_byVisual, item.Effect > 0, item);
 
             return true;
         } 
@@ -238,10 +250,6 @@ namespace DOL.GS
                 else
                     return null;
 
-                if (_byRealm.TryGetValue(eRealm.None, out var realmZeroSet))
-                {
-                    sets.Add(realmZeroSet);
-                }
             }
 
             if (query.Slot.HasValue)

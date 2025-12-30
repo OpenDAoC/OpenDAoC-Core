@@ -144,7 +144,8 @@ namespace DOL.GS
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = true,
-                    items = appItems
+                    items = appItems,
+                    zoneData
                 });
             }
             catch (Exception ex)

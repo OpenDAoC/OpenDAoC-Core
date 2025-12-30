@@ -90,6 +90,9 @@ namespace DOL.GS.ServerRules
 			if(source == null || target == null) 
 				return false;
 
+
+			if (source is EchoCampNPC) return true;
+
 			// if controlled NPC - do checks for owner instead
 			if (source is GameNPC)
 			{

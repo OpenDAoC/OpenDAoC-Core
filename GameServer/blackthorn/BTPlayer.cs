@@ -782,6 +782,20 @@ namespace DOL.GS
             PlayerObjectCache.Clear();
         }
 
+        public void RefreshOFBolsterEffect()
+        {
+            // Cancel existing bolster effects first
+            ECSGameEffect existingBolster = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
+            if (existingBolster == null)
+            {
+                StartOFBolsterEffect();
+                return;
+            }
+            Blackthorn_BGBolsterECSEffect bolsterEffect = existingBolster as Blackthorn_BGBolsterECSEffect;
+            bolsterEffect.RecalculateBonuses();
+             
+            PlayerObjectCache.Clear();
+        }
         private Zone _lastZone;
 
         //public event EventHandler<CraftItemEventArgs> OnItemCrafted;
@@ -1225,7 +1239,7 @@ namespace DOL.GS
                     }
                     break;
                 case EBolsterType.OldFrontiers:
-                    StartOFBolsterEffect();
+                    RefreshOFBolsterEffect();
                     break;
                 case EBolsterType.DownLevel:
                     {
