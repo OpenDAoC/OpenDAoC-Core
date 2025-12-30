@@ -163,6 +163,15 @@ namespace Blackthorn.GS
 
         private void ProcessRandomInteraction(GamePlayer player)
         {
+            if (player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
+            {
+                player.Out.SendMessage($"You find a badly damaged item on the corpse of {_deadPlayerName}! A Keep Artisan might be able to restore the item to its former glory.",
+                        eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                GivenBrokenItemToPlayer(player);
+                new ECSGameTimer(this, RemoveCorpse, 3000);
+                return;
+            }
+
             // Determine interaction type based on level difference and chance
             int possibleInteraction = Util.Random(0, 7);
 

@@ -205,6 +205,7 @@ namespace DOL.GS
 
             UpdateMember(living, true, true);
             UpdateGroupWindow();
+            UpdateScoutingGroupSizeCache();
             GameEventMgr.Notify(GroupEvent.MemberJoined, this, new MemberJoinedEventArgs(living));
 
             // Handle group task quest creation/updating
@@ -233,6 +234,7 @@ namespace DOL.GS
             }
 
             SendMessageToGroupMembers($"{living.Name} has left the group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            UpdateScoutingGroupSizeCache();
 
             // Update Player.
             if (living is GamePlayer player)
@@ -398,6 +400,22 @@ namespace DOL.GS
             {
                 for (int i = 0; i < _groupMembers.Count; i++)
                     _groupMembers[i].GroupIndex = (byte) i;
+            }
+        }
+
+        private void UpdateScoutingGroupSizeCache()
+        {
+            lock (_groupMembersLock)
+            {
+                int currentSize = _groupMembers.Count;
+                foreach (GameLiving member in _groupMembers)
+                {
+                    if (member is BTPlayer btPlayer && currentSize > btPlayer.HighestRecentGroupSize)
+                    {
+                        btPlayer.HighestRecentGroupSize = currentSize;
+                        btPlayer.HighestGroupSizeTime = DateTime.Now;
+                    }
+                }
             }
         }
 

@@ -161,6 +161,10 @@ namespace DOL.GS
             get;
             set;
         }
+
+        public int HighestRecentGroupSize { get; set; } = 1;
+        public DateTime HighestGroupSizeTime { get; set; } = DateTime.MinValue;
+
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         public BTPlayer(GameClient client, DbCoreCharacter dbChar) : base(client, dbChar)
         {
@@ -796,6 +800,28 @@ namespace DOL.GS
              
             PlayerObjectCache.Clear();
         }
+
+        public int GetScoutingEffectiveGroupSize()
+        {
+            const int CACHE_DURATION_MINUTES = 10;
+            int currentGroupSize = Group?.MemberCount ?? 1;
+
+            if (currentGroupSize > HighestRecentGroupSize)
+            {
+                HighestRecentGroupSize = currentGroupSize;
+                HighestGroupSizeTime = DateTime.Now;
+            }
+
+            if (HighestGroupSizeTime != DateTime.MinValue &&
+                DateTime.Now - HighestGroupSizeTime > TimeSpan.FromMinutes(CACHE_DURATION_MINUTES))
+            {
+                HighestRecentGroupSize = currentGroupSize;
+                HighestGroupSizeTime = DateTime.Now;
+            }
+
+            return HighestRecentGroupSize;
+        }
+
         private Zone _lastZone;
 
         //public event EventHandler<CraftItemEventArgs> OnItemCrafted;
