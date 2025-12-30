@@ -24,6 +24,10 @@ namespace Blackthorn.GS {
             get;
             set;
         }
+
+        public GameNPC VisualMob { get; set; }
+
+
         public override bool Interact(GamePlayer player)
         {
 
