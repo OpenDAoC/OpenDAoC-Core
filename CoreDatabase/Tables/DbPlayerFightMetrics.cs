@@ -17,6 +17,10 @@ namespace DOL.Database
 		private string m_loserName;
 		private int m_loserClass;
 		private int m_loserRealm;
+		private int m_winnerLevel;
+		private int m_winnerLevelToUse;
+		private int m_loserLevel;
+		private int m_loserLevelToUse;
 		private int m_winnerHealthRemaining;
 		private int m_winnerMaxHealth;
 		private int m_winnerPowerRemaining;
@@ -77,6 +81,94 @@ namespace DOL.Database
 				m_winnerRealm = value;
 			}
 		}
+        
+        [DataElement(AllowDbNull = false)]
+        public int WinnerLevel
+        {
+            get { return m_winnerLevel; }
+            set
+            {
+                Dirty = true;
+                m_winnerLevel = value;
+            }
+        }
+
+        [DataElement(AllowDbNull = false)]
+        public int WinnerLevelToUse
+        {
+            get { return m_winnerLevelToUse; }
+            set
+            {
+                Dirty = true;
+                m_winnerLevelToUse = value;
+            }
+        }
+        
+        [DataElement(AllowDbNull = false)]
+        public int WinnerHealthRemaining
+        {
+            get { return m_winnerHealthRemaining; }
+            set
+            {
+                Dirty = true;
+                m_winnerHealthRemaining = value;
+            }
+        }
+
+        [DataElement(AllowDbNull = false)]
+        public int WinnerMaxHealth
+        {
+            get { return m_winnerMaxHealth; }
+            set
+            {
+                Dirty = true;
+                m_winnerMaxHealth = value;
+            }
+        }
+
+        [DataElement(AllowDbNull = false)]
+        public int WinnerPowerRemaining
+        {
+            get { return m_winnerPowerRemaining; }
+            set
+            {
+                Dirty = true;
+                m_winnerPowerRemaining = value;
+            }
+        }
+
+        [DataElement(AllowDbNull = false)]
+        public int WinnerMaxPower
+        {
+            get { return m_winnerMaxPower; }
+            set
+            {
+                Dirty = true;
+                m_winnerMaxPower = value;
+            }
+        }
+        
+        [DataElement(AllowDbNull = false)]
+        public double WinnerDamageDealt
+        {
+            get { return m_winnerDamageDealt; }
+            set
+            {
+                Dirty = true;
+                m_winnerDamageDealt = value;
+            }
+        }
+        
+        [DataElement(AllowDbNull = true, Varchar = 0)]
+        public string WinnerRealmAbilities
+        {
+            get { return m_winnerRealmAbilities; }
+            set
+            {
+                Dirty = true;
+                m_winnerRealmAbilities = value;
+            }
+        }
 
 		[DataElement(AllowDbNull = false, Index = true, Varchar = 255)]
 		public string LoserName
@@ -112,46 +204,24 @@ namespace DOL.Database
 		}
 
 		[DataElement(AllowDbNull = false)]
-		public int WinnerHealthRemaining
+		public int LoserLevel
 		{
-			get { return m_winnerHealthRemaining; }
+			get { return m_loserLevel; }
 			set
 			{
 				Dirty = true;
-				m_winnerHealthRemaining = value;
+				m_loserLevel = value;
 			}
 		}
 
 		[DataElement(AllowDbNull = false)]
-		public int WinnerMaxHealth
+		public int LoserLevelToUse
 		{
-			get { return m_winnerMaxHealth; }
+			get { return m_loserLevelToUse; }
 			set
 			{
 				Dirty = true;
-				m_winnerMaxHealth = value;
-			}
-		}
-
-		[DataElement(AllowDbNull = false)]
-		public int WinnerPowerRemaining
-		{
-			get { return m_winnerPowerRemaining; }
-			set
-			{
-				Dirty = true;
-				m_winnerPowerRemaining = value;
-			}
-		}
-
-		[DataElement(AllowDbNull = false)]
-		public int WinnerMaxPower
-		{
-			get { return m_winnerMaxPower; }
-			set
-			{
-				Dirty = true;
-				m_winnerMaxPower = value;
+				m_loserLevelToUse = value;
 			}
 		}
 
@@ -174,17 +244,6 @@ namespace DOL.Database
 			{
 				Dirty = true;
 				m_loserMaxPower = value;
-			}
-		}
-
-		[DataElement(AllowDbNull = false)]
-		public double WinnerDamageDealt
-		{
-			get { return m_winnerDamageDealt; }
-			set
-			{
-				Dirty = true;
-				m_winnerDamageDealt = value;
 			}
 		}
 
@@ -229,17 +288,6 @@ namespace DOL.Database
 			{
 				Dirty = true;
 				m_fightDurationMs = value;
-			}
-		}
-
-		[DataElement(AllowDbNull = true, Varchar = 0)]
-		public string WinnerRealmAbilities
-		{
-			get { return m_winnerRealmAbilities; }
-			set
-			{
-				Dirty = true;
-				m_winnerRealmAbilities = value;
 			}
 		}
 
