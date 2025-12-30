@@ -235,7 +235,6 @@ namespace DOL.GS
                             camp.NPC.Name = "lost soul";
                             break;
                     }
-                    camp.NPC.Realm = eRealm.None;// BTUtils.GetRealmFromRegionId(camp.Members[0].CurrentRegionID);
 
                     camp.NPC.AddToWorld();
                     SpawnLostSoulVisual(camp.NPC); // Spawn visual companion mob at the same location
