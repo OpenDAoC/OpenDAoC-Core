@@ -8212,10 +8212,25 @@ namespace DOL.GS
             if (source is GamePlayer)
             {
                 var sender = source as GamePlayer;
+                // GMs cannot be ignored
+                if (sender.Client.Account.PrivLevel >= 2)
+                    return false;
+
                 foreach (string Name in IgnoreList)
                 {
-                    if (sender.Name == Name && sender.Client.Account.PrivLevel < 2)
+                    // Check if the sender's current character is ignored
+                    if (sender.Name == Name)
                         return true;
+
+                    // Check if any other character on the sender's account is ignored
+                    if (sender.Client?.Account?.Characters != null)
+                    {
+                        foreach (var character in sender.Client.Account.Characters)
+                        {
+                            if (character.Name == Name)
+                                return true;
+                        }
+                    }
                 }
             }
             return false;
