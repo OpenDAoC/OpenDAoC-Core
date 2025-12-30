@@ -117,7 +117,7 @@ namespace DOL.AI.Brain
                     if ((lastShoutKey == 0 || GameLoop.GetRealTime() - lastShoutKey > 1000 * 60 * 3))
                     {
                         ushort heading = player.GetHeading(this.Body);
-                        string msg = $"You hear the cries of a {this.Body.Name} echoing from the {EchoService.Instance.GetDirectionFromHeading(heading)}. {Body.X - Body.CurrentZone.XOffset}, {Body.Y - Body.CurrentZone.YOffset}"; 
+                        string msg = $"You hear the cries of a Lost Soul, echoing from the {EchoService.Instance.GetDirectionFromHeading(heading)}. {Body.X - Body.CurrentZone.XOffset}, {Body.Y - Body.CurrentZone.YOffset}"; 
                         player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
                         player.TempProperties.SetProperty(tempPropKey, GameLoop.GetRealTime());
                     }
