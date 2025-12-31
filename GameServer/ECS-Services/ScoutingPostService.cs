@@ -143,6 +143,12 @@ namespace DOL.GS
 				FrontierParticipationService.PlayerCapturesScoutingPost(btPlayer);
 		}
 
+		// Event: Post decayed to neutral
+		public void OnPostDecayed(GameScoutingPost post, eRealm oldRealm)
+		{
+			log.Info($"[SCOUTING POST] {post.PostName} (ID: {post.PostID}) decayed to neutral from {oldRealm}");
+		}
+
 		// Broadcasts message to all players in post's region
 		private void BroadcastToRegion(GameScoutingPost post, string message, eChatType chatType, eRealm? realmFilter = null)
 		{
@@ -162,11 +168,34 @@ namespace DOL.GS
 			}
 		}
 
-		// Service tick - minimal for scouting posts (no constant processing needed)
+		// Service tick - checks for proximity-based refreshes
 		public override void Tick()
 		{
-			// Scouting posts don't need constant ticking
-			// Intel is provided on-demand via /scoutreport command
+			// Check all owned posts for friendly players in refresh radius
+			List<GameScoutingPost> allPosts = GetAllPosts();
+
+			foreach (var post in allPosts)
+			{
+				// Skip neutral posts
+				if (post.Realm == eRealm.None)
+					continue;
+
+				// Check for friendly players within refresh radius
+				var friendlyPlayers = post.GetPlayersInRadius((ushort)post.RefreshRadius)
+					.Where(p => p.Realm == post.Realm && p.IsAlive && p.ObjectState == GameObject.eObjectState.Active)
+					.ToList();
+
+				if (friendlyPlayers.Count == 0)
+					continue;
+
+				// Check if the post can be refreshed
+				// Use the first friendly player found to trigger the refresh
+				GamePlayer refresher = friendlyPlayers.FirstOrDefault();
+				if (refresher != null && post.CanRefresh(refresher, out _))
+				{
+					post.OnRefreshed(refresher);
+				}
+			}
 		}
 
 		#region Intel System

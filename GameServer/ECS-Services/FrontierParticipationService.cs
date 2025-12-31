@@ -453,6 +453,60 @@ namespace DOL.GS
             }
         }
 
+        public static void PlayerRefreshesScoutingPost(BTPlayer refresher, double scalingFactor)
+        {
+            if (refresher == null) return;
+            if (refresher.CurrentRegionID == 249) return; // Don't count Darkness Falls
+
+            int baseAmount = Properties.SCOUTING_POST_CAPTURE_PARTICIPATION;
+            if (baseAmount <= 0) return;
+
+            // Scale the reward based on time remaining (e.g., 10 min out of 15 = 0.666 scaling)
+            int totalAmount = (int)Math.Ceiling(baseAmount * scalingFactor);
+            if (totalAmount <= 0) return;
+
+            // Get all group members or just the refresher if solo
+            List<BTPlayer> recipients = new List<BTPlayer>();
+            if (refresher.Group != null)
+            {
+                foreach (GamePlayer member in refresher.Group.GetMembersInTheGroup())
+                {
+                    if (member is BTPlayer btMember && btMember.IsAlive && btMember.ObjectState == GameObject.eObjectState.Active)
+                    {
+                        recipients.Add(btMember);
+                    }
+                }
+            }
+            else
+            {
+                recipients.Add(refresher);
+            }
+
+            if (recipients.Count == 0) return;
+
+            // Divide contribution among group members, rounding up
+            int amountPerPlayer = (int)Math.Ceiling((double)totalAmount / recipients.Count);
+
+            foreach (BTPlayer recipient in recipients)
+            {
+                int before = recipient.FrontierParticipant.TotalEffort;
+                recipient.FrontierParticipant.AddEffort(amountPerPlayer);
+                int gained = recipient.FrontierParticipant.TotalEffort - before;
+
+                if (gained > 0)
+                {
+                    SendContributionUpdateMessage(recipient.FrontierParticipant, gained);
+
+                    if (recipient.Settings != null)
+                    {
+                        recipient.Settings.TotalEffort = recipient.FrontierParticipant.TotalEffort;
+                        recipient.Settings.LastBountyUpdate = DateTime.UtcNow;
+                        recipient.Settings.Dirty = true;
+                    }
+                }
+            }
+        }
+
         public static void PlayerBountyCashIn(BTPlayer player, long amount)
         {
             if (player == null || amount < 1) return;

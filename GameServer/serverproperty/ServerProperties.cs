@@ -2032,6 +2032,12 @@ namespace DOL.GS.ServerProperties
 		public static int SCOUTING_POST_CAPTURE_PARTICIPATION;
 
 		/// <summary>
+		/// Scouting post decay time - time until post becomes neutral without refresh (minutes)
+		/// </summary>
+		[ServerProperty("supply", "scouting_post_decay_time", "Scouting post decay time - time until neutral without refresh (minutes)", 15)]
+		public static int SCOUTING_POST_DECAY_TIME;
+
+		/// <summary>
 		/// Player base supply capacity
 		/// </summary>
 		[ServerProperty("supply", "player_capacity_base", "Base player supply capacity", 10)]

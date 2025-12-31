@@ -34,6 +34,7 @@ namespace DOL.GS.Commands
                 if (client.Player.IgnoreList.Contains(name))
                 {
                     client.Player.ModifyIgnoreList(name, true);
+                    DisplayMessage(client, $"You are no longer ignoring {name} and all characters on their account.");
                     return;
                 }
                 else
@@ -63,9 +64,15 @@ namespace DOL.GS.Commands
                     name = otherPlayer.Name;
 
                     if (client.Player.IgnoreList.Contains(name))
+                    {
                         client.Player.ModifyIgnoreList(name, true);
+                        DisplayMessage(client, $"You are no longer ignoring {name} and all characters on their account.");
+                    }
                     else
+                    {
                         client.Player.ModifyIgnoreList(name, false);
+                        DisplayMessage(client, $"You are now ignoring {name} and all characters on their account.");
+                    }
 
                     break;
                 }

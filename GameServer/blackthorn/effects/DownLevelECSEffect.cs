@@ -110,6 +110,13 @@ namespace DOL.GS
                 // Cancel buff barrels and item charge buffs that count against the 2-of cap
                 OwnerPlayer.CancelBolsterSensitiveBuffs();
 
+                // Release any active pets when downlevel starts to prevent exploits
+                if (OwnerPlayer?.ControlledBrain != null)
+                {
+                    OwnerPlayer.Out.SendMessage("Your summoned creature fades away as your power diminishes.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    OwnerPlayer.CommandNpcRelease(true);
+                }
+
                 ConcurrentDictionary<int, Spell> spellMapping = new ConcurrentDictionary<int, Spell>();
 
                 foreach (var spellLine in OwnerPlayer.GetSpellLines()) 
