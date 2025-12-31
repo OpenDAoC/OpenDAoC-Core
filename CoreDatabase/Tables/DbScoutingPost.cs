@@ -20,6 +20,7 @@ namespace DOL.Database
 		private byte m_originalRealm;
 		private int m_captureRadius;
 		private DateTime m_lastCaptureTime;
+		private DateTime m_lastRefreshTime;
 		private ushort m_model;
 
 		public DbScoutingPost()
@@ -137,6 +138,16 @@ namespace DOL.Database
 		{
 			get { return m_lastCaptureTime; }
 			set { Dirty = true; m_lastCaptureTime = value; }
+		}
+
+		/// <summary>
+		/// Timestamp of the last time this post was refreshed (proximity-based ownership extension)
+		/// </summary>
+		[DataElement(AllowDbNull = true)]
+		public DateTime LastRefreshTime
+		{
+			get { return m_lastRefreshTime; }
+			set { Dirty = true; m_lastRefreshTime = value; }
 		}
 
 		/// <summary>

@@ -13,6 +13,10 @@ namespace DOL.GS
 		private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 		private DbScoutingPost m_dbPost;
 
+		// Refresh mechanic constants
+		private const int REFRESH_RADIUS = 1000; // Units - proximity range for friendly refresh
+		private const int MIN_REFRESH_INTERVAL = 5 * 60 * 1000; // 5 minutes in milliseconds
+
 		public int PostID { get; set; }
 		public string PostName { get; set; }
 		public new eRealm Realm { get; set; }
@@ -22,13 +26,17 @@ namespace DOL.GS
 		public GameStaticItem BannerVisual { get; set; }
 
 		public int CaptureRadius { get; set; }
+		public int RefreshRadius { get; set; }
 		public DateTime LastCaptureTime { get; set; }
+		public DateTime LastRefreshTime { get; set; }
 		public bool IsCaptureInProgress { get; set; }
 		public GamePlayer CapturingPlayer { get; set; }
+		private DecayCheckTimer _decayTimer;
 
 		public GameScoutingPost()
 		{
 			CaptureRadius = 250;
+			RefreshRadius = REFRESH_RADIUS;
 			Model = 0; // No model - only the banner objects are visible
 		}
 
@@ -48,6 +56,7 @@ namespace DOL.GS
 			OriginalRealm = (eRealm)dbPost.OriginalRealm;
 			CaptureRadius = dbPost.CaptureRadius;
 			LastCaptureTime = dbPost.LastCaptureTime;
+			LastRefreshTime = dbPost.LastRefreshTime;
 		}
 
 		public void SaveToDatabase()
@@ -70,6 +79,7 @@ namespace DOL.GS
 			m_dbPost.OriginalRealm = (byte)OriginalRealm;
 			m_dbPost.CaptureRadius = CaptureRadius;
 			m_dbPost.LastCaptureTime = LastCaptureTime;
+			m_dbPost.LastRefreshTime = LastRefreshTime;
 
 			GameServer.Database.SaveObject(m_dbPost);
 		}
@@ -91,13 +101,33 @@ namespace DOL.GS
 			ObjectState = eObjectState.Active;
 
 			SpawnBanner();
+			StartDecayTimer();
 			return true;
 		}
 
 		public override bool RemoveFromWorld()
 		{
+			StopDecayTimer();
 			DespawnBanner();
 			return base.RemoveFromWorld();
+		}
+
+		private void StartDecayTimer()
+		{
+			if (_decayTimer == null && Realm != eRealm.None)
+			{
+				_decayTimer = new DecayCheckTimer(this);
+				_decayTimer.Start(60000); // Check every 60 seconds
+			}
+		}
+
+		private void StopDecayTimer()
+		{
+			if (_decayTimer != null)
+			{
+				_decayTimer.Stop();
+				_decayTimer = null;
+			}
 		}
 
 		private void SpawnBanner()
@@ -164,7 +194,8 @@ namespace DOL.GS
 				eRealm.Albion => 464,
 				eRealm.Midgard => 465,
 				eRealm.Hibernia => 466,
-				_ => 464
+				eRealm.None => 2086, // Neutral/unclaimed banner
+				_ => 2086
 			};
 		}
 
@@ -264,6 +295,7 @@ namespace DOL.GS
 
 			UpdateBannerRealm();
 			LastCaptureTime = DateTime.Now;
+			LastRefreshTime = DateTime.Now; // Initialize refresh time on capture
 			IsCaptureInProgress = false;
 			CapturingPlayer = null;
 
@@ -280,6 +312,9 @@ namespace DOL.GS
 
 			ScoutingPostService.Instance.OnPostCaptured(this, oldRealm, Realm, capturer);
 
+			// Start the decay timer if not already running
+			StartDecayTimer();
+
 			SaveToDatabase();
 		}
 
@@ -295,6 +330,96 @@ namespace DOL.GS
 
 			IsCaptureInProgress = false;
 			CapturingPlayer = null;
+		}
+
+		public void DecayToNeutral()
+		{
+			if (Realm == eRealm.None)
+				return; // Already neutral
+
+			eRealm oldRealm = Realm;
+			Realm = eRealm.None;
+
+			UpdateBannerRealm();
+			LastCaptureTime = DateTime.Now;
+			LastRefreshTime = DateTime.MinValue;
+
+			// Broadcast to region
+			foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+			{
+				player.Out.SendMessage($"{PostName} is no longer controlled by any realm!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+			}
+
+			ScoutingPostService.Instance.OnPostDecayed(this, oldRealm);
+
+			SaveToDatabase();
+			StopDecayTimer(); // Stop the timer since we're now neutral
+		}
+
+		public bool CanRefresh(GamePlayer player, out string reason)
+		{
+			reason = string.Empty;
+
+			// Must be friendly
+			if (IsEnemyOf(player))
+			{
+				reason = "This post belongs to an enemy realm.";
+				return false;
+			}
+
+			// Must be owned by a realm (not neutral)
+			if (Realm == eRealm.None)
+			{
+				reason = "This post is not controlled by any realm.";
+				return false;
+			}
+
+			// Must be in refresh radius
+			if (!this.IsWithinRadius(player, RefreshRadius))
+			{
+				reason = "You are too far from the post to refresh it.";
+				return false;
+			}
+
+			DateTime now = DateTime.Now;
+			DateTime lastActivity = LastRefreshTime > LastCaptureTime ? LastRefreshTime : LastCaptureTime;
+
+			// Must be at least 5 minutes since last refresh/capture
+			if (lastActivity != DateTime.MinValue && (now - lastActivity).TotalMilliseconds < MIN_REFRESH_INTERVAL)
+			{
+				int remainingSeconds = (int)((MIN_REFRESH_INTERVAL - (now - lastActivity).TotalMilliseconds) / 1000);
+				reason = $"This post was recently refreshed. Wait {remainingSeconds} more seconds.";
+				return false;
+			}
+
+			return true;
+		}
+
+		public void OnRefreshed(GamePlayer refresher)
+		{
+			DateTime now = DateTime.Now;
+			DateTime lastActivity = LastRefreshTime > LastCaptureTime ? LastRefreshTime : LastCaptureTime;
+
+			// Calculate scaling based on time remaining
+			double maxOwnershipDuration = Properties.SCOUTING_POST_DECAY_TIME * 60 * 1000; // Convert minutes to milliseconds
+			double elapsedMilliseconds = (now - lastActivity).TotalMilliseconds;
+			double remainingMilliseconds = maxOwnershipDuration - elapsedMilliseconds;
+			double scalingFactor = Math.Max(0, remainingMilliseconds / maxOwnershipDuration);
+
+			// Update refresh time
+			LastRefreshTime = now;
+
+			// Send messages
+			refresher.Out.SendMessage($"You have refreshed {PostName}!", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+			refresher.Out.SendMessage($"Ownership extended for {GlobalConstants.RealmToName(Realm)}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+			// Award participation with scaling
+			if (refresher is BTPlayer btPlayer)
+			{
+				FrontierParticipationService.PlayerRefreshesScoutingPost(btPlayer, scalingFactor);
+			}
+
+			SaveToDatabase();
 		}
 
 		private class CaptureTimer : ECSGameTimerWrapperBase
@@ -353,6 +478,42 @@ namespace DOL.GS
 				}
 
 				return 1000;
+			}
+		}
+
+		private class DecayCheckTimer : ECSGameTimerWrapperBase
+		{
+			private readonly GameScoutingPost _post;
+
+			public DecayCheckTimer(GameScoutingPost post) : base(post)
+			{
+				_post = post;
+			}
+
+			protected override int OnTick(ECSGameTimer timer)
+			{
+				if (_post == null || _post.ObjectState != GameObject.eObjectState.Active)
+					return 0;
+
+				// Don't decay neutral posts
+				if (_post.Realm == eRealm.None)
+					return 60000; // Check again in 60 seconds
+
+				DateTime now = DateTime.Now;
+				DateTime lastActivity = _post.LastRefreshTime > _post.LastCaptureTime
+					? _post.LastRefreshTime
+					: _post.LastCaptureTime;
+
+				// Check if decay time has passed since last capture/refresh
+				double maxOwnershipDuration = Properties.SCOUTING_POST_DECAY_TIME * 60 * 1000; // Convert minutes to milliseconds
+				if (lastActivity != DateTime.MinValue && (now - lastActivity).TotalMilliseconds >= maxOwnershipDuration)
+				{
+					// Decay to neutral
+					_post.DecayToNeutral();
+					return 0; // Stop the timer
+				}
+
+				return 60000; // Check again in 60 seconds
 			}
 		}
 	}
