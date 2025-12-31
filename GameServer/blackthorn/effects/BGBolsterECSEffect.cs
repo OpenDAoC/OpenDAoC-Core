@@ -302,6 +302,13 @@ namespace DOL.GS
             // Cancel buff barrels and item charge buffs when bolster ends
             OwnerPlayer.CancelBolsterSensitiveBuffs();
 
+            // Release any active pets when bolster ends to prevent exploits
+            if (OwnerPlayer?.ControlledBrain != null)
+            {
+                OwnerPlayer.Out.SendMessage("Your summoned creature fades away as your enhanced power wanes.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                OwnerPlayer.CommandNpcRelease(true);
+            }
+
             foreach (var kvp in givenAbilityBonuses)
             {
                 OwnerPlayer.AbilityBonus[kvp.Key] -= kvp.Value;

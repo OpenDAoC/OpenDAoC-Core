@@ -269,11 +269,29 @@ namespace DOL.GS.Friends
 		/// <param name="player">GamePlayer to send the list to.</param>
 		private bool SendPlayerFriendsList(GamePlayer player)
 		{
-			player.Out.SendAddFriends(this[player].Where(name =>
+			// Get online friends - check if the friend name matches OR if any character on their account is friended
+			var onlineFriends = new List<string>();
+
+			foreach (var onlinePlayer in PlayersFriendsListsCache.Keys.Where(p => p != null && !p.IsAnonymous))
 			{
-				var pair = PlayersFriendsListsCache.FirstOrDefault(kv => kv.Key != null && kv.Key.Name == name);
-				return pair.Key != null && !pair.Key.IsAnonymous;
-			}).ToArray());
+				// Get all character names on this online player's account
+				var accountCharacterNames = new HashSet<string>();
+				if (onlinePlayer.Client?.Account?.Characters != null)
+				{
+					foreach (var character in onlinePlayer.Client.Account.Characters)
+					{
+						accountCharacterNames.Add(character.Name);
+					}
+				}
+
+				// Check if any of those characters are in the player's friends list
+				if (this[player].Any(friendName => accountCharacterNames.Contains(friendName)))
+				{
+					onlineFriends.Add(onlinePlayer.Name);
+				}
+			}
+
+			player.Out.SendAddFriends(onlineFriends.ToArray());
 			return true;
 		}
 
@@ -286,7 +304,18 @@ namespace DOL.GS.Friends
 			var playerName = player.Name;
 			var playerUpdate = new[] { playerName };
 
-			foreach (GamePlayer friend in PlayersFriendsListsCache.Where(kv => kv.Value.Contains(playerName)).Select(kv => kv.Key))
+			// Get all character names on this player's account
+			var accountCharacterNames = new HashSet<string>();
+			if (player.Client?.Account?.Characters != null)
+			{
+				foreach (var character in player.Client.Account.Characters)
+				{
+					accountCharacterNames.Add(character.Name);
+				}
+			}
+
+			// Notify friends who have ANY character from this account on their friends list
+			foreach (GamePlayer friend in PlayersFriendsListsCache.Where(kv => kv.Value.Any(friendName => accountCharacterNames.Contains(friendName))).Select(kv => kv.Key))
 			{
 				friend.Out.SendAddFriends(playerUpdate);
 			}
@@ -301,7 +330,18 @@ namespace DOL.GS.Friends
 			var playerName = player.Name;
 			var playerUpdate = new[] { playerName };
 
-			foreach (GamePlayer friend in PlayersFriendsListsCache.Where(kv => kv.Value.Contains(playerName)).Select(kv => kv.Key))
+			// Get all character names on this player's account
+			var accountCharacterNames = new HashSet<string>();
+			if (player.Client?.Account?.Characters != null)
+			{
+				foreach (var character in player.Client.Account.Characters)
+				{
+					accountCharacterNames.Add(character.Name);
+				}
+			}
+
+			// Notify friends who have ANY character from this account on their friends list
+			foreach (GamePlayer friend in PlayersFriendsListsCache.Where(kv => kv.Value.Any(friendName => accountCharacterNames.Contains(friendName))).Select(kv => kv.Key))
 			{
 				friend.Out.SendRemoveFriends(playerUpdate);
 			}

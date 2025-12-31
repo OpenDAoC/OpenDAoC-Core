@@ -98,7 +98,7 @@ namespace DOL.GS.Commands
         {
             if (IsNameInFriendsList(name, user.Client, StringComparer.OrdinalIgnoreCase) && user.RemoveFriend(name))
             {
-                DisplayMessage(user.Client, $"{name} was removed from your friend list!");
+                DisplayMessage(user.Client, $"{name} and all characters on their account were removed from your friend list!");
                 return true;
             }
 
@@ -108,7 +108,7 @@ namespace DOL.GS.Commands
         private void AddFriend(string name, GamePlayer user)
         {
             if (user.AddFriend(name))
-                DisplayMessage(user.Client, $"{name} was added from your friend list!");
+                DisplayMessage(user.Client, $"{name} and all characters on their account were added to your friend list!");
         }
     }
 }

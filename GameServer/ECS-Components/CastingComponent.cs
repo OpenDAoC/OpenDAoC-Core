@@ -1002,6 +1002,10 @@ namespace DOL.GS
                 if (player is BTPlayer btp)
                     btp.OnDoAction(EPlayerAction.UseAbility, new UseAbilityEventArgs(Ability.KeyName));
 
+                // Track TimedRealmAbility usage for fight metrics
+                if (Ability is RealmAbilities.TimedRealmAbility)
+                    Services.PvPFightTrackingService.TrackRealmAbilityUsage(player, Ability.KeyName);
+
                 IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler(Ability.KeyName);
 
                 if (handler != null)
