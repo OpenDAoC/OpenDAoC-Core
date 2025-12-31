@@ -437,3 +437,4 @@ GameServer/commands/playercommands/craft.cs
 GameServer/commands/playercommands/craft.cs
 /.claude
 CLAUDE.md
+/GameServer/config/logconfig.xml
