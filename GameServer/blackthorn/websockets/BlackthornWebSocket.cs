@@ -1,5 +1,6 @@
 
 using DOL.Database;
+using DOL.Events;
 using DOL.GS;
 using DOL.GS.API;
 using Google.Api;
@@ -25,6 +26,8 @@ namespace BlackthornLauncher
     public class BlackthornWebSocket : WebSocketBehavior
     {
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static System.Timers.Timer _cleanupTimer;
+        private static bool _initialized = false;
         private static List<BlackthornWebSocket> connectedClients = new List<BlackthornWebSocket>();
         private string connectionToken = null; // Track the token for this specific connection
         public static ConcurrentDictionary<string, string> AccountTokens = new ConcurrentDictionary<string, string>()
@@ -99,18 +102,63 @@ namespace BlackthornLauncher
                 .Select(kvp => kvp.Key)
                 .ToList();
 
+            int cleaned = 0;
             foreach (var account in staleTokens)
             {
                 if (AccountTokens.TryRemove(account, out string removedToken))
                 {
-                    log.Info($"Removed stale account token for {account}");
-                    log.Info($"Removed stale account token for {account}");
-                    log.Info($"Removed stale account token for {account}");
-                    // Also clean up from TokenXPlayer
+                    // Clean ALL three dictionaries
+                    TokenXAccount.TryRemove(removedToken, out _);
                     TokenXPlayer.TryRemove(removedToken, out _);
+                    cleaned++;
+                }
+            }
+
+            if (cleaned > 0)
+            {
+                log.Info($"Cleaned up {cleaned} stale tokens (Active: {AccountTokens.Count})");
+            }
+        }
+
+        /// <summary>
+        /// Initialize token cleanup timer and event hooks
+        /// </summary>
+        public static void InitializeCleanup()
+        {
+            if (_initialized) return;
+            _initialized = true;
+
+            // Start cleanup timer (5 minutes)
+            _cleanupTimer = new System.Timers.Timer(1000 * 60 * 5);
+            _cleanupTimer.Elapsed += (sender, e) => CleanupStaleTokens();
+            _cleanupTimer.AutoReset = true;
+            _cleanupTimer.Start();
+
+            // Hook game client disconnect
+            GameEventMgr.AddHandler(GameClientEvent.Disconnected, OnClientDisconnected);
+
+            log.Info("Token cleanup timer started (5 minute interval)");
+        }
+
+        private static void OnClientDisconnected(DOLEvent e, object sender, EventArgs args)
+        {
+            if (sender is GameClient client && client.Account != null)
+            {
+                string accountName = client.Account.Name.ToLower();
+                if (AccountTokens.TryGetValue(accountName, out string token))
+                {
+                    // Only cleanup if WebSocket is also gone
+                    if (!BTWebSocketServer.AllOpenSockets.ContainsKey(token))
+                    {
+                        AccountTokens.TryRemove(accountName, out _);
+                        TokenXAccount.TryRemove(token, out _);
+                        TokenXPlayer.TryRemove(token, out _);
+                        log.Debug($"Cleaned up token on client disconnect for {accountName}");
+                    }
                 }
             }
         }
+
         protected override void OnOpen()
         {
             connectedClients.Add(this);
