@@ -505,7 +505,7 @@ namespace DOL.GS
 					: _post.LastCaptureTime;
 
 				// Check if decay time has passed since last capture/refresh
-				double maxOwnershipDuration = Properties.SCOUTING_POST_DECAY_TIME * 60 * 1000; // Convert minutes to milliseconds
+				double maxOwnershipDuration = ServerProperties.Properties.SCOUTING_POST_DECAY_TIME * 60 * 1000; // Convert minutes to milliseconds
 				if (lastActivity != DateTime.MinValue && (now - lastActivity).TotalMilliseconds >= maxOwnershipDuration)
 				{
 					// Decay to neutral
