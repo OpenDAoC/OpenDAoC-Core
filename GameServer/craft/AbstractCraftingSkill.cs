@@ -1386,7 +1386,8 @@ namespace DOL.GS
 
                 // Set up item data for the enhanced item
                 DbItemData newItemData = CreateEnhancedItemData(unique, enhancerPlayer, itemData);
-                GameServer.Database.AddObject(newItemData);
+                newItemData.Dirty = true; // Mark for periodic save
+                ItemDataCache.Update(newItemData); // Update cache
 
                 // Add to player's inventory
                 if (!playerWithItemBeingEnhanced.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newItem))
@@ -1715,8 +1716,9 @@ namespace DOL.GS
                     {
                         newItem.ItemData.CraftedInTown = townController.Name;
                     }
-                    
-                    GameServer.Database.AddObject(newItem.ItemData);
+
+                    newItem.ItemData.Dirty = true; // Mark for periodic save
+                    ItemDataCache.Update(newItem.ItemData); // Update cache
                 }
                 else
                 {
@@ -1739,8 +1741,9 @@ namespace DOL.GS
                     {
                         newItem.ItemData.CraftedInTown = townController.Name;
                     }
-                    
-                    GameServer.Database.SaveObject(newItem.ItemData);
+
+                    newItem.ItemData.Dirty = true; // Mark for periodic save
+                    ItemDataCache.Update(newItem.ItemData); // Update cache
                 }
 
                 // Update metadata with enhancement date
