@@ -413,6 +413,11 @@ namespace DOL.GS
 					return false;
 
 				//---------------------------------------------------------------
+				//Initialize item data cache (for crafted/enhanced item metadata)
+				if (!InitComponent(ItemDataCache.Init(), "Item Data Cache"))
+					return false;
+
+				//---------------------------------------------------------------
 				//Try to start the Npc Templates Manager
 				if (!InitComponent(NpcTemplateMgr.Init(), "Npc Templates Manager"))
 					return false;

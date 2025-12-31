@@ -19,10 +19,45 @@ namespace DOL.GS
         // Sentinel object to represent "this item has no DbItemData in database"
         private static readonly DbItemData _noDataSentinel = new DbItemData { Id_nb = "__NO_DATA__" };
 
+        private static bool _initialized = false;
+
         private class CacheEntry
         {
             public DbItemData Data { get; set; }
             public bool IsNoData => Data == _noDataSentinel;
+        }
+
+        /// <summary>
+        /// Loads all existing ItemData from the database into the cache.
+        /// Should be called once at server startup.
+        /// </summary>
+        public static bool Init()
+        {
+            if (_initialized)
+                return true;
+
+            try
+            {
+                log.Info("Loading item data cache...");
+                var allItemData = GameServer.Database.SelectAllObjects<DbItemData>();
+
+                foreach (var itemData in allItemData)
+                {
+                    if (itemData != null && !string.IsNullOrEmpty(itemData.Id_nb))
+                    {
+                        _cache[itemData.Id_nb.ToLower()] = new CacheEntry { Data = itemData };
+                    }
+                }
+
+                _initialized = true;
+                log.Info($"Item data cache loaded: {_cache.Count} item metadata records");
+                return true;
+            }
+            catch (Exception e)
+            {
+                log.Error("Failed to initialize item data cache", e);
+                return false;
+            }
         }
 
         /// <summary>
