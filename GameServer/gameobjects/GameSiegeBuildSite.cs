@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
@@ -8,7 +9,7 @@ using DOL.GS.ServerProperties;
 
 namespace DOL.GS
 {
-	public class GameSiegeBuildSite : GameStaticItem
+	public class GameSiegeBuildSite : GameMovingObject
 	{
 		public eObjectType SiegeType { get; set; }
 		public byte SiegeLevel { get; set; }
@@ -24,11 +25,60 @@ namespace DOL.GS
 
 		private const int KEEP_SUPPLY_RANGE = 3000; // Distance from keep lord to access supplies
 
-		public GameSiegeBuildSite()
+		public GameSiegeBuildSite() : base(new BlankBrain())
 		{
 			Contributors = new Dictionary<string, int>();
 			SuppliesContributed = 0;
 			Model = 3479;
+		}
+
+		public override int MaxHealth
+		{
+			get
+			{
+				// MaxHealth is proportional to build progress
+				int completedSiegeHealth = GetCompletedSiegeHealth(SiegeType, SiegeLevel);
+
+				if (SuppliesRequired <= 0)
+					return Math.Max(1, completedSiegeHealth / 100); // 1% minimum
+
+				double progressRatio = (double)SuppliesContributed / SuppliesRequired;
+				return Math.Max(1, (int)(completedSiegeHealth * progressRatio)); // Always at least 1 HP
+			}
+		}
+
+		private int GetCompletedSiegeHealth(eObjectType siegeType, byte level)
+		{
+			if (siegeType == eObjectType.SiegeRam)
+			{
+				return level switch
+				{
+					0 => Properties.SIEGE_HEALTH_RAM_MINI,
+					1 => Properties.SIEGE_HEALTH_RAM_LIGHT,
+					2 => Properties.SIEGE_HEALTH_RAM_MEDIUM,
+					3 => Properties.SIEGE_HEALTH_RAM_HEAVY,
+					_ => Properties.SIEGE_HEALTH_RAM_MINI
+				};
+			}
+
+			return siegeType switch
+			{
+				eObjectType.SiegeBalista => Properties.SIEGE_HEALTH_BALLISTA,
+				eObjectType.SiegeCatapult => Properties.SIEGE_HEALTH_CATAPULT,
+				eObjectType.SiegeTrebuchet => Properties.SIEGE_HEALTH_TREBUCHET,
+				eObjectType.SiegeCauldron => Properties.SIEGE_HEALTH_CAULDRON,
+				_ => 10000
+			};
+		}
+
+		public override bool AddToWorld()
+		{
+			if (!base.AddToWorld())
+				return false;
+
+			// Initialize health to match MaxHealth (which is proportional to build progress)
+			Health = MaxHealth;
+			return true;
 		}
 
 		// Find the nearest friendly keep within range (used for defensive siege)
@@ -194,8 +244,16 @@ namespace DOL.GS
 				return;
 			}
 
+			// Calculate health increase based on MaxHealth change (preserves any damage taken)
+			int oldMaxHealth = MaxHealth;
+
 			SuppliesContributed += toAdd;
 			Contributors[player.InternalID] = Contributors.GetValueOrDefault(player.InternalID, 0) + toAdd;
+
+			// MaxHealth increases with build progress, add the difference to current health
+			int newMaxHealth = MaxHealth;
+			int healthIncrease = newMaxHealth - oldMaxHealth;
+			Health = Math.Min(Health + healthIncrease, MaxHealth);
 
 			BroadcastToNearby($"{player.Name} contributed {toAdd} supplies to the {GetSiegeName()} blueprint.", player);
 			player.Out.SendMessage($"You contributed {toAdd} supplies from {source}. Progress: {SuppliesContributed}/{SuppliesRequired}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -324,6 +382,40 @@ namespace DOL.GS
 					player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				}
 			}
+		}
+
+		public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
+		{
+			int oldHealthPercent = HealthPercent;
+
+			base.TakeDamage(source, damageType, damageAmount, criticalAmount);
+
+			// Update nearby players when health percentage changes
+			if (oldHealthPercent != HealthPercent)
+			{
+				foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+					ClientService.UpdateObjectForPlayer(player, this);
+			}
+		}
+
+		public override void Die(GameObject killer)
+		{
+			// Broadcast destruction message to nearby players
+			string message = $"The {GetSiegeName()} blueprint has been destroyed!";
+
+			foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.INFO_DISTANCE))
+			{
+				player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			}
+
+			// Clean up and remove from world
+			RemoveFromWorld();
+			Delete();
+		}
+
+		public override void StartHealthRegeneration()
+		{
+			// Build sites don't regenerate health
 		}
 
 		public static int GetSupplyCost(eObjectType siegeType)
