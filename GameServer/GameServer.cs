@@ -408,6 +408,11 @@ namespace DOL.GS
 					return false;
 
 				//---------------------------------------------------------------
+				//Initialize item template cache (for crafting, salvage, etc.)
+				if (!InitComponent(ItemTemplateCache.Init(), "Item Template Cache"))
+					return false;
+
+				//---------------------------------------------------------------
 				//Try to start the Npc Templates Manager
 				if (!InitComponent(NpcTemplateMgr.Init(), "Npc Templates Manager"))
 					return false;
