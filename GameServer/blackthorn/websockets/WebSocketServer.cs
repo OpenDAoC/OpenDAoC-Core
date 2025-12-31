@@ -164,6 +164,12 @@ namespace DOL.GS
                     log.Info($"Removed account token for {account} on WebSocket close");
                     log.Info($"Removed account token for {account} on WebSocket close");
                 }
+
+                // Clean up from TokenXAccount dictionary
+                BlackthornLauncher.BlackthornWebSocket.TokenXAccount.TryRemove(token, out _);
+
+                // Clean up from TokenXPlayer dictionary to prevent memory leak of player references
+                BlackthornLauncher.BlackthornWebSocket.TokenXPlayer.TryRemove(token, out _);
             }
         }
         public static ConcurrentDictionary<string, WebSocket> AllOpenSockets = new ConcurrentDictionary<string, WebSocket>();
@@ -312,6 +318,19 @@ namespace DOL.GS
                 {
                     semToDispose.Dispose();
                 }
+
+                // Clean up token mappings to prevent memory leak
+                var accountsToRemove = BlackthornLauncher.BlackthornWebSocket.AccountTokens
+                    .Where(kvp => kvp.Value == token)
+                    .Select(kvp => kvp.Key)
+                    .ToList();
+                foreach (var account in accountsToRemove)
+                {
+                    BlackthornLauncher.BlackthornWebSocket.AccountTokens.TryRemove(account, out _);
+                }
+                BlackthornLauncher.BlackthornWebSocket.TokenXAccount.TryRemove(token, out _);
+                BlackthornLauncher.BlackthornWebSocket.TokenXPlayer.TryRemove(token, out _);
+
                 webSocket.Abort();
                 return false;
             }
@@ -324,6 +343,19 @@ namespace DOL.GS
                 {
                     semToDispose.Dispose();
                 }
+
+                // Clean up token mappings to prevent memory leak
+                var accountsToRemove = BlackthornLauncher.BlackthornWebSocket.AccountTokens
+                    .Where(kvp => kvp.Value == token)
+                    .Select(kvp => kvp.Key)
+                    .ToList();
+                foreach (var account in accountsToRemove)
+                {
+                    BlackthornLauncher.BlackthornWebSocket.AccountTokens.TryRemove(account, out _);
+                }
+                BlackthornLauncher.BlackthornWebSocket.TokenXAccount.TryRemove(token, out _);
+                BlackthornLauncher.BlackthornWebSocket.TokenXPlayer.TryRemove(token, out _);
+
                 return false;
             }
             finally
