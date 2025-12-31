@@ -205,7 +205,6 @@ namespace DOL.GS
 
 			lock(Lock)
 			{
-                Console.WriteLine("remvoed TradeItems " + itemToRemove.Name);
                 TradeItems.Remove(itemToRemove);
 				if(!m_tradeAccept) TradeUpdate();
 			}

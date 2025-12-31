@@ -351,7 +351,7 @@ namespace Blackthorn.GS
             {
                 names.Add("svartalf");
             }
-            if (mob.Name.Contains("arachite"))
+            if (mob.Name.Contains("arachite") || mob.Model == 405 || mob.Model == 406)
             {
                 names.Add("arachite");
             }
@@ -392,6 +392,7 @@ namespace Blackthorn.GS
                     break;
                 case 577:
                 case 470:
+                case 591:
                     names.Add("crab");
                     break;
                 case 105:

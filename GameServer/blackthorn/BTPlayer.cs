@@ -335,7 +335,7 @@ namespace DOL.GS
         public object GetBTPlayerInfo()
         {
             var entityInfluences = EntityInfluences;
-
+             
             // Map to DTO for API response
             var influenceDtos = entityInfluences.Select(influence =>
             {
@@ -414,6 +414,19 @@ namespace DOL.GS
                 realm = A.Realm,
                 classId = A.Class
             }).ToList();
+
+            var groupInfo = new
+            {
+                members = Group?.GetPlayersInTheGroup().Select(m => new
+                {
+                    id = m.ObjectId,
+                    name = m.Name,
+                    level = m.Level,
+                    realm = m.Realm,
+                    classId = m.CharacterClass.ID,
+                    isLeader = Group?.Leader == m
+                }).ToList()
+            }; 
             return new
             {
                 isValid = true,
@@ -441,7 +454,8 @@ namespace DOL.GS
                 heatmap,
                 exploreZones = ExploreZones,
                 frontierMonsterSlayingPoints = Settings.FrontierMonsterSlayingPoints,
-                allCharactersInfo = allCharactersInfo
+                allCharactersInfo = allCharactersInfo,
+                group
             };
         }
 

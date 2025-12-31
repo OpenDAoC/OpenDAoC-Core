@@ -136,19 +136,20 @@ namespace DOL.GS
             }*/
 
             var lootListIds = LootGeneratorTemplateSets.GetLootListIDsForItem(item.Id_nb.ToLower());
+            dbItem.MobsThatDrop = new List<MobThatDropItem>();
             foreach (string lootListId in lootListIds)
             {
                 // List<GameNPC> npcsWhichDrop = GetNPCsWithLootListID(lootListId);
                 List<GameNPC> npcsWhichDrop = lootListIdXNPCs.ContainsKey(lootListId.ToLower()) ? lootListIdXNPCs[lootListId.ToLower()] : null;
                 if (npcsWhichDrop != null && npcsWhichDrop.Count > 0)
                 {
-                    dbItem.MobsThatDrop = npcsWhichDrop.GroupBy(a => new { name = a.Name, zoneName = a.CurrentZone?.Description }).Select(a => new MobThatDropItem()
+                    dbItem.MobsThatDrop.AddRange(npcsWhichDrop.GroupBy(a => new { name = a.Name, zoneName = a.CurrentZone?.Description }).Select(a => new MobThatDropItem()
                     {
                         Name = a.FirstOrDefault().Name,
                         ZoneName = a.FirstOrDefault()?.CurrentZone?.Description,
                         ZoneID = a.FirstOrDefault()?.CurrentZone != null ? a.FirstOrDefault().CurrentZone.ID : (ushort)1,
                         Level = a.FirstOrDefault().Level
-                    }).ToList();
+                    }).ToList());
                     addedMobDataCount += npcsWhichDrop.Count;
                 } 
             }
