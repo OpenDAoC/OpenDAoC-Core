@@ -118,6 +118,77 @@ namespace BlackthornLauncher
             {
                 log.Info($"Cleaned up {cleaned} stale tokens (Active: {AccountTokens.Count})");
             }
+
+            // Also clean zombie sockets (sockets without valid game clients)
+            CleanupZombieSockets();
+        }
+
+        /// <summary>
+        /// Clean up zombie WebSocket connections that don't have valid game clients
+        /// </summary>
+        private static void CleanupZombieSockets()
+        {
+            var zombieSockets = new List<string>();
+
+            foreach (var socketEntry in BTWebSocketServer.AllOpenSockets)
+            {
+                string token = socketEntry.Key;
+
+                // Check if this token has a valid account
+                if (!TokenXAccount.TryGetValue(token, out string accountName))
+                {
+                    zombieSockets.Add(token);
+                    continue;
+                }
+
+                // Check if account's player is still online
+                bool hasValidPlayer = false;
+                foreach (var player in ClientService.Instance.GetPlayers())
+                {
+                    if (player?.Client?.Account?.Name.ToLower() == accountName.ToLower())
+                    {
+                        hasValidPlayer = true;
+                        break;
+                    }
+                }
+
+                if (!hasValidPlayer)
+                {
+                    zombieSockets.Add(token);
+                }
+            }
+
+            // Clean up zombie sockets
+            if (zombieSockets.Count > 0)
+            {
+                foreach (var token in zombieSockets)
+                {
+                    if (BTWebSocketServer.AllOpenSockets.TryRemove(token, out var socket))
+                    {
+                        try
+                        {
+                            socket?.Dispose();
+                        }
+                        catch { }
+                    }
+
+                    // Clean up associated data
+                    var accountsToRemove = AccountTokens
+                        .Where(kvp => kvp.Value == token)
+                        .Select(kvp => kvp.Key)
+                        .ToList();
+
+                    foreach (var account in accountsToRemove)
+                    {
+                        AccountTokens.TryRemove(account, out _);
+                    }
+
+                    TokenXAccount.TryRemove(token, out _);
+                    TokenXPlayer.TryRemove(token, out _);
+                }
+
+                log.Info($"Cleaned up {zombieSockets.Count} zombie WebSocket connections");
+            }
         }
 
         /// <summary>
