@@ -992,9 +992,9 @@ namespace DOL.GS
                 string str = $"You are missing materials, you can use one of the following:\n";
                 foreach (var mat in validSalvageMats)
                 {
-                    DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(mat.Id_nb);
-                    str += $" {salvage.Count} {item.Name}\n"; 
-                } 
+                    DbItemTemplate item = ItemTemplateCache.GetTemplate(mat.Id_nb);
+                    str += $" {salvage.Count} {item.Name}\n";
+                }
                 player.Out.SendMessage(str, eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
                 return new EnhancementPreviewResponse()
@@ -1010,10 +1010,10 @@ namespace DOL.GS
             
             // Only show the specific material that the item salvages into
             var requiredMaterial = EnhancementManager.SALVAGE_MATERIALS.Where(a => a.Realm == player.Realm && a.Id_nb == salvage.ID).FirstOrDefault();
-            
+
             if (requiredMaterial != null)
             {
-                DbItemTemplate barsDbItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(requiredMaterial.Id_nb);
+                DbItemTemplate barsDbItem = ItemTemplateCache.GetTemplate(requiredMaterial.Id_nb);
                 List<DbInventoryItem> materialItems = inventoryBars.Where(a => a.Id_nb == requiredMaterial.Id_nb).ToList();
 
                 int playerCraftSkill = player.GetCraftingSkillValue(eSkill);

@@ -213,7 +213,7 @@ namespace DOL.GS
 			DbItemTemplate template;
 			foreach (DbCraftedXItem material in rawMaterials)
 			{
-				template = GameServer.Database.FindObjectByKey<DbItemTemplate>(material.IngredientId_nb);
+				template = ItemTemplateCache.GetTemplate(material.IngredientId_nb);
 
 				if (template == null)
 				{
@@ -262,7 +262,7 @@ namespace DOL.GS
 
 			if (string.IsNullOrEmpty(yield.MaterialId_nb) == false)
 			{
-				rawMaterial = GameServer.Database.FindObjectByKey<DbItemTemplate>(yield.MaterialId_nb);
+				rawMaterial = ItemTemplateCache.GetTemplate(yield.MaterialId_nb);
 			}
 
 			if (rawMaterial == null)
