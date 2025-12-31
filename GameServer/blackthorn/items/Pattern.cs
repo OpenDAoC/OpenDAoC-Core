@@ -872,13 +872,13 @@ namespace DOL.GS
             var playerItem = targetItem as GameInventoryItem;
             if (playerItem == null) return false;
 
-            if (playerItem.MaxCharges == 0)
+            if (playerItem.MaxCharges == 0 && playerItem.MaxCharges1 == 0)
             {
                 player.Out.SendMessage("This item does not contain charges.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
             }
 
-            if (playerItem.Charges==playerItem.MaxCharges)
+            if (playerItem.Charges == playerItem.MaxCharges && playerItem.Charges1 == playerItem.MaxCharges1)
             {
                 player.Out.SendMessage("This item already has max charges.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
@@ -890,7 +890,10 @@ namespace DOL.GS
                 return false;
             }
 
+            // Recharge both primary and secondary charges
             playerItem.Charges = playerItem.MaxCharges;
+            playerItem.Charges1 = playerItem.MaxCharges1;
+
             player.Out.SendMessage($"Item successfully recharged to {playerItem.Charges} charges.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
             this.Charges--;
@@ -972,13 +975,13 @@ namespace DOL.GS
                 return false;
             }
 
-            if (targetItem.MaxCharges == 0)
+            if (targetItem.MaxCharges == 0 && targetItem.MaxCharges1 == 0)
             {
                 failureReason = "This item does not have charges to recharge.";
                 return false;
             }
 
-            if (targetItem.Charges == targetItem.MaxCharges)
+            if (targetItem.Charges == targetItem.MaxCharges && targetItem.Charges1 == targetItem.MaxCharges1)
             {
                 failureReason = "This item already has maximum charges.";
                 return false;

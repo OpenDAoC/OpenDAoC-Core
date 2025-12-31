@@ -7669,10 +7669,19 @@ namespace DOL.GS
                                     UseItemCharge(useItem, type);
                                 else if (Client.Account.PrivLevel == 1 && (changeTime < delay || (CurrentRegion.Time - itemDelay) < itemReuse)) //2 minutes reuse timer
                                 {
-                                    if ((CurrentRegion.Time - itemDelay) < itemReuse)
-                                        Out.SendMessage($"You must wait {(itemReuse - (CurrentRegion.Time - itemDelay)) / 1000} more second before discharge {useItem.Name}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    // Calculate both cooldown times
+                                    long itemCooldownRemaining = itemReuse - (CurrentRegion.Time - itemDelay);
+                                    long globalCooldownRemaining = delay - changeTime;
+
+                                    // Show the longer cooldown to avoid confusing cooldown jumps
+                                    if (itemCooldownRemaining > globalCooldownRemaining)
+                                    {
+                                        Out.SendMessage($"You must wait {itemCooldownRemaining / 1000} more second before discharge {useItem.Name}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    }
                                     else
-                                        Out.SendMessage($"You must wait {(delay - changeTime) / 1000} more second before discharge another object!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    {
+                                        Out.SendMessage($"You must wait {globalCooldownRemaining / 1000} more second before discharge another object!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    }
 
                                     return;
                                 }
