@@ -1326,6 +1326,7 @@ namespace DOL.GS
                 (int count, long elapsed) crafting = (0, 0);
 				(int count, long elapsed) appeals = (0, 0);
 				(int count, long elapsed) zoneXpItems = (0, 0);
+				(int count, long elapsed) itemDataCache = (0, 0);
 
 				if (m_database != null)
 				{
@@ -1340,6 +1341,7 @@ namespace DOL.GS
                     // Save(CraftingProgressMgr.Save, ref crafting); [BT] Unused.
                     Save(AppealMgr.Save, ref appeals);
                     Save(ExplorationKillItem.SavePendingTemplates, ref zoneXpItems);
+					Save(ItemDataCache.SaveDirtyItemData, ref itemDataCache);
 				}
 
 				startTick = GameLoop.GetRealTime() - startTick;
@@ -1356,8 +1358,9 @@ namespace DOL.GS
 					stringBuilder.Append($"  {nameof(crafting)}: {crafting.count} in {crafting.elapsed}ms\n");
 					stringBuilder.Append($"   {nameof(appeals)}: {appeals.count} in {appeals.elapsed}ms\n");
                     stringBuilder.Append($"   {nameof(npcs)}: {npcs.count} in {npcs.elapsed}ms\n");
-                    stringBuilder.Append($" {nameof(zoneXpItems)}: {zoneXpItems.count} in {zoneXpItems.elapsed}ms");
-                    stringBuilder.Append($" {nameof(accountAssistanceCrafting)}: {accountAssistanceCrafting.count} in {accountAssistanceCrafting.elapsed}ms");
+                    stringBuilder.Append($" {nameof(zoneXpItems)}: {zoneXpItems.count} in {zoneXpItems.elapsed}ms\n");
+                    stringBuilder.Append($" {nameof(accountAssistanceCrafting)}: {accountAssistanceCrafting.count} in {accountAssistanceCrafting.elapsed}ms\n");
+                    stringBuilder.Append($" {nameof(itemDataCache)}: {itemDataCache.count} in {itemDataCache.elapsed}ms");
 
                     if (log.IsInfoEnabled)
 						log.Info(stringBuilder.ToString());
