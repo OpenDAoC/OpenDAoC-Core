@@ -204,8 +204,8 @@ namespace DOL.GS
                     // Create the echo camp NPC
                     camp.NPC = new EchoCampNPC()
                     {
-                        Name = "lost civilian",
-                        Model = 10,
+                        Name = "lost soul",
+                        Model = 822,
                         CurrentRegionID = camp.Members[0].CurrentRegionID,
                         X = camp.Members[0].X,
                         Y = camp.Members[0].Y ,
@@ -216,28 +216,28 @@ namespace DOL.GS
                     };
                     camp.NPC.SetOwnBrain(new EchoCampNPCBrain());
 
-                    camp.NPC.Realm =  BTUtils.GetRealmFromRegionId(camp.Members[0].CurrentRegionID);
+                    camp.NPC.Realm = BTUtils.GetRealmFromRegionId(camp.Members[0].CurrentRegionID);
                     switch (camp.NPC.Realm)
                     {
                         case eRealm.Albion:
-                            camp.NPC.Model = 2061;
+                            camp.NPC.Model = 822;
                             camp.NPC.AliveModel = 5;
-                            camp.NPC.Name = "lost briton";
+                            camp.NPC.Name = "lost soul";
                             break;
                         case eRealm.Midgard:
-                            camp.NPC.Model = 1949;
+                            camp.NPC.Model = 822;
                             camp.NPC.AliveModel = 139;
-                            camp.NPC.Name = "lost troll";
+                            camp.NPC.Name = "lost soul";
                             break;
                         case eRealm.Hibernia:
-                            camp.NPC.Model = 1954;
+                            camp.NPC.Model = 822;
                             camp.NPC.AliveModel = 337;
-                            camp.NPC.Name = "lost elf";
+                            camp.NPC.Name = "lost soul";
                             break;
                     }
-                    camp.NPC.Realm = eRealm.None;// BTUtils.GetRealmFromRegionId(camp.Members[0].CurrentRegionID);
 
                     camp.NPC.AddToWorld();
+                    SpawnLostSoulVisual(camp.NPC); // Spawn visual companion mob at the same location
                     camp.NPC.Flags ^= GameNPC.eFlags.PEACE;
                     camp.NPC.Inventory = NGGCommandHandler.GiveCloak();
                     camp.NPC.BroadcastLivingEquipmentUpdate();
@@ -252,6 +252,48 @@ namespace DOL.GS
                 log.Info($"ExplorationManager: Zone {zoneId} now has {_echoedCamps[zoneId].Count} total echo camps ({newCamps.Count} newly created)");
             }
         }
+
+        private void SpawnLostSoulVisual(EchoCampNPC lostSoul)
+        {
+            ushort model = 0;
+
+            switch (lostSoul.Realm)
+            {
+                case eRealm.Albion:
+                    model = 1947;
+                    break;
+                case eRealm.Midgard:
+                    model = 1948;
+                    break;
+                case eRealm.Hibernia:
+                    model = 1952;
+                    break;
+                default:
+                    return;
+            }
+
+            var visual = new GameNPC
+            {
+                Name = "lost soul corpse",
+                Model = model,
+                CurrentRegionID = lostSoul.CurrentRegionID,
+                X = lostSoul.X,
+                Y = lostSoul.Y,
+                Z = lostSoul.Z,
+                Heading = lostSoul.Heading,
+                Realm = eRealm.None,
+                Flags =
+                    GameNPC.eFlags.CANTTARGET |
+                    GameNPC.eFlags.PEACE |
+                    GameNPC.eFlags.DONTSHOWNAME
+            };
+
+            visual.AddToWorld();
+
+            // Bind lifetime to Lost Soul
+            lostSoul.VisualMob = visual;
+        }
+
         public string GetDirectionFromHeading(ushort heading)
         {
             if (heading < 0)
@@ -287,7 +329,7 @@ namespace DOL.GS
                 foreach (var player in players)
                 {
                     ushort heading = player.GetHeading(camp.Members[0]);
-                    string msg = $"a strong echo is heard from the {GetDirectionFromHeading(heading)}";
+                    string msg = $"You hear the cries of a lost soul from the {GetDirectionFromHeading(heading)}";
                     player.Out.SendMessage(msg, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                     player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow);
                   //  player.MoveTo(camp.Members[0].CurrentRegionID, camp.Members[0].X, camp.Members[0].Y, camp.Members[0].Z, camp.Members[0].Heading);
