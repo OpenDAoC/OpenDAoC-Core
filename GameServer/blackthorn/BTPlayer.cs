@@ -455,7 +455,7 @@ namespace DOL.GS
                 exploreZones = ExploreZones,
                 frontierMonsterSlayingPoints = Settings.FrontierMonsterSlayingPoints,
                 allCharactersInfo = allCharactersInfo,
-                group
+                group = groupInfo
             };
         }
 
