@@ -422,6 +422,13 @@ namespace DOL.GS.Services
                         
                         // Move to next bucket
                         _currentDayIndex = (_currentDayIndex + 1) % MAX_DAYS;
+
+                        // Clear the old bucket's dictionary to help GC (this is 30-day-old data)
+                        if (_dailyBuckets[_currentDayIndex] != null)
+                        {
+                            _dailyBuckets[_currentDayIndex].Deaths.Clear();
+                        }
+
                         _dailyBuckets[_currentDayIndex] = new DailyBucket { Date = today };
                         _currentDate = today;
                         
