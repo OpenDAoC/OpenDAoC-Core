@@ -79,11 +79,11 @@ namespace Blackthorn.GS
             }
 
             player.Out.SendMessage(
-                "My soul is free, thanks to you.\n\n" +
+                "My soul is free, thanks to you.\n" +
                 "Please, take one of my blessings:\n\n" +
-                "[Echo's Vigor]\n" +
-                "[Echo's Fury]\n" +
-                "[Echo's Regeneration]",
+                "[Echo's Serenity] Power Regeneration.\n" +
+                "[Echo's Emendation] Health Regeneration.\n" +
+                "[Echo's Fury] Additional Melee Damage.\n",
                 eChatType.CT_Say,
                 eChatLoc.CL_PopupWindow);
 
@@ -112,9 +112,9 @@ namespace Blackthorn.GS
 
             switch (text)
             {
-                case "Echo's Vigor":
+                case "Echo's Serenity":
                     SayTo(player, "May your power never wane.");
-                    chosenSpell = PowerOverManaBuff(player);
+                    chosenSpell = PowerRegenBuff(player);
                     break;
 
                 case "Echo's Fury":
@@ -122,9 +122,9 @@ namespace Blackthorn.GS
                     chosenSpell = DamageAddBuff(player);
                     break;
 
-                case "Echo's Regeneration":
+                case "Echo's Emendation":
                     SayTo(player, "May your wounds fade like my sorrow.");
-                    chosenSpell = HealOverTimeBuff(player);
+                    chosenSpell = HealthRegenBuff(player);
                     break;
 
                 default:
@@ -165,16 +165,16 @@ namespace Blackthorn.GS
 
         // ================= SPELLS =================
 
-        private readonly Dictionary<byte, Spell> m_PowerOverManaBuffs = new();
-        private Spell PowerOverManaBuff(GamePlayer player)
+        private readonly Dictionary<byte, Spell> m_PowerRegenBuffs = new();
+        private Spell PowerRegenBuff(GamePlayer player)
         {
-            if (m_PowerOverManaBuffs.TryGetValue(player.LevelToUse, out var s))
+            if (m_PowerRegenBuffs.TryGetValue(player.LevelToUse, out var s))
                 return s;
 
             DbSpell spell = new()
             {
                 AllowAdd = false,
-                CastTime = 3,
+                CastTime = 1,
                 Duration = 60 * 30,
                 Value = Math.Max(1, player.LevelToUse / 10),
                 ClientEffect = 980,
@@ -190,7 +190,7 @@ namespace Blackthorn.GS
 
             Spell pom = new(spell, 50);
             SkillBase.AddScriptedSpell(GlobalSpellsLines.Mob_Spells, pom);
-            return m_PowerOverManaBuffs[player.LevelToUse] = pom;
+            return m_PowerRegenBuffs[player.LevelToUse] = pom;
         }
 
         private readonly Dictionary<byte, Spell> m_damageAddBuffs = new();
@@ -202,7 +202,7 @@ namespace Blackthorn.GS
             DbSpell spell = new()
             {
                 AllowAdd = false,
-                CastTime = 3,
+                CastTime = 1,
                 Duration = 60 * 30,
                 Damage = Math.Max(2, player.LevelToUse / 5),
                 ClientEffect = 18,
@@ -212,7 +212,7 @@ namespace Blackthorn.GS
                 SpellID = 99001,
                 Target = eSpellTarget.REALM.ToString(),
                 Type = eSpellType.DamageAdd.ToString(),
-                DamageType = (int)eDamageType.Energy,
+                DamageType = (int)eDamageType.Spirit,
                 Uninterruptible = true,
                 MoveCast = true
             };
@@ -222,33 +222,33 @@ namespace Blackthorn.GS
             return m_damageAddBuffs[player.LevelToUse] = dab;
         }
 
-        private readonly Dictionary<byte, Spell> m_HealOverTimeBuffs = new();
-        private Spell HealOverTimeBuff(GamePlayer player)
+        private readonly Dictionary<byte, Spell> m_HealthRegenBuffs = new();
+        private Spell HealthRegenBuff(GamePlayer player)
         {
-            if (m_HealOverTimeBuffs.TryGetValue(player.LevelToUse, out var s))
+            if (m_HealthRegenBuffs.TryGetValue(player.LevelToUse, out var s))
                 return s;
 
             DbSpell spell = new()
             {
                 AllowAdd = false,
-                CastTime = 3,
+                CastTime = 1,
                 Duration = 60 * 30,
                 Value = Math.Max(2, player.LevelToUse / 3),
                 Frequency = 20,
-                ClientEffect = 4413,
-                Icon = 4413,
-                Name = "Echo's Regeneration",
+                ClientEffect = 4915,
+                Icon = 4915,
+                Name = "Echo's Emendation",
                 Range = 1500,
                 SpellID = 99003,
                 Target = eSpellTarget.REALM.ToString(),
-                Type = eSpellType.HealOverTime.ToString(),
+                Type = eSpellType.HealthRegenBuff.ToString(),
                 Uninterruptible = true,
                 MoveCast = true
             };
 
             Spell hot = new(spell, 50);
             SkillBase.AddScriptedSpell(GlobalSpellsLines.Mob_Spells, hot);
-            return m_HealOverTimeBuffs[player.LevelToUse] = hot;
+            return m_HealthRegenBuffs[player.LevelToUse] = hot;
         }
 
         // ================= CAMP END =================
