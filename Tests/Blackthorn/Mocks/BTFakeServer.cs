@@ -31,7 +31,7 @@ namespace DOL.GS
 
         public BTFakeServer() : base(CreateTestConfiguration())
         {
-            KeepActivitiesService = new DbKeepAcitivitesService();
+            KeepActivitiesService = new DbKeepActivitiesService();
         }
 
         private static GameServerConfiguration CreateTestConfiguration()
