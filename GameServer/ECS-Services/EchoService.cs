@@ -90,7 +90,7 @@ namespace DOL.GS
                     // But we should probably filter by Brain type or something to ensure they are "monsters".
                     // LootList usually checks if it's a monster.
                     
-                    var validMobs = mobs.Where(m => m.Realm == eRealm.None && m is GameKeepGuard == false && m is GameGuard == false && !m.Flags.HasFlag(GameNPC.eFlags.PEACE) && m.Brain is not IControlledBrain).ToList();
+                    var validMobs = mobs.Where(m => m.Realm == eRealm.None && m is GameKeepGuard == false && m is GameGuard == false && !m.Flags.HasFlag(GameNPC.eFlags.PEACE) && !m.Flags.HasFlag(GameNPC.eFlags.CANTTARGET) && m.Brain is not IControlledBrain).ToList();
 
                     var camps = IdentifyCamps(validMobs);
                     if (camps.Count > 0)
