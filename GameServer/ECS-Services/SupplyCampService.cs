@@ -231,12 +231,13 @@ namespace DOL.GS
 			try
 			{
 				var camps = GetAllCamps();
+				var allKeeps = GameServer.KeepManager.GetAllKeeps();
 				int totalGenerated = 0;
 
 				log.Info($"[SUPPLY GENERATION] Processing {camps.Count} supply camps...");
 
 				// Calculate home keep bonuses once per tick
-				var keepBonuses = CalculateHomeKeepBonuses();
+				var keepBonuses = CalculateHomeKeepBonuses(allKeeps);
 
 				// Single-pass: generate supplies AND count camps by realm
 				int albionCamps = 0, midgardCamps = 0, hiberniaCamps = 0;
@@ -258,7 +259,7 @@ namespace DOL.GS
 				log.Info($"[SUPPLY GENERATION] Tick complete: {totalGenerated} supplies generated across {camps.Count} camps");
 
 				// Generate supplies for keeps based on owned camps in home frontier
-				ProcessKeepSupplyGeneration(albionCamps, midgardCamps, hiberniaCamps, keepBonuses);
+				ProcessKeepSupplyGeneration(albionCamps, midgardCamps, hiberniaCamps, allKeeps, keepBonuses);
 			}
 			catch (Exception ex)
 			{
@@ -267,13 +268,10 @@ namespace DOL.GS
 		}
 
 		// Generates supplies for keeps based on number of owned camps in home frontier
-		private void ProcessKeepSupplyGeneration(int albionCamps, int midgardCamps, int hiberniaCamps, Dictionary<eRealm, float> keepBonuses)
+		private void ProcessKeepSupplyGeneration(int albionCamps, int midgardCamps, int hiberniaCamps, IEnumerable<AbstractGameKeep> allKeeps, Dictionary<eRealm, float> keepBonuses)
 		{
 			try
 			{
-				var allKeeps = GameServer.KeepManager.GetAllKeeps();
-
-				// Distribute supplies to keeps
 				foreach (var keep in allKeeps)
 				{
 					int suppliesPerTick = 0;
@@ -343,7 +341,7 @@ namespace DOL.GS
 		}
 
 		// Calculates home keep bonuses for all realms (single pass through keeps)
-		private Dictionary<eRealm, float> CalculateHomeKeepBonuses()
+		private Dictionary<eRealm, float> CalculateHomeKeepBonuses(IEnumerable<AbstractGameKeep> allKeeps)
 		{
 			var keepCounts = new Dictionary<eRealm, int>
 			{
@@ -352,8 +350,7 @@ namespace DOL.GS
 				{ eRealm.Hibernia, 0 }
 			};
 
-			// Single iteration through all keeps to count home frontier keeps per realm
-			foreach (var keep in GameServer.KeepManager.GetAllKeeps())
+			foreach (var keep in allKeeps)
 			{
 				if (keep.Realm == eRealm.Albion && keep.CurrentRegion.ID == AlbionFrontierRegion)
 					keepCounts[eRealm.Albion]++;
