@@ -8,11 +8,11 @@ using System.Threading.Tasks;
 
 namespace DOL.GS.Services
 {
-    public class DbKeepAcitivitesService : IKeepActivitiesService
+    public class DbKeepActivitiesService : IKeepActivitiesService
     {
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
-        public DbKeepAcitivitesService()
+        public DbKeepActivitiesService()
         {
             log.Info("Creating Keep Activities Service backed by server database");
         }
@@ -38,19 +38,23 @@ namespace DOL.GS.Services
 
             var jobs = GameServer.Instance.IDatabase.SelectObjects<DbBrokenItemCraft>(DB.Column("keepName").IsEqualTo(keepName));
 
-            var recipes = GameServer.Instance.IDatabase.FindObjectsByKey<DbBrokenItemRecipe>(jobs.Select(x => x.ParentRecipeId));
-
-            foreach (var recipe in recipes)
+            if(jobs.Any())
             {
-                rewardComponents += recipe.CraftTime;
-            }
+                var recipes = GameServer.Instance.IDatabase.FindObjectsByKey<DbBrokenItemRecipe>(jobs.Select(x => x.ParentRecipeId));
 
-            if (GameServer.Instance.IDatabase.DeleteObject(jobs))
-            {
-                return rewardComponents;
-            }
+                foreach (var recipe in recipes)
+                {
+                    rewardComponents += recipe.CraftTime;
+                }
 
-            log.Error($"Failed deleting Broken Item Jobs in batch {string.Join(",", jobs.Select(x => x.ParentRecipeId))}");
+                if (GameServer.Instance.IDatabase.DeleteObject(jobs))
+                {
+                    return rewardComponents;
+                }
+                
+                log.Error($"Failed deleting Broken Item Jobs in batch {string.Join(",", jobs.Select(x => x.ParentRecipeId))}");
+            }
+            
             return 0;
         }
     }
