@@ -81,19 +81,7 @@ namespace DOL.AI.Brain
             if (this.Body != null && this.Body.EchoCamp != null && GameLoop.GetRealTime() - lastEchoEffectTime > 6000)
             {
                 lastEchoEffectTime = GameLoop.GetRealTime();
-                ushort effectId = 11306;
-                switch (this.Body.EchoCamp.Type)
-                {
-                    case EchoCampType.DamageAdd:
-                        effectId = 18;
-                        break;
-                    case EchoCampType.HealOverTime:
-                        effectId = 4413;
-                        break;
-                    case EchoCampType.PowerOverMana:
-                        effectId = 4413;
-                        break;
-                }
+                ushort effectId = 3422; 
                 foreach (GamePlayer player in Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
                 {
                     //fire dd 11262

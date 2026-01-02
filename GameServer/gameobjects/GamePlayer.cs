@@ -6526,7 +6526,8 @@ namespace DOL.GS
             List<GamePlayer> players;
 
             if (messageDistance == 0)
-                players = ClientService.Instance.GetPlayersOfRegion(CurrentRegion);
+                players = ClientService.Instance.GetPlayersInOldFrontiers(eRealm.none);
+            //players = ClientService.Instance.GetPlayersOfRegion(CurrentRegion);
             else
                 players = GetPlayersInRadius(messageDistance);
 
@@ -12361,7 +12362,6 @@ namespace DOL.GS
 			}
 
 			DBCharacter.SerializedCraftingSkills = cs;
-            Console.WriteLine($"Saved {cs}");
 		}
 
         #endregion

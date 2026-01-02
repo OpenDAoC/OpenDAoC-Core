@@ -577,7 +577,7 @@ namespace DOL.GS
 
             static bool Predicate(GamePlayer player, (eRealm realm, CheckPlayerAction<T> action, T actionArgument) args)
             {
-                return player.Realm == args.realm && player is BTPlayer b && b.InOldFrontiers && args.action?.Invoke(player, args.actionArgument) != false;
+                return (player.Realm == args.realm || args.realm == eRealm.None) && player is BTPlayer b && b.InOldFrontiers && args.action?.Invoke(player, args.actionArgument) != false;
             }
         }
 

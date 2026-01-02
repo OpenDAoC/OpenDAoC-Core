@@ -1183,7 +1183,6 @@ namespace DOL.GS.Scripts
         {
             var teleportPrice = GetSilverCostForLocation(player, destination.TeleportID);
             
-            Console.WriteLine($"Teleport price for {destination.TeleportID} is {teleportPrice*100} | Player has {player.GetCurrentMoney()} gold.");
             if (player.GetCurrentMoney() < teleportPrice*100)
             {
                 player.Out.SendMessage("You don't have enough money to teleport.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
