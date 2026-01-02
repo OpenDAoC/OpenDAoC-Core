@@ -252,7 +252,7 @@ namespace Blackthorn.GS
                     new ECSGameTimer(this, RemoveCorpse, Util.Random(2500, 3000));
                     break;
 
-                case 5: // Standard skull or broken item loot
+                case 5: // Standard skull
                     player.Out.SendMessage($"You have obtained the skull of {_deadPlayerName}!",
                         eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
                     GiveSkullToPlayer(player);
@@ -260,7 +260,7 @@ namespace Blackthorn.GS
                     new ECSGameTimer(this, RemoveCorpse, 3000);
                     break;
 
-                case 6: // Skull or broken item + speed buff
+                case 6: // Skull + speed buff
                     player.Out.SendMessage($"You obtain {_deadPlayerName}'s skull and feel empowered by their warrior spirit!",
                         eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
                     GiveSkullToPlayer(player);
@@ -292,7 +292,7 @@ namespace Blackthorn.GS
                     new ECSGameTimer(this, RemoveCorpse, Util.Random(2500, 3000));
                     break;
 
-                case 7: // Multiple skulls or broken items(rare)
+                case 7: // Multiple skulls (rare)
                     player.Out.SendMessage($"You find not only {_deadPlayerName}'s skull, but trophies they had collected!",
                         eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
                     GiveSkullToPlayer(player);
