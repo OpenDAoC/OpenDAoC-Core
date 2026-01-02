@@ -120,6 +120,7 @@ function ItemDatabase() {
       ...savedFilters.filter((f) => f.name !== filterName.trim()),
       newFilter,
     ];
+    console.log("newfilter", newFilter);
     setSavedFilters(updatedFilters);
     localStorage.setItem("auctionFilters", JSON.stringify(updatedFilters));
 
@@ -163,15 +164,16 @@ function ItemDatabase() {
     success(`Filter "${filterNameToDelete}" deleted!`);
   };
 
-  const search = async (page: number = 1) => {
+  const search = async (page: number = 1, overrideFilter?: SearchFilter) => {
     console.log("[ItemDB] search", { searchFilter, page });
     setShowAdvancedFilters(false);
 
     // Build search params with current filter values
+    const paramsToUse = overrideFilter || searchFilter;
     const searchParams = {
-      searchTerm: searchFilter.searchTerm,
+      searchTerm: paramsToUse.searchTerm,
       ...selectedMenu?.searchData,
-      ...searchFilter,
+      ...paramsToUse,
       btBonus1Value: stat1Ref.current?.valueOf() || 0,
       btBonus1: stat1TypeRef.current?.valueOf() || 0,
       btBonus2Value: stat2Ref.current?.valueOf() || 0,
@@ -260,6 +262,42 @@ function ItemDatabase() {
     setSelectedItem(null);
   };
 
+  const handleSort = (column: string) => {
+    let direction: "asc" | "desc" = "asc";
+    if (
+      searchFilter.sortBy === column &&
+      searchFilter.sortByDirection === "asc"
+    ) {
+      direction = "desc";
+    }
+
+    const updatedFilter: SearchFilter = {
+      ...searchFilter,
+      sortBy: column as any,
+      sortByDirection: direction,
+      page: 1,
+    };
+    setSearchFilter(updatedFilter);
+
+    setTimeout(() => {
+      search(1, updatedFilter);
+    }, 50);
+  };
+
+  const handleZoneClick = (zoneId: number, zoneName: string) => {
+    const updatedFilter: SearchFilter = {
+      ...searchFilter,
+      zoneId: zoneId,
+      zoneName: zoneName,
+      searchTerm: "",
+      page: 1,
+    };
+    setSearchFilter(updatedFilter);
+    setTimeout(() => {
+      search(1, updatedFilter);
+    }, 50);
+  };
+
   const error = (msg: string) => {
     toast.error(msg, {
       position: "top-left",
@@ -341,7 +379,7 @@ function ItemDatabase() {
       style={{ width: SIZE.Width, height: SIZE.Height }}
     >
       <div id="mainBTUI">
-        <div className="pl-[10px] pr-[33px] select-none text-base text-white relative">
+        <div className="pl-[10px] pr-[10px] select-none text-base text-white relative">
           <button
             data-tauri-drag-region
             className="absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move"
@@ -508,6 +546,33 @@ function ItemDatabase() {
                     setSelectedMenu={setSelectedMenu}
                   />
 
+                  {searchFilter.zoneId && (
+                    <div className="mb-2 px-2 py-1 bg-black/40 rounded border border-neutral-600">
+                      <div className="text-xs text-neutral-400 mb-1">
+                        Active Zone Filter
+                      </div>
+                      <div className="flex justify-between items-center text-yellow-500">
+                        <span className="truncate text-sm">
+                          {searchFilter.zoneName || "Unknown Zone"}
+                        </span>
+                        <button
+                          onClick={() => {
+                            const updatedFilter = {
+                              ...searchFilter,
+                              zoneId: undefined,
+                              zoneName: undefined,
+                            };
+                            setSearchFilter(updatedFilter);
+                            setTimeout(() => search(1, updatedFilter), 50);
+                          }}
+                          className="text-neutral-400 hover:text-white ml-2"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   <DAoCButton
                     className={`w-full ${showAdvancedFilters ? "current" : ""}`}
                     onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
@@ -538,6 +603,10 @@ function ItemDatabase() {
                     currentPage={currentPage}
                     isLastPage={isLastPage}
                     onPageChange={(page) => search(page)}
+                    sortBy={searchFilter.sortBy}
+                    sortDirection={searchFilter.sortByDirection}
+                    onSort={handleSort}
+                    onZoneClick={handleZoneClick}
                   />
                 )}
               </div>

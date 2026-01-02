@@ -117,6 +117,7 @@ const ONLY_MAP_SIZE = {
   Width: 610,
   Height: 657,
 };
+
 const isAreaRegionsEnabled = false;
 function Map() {
   console.log("[Map] Render");
@@ -150,22 +151,6 @@ function Map() {
   }]);*/
   const [onlyShowMyQuests, setOnlyShowMyQuests] = useState(false);
   const [showQuestsPanel, setShowQuestsPanel] = useState(true);
-
-  useEffect(() => {
-    if (isInExecutable()) {
-      getCurrentWebviewWindow().setSize(
-        new LogicalSize(windowSize.Width, windowSize.Height),
-      );
-    }
-    /*
-if (!showQuestsPanel) {
-  getCurrentWebviewWindow().setSize(new LogicalSize(windowSize.Width, windowSize.Height))
-
-} else {
-
-  getCurrentWebviewWindow().setSize(new LogicalSize(windowSize.Width, windowSize.Height))
-}*/
-  }, [showQuestsPanel]);
 
   const windowSize = useMemo(() => {
     if (showQuestsPanel) {

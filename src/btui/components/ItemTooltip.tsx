@@ -153,6 +153,7 @@ export default function ItemTooltip({ item, showIcon, playerLevel }: Props) {
           {item.object_type === eObjectType.Shield && (
             <div className="">{getShieldName(item?.type_damage || 1)}</div>
           )}
+          {item.utility && <div className="">Utility: {item.utility}</div>}
         </div>
       </div>
     </div>

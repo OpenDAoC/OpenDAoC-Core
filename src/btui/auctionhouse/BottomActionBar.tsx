@@ -71,67 +71,141 @@ export default function BottomActionBar({
   return (
     <div className="py-2 bg-[#212121] rounded-md text-center flex justify-between items-center border-t border-neutral-700">
       <div className="flex gap-2 items-center pl-2">
-        <button
-          className="charCreationButton w-[140px] h-[32px] px-4 text-xs"
-          onClick={onReset}
-        >
-          <div className="text outlineText">Reset Filters</div>
-        </button>
-
-        <button
-          className="charCreationButton w-[140px] h-[32px] px-4 text-xs"
-          onClick={onSaveFilter}
-        >
-          <div className="text outlineText">Save Filter</div>
-        </button>
-
         <div className="relative">
           <button
-            className="charCreationButton w-[140px] h-[32px] px-4 text-xs"
+            className="charCreationButton h-[32px] px-4 text-xs flex items-center gap-2"
             onClick={(e) => {
               e.stopPropagation();
               setShowLoadFilterMenu(!showLoadFilterMenu);
             }}
-            disabled={savedFilters.length === 0}
           >
-            <div className="text outlineText">Load Filter</div>
+            <div className="text outlineText">Filter Presets</div>
+            <svg
+              className={`w-3 h-3 transition-transform ${showLoadFilterMenu ? "rotate-180" : ""}`}
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M5 15l7-7 7 7"
+              />
+            </svg>
           </button>
 
-          {showLoadFilterMenu && savedFilters.length > 0 && (
+          {showLoadFilterMenu && (
             <div
-              className="absolute bottom-full left-0 mb-1 w-[280px] bg-[#1a1a1a] border border-neutral-600 rounded-md shadow-lg z-50 max-h-[300px] overflow-y-auto"
+              className="absolute bottom-full left-0 mb-1 w-[280px] bg-[#1a1a1a] border border-neutral-600 rounded-md shadow-lg z-50 max-h-[350px] overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
-              {savedFilters.map((filter, idx) => {
-                const description = getFilterDescription(filter.filter);
-                return (
-                  <div
-                    key={idx}
-                    className="flex justify-between items-center px-3 py-2 hover:bg-neutral-700 border-b border-neutral-700 last:border-b-0"
+              {/* Actions Section */}
+              <div className="border-b border-neutral-600">
+                <button
+                  className="w-full text-left px-3 py-2.5 text-sm text-neutral-200 hover:bg-neutral-700 flex items-center gap-2"
+                  onClick={() => {
+                    onSaveFilter();
+                    setShowLoadFilterMenu(false);
+                  }}
+                >
+                  <svg
+                    className="w-4 h-4 text-neutral-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
                   >
-                    <button
-                      className="flex-grow text-left text-sm text-neutral-200 hover:text-yellow-500 pr-2"
-                      onClick={() => onLoadFilter(filter)}
-                    >
-                      <div className="font-semibold">{filter.name}</div>
-                      {description !== "Default settings" && (
-                        <div className="text-xs text-neutral-400 mt-0.5 leading-tight">
-                          {description}
-                        </div>
-                      )}
-                    </button>
-                    <button
-                      className="ml-2 text-red-500 hover:text-red-400 text-xs px-2 flex-shrink-0"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDeleteFilter(filter.name);
-                      }}
-                    >
-                      ✕
-                    </button>
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M12 4v16m8-8H4"
+                    />
+                  </svg>
+                  Save Current Filter...
+                </button>
+                <button
+                  className="w-full text-left px-3 py-2.5 text-sm text-neutral-200 hover:bg-neutral-700 flex items-center gap-2"
+                  onClick={() => {
+                    onReset();
+                    setShowLoadFilterMenu(false);
+                  }}
+                >
+                  <svg
+                    className="w-4 h-4 text-neutral-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                    />
+                  </svg>
+                  Reset to Default
+                </button>
+              </div>
+
+              {/* Saved Filters Section */}
+              {savedFilters.length > 0 ? (
+                <div>
+                  <div className="px-3 py-1.5 text-[10px] uppercase tracking-wider text-neutral-500 bg-neutral-800/50">
+                    Saved Presets
                   </div>
-                );
-              })}
+                  {savedFilters.map((filter, idx) => {
+                    const description = getFilterDescription(filter.filter);
+                    return (
+                      <div
+                        key={idx}
+                        className="flex justify-between items-center px-3 py-2 hover:bg-neutral-700 border-b border-neutral-700/50 last:border-b-0"
+                      >
+                        <button
+                          className="flex-grow text-left text-sm text-neutral-200 hover:text-yellow-400 pr-2"
+                          onClick={() => {
+                            onLoadFilter(filter);
+                            setShowLoadFilterMenu(false);
+                          }}
+                        >
+                          <div className="font-medium">{filter.name}</div>
+                          {description !== "Default settings" && (
+                            <div className="text-xs text-neutral-400 mt-0.5 leading-tight">
+                              {description}
+                            </div>
+                          )}
+                        </button>
+                        <button
+                          className="ml-2 text-neutral-500 hover:text-red-400 text-xs p-1 rounded hover:bg-red-500/10 flex-shrink-0 transition-colors"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteFilter(filter.name);
+                          }}
+                          title="Delete preset"
+                        >
+                          <svg
+                            className="w-3.5 h-3.5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                            />
+                          </svg>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="px-3 py-4 text-xs text-neutral-500 text-center italic">
+                  No saved presets yet
+                </div>
+              )}
             </div>
           )}
         </div>

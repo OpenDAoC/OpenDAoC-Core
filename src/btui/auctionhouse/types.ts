@@ -42,6 +42,7 @@ export class InventoryItem {
   secondsSinceList!: number;
   count!: number;
   level!: number;
+  utility?: number;
   isTradable!: boolean;
   type_damage?: number;
   object_type!: number;
@@ -94,19 +95,22 @@ export class InventoryItem {
 
   mobsThatDrop?: {
     zoneName: string;
+    zoneID: number;
     name: string;
   }[];
 }
 
 export class SearchFilter {
   page!: number;
-  sortBy!: "name" | "level" | "price" | "listed";
+  sortBy!: "name" | "level" | "price" | "listed" | "zone" | "monster";
   sortByDirection!: "asc" | "desc";
   minLevel!: number;
   maxLevel!: number;
   minQuality!: number;
   searchTerm?: string;
   searchType?: string;
+  zoneId?: number;
+  zoneName?: string;
 
   minPrice!: number;
   maxPrice!: number;

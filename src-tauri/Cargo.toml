@@ -26,6 +26,8 @@ tauri-dotnet-bridge-host = "0.8"
 serde = { version = "1.0.226", features = ["derive"] }
 serde_json = "1.0.145"
 tauri-plugin-websocket = "2.4.0"
+#user32-sys = "0.2.0"
+raw-window-handle = "0.6.2"
 tokio = {version= "1.47.1", features = ["full"] } 
 tokio-tungstenite = "0.27.0"
 futures-util = "0.3"
@@ -66,6 +68,7 @@ x11rb = {version = "*"}
 
 [target.'cfg(windows)'.dependencies]
 windows = { version="0.62.0", features= [ "Win32_Foundation",
+    "Win32_Graphics_Dwm",
     "Win32_System_Diagnostics_Debug",
     "Win32_System_Threading",
     "Win32_System_Diagnostics_ToolHelp",

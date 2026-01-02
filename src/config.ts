@@ -12,9 +12,9 @@ export const CONFIG = {
 export const CONFIG = {
   SERVER_API_URL: "http://localhost:5000",
   DEV_SERVER_API_URL: "http://localhost:5000",
+  SERVER_GAME_IP: "localhost",
 
   SERVER_WS_URL: "ws://localhost:5001",
   DEV_WS_SERVER_IP: "ws://localhost:5001",
-};
-
+};  
 */

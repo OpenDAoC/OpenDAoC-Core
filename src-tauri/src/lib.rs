@@ -440,12 +440,14 @@ pub fn run() {
             get_mouse_enabled,
             set_mouse_enabled,
             open_window,
+            open_webview_window,
             hide_btui_window,
             show_open_window,
             set_game_focused,
             get_client_version,
             get_hwid,
-            run_updater
+            run_updater,
+            disable_window_animations,
         ]);
     builder
         .build(tauri::generate_context!())
