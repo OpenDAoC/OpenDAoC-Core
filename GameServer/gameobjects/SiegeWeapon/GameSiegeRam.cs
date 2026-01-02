@@ -1,35 +1,12 @@
-/*
- * DAWN OF LIGHT - The first free open source DAoC server emulator
- *
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program; if not, write to the Free Software
- * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
- *
- */
-
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 
 namespace DOL.GS
 {
-	/// <summary>
-	/// GameMovingObject is a base class for boats and siege weapons.
-	/// </summary>
 	public class GameSiegeRam : GameSiegeWeapon
 	{
-		public GameSiegeRam()
-			: base()
+		public GameSiegeRam() : base()
 		{
 			MeleeDamageType = eDamageType.Crush;
 			Name = "siege ram";
@@ -56,8 +33,6 @@ namespace DOL.GS
 		{
 			return 0x9602;
 		}
-
-
 
 		public override int MAX_PASSENGERS
 		{
@@ -128,7 +103,6 @@ namespace DOL.GS
 			}
 
 			base.Aim();
-
 		}
 
 		public override void Fire()
@@ -141,9 +115,8 @@ namespace DOL.GS
 					Owner.Out.SendMessage(target.Name + " is already destroyed!" , eChatType.CT_System,eChatLoc.CL_SystemWindow);
 				return;
 			}
-			
-			base.Fire();
 
+			base.Fire();
 		}
 
 		public override void DoDamage()
@@ -184,7 +157,7 @@ namespace DOL.GS
 			
 			target.TakeDamage(this, eDamageType.Crush, damageAmount, 0);
 			target.OnAttackedByEnemy(ad);
-		
+
 			if(Owner != null)
 			{
 				Owner.OnAttackEnemy(ad);
@@ -214,9 +187,6 @@ namespace DOL.GS
 
 		public override void ReleaseControl()
 		{
-			TargetObject=null; //reset aimed object when released. Prevent empty/bugged rams from taking space on the ram limit per door.
-			CurrentState &= ~eState.Aimed;
-			
 			base.ReleaseControl();
 			foreach (GamePlayer player in CurrentRiders)
 				player.DismountSteed(true);
