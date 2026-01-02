@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using DOL.Database;
+using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 
@@ -32,6 +33,24 @@ namespace DOL.GS
         static AutoGroupService()
         {
             Instance = new();
+
+            // Hook player disconnect to immediately clean up queue
+            GameEventMgr.AddHandler(GameClientEvent.Disconnected, OnClientDisconnected);
+        }
+
+        private static void OnClientDisconnected(DOLEvent e, object sender, EventArgs args)
+        {
+            if (sender is GameClient client && client.Player != null)
+            {
+                lock (QueueLock)
+                {
+                    if (PlayerQueue.Remove(client.Player))
+                    {
+                        PlayerMessagingCooldown.Remove(client.Player);
+                        log.Debug($"Removed {client.Player.Name} from autogroup queue on disconnect");
+                    }
+                }
+            }
         }
 
         public override void Tick()

@@ -1,4 +1,5 @@
 using BlackthornLauncher;
+using DOL.Events;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
@@ -19,24 +20,26 @@ namespace DOL.GS
     public class BTWebSocketServer
     {
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static HttpListener _listener;
+
         public static async Task StartWebSocketServer()
         {
-            HttpListener listener = new HttpListener();
+            _listener = new HttpListener();
             if (System.IO.File.Exists("local.txt"))
             {
-                listener.Prefixes.Add("http://localhost:5001/"); // Change the URL as needed
+                _listener.Prefixes.Add("http://localhost:5001/"); // Change the URL as needed
             } else
             {
 
-                listener.Prefixes.Add("http://*:5001/"); // Change the URL as needed
+                _listener.Prefixes.Add("http://*:5001/"); // Change the URL as needed
             }
-            listener.Start();
+            _listener.Start();
 
             Console.WriteLine("WebSocket server is running...");
 
             while (true)
             {
-                HttpListenerContext context = await listener.GetContextAsync();
+                HttpListenerContext context = await _listener.GetContextAsync();
                 if (context.Request.IsWebSocketRequest)
                 {
                     _ = ProcessWebSocketRequest(context); // Fire and forget with proper async Task
@@ -164,6 +167,12 @@ namespace DOL.GS
                     log.Info($"Removed account token for {account} on WebSocket close");
                     log.Info($"Removed account token for {account} on WebSocket close");
                 }
+
+                // Clean up from TokenXAccount dictionary
+                BlackthornLauncher.BlackthornWebSocket.TokenXAccount.TryRemove(token, out _);
+
+                // Clean up from TokenXPlayer dictionary to prevent memory leak of player references
+                BlackthornLauncher.BlackthornWebSocket.TokenXPlayer.TryRemove(token, out _);
             }
         }
         public static ConcurrentDictionary<string, WebSocket> AllOpenSockets = new ConcurrentDictionary<string, WebSocket>();
@@ -312,6 +321,19 @@ namespace DOL.GS
                 {
                     semToDispose.Dispose();
                 }
+
+                // Clean up token mappings to prevent memory leak
+                var accountsToRemove = BlackthornLauncher.BlackthornWebSocket.AccountTokens
+                    .Where(kvp => kvp.Value == token)
+                    .Select(kvp => kvp.Key)
+                    .ToList();
+                foreach (var account in accountsToRemove)
+                {
+                    BlackthornLauncher.BlackthornWebSocket.AccountTokens.TryRemove(account, out _);
+                }
+                BlackthornLauncher.BlackthornWebSocket.TokenXAccount.TryRemove(token, out _);
+                BlackthornLauncher.BlackthornWebSocket.TokenXPlayer.TryRemove(token, out _);
+
                 webSocket.Abort();
                 return false;
             }
@@ -324,6 +346,19 @@ namespace DOL.GS
                 {
                     semToDispose.Dispose();
                 }
+
+                // Clean up token mappings to prevent memory leak
+                var accountsToRemove = BlackthornLauncher.BlackthornWebSocket.AccountTokens
+                    .Where(kvp => kvp.Value == token)
+                    .Select(kvp => kvp.Key)
+                    .ToList();
+                foreach (var account in accountsToRemove)
+                {
+                    BlackthornLauncher.BlackthornWebSocket.AccountTokens.TryRemove(account, out _);
+                }
+                BlackthornLauncher.BlackthornWebSocket.TokenXAccount.TryRemove(token, out _);
+                BlackthornLauncher.BlackthornWebSocket.TokenXPlayer.TryRemove(token, out _);
+
                 return false;
             }
             finally
@@ -338,6 +373,72 @@ namespace DOL.GS
                     // Semaphore was disposed, which is fine
                 }
             }
+        }
+
+        /// <summary>
+        /// Shutdown the WebSocket server and dispose of the HttpListener
+        /// </summary>
+        public static void Shutdown()
+        {
+            try
+            {
+                log.Info("Shutting down WebSocket server");
+
+                // Close all open WebSocket connections
+                foreach (var socket in AllOpenSockets.Values)
+                {
+                    try
+                    {
+                        if (socket.State == WebSocketState.Open)
+                        {
+                            socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "Server shutting down", CancellationToken.None).Wait(1000);
+                        }
+                        socket.Dispose();
+                    }
+                    catch (Exception ex)
+                    {
+                        log.Error($"Error closing WebSocket on shutdown: {ex.Message}");
+                    }
+                }
+
+                AllOpenSockets.Clear();
+
+                // Dispose all semaphores
+                foreach (var semaphore in _sendSemaphores.Values)
+                {
+                    try
+                    {
+                        semaphore.Dispose();
+                    }
+                    catch (Exception ex)
+                    {
+                        log.Error($"Error disposing semaphore on shutdown: {ex.Message}");
+                    }
+                }
+
+                _sendSemaphores.Clear();
+
+                // Stop and dispose the HttpListener
+                if (_listener != null)
+                {
+                    _listener.Stop();
+                    _listener.Close();
+                    log.Info("HttpListener stopped and closed");
+                }
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error shutting down WebSocket server: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Handle server shutdown event
+        /// </summary>
+        [GameServerStoppedEvent]
+        public static void OnServerStopped(DOLEvent e, object sender, EventArgs args)
+        {
+            Shutdown();
         }
 
     }

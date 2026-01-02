@@ -308,7 +308,16 @@ namespace DOL.GS
 				return false;
 
 			if (!m_npcEquipmentCache.TryGetValue(templateId, out List<DbNpcEquipment> items))
+			{
+				// Cache miss - query database and cache the result to prevent future queries
 				items = DOLDB<DbNpcEquipment>.SelectObjects(DB.Column("templateID").IsEqualTo(templateId)).ToList();
+
+				// Cache the result (even if empty) to prevent repeated queries for non-existent templates
+				if (items == null)
+					items = new List<DbNpcEquipment>();
+
+				m_npcEquipmentCache[templateId] = items;
+			}
 
 			if (items == null || items.Count == 0)
 			{

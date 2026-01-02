@@ -50,14 +50,16 @@ namespace DOL.GS
                     CraftedBy = item.Creator
                 };
                 item.ItemData = itemData;
-                GameServer.Database.AddObject(itemData);
+                itemData.Dirty = true;
+                ItemDataCache.Update(itemData);
             }
 
             // Update current values from item
             metadata.CurrentQuality = item.Quality;
             metadata.CurrentLevel = item.Level;
             itemData.SetMetadata(metadata);
-            GameServer.Database.SaveObject(itemData);
+            itemData.Dirty = true; 
+            ItemDataCache.Update(itemData); 
         }
 
         /// <summary>
@@ -345,9 +347,9 @@ namespace DOL.GS
                     CompleteQualityAssessment(player as BTPlayer, item, itemData, false); // false = secondary
                 } 
             }
-
-            // Save changes
-            GameServer.Database.SaveObject(itemData);
+            
+            itemData.Dirty = true;
+            ItemDataCache.Update(itemData); 
         }
 
         /// <summary>
