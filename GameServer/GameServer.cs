@@ -460,7 +460,7 @@ namespace DOL.GS
 
 				//---------------------------------------------------------------
 				//Load keep activities service
-				if (!InitComponent(() => KeepActivitiesService = new DbKeepAcitivitesService(), "Keep Activities Service"))
+				if (!InitComponent(() => KeepActivitiesService = new DbKeepActivitiesService(), "Keep Activities Service"))
 					return false;
 
                 //---------------------------------------------------------------

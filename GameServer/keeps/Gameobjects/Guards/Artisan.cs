@@ -164,9 +164,35 @@ namespace DOL.GS.Keeps
                 }
 
                 player.SendSystemMessage($"The artisan will begin the process of restoring the broken item");
-                if(await GameServer.Instance.KeepActivitiesService.ScheduleJob(Component.Keep.Name, player.ObjectId, recipe))
+                if (await GameServer.Instance.KeepActivitiesService.ScheduleJob(Component.Keep.Name, player.ObjectId, recipe))
+                {
                     player.Inventory.RemoveItem(broken);
+
+                    DbItemTemplate inputTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>(recipe.Input_id_nb);
+                    string outputTier = inputTemplate.Object_Type == 85 ? "common" : "fabled";
+
+                    string baseMessage = $"{player.Name} has begun the process of restoring a {outputTier} relic at {Component.Keep.Name}!";
+
+                    string friendlyMessage = $"{baseMessage} If an enemy realm captures the keep before the work is completed, they will claim the spoils of war!";
+                    string hostileMessage = $" {baseMessage} Capture the keep to foil their plans and be rewarded!";
+
+                    foreach (GamePlayer onlinePlayer in ClientService.Instance.GetPlayers())
+                    {
+                        if (onlinePlayer.Realm == player.Realm)
+                        {
+                            onlinePlayer.Out.SendMessage(friendlyMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        }
+                        else
+                        {
+                            onlinePlayer.Out.SendMessage(hostileMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        }
+                        
+                    }
+                        
+                }
             }
+
+            
         }
 
         private bool RealmMatches(GameLiving player)
