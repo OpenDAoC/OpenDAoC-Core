@@ -345,7 +345,6 @@ namespace Blackthorn.GS
 
         public void AddPoints(int points, string messageTemplate)
         {
-            Console.WriteLine($"AddPoints {points}, {Current}/{Target}");
             if (Current >= Target || points <= 0) return;
 
             var btPlayer = Quest.QuestPlayer as BTPlayer;
@@ -365,7 +364,6 @@ namespace Blackthorn.GS
                 Current = Target;
                 justCompleted = true;
             }
-            Console.WriteLine($"AddPoints {points}, {Current}/{Target} updatedddd");
 
             // Save progress
             // SaveToDatabase();

@@ -79,7 +79,6 @@ namespace DOL.GS.Commands
                 Type = BTWebSocketMessageType.OpenWindow,
                 Data = iii
             };
-            Console.WriteLine($"Sending Map Window: {JsonConvert.SerializeObject(iii)}");
             string str = JsonConvert.SerializeObject(msg);
             BTWebSocketServer.SendTo(token, str);
             player.WebSocket.SendAllMapObjects();

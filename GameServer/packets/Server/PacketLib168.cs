@@ -1543,7 +1543,6 @@ namespace DOL.GS.PacketHandler
 			byte lastIndex = (byte) (JOURNAL_MAX_QUEST_COUNT + indexOffset);
 			HashSet<byte> sentIndexes = [];
 			HashSet<AbstractQuest> questsWithTooHighIndex = null;
-			Console.WriteLine($"m_gameClient.Player.QuestList {m_gameClient.Player.QuestList.Count} quests");
 			foreach (var entry in m_gameClient.Player.QuestList)
 			{
 				questIndex = (byte) (entry.Value + indexOffset);

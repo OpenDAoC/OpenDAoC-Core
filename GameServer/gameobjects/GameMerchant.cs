@@ -380,7 +380,7 @@ namespace DOL.GS
 		public virtual void OnPlayerBuy(GamePlayer player, int item_slot, int number)
 		{
 			// Check if player is in buyback mode
-			bool inBuybackMode = player.TempProperties.GetProperty<bool>(BUYBACK_MODE_PROPERTY); 
+			bool inBuybackMode = player.TempProperties.GetProperty<string>(BUYBACK_MODE_PROPERTY, "") == InternalID; 
 			if (inBuybackMode)
 			{
 				OnPlayerBuyback(player, item_slot, number);
@@ -782,7 +782,7 @@ namespace DOL.GS
 			}
 			
 			// Set buyback mode
-			player.TempProperties.SetProperty(BUYBACK_MODE_PROPERTY, true);
+			player.TempProperties.SetProperty(BUYBACK_MODE_PROPERTY, InternalID);
 
 			SendBuyBackMerchantWindow(player);
 

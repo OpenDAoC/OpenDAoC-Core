@@ -897,7 +897,7 @@ namespace Blackthorn.GS
             try
             {
                 log.Info($"TownSupplyMerchant Buy");
-                bool inBuybackMode = player.TempProperties.GetProperty<bool>(BUYBACK_MODE_PROPERTY); 
+                bool inBuybackMode = player.TempProperties.GetProperty<string>(BUYBACK_MODE_PROPERTY, "") == InternalID;
                 if (inBuybackMode)
                 {
                     OnPlayerBuyback(player, item_slot, number);

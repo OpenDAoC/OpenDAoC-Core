@@ -296,7 +296,6 @@ namespace DOL.GS
             } 
             else
 			{
-				Console.WriteLine("Removing item from stack " + itemToSalvage.Count);
                 if (!player.Inventory.RemoveCountFromStack(itemToSalvage, 1)) // clean the free of the item to salvage
                 {
                     player.Out.SendMessage("Error finding the item to salvage!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
