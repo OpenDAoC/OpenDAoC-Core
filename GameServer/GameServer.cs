@@ -408,11 +408,6 @@ namespace DOL.GS
 					return false;
 
 				//---------------------------------------------------------------
-				//Initialize item template cache (for crafting, salvage, etc.)
-				if (!InitComponent(ItemTemplateCache.Init(), "Item Template Cache"))
-					return false;
-
-				//---------------------------------------------------------------
 				//Initialize item data cache (for crafted/enhanced item metadata)
 				if (!InitComponent(ItemDataCache.Init(), "Item Data Cache"))
 					return false;
