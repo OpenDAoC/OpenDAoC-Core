@@ -6526,7 +6526,7 @@ namespace DOL.GS
             List<GamePlayer> players;
 
             if (messageDistance == 0)
-                players = ClientService.Instance.GetPlayersInOldFrontiers(eRealm.none);
+                players = ClientService.Instance.GetPlayersInOldFrontiers(eRealm.None);
             //players = ClientService.Instance.GetPlayersOfRegion(CurrentRegion);
             else
                 players = GetPlayersInRadius(messageDistance);
