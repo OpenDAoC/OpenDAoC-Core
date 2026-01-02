@@ -235,36 +235,18 @@ namespace DOL.GS
 
 				log.Info($"[SUPPLY GENERATION] Processing {camps.Count} supply camps...");
 
-				// Calculate home keep bonuses once per tick instead of per camp
+				// Calculate home keep bonuses once per tick
 				var keepBonuses = CalculateHomeKeepBonuses();
+
+				// Single-pass: generate supplies AND count camps by realm
+				int albionCamps = 0, midgardCamps = 0, hiberniaCamps = 0;
 
 				foreach (var camp in camps)
 				{
 					int generated = GenerateSuppliesForCamp(camp, keepBonuses);
 					totalGenerated += generated;
-				}
 
-				log.Info($"[SUPPLY GENERATION] Tick complete: {totalGenerated} supplies generated across {camps.Count} camps");
-
-				// Generate supplies for keeps based on owned camps in home frontier
-				ProcessKeepSupplyGeneration(camps, keepBonuses);
-			}
-			catch (Exception ex)
-			{
-				log.Error($"[SUPPLY GENERATION] Error in supply generation tick: {ex}");
-			}
-		}
-
-		// Generates supplies for keeps based on number of owned camps in home frontier
-		private void ProcessKeepSupplyGeneration(List<GameSupplyCamp> camps, Dictionary<eRealm, float> keepBonuses)
-		{
-			try
-			{
-				// Count camps per realm in their home frontier
-				int albionCamps = 0, midgardCamps = 0, hiberniaCamps = 0;
-
-				foreach (var camp in camps)
-				{
+					// Count camps in home frontiers simultaneously
 					if (camp.Realm == eRealm.Albion && camp.CurrentRegionID == AlbionFrontierRegion)
 						albionCamps++;
 					else if (camp.Realm == eRealm.Midgard && camp.CurrentRegionID == MidgardFrontierRegion)
@@ -273,7 +255,22 @@ namespace DOL.GS
 						hiberniaCamps++;
 				}
 
-				// Get all keeps once
+				log.Info($"[SUPPLY GENERATION] Tick complete: {totalGenerated} supplies generated across {camps.Count} camps");
+
+				// Generate supplies for keeps based on owned camps in home frontier
+				ProcessKeepSupplyGeneration(albionCamps, midgardCamps, hiberniaCamps, keepBonuses);
+			}
+			catch (Exception ex)
+			{
+				log.Error($"[SUPPLY GENERATION] Error in supply generation tick: {ex}");
+			}
+		}
+
+		// Generates supplies for keeps based on number of owned camps in home frontier
+		private void ProcessKeepSupplyGeneration(int albionCamps, int midgardCamps, int hiberniaCamps, Dictionary<eRealm, float> keepBonuses)
+		{
+			try
+			{
 				var allKeeps = GameServer.KeepManager.GetAllKeeps();
 
 				// Distribute supplies to keeps
