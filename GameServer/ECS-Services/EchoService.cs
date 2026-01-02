@@ -36,7 +36,7 @@ namespace DOL.GS
         private const int CAMP_RADIUS = 3000;
         private const int MIN_MOBS_PER_CAMP = 8;
         private const int MIN_ECHOED_CAMPS_PER_ZONE = 2;
-        private const int MAX_ECHOED_CAMPS_PER_ZONE = 2;
+        private const int MAX_ECHOED_CAMPS_PER_ZONE = 3;
         private const int ROTATION_INTERVAL_MS = 2 * 60 * 1000; // 2 minutes
 
         // State
@@ -204,7 +204,7 @@ namespace DOL.GS
                     // Create the echo camp NPC
                     camp.NPC = new EchoCampNPC()
                     {
-                        Name = "lost soul",
+                        Name = "Lost Soul",
                         Model = 822,
                         CurrentRegionID = camp.Members[0].CurrentRegionID,
                         X = camp.Members[0].X,
@@ -221,18 +221,18 @@ namespace DOL.GS
                     {
                         case eRealm.Albion:
                             camp.NPC.Model = 822;
-                            camp.NPC.AliveModel = 5;
-                            camp.NPC.Name = "lost soul";
+                            camp.NPC.AliveModel = 48;
+                            camp.NPC.Name = "Lost Soul";
                             break;
                         case eRealm.Midgard:
                             camp.NPC.Model = 822;
-                            camp.NPC.AliveModel = 139;
-                            camp.NPC.Name = "lost soul";
+                            camp.NPC.AliveModel = 153;
+                            camp.NPC.Name = "Lost Soul";
                             break;
                         case eRealm.Hibernia:
                             camp.NPC.Model = 822;
-                            camp.NPC.AliveModel = 337;
-                            camp.NPC.Name = "lost soul";
+                            camp.NPC.AliveModel = 360;
+                            camp.NPC.Name = "Lost Soul";
                             break;
                     }
 
@@ -274,7 +274,7 @@ namespace DOL.GS
 
             var visual = new GameNPC
             {
-                Name = "lost soul corpse",
+                Name = "corpse",
                 Model = model,
                 CurrentRegionID = lostSoul.CurrentRegionID,
                 X = lostSoul.X,

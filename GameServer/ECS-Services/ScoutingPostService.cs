@@ -284,63 +284,93 @@ namespace DOL.GS
 				? btPlayer.GetScoutingEffectiveGroupSize()
 				: (player.Group?.MemberCount ?? 1);
 
+			// First, collect all unique enemies from all posts to avoid duplicates
+			var allEnemiesSet = new HashSet<GamePlayer>();
+			foreach (var post in friendlyPosts)
+			{
+				var enemies = post.GetPlayersInRadius((ushort)Properties.SCOUTING_POST_DETECTION_RANGE)
+					.Where(e => e.Realm != player.Realm && e.IsAlive && e.ObjectState == GameObject.eObjectState.Active);
+
+				foreach (var enemy in enemies)
+					allEnemiesSet.Add(enemy);
+			}
+
+			// Group all unique enemies by their actual group
+			var groupedEnemies = new Dictionary<Group, List<GamePlayer>>();
+			var soloEnemies = new List<GamePlayer>();
+
+			foreach (var enemy in allEnemiesSet)
+			{
+				if (enemy.Group != null)
+				{
+					if (!groupedEnemies.ContainsKey(enemy.Group))
+						groupedEnemies[enemy.Group] = new List<GamePlayer>();
+					groupedEnemies[enemy.Group].Add(enemy);
+				}
+				else
+				{
+					soloEnemies.Add(enemy);
+				}
+			}
+
+			// Dictionary to track which post should report each sighting (the closest one)
+			var sightingsByPost = new Dictionary<GameScoutingPost, List<EnemySighting>>();
+			foreach (var post in friendlyPosts)
+			{
+				sightingsByPost[post] = new List<EnemySighting>();
+			}
+
+			// Process grouped enemies - assign each to the closest post
+			foreach (var group in groupedEnemies)
+			{
+				int groupSize = group.Key.MemberCount;
+
+				// Only show groups of equal size or larger than observer's group
+				if (groupSize >= observerGroupSize)
+				{
+					// Use the leader or first member as reference point
+					var reference = group.Key.Leader ?? group.Value.First();
+
+					// Find the closest friendly post to this group
+					var closestPost = friendlyPosts
+						.OrderBy(p => p.GetDistanceTo(reference))
+						.FirstOrDefault();
+
+					if (closestPost != null)
+					{
+						var sighting = CreateSighting(closestPost, reference, groupSize);
+						sightingsByPost[closestPost].Add(sighting);
+					}
+				}
+			}
+
+			// Process solo enemies - assign each to the closest post (only if observer is solo)
+			if (observerGroupSize == 1)
+			{
+				foreach (var solo in soloEnemies)
+				{
+					// Find the closest friendly post to this solo player
+					var closestPost = friendlyPosts
+						.OrderBy(p => p.GetDistanceTo(solo))
+						.FirstOrDefault();
+
+					if (closestPost != null)
+					{
+						var sighting = CreateSighting(closestPost, solo, 1);
+						sightingsByPost[closestPost].Add(sighting);
+					}
+				}
+			}
+
+			// Build the final reports
 			foreach (var post in friendlyPosts)
 			{
 				var postReport = new ScoutingIntelReport
 				{
 					PostName = post.PostName,
 					PostRealm = post.Realm,
-					Sightings = new List<EnemySighting>()
+					Sightings = sightingsByPost[post]
 				};
-
-				// Get all enemy players within detection range of this post
-				var enemies = post.GetPlayersInRadius((ushort)Properties.SCOUTING_POST_DETECTION_RANGE)
-					.Where(e => e.Realm != player.Realm && e.IsAlive && e.ObjectState == GameObject.eObjectState.Active)
-					.ToList();
-
-				// Group enemies by their actual group
-				var groupedEnemies = new Dictionary<Group, List<GamePlayer>>();
-				var soloEnemies = new List<GamePlayer>();
-
-				foreach (var enemy in enemies)
-				{
-					if (enemy.Group != null)
-					{
-						if (!groupedEnemies.ContainsKey(enemy.Group))
-							groupedEnemies[enemy.Group] = new List<GamePlayer>();
-						groupedEnemies[enemy.Group].Add(enemy);
-					}
-					else
-					{
-						soloEnemies.Add(enemy);
-					}
-				}
-
-				// Process grouped enemies
-				foreach (var group in groupedEnemies)
-				{
-					int groupSize = group.Key.MemberCount;
-
-					// Only show groups of equal size or larger than observer's group
-					if (groupSize >= observerGroupSize)
-					{
-						// Use the leader or first member as reference point
-						var reference = group.Key.Leader ?? group.Value.First();
-						var sighting = CreateSighting(post, reference, groupSize);
-						postReport.Sightings.Add(sighting);
-					}
-				}
-
-				// Process solo enemies (only if observer is also solo or they wouldn't see them)
-				foreach (var solo in soloEnemies)
-				{
-				    if (observerGroupSize == 1) // Observer is solo
-				    {
-				        var sighting = CreateSighting(post, solo, 1);
-				        postReport.Sightings.Add(sighting);
-				    }
-				}
-
 				reports.Add(postReport);
 			}
 
