@@ -35,6 +35,7 @@ namespace DOL.GS
         // Configuration
         private const int CAMP_RADIUS = 3000;
         private const int MIN_MOBS_PER_CAMP = 8;
+        private const int MAX_MOBS_PER_CAMP = 16;
         private const int MIN_ECHOED_CAMPS_PER_ZONE = 2;
         private const int MAX_ECHOED_CAMPS_PER_ZONE = 3;
         private const int ROTATION_INTERVAL_MS = 2 * 60 * 1000; // 2 minutes
