@@ -28,7 +28,10 @@ namespace DOL.GS.Services
         
         // Cache for rare mob calculations
         private static readonly ConcurrentDictionary<ushort, HashSet<string>> _rareMobCache = new ConcurrentDictionary<ushort, HashSet<string>>();
-        
+
+        // Dirty flag to skip cache refresh when no data has changed
+        private static volatile bool _cacheNeedsRefresh = false;
+
         // Timing for periodic tasks (using GameLoop time)
         private static long _lastPersistenceTick = 0;
         private static long _lastCacheRefreshTick = 0;
@@ -77,15 +80,17 @@ namespace DOL.GS.Services
                     
                     // Load existing data from database
                     LoadFromDatabase();
-                    
+
                     // Initialize timing
                     long currentTime = GameLoop.GameLoopTime;
                     _lastPersistenceTick = currentTime;
                     _lastCacheRefreshTick = currentTime;
                     _lastMidnightCheckTick = currentTime;
-                    
+
                     // Initial cache refresh
+                    _cacheNeedsRefresh = true;
                     RefreshRareMobCache();
+                    _cacheNeedsRefresh = false;
                     
                     _isInitialized = true;
                     log.Info($"MobDeathTrackingService initialized with {Properties.MOB_DEATH_WINDOW_DAYS}-day rolling window");
@@ -116,14 +121,18 @@ namespace DOL.GS.Services
                     CheckDateRollover();
                     _lastMidnightCheckTick = currentTime;
                 }
-                
-                // Check for cache refresh (every 15 minutes)
+
+                // Check for cache refresh (every 5 minutes) - only if data has changed
                 if (currentTime - _lastCacheRefreshTick >= CACHE_REFRESH_INTERVAL_MS)
                 {
-                    RefreshRareMobCache();
+                    if (_cacheNeedsRefresh)
+                    {
+                        RefreshRareMobCache();
+                        _cacheNeedsRefresh = false;
+                    }
                     _lastCacheRefreshTick = currentTime;
                 }
-                
+
                 // Check for database persistence (every 30 minutes)
                 if (currentTime - _lastPersistenceTick >= PERSISTENCE_INTERVAL_MS)
                 {
@@ -168,6 +177,8 @@ namespace DOL.GS.Services
                 $"{zoneId}:{NormalizeName(mobName)}";
             _dailyBuckets[_currentDayIndex].Deaths.AddOrUpdate(key, 1, (_, count) => count + 1);
 
+            // Mark cache as needing refresh since data changed
+            _cacheNeedsRefresh = true;
         }
         
         /// <summary>
@@ -252,7 +263,9 @@ namespace DOL.GS.Services
         /// </summary>
         public static void ForceRefreshCache()
         {
+            _cacheNeedsRefresh = true;
             RefreshRareMobCache();
+            _cacheNeedsRefresh = false;
             _lastCacheRefreshTick = GameLoop.GameLoopTime;
             log.Info("Rare mob cache manually refreshed");
         }
@@ -266,48 +279,73 @@ namespace DOL.GS.Services
             {
                 log.Debug("Refreshing rare mob cache");
                 var startTime = DateTime.UtcNow;
-                
+
                 var windowDays = Properties.MOB_DEATH_WINDOW_DAYS;
                 var percentile = Properties.EXPLORATION_RARE_MOB_PERCENTILE;
-                var newCache = new ConcurrentDictionary<ushort, HashSet<string>>();
-                
-                // Get all zones with data
-                var allZones = new HashSet<ushort>();
-                foreach (var bucket in _dailyBuckets.Where(b => b != null))
+                var cutoffDate = DateTime.UtcNow.Date.AddDays(-windowDays);
+
+                // Single-pass aggregation: O(buckets × deaths) instead of O(zones × buckets × deaths)
+                var zoneCounts = new Dictionary<ushort, Dictionary<string, int>>();
+
+                foreach (var bucket in _dailyBuckets)
                 {
-                    foreach (var key in bucket.Deaths.Keys)
+                    if (bucket == null || bucket.Date < cutoffDate)
+                        continue;
+
+                    foreach (var kvp in bucket.Deaths)
                     {
-                        var parts = key.Split(':');
-                        if (parts.Length >= 1 && ushort.TryParse(parts[0], out ushort zone))
+                        var key = kvp.Key;
+                        var firstColonIndex = key.IndexOf(':');
+
+                        if (firstColonIndex < 0 || !ushort.TryParse(key.Substring(0, firstColonIndex), out ushort zoneId))
+                            continue;
+
+                        // Skip named mobs - check for ":NAMED:" pattern using character comparison
+                        if (key.Length > firstColonIndex + 6 &&
+                            key[firstColonIndex + 1] == 'N' &&
+                            key[firstColonIndex + 2] == 'A' &&
+                            key[firstColonIndex + 3] == 'M' &&
+                            key[firstColonIndex + 4] == 'E' &&
+                            key[firstColonIndex + 5] == 'D' &&
+                            key[firstColonIndex + 6] == ':')
                         {
-                            allZones.Add(zone);
+                            continue;
                         }
+
+                        var mobName = key.Substring(firstColonIndex + 1);
+
+                        if (!zoneCounts.TryGetValue(zoneId, out var mobCounts))
+                        {
+                            mobCounts = new Dictionary<string, int>();
+                            zoneCounts[zoneId] = mobCounts;
+                        }
+
+                        mobCounts[mobName] = mobCounts.GetValueOrDefault(mobName, 0) + kvp.Value;
                     }
                 }
-                
-                // Calculate rare mobs for each zone (excluding named mobs)
-                foreach (var zoneId in allZones)
-                {
-                    var counts = GetMobCountsForZone(zoneId, windowDays, excludeNamed: true);
 
-                    if (counts.Count >= 5) // Only cache zones with enough data
+                var newCache = new ConcurrentDictionary<ushort, HashSet<string>>();
+
+                foreach (var zoneKvp in zoneCounts)
+                {
+                    var mobCounts = zoneKvp.Value;
+
+                    if (mobCounts.Count >= 5)
                     {
-                        // Calculate threshold for this zone
-                        var sortedCounts = counts.OrderBy(kvp => kvp.Value).ToList();
-                        var takeCount = Math.Max(1, (counts.Count * percentile) / 100);
+                        var sortedCounts = mobCounts.OrderBy(kvp => kvp.Value).ToList();
+                        var takeCount = Math.Max(1, (mobCounts.Count * percentile) / 100);
                         var rareMobs = new HashSet<string>(sortedCounts.Take(takeCount).Select(kvp => kvp.Key));
 
-                        newCache[zoneId] = rareMobs;
+                        newCache[zoneKvp.Key] = rareMobs;
                     }
                 }
-                
-                // Atomic cache replacement
+
                 _rareMobCache.Clear();
                 foreach (var kvp in newCache)
                 {
                     _rareMobCache[kvp.Key] = kvp.Value;
                 }
-                
+
                 var elapsed = (DateTime.UtcNow - startTime).TotalMilliseconds;
                 log.Info($"Rare mob cache refreshed in {elapsed:F1}ms for {newCache.Count} zones");
             }
@@ -431,14 +469,14 @@ namespace DOL.GS.Services
 
                         _dailyBuckets[_currentDayIndex] = new DailyBucket { Date = today };
                         _currentDate = today;
-                        
+
                         log.Info($"Rolled over to new day: {today:yyyy-MM-dd}");
-                        
+
                         // Clean up old data from database
                         Task.Run(() => CleanupOldRecords());
-                        
-                        // Refresh cache since data has changed
-                        Task.Run(() => RefreshRareMobCache());
+
+                        // Mark cache for refresh since window data changed
+                        _cacheNeedsRefresh = true;
                     }
                 }
             }

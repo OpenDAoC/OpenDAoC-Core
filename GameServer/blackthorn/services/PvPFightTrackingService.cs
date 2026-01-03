@@ -23,6 +23,8 @@ namespace DOL.GS.Services
 
 		private static readonly ConcurrentDictionary<string, FightData> _activeFights = new ConcurrentDictionary<string, FightData>();
 		private const int FIGHT_TIMEOUT_MS = 35000;
+		private const int CLEANUP_INTERVAL_MS = 5000;
+		private static long _lastCleanupTick = 0;
 		private static bool _isInitialized = false;
 
 		public static PvPFightTrackingService Instance { get; }
@@ -57,13 +59,17 @@ namespace DOL.GS.Services
 			{
 				long currentTime = GameLoop.GameLoopTime;
 
-				// Cleanup stale fights
-				foreach (var kvp in _activeFights)
+				// Cleanup stale fights every 5 seconds instead of every tick
+				if (currentTime - _lastCleanupTick >= CLEANUP_INTERVAL_MS)
 				{
-					if (currentTime - kvp.Value.LastCombatActivity > FIGHT_TIMEOUT_MS)
+					foreach (var kvp in _activeFights)
 					{
-						_activeFights.TryRemove(kvp.Key, out _);
+						if (currentTime - kvp.Value.LastCombatActivity > FIGHT_TIMEOUT_MS)
+						{
+							_activeFights.TryRemove(kvp.Key, out _);
+						}
 					}
+					_lastCleanupTick = currentTime;
 				}
 			}
 			catch (Exception ex)
@@ -121,10 +127,16 @@ namespace DOL.GS.Services
 				_activeFights.TryGetValue(winnerKey, out var winnerFight);
 				_activeFights.TryGetValue(loserKey, out var loserFight);
 
-				// Determine fight start time (earliest of tracked times, or estimate)
 				long fightStartTime = DetermineFightStartTime(winner, loser, winnerFight, loserFight);
 				long fightEndTime = GameLoop.GameLoopTime;
 				int durationMs = (int)(fightEndTime - fightStartTime);
+
+				// Process ELO
+				EloFightResult eloResult = null;
+				if (Properties.ENABLE_ELO_RATING_SYSTEM)
+				{
+					eloResult = EloRatingService.Instance.ProcessFight(winner, loser);
+				}
 
 				var record = new DbPlayerFightMetrics
 				{
@@ -133,6 +145,8 @@ namespace DOL.GS.Services
 					WinnerRealm = (int)winner.Realm,
 					WinnerLevel = winner.Level,
 					WinnerLevelToUse = winner.LevelToUse,
+					WinnerRealmRank = FormatRealmRank(winner.RealmLevel),
+					WinnerSerializedSpecs = winner.DBCharacter?.SerializedSpecs ?? string.Empty,
 					WinnerHealthRemaining = winner.Health,
 					WinnerMaxHealth = winner.MaxHealth,
 					WinnerPowerRemaining = winner.Mana,
@@ -145,6 +159,8 @@ namespace DOL.GS.Services
 					LoserRealm = (int)loser.Realm,
 					LoserLevel = loser.Level,
 					LoserLevelToUse = loser.LevelToUse,
+					LoserRealmRank = FormatRealmRank(loser.RealmLevel),
+					LoserSerializedSpecs = loser.DBCharacter?.SerializedSpecs ?? string.Empty,
 					LoserMaxHealth = loser.MaxHealth,
 					LoserMaxPower = loser.MaxMana,
 					LoserDamageDealt = loserDamage,
@@ -156,7 +172,17 @@ namespace DOL.GS.Services
 
 					ZoneID = winner.CurrentZone?.ID ?? 0,
 					RegionID = winner.CurrentRegion?.ID ?? 0,
-					RecordedDate = DateTime.UtcNow.Date
+					RecordedDate = DateTime.UtcNow.Date,
+
+					// ELO data
+					WinnerEloPreFight = eloResult?.WinnerEloPreFight ?? 0,
+					WinnerEloPostFight = eloResult?.WinnerEloPostFight ?? 0,
+					WinnerEloChange = eloResult?.WinnerEloChange ?? 0,
+					LoserEloPreFight = eloResult?.LoserEloPreFight ?? 0,
+					LoserEloPostFight = eloResult?.LoserEloPostFight ?? 0,
+					LoserEloChange = eloResult?.LoserEloChange ?? 0,
+					ExpectedWinProbability = eloResult?.ExpectedWinProbability ?? 0.0,
+					MatchupDifficultyMultiplier = eloResult?.MatchupDifficultyMultiplier ?? 1.0
 				};
 
 				// Async save to avoid blocking game loop
@@ -212,6 +238,16 @@ namespace DOL.GS.Services
 			return string.Join(",", fight.RealmAbilitiesUsed
 				.OrderBy(x => x.RelativeTimestampMs)
 				.Select(x => $"{x.AbilityName}:{x.RelativeTimestampMs}"));
+		}
+
+		private static string FormatRealmRank(int realmLevel)
+		{
+			if (realmLevel <= 0)
+				return "0L0";
+
+			int realmRank = (realmLevel / 10) + 1;
+			int subLevel = realmLevel % 10;
+			return $"{realmRank}L{subLevel}";
 		}
 	}
 }

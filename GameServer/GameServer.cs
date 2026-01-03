@@ -477,6 +477,9 @@ namespace DOL.GS
                 if (!InitComponent(PvPFightTrackingService.Init(), "PvP Fight Tracking Service"))
                     return false;
 
+                if (!InitComponent(EloRatingService.Init(), "ELO Rating Service"))
+                    return false;
+
 				//---------------------------------------------------------------
 				//Load the door manager
 				if (!InitComponent(DoorMgr.Init(), "Door Manager"))
