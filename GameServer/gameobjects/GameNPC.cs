@@ -3153,11 +3153,12 @@ namespace DOL.GS
 			get;
 			set;
 		}
-        /// <summary>
-        /// Called when this living dies
-        /// </summary>
-        public override void ProcessDeath(GameObject killer, PerformanceMeasurer performanceMeasurer)
-        {
+
+		/// <summary>
+		/// Called when this living dies
+		/// </summary>
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer performanceMeasurer)
+		{
 			// [BT] Stuff
 			TOTAL_NPC_DEATHS += 1;
 			if (TOTAL_NPC_DEATHS % 50 == 0 && killer is GamePlayer pplayer && pplayer != null && pplayer.IsSimulatedPlayer)
@@ -3168,73 +3169,65 @@ namespace DOL.GS
 				killer.MoveTo(waypoint.CurrentRegionID, waypoint.X + Util.Random(-30, 30), waypoint.Y + Util.Random(-30, 30), waypoint.Z, waypoint.Heading);
 			}
 
-			try
-            {
-                performanceMeasurer?.Start("Stage1");
-                Brain?.KillFSM();
-				FireAmbientSentence(eAmbientTrigger.dying, killer);
+			performanceMeasurer?.Start("Stage1");
+			Brain?.KillFSM();
+			FireAmbientSentence(eAmbientTrigger.dying, killer);
 
-				if (ControlledBrain != null)
-					ControlledNPC_Release();
+			if (ControlledBrain != null)
+				ControlledNPC_Release();
 
-				StopMoving();
-				CurrentWaypoint = null;
+			StopMoving();
+			CurrentWaypoint = null;
 
-				if (killer is GameNPC pet && pet.Brain is IControlledBrain petBrain)
-					killer = petBrain.GetPlayerOwner();
+			if (killer is GameNPC pet && pet.Brain is IControlledBrain petBrain)
+				killer = petBrain.GetPlayerOwner();
 
-				if (killer != null)
-				{
-					Message.SystemToArea(this, $"{GetName(0, true)} dies!", eChatType.CT_PlayerDied, killer);
-
-					if (killer is GamePlayer player)
-						player.Out.SendMessage($"{GetName(0, true)} dies!", eChatType.CT_PlayerDied, eChatLoc.CL_SystemWindow);
-
-                    // Deal out experience, realm points, loot... Based on server rules.
-                    performanceMeasurer?.Start("ServerRules.OnNpcKilled");
-                    GameServer.ServerRules.OnNpcKilled(this, killer, performanceMeasurer);
-                    performanceMeasurer?.End("ServerRules.OnNpcKilled");
-                    
-                    // Record mob death for analytics (non-blocking)
-                    if (Properties.MOB_DEATH_TRACKING_ENABLED && CurrentZone != null)
-                    {
-                        DOL.GS.Services.MobDeathTrackingService.RecordDeath(this, CurrentZone);
-                    }
-                }
-
-				Group?.RemoveMember(this);
-                performanceMeasurer?.End("Stage1");
-                performanceMeasurer?.Start("base.ProcessDeath (GameLiving)");
-
-                base.ProcessDeath(killer, performanceMeasurer);
-                performanceMeasurer?.End("base.ProcessDeath (GameLiving)");
-                performanceMeasurer?.Start("Stage2");
-
-                lock (XpGainersLock)
-				{	
-					XPGainers.Clear();
-				}
-				LastKilledTime = TimeProvider.System.GetUtcNow().ToUnixTimeSeconds();
-                Delete();
-				TempProperties.RemoveAllProperties();
-				StartRespawn();
-
-				// [BT] Temporary debug
-				if (log.IsDebugEnabled && (this is GameEpicNPC || IsNamed))
-				{
-					ECSGameTimer respawnTimer = m_respawnTimer;
-					bool timerRunning = respawnTimer?.IsAlive == true;
-					int interval = timerRunning ? respawnTimer.Interval : -1;
-					log.Debug($"{Name} killed. Respawn timer running: {timerRunning} Interval: {interval}");
-				}
-
-                performanceMeasurer?.End("Stage2");
-            }
-			finally
+			if (killer != null)
 			{
-				if (IsBeingHandledByReaperService)
-					base.ProcessDeath(killer, performanceMeasurer);
+				Message.SystemToArea(this, $"{GetName(0, true)} dies!", eChatType.CT_PlayerDied, killer);
+
+				if (killer is GamePlayer player)
+					player.Out.SendMessage($"{GetName(0, true)} dies!", eChatType.CT_PlayerDied, eChatLoc.CL_SystemWindow);
+
+				// Deal out experience, realm points, loot... Based on server rules.
+				performanceMeasurer?.Start("ServerRules.OnNpcKilled");
+				GameServer.ServerRules.OnNpcKilled(this, killer, performanceMeasurer);
+				performanceMeasurer?.End("ServerRules.OnNpcKilled");
+
+				// Record mob death for analytics (non-blocking)
+				if (Properties.MOB_DEATH_TRACKING_ENABLED && CurrentZone != null)
+				{
+					DOL.GS.Services.MobDeathTrackingService.RecordDeath(this, CurrentZone);
+				}
 			}
+
+			Group?.RemoveMember(this);
+			performanceMeasurer?.End("Stage1");
+			performanceMeasurer?.Start("base.ProcessDeath (GameLiving)");
+
+			base.ProcessDeath(killer, performanceMeasurer);
+			performanceMeasurer?.End("base.ProcessDeath (GameLiving)");
+			performanceMeasurer?.Start("Stage2");
+
+			lock (XpGainersLock)
+			{	
+				XPGainers.Clear();
+			}
+			LastKilledTime = TimeProvider.System.GetUtcNow().ToUnixTimeSeconds();
+			Delete();
+			TempProperties.RemoveAllProperties();
+			StartRespawn();
+
+			// [BT] Temporary debug
+			if (log.IsDebugEnabled && (this is GameEpicNPC || IsNamed))
+			{
+				ECSGameTimer respawnTimer = m_respawnTimer;
+				bool timerRunning = respawnTimer?.IsAlive == true;
+				int interval = timerRunning ? respawnTimer.Interval : -1;
+				log.Debug($"{Name} killed. Respawn timer running: {timerRunning} Interval: {interval}");
+			}
+
+			performanceMeasurer?.End("Stage2");
 		}
 
 		/// <summary>
