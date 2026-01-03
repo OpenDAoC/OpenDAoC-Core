@@ -23,6 +23,8 @@ namespace DOL.GS.Services
 
 		private static readonly ConcurrentDictionary<string, FightData> _activeFights = new ConcurrentDictionary<string, FightData>();
 		private const int FIGHT_TIMEOUT_MS = 35000;
+		private const int CLEANUP_INTERVAL_MS = 5000;
+		private static long _lastCleanupTick = 0;
 		private static bool _isInitialized = false;
 
 		public static PvPFightTrackingService Instance { get; }
@@ -57,13 +59,17 @@ namespace DOL.GS.Services
 			{
 				long currentTime = GameLoop.GameLoopTime;
 
-				// Cleanup stale fights
-				foreach (var kvp in _activeFights)
+				// Cleanup stale fights every 5 seconds instead of every tick
+				if (currentTime - _lastCleanupTick >= CLEANUP_INTERVAL_MS)
 				{
-					if (currentTime - kvp.Value.LastCombatActivity > FIGHT_TIMEOUT_MS)
+					foreach (var kvp in _activeFights)
 					{
-						_activeFights.TryRemove(kvp.Key, out _);
+						if (currentTime - kvp.Value.LastCombatActivity > FIGHT_TIMEOUT_MS)
+						{
+							_activeFights.TryRemove(kvp.Key, out _);
+						}
 					}
+					_lastCleanupTick = currentTime;
 				}
 			}
 			catch (Exception ex)

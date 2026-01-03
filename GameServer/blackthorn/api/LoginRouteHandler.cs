@@ -121,7 +121,38 @@ namespace DOL.GS.API.Routes
 
                 Launcher.UpdateAccountVersion(username, numberVersion);
 
-                BlackthornWebSocket.AccountTokens.AddOrUpdate(username.ToLower(), token, (key, oldValue) => token);
+                BlackthornWebSocket.AccountTokens.AddOrUpdate(username.ToLower(), token, (key, oldValue) =>
+                {
+                    // Clean up the old token from other dictionaries when replacing with new token
+                    if (!string.IsNullOrEmpty(oldValue) && oldValue != token)
+                    {
+                        log.Debug($"Cleaning up old token for {username} during login (old token being replaced)");
+
+                        // Remove old token from reverse lookup dictionaries
+                        BlackthornWebSocket.TokenXAccount.TryRemove(oldValue, out _);
+                        BlackthornWebSocket.TokenXPlayer.TryRemove(oldValue, out _);
+
+                        // Close and remove old WebSocket connection
+                        if (BTWebSocketServer.AllOpenSockets.TryRemove(oldValue, out var oldSocket))
+                        {
+                            try
+                            {
+                                if (oldSocket != null && oldSocket.State == System.Net.WebSockets.WebSocketState.Open)
+                                {
+                                    oldSocket.CloseAsync(System.Net.WebSockets.WebSocketCloseStatus.NormalClosure,
+                                        "New login supersedes this connection",
+                                        System.Threading.CancellationToken.None).Wait(1000);
+                                }
+                                oldSocket?.Dispose();
+                            }
+                            catch (Exception ex)
+                            {
+                                log.Error($"Error disposing old WebSocket during login: {ex.Message}");
+                            }
+                        }
+                    }
+                    return token;
+                });
                 BlackthornWebSocket.TokenXAccount.AddOrUpdate(token, username.ToLower(), (key, oldValue) => username.ToLower());
 
                 Random rand = new Random();
