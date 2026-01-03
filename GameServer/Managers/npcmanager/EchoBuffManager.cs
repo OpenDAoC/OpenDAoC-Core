@@ -130,7 +130,6 @@ namespace Blackthorn.GS
             if (LifetapProcBuffs.TryGetValue(player.LevelToUse, out var cached))
                 return cached;
 
-            // Create the actual proc spell first
             Spell procSpell = GetOrCreateLifetapProcSpell(player);
 
             var dbSpell = new DOL.Database.DbSpell
@@ -145,7 +144,7 @@ namespace Blackthorn.GS
                 Name = "Echo's Siphon",
                 SpellID = 99006,
                 Target = eSpellTarget.REALM.ToString(),
-                Type = eSpellType.Buff.ToString(),
+                Type = eSpellType.OffensiveProc.ToString(),
                 Uninterruptible = true,
                 MoveCast = true
             };
@@ -166,8 +165,8 @@ namespace Blackthorn.GS
                 AllowAdd = false,
                 CastTime = 0,
                 Duration = 0,
-                Value = 10 + player.Level,
-                Icon = 9626,
+                Value = 41,      //41 for testing
+                Icon = 9666,
                 Name = "Echo's Siphon Proc",
                 SpellID = 99007,
                 Target = eSpellTarget.ENEMY.ToString(),
