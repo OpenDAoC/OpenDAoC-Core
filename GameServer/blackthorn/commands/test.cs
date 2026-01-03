@@ -36,6 +36,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using WebSocketSharp.Server; 
 
 namespace DOL.GS.Commands
@@ -401,20 +402,10 @@ namespace DOL.GS.Commands
                     break;
                 case "path":
                     player.Out.SendMessage($"you are at Z: {player.Z}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    for (int i = 0; i <= 50; i++)
-                    {
-                        int z = player.Z - (i * 20);
-
-                        var point = PathingMgr.Instance.GetClosestPoint(player.CurrentZone, new(player.X, player.Y, z));
-                        if (point == null)
-                        {
-                            player.Out.SendMessage($"null at {z}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                        } else
-                        {
-
-                            player.Out.SendMessage($"Found at {z}: {point.ToString()}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                        }
-                    }
+                    Vector3 playerPos = new(player.X, player.Y, player.Z);
+                    Vector3? roof = PathingMgr.Instance.GetRoofAbove(player.CurrentZone, playerPos, 6000);
+                    Vector3? floor = PathingMgr.Instance.GetFloorBeneath(player.CurrentZone, playerPos, 6000);
+                    player.Out.SendMessage($"roof at Z: {roof?.Z}, floor at Z: {floor?.Z}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     break;
                 case "stat":
                     eInventorySlot slot = eInventorySlot.Cloak;
