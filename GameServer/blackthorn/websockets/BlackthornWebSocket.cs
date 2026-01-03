@@ -141,6 +141,15 @@ namespace BlackthornLauncher
                     continue;
                 }
 
+                // Check if this is the current token for this account (defensive layer)
+                // If a new token was created for this account, this old token should be cleaned up
+                if (AccountTokens.TryGetValue(accountName, out string currentToken) && currentToken != token)
+                {
+                    log.Debug($"Found old token for {accountName} - current token differs, marking as zombie");
+                    zombieSockets.Add(token);
+                    continue;
+                }
+
                 // Check if there is a valid game client for this account
                 if (ClientService.Instance.GetClientFromAccountName(accountName) == null)
                 {
