@@ -133,6 +133,7 @@ namespace DOL.GS.Services
 					WinnerRealm = (int)winner.Realm,
 					WinnerLevel = winner.Level,
 					WinnerLevelToUse = winner.LevelToUse,
+					WinnerRealmRank = FormatRealmRank(winner.RealmLevel),
 					WinnerHealthRemaining = winner.Health,
 					WinnerMaxHealth = winner.MaxHealth,
 					WinnerPowerRemaining = winner.Mana,
@@ -145,6 +146,7 @@ namespace DOL.GS.Services
 					LoserRealm = (int)loser.Realm,
 					LoserLevel = loser.Level,
 					LoserLevelToUse = loser.LevelToUse,
+					LoserRealmRank = FormatRealmRank(loser.RealmLevel),
 					LoserMaxHealth = loser.MaxHealth,
 					LoserMaxPower = loser.MaxMana,
 					LoserDamageDealt = loserDamage,
@@ -212,6 +214,16 @@ namespace DOL.GS.Services
 			return string.Join(",", fight.RealmAbilitiesUsed
 				.OrderBy(x => x.RelativeTimestampMs)
 				.Select(x => $"{x.AbilityName}:{x.RelativeTimestampMs}"));
+		}
+
+		private static string FormatRealmRank(int realmLevel)
+		{
+			if (realmLevel <= 0)
+				return "0L0";
+
+			int realmRank = (realmLevel / 10) + 1;
+			int subLevel = realmLevel % 10;
+			return $"{realmRank}L{subLevel}";
 		}
 	}
 }
