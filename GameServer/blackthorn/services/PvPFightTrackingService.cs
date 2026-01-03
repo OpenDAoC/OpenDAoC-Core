@@ -121,10 +121,16 @@ namespace DOL.GS.Services
 				_activeFights.TryGetValue(winnerKey, out var winnerFight);
 				_activeFights.TryGetValue(loserKey, out var loserFight);
 
-				// Determine fight start time (earliest of tracked times, or estimate)
 				long fightStartTime = DetermineFightStartTime(winner, loser, winnerFight, loserFight);
 				long fightEndTime = GameLoop.GameLoopTime;
 				int durationMs = (int)(fightEndTime - fightStartTime);
+
+				// Process ELO
+				EloFightResult eloResult = null;
+				if (Properties.ENABLE_ELO_RATING_SYSTEM)
+				{
+					eloResult = EloRatingService.Instance.ProcessFight(winner, loser);
+				}
 
 				var record = new DbPlayerFightMetrics
 				{
@@ -160,7 +166,17 @@ namespace DOL.GS.Services
 
 					ZoneID = winner.CurrentZone?.ID ?? 0,
 					RegionID = winner.CurrentRegion?.ID ?? 0,
-					RecordedDate = DateTime.UtcNow.Date
+					RecordedDate = DateTime.UtcNow.Date,
+
+					// ELO data
+					WinnerEloPreFight = eloResult?.WinnerEloPreFight ?? 0,
+					WinnerEloPostFight = eloResult?.WinnerEloPostFight ?? 0,
+					WinnerEloChange = eloResult?.WinnerEloChange ?? 0,
+					LoserEloPreFight = eloResult?.LoserEloPreFight ?? 0,
+					LoserEloPostFight = eloResult?.LoserEloPostFight ?? 0,
+					LoserEloChange = eloResult?.LoserEloChange ?? 0,
+					ExpectedWinProbability = eloResult?.ExpectedWinProbability ?? 0.0,
+					MatchupDifficultyMultiplier = eloResult?.MatchupDifficultyMultiplier ?? 1.0
 				};
 
 				// Async save to avoid blocking game loop

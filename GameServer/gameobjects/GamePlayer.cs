@@ -993,7 +993,13 @@ namespace DOL.GS
                 // [BT] Disabled I guess?
                 // CraftingProgressMgr.FlushAndSaveInstance(_owner);
                 _owner.SaveIntoDatabase();
-                
+
+                // Unload ELO cache
+                if (ServerProperties.Properties.ENABLE_ELO_RATING_SYSTEM)
+                {
+                    EloRatingService.Instance.UnloadPlayerElo(_owner);
+                }
+
                 if(PredatorService.PlayerIsActive(_owner) || PredatorService.IsPlayerQueued(_owner))
                 {
                     //cooldown penalty for logging out mid-hunt
@@ -11482,6 +11488,12 @@ namespace DOL.GS
             styleComponent.OnPlayerLoadFromDatabase(); // Sets `AutomaticBackupStyle`.
             castingComponent.OnPlayerLoadFromDatabase(); // Sets cast sequences
 
+            // Load ELO data
+            if (Properties.ENABLE_ELO_RATING_SYSTEM)
+            {
+                EloRatingService.Instance.LoadPlayerElo(this);
+            }
+
             // [BT] Rewritten
             Task<DQRewardQ[]> LoadDataQuestsAsync()
             {
@@ -12268,6 +12280,12 @@ namespace DOL.GS
                 GameServer.Database.SaveObject(DBCharacter);
                 GameServer.Database.SaveObject(RestedExperience);
                 Inventory.SaveIntoDatabase(InternalID);
+
+                // Save ELO data if dirty
+                if (Properties.ENABLE_ELO_RATING_SYSTEM)
+                {
+                    EloRatingService.Instance.SavePlayerElo(this);
+                }
 
                 DbCoreCharacter cachedCharacter = null;
 
