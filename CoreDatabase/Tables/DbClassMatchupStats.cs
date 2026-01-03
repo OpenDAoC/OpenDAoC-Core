@@ -14,9 +14,9 @@ namespace DOL.Database
 		private int m_matchupStatsID;
 		private int m_classAId;
 		private int m_classBId;
-		private int m_classAWins;
-		private int m_classBWins;
-		private int m_totalMatches;
+		private double m_classAScore;
+		private double m_classBScore;
+		private double m_totalMatches;
 		private DateTime m_lastUpdated;
 
 		[PrimaryKey(AutoIncrement = true)]
@@ -59,38 +59,38 @@ namespace DOL.Database
 		}
 
 		/// <summary>
-		/// Number of times ClassA has won against ClassB
+		/// Weighted score for ClassA in this matchup (fair fights contribute full weight)
 		/// </summary>
 		[DataElement(AllowDbNull = false)]
-		public int ClassAWins
+		public double ClassAScore
 		{
-			get { return m_classAWins; }
+			get { return m_classAScore; }
 			set
 			{
 				Dirty = true;
-				m_classAWins = value;
+				m_classAScore = value;
 			}
 		}
 
 		/// <summary>
-		/// Number of times ClassB has won against ClassA
+		/// Weighted score for ClassB in this matchup (fair fights contribute full weight)
 		/// </summary>
 		[DataElement(AllowDbNull = false)]
-		public int ClassBWins
+		public double ClassBScore
 		{
-			get { return m_classBWins; }
+			get { return m_classBScore; }
 			set
 			{
 				Dirty = true;
-				m_classBWins = value;
+				m_classBScore = value;
 			}
 		}
 
 		/// <summary>
-		/// Total number of matches between these two classes
+		/// Total number of matches between these two classes (weighted by fight fairness)
 		/// </summary>
 		[DataElement(AllowDbNull = false)]
-		public int TotalMatches
+		public double TotalMatches
 		{
 			get { return m_totalMatches; }
 			set
@@ -116,9 +116,9 @@ namespace DOL.Database
 
 		public DbClassMatchupStats()
 		{
-			m_classAWins = 0;
-			m_classBWins = 0;
-			m_totalMatches = 0;
+			m_classAScore = 0.0;
+			m_classBScore = 0.0;
+			m_totalMatches = 0.0;
 			m_lastUpdated = DateTime.UtcNow;
 		}
 	}

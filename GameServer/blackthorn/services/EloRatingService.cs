@@ -57,8 +57,8 @@ namespace DOL.GS.Services
 					{
 						ClassAId = matchup.ClassAId,
 						ClassBId = matchup.ClassBId,
-						ClassAWins = matchup.ClassAWins,
-						ClassBWins = matchup.ClassBWins,
+						ClassAScore = matchup.ClassAScore,
+						ClassBScore = matchup.ClassBScore,
 						TotalMatches = matchup.TotalMatches,
 						IsDirty = false
 					};
@@ -100,8 +100,8 @@ namespace DOL.GS.Services
 						{
 							ClassAId = matchup.ClassAId,
 							ClassBId = matchup.ClassBId,
-							ClassAWins = matchup.ClassAWins,
-							ClassBWins = matchup.ClassBWins,
+							ClassAScore = matchup.ClassAScore,
+							ClassBScore = matchup.ClassBScore,
 							TotalMatches = matchup.TotalMatches,
 							LastUpdated = DateTime.UtcNow
 						};
@@ -109,8 +109,8 @@ namespace DOL.GS.Services
 					}
 					else
 					{
-						dbMatchup.ClassAWins = matchup.ClassAWins;
-						dbMatchup.ClassBWins = matchup.ClassBWins;
+						dbMatchup.ClassAScore = matchup.ClassAScore;
+						dbMatchup.ClassBScore = matchup.ClassBScore;
 						dbMatchup.TotalMatches = matchup.TotalMatches;
 						dbMatchup.LastUpdated = DateTime.UtcNow;
 						GameServer.Database.SaveObject(dbMatchup);
@@ -332,7 +332,9 @@ namespace DOL.GS.Services
 				winnerElo.LastUpdated = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 				loserElo.LastUpdated = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
-				UpdateClassMatchupStats(winner.CharacterClass.ID, loser.CharacterClass.ID);
+				// Calculate fairness weight based on level/RR disparities
+				double fightWeight = CalculateFightFairnessWeight(winner, loser);
+				UpdateClassMatchupStats(winner.CharacterClass.ID, loser.CharacterClass.ID, fightWeight);
 
 				return new EloFightResult
 				{
@@ -387,9 +389,9 @@ namespace DOL.GS.Services
 				{
 					ClassAId = classA,
 					ClassBId = classB,
-					ClassAWins = 0,
-					ClassBWins = 0,
-					TotalMatches = 0,
+					ClassAScore = 0.0,
+					ClassBScore = 0.0,
+					TotalMatches = 0.0,
 					IsDirty = false
 				};
 				_classMatchupCache[cacheKey] = matchupData;
@@ -398,7 +400,7 @@ namespace DOL.GS.Services
 			if (matchupData.TotalMatches < MIN_MATCHUP_SAMPLE_SIZE)
 				return 1.0;
 
-			double classAWinRate = (double)matchupData.ClassAWins / matchupData.TotalMatches;
+			double classAWinRate = (double)matchupData.ClassAScore / matchupData.TotalMatches;
 
 			bool playerIsClassA = (isWinner ? winnerClassId : loserClassId) == classA;
 			double playerClassWinRate = playerIsClassA ? classAWinRate : (1.0 - classAWinRate);
@@ -414,7 +416,30 @@ namespace DOL.GS.Services
 			return Math.Clamp(multiplier, MATCHUP_MULTIPLIER_MIN, MATCHUP_MULTIPLIER_MAX);
 		}
 
-		private void UpdateClassMatchupStats(int winnerClassId, int loserClassId)
+		private double CalculateFightFairnessWeight(GamePlayer winner, GamePlayer loser)
+		{
+			double weight = 1.0;
+
+			// Level difference exponential penalty
+			int levelDiff = Math.Abs(winner.Level - loser.Level);
+			if (levelDiff > 0)
+			{
+				double levelWeight = Math.Exp(-levelDiff * 0.1);
+				weight *= levelWeight;
+			}
+
+			// Realm Rank difference exponential penalty
+			int rrDiff = Math.Abs(winner.RealmLevel - loser.RealmLevel);
+			if (rrDiff > 0)
+			{
+				double rrWeight = Math.Exp(-rrDiff * 0.05);
+				weight *= rrWeight;
+			}
+
+			return Math.Max(0.05, weight);
+		}
+
+		private void UpdateClassMatchupStats(int winnerClassId, int loserClassId, double fightWeight)
 		{
 			try
 			{
@@ -428,21 +453,22 @@ namespace DOL.GS.Services
 					{
 						ClassAId = classA,
 						ClassBId = classB,
-						ClassAWins = 0,
-						ClassBWins = 0,
-						TotalMatches = 0,
+						ClassAScore = 0.0,
+						ClassBScore = 0.0,
+						TotalMatches = 0.0,
 						IsDirty = false
 					};
 					_classMatchupCache[cacheKey] = matchupData;
 				}
 
+				// Weighted update: fair fights contribute full weight, unfair fights contribute less
 				bool winnerIsClassA = (winnerClassId == classA);
 				if (winnerIsClassA)
-					matchupData.ClassAWins++;
+					matchupData.ClassAScore += fightWeight;
 				else
-					matchupData.ClassBWins++;
+					matchupData.ClassBScore += fightWeight;
 
-				matchupData.TotalMatches++;
+				matchupData.TotalMatches += fightWeight;
 				matchupData.IsDirty = true;
 			}
 			catch (Exception ex)
@@ -464,9 +490,9 @@ namespace DOL.GS.Services
 		{
 			public int ClassAId { get; set; }
 			public int ClassBId { get; set; }
-			public int ClassAWins { get; set; }
-			public int ClassBWins { get; set; }
-			public int TotalMatches { get; set; }
+			public double ClassAScore { get; set; }
+			public double ClassBScore { get; set; }
+			public double TotalMatches { get; set; }
 			public bool IsDirty { get; set; } = false;
 		}
 	}
