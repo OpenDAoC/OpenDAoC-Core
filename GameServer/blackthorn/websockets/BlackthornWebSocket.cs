@@ -141,18 +141,8 @@ namespace BlackthornLauncher
                     continue;
                 }
 
-                // Check if account's player is still online
-                bool hasValidPlayer = false;
-                foreach (var player in ClientService.Instance.GetPlayers())
-                {
-                    if (player?.Client?.Account?.Name.ToLower() == accountName.ToLower())
-                    {
-                        hasValidPlayer = true;
-                        break;
-                    }
-                }
-
-                if (!hasValidPlayer)
+                // Check if there is a valid game client for this account
+                if (ClientService.Instance.GetClientFromAccountName(accountName) == null)
                 {
                     zombieSockets.Add(token);
                 }
