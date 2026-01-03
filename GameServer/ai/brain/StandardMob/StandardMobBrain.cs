@@ -12,6 +12,7 @@ using DOL.GS.Services;
 using DOL.GS.SkillHandler;
 using DOL.GS.Spells;
 using DOL.Language;
+using DOL.Timing;
 
 namespace DOL.AI.Brain
 {
@@ -78,9 +79,9 @@ namespace DOL.AI.Brain
             {
                 Body.OnAfterAddToWorld();
             }
-            if (this.Body != null && this.Body.EchoCamp != null && GameLoop.GetRealTime() - lastEchoEffectTime > 6000)
+            if (this.Body != null && this.Body.EchoCamp != null && MonotonicTime.NowMs - lastEchoEffectTime > 6000)
             {
-                lastEchoEffectTime = GameLoop.GetRealTime();
+                lastEchoEffectTime = MonotonicTime.NowMs;
                 ushort effectId = 3422; 
                 foreach (GamePlayer player in Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
                 {
@@ -102,12 +103,12 @@ namespace DOL.AI.Brain
 
                     var tempPropKey = $"echoshout_{Body.Name}";
                     long lastShoutKey = player.TempProperties.GetProperty<long>(tempPropKey);
-                    if ((lastShoutKey == 0 || GameLoop.GetRealTime() - lastShoutKey > 1000 * 60 * 3))
+                    if ((lastShoutKey == 0 || MonotonicTime.NowMs - lastShoutKey > 1000 * 60 * 3))
                     {
                         ushort heading = player.GetHeading(this.Body);
                         string msg = $"You hear the cries of a lost soul, echoing from the {EchoService.Instance.GetDirectionFromHeading(heading)}. {Body.X - Body.CurrentZone.XOffset}, {Body.Y - Body.CurrentZone.YOffset}"; 
                         player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
-                        player.TempProperties.SetProperty(tempPropKey, GameLoop.GetRealTime());
+                        player.TempProperties.SetProperty(tempPropKey, MonotonicTime.NowMs);
                     }
                 }
             }

@@ -1,5 +1,6 @@
 using DOL.Database;
 using DOL.GS;
+using DOL.Timing;
 using Newtonsoft.Json;
 using System;
 using System.Collections;
@@ -427,7 +428,7 @@ namespace DOL.GS
             // Automatically start the main stopwatch with the operation name
             _stopwatches[_operationName] = new GameLoopStopwatch()
             {
-                Start = GameLoop.GetRealTime(),
+                Start = MonotonicTime.NowMs,
             };
         }
 
@@ -438,7 +439,7 @@ namespace DOL.GS
 
             _stopwatches[name] = new GameLoopStopwatch()
             {
-                Start = GameLoop.GetRealTime(),
+                Start = MonotonicTime.NowMs,
             };
             /*
             if (_stopwatches.ContainsKey(name))
@@ -449,7 +450,7 @@ namespace DOL.GS
             else
             {
                 // Create new stopwatch and start it
-                _stopwatches[name] = GameLoop.GetRealTime();
+                _stopwatches[name] = MonotonicTime.NowMs;
             }*/
         }
 
@@ -460,7 +461,7 @@ namespace DOL.GS
 
             if (_stopwatches.ContainsKey(name) && _stopwatches[name] != null)
             {
-                _stopwatches[name].End = GameLoop.GetRealTime();
+                _stopwatches[name].End = MonotonicTime.NowMs;
             }
         }
 
@@ -503,7 +504,7 @@ namespace DOL.GS
                 // Stop the main stopwatch first if it's running
                 if (_stopwatches.ContainsKey(_operationName) && _stopwatches[_operationName]?.End == 0)
                 {
-                    _stopwatches[_operationName].End = GameLoop.GetRealTime();
+                    _stopwatches[_operationName].End = MonotonicTime.NowMs;
                 }
 
                 // Stop any other running stopwatches
@@ -511,7 +512,7 @@ namespace DOL.GS
                 {
                     if (stopwatch.End == 0)
                     {
-                        stopwatch.End = GameLoop.GetRealTime();
+                        stopwatch.End = MonotonicTime.NowMs;
                     }
                 }
                 Print();

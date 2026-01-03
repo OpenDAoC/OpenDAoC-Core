@@ -9,7 +9,8 @@ using System.Reflection;
 using DOL.Database.Attributes;
 using DOL.Database.Connection;
 using DOL.Database.Handlers;
-using System.Diagnostics;
+using DOL.Logging;
+using DOL.Timing;
 
 namespace DOL.Database
 {
@@ -18,10 +19,9 @@ namespace DOL.Database
 	/// </summary>
 	public abstract class ObjectDatabase : IObjectDatabase
 	{
-		/// <summary>
-		/// Defines a logger for this class.
-		/// </summary>
-		protected static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+		protected static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+
+		protected const long LONG_EXEC_THRESHOLD = 100;
 
 		/// <summary>
 		/// Number Format Info to Use for Database
@@ -766,34 +766,41 @@ namespace DOL.Database
 			where TObject : DataObject
 		{
 			return MultipleSelectObjects<TObject>(new[] { whereClause }).First();
-        }
-        public List<TObject> SelectObjectsRaw<TObject>(string where)
-            where TObject : DataObject
-        {
-            var tableHandler = GetTableOrViewHandler(typeof(TObject));
-            if (tableHandler == null)
-            {
-                if (log.IsErrorEnabled)
-                    log.ErrorFormat("SelectObjects: DataObject Type ({0}) not registered !", typeof(TObject).FullName);
+		}
 
-                throw new DatabaseException(string.Format("Table {0} is not registered for Database Connection...", typeof(TObject).FullName));
-            }
+		public List<TObject> SelectObjectsRaw<TObject>(string where)
+			where TObject : DataObject
+		{
+			var tableHandler = GetTableOrViewHandler(typeof(TObject));
+			if (tableHandler == null)
+			{
+				if (log.IsErrorEnabled)
+					log.ErrorFormat("SelectObjects: DataObject Type ({0}) not registered !", typeof(TObject).FullName);
 
-			Stopwatch watch = Stopwatch.StartNew();
+				throw new DatabaseException(string.Format("Table {0} is not registered for Database Connection...", typeof(TObject).FullName));
+			}
+
+			long start = MonotonicTime.NowMs;
 			
 			//	var objs = SelectObjectsRawImpl(tableHandler, where, parameters).Select(res => res.OfType<TObject>().ToArray());
 			var objs = SelectObjectsRawImpl(tableHandler, where).Select(res => res as TObject).ToList();
 
-            FillObjectRelations(objs.Select(obj => obj), false);
-			watch.Stop();
-			if (watch.ElapsedMilliseconds >= 100)
-			{
-				log.Info($"[Performance] slow SelectObjectsRaw - {where}");
-			}
-			return objs;
-        }
+			FillObjectRelations(objs.Select(obj => obj), false);
 
-        public IList<IList<TObject>> MultipleSelectObjects<TObject>(IEnumerable<WhereClause> whereClauseBatch)
+			if (log.IsDebugEnabled)
+				log.DebugFormat("SelectObjectsRaw: SQL RawQuery exec time {0}ms", MonotonicTime.NowMs - start);
+			else if (log.IsWarnEnabled)
+			{
+				long diff = MonotonicTime.NowMs - start;
+
+				if (diff > LONG_EXEC_THRESHOLD)
+					log.WarnFormat("SelectObjectsRaw: SQL RawQuery took {0}ms!\n{1}", diff, where);
+			}
+
+			return objs;
+		}
+
+		public IList<IList<TObject>> MultipleSelectObjects<TObject>(IEnumerable<WhereClause> whereClauseBatch)
 			where TObject : DataObject
 		{
 			if (whereClauseBatch == null) throw new ArgumentNullException("Parameter whereClauseBatch may not be null.");
