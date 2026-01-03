@@ -20,9 +20,11 @@ namespace DOL.Database
 		private int m_winnerLevel;
 		private int m_winnerLevelToUse;
 		private string m_winnerRealmRank;
+		private string m_winnerSerializedSpecs;
 		private int m_loserLevel;
 		private int m_loserLevelToUse;
 		private string m_loserRealmRank;
+		private string m_loserSerializedSpecs;
 		private int m_winnerHealthRemaining;
 		private int m_winnerMaxHealth;
 		private int m_winnerPowerRemaining;
@@ -114,6 +116,17 @@ namespace DOL.Database
             {
                 Dirty = true;
                 m_winnerRealmRank = value;
+            }
+        }
+
+        [DataElement(AllowDbNull = true, Varchar = 0)]
+        public string WinnerSerializedSpecs
+        {
+            get { return m_winnerSerializedSpecs; }
+            set
+            {
+                Dirty = true;
+                m_winnerSerializedSpecs = value;
             }
         }
 
@@ -249,6 +262,17 @@ namespace DOL.Database
 			}
 		}
 
+		[DataElement(AllowDbNull = true, Varchar = 0)]
+		public string LoserSerializedSpecs
+		{
+			get { return m_loserSerializedSpecs; }
+			set
+			{
+				Dirty = true;
+				m_loserSerializedSpecs = value;
+			}
+		}
+
 		[DataElement(AllowDbNull = false)]
 		public int LoserMaxHealth
 		{
@@ -367,6 +391,8 @@ namespace DOL.Database
 			m_loserRealmAbilities = string.Empty;
 			m_winnerRealmRank = string.Empty;
 			m_loserRealmRank = string.Empty;
+			m_winnerSerializedSpecs = string.Empty;
+			m_loserSerializedSpecs = string.Empty;
 			m_recordedDate = DateTime.UtcNow.Date;
 		}
 	}
