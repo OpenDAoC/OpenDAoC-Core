@@ -1,7 +1,8 @@
-﻿    using DOL.GS;
-    using DOL.GS.Commands;
-    using DOL.GS.PacketHandler;
-    using global::Blackthorn.GS;
+﻿using DOL.GS;
+using DOL.GS.Commands;
+using DOL.GS.PacketHandler;
+using Blackthorn.GS;
+using static Blackthorn.GS.EchoCampNPC;
 
     namespace Blackthorn.Commands
     {
@@ -11,7 +12,9 @@
             "Spawns an Echo Camp NPC",
             "/spawnecho"
         )]
-        public class SpawnEchoNPCCommand : ICommandHandler
+
+
+    public class SpawnEchoNPCCommand : ICommandHandler
         {
             public void OnCommand(GameClient client, string[] args)
             {
@@ -19,7 +22,7 @@
                 if (player == null)
                     return;
 
-                EchoCampNPC npc = new EchoCampNPC
+                EchoCampNPC npc = new EchoCampNPC()
                 {
                     Name = "Lost Soul debug",
                     Realm = player.Realm,
@@ -32,10 +35,13 @@
                     Z = player.Z,
                     Heading = player.Heading
                 };
-
+                npc.SetOwnBrain(new EchoCampNPCBrain());
                 npc.AddToWorld();
-
-                player.Out.SendMessage(
+                npc.Flags ^= GameNPC.eFlags.PEACE;
+                npc.Inventory = NGGCommandHandler.GiveCloak();
+                npc.BroadcastLivingEquipmentUpdate();
+                
+            client.Out.SendMessage(
                     "Echo Camp NPC spawned.",
                     eChatType.CT_System,
                     eChatLoc.CL_SystemWindow);

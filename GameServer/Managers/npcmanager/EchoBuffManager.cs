@@ -144,8 +144,8 @@ namespace Blackthorn.GS
                 Icon = 9626,
                 Name = "Echo's Siphon",
                 SpellID = 99006,
-                Target = eSpellTarget.SELF.ToString(),
-                Type = eSpellType.OffensiveProc.ToString(),
+                Target = eSpellTarget.REALM.ToString(),
+                Type = eSpellType.Buff.ToString(),
                 Uninterruptible = true,
                 MoveCast = true
             };
@@ -161,12 +161,13 @@ namespace Blackthorn.GS
             if (LifetapProcSpells.TryGetValue(player.LevelToUse, out var cached))
                 return cached;
 
-            var dbSpell = new DOL.Database.DbSpell
+            var procSpell = new DOL.Database.DbSpell
             {
                 AllowAdd = false,
                 CastTime = 0,
                 Duration = 0,
                 Value = 10 + player.Level,
+                Icon = 9626,
                 Name = "Echo's Siphon Proc",
                 SpellID = 99007,
                 Target = eSpellTarget.ENEMY.ToString(),
@@ -176,7 +177,7 @@ namespace Blackthorn.GS
                 Uninterruptible = true
             };
 
-            var spell = new Spell(dbSpell, player.Level);
+            var spell = new Spell(procSpell, player.Level);
             SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, spell);
             return LifetapProcSpells[player.LevelToUse] = spell;
         }
@@ -205,7 +206,7 @@ namespace Blackthorn.GS
                 Icon = 5277,
                 Name = "Echo's Thorn",
                 SpellID = 99008,
-                Target = eSpellTarget.SELF.ToString(),
+                Target = eSpellTarget.REALM.ToString(),
                 Type = eSpellType.DamageShield.ToString(),
                 DamageType = (int)eDamageType.Spirit,
                 Uninterruptible = true,
