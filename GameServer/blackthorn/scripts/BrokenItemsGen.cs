@@ -35,10 +35,26 @@ namespace DOL.GS.GameEvents
                     Name = $"broken {item.Name}",
                     Realm = item.Realm,
                     AllowAdd = true,
+                    Description = $"An unfinished but well-prepared item, created with the intention of refinement rather than immediate use. Its materials have been selected for quality, yet its final form remains unrealized. When delivered to an Artisan within a Keep, it can be carefully worked and transformed into {item.Name}, unlocking its true purpose.",
+
                 };
 
-                
-                bool isRare = item.Utility >= 60;
+                newItem.Bonus1Type = 0;
+                newItem.Bonus2Type = 0;
+                newItem.Bonus3Type = 0;
+                newItem.Bonus4Type = 0;
+                newItem.Bonus5Type = 0;
+                newItem.Bonus6Type = 0;
+                newItem.Bonus7Type = 0;
+                newItem.Bonus8Type = 0;
+                newItem.ProcSpellID = 0;
+                newItem.ProcSpellID1 = 0;
+
+                newItem.SpellID = 0;
+
+
+
+                bool isRare = item.Utility >= 70;
                 if (isRare)
                 {
                     newItem.Object_Type = 86;
@@ -54,7 +70,8 @@ namespace DOL.GS.GameEvents
                     Input_id_nb = $"broken_{item.Id_nb}",
                     Output_id_nb = item.Id_nb,
                     CraftTime = isRare ? 4 : 1,
-                    AllowAdd = true
+                    AllowAdd = true,
+                    
                 };
                 GameServer.Database.AddObject(newItem);
                 GameServer.Database.AddObject(recipe);

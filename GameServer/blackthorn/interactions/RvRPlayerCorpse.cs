@@ -58,10 +58,10 @@ namespace Blackthorn.GS
                 player.Out.SendMessage("You cannot loot your own corpse.",
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
-            }
+            } 
 
             // No grey/green con looting
-            int conLevel = ConLevels.GetCharacterConLevel(player.Level, _deadPlayerLevel);
+            int conLevel = ConLevels.GetCharacterConLevel(player.LevelToUse , _deadPlayerLevel);
             if (conLevel <= (int)ConColor.GREEN)
             {
                 player.Out.SendMessage("This warrior was too weak to be worth looting.",
@@ -812,7 +812,7 @@ namespace Blackthorn.GS
         public void InitializeCorpse(GamePlayer deadPlayer)
         {
             _deadPlayerName = deadPlayer.Name;
-            _deadPlayerRealm = deadPlayer.Realm.ToString();
+            _deadPlayerRealm = GlobalConstants.RealmToName(deadPlayer.Realm);
             _deadPlayerLevel = deadPlayer.Level;
 
             // Set corpse properties

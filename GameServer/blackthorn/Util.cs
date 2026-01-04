@@ -114,6 +114,19 @@ namespace DOL.GS
 
             return eRealm.None; // Unknown realm
         }   
+        public static bool IsRegionInGame(int regionId)
+        {
+            if (GetRealmFromRegionId(regionId) != eRealm.None)
+            {
+                return true;
+            }
+            switch (regionId)
+            {
+                case 299: // thidranki
+                    return true;
+            }
+            return false;
+        }
         public static string GetDirectionFromHeading(ushort heading)
         {
             if (heading < 0)

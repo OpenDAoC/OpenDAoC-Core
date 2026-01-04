@@ -620,9 +620,8 @@ namespace DOL.GS.GameEvents
                     playableRaces = raceNames
 
                 });
-            }
-
-            if (System.IO.Directory.Exists("D:\\Projects\\React\\daoc-shard-player-explorer\\data"))
+            } 
+            if (System.IO.Directory.Exists("D:\\Projects\\React\\blackthorn-website\\data"))
             {
                 System.IO.File.WriteAllText($"D:\\Projects\\React\\blackthorn-website\\data\\property_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(propertyNames));
                 System.IO.File.WriteAllText($"D:\\Projects\\React\\blackthorn-website\\data\\ra_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(output));

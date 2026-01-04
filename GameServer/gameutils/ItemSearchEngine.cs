@@ -67,6 +67,9 @@ namespace DOL.GS
         {
 
         }
+
+        static List<int> forbiddenZones = new List<int>() { 30, 73, 130, 237 };
+
         /// <summary>
         /// Initialize the search engine by loading all item templates from the database
         /// </summary>
@@ -82,6 +85,9 @@ namespace DOL.GS
 
                 foreach (GameNPC npc in NpcMgr.GetNPCs())
                 {
+                    if (forbiddenZones.Contains(npc.CurrentRegionID)) continue;
+                    if (!BTUtils.IsRegionInGame(npc.CurrentRegionID)) continue;
+
                     if (!string.IsNullOrEmpty(npc.LootListID))
                     {
                         if (!lootListIdXNPCs.ContainsKey(npc.LootListID.ToLower()))

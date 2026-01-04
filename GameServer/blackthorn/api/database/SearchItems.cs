@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -129,8 +130,11 @@ namespace DOL.GS
                 log.Info($"Got {appItems.Count} items for search db");
 
                 List<object> zoneData = new List<object>();
+
+                Stopwatch watch = Stopwatch.StartNew();
                 foreach (var zone in WorldMgr.GetAllRegions().SelectMany(r => r.Zones).Distinct())
                 {
+                    if (!BTUtils.IsRegionInGame(zone.ZoneRegion.ID)) continue;
                     if (!zone.InGame) continue;
 
                     string zoneKey = $"zonedb_{zone.ID.ToString()}";
@@ -141,6 +145,8 @@ namespace DOL.GS
                         unlocked = Player.ExploreList.Contains(zoneKey)
                     });
                 }
+                watch.Stop();
+                log.Info($"ItemDb zoneWatch took {watch.ElapsedMilliseconds} ms for {zoneData.Count} zones");
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = true,
