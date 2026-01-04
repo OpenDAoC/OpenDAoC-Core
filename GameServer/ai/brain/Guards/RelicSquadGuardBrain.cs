@@ -19,8 +19,10 @@ namespace DOL.AI.Brain
         public int FormationOffsetX { get; set; }
         public int FormationOffsetY { get; set; }
 
-        private const int FOLLOW_DISTANCE_CHECK = 350; // Distance before squad guard moves to catch up
-        private const int COMBAT_BREAK_DISTANCE = 2500; // Max distance from leader before returning
+        private const int FOLLOW_DISTANCE_CHECK = 5; // Distance before squad guard moves to catch up
+        private const int CATCH_UP_DISTANCE = 30; // Distance at which guards speed up to catch up
+        private const int COMBAT_BREAK_DISTANCE = 3500; // Max distance from leader before returning
+        private const float CATCH_UP_SPEED_MULTIPLIER = 1.3f; // Speed multiplier when catching up
 
         public RelicSquadGuardBrain(GuardFighterRK leader, int offsetX, int offsetY) : base()
         {
@@ -67,18 +69,22 @@ namespace DOL.AI.Brain
             // If leader is moving, we should follow to maintain formation
             if (Leader.IsMoving)
             {
-                // If we're too far from formation position, move toward it
-                if (distanceSquared > FOLLOW_DISTANCE_CHECK * FOLLOW_DISTANCE_CHECK)
+                // Calculate movement speed based on distance - go faster when catching up
+                short moveSpeed;
+                if (distanceSquared > CATCH_UP_DISTANCE * CATCH_UP_DISTANCE)
                 {
-                    // Use WalkTo to continuously follow the moving leader's formation position
-                    Body.WalkTo(new Point3D(targetX, targetY, targetZ), (short)Leader.MaxSpeed);
+                    // Far behind, use catch-up speed
+                    moveSpeed = (short)(Leader.MaxSpeed * CATCH_UP_SPEED_MULTIPLIER);
                 }
-                else if (!Body.IsMoving)
+                else
                 {
-                    // We're close to formation position, start moving to stay with leader
-                    Body.WalkTo(new Point3D(targetX, targetY, targetZ), (short)Leader.MaxSpeed);
+                    // Close enough, match leader speed
+                    moveSpeed = (short)Leader.MaxSpeed;
                 }
-                // If already moving, the WalkTo in next Think() cycle will update our destination
+
+                // Always move to formation position when leader is moving
+                // This ensures continuous updates and tight formation
+                Body.WalkTo(new Point3D(targetX, targetY, targetZ), moveSpeed);
             }
             else
             {
