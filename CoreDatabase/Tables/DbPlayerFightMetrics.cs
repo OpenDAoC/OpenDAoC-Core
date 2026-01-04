@@ -19,8 +19,12 @@ namespace DOL.Database
 		private int m_loserRealm;
 		private int m_winnerLevel;
 		private int m_winnerLevelToUse;
+		private string m_winnerRealmRank;
+		private string m_winnerSerializedSpecs;
 		private int m_loserLevel;
 		private int m_loserLevelToUse;
+		private string m_loserRealmRank;
+		private string m_loserSerializedSpecs;
 		private int m_winnerHealthRemaining;
 		private int m_winnerMaxHealth;
 		private int m_winnerPowerRemaining;
@@ -37,6 +41,16 @@ namespace DOL.Database
 		private int m_zoneID;
 		private int m_regionID;
 		private DateTime m_recordedDate;
+
+		// ELO Rating System fields
+		private int m_winnerEloPreFight;
+		private int m_winnerEloPostFight;
+		private int m_winnerEloChange;
+		private int m_loserEloPreFight;
+		private int m_loserEloPostFight;
+		private int m_loserEloChange;
+		private double m_expectedWinProbability;
+		private double m_matchupDifficultyMultiplier;
 
 		[PrimaryKey(AutoIncrement = true)]
 		public int FightMetricsID
@@ -103,7 +117,29 @@ namespace DOL.Database
                 m_winnerLevelToUse = value;
             }
         }
-        
+
+        [DataElement(AllowDbNull = true, Varchar = 10)]
+        public string WinnerRealmRank
+        {
+            get { return m_winnerRealmRank; }
+            set
+            {
+                Dirty = true;
+                m_winnerRealmRank = value;
+            }
+        }
+
+        [DataElement(AllowDbNull = true, Varchar = 0)]
+        public string WinnerSerializedSpecs
+        {
+            get { return m_winnerSerializedSpecs; }
+            set
+            {
+                Dirty = true;
+                m_winnerSerializedSpecs = value;
+            }
+        }
+
         [DataElement(AllowDbNull = false)]
         public int WinnerHealthRemaining
         {
@@ -225,6 +261,28 @@ namespace DOL.Database
 			}
 		}
 
+		[DataElement(AllowDbNull = true, Varchar = 10)]
+		public string LoserRealmRank
+		{
+			get { return m_loserRealmRank; }
+			set
+			{
+				Dirty = true;
+				m_loserRealmRank = value;
+			}
+		}
+
+		[DataElement(AllowDbNull = true, Varchar = 0)]
+		public string LoserSerializedSpecs
+		{
+			get { return m_loserSerializedSpecs; }
+			set
+			{
+				Dirty = true;
+				m_loserSerializedSpecs = value;
+			}
+		}
+
 		[DataElement(AllowDbNull = false)]
 		public int LoserMaxHealth
 		{
@@ -335,13 +393,117 @@ namespace DOL.Database
 			}
 		}
 
+		// ELO Rating System Properties
+
+		[DataElement(AllowDbNull = false)]
+		public int WinnerEloPreFight
+		{
+			get { return m_winnerEloPreFight; }
+			set
+			{
+				Dirty = true;
+				m_winnerEloPreFight = value;
+			}
+		}
+
+		[DataElement(AllowDbNull = false)]
+		public int WinnerEloPostFight
+		{
+			get { return m_winnerEloPostFight; }
+			set
+			{
+				Dirty = true;
+				m_winnerEloPostFight = value;
+			}
+		}
+
+		[DataElement(AllowDbNull = false)]
+		public int WinnerEloChange
+		{
+			get { return m_winnerEloChange; }
+			set
+			{
+				Dirty = true;
+				m_winnerEloChange = value;
+			}
+		}
+
+		[DataElement(AllowDbNull = false)]
+		public int LoserEloPreFight
+		{
+			get { return m_loserEloPreFight; }
+			set
+			{
+				Dirty = true;
+				m_loserEloPreFight = value;
+			}
+		}
+
+		[DataElement(AllowDbNull = false)]
+		public int LoserEloPostFight
+		{
+			get { return m_loserEloPostFight; }
+			set
+			{
+				Dirty = true;
+				m_loserEloPostFight = value;
+			}
+		}
+
+		[DataElement(AllowDbNull = false)]
+		public int LoserEloChange
+		{
+			get { return m_loserEloChange; }
+			set
+			{
+				Dirty = true;
+				m_loserEloChange = value;
+			}
+		}
+
+		[DataElement(AllowDbNull = false)]
+		public double ExpectedWinProbability
+		{
+			get { return m_expectedWinProbability; }
+			set
+			{
+				Dirty = true;
+				m_expectedWinProbability = value;
+			}
+		}
+
+		[DataElement(AllowDbNull = false)]
+		public double MatchupDifficultyMultiplier
+		{
+			get { return m_matchupDifficultyMultiplier; }
+			set
+			{
+				Dirty = true;
+				m_matchupDifficultyMultiplier = value;
+			}
+		}
+
 		public DbPlayerFightMetrics()
 		{
 			m_winnerName = string.Empty;
 			m_loserName = string.Empty;
 			m_winnerRealmAbilities = string.Empty;
 			m_loserRealmAbilities = string.Empty;
+			m_winnerRealmRank = string.Empty;
+			m_loserRealmRank = string.Empty;
+			m_winnerSerializedSpecs = string.Empty;
+			m_loserSerializedSpecs = string.Empty;
 			m_recordedDate = DateTime.UtcNow.Date;
+
+			// ELO fields default to 0
+			m_winnerEloPreFight = 0;
+			m_winnerEloPostFight = 0;
+			m_winnerEloChange = 0;
+			m_loserEloPreFight = 0;
+			m_loserEloPostFight = 0;
+			m_loserEloChange = 0;
+			m_expectedWinProbability = 0.0;
+			m_matchupDifficultyMultiplier = 1.0;
 		}
 	}
 }

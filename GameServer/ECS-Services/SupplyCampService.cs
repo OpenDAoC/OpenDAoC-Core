@@ -231,37 +231,23 @@ namespace DOL.GS
 			try
 			{
 				var camps = GetAllCamps();
+				var allKeeps = GameServer.KeepManager.GetAllKeeps();
 				int totalGenerated = 0;
 
 				log.Info($"[SUPPLY GENERATION] Processing {camps.Count} supply camps...");
 
-				foreach (var camp in camps)
-				{
-					int generated = GenerateSuppliesForCamp(camp);
-					totalGenerated += generated;
-				}
+				// Calculate home keep bonuses once per tick
+				var keepBonuses = CalculateHomeKeepBonuses(allKeeps);
 
-				log.Info($"[SUPPLY GENERATION] Tick complete: {totalGenerated} supplies generated across {camps.Count} camps");
-
-				// Generate supplies for keeps based on owned camps in home frontier
-				ProcessKeepSupplyGeneration(camps);
-			}
-			catch (Exception ex)
-			{
-				log.Error($"[SUPPLY GENERATION] Error in supply generation tick: {ex}");
-			}
-		}
-
-		// Generates supplies for keeps based on number of owned camps in home frontier
-		private void ProcessKeepSupplyGeneration(List<GameSupplyCamp> camps)
-		{
-			try
-			{
-				// Count camps per realm in their home frontier
+				// Single-pass: generate supplies AND count camps by realm
 				int albionCamps = 0, midgardCamps = 0, hiberniaCamps = 0;
 
 				foreach (var camp in camps)
 				{
+					int generated = GenerateSuppliesForCamp(camp, keepBonuses);
+					totalGenerated += generated;
+
+					// Count camps in home frontiers simultaneously
 					if (camp.Realm == eRealm.Albion && camp.CurrentRegionID == AlbionFrontierRegion)
 						albionCamps++;
 					else if (camp.Realm == eRealm.Midgard && camp.CurrentRegionID == MidgardFrontierRegion)
@@ -270,10 +256,22 @@ namespace DOL.GS
 						hiberniaCamps++;
 				}
 
-				// Get all keeps once
-				var allKeeps = GameServer.KeepManager.GetAllKeeps();
+				log.Info($"[SUPPLY GENERATION] Tick complete: {totalGenerated} supplies generated across {camps.Count} camps");
 
-				// Distribute supplies to keeps
+				// Generate supplies for keeps based on owned camps in home frontier
+				ProcessKeepSupplyGeneration(albionCamps, midgardCamps, hiberniaCamps, allKeeps, keepBonuses);
+			}
+			catch (Exception ex)
+			{
+				log.Error($"[SUPPLY GENERATION] Error in supply generation tick: {ex}");
+			}
+		}
+
+		// Generates supplies for keeps based on number of owned camps in home frontier
+		private void ProcessKeepSupplyGeneration(int albionCamps, int midgardCamps, int hiberniaCamps, IEnumerable<AbstractGameKeep> allKeeps, Dictionary<eRealm, float> keepBonuses)
+		{
+			try
+			{
 				foreach (var keep in allKeeps)
 				{
 					int suppliesPerTick = 0;
@@ -293,7 +291,7 @@ namespace DOL.GS
 					log.Info($"[KEEP SUPPLY GEN] Alb: {albionCamps}, Mid: {midgardCamps}, Hib: {hiberniaCamps} camps -> supplies added to frontier keeps");
 
 				// Thidranki keep special handling: generates supplies equivalent to 3 supply camps with home keep bonus
-				ProcessThidrankiKeepSupplyGeneration();
+				ProcessThidrankiKeepSupplyGeneration(keepBonuses);
 			}
 			catch (Exception ex)
 			{
@@ -302,7 +300,7 @@ namespace DOL.GS
 		}
 
 		// Generates supplies for Thidranki keep - equivalent to 3 supply camps with home realm keep bonus
-		private void ProcessThidrankiKeepSupplyGeneration()
+		private void ProcessThidrankiKeepSupplyGeneration(Dictionary<eRealm, float> keepBonuses)
 		{
 			try
 			{
@@ -313,8 +311,8 @@ namespace DOL.GS
 				// Base generation rate: 3x the supply camp rate (equivalent to 3 supply camps)
 				int baseAmount = ServerProperties.Properties.SUPPLY_CAMP_SUPPLIES_PER_TICK * 3;
 
-				// Apply home realm keep bonus (same as supply camps get)
-				float bonus = GetHomeKeepBonus(thidrankiKeep.Realm);
+				// Apply home realm keep bonus from cached values
+				float bonus = keepBonuses.GetValueOrDefault(thidrankiKeep.Realm, 1.0f);
 				int actualAmount = (int)(baseAmount * bonus);
 
 				if (actualAmount > 0)
@@ -330,10 +328,10 @@ namespace DOL.GS
 		}
 
 		// Generates supplies for a single camp
-		private int GenerateSuppliesForCamp(GameSupplyCamp camp)
+		private int GenerateSuppliesForCamp(GameSupplyCamp camp, Dictionary<eRealm, float> keepBonuses)
 		{
 			int baseAmount = ServerProperties.Properties.SUPPLY_CAMP_SUPPLIES_PER_TICK;
-			float bonus = GetHomeKeepBonus(camp.Realm);
+			float bonus = keepBonuses.GetValueOrDefault(camp.Realm, 1.0f);
 			int actualAmount = (int)(baseAmount * bonus);
 
 			camp.GenerateSupplies(actualAmount);
@@ -342,28 +340,34 @@ namespace DOL.GS
 			return actualAmount;
 		}
 
-		// Calculates bonus for realm based on owned keeps in home frontier
-		private float GetHomeKeepBonus(eRealm realm)
+		// Calculates home keep bonuses for all realms (single pass through keeps)
+		private Dictionary<eRealm, float> CalculateHomeKeepBonuses(IEnumerable<AbstractGameKeep> allKeeps)
 		{
-			int homeRegion = realm switch
+			var keepCounts = new Dictionary<eRealm, int>
 			{
-				eRealm.Albion => AlbionFrontierRegion,
-				eRealm.Midgard => MidgardFrontierRegion,
-				eRealm.Hibernia => HiberniaFrontierRegion,
-				_ => 0
+				{ eRealm.Albion, 0 },
+				{ eRealm.Midgard, 0 },
+				{ eRealm.Hibernia, 0 }
 			};
 
-			if (homeRegion == 0)
-				return 1.0f;
-
-			int ownedKeepCount = 0;
-			foreach (var keep in GameServer.KeepManager.GetAllKeeps())
+			foreach (var keep in allKeeps)
 			{
-				if (keep.Realm == realm && keep.CurrentRegion.ID == homeRegion)
-					ownedKeepCount++;
+				if (keep.Realm == eRealm.Albion && keep.CurrentRegion.ID == AlbionFrontierRegion)
+					keepCounts[eRealm.Albion]++;
+				else if (keep.Realm == eRealm.Midgard && keep.CurrentRegion.ID == MidgardFrontierRegion)
+					keepCounts[eRealm.Midgard]++;
+				else if (keep.Realm == eRealm.Hibernia && keep.CurrentRegion.ID == HiberniaFrontierRegion)
+					keepCounts[eRealm.Hibernia]++;
 			}
 
-			return 1.0f + (ownedKeepCount * 0.03f); // +3% per owned home frontier keep
+			// Calculate bonuses: 1.0 base + 3% per owned home frontier keep
+			return new Dictionary<eRealm, float>
+			{
+				{ eRealm.Albion, 1.0f + (keepCounts[eRealm.Albion] * 0.03f) },
+				{ eRealm.Midgard, 1.0f + (keepCounts[eRealm.Midgard] * 0.03f) },
+				{ eRealm.Hibernia, 1.0f + (keepCounts[eRealm.Hibernia] * 0.03f) },
+				{ eRealm.None, 1.0f }
+			};
 		}
 	}
 }

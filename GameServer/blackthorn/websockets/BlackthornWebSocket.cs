@@ -141,18 +141,17 @@ namespace BlackthornLauncher
                     continue;
                 }
 
-                // Check if account's player is still online
-                bool hasValidPlayer = false;
-                foreach (var player in ClientService.Instance.GetPlayers())
+                // Check if this is the current token for this account (defensive layer)
+                // If a new token was created for this account, this old token should be cleaned up
+                if (AccountTokens.TryGetValue(accountName, out string currentToken) && currentToken != token)
                 {
-                    if (player?.Client?.Account?.Name.ToLower() == accountName.ToLower())
-                    {
-                        hasValidPlayer = true;
-                        break;
-                    }
+                    log.Debug($"Found old token for {accountName} - current token differs, marking as zombie");
+                    zombieSockets.Add(token);
+                    continue;
                 }
 
-                if (!hasValidPlayer)
+                // Check if there is a valid game client for this account
+                if (ClientService.Instance.GetClientFromAccountName(accountName) == null)
                 {
                     zombieSockets.Add(token);
                 }
