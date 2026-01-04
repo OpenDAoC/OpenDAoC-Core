@@ -175,6 +175,7 @@ namespace DOL.GS
             AddStep(BattleGuardianService.Instance, BattleGuardianService.Instance.Tick);
             AddStep(MobDeathTrackingService.Instance, MobDeathTrackingService.Instance.Tick);
             AddStep(PvPFightTrackingService.Instance, PvPFightTrackingService.Instance.Tick);
+            AddStep(EloRatingService.Instance, EloRatingService.Instance.Tick);
             AddStep(EchoService.Instance, EchoService.Instance.Tick);
             // [BT] Blackthorn services end.
 
