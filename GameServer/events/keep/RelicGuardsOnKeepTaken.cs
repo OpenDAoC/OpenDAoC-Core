@@ -355,12 +355,16 @@ namespace DOL.GS.GameEvents
                             {
                                 squadGuard.AddToWorld();
 
-                                // NOW set the brain after AddToWorld to prevent it being overwritten
+                                // Remove the default brain from list, then set our custom brain
                                 // Calculate formation offset for this squad guard
                                 double angle = i * ((2 * Math.PI) / squad.Count);
                                 int offsetX = (int)(100 * Math.Cos(angle));
                                 int offsetY = (int)(100 * Math.Sin(angle));
 
+                                // Remove the KeepGuardBrain added by RefreshTemplate
+                                squadGuard.RemoveBrain(squadGuard.Brain);
+
+                                // Now set the RelicSquadGuardBrain
                                 DOL.AI.Brain.RelicSquadGuardBrain squadBrain = new DOL.AI.Brain.RelicSquadGuardBrain(guard, offsetX, offsetY);
                                 squadGuard.SetOwnBrain(squadBrain);
                                 squadBrain.Body = squadGuard;
@@ -441,11 +445,15 @@ namespace DOL.GS.GameEvents
                                 {
                                     squadGuard.AddToWorld();
 
-                                    // Set the brain after AddToWorld
+                                    // Remove the default brain from list, then set our custom brain
                                     double angle = i * ((2 * Math.PI) / squad.Count);
                                     int offsetX = (int)(100 * Math.Cos(angle));
                                     int offsetY = (int)(100 * Math.Sin(angle));
 
+                                    // Remove the KeepGuardBrain added by RefreshTemplate
+                                    squadGuard.RemoveBrain(squadGuard.Brain);
+
+                                    // Now set the RelicSquadGuardBrain
                                     DOL.AI.Brain.RelicSquadGuardBrain squadBrain = new DOL.AI.Brain.RelicSquadGuardBrain(guard, offsetX, offsetY);
                                     squadGuard.SetOwnBrain(squadBrain);
                                     squadBrain.Body = squadGuard;
