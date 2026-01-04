@@ -419,6 +419,7 @@ namespace BlackthornLauncher
 
                 string account = obj.account;
                 BlackthornWebSocket.AccountTokens.AddOrUpdate(account, type.jwt, (key, oldValue) => type.jwt);
+                BlackthornWebSocket.TokenXAccount.AddOrUpdate(type.jwt, account, (key, oldValue) => account);
           
 
                 BTWebSocketServer.AllOpenSockets.TryAdd(type.jwt, webSocket);
