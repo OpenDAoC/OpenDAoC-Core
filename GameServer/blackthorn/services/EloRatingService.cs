@@ -24,13 +24,10 @@ namespace DOL.GS.Services
 		private const double MATCHUP_MULTIPLIER_MIN = 0.8;
 		private const double MATCHUP_MULTIPLIER_MAX = 1.5;
 
-		private const long MATCHUP_SAVE_INTERVAL_MS = 300000; // 5 minutes
-		private static long _lastMatchupSaveTick = 0;
-
 		public static EloRatingService Instance { get; private set; }
 
 		private static readonly ConcurrentDictionary<string, PlayerEloData> _playerEloCache = new();
-		private static readonly ConcurrentDictionary<string, ClassMatchupData> _classMatchupCache = new();
+		private static readonly ConcurrentDictionary<string, DbClassMatchupStats> _classMatchupCache = new();
 
 		static EloRatingService()
 		{
@@ -53,15 +50,7 @@ namespace DOL.GS.Services
 				foreach (var matchup in allMatchups)
 				{
 					string cacheKey = $"{matchup.ClassAId}_{matchup.ClassBId}";
-					_classMatchupCache[cacheKey] = new ClassMatchupData
-					{
-						ClassAId = matchup.ClassAId,
-						ClassBId = matchup.ClassBId,
-						ClassAScore = matchup.ClassAScore,
-						ClassBScore = matchup.ClassBScore,
-						TotalMatches = matchup.TotalMatches,
-						IsDirty = false
-					};
+					_classMatchupCache[cacheKey] = matchup;
 				}
 
 				log.Info($"EloRatingService initialized: Loaded {_classMatchupCache.Count} class matchups");
@@ -74,58 +63,7 @@ namespace DOL.GS.Services
 			return true;
 		}
 
-		public override void Tick()
-		{
-			if (!Properties.ENABLE_ELO_RATING_SYSTEM)
-				return;
-
-			long now = GameLoop.GameLoopTime;
-			if (now - _lastMatchupSaveTick < MATCHUP_SAVE_INTERVAL_MS)
-				return;
-
-			try
-			{
-				foreach (var kvp in _classMatchupCache.Where(m => m.Value.IsDirty))
-				{
-					var matchup = kvp.Value;
-
-					var dbMatchup = DOLDB<DbClassMatchupStats>.SelectObject(
-						DB.Column("ClassAId").IsEqualTo(matchup.ClassAId)
-						  .And(DB.Column("ClassBId").IsEqualTo(matchup.ClassBId))
-					);
-
-					if (dbMatchup == null)
-					{
-						dbMatchup = new DbClassMatchupStats
-						{
-							ClassAId = matchup.ClassAId,
-							ClassBId = matchup.ClassBId,
-							ClassAScore = matchup.ClassAScore,
-							ClassBScore = matchup.ClassBScore,
-							TotalMatches = matchup.TotalMatches,
-							LastUpdated = DateTime.UtcNow
-						};
-						GameServer.Database.AddObject(dbMatchup);
-					}
-					else
-					{
-						dbMatchup.ClassAScore = matchup.ClassAScore;
-						dbMatchup.ClassBScore = matchup.ClassBScore;
-						dbMatchup.TotalMatches = matchup.TotalMatches;
-						dbMatchup.LastUpdated = DateTime.UtcNow;
-						GameServer.Database.SaveObject(dbMatchup);
-					}
-
-					matchup.IsDirty = false;
-				}
-			}
-			catch (Exception ex)
-			{
-				log.Error($"EloRatingService: Error saving class matchups: {ex.Message}", ex);
-			}
-
-			_lastMatchupSaveTick = now;
-		}
+		// Tick() removed - no longer needed since we save during periodic server saves
 
 		public void LoadPlayerElo(GamePlayer player)
 		{
@@ -279,17 +217,19 @@ namespace DOL.GS.Services
 
 			try
 			{
-				if (!_playerEloCache.TryGetValue(winner.Name, out var winnerElo))
+				var winnerElo = _playerEloCache.GetOrAdd(winner.Name, _ => new PlayerEloData
 				{
-					winnerElo = new PlayerEloData { CurrentElo = DEFAULT_ELO, MatchesPlayed = 0, PeakElo = DEFAULT_ELO };
-					_playerEloCache[winner.Name] = winnerElo;
-				}
+					CurrentElo = DEFAULT_ELO,
+					MatchesPlayed = 0,
+					PeakElo = DEFAULT_ELO
+				});
 
-				if (!_playerEloCache.TryGetValue(loser.Name, out var loserElo))
+				var loserElo = _playerEloCache.GetOrAdd(loser.Name, _ => new PlayerEloData
 				{
-					loserElo = new PlayerEloData { CurrentElo = DEFAULT_ELO, MatchesPlayed = 0, PeakElo = DEFAULT_ELO };
-					_playerEloCache[loser.Name] = loserElo;
-				}
+					CurrentElo = DEFAULT_ELO,
+					MatchesPlayed = 0,
+					PeakElo = DEFAULT_ELO
+				});
 
 				int winnerEloPreFight = winnerElo.CurrentElo;
 				int loserEloPreFight = loserElo.CurrentElo;
@@ -383,19 +323,15 @@ namespace DOL.GS.Services
 			int classB = Math.Max(winnerClassId, loserClassId);
 			string cacheKey = $"{classA}_{classB}";
 
-			if (!_classMatchupCache.TryGetValue(cacheKey, out var matchupData))
+			var matchupData = _classMatchupCache.GetOrAdd(cacheKey, _ => new DbClassMatchupStats
 			{
-				matchupData = new ClassMatchupData
-				{
-					ClassAId = classA,
-					ClassBId = classB,
-					ClassAScore = 0.0,
-					ClassBScore = 0.0,
-					TotalMatches = 0.0,
-					IsDirty = false
-				};
-				_classMatchupCache[cacheKey] = matchupData;
-			}
+				ClassAId = classA,
+				ClassBId = classB,
+				ClassAScore = 0.0,
+				ClassBScore = 0.0,
+				TotalMatches = 0.0,
+				LastUpdated = DateTime.UtcNow
+			});
 
 			if (matchupData.TotalMatches < MIN_MATCHUP_SAMPLE_SIZE)
 				return 1.0;
@@ -447,19 +383,15 @@ namespace DOL.GS.Services
 				int classB = Math.Max(winnerClassId, loserClassId);
 				string cacheKey = $"{classA}_{classB}";
 
-				if (!_classMatchupCache.TryGetValue(cacheKey, out var matchupData))
+				var matchupData = _classMatchupCache.GetOrAdd(cacheKey, _ => new DbClassMatchupStats
 				{
-					matchupData = new ClassMatchupData
-					{
-						ClassAId = classA,
-						ClassBId = classB,
-						ClassAScore = 0.0,
-						ClassBScore = 0.0,
-						TotalMatches = 0.0,
-						IsDirty = false
-					};
-					_classMatchupCache[cacheKey] = matchupData;
-				}
+					ClassAId = classA,
+					ClassBId = classB,
+					ClassAScore = 0.0,
+					ClassBScore = 0.0,
+					TotalMatches = 0.0,
+					LastUpdated = DateTime.UtcNow
+				});
 
 				// Weighted update: fair fights contribute full weight, unfair fights contribute less
 				bool winnerIsClassA = (winnerClassId == classA);
@@ -469,12 +401,49 @@ namespace DOL.GS.Services
 					matchupData.ClassBScore += fightWeight;
 
 				matchupData.TotalMatches += fightWeight;
-				matchupData.IsDirty = true;
+				matchupData.LastUpdated = DateTime.UtcNow;
+				matchupData.Dirty = true;
 			}
 			catch (Exception ex)
 			{
 				log.Error($"EloRatingService: Error updating class matchup stats: {ex.Message}", ex);
 			}
+		}
+
+		/// <summary>
+		/// Saves dirty class matchup statistics to the database
+		/// Called during periodic server saves
+		/// </summary>
+		/// <returns>Number of matchup records saved</returns>
+		public static int SaveClassMatchups()
+		{
+			if (!Properties.ENABLE_ELO_RATING_SYSTEM)
+				return 0;
+
+			int count = 0;
+
+			try
+			{
+				foreach (var matchup in _classMatchupCache.Values.Where(m => m.Dirty))
+				{
+					// New objects have MatchupStatsID == 0 (auto-increment primary key)
+					if (matchup.MatchupStatsID == 0)
+						GameServer.Database.AddObject(matchup);
+					else
+						GameServer.Database.SaveObject(matchup);
+
+					count++;
+				}
+
+				if (count > 0 && log.IsDebugEnabled)
+					log.Debug($"EloRatingService: Saved {count} class matchup records");
+			}
+			catch (Exception ex)
+			{
+				log.Error($"EloRatingService: Error saving class matchups: {ex.Message}", ex);
+			}
+
+			return count;
 		}
 
 		private class PlayerEloData
@@ -483,16 +452,6 @@ namespace DOL.GS.Services
 			public int MatchesPlayed { get; set; } = 0;
 			public int PeakElo { get; set; } = DEFAULT_ELO;
 			public long LastUpdated { get; set; }
-			public bool IsDirty { get; set; } = false;
-		}
-
-		private class ClassMatchupData
-		{
-			public int ClassAId { get; set; }
-			public int ClassBId { get; set; }
-			public double ClassAScore { get; set; }
-			public double ClassBScore { get; set; }
-			public double TotalMatches { get; set; }
 			public bool IsDirty { get; set; } = false;
 		}
 	}

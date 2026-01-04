@@ -19,8 +19,10 @@ namespace DOL.AI.Brain
         public int FormationOffsetX { get; set; }
         public int FormationOffsetY { get; set; }
 
-        private const int FOLLOW_DISTANCE_CHECK = 350; // Distance before squad guard moves to catch up
-        private const int COMBAT_BREAK_DISTANCE = 2500; // Max distance from leader before returning
+        private const int FOLLOW_DISTANCE_CHECK = 5; // Distance before squad guard moves to catch up
+        private const int CATCH_UP_DISTANCE = 30; // Distance at which guards speed up to catch up
+        private const int COMBAT_BREAK_DISTANCE = 3500; // Max distance from leader before returning
+        private const float CATCH_UP_SPEED_MULTIPLIER = 1.3f; // Speed multiplier when catching up
 
         public RelicSquadGuardBrain(GuardFighterRK leader, int offsetX, int offsetY) : base()
         {
@@ -41,53 +43,65 @@ namespace DOL.AI.Brain
             if (Leader == null || !Leader.IsAlive || Leader.ObjectState != GameObject.eObjectState.Active)
                 return;
 
-            // Don't follow if we're too far from leader (probably in different area or respawning)
-            if (!Body.IsWithinRadius(Leader, COMBAT_BREAK_DISTANCE))
-                return;
-
-            // If leader is moving on a path, follow in formation
-            if (Leader.IsMovingOnPath)
+            // Ensure guard speed matches leader speed
+            if (Body.MaxSpeedBase != Leader.MaxSpeedBase)
             {
-                // Calculate target position with formation offset
-                int targetX = Leader.X + FormationOffsetX;
-                int targetY = Leader.Y + FormationOffsetY;
-                int targetZ = Leader.Z;
+                Body.MaxSpeedBase = Leader.MaxSpeedBase;
+            }
 
-                // Check if we need to move to maintain formation
-                int distanceSquared = (Body.X - targetX) * (Body.X - targetX) + (Body.Y - targetY) * (Body.Y - targetY);
+            // Calculate target formation position relative to leader
+            int targetX = Leader.X + FormationOffsetX;
+            int targetY = Leader.Y + FormationOffsetY;
+            int targetZ = Leader.Z;
 
-                if (distanceSquared > FOLLOW_DISTANCE_CHECK * FOLLOW_DISTANCE_CHECK)
+            // Calculate distance from target formation position
+            int dx = Body.X - targetX;
+            int dy = Body.Y - targetY;
+            int distanceSquared = dx * dx + dy * dy;
+
+            // If we're too far from leader, teleport back to formation position
+            if (distanceSquared > COMBAT_BREAK_DISTANCE * COMBAT_BREAK_DISTANCE)
+            {
+                Body.MoveTo(Body.CurrentRegionID, targetX, targetY, targetZ, Leader.Heading);
+                return;
+            }
+
+            // If leader is moving, we should follow to maintain formation
+            if (Leader.IsMoving)
+            {
+                // Calculate movement speed based on distance - go faster when catching up
+                short moveSpeed;
+                if (distanceSquared > CATCH_UP_DISTANCE * CATCH_UP_DISTANCE)
                 {
-                    // Move to formation position if not already moving on path
-                    if (!Body.IsMovingOnPath)
-                    {
-                        Body.CurrentWaypoint = Leader.CurrentWaypoint;
-                        Body.MoveOnPath((short)Leader.MaxSpeed);
-                    }
+                    // Far behind, use catch-up speed
+                    moveSpeed = (short)(Leader.MaxSpeed * CATCH_UP_SPEED_MULTIPLIER);
                 }
-                else if (!Body.IsMovingOnPath && Leader.IsMovingOnPath)
+                else
                 {
-                    // We're close to formation position, start moving on path to stay with leader
-                    Body.CurrentWaypoint = Leader.CurrentWaypoint;
-                    Body.MoveOnPath((short)Leader.MaxSpeed);
+                    // Close enough, match leader speed
+                    moveSpeed = (short)Leader.MaxSpeed;
                 }
+
+                // Always move to formation position when leader is moving
+                // This ensures continuous updates and tight formation
+                Body.WalkTo(new Point3D(targetX, targetY, targetZ), moveSpeed);
             }
             else
             {
-                // Leader stopped moving on path, we should stop too
-                if (Body.IsMovingOnPath)
+                // Leader is stationary
+                // If we're not in formation position, move to it
+                if (distanceSquared > FOLLOW_DISTANCE_CHECK * FOLLOW_DISTANCE_CHECK)
                 {
-                    Body.StopMovingOnPath();
+                    if (!Body.IsMoving)
+                    {
+                        Body.WalkTo(new Point3D(targetX, targetY, targetZ), (short)Leader.MaxSpeed);
+                    }
                 }
-
-                // If we're not in formation position while stationary, move to it
-                int targetX = Leader.X + FormationOffsetX;
-                int targetY = Leader.Y + FormationOffsetY;
-                int distanceSquared = (Body.X - targetX) * (Body.X - targetX) + (Body.Y - targetY) * (Body.Y - targetY);
-
-                if (distanceSquared > FOLLOW_DISTANCE_CHECK * FOLLOW_DISTANCE_CHECK && !Body.IsMoving)
+                else
                 {
-                    Body.PathTo(new Point3D(targetX, targetY, Leader.Z), (short)Leader.MaxSpeed);
+                    // We're in position and leader is stopped, so we should stop too
+                    if (Body.IsMoving)
+                        Body.StopFollowing();
                 }
             }
         }

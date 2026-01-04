@@ -81,7 +81,7 @@ namespace DOL.GS
             try
             {
                 Stopwatch watch = Stopwatch.StartNew();
-                Dictionary<string, List<GameNPC>> lootListIdXNPCs = new Dictionary<string, List<GameNPC>>();
+                Dictionary<string, List<GameNPC>> lootListIdXNPCs = new Dictionary<string, List<GameNPC>>(StringComparer.OrdinalIgnoreCase);
 
                 foreach (GameNPC npc in NpcMgr.GetNPCs())
                 {
@@ -90,11 +90,11 @@ namespace DOL.GS
 
                     if (!string.IsNullOrEmpty(npc.LootListID))
                     {
-                        if (!lootListIdXNPCs.ContainsKey(npc.LootListID.ToLower()))
+                        if (!lootListIdXNPCs.ContainsKey(npc.LootListID))
                         {
-                            lootListIdXNPCs.Add(npc.LootListID.ToLower(), new());
+                            lootListIdXNPCs.Add(npc.LootListID, new());
                         }
-                        lootListIdXNPCs[npc.LootListID.ToLower()].Add(npc);
+                        lootListIdXNPCs[npc.LootListID].Add(npc);
                     }
                 }
                 var allTemplates = GameServer.Database.SelectAllObjects<DbItemTemplate>();
@@ -146,7 +146,7 @@ namespace DOL.GS
             foreach (string lootListId in lootListIds)
             {
                 // List<GameNPC> npcsWhichDrop = GetNPCsWithLootListID(lootListId);
-                List<GameNPC> npcsWhichDrop = lootListIdXNPCs.ContainsKey(lootListId.ToLower()) ? lootListIdXNPCs[lootListId.ToLower()] : null;
+                List<GameNPC> npcsWhichDrop = lootListIdXNPCs.ContainsKey(lootListId) ? lootListIdXNPCs[lootListId] : null;
                 if (npcsWhichDrop != null && npcsWhichDrop.Count > 0)
                 {
                     dbItem.MobsThatDrop.AddRange(npcsWhichDrop.GroupBy(a => new { name = a.Name, zoneName = a.CurrentZone?.Description }).Select(a => new MobThatDropItem()
