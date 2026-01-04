@@ -122,7 +122,11 @@ namespace DOL.GS
                 while (remaining.Count >= MIN_MOBS_PER_CAMP)
                 {
                     var center = remaining[0];
-                    var neighbors = remaining.Where(m => m.IsWithinRadius(center, CAMP_RADIUS)).ToList();
+                    var neighbors = remaining
+                        .Where(m => m.IsWithinRadius(center, CAMP_RADIUS))
+                        .OrderBy(_ => Util.RandomDouble()) // randomize which mobs get picked
+                        .Take(MAX_MOBS_PER_CAMP)
+                        .ToList();
 
                     if (neighbors.Count >= MIN_MOBS_PER_CAMP)
                     {
@@ -170,14 +174,19 @@ namespace DOL.GS
                     camp.NPC != null && camp.NPC.ObjectState == GameObject.eObjectState.Active).ToList();
 
                 int currentActiveCount = activeEchoCamps.Count;
-                int neededCount = MIN_ECHOED_CAMPS_PER_ZONE - currentActiveCount;
+                int neededCount = MAX_ECHOED_CAMPS_PER_ZONE - currentActiveCount;
 
                 if (neededCount <= 0)
                 {
                     log.Debug($"ExplorationManager: Zone {zoneId} has {currentActiveCount} active echo camps, no new camps needed");
                     continue;
                 }
-
+                
+                if (currentActiveCount >= MAX_ECHOED_CAMPS_PER_ZONE)
+                {
+                    log.Debug($"ExplorationManager: Zone {zoneId} already has max echo camps ({currentActiveCount})");
+                    continue;
+                }
                 log.Info($"ExplorationManager: Zone {zoneId} needs {neededCount} new echo camps (currently has {currentActiveCount})");
 
                 // Get camps that are not already echoed
@@ -205,18 +214,23 @@ namespace DOL.GS
                     }
 
                     // Create the echo camp NPC
+                    var reference = camp.Members[0];
+
+                    GetOffsetPosition2D(reference, 300, out int x, out int y, out int z);
+
                     camp.NPC = new EchoCampNPC()
                     {
                         Name = "Lost Soul",
                         Model = 822,
-                        CurrentRegionID = camp.Members[0].CurrentRegionID,
-                        X = camp.Members[0].X,
-                        Y = camp.Members[0].Y ,
-                        Z = camp.Members[0].Z,
+                        CurrentRegionID = reference.CurrentRegionID,
+                        X = x,
+                        Y = y,
+                        Z = z,
                         Flags = GameNPC.eFlags.PEACE,
-                        Level = camp.Members[0].Level,
+                        Level = reference.Level,
                         Camp = camp
                     };
+
                     camp.NPC.SetOwnBrain(new EchoCampNPCBrain());
 
                     camp.NPC.Realm = BTUtils.GetRealmFromRegionId(camp.Members[0].CurrentRegionID);
@@ -254,6 +268,24 @@ namespace DOL.GS
                 
                 log.Info($"ExplorationManager: Zone {zoneId} now has {_echoedCamps[zoneId].Count} total echo camps ({newCamps.Count} newly created)");
             }
+        }
+
+        private static void GetOffsetPosition2D(
+            GameNPC reference,
+            int distance,
+            out int x,
+            out int y,
+            out int z)
+        {
+            // Random heading (0–4095)
+            ushort heading = (ushort)Util.Random(0, 4096);
+            double radians = heading * (Math.PI * 2 / 4096.0);
+
+            x = reference.X + (int)(Math.Cos(radians) * distance);
+            y = reference.Y + (int)(Math.Sin(radians) * distance);
+
+            // IMPORTANT: keep Z unchanged
+            z = reference.Z;
         }
 
         private void SpawnLostSoulVisual(EchoCampNPC lostSoul)
