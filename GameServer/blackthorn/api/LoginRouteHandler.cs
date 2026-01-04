@@ -153,7 +153,7 @@ namespace DOL.GS.API.Routes
                     }
                     return token;
                 });
-                BlackthornWebSocket.TokenXAccount.AddOrUpdate(token, username.ToLower(), (key, oldValue) => username.ToLower());
+                BlackthornWebSocket.TokenXAccount.AddOrUpdate(token, username, (key, oldValue) => username);
 
                 Random rand = new Random();
                 int number = rand.Next(1000, 9999);
