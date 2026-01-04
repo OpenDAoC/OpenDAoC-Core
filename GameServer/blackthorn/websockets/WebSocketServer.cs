@@ -3,6 +3,7 @@ using DOL.Events;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
+using System.Buffers;
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -187,9 +188,9 @@ namespace DOL.GS
             var webSocket = state.WebSocket;
             string currentToken = state.Token;
             
+            byte[] buffer = ArrayPool<byte>.Shared.Rent(4096);
             try
             {
-                byte[] buffer = new byte[1024];
                 while (webSocket.State == WebSocketState.Open)
                 {
                     // CleanupWebSocket(webSocket, currentToken);
@@ -268,6 +269,7 @@ namespace DOL.GS
             }
             finally
             {
+                ArrayPool<byte>.Shared.Return(buffer, clearArray: true);
                 // Cleanup will be handled by ProcessWebSocketRequest's finally block
                // log.Info("Exiting WebSocket communication handler");
                 CleanupWebSocket(webSocket, currentToken);
@@ -307,9 +309,18 @@ namespace DOL.GS
 
                 using (var sendCts = new CancellationTokenSource(TimeSpan.FromSeconds(30)))
                 {
-                    byte[] buffer = Encoding.UTF8.GetBytes(jsonStr);
-                    await webSocket.SendAsync(new ArraySegment<byte>(buffer), WebSocketMessageType.Text, true, sendCts.Token);
-                    return true;
+                    int maxBytes = Encoding.UTF8.GetMaxByteCount(jsonStr.Length);
+                    byte[] buffer = ArrayPool<byte>.Shared.Rent(maxBytes);
+                    try
+                    {
+                        int bytesWritten = Encoding.UTF8.GetBytes(jsonStr, 0, jsonStr.Length, buffer, 0);
+                        await webSocket.SendAsync(new ArraySegment<byte>(buffer, 0, bytesWritten), WebSocketMessageType.Text, true, sendCts.Token);
+                        return true;
+                    }
+                    finally
+                    {
+                        ArrayPool<byte>.Shared.Return(buffer, clearArray: true);
+                    }
                 }
             }
             catch (OperationCanceledException)
