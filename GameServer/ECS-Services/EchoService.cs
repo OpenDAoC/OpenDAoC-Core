@@ -33,7 +33,7 @@ namespace DOL.GS
         public static EchoService Instance { get; }
 
         // Configuration
-        private const int CAMP_RADIUS = 3000;
+        private const int CAMP_RADIUS = 1800;
         private const int MIN_MOBS_PER_CAMP = 8;
         private const int MAX_MOBS_PER_CAMP = 16;
         private const int MIN_ECHOED_CAMPS_PER_ZONE = 2;
@@ -84,6 +84,8 @@ namespace DOL.GS
                 foreach (var zone in region.Zones)
                 {
                     if (zone.IsDungeon) continue;
+                    if (zone.IsBG) continue;
+                    if (zone.IsOF) continue;
                     var mobs = zone.GetNPCsOfZone(eRealm.None); // Get all mobs regardless of realm? Or maybe specific realms? Assuming all for now.
                     
                     // Filter out non-monsters if necessary (e.g. merchants, guards might be excluded?)
