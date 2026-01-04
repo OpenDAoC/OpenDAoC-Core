@@ -269,7 +269,7 @@ namespace DOL.GS
             }
             finally
             {
-                ArrayPool<byte>.Shared.Return(buffer, clearArray: true);
+                ArrayPool<byte>.Shared.Return(buffer);
                 // Cleanup will be handled by ProcessWebSocketRequest's finally block
                // log.Info("Exiting WebSocket communication handler");
                 CleanupWebSocket(webSocket, currentToken);
@@ -319,7 +319,7 @@ namespace DOL.GS
                     }
                     finally
                     {
-                        ArrayPool<byte>.Shared.Return(buffer, clearArray: true);
+                        ArrayPool<byte>.Shared.Return(buffer);
                     }
                 }
             }
