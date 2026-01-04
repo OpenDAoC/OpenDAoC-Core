@@ -52,6 +52,10 @@ namespace DOL.Database
 		private double m_expectedWinProbability;
 		private double m_matchupDifficultyMultiplier;
 
+		// Template Scoring fields
+		private double m_winnerTemplateScore;
+		private double m_loserTemplateScore;
+
 		[PrimaryKey(AutoIncrement = true)]
 		public int FightMetricsID
 		{
@@ -483,6 +487,28 @@ namespace DOL.Database
 			}
 		}
 
+		[DataElement(AllowDbNull = false)]
+		public double WinnerTemplateScore
+		{
+			get { return m_winnerTemplateScore; }
+			set
+			{
+				Dirty = true;
+				m_winnerTemplateScore = value;
+			}
+		}
+
+		[DataElement(AllowDbNull = false)]
+		public double LoserTemplateScore
+		{
+			get { return m_loserTemplateScore; }
+			set
+			{
+				Dirty = true;
+				m_loserTemplateScore = value;
+			}
+		}
+
 		public DbPlayerFightMetrics()
 		{
 			m_winnerName = string.Empty;
@@ -504,6 +530,10 @@ namespace DOL.Database
 			m_loserEloChange = 0;
 			m_expectedWinProbability = 0.0;
 			m_matchupDifficultyMultiplier = 1.0;
+
+			// Template Scoring fields default to 0
+			m_winnerTemplateScore = 0.0;
+			m_loserTemplateScore = 0.0;
 		}
 	}
 }
