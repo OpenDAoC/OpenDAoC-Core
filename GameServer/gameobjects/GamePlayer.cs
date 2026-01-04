@@ -7612,13 +7612,19 @@ namespace DOL.GS
                                                     {
                                                         RefreshPotion(effectListComponent, spell.Duration, subsistencebuff);
                                                     }
+
+                                                    // Also handle necromancer pet buffs if one exists
+                                                    ApplyOrRefreshNecromancerPetSubsistence(AllStatsBarrel.BuffList, spell.Duration, potionEffectLine);
                                                 }
                                                 else if (spell.ID == 310510)
                                                 {
-                                                    foreach (var subsistencebuff in AllStatsBarrelWeak.BuffList) 
+                                                    foreach (var subsistencebuff in AllStatsBarrelWeak.BuffList)
                                                     {
                                                         RefreshPotion(effectListComponent, spell.Duration, subsistencebuff);
                                                     }
+
+                                                    // Also handle necromancer pet buffs if one exists
+                                                    ApplyOrRefreshNecromancerPetSubsistence(AllStatsBarrelWeak.BuffList, spell.Duration, potionEffectLine);
                                                 }
 
                                                 DecrementPotionCharge(useItem);
@@ -7788,6 +7794,35 @@ namespace DOL.GS
             if (existingEffect.SpellHandler is SpellHandler spellHandler)
             {
                 spellHandler.SendEffectAnimation(this, 0, false, 1);
+            }
+        }
+
+        // Apply or refresh subsistence buffs on necromancer pet
+        private void ApplyOrRefreshNecromancerPetSubsistence(List<int> buffList, int spellDuration, SpellLine potionEffectLine)
+        {
+            if (ControlledBrain is AI.Brain.NecromancerPetBrain necroPetBrain)
+            {
+                GameNPC pet = necroPetBrain.Body;
+                if (pet != null && pet.IsAlive && pet.effectListComponent != null)
+                {
+                    // Check if pet has subsistence buffs, if not apply them, otherwise refresh
+                    bool petHasBuffs = pet.effectListComponent.GetSpellEffects()
+                        .Any(e => buffList.Contains(e.SpellHandler.Spell.ID));
+
+                    if (!petHasBuffs)
+                    {
+                        // Pet doesn't have subsistence buffs, apply them using the shared helper
+                        Spells.AllStatsBarrel.ApplyBuffsToNecromancerPet(this, buffList, potionEffectLine);
+                    }
+                    else
+                    {
+                        // Pet has buffs, refresh them
+                        foreach (var subsistencebuff in buffList)
+                        {
+                            RefreshPotion(pet.effectListComponent, spellDuration, subsistencebuff);
+                        }
+                    }
+                }
             }
         }
 

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DOL.AI.Brain;
 
 namespace DOL.GS.Spells
 {
@@ -8,6 +9,28 @@ namespace DOL.GS.Spells
     [SpellHandler(eSpellType.AllStatsBarrel)]
     public class AllStatsBarrel : SingleStatBuff
     {
+        /// <summary>
+        /// Helper method to apply subsistence buffs to necromancer pet if one exists
+        /// </summary>
+        internal static void ApplyBuffsToNecromancerPet(GameLiving caster, List<int> buffIds, SpellLine spellLine)
+        {
+            if (caster is GamePlayer player && player.ControlledBrain is NecromancerPetBrain necroPetBrain)
+            {
+                GameNPC pet = necroPetBrain.Body;
+                if (pet != null && pet.IsAlive)
+                {
+                    foreach (int buffId in buffIds)
+                    {
+                        Spell buffSpell = SkillBase.FindSpell(buffId, spellLine);
+                        if (buffSpell != null)
+                        {
+                            SpellHandler handler = ScriptMgr.CreateSpellHandler(pet, buffSpell, spellLine) as SpellHandler;
+                            handler?.StartSpell(pet);
+                        }
+                    }
+                }
+            }
+        }
         public static List<int> BuffList = new List<int> {62183,62184,62185,62186,62187,62188};
         private int strengthID = 62183;
         private int conID = 62184;
@@ -48,12 +71,17 @@ namespace DOL.GS.Spells
             Spell acuitySpell = SkillBase.FindSpell(acuityID, potionEffectLine);
             SpellHandler acuitySpellHandler = ScriptMgr.CreateSpellHandler(target, acuitySpell, potionEffectLine) as SpellHandler;
 
-            return strenghtSpellHandler.StartSpell(target) |
+            bool success = strenghtSpellHandler.StartSpell(target) |
                 conSpellHandler.StartSpell(target) |
                 strenghtConSpellHandler.StartSpell(target) |
                 dexSpellHandler.StartSpell(target) |
                 dexQuickSpellHandler.StartSpell(target) |
                 acuitySpellHandler.StartSpell(target);
+
+            // Also buff necromancer pet if one exists
+            ApplyBuffsToNecromancerPet(Caster, BuffList, potionEffectLine);
+
+            return success;
         }
     }
 
@@ -91,12 +119,17 @@ namespace DOL.GS.Spells
 			Spell acuitySpell = SkillBase.FindSpell(acuityID, potionEffectLine);
 			SpellHandler acuitySpellHandler = ScriptMgr.CreateSpellHandler(target, acuitySpell, potionEffectLine) as SpellHandler;
 
-			return strenghtSpellHandler.StartSpell(target) |
+			bool success = strenghtSpellHandler.StartSpell(target) |
 				conSpellHandler.StartSpell(target) |
 				strenghtConSpellHandler.StartSpell(target) |
 				dexSpellHandler.StartSpell(target) |
 				dexQuickSpellHandler.StartSpell(target) |
 				acuitySpellHandler.StartSpell(target);
+
+            // Also buff necromancer pet if one exists
+            AllStatsBarrel.ApplyBuffsToNecromancerPet(Caster, BuffList, potionEffectLine);
+
+            return success;
 		}
 
         public override eProperty Property1 => eProperty.Strength;
