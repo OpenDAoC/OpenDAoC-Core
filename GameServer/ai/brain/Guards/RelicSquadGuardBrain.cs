@@ -41,53 +41,61 @@ namespace DOL.AI.Brain
             if (Leader == null || !Leader.IsAlive || Leader.ObjectState != GameObject.eObjectState.Active)
                 return;
 
-            // Don't follow if we're too far from leader (probably in different area or respawning)
-            if (!Body.IsWithinRadius(Leader, COMBAT_BREAK_DISTANCE))
-                return;
-
-            // If leader is moving on a path, follow in formation
-            if (Leader.IsMovingOnPath)
+            // Ensure guard speed matches leader speed
+            if (Body.MaxSpeedBase != Leader.MaxSpeedBase)
             {
-                // Calculate target position with formation offset
-                int targetX = Leader.X + FormationOffsetX;
-                int targetY = Leader.Y + FormationOffsetY;
-                int targetZ = Leader.Z;
+                Body.MaxSpeedBase = Leader.MaxSpeedBase;
+            }
 
-                // Check if we need to move to maintain formation
-                int distanceSquared = (Body.X - targetX) * (Body.X - targetX) + (Body.Y - targetY) * (Body.Y - targetY);
+            // Calculate target formation position relative to leader
+            int targetX = Leader.X + FormationOffsetX;
+            int targetY = Leader.Y + FormationOffsetY;
+            int targetZ = Leader.Z;
 
+            // Calculate distance from target formation position
+            int dx = Body.X - targetX;
+            int dy = Body.Y - targetY;
+            int distanceSquared = dx * dx + dy * dy;
+
+            // If we're too far from leader, teleport back to formation position
+            if (distanceSquared > COMBAT_BREAK_DISTANCE * COMBAT_BREAK_DISTANCE)
+            {
+                Body.MoveTo(Body.CurrentRegionID, targetX, targetY, targetZ, Leader.Heading);
+                return;
+            }
+
+            // If leader is moving, we should follow to maintain formation
+            if (Leader.IsMoving)
+            {
+                // If we're too far from formation position, move toward it
                 if (distanceSquared > FOLLOW_DISTANCE_CHECK * FOLLOW_DISTANCE_CHECK)
                 {
-                    // Move to formation position if not already moving on path
-                    if (!Body.IsMovingOnPath)
-                    {
-                        Body.CurrentWaypoint = Leader.CurrentWaypoint;
-                        Body.MoveOnPath((short)Leader.MaxSpeed);
-                    }
+                    // Use WalkTo to continuously follow the moving leader's formation position
+                    Body.WalkTo(new Point3D(targetX, targetY, targetZ), (short)Leader.MaxSpeed);
                 }
-                else if (!Body.IsMovingOnPath && Leader.IsMovingOnPath)
+                else if (!Body.IsMoving)
                 {
-                    // We're close to formation position, start moving on path to stay with leader
-                    Body.CurrentWaypoint = Leader.CurrentWaypoint;
-                    Body.MoveOnPath((short)Leader.MaxSpeed);
+                    // We're close to formation position, start moving to stay with leader
+                    Body.WalkTo(new Point3D(targetX, targetY, targetZ), (short)Leader.MaxSpeed);
                 }
+                // If already moving, the WalkTo in next Think() cycle will update our destination
             }
             else
             {
-                // Leader stopped moving on path, we should stop too
-                if (Body.IsMovingOnPath)
+                // Leader is stationary
+                // If we're not in formation position, move to it
+                if (distanceSquared > FOLLOW_DISTANCE_CHECK * FOLLOW_DISTANCE_CHECK)
                 {
-                    Body.StopMovingOnPath();
+                    if (!Body.IsMoving)
+                    {
+                        Body.WalkTo(new Point3D(targetX, targetY, targetZ), (short)Leader.MaxSpeed);
+                    }
                 }
-
-                // If we're not in formation position while stationary, move to it
-                int targetX = Leader.X + FormationOffsetX;
-                int targetY = Leader.Y + FormationOffsetY;
-                int distanceSquared = (Body.X - targetX) * (Body.X - targetX) + (Body.Y - targetY) * (Body.Y - targetY);
-
-                if (distanceSquared > FOLLOW_DISTANCE_CHECK * FOLLOW_DISTANCE_CHECK && !Body.IsMoving)
+                else
                 {
-                    Body.PathTo(new Point3D(targetX, targetY, Leader.Z), (short)Leader.MaxSpeed);
+                    // We're in position and leader is stopped, so we should stop too
+                    if (Body.IsMoving)
+                        Body.StopFollowing();
                 }
             }
         }
