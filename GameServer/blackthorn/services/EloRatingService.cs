@@ -279,17 +279,19 @@ namespace DOL.GS.Services
 
 			try
 			{
-				if (!_playerEloCache.TryGetValue(winner.Name, out var winnerElo))
+				var winnerElo = _playerEloCache.GetOrAdd(winner.Name, _ => new PlayerEloData
 				{
-					winnerElo = new PlayerEloData { CurrentElo = DEFAULT_ELO, MatchesPlayed = 0, PeakElo = DEFAULT_ELO };
-					_playerEloCache[winner.Name] = winnerElo;
-				}
+					CurrentElo = DEFAULT_ELO,
+					MatchesPlayed = 0,
+					PeakElo = DEFAULT_ELO
+				});
 
-				if (!_playerEloCache.TryGetValue(loser.Name, out var loserElo))
+				var loserElo = _playerEloCache.GetOrAdd(loser.Name, _ => new PlayerEloData
 				{
-					loserElo = new PlayerEloData { CurrentElo = DEFAULT_ELO, MatchesPlayed = 0, PeakElo = DEFAULT_ELO };
-					_playerEloCache[loser.Name] = loserElo;
-				}
+					CurrentElo = DEFAULT_ELO,
+					MatchesPlayed = 0,
+					PeakElo = DEFAULT_ELO
+				});
 
 				int winnerEloPreFight = winnerElo.CurrentElo;
 				int loserEloPreFight = loserElo.CurrentElo;
@@ -383,19 +385,15 @@ namespace DOL.GS.Services
 			int classB = Math.Max(winnerClassId, loserClassId);
 			string cacheKey = $"{classA}_{classB}";
 
-			if (!_classMatchupCache.TryGetValue(cacheKey, out var matchupData))
+			var matchupData = _classMatchupCache.GetOrAdd(cacheKey, _ => new ClassMatchupData
 			{
-				matchupData = new ClassMatchupData
-				{
-					ClassAId = classA,
-					ClassBId = classB,
-					ClassAScore = 0.0,
-					ClassBScore = 0.0,
-					TotalMatches = 0.0,
-					IsDirty = false
-				};
-				_classMatchupCache[cacheKey] = matchupData;
-			}
+				ClassAId = classA,
+				ClassBId = classB,
+				ClassAScore = 0.0,
+				ClassBScore = 0.0,
+				TotalMatches = 0.0,
+				IsDirty = false
+			});
 
 			if (matchupData.TotalMatches < MIN_MATCHUP_SAMPLE_SIZE)
 				return 1.0;
@@ -447,19 +445,15 @@ namespace DOL.GS.Services
 				int classB = Math.Max(winnerClassId, loserClassId);
 				string cacheKey = $"{classA}_{classB}";
 
-				if (!_classMatchupCache.TryGetValue(cacheKey, out var matchupData))
+				var matchupData = _classMatchupCache.GetOrAdd(cacheKey, _ => new ClassMatchupData
 				{
-					matchupData = new ClassMatchupData
-					{
-						ClassAId = classA,
-						ClassBId = classB,
-						ClassAScore = 0.0,
-						ClassBScore = 0.0,
-						TotalMatches = 0.0,
-						IsDirty = false
-					};
-					_classMatchupCache[cacheKey] = matchupData;
-				}
+					ClassAId = classA,
+					ClassBId = classB,
+					ClassAScore = 0.0,
+					ClassBScore = 0.0,
+					TotalMatches = 0.0,
+					IsDirty = false
+				});
 
 				// Weighted update: fair fights contribute full weight, unfair fights contribute less
 				bool winnerIsClassA = (winnerClassId == classA);
