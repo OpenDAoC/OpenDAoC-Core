@@ -26,6 +26,7 @@ using DOL.GS.Effects;
 using DOL.GS.Friends;
 using DOL.GS.GameEvents;
 using DOL.GS.Housing;
+using DOL.GS.Movement;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
 using DOL.GS.Scripts;
@@ -401,11 +402,38 @@ namespace DOL.GS.Commands
 
                     break;
                 case "path":
-                    player.Out.SendMessage($"you are at Z: {player.Z}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     Vector3 playerPos = new(player.X, player.Y, player.Z);
-                    Vector3? roof = PathingMgr.Instance.GetRoofAbove(player.CurrentZone, playerPos, 6000);
-                    Vector3? floor = PathingMgr.Instance.GetFloorBeneath(player.CurrentZone, playerPos, 6000);
-                    player.Out.SendMessage($"roof at Z: {roof?.Z}, floor at Z: {floor?.Z}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Vector3? roof = PathingMgr.Instance.GetRoofAbove(player.CurrentZone, playerPos, WorldMgr.VISIBILITY_DISTANCE);
+                    Vector3? floor = PathingMgr.Instance.GetFloorBeneath(player.CurrentZone, playerPos, WorldMgr.VISIBILITY_DISTANCE);
+
+                    List<string> parts = [];
+
+                    if (roof != null)
+                        parts.Add($"Roof={roof.Value.Z} (diff={Math.Abs(roof.Value.Z - player.Z)})");
+
+                    if (floor != null)
+                        parts.Add($"Floor={floor.Value.Z} (diff={Math.Abs(player.Z - floor.Value.Z)})");
+
+                    string message = string.Join(" | ", parts);
+
+                    if (message.Length > 0)
+                    {
+                        player.Out.SendMessage(message, eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        Queue<WrappedPathPoint> wrappedPathPoints = new(2);
+
+                        if (roof != null)
+                            wrappedPathPoints.Enqueue(new WrappedPathPoint(roof.Value, EDtPolyFlags.JUMP));
+
+                        if (floor != null)
+                            wrappedPathPoints.Enqueue(new WrappedPathPoint(floor.Value, EDtPolyFlags.WALK));
+
+                        PathVisualization pathVisualization = new();
+                        pathVisualization.Visualize(wrappedPathPoints, player.CurrentRegion);
+                        pathVisualization.StartCleanupTimer(10000);
+                    }
+                    else
+                        player.Out.SendMessage("No roof or floor found within visibility distance.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+
                     break;
                 case "stat":
                     eInventorySlot slot = eInventorySlot.Cloak;
