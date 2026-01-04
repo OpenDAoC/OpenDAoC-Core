@@ -164,88 +164,65 @@ namespace DOL.GS.Keeps
 
         #region Combat
 
-		public void GuardStartSpellHealCheckLos(GamePlayer player, LosCheckResponse response, ushort sourceOID, ushort targetOID)
+		private static Spell GetGuardHealSmallSpell(eRealm realm)
 		{
-			if (response is LosCheckResponse.True && HealTarget != null)
+			switch (realm)
 			{
-				Spell healSpell = GetGuardHealSmallSpell(Realm);
+				case eRealm.None:
+				case eRealm.Albion:
+					return GuardSpellDB.AlbGuardHealSmallSpell;
+				case eRealm.Midgard:
+					return GuardSpellDB.MidGuardHealSmallSpell;
+				case eRealm.Hibernia:
+					return GuardSpellDB.HibGuardHealSmallSpell;
+			}
+			return null;
+		}
 
-                if (healSpell != null && !IsStunned && !IsMezzed)
-                {
-                    attackComponent.StopAttack();
-                    TargetObject = HealTarget;
-                    CastSpell(healSpell, GuardSpellLine);
-                }
-            }
-        }
+		public void CheckAreaForHeals()
+		{
+			GameLiving target = null;
 
-        private static Spell GetGuardHealSmallSpell(eRealm realm)
-        {
-            switch (realm)
-            {
-                case eRealm.None:
-                case eRealm.Albion:
-                    return GuardSpellDB.AlbGuardHealSmallSpell;
-                case eRealm.Midgard:
-                    return GuardSpellDB.MidGuardHealSmallSpell;
-                case eRealm.Hibernia:
-                    return GuardSpellDB.HibGuardHealSmallSpell;
-            }
-            return null;
-        }
+			foreach (GamePlayer player in GetPlayersInRadius(2000))
+			{
+				if (!player.IsAlive)
+					continue;
 
-        public void CheckAreaForHeals()
-        {
-            GameLiving target = null;
-            GamePlayer LOSChecker = null;
+				if (GameServer.ServerRules.IsSameRealm(player, this, true))
+				{
+					if (player.HealthPercent < Properties.KEEP_HEAL_THRESHOLD)
+					{
+						target = player;
+						break;
+					}
+				}
+			}
 
-            foreach (GamePlayer player in GetPlayersInRadius(2000))
-            {
-                LOSChecker = player;
+			if (target == null)
+			{
+				foreach (GameNPC npc in GetNPCsInRadius(2000))
+				{
+					if (npc is GameSiegeWeapon)
+						continue;
 
-                if (!player.IsAlive) continue;
-                if (GameServer.ServerRules.IsSameRealm(player, this, true))
-                {
-                    if (player.HealthPercent < Properties.KEEP_HEAL_THRESHOLD)
-                    {
-                        target = player;
-                        break;
-                    }
-                }
-            }
+					if (GameServer.ServerRules.IsSameRealm(npc, this, true))
+					{
+						if (npc.HealthPercent < Properties.KEEP_HEAL_THRESHOLD)
+						{
+							target = npc;
+							break;
+						}
+					}
+				}
+			}
 
-            if (target == null)
-            {
-                foreach (GameNPC npc in GetNPCsInRadius(2000))
-                {
-                    if (npc is GameSiegeWeapon) continue;
-                    if (GameServer.ServerRules.IsSameRealm(npc, this, true))
-                    {
-                        if (npc.HealthPercent < Properties.KEEP_HEAL_THRESHOLD)
-                        {
-                            target = npc;
-                            break;
-                        }
-                    }
-                }
-            }
-
-            if (target != null)
-            {
-                if (LOSChecker == null)
-                {
-                    foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                    {
-                        LOSChecker = player;
-                        break;
-                    }
-                }
-                if (LOSChecker == null)
-                    return;
-                if (!target.IsAlive) return;
+			if (target != null)
+			{
+				if (!target.IsAlive)
+					return;
 
 				HealTarget = target;
-				LOSChecker.Out.SendCheckLos(this, target, new CheckLosResponse(GuardStartSpellHealCheckLos));
+				CastSpell(GetGuardHealSmallSpell(Realm), SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), true);
 			}
 		}
 
