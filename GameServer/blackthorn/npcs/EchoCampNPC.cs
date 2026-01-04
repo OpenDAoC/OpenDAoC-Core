@@ -131,12 +131,12 @@ namespace Blackthorn.GS
                     break;
 
                 case "Echo's Thorn":
-                    SayTo(player, "Placeholder");
+                    SayTo(player, "Let your enemies cruelty turn upon them.");
                     chosenSpell = DamageShieldBuff(player);
                     break;
 
                 case "Echo's Siphon":
-                    SayTo(player, "Placeholder");
+                    SayTo(player, "May your enemies life sustain you.");
                     chosenSpell = LifetapProcBuff(player);
                     break;
 
@@ -202,7 +202,7 @@ namespace Blackthorn.GS
             };
 
             Spell pom = new(spell, 50);
-            SkillBase.AddScriptedSpell(GlobalSpellsLines.Mob_Spells, pom);
+            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, pom);
             return m_PowerRegenBuffs[player.LevelToUse] = pom;
         }
 
@@ -231,7 +231,7 @@ namespace Blackthorn.GS
             };
 
             Spell dab = new(spell, 50);
-            SkillBase.AddScriptedSpell(GlobalSpellsLines.Mob_Spells, dab);
+            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, dab);
             return m_damageAddBuffs[player.LevelToUse] = dab;
         }
 
@@ -260,7 +260,7 @@ namespace Blackthorn.GS
             };
 
             Spell hot = new(spell, 50);
-            SkillBase.AddScriptedSpell(GlobalSpellsLines.Mob_Spells, hot);
+            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, hot);
             return m_HealthRegenBuffs[player.LevelToUse] = hot;
         }
 
@@ -290,7 +290,7 @@ namespace Blackthorn.GS
             };
 
             Spell ltb = new(spell, 50);
-            SkillBase.AddScriptedSpell(GlobalSpellsLines.Mob_Spells, ltb);
+            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, ltb);
             return m_damageAddBuffs[player.LevelToUse] = ltb;
         }
 
@@ -305,11 +305,13 @@ namespace Blackthorn.GS
                 AllowAdd = false,
                 CastTime = 0,
                 Damage = Math.Max(5, (player.LevelToUse - 5) / 45) * 41,
-                ClientEffect = 9666,
-                Icon = 9666,
+                Value = -100,
+                ClientEffect = 10081,
+                Icon = 10081,
                 Name = "Echo's Siphon Proc",
-                Range = 1500,
+                Range = 300,
                 SpellID = 99005,
+                LifeDrainReturn = 50,
                 Target = eSpellTarget.ENEMY.ToString(),
                 Type = eSpellType.Lifedrain.ToString(),
                 DamageType = (int)eDamageType.Spirit,
@@ -318,10 +320,37 @@ namespace Blackthorn.GS
             };
           
             Spell ltp = new(spell, 50);
-            SkillBase.AddScriptedSpell(GlobalSpellsLines.Mob_Spells, ltp);
+            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, ltp);
             return m_lifetapProcSpell[player.LevelToUse] = ltp;
         }
 
+        private readonly Dictionary<byte, Spell> m_damageShieldBuffs = new();
+        private Spell DamageShieldBuff(GamePlayer player)
+        {
+            if (m_damageShieldBuffs.TryGetValue(player.LevelToUse, out var s))
+                return s;
+
+            DbSpell spell = new()
+            {
+                AllowAdd = false,
+                CastTime = 1,
+                Duration = 60 * 30,
+                Damage = Math.Max(0.1, (player.LevelToUse -5) / 45.0) * 12.8,
+                ClientEffect = 5277,
+                Icon = 5277,
+                Name = "Echo's Thorn",
+                SpellID = 99006,
+                Target = eSpellTarget.REALM.ToString(),
+                Type = eSpellType.DamageShield.ToString(),
+                DamageType = (int)eDamageType.Spirit,
+                Uninterruptible = true,
+                MoveCast = true
+            };
+
+            Spell dsb = new(spell, 50);
+            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, dsb);
+            return m_damageAddBuffs[player.LevelToUse] = dsb;
+        }
 
 
         // ================= CAMP END =================
