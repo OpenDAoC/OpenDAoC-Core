@@ -6,7 +6,11 @@ namespace DOL.GS
 {
 	public class GameSiegeBlueprint : GameInventoryItem
 	{
-		public byte SiegeLevel { get; set; }
+		public byte SiegeLevel
+		{
+			get => (byte)Template.DPS_AF;
+			set => Template.DPS_AF = value;
+		}
 
 		public GameSiegeBlueprint() : base() { }
 
