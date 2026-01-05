@@ -17,6 +17,7 @@ namespace Blackthorn.GS
 
         // Track players who already received a blessing
         private readonly HashSet<string> m_BlessedPlayers = new();
+        private byte ScalingLevel => Level;
 
         public override bool Interact(GamePlayer player)
         {
@@ -180,8 +181,11 @@ namespace Blackthorn.GS
 
         private readonly Dictionary<byte, Spell> m_PowerRegenBuffs = new();
         private Spell PowerRegenBuff(GamePlayer player)
+
         {
-            if (m_PowerRegenBuffs.TryGetValue(player.LevelToUse, out var s))
+            byte camplevel = ScalingLevel;
+
+            if (m_PowerRegenBuffs.TryGetValue(camplevel, out var s))
                 return s;
 
             DbSpell spell = new()
@@ -189,7 +193,7 @@ namespace Blackthorn.GS
                 AllowAdd = false,
                 CastTime = 1,
                 Duration = 60 * 30,
-                Value = Math.Max(1, player.LevelToUse / 10),
+                Value = Math.Max(1, camplevel / 10),
                 ClientEffect = 980,
                 Icon = 980,
                 Name = "Echo's Vigor",
@@ -203,13 +207,14 @@ namespace Blackthorn.GS
 
             Spell pom = new(spell, 50);
             SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, pom);
-            return m_PowerRegenBuffs[player.LevelToUse] = pom;
+            return m_PowerRegenBuffs[camplevel] = pom;
         }
 
         private readonly Dictionary<byte, Spell> m_damageAddBuffs = new();
         private Spell DamageAddBuff(GamePlayer player)
         {
-            if (m_damageAddBuffs.TryGetValue(player.LevelToUse, out var s))
+            byte camplevel = ScalingLevel;
+            if (m_damageAddBuffs.TryGetValue(camplevel, out var s))
                 return s;
 
             DbSpell spell = new()
@@ -217,7 +222,7 @@ namespace Blackthorn.GS
                 AllowAdd = false,
                 CastTime = 1,
                 Duration = 60 * 30,
-                Damage = Math.Max(2, player.LevelToUse / 5),
+                Damage = Math.Max(2, camplevel / 5),
                 ClientEffect = 18,
                 Icon = 18,
                 Name = "Echo's Fury",
@@ -232,13 +237,14 @@ namespace Blackthorn.GS
 
             Spell dab = new(spell, 50);
             SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, dab);
-            return m_damageAddBuffs[player.LevelToUse] = dab;
+            return m_damageAddBuffs[camplevel] = dab;
         }
 
         private readonly Dictionary<byte, Spell> m_HealthRegenBuffs = new();
         private Spell HealthRegenBuff(GamePlayer player)
         {
-            if (m_HealthRegenBuffs.TryGetValue(player.LevelToUse, out var s))
+            byte camplevel = ScalingLevel;
+            if (m_HealthRegenBuffs.TryGetValue(camplevel, out var s))
                 return s;
 
             DbSpell spell = new()
@@ -246,7 +252,7 @@ namespace Blackthorn.GS
                 AllowAdd = false,
                 CastTime = 1,
                 Duration = 60 * 30,
-                Value = Math.Max(2, player.LevelToUse / 3),
+                Value = Math.Max(2, camplevel / 3),
                 Frequency = 20,
                 ClientEffect = 4915,
                 Icon = 4915,
@@ -261,13 +267,14 @@ namespace Blackthorn.GS
 
             Spell hot = new(spell, 50);
             SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, hot);
-            return m_HealthRegenBuffs[player.LevelToUse] = hot;
+            return m_HealthRegenBuffs[camplevel] = hot;
         }
 
         private readonly Dictionary<byte, Spell> m_lifetapProcBuff = new();
         private Spell LifetapProcBuff(GamePlayer player)
         {
-            if (m_lifetapProcBuff.TryGetValue(player.LevelToUse, out var s))
+            byte camplevel = ScalingLevel;
+            if (m_lifetapProcBuff.TryGetValue(camplevel, out var s))
                 return s;
             Spell procSpell = LifetapProcSpell(player);
             DbSpell spell = new()
@@ -291,20 +298,21 @@ namespace Blackthorn.GS
 
             Spell ltb = new(spell, 50);
             SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, ltb);
-            return m_damageAddBuffs[player.LevelToUse] = ltb;
+            return m_damageAddBuffs[camplevel] = ltb;
         }
 
         private readonly Dictionary<byte, Spell> m_lifetapProcSpell = new();
         private Spell LifetapProcSpell(GamePlayer player)
         {
-            if (m_lifetapProcSpell.TryGetValue(player.LevelToUse, out var s))
+            byte camplevel = ScalingLevel;
+            if (m_lifetapProcSpell.TryGetValue(camplevel, out var s))
                 return s;
 
             DbSpell spell = new()
             {
                 AllowAdd = false,
                 CastTime = 0,
-                Damage = Math.Max(5, (player.LevelToUse - 5) / 45) * 41,
+                Damage = Math.Max(5, (camplevel - 5) / 45) * 41,
                 Value = -100,
                 ClientEffect = 10081,
                 Icon = 10081,
@@ -321,13 +329,14 @@ namespace Blackthorn.GS
           
             Spell ltp = new(spell, 50);
             SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, ltp);
-            return m_lifetapProcSpell[player.LevelToUse] = ltp;
+            return m_lifetapProcSpell[camplevel] = ltp;
         }
 
         private readonly Dictionary<byte, Spell> m_damageShieldBuffs = new();
         private Spell DamageShieldBuff(GamePlayer player)
         {
-            if (m_damageShieldBuffs.TryGetValue(player.LevelToUse, out var s))
+            byte camplevel = ScalingLevel;
+            if (m_damageShieldBuffs.TryGetValue(camplevel, out var s))
                 return s;
 
             DbSpell spell = new()
@@ -335,7 +344,7 @@ namespace Blackthorn.GS
                 AllowAdd = false,
                 CastTime = 1,
                 Duration = 60 * 30,
-                Damage = Math.Max(0.1, (player.LevelToUse -5) / 45.0) * 12.8,
+                Damage = Math.Max(0.1, (camplevel - 5) / 45.0) * 12.8,
                 ClientEffect = 5277,
                 Icon = 5277,
                 Name = "Echo's Thorn",
@@ -349,7 +358,7 @@ namespace Blackthorn.GS
 
             Spell dsb = new(spell, 50);
             SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, dsb);
-            return m_damageAddBuffs[player.LevelToUse] = dsb;
+            return m_damageAddBuffs[camplevel] = dsb;
         }
 
 
