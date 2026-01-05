@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using DOL.GS;
 
 namespace DOL.GS.Services
@@ -16,6 +15,8 @@ namespace DOL.GS.Services
 		private const double SKILL_WEIGHT = 0.30;
 
 		private const int COMPOSITE_SKILL_TARGET = 50;
+		private const double MAX_SPEC_LEVEL = 50.0;
+		private const double PERCENT_MULTIPLIER = 100.0;
 
 		private static readonly eProperty[] ALL_RESISTS = new eProperty[]
 		{
@@ -153,7 +154,7 @@ namespace DOL.GS.Services
 			{
 				int itemBonus = player.ItemBonus[(eProperty)statInfo.Stat];
 				double cappedBonus = Math.Min(itemBonus, statCap);
-				double percentOfCap = statCap > 0 ? (cappedBonus / statCap) * 100.0 : 100.0;
+				double percentOfCap = CalculatePercentOfCap(cappedBonus, statCap);
 
 				totalPoints += percentOfCap * statInfo.Weight;
 				totalWeight += statInfo.Weight;
@@ -173,7 +174,7 @@ namespace DOL.GS.Services
 			{
 				int itemBonus = player.ItemBonus[resist];
 				double cappedBonus = Math.Min(itemBonus, resistCap);
-				double percentOfCap = resistCap > 0 ? (cappedBonus / resistCap) * 100.0 : 100.0;
+				double percentOfCap = CalculatePercentOfCap(cappedBonus, resistCap);
 
 				totalPoints += percentOfCap;
 			}
@@ -207,8 +208,8 @@ namespace DOL.GS.Services
 
 				if (skillProperty.HasValue)
 				{
-					double specWeight = specLevel / 50.0;
-				int itemBonus = player.ItemBonus[skillProperty.Value];
+					double specWeight = specLevel / MAX_SPEC_LEVEL;
+					int itemBonus = player.ItemBonus[skillProperty.Value];
 					int compositeSkill = specLevel + itemBonus + realmRankBonus;
 
 					double creditForBonus;
@@ -234,7 +235,7 @@ namespace DOL.GS.Services
 						creditForBonus = bonusToReach50 + (bonusBeyond50 * 0.5);
 					}
 
-					double percentOfCap = skillCap > 0 ? (creditForBonus / skillCap) * 100.0 : 100.0;
+					double percentOfCap = CalculatePercentOfCap(creditForBonus, skillCap);
 
 					totalWeightedPoints += percentOfCap * specWeight;
 					totalWeight += specWeight;
@@ -317,10 +318,15 @@ namespace DOL.GS.Services
 			return null;
 		}
 
+		private static double CalculatePercentOfCap(double value, double cap)
+		{
+			return cap > 0 ? (value / cap) * PERCENT_MULTIPLIER : PERCENT_MULTIPLIER;
+		}
+
 		private class StatInfo
 		{
-			public eStat Stat { get; set; }
-			public double Weight { get; set; }
+			public eStat Stat { get; }
+			public double Weight { get; }
 
 			public StatInfo(eStat stat, double weight)
 			{
