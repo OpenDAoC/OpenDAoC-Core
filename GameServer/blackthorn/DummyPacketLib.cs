@@ -12,8 +12,6 @@ namespace DOL.GS
 {
     public class DummyPacketLib : IPacketLib
     {
-        public bool SendCheckLos(GameObject obj, GameObject obj2, CheckLosResponse resp) { return false; }
-
         /// <summary>
         /// Defines a logger for this class.
         /// </summary>
@@ -202,7 +200,7 @@ namespace DOL.GS
         public void SendWarmapUpdate(ICollection<IGameKeep> list) { }
         public void SendWarmapDetailUpdate(List<List<byte>> fights, List<List<byte>> groups) { }
         public void SendWarmapBonuses() { }
-        public void SendCheckLOS(GameObject Checker, GameObject Target, CheckLosResponse callback) { }
+        public bool SendLosCheckRequest(GameObject source, GameObject target, ILosCheckListener listener) { return false; }
         public void SendLivingDataUpdate(GameLiving living, bool updateStrings) { }
         public void SendPlayerTitles() { }
         public void SendPlayerTitleUpdate(GamePlayer player) { }
