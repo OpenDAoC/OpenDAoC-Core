@@ -50,6 +50,8 @@ namespace DOL.GS
 		public virtual double DualWieldDefensePenetrationFactor => 0.5;
 		public virtual double TwoHandedDefensePenetrationFactor => 0.5;
 
+		public virtual bool BenefitsFromRelics => false;
+
 		/// <summary>
 		/// Can this living accept any item regardless of tradable or droppable?
 		/// </summary>
@@ -2083,34 +2085,34 @@ namespace DOL.GS
 			attackComponent.StopAttack();
 			List<GamePlayer> playerAttackers = new();
 
-		foreach (GameObject attacker in attackComponent.AttackerTracker.Attackers)
-		{
-			if (attacker is not GameLiving livingAttacker)
-				continue;
-
-			GamePlayer player = attacker as GamePlayer;
-
-			if (attacker is GameNPC npcAttacker && npcAttacker.Brain is IControlledBrain npcAttackerBrain)
+			foreach (GameObject attacker in attackComponent.AttackerTracker.Attackers)
 			{
-				// Ok, we're a pet - if our Player owner isn't in the attacker list, let's make them a 'virtual' attacker
-				player = npcAttackerBrain.GetPlayerOwner();
+				if (attacker is not GameLiving livingAttacker)
+					continue;
+
+				GamePlayer player = attacker as GamePlayer;
+
+				if (attacker is GameNPC npcAttacker && npcAttacker.Brain is IControlledBrain npcAttackerBrain)
+				{
+					// Ok, we're a pet - if our Player owner isn't in the attacker list, let's make them a 'virtual' attacker
+					player = npcAttackerBrain.GetPlayerOwner();
+
+					if (player != null)
+					{
+						if (!attackComponent.AttackerTracker.ContainsAttacker(player))
+						{
+							if (!playerAttackers.Contains(player))
+								playerAttackers.Add(player);
+						}
+						// Pet gets the killed message as well
+						livingAttacker.EnemyKilled(this);
+					}
+				}
 
 				if (player != null)
 				{
-					if (!attackComponent.AttackerTracker.ContainsAttacker(player))
-					{
-						if (!playerAttackers.Contains(player))
-							playerAttackers.Add(player);
-					}
-					// Pet gets the killed message as well
-					livingAttacker.EnemyKilled(this);
-				}
-			}
-
-			if (player != null)
-			{
-				if (!playerAttackers.Contains(player))
-					playerAttackers.Add(player);
+					if (!playerAttackers.Contains(player))
+						playerAttackers.Add(player);
 
 					if (player.Group != null)
 					{

@@ -814,12 +814,6 @@ namespace DOL.Database
                             }
                             current++;
                         }
-                        long end = (DateTime.UtcNow.Ticks / 10000);
-                        long dur = end - start;
-                        if (dur > 50)
-                        {
-                            log.WarnFormat($"Sql select took over 50ms ({dur}ms) - {cmd.CommandText}");
-                        }
 
                         if (log.IsDebugEnabled)
                             log.DebugFormat("ExecuteSelectImpl: SQL Select exec time {0}ms", MonotonicTime.NowMs - start);

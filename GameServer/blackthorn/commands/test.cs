@@ -26,6 +26,7 @@ using DOL.GS.Effects;
 using DOL.GS.Friends;
 using DOL.GS.GameEvents;
 using DOL.GS.Housing;
+using DOL.GS.Movement;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
 using DOL.GS.Scripts;
@@ -36,6 +37,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using WebSocketSharp.Server; 
 
 namespace DOL.GS.Commands
@@ -400,21 +402,38 @@ namespace DOL.GS.Commands
 
                     break;
                 case "path":
-                    player.Out.SendMessage($"you are at Z: {player.Z}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    for (int i = 0; i <= 50; i++)
+                    Vector3 playerPos = new(player.X, player.Y, player.Z);
+                    Vector3? roof = PathingMgr.Instance.GetRoofAbove(player.CurrentZone, playerPos, WorldMgr.VISIBILITY_DISTANCE);
+                    Vector3? floor = PathingMgr.Instance.GetFloorBeneath(player.CurrentZone, playerPos, WorldMgr.VISIBILITY_DISTANCE);
+
+                    List<string> parts = [];
+
+                    if (roof != null)
+                        parts.Add($"Roof={roof.Value.Z} (diff={Math.Abs(roof.Value.Z - player.Z)})");
+
+                    if (floor != null)
+                        parts.Add($"Floor={floor.Value.Z} (diff={Math.Abs(player.Z - floor.Value.Z)})");
+
+                    string message = string.Join(" | ", parts);
+
+                    if (message.Length > 0)
                     {
-                        int z = player.Z - (i * 20);
+                        player.Out.SendMessage(message, eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        Queue<WrappedPathPoint> wrappedPathPoints = new(2);
 
-                        var point = PathingMgr.Instance.GetClosestPoint(player.CurrentZone, new(player.X, player.Y, z));
-                        if (point == null)
-                        {
-                            player.Out.SendMessage($"null at {z}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                        } else
-                        {
+                        if (roof != null)
+                            wrappedPathPoints.Enqueue(new WrappedPathPoint(roof.Value, EDtPolyFlags.JUMP));
 
-                            player.Out.SendMessage($"Found at {z}: {point.ToString()}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                        }
+                        if (floor != null)
+                            wrappedPathPoints.Enqueue(new WrappedPathPoint(floor.Value, EDtPolyFlags.WALK));
+
+                        PathVisualization pathVisualization = new();
+                        pathVisualization.Visualize(wrappedPathPoints, player.CurrentRegion);
+                        pathVisualization.StartCleanupTimer(10000);
                     }
+                    else
+                        player.Out.SendMessage("No roof or floor found within visibility distance.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+
                     break;
                 case "stat":
                     eInventorySlot slot = eInventorySlot.Cloak;

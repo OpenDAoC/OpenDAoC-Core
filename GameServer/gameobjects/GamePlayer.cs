@@ -128,18 +128,6 @@ namespace DOL.GS
         public long NextWorldUpdate { get; set; }
         public Lock AwardLock { get; private set; } = new(); // Used by `AbstractServerRules` exclusively.
 
-        public ECSGameTimer PredatorTimeoutTimer
-        {
-            get
-            {
-                if (m_predatortimer == null) m_predatortimer = new ECSGameTimer(this);
-                return m_predatortimer;
-            }
-            set { m_predatortimer = value; }
-        }
-
-        protected ECSGameTimer m_predatortimer;
-
         #region Client/Character/VariousFlags
 
         /// <summary>
@@ -5442,6 +5430,8 @@ namespace DOL.GS
             ? 0.5 + base.DualWieldDefensePenetrationFactor * 0.5
             : base.DualWieldDefensePenetrationFactor;
 
+        public override bool BenefitsFromRelics => true;
+
         /// <summary>
         /// Gets/Sets safety flag
         /// (delegate to PlayerCharacter)
@@ -7612,13 +7602,19 @@ namespace DOL.GS
                                                     {
                                                         RefreshPotion(effectListComponent, spell.Duration, subsistencebuff);
                                                     }
+
+                                                    // Also handle necromancer pet buffs if one exists
+                                                    ApplyOrRefreshNecromancerPetSubsistence(AllStatsBarrel.BuffList, spell.Duration, potionEffectLine);
                                                 }
                                                 else if (spell.ID == 310510)
                                                 {
-                                                    foreach (var subsistencebuff in AllStatsBarrelWeak.BuffList) 
+                                                    foreach (var subsistencebuff in AllStatsBarrelWeak.BuffList)
                                                     {
                                                         RefreshPotion(effectListComponent, spell.Duration, subsistencebuff);
                                                     }
+
+                                                    // Also handle necromancer pet buffs if one exists
+                                                    ApplyOrRefreshNecromancerPetSubsistence(AllStatsBarrelWeak.BuffList, spell.Duration, potionEffectLine);
                                                 }
 
                                                 DecrementPotionCharge(useItem);
@@ -7788,6 +7784,35 @@ namespace DOL.GS
             if (existingEffect.SpellHandler is SpellHandler spellHandler)
             {
                 spellHandler.SendEffectAnimation(this, 0, false, 1);
+            }
+        }
+
+        // Apply or refresh subsistence buffs on necromancer pet
+        private void ApplyOrRefreshNecromancerPetSubsistence(List<int> buffList, int spellDuration, SpellLine potionEffectLine)
+        {
+            if (ControlledBrain is AI.Brain.NecromancerPetBrain necroPetBrain)
+            {
+                GameNPC pet = necroPetBrain.Body;
+                if (pet != null && pet.IsAlive && pet.effectListComponent != null)
+                {
+                    // Check if pet has subsistence buffs, if not apply them, otherwise refresh
+                    bool petHasBuffs = pet.effectListComponent.GetSpellEffects()
+                        .Any(e => buffList.Contains(e.SpellHandler.Spell.ID));
+
+                    if (!petHasBuffs)
+                    {
+                        // Pet doesn't have subsistence buffs, apply them using the shared helper
+                        Spells.AllStatsBarrel.ApplyBuffsToNecromancerPet(this, buffList, potionEffectLine);
+                    }
+                    else
+                    {
+                        // Pet has buffs, refresh them
+                        foreach (var subsistencebuff in buffList)
+                        {
+                            RefreshPotion(pet.effectListComponent, spellDuration, subsistencebuff);
+                        }
+                    }
+                }
             }
         }
 
@@ -12652,7 +12677,7 @@ namespace DOL.GS
         /// <summary>
         /// Uncovers the player if a mob is too close
         /// </summary>
-        protected class UncoverStealthAction : ECSGameTimerWrapperBase
+        protected class UncoverStealthAction : ECSGameTimerWrapperBase, ILosCheckListener
         {
             /// <summary>
             /// Constructs a new uncover stealth action
@@ -12732,7 +12757,7 @@ namespace DOL.GS
                     if (Util.Chance(chanceToUncover))
                     {
                         if (canSeePlayer)
-                            player.Out.SendCheckLos(player, npc, new CheckLosResponse(player.UncoverLosHandler));
+                            player.Out.SendLosCheckRequest(player, npc, this);
                         else
                             npc.TurnTo(player, 10000);
                     }
@@ -12740,21 +12765,19 @@ namespace DOL.GS
 
                 return Interval;
             }
-        }
-        /// <summary>
-        /// This handler is called by the unstealth check of mobs
-        /// </summary>
-        public void UncoverLosHandler(GamePlayer player, LosCheckResponse response, ushort sourceOID, ushort targetOID)
-        {
-            GameObject target = CurrentRegion.GetObject(targetOID);
 
-            if (target == null || !player.IsStealthed)
-                return;
-
-            if (response is LosCheckResponse.True)
+            public void HandleLosCheckResponse(GamePlayer player, LosCheckResponse response, ushort targetId)
             {
-                player.Out.SendMessage(target.GetName(0, true) + " uncovers you!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                player.Stealth(false);
+                GameObject target = Owner.CurrentRegion.GetObject(targetId);
+
+                if (target == null || !player.IsStealthed)
+                    return;
+
+                if (response is LosCheckResponse.True)
+                {
+                    player.Out.SendMessage($"{target.GetName(0, true)} uncovers you!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    player.Stealth(false);
+                }
             }
         }
 

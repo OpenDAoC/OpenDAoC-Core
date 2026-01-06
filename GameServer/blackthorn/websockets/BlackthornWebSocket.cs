@@ -30,12 +30,8 @@ namespace BlackthornLauncher
         private static bool _initialized = false;
         private static List<BlackthornWebSocket> connectedClients = new List<BlackthornWebSocket>();
         private string connectionToken = null; // Track the token for this specific connection
-        public static ConcurrentDictionary<string, string> AccountTokens = new ConcurrentDictionary<string, string>()
-        {
-            };
-        public static ConcurrentDictionary<string, string> TokenXAccount = new ConcurrentDictionary<string, string>()
-        {
-        };
+        public static ConcurrentDictionary<string, string> AccountTokens = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        public static ConcurrentDictionary<string, string> TokenXAccount = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
 
         public static ConcurrentDictionary<string, BTPlayer> TokenXPlayer = new ConcurrentDictionary<string, BTPlayer>()
@@ -43,7 +39,7 @@ namespace BlackthornLauncher
         };
         public static string GetAccountToken(string accountName)
         {
-            AccountTokens.TryGetValue(accountName.ToLower(), out string token);
+            AccountTokens.TryGetValue(accountName, out string token);
             return token;
         }
         public static bool GetAccountNameByToken(string token, out string accName)
@@ -214,7 +210,7 @@ namespace BlackthornLauncher
         {
             if (sender is GameClient client && client.Account != null)
             {
-                string accountName = client.Account.Name.ToLower();
+                string accountName = client.Account.Name;
                 if (AccountTokens.TryGetValue(accountName, out string token))
                 {
                     // Only cleanup if WebSocket is also gone
@@ -423,6 +419,7 @@ namespace BlackthornLauncher
 
                 string account = obj.account;
                 BlackthornWebSocket.AccountTokens.AddOrUpdate(account, type.jwt, (key, oldValue) => type.jwt);
+                BlackthornWebSocket.TokenXAccount.AddOrUpdate(type.jwt, account, (key, oldValue) => account);
           
 
                 BTWebSocketServer.AllOpenSockets.TryAdd(type.jwt, webSocket);

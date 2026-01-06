@@ -182,7 +182,11 @@ namespace DOL.GS.Services
 					LoserEloPostFight = eloResult?.LoserEloPostFight ?? 0,
 					LoserEloChange = eloResult?.LoserEloChange ?? 0,
 					ExpectedWinProbability = eloResult?.ExpectedWinProbability ?? 0.0,
-					MatchupDifficultyMultiplier = eloResult?.MatchupDifficultyMultiplier ?? 1.0
+					MatchupDifficultyMultiplier = eloResult?.MatchupDifficultyMultiplier ?? 1.0,
+
+					// Template scores
+					WinnerTemplateScore = TemplateScoreCalculator.CalculateTemplateScore(winner),
+					LoserTemplateScore = TemplateScoreCalculator.CalculateTemplateScore(loser)
 				};
 
 				// Async save to avoid blocking game loop
