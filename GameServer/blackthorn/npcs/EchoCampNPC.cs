@@ -86,8 +86,9 @@ namespace Blackthorn.GS
                 "[Echo's Emendation] Health Regeneration.\n" +
                 "[Echo's Fury] Additional Melee Damage.\n" +
                 "[Echo's Thorn] Damage Shield\n"+
-                "[Echo's Siphon] Lifetap Proc.\n",
-                
+                "[Echo's Siphon] Lifetap Proc.\n" +
+                "[Echo's Ruin] Direct Damage Proc.\n\n",
+
                 eChatType.CT_Say,
                 eChatLoc.CL_PopupWindow);
 
@@ -139,6 +140,11 @@ namespace Blackthorn.GS
                 case "Echo's Siphon":
                     SayTo(player, "May your enemies life sustain you.");
                     chosenSpell = LifetapProcBuff(player);
+                    break;
+
+                case "Echo's Ruin":
+                    SayTo(player, "All things must end.");
+                    chosenSpell = DirectDamageProcBuff(player);
                     break;
 
                 default:
@@ -359,6 +365,67 @@ namespace Blackthorn.GS
             Spell dsb = new(spell, 50);
             SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, dsb);
             return m_damageAddBuffs[camplevel] = dsb;
+        }
+
+        private readonly Dictionary<byte, Spell> m_DirectDamageProcBuff = new();
+        private Spell DirectDamageProcBuff(GamePlayer player)
+        {
+            byte camplevel = ScalingLevel;
+            if (m_DirectDamageProcBuff.TryGetValue(camplevel, out var s))
+                return s;
+            Spell procSpellDD = DirectDamageProcSpell(player);
+            DbSpell spell = new()
+            {
+                AllowAdd = false,
+                CastTime = 1,
+                Duration = 60 * 30,
+                Frequency = 25,             //proc chance %
+                Value = procSpellDD.ID,       //hook to proc spell
+                ClientEffect = 1568,
+                Icon = 14877,
+                Name = "Echo's Ruin",
+                Range = 1500,
+                SpellID = 99007,
+                Target = eSpellTarget.REALM.ToString(),
+                Type = eSpellType.OffensiveProc.ToString(),
+                DamageType = (int)eDamageType.Spirit,
+                Uninterruptible = true,
+                MoveCast = true
+            };
+
+            Spell dds = new(spell, 50);
+            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, dds);
+            return m_damageAddBuffs[camplevel] = dds;
+        }
+
+        private readonly Dictionary<byte, Spell> m_DirectDamageProcSpell = new();
+        private Spell DirectDamageProcSpell(GamePlayer player)
+        {
+            byte camplevel = ScalingLevel;
+            if (m_DirectDamageProcSpell.TryGetValue(camplevel, out var s))
+                return s;
+
+            DbSpell spell = new()
+            {
+                AllowAdd = false,
+                CastTime = 3,
+                Duration = 0,
+                Damage = Math.Max(5, 5 + (camplevel - 5) * (115.0 / 45.0)),
+                Range = 300,    
+                ClientEffect = 7509,
+                Icon = 7509,
+                Name = "Echo's Ruin Proc",
+                SpellID = 99008,
+                Target = eSpellTarget.ENEMY.ToString(),
+                Type = eSpellType.DirectDamage.ToString(),
+                DamageType = (int)eDamageType.Spirit,
+                Uninterruptible = true,
+                MoveCast = true
+            };
+
+            Spell ddp = new(spell, 50);
+            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, ddp);
+            return m_DirectDamageProcSpell[camplevel] = ddp;
         }
 
 
