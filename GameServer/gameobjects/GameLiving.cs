@@ -1019,7 +1019,7 @@ namespace DOL.GS
 			// target's offensive RA, debuffs, and a few others. (The type of weapon - large, 1H,
 			// etc - doesn't matter.) ...."
 
-			if (IsCrowdControlled || IsSitting || IsCasting)
+			if (IsCrowdControlled || IsSitting || IsCasting || ad.AttackType == eAttackType.Siege)
 				return 0;
 
 			double evadeChance = 0;
@@ -1090,7 +1090,7 @@ namespace DOL.GS
 
 			//Also, before this comparison happens, the game looks to see if your opponent is in your forward arc  to determine that arc, make a 120 degree angle, and put yourself at the point.
 
-			if (IsCrowdControlled || IsSitting || IsCasting)
+			if (IsCrowdControlled || IsSitting || IsCasting || ad.AttackType == eAttackType.Siege)
 				return 0;
 
 			double parryChance = 0;
@@ -1168,7 +1168,7 @@ namespace DOL.GS
 		{
 			shieldSize = 0;
 
-			if (IsCrowdControlled || IsSitting || IsCasting)
+			if (IsCrowdControlled || IsSitting || IsCasting || ad.AttackType == eAttackType.Siege)
 				return 0;
 
 			//1.Quality does not affect the chance to block at this time.  Grab Bag 3/7/03
@@ -1513,7 +1513,7 @@ namespace DOL.GS
 			var oProcEffects = effectListComponent.GetSpellEffects(eEffect.OffensiveProc);
 
 			// Offensive procs.
-			if (ad.Attacker == this && oProcEffects != null && ad.AttackType != eAttackType.Spell && ad.AttackResult != eAttackResult.Missed)
+			if (ad.Attacker == this && oProcEffects != null && ad.AttackType is not eAttackType.Spell and not eAttackType.Siege && ad.AttackResult != eAttackResult.Missed)
 			{
 				for (int i = 0; i < oProcEffects.Count; i++)
 				{
@@ -1626,7 +1626,7 @@ namespace DOL.GS
 				// Handle DefensiveProcs.
 				List<ECSGameSpellEffect> dProcEffects = effectListComponent.GetSpellEffects(eEffect.DefensiveProc);
 
-				if (ad.Target == this && dProcEffects != null && ad.AttackType is not eAttackType.Spell)
+				if (ad.Target == this && dProcEffects != null && ad.AttackType is not eAttackType.Spell and not eAttackType.Siege)
 				{
 					for (int i = 0; i < dProcEffects.Count; i++)
 						(dProcEffects[i].SpellHandler as DefensiveProcSpellHandler).EventHandler(ad);
