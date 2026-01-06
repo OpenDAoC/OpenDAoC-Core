@@ -117,6 +117,12 @@ namespace DOL.GS
             set;
         }
         public int zoneId { get; set; }
+
+        public bool unlockedItems
+        {
+            get;
+            set;
+        }
     }
     public class BlackthornMarketSearch
     {

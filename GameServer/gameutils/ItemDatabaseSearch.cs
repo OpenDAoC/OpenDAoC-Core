@@ -122,7 +122,7 @@ namespace DOL.GS
                 candidates = candidates.Where(item => item.Item_Type == search.btItemType);
             if (search.btMinUtility > 0)
                 candidates = candidates.Where(item => item.Utility >= search.btMinUtility);
-            if (search.btBonus1Type > 0) {
+            if (search.btBonus1Type > 0 && search.btBonus1Value > 0) {
                 candidates = candidates.Where(item =>
                     (item.Bonus1Type == search.btBonus1Type && item.Bonus1 >= search.btBonus1Value)
                     || (item.Bonus2Type == search.btBonus1Type && item.Bonus2 >= search.btBonus1Value)
@@ -135,7 +135,7 @@ namespace DOL.GS
                     || (item.Bonus9Type == search.btBonus1Type && item.Bonus9 >= search.btBonus1Value)
                     || (item.Bonus10Type == search.btBonus1Type && item.Bonus10 >= search.btBonus1Value));
             }
-            if (search.btBonus2Type > 0) {
+            if (search.btBonus2Type > 0 && search.btBonus2Value > 0) {
                 candidates = candidates.Where(item =>
                     (item.Bonus1Type == search.btBonus2Type && item.Bonus1 >= search.btBonus2Value)
                     || (item.Bonus2Type == search.btBonus2Type && item.Bonus2 >= search.btBonus2Value)
@@ -148,7 +148,7 @@ namespace DOL.GS
                     || (item.Bonus9Type == search.btBonus2Type && item.Bonus9 >= search.btBonus2Value)
                     || (item.Bonus10Type == search.btBonus2Type && item.Bonus10 >= search.btBonus2Value));
             }
-            if (search.btBonus3Type > 0) {
+            if (search.btBonus3Type > 0 && search.btBonus1Value > 0) {
                 candidates = candidates.Where(item =>
                     (item.Bonus1Type == search.btBonus3Type && item.Bonus1 >= search.btBonus3Value) 
                     || (item.Bonus2Type == search.btBonus3Type && item.Bonus2 >= search.btBonus3Value)
@@ -174,6 +174,29 @@ namespace DOL.GS
                 candidates = candidates.Where(item => BTUtils.IsItemGoodForPlayer(player, item));
             }
 
+            if (search.unlockedItems)
+            {  
+                candidates = candidates.Where(item =>
+                {
+                    bool unlocked = false;
+                    foreach (var mob in item.MobsThatDrop)
+                    {
+                        string zoneKey = $"zonedb_{mob.ZoneID.ToString()}";
+                        if (!player.ExploreList.Contains(zoneKey))
+                        {
+                            //   mob.Name = "";
+                            //  mob.ZoneName = "";
+
+                        }
+                        else
+                        {
+                            unlocked = true;
+                        }
+
+                    }
+                    return unlocked;
+                }); 
+            }
             return candidates;
         }
 

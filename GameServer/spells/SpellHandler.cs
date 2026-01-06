@@ -1243,7 +1243,7 @@ namespace DOL.GS.Spells
 			if (powerCost < 0)
 			{
 				if (playerCaster != null && playerCaster.CharacterClass.ManaStat is not eStat.UNDEFINED)
-					powerCost = playerCaster.CalculateMaxMana(playerCaster.Level, playerCaster.GetBaseStat(playerCaster.CharacterClass.ManaStat)) * powerCost * -0.01;
+					powerCost = playerCaster.CalculateMaxMana(playerCaster.LevelToUse, playerCaster.GetBaseStat(playerCaster.CharacterClass.ManaStat)) * powerCost * -0.01;
 				else
 					powerCost = Caster.MaxMana * powerCost * -0.01;
 			}

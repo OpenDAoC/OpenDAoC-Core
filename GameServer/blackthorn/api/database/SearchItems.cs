@@ -75,7 +75,8 @@ namespace DOL.GS
                     btBonus3Value = searchDto.btBonus3Value,
                     btUsableOnly = searchDto.useableOnly,
                     btDamageType = searchDto.typeDamage,
-                    btZoneId = searchDto.zoneId
+                    btZoneId = searchDto.zoneId,
+                    unlockedItems = searchDto.unlockedItems
 
                 };
 
@@ -132,16 +133,18 @@ namespace DOL.GS
                 List<object> zoneData = new List<object>();
 
                 Stopwatch watch = Stopwatch.StartNew();
-                foreach (var zone in WorldMgr.GetAllRegions().SelectMany(r => r.Zones).Distinct())
+                foreach (var zone in WorldMgr.GetAllRegions().SelectMany(r => r.Zones).Distinct().OrderBy(a => a.Description))
                 {
                     if (!BTUtils.IsRegionInGame(zone.ZoneRegion.ID)) continue;
                     if (!zone.InGame) continue;
+                    if (zone.ZoneRegion.IsHousing) continue;
 
                     string zoneKey = $"zonedb_{zone.ID.ToString()}";
                     zoneData.Add(new
                     {
                         id = zone.ID,
-                        name = zone.Description, 
+                        name = zone.Description,
+                        realm = (byte)zone.Realm,
                         unlocked = Player.ExploreList.Contains(zoneKey)
                     });
                 }

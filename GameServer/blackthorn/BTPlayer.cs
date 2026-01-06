@@ -431,6 +431,8 @@ namespace DOL.GS
             {
                 isValid = true,
                 level = Level,
+                classId = CharacterClass.ID,
+                className = CharacterClass.Name,
                 realm = (int)Realm,
                 realmLevel = RealmLevel,
                 realmPoints = RealmPoints,
@@ -504,8 +506,7 @@ namespace DOL.GS
             }, 5);
 
             */
-
-
+             
             foreach (AbstractGameKeep keep in GameServer.KeepManager.GetFrontierKeeps())
             {
                 if (keep.CurrentZone == null) continue;
