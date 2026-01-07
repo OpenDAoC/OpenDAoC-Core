@@ -125,7 +125,7 @@ namespace DOL.GS.PacketHandler.Client.v168
             sl = null;
 
             measure.Start($"GetAllUsableListSpells");
-            List<Tuple<SpellLine, List<Skill>>> snap = player.GetAllUsableListSpells();
+            var snap = player.GetAllUsableListSpells();
             measure.End($"GetAllUsableListSpells");
 
             if (spellLineIndex >= snap.Count)

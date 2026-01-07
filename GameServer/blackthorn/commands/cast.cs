@@ -53,7 +53,7 @@ namespace DOL.GS.Commands
             string name = String.Join(" ", args, 1, args.Length - 1);
 
 
-            List<Tuple<SpellLine, List<Skill>>> snap = player.GetAllUsableListSpells();
+            var snap = player.GetAllUsableListSpells();
             Spell spell = null;
             SpellLine spellLine = null;
             foreach (var tup in snap)
@@ -72,7 +72,7 @@ namespace DOL.GS.Commands
 
             if (spell == null)
             {
-                List<Tuple<Skill, Skill>> snap2 = player.GetAllUsableSkills();
+                var snap2 = player.GetAllUsableSkills();
                 foreach (var tup in snap2)
                 {
                     if (tup.Item1 is Spell && tup.Item1 != null && tup.Item2 != null && tup.Item1.Name.ToLower() == name.ToLower())

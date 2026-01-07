@@ -2452,12 +2452,6 @@ namespace DOL.GS
             }
         }
 
-        public override List<Tuple<Skill, Skill>> GetAllUsableSkills(bool update = false)
-        {
-            var baseSkills = base.GetAllUsableSkills(update);
-            return baseSkills;
-        }
-
         public PlayerWebSocket WebSocket
         {
             get;
