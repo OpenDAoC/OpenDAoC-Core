@@ -48,7 +48,7 @@ namespace DOL.GS.Commands
                 case "send":
                 {
                     foreach (GamePlayer player in ClientService.Instance.GetPlayers())
-                        player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client, "GMCommands.Announce.SendAnnounce", message), eChatType.CT_Send, eChatLoc.CL_ChatWindow);
+                        player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client, "GMCommands.Announce.SendAnnounce", message), eChatType.CT_Important, eChatLoc.CL_ChatWindow);
 
                     break;
                 }

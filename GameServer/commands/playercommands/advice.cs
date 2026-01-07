@@ -94,6 +94,10 @@ namespace DOL.GS.Commands
                 // Send to all players
                 foreach (GamePlayer otherPlayer in ClientService.Instance.GetPlayers())
                 {
+                    // Skip if the receiving player has the sender on their ignore list
+                    if (otherPlayer.IgnoreList.Contains(client.Player.Name))
+                        continue;
+
                     // Message: [ADVICE {0}] {1}: {2}
                     ChatUtil.SendAdviceMessage(otherPlayer, "Social.SendAdvice.Msg.Channel", GetRealmString(client.Player.Realm), client.Player.Name, msg);
                 }
@@ -103,6 +107,10 @@ namespace DOL.GS.Commands
                 // Send only to players in the same realm
                 foreach (GamePlayer otherPlayer in ClientService.Instance.GetPlayers(RealmPredicate, client.Player.Realm))
                 {
+                    // Skip if the receiving player has the sender on their ignore list
+                    if (otherPlayer.IgnoreList.Contains(client.Player.Name))
+                        continue;
+
                     // Message: [ADVICE {0}] {1}: {2}
                     ChatUtil.SendAdviceMessage(otherPlayer, "Social.SendAdvice.Msg.Channel", GetRealmString(client.Player.Realm), client.Player.Name, msg);
                 }
