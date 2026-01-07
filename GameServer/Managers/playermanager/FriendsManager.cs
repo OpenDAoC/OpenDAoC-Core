@@ -215,7 +215,19 @@ namespace DOL.GS.Friends
 			if (player == null)
 				throw new ArgumentNullException(nameof(player));
 
-			player.Out.SendCustomTextWindow("Friends (snapshot)", this[player]);
+			// Filter out online friends from other realms
+		var onlinePlayersOtherRealm = new HashSet<string>(
+			PlayersFriendsListsCache.Keys
+				.Where(p => p != null && p.Realm != player.Realm)
+				.Select(p => p.Name),
+			StringComparer.OrdinalIgnoreCase
+		);
+
+		var filteredFriends = this[player]
+			.Where(friendName => !onlinePlayersOtherRealm.Contains(friendName))
+			.ToArray();
+
+		player.Out.SendCustomTextWindow("Friends (snapshot)", filteredFriends);
 		}
 
 		/// <summary>
@@ -272,7 +284,7 @@ namespace DOL.GS.Friends
 			// Get online friends - check if the friend name matches OR if any character on their account is friended
 			var onlineFriends = new List<string>();
 
-			foreach (var onlinePlayer in PlayersFriendsListsCache.Keys.Where(p => p != null && !p.IsAnonymous))
+			foreach (var onlinePlayer in PlayersFriendsListsCache.Keys.Where(p => p != null && !p.IsAnonymous && p.Realm == player.Realm))
 			{
 				// Get all character names on this online player's account
 				var accountCharacterNames = new HashSet<string>();
@@ -315,7 +327,7 @@ namespace DOL.GS.Friends
 			}
 
 			// Notify friends who have ANY character from this account on their friends list
-			foreach (GamePlayer friend in PlayersFriendsListsCache.Where(kv => kv.Value.Any(friendName => accountCharacterNames.Contains(friendName))).Select(kv => kv.Key))
+			foreach (GamePlayer friend in PlayersFriendsListsCache.Where(kv => kv.Key.Realm == player.Realm && kv.Value.Any(friendName => accountCharacterNames.Contains(friendName))).Select(kv => kv.Key))
 			{
 				friend.Out.SendAddFriends(playerUpdate);
 			}
@@ -341,7 +353,7 @@ namespace DOL.GS.Friends
 			}
 
 			// Notify friends who have ANY character from this account on their friends list
-			foreach (GamePlayer friend in PlayersFriendsListsCache.Where(kv => kv.Value.Any(friendName => accountCharacterNames.Contains(friendName))).Select(kv => kv.Key))
+			foreach (GamePlayer friend in PlayersFriendsListsCache.Where(kv => kv.Key.Realm == player.Realm && kv.Value.Any(friendName => accountCharacterNames.Contains(friendName))).Select(kv => kv.Key))
 			{
 				friend.Out.SendRemoveFriends(playerUpdate);
 			}

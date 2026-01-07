@@ -604,7 +604,7 @@ namespace DOL.GS.Commands
                     // Check if it's a spell line name
                     var allSpellLines = LinkedPlayer.GetAllUsableListSpells(true);
                     var matchingSpellLine = allSpellLines.FirstOrDefault(tuple => tuple.Item1.Name.ToLower() == text.ToLower());
-                    if (matchingSpellLine?.Item1 != null)
+                    if (matchingSpellLine != default)
                     {
                         string spellLineStr = $"Spells from {matchingSpellLine.Item1.Name}:\n\n";
                         foreach (var ability in matchingSpellLine.Item2)

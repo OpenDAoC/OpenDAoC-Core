@@ -94,7 +94,8 @@ namespace DOL.GS
             MeleeDualWield = 2,
             MeleeTwoHand = 3,
             Ranged = 4,
-            Spell = 5
+            Spell = 5,
+            Siege = 6
         }
     }
 }

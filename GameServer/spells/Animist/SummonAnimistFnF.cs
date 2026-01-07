@@ -26,11 +26,11 @@ namespace DOL.GS.Spells
 
         private bool IsValidSummonLocation()
         {
-            // [BT]
-            if (Caster.ControlledBrain is {IsMainPet: true} && Caster.ControlledBrain.WalkState != eWalkState.Stay)
+            // [BT] - Auto-sleep main pet when casting FnF turrets
+            if (Caster.ControlledBrain is TurretMainPetBrain mainPetBrain && mainPetBrain.Awakened)
             {
-                MessageToCaster("Your main pet has awakened and you cannot focus on controlling lesser turrets at this time.", eChatType.CT_SpellResisted);
-                return false;
+                // Automatically put the main pet to sleep (ends Awakened state)
+                mainPetBrain.Stay();
             }
 
             int count = 0;

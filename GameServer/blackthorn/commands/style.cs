@@ -54,7 +54,7 @@ namespace DOL.GS.Commands
 
 
             var styles = player.styleComponent.GetStyleList();
-            List<Tuple<SpellLine, List<Skill>>> snap = player.GetAllUsableListSpells();
+            var snap = player.GetAllUsableListSpells();
             Style style = null;
 
             foreach (var skill in styles)

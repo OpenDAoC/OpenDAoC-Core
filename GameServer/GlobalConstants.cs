@@ -107,6 +107,7 @@ namespace DOL.GS
 		public const string Valor = "Valor"; // Used to put debuffs in the correct category.
 		public const string GM_Buff	= "GM Buffs"; //Used for GM Buff command...
         public const string BTUI_Delve = "BTUIDelve"; //
+        public const string Lost_Soul = "Lost Soul Blessings"; // Used for Lost Soul buffs
 
         public static readonly SpellLine RealmSpellsSpellLine = new(Realm_Spells, Realm_Spells, Realm_Spells, true);
         public static readonly SpellLine BTUI_DelveSpellLine = new(BTUI_Delve, BTUI_Delve, BTUI_Delve, true);

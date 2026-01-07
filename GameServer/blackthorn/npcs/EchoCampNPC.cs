@@ -17,6 +17,7 @@ namespace Blackthorn.GS
 
         // Track players who already received a blessing
         private readonly HashSet<string> m_BlessedPlayers = new();
+        private byte ScalingLevel => Level;
 
         public override bool Interact(GamePlayer player)
         {
@@ -83,7 +84,11 @@ namespace Blackthorn.GS
                 "Please, take one of my blessings:\n\n" +
                 "[Echo's Serenity] Power Regeneration.\n" +
                 "[Echo's Emendation] Health Regeneration.\n" +
-                "[Echo's Fury] Additional Melee Damage.\n",
+                "[Echo's Fury] Additional Melee Damage.\n" +
+                "[Echo's Thorn] Damage Shield\n"+
+                "[Echo's Siphon] Lifetap Proc.\n" +
+                "[Echo's Ruin] Direct Damage Proc.\n\n",
+
                 eChatType.CT_Say,
                 eChatLoc.CL_PopupWindow);
 
@@ -127,6 +132,21 @@ namespace Blackthorn.GS
                     chosenSpell = HealthRegenBuff(player);
                     break;
 
+                case "Echo's Thorn":
+                    SayTo(player, "Let your enemies cruelty turn upon them.");
+                    chosenSpell = DamageShieldBuff(player);
+                    break;
+
+                case "Echo's Siphon":
+                    SayTo(player, "May your enemies life sustain you.");
+                    chosenSpell = LifetapProcBuff(player);
+                    break;
+
+                case "Echo's Ruin":
+                    SayTo(player, "All things must end.");
+                    chosenSpell = DirectDamageProcBuff(player);
+                    break;
+
                 default:
                     return false;
             }
@@ -167,8 +187,11 @@ namespace Blackthorn.GS
 
         private readonly Dictionary<byte, Spell> m_PowerRegenBuffs = new();
         private Spell PowerRegenBuff(GamePlayer player)
+
         {
-            if (m_PowerRegenBuffs.TryGetValue(player.LevelToUse, out var s))
+            byte camplevel = ScalingLevel;
+
+            if (m_PowerRegenBuffs.TryGetValue(camplevel, out var s))
                 return s;
 
             DbSpell spell = new()
@@ -176,7 +199,7 @@ namespace Blackthorn.GS
                 AllowAdd = false,
                 CastTime = 1,
                 Duration = 60 * 30,
-                Value = Math.Max(1, player.LevelToUse / 10),
+                Value = Math.Max(1, camplevel / 10),
                 ClientEffect = 980,
                 Icon = 980,
                 Name = "Echo's Vigor",
@@ -189,14 +212,15 @@ namespace Blackthorn.GS
             };
 
             Spell pom = new(spell, 50);
-            SkillBase.AddScriptedSpell(GlobalSpellsLines.Mob_Spells, pom);
-            return m_PowerRegenBuffs[player.LevelToUse] = pom;
+            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, pom);
+            return m_PowerRegenBuffs[camplevel] = pom;
         }
 
         private readonly Dictionary<byte, Spell> m_damageAddBuffs = new();
         private Spell DamageAddBuff(GamePlayer player)
         {
-            if (m_damageAddBuffs.TryGetValue(player.LevelToUse, out var s))
+            byte camplevel = ScalingLevel;
+            if (m_damageAddBuffs.TryGetValue(camplevel, out var s))
                 return s;
 
             DbSpell spell = new()
@@ -204,7 +228,7 @@ namespace Blackthorn.GS
                 AllowAdd = false,
                 CastTime = 1,
                 Duration = 60 * 30,
-                Damage = Math.Max(2, player.LevelToUse / 5),
+                Damage = Math.Max(2, camplevel / 5),
                 ClientEffect = 18,
                 Icon = 18,
                 Name = "Echo's Fury",
@@ -218,14 +242,15 @@ namespace Blackthorn.GS
             };
 
             Spell dab = new(spell, 50);
-            SkillBase.AddScriptedSpell(GlobalSpellsLines.Mob_Spells, dab);
-            return m_damageAddBuffs[player.LevelToUse] = dab;
+            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, dab);
+            return m_damageAddBuffs[camplevel] = dab;
         }
 
         private readonly Dictionary<byte, Spell> m_HealthRegenBuffs = new();
         private Spell HealthRegenBuff(GamePlayer player)
         {
-            if (m_HealthRegenBuffs.TryGetValue(player.LevelToUse, out var s))
+            byte camplevel = ScalingLevel;
+            if (m_HealthRegenBuffs.TryGetValue(camplevel, out var s))
                 return s;
 
             DbSpell spell = new()
@@ -233,7 +258,7 @@ namespace Blackthorn.GS
                 AllowAdd = false,
                 CastTime = 1,
                 Duration = 60 * 30,
-                Value = Math.Max(2, player.LevelToUse / 3),
+                Value = Math.Max(2, camplevel / 3),
                 Frequency = 20,
                 ClientEffect = 4915,
                 Icon = 4915,
@@ -247,9 +272,162 @@ namespace Blackthorn.GS
             };
 
             Spell hot = new(spell, 50);
-            SkillBase.AddScriptedSpell(GlobalSpellsLines.Mob_Spells, hot);
-            return m_HealthRegenBuffs[player.LevelToUse] = hot;
+            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, hot);
+            return m_HealthRegenBuffs[camplevel] = hot;
         }
+
+        private readonly Dictionary<byte, Spell> m_lifetapProcBuff = new();
+        private Spell LifetapProcBuff(GamePlayer player)
+        {
+            byte camplevel = ScalingLevel;
+            if (m_lifetapProcBuff.TryGetValue(camplevel, out var s))
+                return s;
+            Spell procSpell = LifetapProcSpell(player);
+            DbSpell spell = new()
+            {
+                AllowAdd = false,
+                CastTime = 1,
+                Duration = 60 * 30,
+                Frequency = 30,             //proc chance %
+                Value = procSpell.ID,       //hook to proc spell
+                ClientEffect = 9626,
+                Icon = 9626,
+                Name = "Echo's Siphon",
+                Range = 1500,
+                SpellID = 99004,
+                Target = eSpellTarget.REALM.ToString(),
+                Type = eSpellType.OffensiveProc.ToString(),
+                DamageType = (int)eDamageType.Spirit,
+                Uninterruptible = true,
+                MoveCast = true
+            };
+
+            Spell ltb = new(spell, 50);
+            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, ltb);
+            return m_damageAddBuffs[camplevel] = ltb;
+        }
+
+        private readonly Dictionary<byte, Spell> m_lifetapProcSpell = new();
+        private Spell LifetapProcSpell(GamePlayer player)
+        {
+            byte camplevel = ScalingLevel;
+            if (m_lifetapProcSpell.TryGetValue(camplevel, out var s))
+                return s;
+
+            DbSpell spell = new()
+            {
+                AllowAdd = false,
+                CastTime = 0,
+                Damage = Math.Max(5, (camplevel - 5) / 45) * 41,
+                Value = -100,
+                ClientEffect = 10081,
+                Icon = 10081,
+                Name = "Echo's Siphon Proc",
+                Range = 300,
+                SpellID = 99005,
+                LifeDrainReturn = 50,
+                Target = eSpellTarget.ENEMY.ToString(),
+                Type = eSpellType.Lifedrain.ToString(),
+                DamageType = (int)eDamageType.Spirit,
+                Uninterruptible = true,
+                MoveCast = true
+            };
+          
+            Spell ltp = new(spell, 50);
+            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, ltp);
+            return m_lifetapProcSpell[camplevel] = ltp;
+        }
+
+        private readonly Dictionary<byte, Spell> m_damageShieldBuffs = new();
+        private Spell DamageShieldBuff(GamePlayer player)
+        {
+            byte camplevel = ScalingLevel;
+            if (m_damageShieldBuffs.TryGetValue(camplevel, out var s))
+                return s;
+
+            DbSpell spell = new()
+            {
+                AllowAdd = false,
+                CastTime = 1,
+                Duration = 60 * 30,
+                Damage = Math.Max(0.1, (camplevel - 5) / 45.0) * 12.8,
+                ClientEffect = 5277,
+                Icon = 5277,
+                Name = "Echo's Thorn",
+                SpellID = 99006,
+                Target = eSpellTarget.REALM.ToString(),
+                Type = eSpellType.DamageShield.ToString(),
+                DamageType = (int)eDamageType.Spirit,
+                Uninterruptible = true,
+                MoveCast = true
+            };
+
+            Spell dsb = new(spell, 50);
+            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, dsb);
+            return m_damageAddBuffs[camplevel] = dsb;
+        }
+
+        private readonly Dictionary<byte, Spell> m_DirectDamageProcBuff = new();
+        private Spell DirectDamageProcBuff(GamePlayer player)
+        {
+            byte camplevel = ScalingLevel;
+            if (m_DirectDamageProcBuff.TryGetValue(camplevel, out var s))
+                return s;
+            Spell procSpellDD = DirectDamageProcSpell(player);
+            DbSpell spell = new()
+            {
+                AllowAdd = false,
+                CastTime = 1,
+                Duration = 60 * 30,
+                Frequency = 25,             //proc chance %
+                Value = procSpellDD.ID,       //hook to proc spell
+                ClientEffect = 1568,
+                Icon = 14877,
+                Name = "Echo's Ruin",
+                Range = 1500,
+                SpellID = 99007,
+                Target = eSpellTarget.REALM.ToString(),
+                Type = eSpellType.OffensiveProc.ToString(),
+                DamageType = (int)eDamageType.Spirit,
+                Uninterruptible = true,
+                MoveCast = true
+            };
+
+            Spell dds = new(spell, 50);
+            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, dds);
+            return m_damageAddBuffs[camplevel] = dds;
+        }
+
+        private readonly Dictionary<byte, Spell> m_DirectDamageProcSpell = new();
+        private Spell DirectDamageProcSpell(GamePlayer player)
+        {
+            byte camplevel = ScalingLevel;
+            if (m_DirectDamageProcSpell.TryGetValue(camplevel, out var s))
+                return s;
+
+            DbSpell spell = new()
+            {
+                AllowAdd = false,
+                CastTime = 3,
+                Duration = 0,
+                Damage = Math.Max(5, 5 + (camplevel - 5) * (115.0 / 45.0)),
+                Range = 300,    
+                ClientEffect = 7509,
+                Icon = 7509,
+                Name = "Echo's Ruin Proc",
+                SpellID = 99008,
+                Target = eSpellTarget.ENEMY.ToString(),
+                Type = eSpellType.DirectDamage.ToString(),
+                DamageType = (int)eDamageType.Spirit,
+                Uninterruptible = true,
+                MoveCast = true
+            };
+
+            Spell ddp = new(spell, 50);
+            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, ddp);
+            return m_DirectDamageProcSpell[camplevel] = ddp;
+        }
+
 
         // ================= CAMP END =================
 

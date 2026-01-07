@@ -150,7 +150,7 @@ namespace DOL.GS
 			AttackData ad = new AttackData();
 			ad.Attacker = this;
 			ad.Target = target;
-			ad.AttackType = AttackData.eAttackType.Ranged;
+			ad.AttackType = AttackData.eAttackType.Siege;
 			ad.AttackResult = eAttackResult.HitUnstyled;
 			ad.Damage = damageAmount;
 			ad.DamageType = MeleeDamageType;
