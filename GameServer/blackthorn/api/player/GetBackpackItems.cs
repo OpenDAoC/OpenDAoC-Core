@@ -35,7 +35,8 @@ namespace DOL.GS
                 SalvageCalculator calc = new SalvageCalculator();
                 TrashLootSalvageCalculator trashCalc = new TrashLootSalvageCalculator();
                 List<AppInventoryItem> items = new List<AppInventoryItem>();
-                foreach (var item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+                //foreach (var item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+                foreach (var item in player.Inventory.AllItems)
                 {
                     AppInventoryItem appItem = new AppInventoryItem(item);
                     appItem.slot = item.SlotPosition;

@@ -105,6 +105,11 @@ namespace DOL.GS
                 get;
                 set;
             }
+            public bool unlockedItems
+            {
+                get;set;
+
+            }
             #region Market Explorer Packets Debug
             /*
 

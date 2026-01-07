@@ -43,8 +43,7 @@ namespace DOL.GS
                 return;
             }
 
-            // As well as a bound model
-                DelveItemDto dto = JsonConvert.DeserializeObject<DelveItemDto>(body);
+            DelveItemDto dto = JsonConvert.DeserializeObject<DelveItemDto>(body);
 
             log.Info($"API delve item");
             if (string.IsNullOrEmpty(dto.objectId))
@@ -69,11 +68,27 @@ namespace DOL.GS
                 });
                 return;
             }
-            
+
+            List<string> delveList = new List<string>();
             List<DbInventoryItem> items = player.TempProperties.GetProperty<List<DbInventoryItem>>("MARKET_SEARCH_RESULTS");
             if (items == null)
             {
-                log.Info($"No market search results");
+                log.Info($"No market search results for {dto.objectId}");
+
+                DbItemTemplate itemtemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>(dto.objectId);
+                if (itemtemplate != null)
+                {
+                    var fakeItem = new GameInventoryItem(itemtemplate);
+                    player.DelveItem(fakeItem, delveList);
+                    if (delveList.Count > 0)
+                        player.Out.SendCustomTextWindow(fakeItem.Name, delveList);
+
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = true,
+                    });
+                    return;
+                }
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = false,
@@ -94,8 +109,7 @@ namespace DOL.GS
                 });
                 return;
             }
-            
-            List<string> delveList = new List<string>();
+             
             player.DelveItem(item, delveList);
             if (delveList.Count > 0)
                 player.Out.SendCustomTextWindow(item.Name, delveList);

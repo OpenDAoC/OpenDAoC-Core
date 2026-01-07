@@ -131,15 +131,30 @@ namespace DOL.GS
 
             item.Utility = Math.Round(item.GetTotalUtility(), 1);
             ItemDatabaseItem dbItem = new ItemDatabaseItem(item);
-         /*   if (item.ProcSpellID > 0)
+            if (item.ProcSpellID > 0)
             {
                 Spell spell = SkillBase.GetSpellByID(item.ProcSpellID);
-                SpellLine spellLine = GlobalSpellsLines.BTUI_DelveSpellLine;
+                if (spell != null)
+                {
+                    dbItem.ProcType = spell.SpellType.ToString();
+                }
+                /*SpellLine spellLine = GlobalSpellsLines.BTUI_DelveSpellLine;
                 ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(null, spell, spellLine);
-                string description = spellHandler.ShortDescription;
-                dbItem.ProcDescription = description;
+                string description = spellHandler.ShortDescription;*/
 
-            }*/
+            }
+            if (item.SpellID > 0)
+            {
+                Spell spell = SkillBase.GetSpellByID(item.SpellID);
+                if (spell != null)
+                {
+                    dbItem.ChargeType = spell.SpellType.ToString();
+                }
+                /*SpellLine spellLine = GlobalSpellsLines.BTUI_DelveSpellLine;
+                ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(null, spell, spellLine);
+                string description = spellHandler.ShortDescription;*/
+
+            }
 
             var lootListIds = LootGeneratorTemplateSets.GetLootListIDsForItem(item.Id_nb.ToLower());
             dbItem.MobsThatDrop = new List<MobThatDropItem>();
@@ -332,6 +347,8 @@ namespace DOL.GS
             get;
             set;
         }
+        public string ProcType { get; set; }
+        public string ChargeType { get; set; }
     }
     public class MobThatDropItem
     {
