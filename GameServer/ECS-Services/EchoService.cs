@@ -83,6 +83,7 @@ namespace DOL.GS
                 foreach (var zone in region.Zones)
                 {
                     if (zone.IsDungeon) continue;
+                    if (zone.IsRvR) continue;
                     var mobs = zone.GetNPCsOfZone(eRealm.None); // Get all mobs regardless of realm? Or maybe specific realms? Assuming all for now.
                     
                     // Filter out non-monsters if necessary (e.g. merchants, guards might be excluded?)
