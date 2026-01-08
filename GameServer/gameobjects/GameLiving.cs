@@ -2902,6 +2902,23 @@ namespace DOL.GS
 			base.Delete();
 		}
 
+		public override void OnZoneChanged(Zone oldZone, Zone newZone)
+		{
+			bool wasInRvR = oldZone?.IsRvR == true;
+			bool isInRvR = newZone?.IsRvR == true;
+
+			// Only check if RvR status changed
+			if (wasInRvR == isInRvR)
+				return;
+
+			// Handle zone-restricted effects
+			foreach (ECSGameSpellEffect effect in effectListComponent.GetSpellEffects())
+			{
+				if (effect is IZoneRestricted zoneRestrictedEffect)
+					zoneRestrictedEffect.HandleRvRZoneChange(isInRvR);
+			}
+		}
+
 		#endregion
 		#region Speed/Heading/Target/GroundTarget/GuildName/SitState/Level
 
