@@ -1260,7 +1260,7 @@ namespace DOL.GS.Spells
 			if (IsQuickCasting && Spell.CastTime > 0)
 				powerCost *= 2;
 
-			return (int) powerCost;
+			return (int) Math.Round(powerCost);
 		}
 
 		public virtual int CalculateEnduranceCost()
