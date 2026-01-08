@@ -8,12 +8,29 @@ using System.Linq;
 
 namespace DOL.GS
 {
-    public class Blackthorn_BGBolsterECSEffect : ECSGameAbilityEffect
+    public class Blackthorn_BGBolsterECSEffect : ECSGameAbilityEffect, IZoneRestricted
     {
         public Blackthorn_BGBolsterECSEffect(in ECSGameEffectInitParams initParams)
             : base(initParams)
         {
             EffectType = eEffect.BGBolster;
+        }
+
+        public void HandleZoneChange(Zone oldZone, Zone newZone)
+        {
+            BTPlayer player = Owner as BTPlayer;
+            if (player == null)
+                return;
+
+            bool shouldBeActiveInNewZone = newZone != null && newZone.IsOF &&
+                                          (newZone.ZoneRegion?.ID == 239 || newZone.ZoneRegion?.ID == 240 || newZone.ZoneRegion?.ID == 241);
+
+            if (!shouldBeActiveInNewZone && IsActive)
+            {
+                End();
+                player.PlayerObjectCache.Clear();
+                player.Out.SendMessage("You have left the Old Frontiers. Your bolster has been removed.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
         }
 
         public override ushort Icon { get { return 3092; } }

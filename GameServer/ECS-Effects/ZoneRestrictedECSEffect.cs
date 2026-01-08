@@ -4,11 +4,10 @@ namespace DOL.GS
 {
     public interface IZoneRestricted
     {
-        ECSGameSpellEffect AsEffect();
-
-        void HandleRvRZoneChange(bool isInRvR)
+        void HandleZoneChange(Zone oldZone, Zone newZone)
         {
-            var effect = AsEffect();
+            bool isInRvR = newZone?.IsRvR == true;
+            var effect = (ECSGameEffect)this;
 
             if (effect.IsActive && isInRvR)
             {
@@ -29,12 +28,9 @@ namespace DOL.GS
     {
         public ZoneRestrictedStatBuffECSEffect(in ECSGameEffectInitParams initParams) : base(initParams) { }
 
-        public ECSGameSpellEffect AsEffect() => this;
-
         public override void OnStartEffect()
         {
             base.OnStartEffect();
-
             if (Owner?.CurrentZone?.IsRvR == true)
                 Disable();
         }
@@ -44,12 +40,9 @@ namespace DOL.GS
     {
         public ZoneRestrictedDamageAddECSEffect(in ECSGameEffectInitParams initParams) : base(initParams) { }
 
-        public ECSGameSpellEffect AsEffect() => this;
-
         public override void OnStartEffect()
         {
             base.OnStartEffect();
-
             if (Owner?.CurrentZone?.IsRvR == true)
                 Disable();
         }
@@ -59,12 +52,9 @@ namespace DOL.GS
     {
         public ZoneRestrictedDamageShieldECSEffect(in ECSGameEffectInitParams initParams) : base(initParams) { }
 
-        public ECSGameSpellEffect AsEffect() => this;
-
         public override void OnStartEffect()
         {
             base.OnStartEffect();
-
             if (Owner?.CurrentZone?.IsRvR == true)
                 Disable();
         }
@@ -74,12 +64,9 @@ namespace DOL.GS
     {
         public ZoneRestrictedProcECSEffect(in ECSGameEffectInitParams initParams) : base(initParams) { }
 
-        public ECSGameSpellEffect AsEffect() => this;
-
         public override void OnStartEffect()
         {
             base.OnStartEffect();
-
             if (Owner?.CurrentZone?.IsRvR == true)
                 Disable();
         }
