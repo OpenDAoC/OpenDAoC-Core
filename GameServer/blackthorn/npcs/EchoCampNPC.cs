@@ -72,7 +72,7 @@ namespace Blackthorn.GS
                 return true;
             }
 
-            // CAMP CLEARED — OFFER BLESSING OPTIONS
+            // CAMP CLEARED ï¿½ OFFER BLESSING OPTIONS
             if (m_BlessedPlayers.Contains(player.InternalID))
             {
                 SayTo(player, "I have already given you my blessing. May it serve you well.");
@@ -152,7 +152,7 @@ namespace Blackthorn.GS
             }
 
             // Cast on player
-            CastSpell(chosenSpell, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells));
+            CastSpell(chosenSpell, SkillBase.GetSpellLine(GlobalSpellsLines.Lost_Soul));
 
             // Cast on pet if one exists
             ApplyBuffToPet(player, chosenSpell);
@@ -167,7 +167,7 @@ namespace Blackthorn.GS
             if (player.ControlledBrain?.Body is GameLiving pet && pet.IsAlive)
             {
                 TargetObject = pet;
-                CastSpell(spell, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells));
+                CastSpell(spell, SkillBase.GetSpellLine(GlobalSpellsLines.Lost_Soul));
             }
         }
 
@@ -206,7 +206,7 @@ namespace Blackthorn.GS
                 Range = 1500,
                 SpellID = 99002,
                 Target = eSpellTarget.REALM.ToString(),
-                Type = eSpellType.PowerOverTime.ToString(),
+                Type = eSpellType.PowerRegenBuff.ToString(),
                 Uninterruptible = true,
                 MoveCast = true
             };
