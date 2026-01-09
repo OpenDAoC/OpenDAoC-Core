@@ -1,14 +1,12 @@
-using DOL.Database;
-using DOL.Events;
-using DOL.GS.API;
-using DOL.GS.GameEvents;
-using DOL.GS.Spells;
-using DOL.Logging;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading;
+using DOL.Database;
+using DOL.Events;
+using DOL.GS.GameEvents;
+using DOL.Logging;
 
 namespace DOL.GS
 {
@@ -22,13 +20,6 @@ namespace DOL.GS
         public readonly int? MinLevel { get; init; }
         public readonly int? MaxLevel { get; init; }
         public readonly eRealm? Realm { get; init; }
-
-        public bool HasAny =>
-            !string.IsNullOrEmpty(Name) ||
-            ObjectType.HasValue ||
-            MinLevel.HasValue ||
-            MaxLevel.HasValue ||
-            Realm.HasValue;
     }
 
     /// <summary>
@@ -255,8 +246,12 @@ namespace DOL.GS
             {
                 List<HashSet<ItemDatabaseItem>> resultSets = GetMatchingSets(query);
 
-                if (resultSets == null || resultSets.Count == 0)
-                    return query.HasAny ? Array.Empty<ItemDatabaseItem>() : new List<ItemDatabaseItem>(_allItems);
+                // Return the full list if no filter was provided.
+                if (resultSets == null)
+                    return [.. _allItems];
+
+                if (resultSets.Count == 0)
+                    return [];
 
                 // Start with a copy of the smallest set for efficiency
                 HashSet<ItemDatabaseItem> smallestSet = resultSets[0];
