@@ -1850,16 +1850,13 @@ namespace DOL.GS
                 {
                     receivedEntryMessage = true;
 
-
                     string message = $"Welcome to the Blackthorn Beta!\nTry out our new Frontier Monster Slaying Tasks - use /fms for more information";
                     foreach (string msg in message.Split('\n'))
                     {
                         Out.SendMessage(msg, eChatType.CT_BattleGroup, eChatLoc.CL_ChatWindow);
+                    }
 
-                    } 
-                  //  string message = $"Welcome to the Blackthorn Beta!";
-
-                    Out.SendMessage(message, eChatType.CT_BattleGroup, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage("[BETA] Use /ofbolster to boost your character from Level 10 for RvR testing. This feature will be removed at launch.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
                     int accountVersion = Launcher.GetAccountVersion(Client.Account.Name);
 
                     int latestLauncher = LauncherVersionTimer.LauncherVersion;
