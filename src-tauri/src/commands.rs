@@ -66,6 +66,21 @@ use crate::nix_help::{
 };
 
 #[tauri::command]
+pub async fn run_updater(window: WebviewWindow) {
+    #[cfg(unix)]
+    {
+        Command::new("BTLauncherUpdater").spawn().unwrap();
+        window.close().unwrap();
+    }
+
+    #[cfg(windows)]
+    {
+        Command::new("BTLauncherUpdater.exe").spawn().unwrap();
+        window.close().unwrap();
+    }
+}
+
+#[tauri::command]
 pub async fn write_text_file(window: WebviewWindow, game_path: String, _content: String) {
     let app = window.app_handle();
     println!("game_path: {}", game_path);
@@ -475,7 +490,7 @@ pub async fn run_command(
     class_buttons: Vec<String>,
 ) -> String {
     let app = window.app_handle();
-    
+
     // Check if game1127.dll is already open (DAOC is running)
     // Check if game1127.dll is already open (DAOC is running)
     let mut sys = System::new_all();
@@ -489,7 +504,7 @@ pub async fn run_command(
             return "Game already running".to_string();
         }
     }
-    
+
     let _ = window.clone().minimize();
     //hide_show(HIDE_ALL_NAME, app);
     log::debug!("char_select_combos: {:?}", char_select_combos);
@@ -917,13 +932,13 @@ pub enum MajorEvents {
 #[tauri::command]
 pub fn hide_btui_window(window: WebviewWindow, label: String) {
     let app: &AppHandle = window.app_handle();
-    log::info!("[Commands] Hiding BTUI window with label: {}", label);
-    
+    log::debug!("[Commands] Hiding BTUI window with label: {}", label);
+
     // Remove the label from active_windows
     let mut active_windows = get_active_windows(app.state::<ActiveBTUIWindows>());
     active_windows.retain(|w| w != &label);
     set_active_windows(active_windows, app.state::<ActiveBTUIWindows>());
-    
+
     // Find and minimize the window by label
     if let Some(window_to_hide) = app.get_webview_window(&label) {
         log::info!("[Commands] Found window {} - minimizing", label);
@@ -931,7 +946,7 @@ pub fn hide_btui_window(window: WebviewWindow, label: String) {
     } else {
         log::warn!("[Commands] Window with label {} not found", label);
     }
-    
+
     // Set DAOC to focused
     let pid = get_daoc_pid(app.state::<DAOCProcessId>());
     log::info!("[Commands] Setting DAOC (PID: {}) to focused", pid);
@@ -943,16 +958,18 @@ pub fn hide_btui_window(window: WebviewWindow, label: String) {
 pub fn show_open_window(window: WebviewWindow, label: String) {
     let app: &AppHandle = window.app_handle();
     log::info!("[Commands] show_open_windoww with label: {}", label);
-    
+
     // Find and minimize the window by label
     if let Some(window_to_hide) = app.get_webview_window(&label) {
         log::info!("[Commands] Found window {} - show_open_window", label);
         let _ = window_to_hide.unminimize();
     } else {
-        log::warn!("[Commands] show_open_window Window with label {} not found", label);
+        log::warn!(
+            "[Commands] show_open_window Window with label {} not found",
+            label
+        );
     }
 }
-
 
 #[tauri::command]
 pub fn set_game_focused(state: State<DAOCProcessId>) {
