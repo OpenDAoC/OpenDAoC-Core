@@ -98,6 +98,9 @@ export class InventoryItem {
     zoneID: number;
     name: string;
   }[];
+
+  chargeType?: string;
+  procType?: string;
 }
 
 export class SearchFilter {
@@ -127,6 +130,9 @@ export class SearchFilter {
   btBonus3?: number;
 
   unlockedItems?: boolean;
+
+  btProcType?: string;
+  btChargeType?: string;
 }
 
 export const DefaultSearchFilter: SearchFilter = {

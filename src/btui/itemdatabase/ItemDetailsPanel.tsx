@@ -162,7 +162,19 @@ export default function ItemDetailsPanel({
                   {bonus}
                 </div>
               ))}
+              {item.procType && (
+                <div className="text-xs text-white">
+                  Proc: {item.procType}
+                </div>
+              )}
+              {item.chargeType && (
+                <div className="text-xs text-white">
+                  Charge: {item.chargeType}
+                </div>
+              )}
             </div>
+
+
           </div>
         )}
 

@@ -1,8 +1,18 @@
-import { RefObject } from "react";
+import { RefObject, useEffect, useMemo, useRef, useState } from "react";
 import DAoCCheckbox from "../components/DAoCCheckbox";
 import DAoCStatSelection from "../components/DAoCStatSelection";
 import { setWindowHasFocus } from "../../util";
 import { SearchFilter } from "./types";
+import { CHARGES_DATA } from "../itemdatabase/charges";
+import { PROCS_DATA } from "../itemdatabase/procs";
+
+// Map realm numbers to data keys
+const REALM_KEY_MAP: Record<number, keyof typeof PROCS_DATA> = {
+  0: "None",
+  1: "_FirstPlayerRealm",
+  2: "Midgard",
+  3: "_LastPlayerRealm",
+};
 
 interface AdvancedFiltersPanelProps {
   visible: boolean;
@@ -23,6 +33,7 @@ interface AdvancedFiltersPanelProps {
     value: number;
     text: string;
   } | null>;
+  realm?: number;
 }
 
 export default function AdvancedFiltersPanel({
@@ -35,7 +46,50 @@ export default function AdvancedFiltersPanel({
   stat2TypeRef,
   stat3Ref,
   stat3TypeRef,
+  realm = 0,
 }: AdvancedFiltersPanelProps) {
+  const [showProcDropdown, setShowProcDropdown] = useState(false);
+  const [showChargeDropdown, setShowChargeDropdown] = useState(false);
+  const procDropdownRef = useRef<HTMLDivElement>(null);
+  const chargeDropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdowns when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        procDropdownRef.current &&
+        !procDropdownRef.current.contains(event.target as Node)
+      ) {
+        setShowProcDropdown(false);
+      }
+      if (
+        chargeDropdownRef.current &&
+        !chargeDropdownRef.current.contains(event.target as Node)
+      ) {
+        setShowChargeDropdown(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // Get unique proc types for the current realm
+  const procTypes = useMemo(() => {
+    const realmKey = REALM_KEY_MAP[realm] || "None";
+    const procs = PROCS_DATA[realmKey] || [];
+    const uniqueProcs = [...new Set(procs.filter((p): p is string => p !== null))];
+    return uniqueProcs.sort();
+  }, [realm]);
+
+  // Get unique charge types for the current realm
+  const chargeTypes = useMemo(() => {
+    const realmKey = REALM_KEY_MAP[realm] || "None";
+    const charges = CHARGES_DATA[realmKey] || [];
+    const uniqueCharges = [...new Set(charges.filter((c): c is string => c !== null))];
+    return uniqueCharges.sort();
+  }, [realm]);
+
   return (
     <div
       className={`flex-grow overflow-hidden p-4 ${visible ? "block" : "hidden"}`}
@@ -68,6 +122,86 @@ export default function AdvancedFiltersPanel({
       >
         <div>Only Show Useable Items</div>
       </DAoCCheckbox>
+
+      <div className="flex justify-start items-center gap-px mt-4">
+        <div className="font-bold mr-2 w-24 text-left">Proc Type</div>
+        <div className="relative" ref={procDropdownRef}>
+          <div
+            className="bg-neutral-800 py-1 px-2 rounded-md cursor-pointer min-w-[180px]"
+            onClick={() => {
+              setShowProcDropdown((prev) => !prev);
+              setShowChargeDropdown(false);
+            }}
+          >
+            {searchFilter.btProcType || "Any"}
+          </div>
+          {showProcDropdown && (
+            <div className="z-20 overflow-y-scroll max-h-[200px] w-[200px] absolute top-[30px] left-0 bg-neutral-800 p-2 border border-neutral-700 rounded-md">
+              <div
+                className="hover:bg-neutral-900 px-1 cursor-pointer"
+                onClick={() => {
+                  setSearchFilter({ ...searchFilter, btProcType: undefined });
+                  setShowProcDropdown(false);
+                }}
+              >
+                Any
+              </div>
+              {procTypes.map((proc) => (
+                <div
+                  key={proc}
+                  className="hover:bg-neutral-900 px-1 cursor-pointer"
+                  onClick={() => {
+                    setSearchFilter({ ...searchFilter, btProcType: proc ?? "" });
+                    setShowProcDropdown(false);
+                  }}
+                >
+                  {proc}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="flex justify-start items-center gap-px mt-2">
+        <div className="font-bold mr-2 w-24 text-left">Charge Type</div>
+        <div className="relative" ref={chargeDropdownRef}>
+          <div
+            className="bg-neutral-800 py-1 px-2 rounded-md cursor-pointer min-w-[180px]"
+            onClick={() => {
+              setShowChargeDropdown((prev) => !prev);
+              setShowProcDropdown(false);
+            }}
+          >
+            {searchFilter.btChargeType || "Any"}
+          </div>
+          {showChargeDropdown && (
+            <div className="z-20 overflow-y-scroll max-h-[200px] w-[200px] absolute top-[30px] left-0 bg-neutral-800 p-2 border border-neutral-700 rounded-md">
+              <div
+                className="hover:bg-neutral-900 px-1 cursor-pointer"
+                onClick={() => {
+                  setSearchFilter({ ...searchFilter, btChargeType: undefined });
+                  setShowChargeDropdown(false);
+                }}
+              >
+                Any
+              </div>
+              {chargeTypes.map((charge) => (
+                <div
+                  key={charge}
+                  className="hover:bg-neutral-900 px-1 cursor-pointer"
+                  onClick={() => {
+                    setSearchFilter({ ...searchFilter, btChargeType: charge ?? "" });
+                    setShowChargeDropdown(false);
+                  }}
+                >
+                  {charge}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
 
       <div className="font-bold mr-2 mt-4 w-24 text-left">Stats</div>
       <DAoCStatSelection ref={stat1Ref} refType={stat1TypeRef} />
