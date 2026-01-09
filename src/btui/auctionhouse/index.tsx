@@ -336,11 +336,11 @@ function AuctionHouse() {
   }, [minPrice, maxPrice]);
 
   const stat1Ref = useRef<HTMLInputElement>(null);
-  const stat1TypeRef = useRef<HTMLInputElement>(null);
+  const stat1TypeRef = useRef<{ value: number; text: string } | null>(null);
   const stat2Ref = useRef<HTMLInputElement>(null);
-  const stat2TypeRef = useRef<HTMLInputElement>(null);
+  const stat2TypeRef = useRef<{ value: number; text: string } | null>(null);
   const stat3Ref = useRef<HTMLInputElement>(null);
-  const stat3TypeRef = useRef<HTMLInputElement>(null);
+  const stat3TypeRef = useRef<{ value: number; text: string } | null>(null);
 
   const SIZE = {
     Width: 943,
@@ -540,6 +540,7 @@ function AuctionHouse() {
                     stat2TypeRef={stat2TypeRef}
                     stat3Ref={stat3Ref}
                     stat3TypeRef={stat3TypeRef}
+                    visible={true}
                   />
                 ) : (
                   <SearchResultsPanel
