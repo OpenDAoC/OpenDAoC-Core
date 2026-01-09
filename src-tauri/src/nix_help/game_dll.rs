@@ -1,5 +1,5 @@
 //! src/nix_help/game_dll.rs
-use crate::commands::set_daoc_pid;
+use crate::commands::{get_daoc_pid, set_daoc_pid};
 use crate::nix_help::patcher;
 use crate::{DAOCProcessId, APP_HANDLE};
 
@@ -66,26 +66,29 @@ pub fn start_daoc(
 
     let umu_pid = Pid::from_raw(game_process.id() as i32);
     println!("[Launcher] Umu started with Linux PID: {}", umu_pid);
-    let mut game_pid = 0;
+    
     let mut sys = System::new_all();
     loop {
         sys.refresh_all();
+        let mut game_pid    = 0;
         for p in sys.processes_by_exact_name(&OsStr::from("game1127.dll")) {
             log::debug!("{}:{}", p.pid(), p.name().display());
-            game_pid = Pid::from_raw(p.pid().as_u32() as i32);
+            game_pid = p.pid().as_u32();
+            set_daoc_pid(daoc_state.clone(), game_pid);
             break;
         }
+        if game_pid != 0 {
+            break;
+        } 
         thread::sleep(Duration::from_millis(100)); // Give Wine time to load the module
     }
+    
+    let game_pid = get_daoc_pid(daoc_state);
 
-    if (game_pid == 0) {
-        log::debug!("[Launcher] failed to get game PID");
-    }
-
-    set_daoc_pid(daoc_state, game_process.id());
     // 2. Suspend the game process
-    log::debug!("[Launcher] Suspending game process...");
-    kill(game_pid, Signal::SIGSTOP).expect("Failed to suspend process.");
+    log::debug!("[Launcher] Suspending game process with id {}...", game_pid);
+    let g_pid = Pid::from_raw(game_pid as i32);
+    kill(g_pid, Signal::SIGSTOP).expect("Failed to suspend process.");
 
     // 3. Define and apply the DisableEncryption patch
     let disable_encryption_patch = patcher::Patch {
@@ -122,7 +125,7 @@ pub fn start_daoc(
         changes: HashMap::from([(7, 0x01), (23, 0x01)]),
     };
 
-    match patcher::apply(game_pid, game_module_name, &disable_encryption_patch) {
+    match patcher::apply(g_pid, game_module_name, &disable_encryption_patch) {
         Ok(addr) => println!(
             "  ✅ Patch '{}' applied successfully near 0x{:X}",
             disable_encryption_patch.name, addr
@@ -132,7 +135,7 @@ pub fn start_daoc(
 
     // 4. Resume the game process
     println!("[Launcher] Resuming game process...");
-    kill(game_pid, Signal::SIGCONT).expect("Failed to resume process.");
+    kill(g_pid, Signal::SIGCONT).expect("Failed to resume process.");
 
     //apply_char_select_patches(game_pid);
 
