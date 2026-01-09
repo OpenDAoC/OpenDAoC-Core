@@ -117,10 +117,10 @@ function Login() {
   const [captureKeyFor, setCaptureKeyFor] = useState<string | null>(null);
 
   const [version, setVersion] = useState<string>(
-    "Error getting launcher version",
+    isTauri ? "Error getting launcher version" : "0.9.2",
   );
   const [cVersion, setCVersion] = useState<string>(
-    "Error getting client version",
+    isTauri ?  "Error getting client version" : "0.9.2"
   );
   const [executablePath, setExecutablePath] = useState<string>("notfound");
   const executableDirectory = useRef<string>("");
@@ -156,14 +156,6 @@ function Login() {
       "BlackthornLauncher.exe",
       "",
     );
-
-    /*
-            await invoke('dotnet_request', {
-              request: JSON.stringify({ controller: 'home', action: 'updateExePath', data: executableDirPath.replace("\BlackthornLauncher.exe", "") })
-            })
-            await invoke('dotnet_request', {
-              request: JSON.stringify({ controller: 'home', action: 'startPatcher', data: appVersion })
-            })*/
 
     const doesExist = await exists("config.json", {
       baseDir: BaseDirectory.Resource,
@@ -264,7 +256,7 @@ function Login() {
     checkForUpdates();
   }, []);
 
-  const [state, setState] = useState<LoginState>("settings");
+  const [state, setState] = useState<LoginState>(isTauri ? "settings" : "ready to login");
 
   const [hwid, setHWID] = useState<string>("");
 
@@ -605,25 +597,24 @@ function Login() {
     }
     localStorage.setItem("last_username", details.username);
 
+    console.log("login 2");
     let lastMsg = "";
-    try {
+    try { 
       lastMsg = "Logging into server";
-      const response = await fetch(
-        `http://${getDevMode() ? CONFIG.DEV_SERVER_API_URL : CONFIG.SERVER_API_URL}:5000/login`,
+      const response = await httpPost(
+        `login`,
         {
-          method: "POST",
-          body: JSON.stringify({
-            username: details.username.replace("_dev", ""),
-            password: details.password,
-            version,
+          username: details.username.replace("_dev", ""),
+          password: details.password,
+          version,
 
-            //   creatingCharacter: true
-          }),
-        },
-      );
+        //   creatingCharacter: true
+      });
 
       console.log("response", response);
-      let data = await response.json();
+      let data = response;
+
+      console.log("response", response); 
       /*
             let response = await fetch(`http://${config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/login`, {
               method: "POST",
@@ -830,6 +821,10 @@ function Login() {
   const [pathError, setPathError] = useState<string>("");
 
   const openSetGamePath = async () => {
+    if (!isTauri) {
+      console.log("openSetGamePath called from browser");
+      return;
+    }
     console.debug("[Login] open set game path");
     const selectedPath = await open({
       directory: true,
@@ -876,6 +871,8 @@ function Login() {
   };
 
   const saveConfig = (conf: Config) => {
+    if (!isTauri) return;
+
     let txt = JSON.stringify(conf);
     console.log("Config saved", conf);
     writeTextFile("config.json", txt, {
@@ -1195,6 +1192,7 @@ function Login() {
                 BTUI Key Bindings
               </DAoCButton>
             )}
+            {!isTauri && <WebHamburgerMenuOptions />}
           </div>
         );
       case "keybindings":
