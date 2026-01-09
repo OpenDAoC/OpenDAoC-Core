@@ -605,8 +605,9 @@ namespace DOL.GS
 						{
 							itemData.CraftedInTown = townController.Name;
 						}
-						
-						GameServer.Database.SaveObject(itemData);
+
+						itemData.Dirty = true;
+                        ItemDataCache.Update(itemData); 
 					}
 
 					// Store original quality and level in metadata

@@ -101,7 +101,11 @@ namespace DOL.GS
                 foreach (var template in allTemplates)
                 {
                     AddItemInternal(template, lootListIdXNPCs);
-                } 
+                }
+
+                System.IO.File.WriteAllText($"charges.json", Newtonsoft.Json.JsonConvert.SerializeObject(allChargeTypes));
+                System.IO.File.WriteAllText($"procs.json", Newtonsoft.Json.JsonConvert.SerializeObject(allProcTypes));
+
                 watch.Stop();
 
                 log.Info($"ItemSearchEngine initialized with {_allItems.Count} item templates, took {watch.ElapsedMilliseconds}ms");
@@ -126,35 +130,31 @@ namespace DOL.GS
         }
 
         int addedMobDataCount = 0;
+        Dictionary<eRealm, List<string>> allChargeTypes = new Dictionary<eRealm, List<string>>()
+        {
+            { eRealm.None, new List<string>() },
+            { eRealm.Albion, new List<string>() },
+            { eRealm.Midgard, new List<string>() },
+            { eRealm.Hibernia, new List<string>() },
+        };
+        Dictionary<eRealm, List<string>> allProcTypes = new Dictionary<eRealm, List<string>>()
+        {
+
+            { eRealm.None, new List<string>() },
+            { eRealm.Albion, new List<string>() },
+            { eRealm.Midgard, new List<string>() },
+            { eRealm.Hibernia, new List<string>() },
+        };
         private bool AddItemInternal(DbItemTemplate item, Dictionary<string, List<GameNPC>> lootListIdXNPCs)
         {
 
             item.Utility = Math.Round(item.GetTotalUtility(), 1);
             ItemDatabaseItem dbItem = new ItemDatabaseItem(item);
-            if (item.ProcSpellID > 0)
-            {
-                Spell spell = SkillBase.GetSpellByID(item.ProcSpellID);
-                if (spell != null)
-                {
-                    dbItem.ProcType = spell.SpellType.ToString();
-                }
-                /*SpellLine spellLine = GlobalSpellsLines.BTUI_DelveSpellLine;
-                ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(null, spell, spellLine);
-                string description = spellHandler.ShortDescription;*/
+             
 
-            }
-            if (item.SpellID > 0)
-            {
-                Spell spell = SkillBase.GetSpellByID(item.SpellID);
-                if (spell != null)
-                {
-                    dbItem.ChargeType = spell.SpellType.ToString();
-                }
-                /*SpellLine spellLine = GlobalSpellsLines.BTUI_DelveSpellLine;
-                ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(null, spell, spellLine);
-                string description = spellHandler.ShortDescription;*/
+            
 
-            }
+
 
             var lootListIds = LootGeneratorTemplateSets.GetLootListIDsForItem(item.Id_nb.ToLower());
             dbItem.MobsThatDrop = new List<MobThatDropItem>();
@@ -173,6 +173,45 @@ namespace DOL.GS
                     }).ToList());
                     addedMobDataCount += npcsWhichDrop.Count;
                 } 
+            }
+            if (dbItem.MobsThatDrop.Count > 0)
+            {
+                if (item.ProcSpellID > 0)
+                {
+                    Spell spell = SkillBase.GetSpellByID(item.ProcSpellID);
+                    if (spell != null)
+                    {
+                        dbItem.ProcType = spell.SpellType.ToString();
+                    }
+                    allProcTypes[(eRealm)item.Realm].Add(dbItem.ProcType);
+
+                    if ((eRealm)item.Realm == eRealm.None)
+                    {
+                        allProcTypes[eRealm.Albion].Add(dbItem.ProcType);
+                        allProcTypes[eRealm.Midgard].Add(dbItem.ProcType);
+                        allProcTypes[eRealm.Hibernia].Add(dbItem.ProcType);
+                    }
+
+                }
+                if (item.SpellID > 0)
+                {
+                    Spell spell = SkillBase.GetSpellByID(item.SpellID);
+                    if (spell != null)
+                    {
+                        dbItem.ChargeType = spell.SpellType.ToString();
+
+
+                        allChargeTypes[(eRealm)item.Realm].Add(dbItem.ChargeType);
+
+                        if ((eRealm)item.Realm == eRealm.None)
+                        {
+                            allChargeTypes[eRealm.Albion].Add(dbItem.ChargeType);
+                            allChargeTypes[eRealm.Midgard].Add(dbItem.ChargeType);
+                            allChargeTypes[eRealm.Hibernia].Add(dbItem.ChargeType);
+                        }
+                    }
+
+                }
             }
             if (!_allItems.Add(dbItem))
                 return false;

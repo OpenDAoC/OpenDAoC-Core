@@ -110,6 +110,16 @@ namespace DOL.GS
                 get;set;
 
             }
+            public string btProcType
+            {
+                get; set;
+
+            }
+            public string btChargeType
+            {
+                get; set;
+
+            }
             #region Market Explorer Packets Debug
             /*
 
