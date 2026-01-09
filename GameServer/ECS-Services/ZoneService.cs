@@ -74,6 +74,7 @@ namespace DOL.GS
                         {
                             currentZone.OnObjectRemovedFromZone();
                             destinationZone.OnObjectAddedToZone();
+                            node.Value.OnZoneChanged(currentZone, destinationZone);
                         }
                     }
                     else
@@ -81,7 +82,10 @@ namespace DOL.GS
                         currentSubZone.RemoveObject(node);
 
                         if (changingZone)
+                        {
                             currentZone.OnObjectRemovedFromZone();
+                            node.Value.OnZoneChanged(currentZone, null);
+                        }
                     }
                 }
                 else
@@ -89,7 +93,10 @@ namespace DOL.GS
                     destinationSubZone.AddObject(node);
 
                     if (changingZone)
+                    {
                         destinationZone.OnObjectAddedToZone();
+                        node.Value.OnZoneChanged(null, destinationZone);
+                    }
                 }
             }
             catch (Exception e)

@@ -10399,9 +10399,11 @@ namespace DOL.GS
 
             // Get all active spell effects on the player (from any source)
             // BUT exclude limited buffs (subsistence, stat buffs, secondary charge buffs, and item charge buffs)
+            // AND exclude zone-restricted effects (they manage themselves)
             var effectsToCancel = effectListComponent.GetSpellEffects()
                 .Where(e => e.SpellHandler?.Spell != null
-                         && !excludedSpellIds.Contains(e.SpellHandler.Spell.ID))
+                         && !excludedSpellIds.Contains(e.SpellHandler.Spell.ID)
+                         && e is not IZoneRestricted)
                 .ToList();
 
             // Cancel each effect

@@ -1471,6 +1471,8 @@ namespace DOL.GS
 		}
 
 		public virtual void OnUpdateOrCreateForPlayer() { }
+        
+		public virtual void OnZoneChanged(Zone oldZone, Zone newZone) { }
 
 		public virtual bool Chance(RandomDeckEvent deckEvent, int chancePercent)
 		{
