@@ -16,7 +16,7 @@ export default function CategoryMenu({
   setSelectedMenu,
 }: CategoryMenuProps) {
   return (
-    <div className="h-[360px] overflow-y-auto overflow-x-hidden mb-4">
+    <div className="h-[260px] overflow-y-auto overflow-x-hidden mb-4">
       {menus.map((menu, key) => (
         <div key={key}>
           <button
@@ -46,24 +46,22 @@ export default function CategoryMenu({
                 <div key={key3}>
                   <button
                     onClick={() => {
-                      if (
-                        toggledType.startsWith(`${menu.value}.${child.value}`)
-                      ) {
+                      if (toggledType === child.key) {
                         setSelectedMenu(menu);
-                        setToggledType(menu.value + ".");
+                        setToggledType(menu.key + ".");
                         return;
                       }
                       setSelectedMenu(child);
                       setToggledMenu(`${menu.value}.${child.value}`);
-                      setToggledType(`${menu.value}.${child.value}`);
+                      setToggledType(`${child.key}`);
                     }}
                     className={`toggleButton ${
-                      toggledType.includes(`.${child.value}`) ? "current" : ""
+                      toggledType.startsWith(child.key) ? "current" : ""
                     } mb-1 w-[165px] h-[34px] text-left py-1 px-2`}
                   >
                     <div className="text">{child.name}</div>
                   </button>
-                  {toggledType.includes("." + child.value) && (
+                  {toggledType.startsWith(child.key) && (
                     <div className="pl-2">
                       {child.children?.map((child2, key2) => (
                         <div key={key2}>
@@ -73,14 +71,10 @@ export default function CategoryMenu({
                               setToggledMenu(
                                 `${menu.value}.${child.value}.${child2.value}`,
                               );
-                              setToggledType(
-                                `${menu.value}.${child.value}.${child2.value}`,
-                              );
+                              setToggledType(`${child2.key}`);
                             }}
                             className={`toggleButton ${
-                              toggledType.includes(`.${child2.value}`)
-                                ? "current"
-                                : ""
+                              toggledType === child2.key ? "current" : ""
                             } mb-1 w-[165px] h-[34px] text-left py-1 px-2`}
                           >
                             <div className="text">{child2.name}</div>

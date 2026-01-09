@@ -125,6 +125,8 @@ export class SearchFilter {
 
   btBonus3Value?: number;
   btBonus3?: number;
+
+  unlockedItems?: boolean;
 }
 
 export const DefaultSearchFilter: SearchFilter = {

@@ -11,8 +11,11 @@ export const getPropertyName = (property: number) => {
   return propertyData.find((a) => property == a.name)?.value || "Unknown";
 };
 interface Props {
-  ref: React.MutableRefObject<number | null>;
-  refType: React.MutableRefObject<number | null>;
+  ref: React.MutableRefObject<HTMLInputElement | null>;
+  refType: React.MutableRefObject<{
+    value: number;
+    text: string;
+  } | null>;
 }
 
 export default function DAoCStatSelection({ ref, refType }: Props) {
@@ -35,7 +38,7 @@ export default function DAoCStatSelection({ ref, refType }: Props) {
           className="bg-neutral-800 py-2 px-2 rounded-md"
           onClick={() => setShowSelectStat((A) => !A)}
         >
-          {getPropertyName(refType?.current || 0)} is at least
+          {getPropertyName(refType?.current?.value || 0)} is at least
         </div>
 
         {showSelectStat && (
@@ -52,7 +55,8 @@ export default function DAoCStatSelection({ ref, refType }: Props) {
               <div
                 className="hover:bg-neutral-900 w-full"
                 onClick={() => {
-                  refType.current = b.name;
+                  refType.current!.text = b.value;
+                  refType.current!.value = b.name;
                   setShowSelectStat(false);
                 }}
               >
@@ -65,7 +69,7 @@ export default function DAoCStatSelection({ ref, refType }: Props) {
       <div>
         <BTInput
           type="number"
-          ref={ref as any}
+          ref={ref}
           min={0}
           max={999}
           onChange={(_) => {}}

@@ -445,6 +445,7 @@ pub fn run() {
             get_client_version,
             get_hwid,
             disable_window_animations,
+            copy_ini_5_to_6,
         ]);
     builder
         .build(tauri::generate_context!())

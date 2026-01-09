@@ -26,8 +26,9 @@ import { Config, KeyBindings, LogFilter } from "./models/config";
 
 import * as path from "@tauri-apps/api/path";
 import { httpGet, httpPost, isInExecutable, isTauri } from "./http/http";
+/*
 import { trace, debug, info, warn } from "@tauri-apps/plugin-log";
-import { error as err } from "@tauri-apps/plugin-log";
+import { error as err } from "@tauri-apps/plugin-log";*/
 
 import { getDevMode, setAuthToken } from "./util";
 import WebHamburgerMenuOptions from "./btui/components/WebHamburgerMenuOptions";
@@ -37,6 +38,7 @@ import { openWindow } from "./websockets/handlers/OpenWindowHandler";
 
 const isdev = true;
 
+/*
 async function forwardConsole(
   fnName: "log" | "debug" | "info" | "warn" | "error",
   logger: (message: string, ...args: any) => Promise<void>,
@@ -53,7 +55,7 @@ async function forwardConsole(
     }
   };
 }
-
+*/
 type LoginState =
   | ""
   | "missing game"
@@ -65,13 +67,14 @@ type LoginState =
   | "keybindings";
 
 function Login() {
+  /*
   if (isInExecutable()) {
     forwardConsole("log", trace);
     forwardConsole("debug", debug);
     forwardConsole("info", info);
     forwardConsole("warn", warn);
     forwardConsole("error", err);
-  }
+  }*/
 
   const [details, setDetails] = useState<{
     username: string;
@@ -257,6 +260,7 @@ function Login() {
   const checkForUpdates = async () => {
     if (!isTauri) return;
     try {
+      console.log("Checking for update");
       const update = await check();
       let onUserClick = true;
 
@@ -861,16 +865,11 @@ function Login() {
     let isMounted = true;
     const checkStatus = async () => {
       try {
-        const response = await fetch(
-          `http://${
-            getDevMode() ? CONFIG.DEV_SERVER_API_URL : CONFIG.SERVER_API_URL
-          }:5000/stats`,
-          { method: "GET" },
-        );
-        const data = await response.json();
-        if (isMounted) setServerStats(data);
-      } catch {
-        if (isMounted) setServerStats({ status: "Offline" });
+        const response = await httpGet(`stats`);
+        if (isMounted) setServerStats(response);
+      } catch (E) {
+        console.log("error server status", E);
+        if (isMounted) setServerStats({ status: "Offline" } as any);
       }
     };
     checkStatus();
@@ -950,6 +949,8 @@ function Login() {
       >
         Settings
       </button>
+      {/*<button 
+        className="text-sm top-[50px] left-[50px] absolute text-white hover:text-yellow-500 cursor-pointer z-10" onClick={() => invoke("copy_ini_5_to_6")}>Copy INI 5 to 6</button>*/}
 
       <div className="text-sm bottom-[22px] right-[10px] absolute text-white">
         BT Launcher v{version}

@@ -265,10 +265,6 @@ function Craft({
       console.log("[Craft] parentCraftCategories - No player info yet");
       return [];
     }
-    if (!inventoryItems) {
-      console.log("[Craft] parentCraftCategories - No inventory items yet");
-      return [];
-    }
     if (!craftRecipes) {
       console.log("[Craft] parentCraftCategories - No craft recipes yet");
       return [];
@@ -283,7 +279,6 @@ function Craft({
     }
 
     const playerRealmStr = getRealmName(playerInfo?.realm || 0);
-    console.log("[Craft] cdcd", cd);
     let categories: CraftCategory[] = [
       {
         items: cd,
@@ -291,20 +286,16 @@ function Craft({
       },
     ];
     cd.sort((a, b) => a.skill - b.skill);
-    console.log("[Craft] -------");
-    console.log("[Craft] manualCraftCategories", manualCraftCategories);
 
     const fullChosenCraftSkill = craftSkills.find(
       (a) => a.value === chosenCraftSkill,
     );
-    console.log("[Craft] josht fullChosenCraftSkill", fullChosenCraftSkill);
     const skillCategory = manualCraftCategories?.skillCategories?.find(
       (a: any) =>
         a.skill.toLowerCase() === fullChosenCraftSkill?.name.toLowerCase() &&
         a.realm.toLowerCase() === playerRealmStr.toLowerCase(),
     );
 
-    console.log("[Craft] josht skillCategory", skillCategory);
     for (let craftItem of cd) {
       let split = craftItem.name.split(" ");
 
@@ -376,9 +367,8 @@ function Craft({
           item.skill,
         );
       }
-      console.log("[Craft] existingPArent", existingParent);
+      //console.log("[Craft] existingPArent", existingParent);
     }
-    console.log("[Craft] localParentCategories", localParentCategories);
     localParentCategories.sort((a, b) => {
       return a.lowestSkill - b.lowestSkill;
     });
@@ -402,13 +392,9 @@ function Craft({
     //setCraftData(cd);
 
     return localParentCategories;
-  }, [
-    inventoryItems,
-    playerInfo,
-    chosenCraftSkill,
-    craftRecipes,
-    manualCraftCategories,
-  ]);
+    // Note: inventoryItems is intentionally NOT included here - it was only used for a null check
+    // but caused the entire expensive computation to re-run on every inventory change (memory leak)
+  }, [playerInfo, chosenCraftSkill, craftRecipes, manualCraftCategories]);
 
   useInterval(
     () => {

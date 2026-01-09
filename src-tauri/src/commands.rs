@@ -1089,6 +1089,84 @@ pub fn get_hwid(key: String) -> String {
 
 
 #[tauri::command]
+pub fn copy_ini_5_to_6() -> Result<String, String> {
+    // Get APPDATA environment variable
+    let appdata = std::env::var("APPDATA")
+        .map_err(|_| "Failed to get APPDATA environment variable".to_string())?;
+    
+    // Construct path to Blackthorn folder
+    let blackthorn_path = PathBuf::from(&appdata)
+        .join("Electronic Arts")
+        .join("Dark Age of Camelot")
+        .join("Blackthorn");
+    
+    // Check if directory exists
+    if !blackthorn_path.exists() {
+        return Err(format!("Blackthorn directory does not exist: {:?}", blackthorn_path));
+    }
+    
+    let mut copied_count = 0;
+    let mut errors: Vec<String> = Vec::new();
+    
+    // Read directory entries
+    let entries = std::fs::read_dir(&blackthorn_path)
+        .map_err(|e| format!("Failed to read directory: {}", e))?;
+    
+    for entry in entries {
+        let entry = match entry {
+            Ok(e) => e,
+            Err(e) => {
+                errors.push(format!("Failed to read entry: {}", e));
+                continue;
+            }
+        };
+        
+        let path = entry.path();
+        
+        // Skip if not a file
+        if !path.is_file() {
+            continue;
+        }
+        
+        // Get filename as string
+        let filename = match path.file_name().and_then(|n| n.to_str()) {
+            Some(name) => name.to_string(),
+            None => continue,
+        };
+        
+        // Check if file ends with -5.ini
+        if filename.ends_with("-5.ini") {
+            // Create new filename with -6.ini
+            let new_filename = filename.replace("-5.ini", "-6.ini");
+            let new_path = blackthorn_path.join(&new_filename);
+            
+            // Only copy if the -6 file doesn't already exist
+            if new_path.exists() {
+                log::info!("[Commands] Skipping {} - {} already exists", filename, new_filename);
+                continue;
+            }
+            
+            // Copy the file
+            match std::fs::copy(&path, &new_path) {
+                Ok(_) => {
+                    log::info!("[Commands] Copied {} to {}", filename, new_filename);
+                    copied_count += 1;
+                }
+                Err(e) => {
+                    errors.push(format!("Failed to copy {} to {}: {}", filename, new_filename, e));
+                }
+            }
+        }
+    }
+    
+    if errors.is_empty() {
+        Ok(format!("Successfully copied {} file(s)", copied_count))
+    } else {
+        Ok(format!("Copied {} file(s) with {} error(s): {:?}", copied_count, errors.len(), errors))
+    }
+}
+
+#[tauri::command]
 pub fn disable_window_animations(app: tauri::AppHandle, label: String) -> Result<(), String> {
   #[cfg(not(target_os = "windows"))]
   {

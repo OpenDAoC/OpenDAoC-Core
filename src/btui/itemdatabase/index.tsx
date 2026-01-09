@@ -22,8 +22,9 @@ import SaveFilterModal from "../auctionhouse/SaveFilterModal";
 import SearchResultsPanel from "../auctionhouse/SearchResultsPanel";
 import { SearchFilter, DefaultSearchFilter, Menu } from "../auctionhouse/types";
 import ItemDBSearchResultsPanel from "./ItemDBSearchResultsPanel";
+import ItemDatabase from "./itemdatabase";
 
-function ItemDatabase() {
+function ItemDatabaseWindow() {
   const [menus, setMenus] = useState<Menu[]>([]);
 
   const [toggledType, setToggledType] = useState<string>("");
@@ -57,6 +58,10 @@ function ItemDatabase() {
     Array<{ name: string; filter: SearchFilter }>
   >([]);
   const [showLoadFilterMenu, setShowLoadFilterMenu] = useState<boolean>(false);
+
+  const [zoneData, setZoneData] = useState<
+    { id: number; name: string; realm: number; unlocked: boolean }[]
+  >([]);
 
   let { playerInfo } = usePlayerInfo();
 
@@ -219,6 +224,7 @@ function ItemDatabase() {
     });
 
     setResults(response.items);
+    setZoneData(response.zoneData);
     setCurrentPage(page);
     // If we get less than 100 results, we're on the last page
     setIsLastPage(response.items.length < RESULTS_PER_PAGE);
@@ -390,243 +396,7 @@ function ItemDatabase() {
           ></button>
           <ToastContainer />
 
-          {showSaveFilterModal && (
-            <SaveFilterModal
-              filterName={filterName}
-              setFilterName={setFilterName}
-              onSave={saveFilter}
-              onClose={() => {
-                setShowSaveFilterModal(false);
-                setFilterName("");
-              }}
-            />
-          )}
-
-          {toggledTab === "browse" && (
-            <div className="h-[620px] rounded-md rounded-bl-none">
-              <div
-                data-tauri-drag-region
-                className="font-bold rounded-lg py-1 text-center outlineText"
-              >
-                Item Database
-              </div>
-
-              {/* Search Header */}
-              <div className="text-left flex justify-start items-center p-2 px-2 gap-8 border-b border-neutral-700">
-                <div>
-                  <div className="mb-px text-neutral-200">Name</div>
-                  <BTInput
-                    className={`px-2 ${daocInputClasses}`}
-                    value={searchFilter.searchTerm}
-                    onChange={(e) =>
-                      setSearchFilter({
-                        ...searchFilter,
-                        searchTerm: e.target.value,
-                      })
-                    }
-                  />
-                </div>
-                <div>
-                  <div className="mb-px text-neutral-200">Level Range</div>
-                  <div className="flex justify-start items-start gap-2">
-                    <input
-                      onFocus={() => setWindowHasFocus(true)}
-                      onBlur={() => setWindowHasFocus(false)}
-                      className={`px-2 ${daocSmallInputClasses}`}
-                      type="number"
-                      value={searchFilter.minLevel}
-                      onChange={(e) =>
-                        setSearchFilter({
-                          ...searchFilter,
-                          minLevel: e.target.valueAsNumber,
-                        })
-                      }
-                      min={1}
-                      max={51}
-                    />
-                    <div>-</div>
-                    <input
-                      onFocus={() => setWindowHasFocus(true)}
-                      onBlur={() => setWindowHasFocus(false)}
-                      className={`px-2 ${daocSmallInputClasses}`}
-                      type="number"
-                      value={searchFilter.maxLevel}
-                      onChange={(e) =>
-                        setSearchFilter({
-                          ...searchFilter,
-                          maxLevel: e.target.valueAsNumber,
-                        })
-                      }
-                      min={1}
-                      max={51}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <div className="mb-px text-neutral-200">Max Price</div>
-                  <div className="flex justify-start items-center gap-px">
-                    <input
-                      onFocus={() => setWindowHasFocus(true)}
-                      onBlur={() => setWindowHasFocus(false)}
-                      type="number"
-                      min={0}
-                      value={maxPrice.platinum}
-                      max={999}
-                      onChange={(e) => {
-                        if (e.target.valueAsNumber > 99) return;
-                        setMaxPrice({
-                          ...minPrice,
-                          platinum: e.target.valueAsNumber,
-                        });
-                      }}
-                      className={`daocInputSmaller`}
-                    />
-                    <img
-                      src="/client/platinum.png"
-                      className="w-[12px] h-[8px] mr-2"
-                    />
-                    <input
-                      onFocus={() => setWindowHasFocus(true)}
-                      onBlur={() => setWindowHasFocus(false)}
-                      type="number"
-                      min={0}
-                      value={maxPrice.gold}
-                      max={999}
-                      onChange={(e) => {
-                        if (e.target.valueAsNumber > 999) return;
-                        setMaxPrice({
-                          ...minPrice,
-                          gold: e.target.valueAsNumber,
-                        });
-                      }}
-                      className={`daocInputSmaller`}
-                    />
-                    <img
-                      src="/client/gold.png"
-                      className="w-[12px] h-[8px] mr-2"
-                    />
-                    <input
-                      onFocus={() => setWindowHasFocus(true)}
-                      onBlur={() => setWindowHasFocus(false)}
-                      type="number"
-                      min={0}
-                      value={maxPrice.silver}
-                      max={99}
-                      onChange={(e) => {
-                        if (e.target.valueAsNumber > 99) return;
-                        setMaxPrice({
-                          ...minPrice,
-                          silver: e.target.valueAsNumber,
-                        });
-                      }}
-                      className="daocInputSmaller"
-                    />
-                    <img
-                      src="/client/silver.png"
-                      className="w-[12px] h-[8px] mr-2"
-                    />
-                  </div>
-                </div>
-                <div className="ml-auto mt-8">
-                  <DAoCButton onClick={search} className="w-[150px]">
-                    SEARCH
-                  </DAoCButton>
-                </div>
-              </div>
-
-              {/* Main Content Area */}
-              <div className="flex items-stretch py-0 mb-4">
-                <div className="w-[200px] text-sm px-2 pt-2 border-r border-neutral-700">
-                  <CategoryMenu
-                    menus={menus}
-                    toggledType={toggledType}
-                    setToggledType={setToggledType}
-                    setToggledMenu={setToggledMenu}
-                    setSelectedMenu={setSelectedMenu}
-                  />
-
-                  {searchFilter.zoneId && (
-                    <div className="mb-2 px-2 py-1 bg-black/40 rounded border border-neutral-600">
-                      <div className="text-xs text-neutral-400 mb-1">
-                        Active Zone Filter
-                      </div>
-                      <div className="flex justify-between items-center text-yellow-500">
-                        <span className="truncate text-sm">
-                          {searchFilter.zoneName || "Unknown Zone"}
-                        </span>
-                        <button
-                          onClick={() => {
-                            const updatedFilter = {
-                              ...searchFilter,
-                              zoneId: undefined,
-                              zoneName: undefined,
-                            };
-                            setSearchFilter(updatedFilter);
-                            setTimeout(() => search(1, updatedFilter), 50);
-                          }}
-                          className="text-neutral-400 hover:text-white ml-2"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  <DAoCButton
-                    className={`w-full ${showAdvancedFilters ? "current" : ""}`}
-                    onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
-                  >
-                    ADVANCED
-                  </DAoCButton>
-                </div>
-
-                {showAdvancedFilters ? (
-                  <AdvancedFiltersPanel
-                    searchFilter={searchFilter}
-                    setSearchFilter={setSearchFilter}
-                    stat1Ref={stat1Ref}
-                    stat1TypeRef={stat1TypeRef}
-                    stat2Ref={stat2Ref}
-                    stat2TypeRef={stat2TypeRef}
-                    stat3Ref={stat3Ref}
-                    stat3TypeRef={stat3TypeRef}
-                  />
-                ) : (
-                  <ItemDBSearchResultsPanel
-                    results={results}
-                    isSearching={isSearching}
-                    selectedItem={selectedItem}
-                    setSelectedItem={setSelectedItem}
-                    playerLevel={playerInfo ? playerInfo.level : 12}
-                    onContextMenu={onContextMenu}
-                    currentPage={currentPage}
-                    isLastPage={isLastPage}
-                    onPageChange={(page) => search(page)}
-                    sortBy={searchFilter.sortBy}
-                    sortDirection={searchFilter.sortByDirection}
-                    onSort={handleSort}
-                    onZoneClick={handleZoneClick}
-                  />
-                )}
-              </div>
-
-              <BottomActionBar
-                onReset={reset}
-                onSaveFilter={() => setShowSaveFilterModal(true)}
-                onLoadFilter={loadFilter}
-                onDeleteFilter={deleteFilter}
-                onBuyItem={buyItem}
-                savedFilters={savedFilters}
-                showLoadFilterMenu={showLoadFilterMenu}
-                setShowLoadFilterMenu={setShowLoadFilterMenu}
-                selectedItemExists={selectedItem !== null}
-              />
-            </div>
-          )}
-
-          {toggledTab === "sell" && <SellItemsTab error={error} />}
-          {toggledTab === "sold" && <SoldItemsTab error={error} />}
+          <ItemDatabase />
         </div>
 
         {/*<div className="bg-transparent flex justify-start items-center px-1">
@@ -646,4 +416,4 @@ function ItemDatabase() {
   );
 }
 
-export default ItemDatabase;
+export default ItemDatabaseWindow;

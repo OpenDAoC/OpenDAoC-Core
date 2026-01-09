@@ -100,9 +100,9 @@ unsafe extern "system" fn event_callback(
     _dwms_event_time: u32,
 ) {
     let pid = get_daoc_pid(app_handle().state::<DAOCProcessId>());
-    log::debug!("Current pid is {}", pid);
+    log::info!("Current pid is {}", pid);
     if pid == 0 {
-        log::debug!("DAOC has exited lets disable hook");
+        log::info!("DAOC has exited lets disable hook");
         UnhookWinEvent(h_win_event_hook);
     }
     // Create a buffer to hold the window title.
@@ -124,7 +124,7 @@ unsafe extern "system" fn event_callback(
     };
 
     if window_title.contains("Dark Age of Camelot") {
-        log::debug!("Got game focus");
+        log::info!("Got game focus");
         hide_show(SHOW_ALL_ACTIVE_NAME, app_handle());
         let state = app_handle().state::<AppState>();
         set_daoc_active(&true, state.clone());

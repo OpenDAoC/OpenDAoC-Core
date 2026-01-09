@@ -5,17 +5,28 @@ import { setWindowHasFocus } from "../../util";
 import { SearchFilter } from "./types";
 
 interface AdvancedFiltersPanelProps {
+  visible: boolean;
   searchFilter: SearchFilter;
   setSearchFilter: (filter: SearchFilter) => void;
-  stat1Ref: RefObject<number | null>;
-  stat1TypeRef: RefObject<number | null>;
-  stat2Ref: RefObject<number | null>;
-  stat2TypeRef: RefObject<number | null>;
-  stat3Ref: RefObject<number | null>;
-  stat3TypeRef: RefObject<number | null>;
+  stat1Ref: RefObject<HTMLInputElement | null>;
+  stat1TypeRef: RefObject<{
+    value: number;
+    text: string;
+  } | null>;
+  stat2Ref: RefObject<HTMLInputElement | null>;
+  stat2TypeRef: RefObject<{
+    value: number;
+    text: string;
+  } | null>;
+  stat3Ref: RefObject<HTMLInputElement | null>;
+  stat3TypeRef: RefObject<{
+    value: number;
+    text: string;
+  } | null>;
 }
 
 export default function AdvancedFiltersPanel({
+  visible,
   searchFilter,
   setSearchFilter,
   stat1Ref,
@@ -26,7 +37,9 @@ export default function AdvancedFiltersPanel({
   stat3TypeRef,
 }: AdvancedFiltersPanelProps) {
   return (
-    <div className="flex-grow overflow-hidden h-[433px] p-4">
+    <div
+      className={`flex-grow overflow-hidden p-4 ${visible ? "block" : "hidden"}`}
+    >
       <div className="flex justify-start items-center gap-px">
         <div className="font-bold mr-2 w-24 text-left">Min Quality</div>
         <input

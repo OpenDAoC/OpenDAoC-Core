@@ -6,6 +6,8 @@ import {
   getItemImageUrl2,
   getPropertyLineText,
 } from "../../util";
+import { httpPost } from "../../http/http";
+import DAoCButton from "../components/DAoCButton";
 
 interface ItemDetailsPanelProps {
   item: InventoryItem;
@@ -163,6 +165,17 @@ export default function ItemDetailsPanel({
             </div>
           </div>
         )}
+
+        <DAoCButton
+          className="text-sm"
+          onClick={async () => {
+            let response = await httpPost(`delveItem`, {
+              objectId: item.id_nb,
+            });
+          }}
+        >
+          Delve
+        </DAoCButton>
 
         {/* Dropped By Section */}
         {item.mobsThatDrop && item.mobsThatDrop.length > 0 && (

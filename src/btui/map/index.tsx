@@ -152,6 +152,12 @@ function Map() {
   const [onlyShowMyQuests, setOnlyShowMyQuests] = useState(false);
   const [showQuestsPanel, setShowQuestsPanel] = useState(true);
 
+  const [parentSizes, setParentSizes] = useState(0);
+
+  useEffect(() => {
+    setParentSizes((a) => a + 1);
+  }, [showQuestsPanel]);
+
   const windowSize = useMemo(() => {
     if (showQuestsPanel) {
       return FULL_SIZE;
@@ -1426,6 +1432,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
 
   return (
     <BTUIWindow
+      parentSizes={parentSizes}
       width={windowSize.Width}
       height={windowSize.Height}
       type={WindowType.Journal}

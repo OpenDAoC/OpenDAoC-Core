@@ -13,6 +13,8 @@ export interface EntityInfluence {
 export class PlayerInfo {
   level!: number;
   realm!: number;
+  classId!: number;
+  className!: string;
   craftSkill!: string;
   craftSkills!: any;
   error?: string;

@@ -24,6 +24,7 @@ const MIN_SCALE = 0.5;
 const MAX_SCALE = 1.5;
 
 interface Props {
+  parentSizes?: number;
   authStatus?: AuthStatus;
   containerClassName: string;
   type: WindowType;
@@ -42,6 +43,7 @@ interface ActiveWindowState {
 }
 
 export default function BTUIWindow({
+  parentSizes,
   authStatus,
   width,
   height,
@@ -49,7 +51,6 @@ export default function BTUIWindow({
   containerClassName,
   type,
   children,
-  onWebsocketMessage,
 }: Props) {
   //const isBTWindowActive = useClientStore((state) => state.isWindowActive);    const [isBTUIWindowActive, setIsBTUIWindowActive] = useState<boolean>(false);
   const [isBTUIWindowActive, setIsBTUIWindowActive] = useState<boolean>(false);
@@ -57,10 +58,21 @@ export default function BTUIWindow({
   const [config] = useState<Config>();
   const [isClosed, setIsClosed] = useState<boolean>(false);
   const [isIngame, setIsIngame] = useState<boolean>(true);
-  const messages = useClientStore((state) => state.messages);
-  const setMessages = useClientStore((state) => state.setMessages);
   // const [number, setNumber] = useState<number>(0);
   const navigate = useNavigate();
+
+  const [showSettings, setShowSettings] = useState<boolean>(false);
+
+  // Resize state for drag-to-resize functionality
+  const [isResizing, setIsResizing] = useState(false);
+  const resizeStartRef = useRef<{ x: number; y: number; scale: number } | null>(
+    null,
+  );
+  const lastWindowScale = useRef<number>(1);
+  const [windowScale, setWindowScale] = useState<number>(1);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const windowScaleRef = useRef(windowScale);
+
   useEffect(() => {
     console.log("[BTUIWindow] Location changed", window.location);
     const queryString = window.location.search;
@@ -129,6 +141,7 @@ export default function BTUIWindow({
     }
   }, []);
 
+  /*
   useEffect(() => {
     let unlisten: any = null;
     if (isInExecutable()) {
@@ -157,10 +170,12 @@ export default function BTUIWindow({
         unlisten.then((f: any) => f());
       }
     };
-  }, []);
+  }, []);*/
 
   const handleClientStateUpdate = (wspayload: any) => {
-    const { payload } = wspayload;
+    //console.log("handleClientStateUpdate", wspayload);
+    const { payload } = wspayload.payload;
+    //console.log("handleClientStateUpdate payload is", payload);
     setIsIngame(payload === 4);
   };
 
@@ -204,9 +219,6 @@ export default function BTUIWindow({
   });
 
   const [initialised, setInitialised] = useState(false);
-
-  const lastWindowScale = useRef<number>(1);
-  const [windowScale, setWindowScale] = useState<number>(1);
 
   useEffect(() => {
     // this hook will get called every time myArr has changed
@@ -312,7 +324,7 @@ export default function BTUIWindow({
     } else {
       setInitialised(true);
     }
-  }, [windowScale]);
+  }, [windowScale, isResizing, parentSizes]);
 
   //This is handled with hiding a window
   useEffect(() => {
@@ -332,20 +344,10 @@ export default function BTUIWindow({
 
   const onContextMenu = async (e: any) => {
     let d = 5;
-    if (d === 3) {
+    if (d === 5) {
       e.preventDefault();
     }
   };
-
-  const [showSettings, setShowSettings] = useState<boolean>(false);
-
-  // Resize state for drag-to-resize functionality
-  const [isResizing, setIsResizing] = useState(false);
-  const resizeStartRef = useRef<{ x: number; y: number; scale: number } | null>(
-    null,
-  );
-  const containerRef = useRef<HTMLDivElement>(null);
-  const windowScaleRef = useRef(windowScale);
 
   // Keep ref in sync with state
   useEffect(() => {
@@ -646,7 +648,7 @@ export default function BTUIWindow({
       </div>
 
       {/* Scale indicator - shows when resizing or when scale is not 100% */}
-      {(isResizing || windowScale !== 1) && (
+      {false && (isResizing || windowScale !== 1) && (
         <div
           style={{
             position: "absolute",
