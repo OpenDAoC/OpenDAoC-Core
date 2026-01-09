@@ -1,0 +1,246 @@
+use crate::commands::get_config;
+use crate::hash::hash_file;
+use crate::{Config, ConfigState, APP_HANDLE};
+use anyhow::{anyhow, Result};
+use futures::future::join_all;
+use proto::crypto::rustls::QuicClientConfig;
+use rustls::RootCertStore;
+use serde::Deserialize;
+use std::collections::HashMap;
+use std::fs::{self, File};
+use std::io::{Read, Write};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr, ToSocketAddrs};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use tauri::State;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+#[derive(Deserialize, Debug, Clone)]
+struct FileHashInfo {
+    path: String,
+    hash: String,
+    size: u64,
+}
+
+const MAX_RETRIES: u8 = 3;
+
+/// Receives a file, verifies its hash, and sends an ACK back to the server.
+/// Returns Ok((path, success_status))
+async fn receive_and_verify_file(
+    stream: (quinn::SendStream, quinn::RecvStream),
+    server_files_map: Arc<HashMap<String, FileHashInfo>>,
+    sync_dir: String,
+) -> Result<(String, bool)> {
+    let (mut send, mut recv) = stream;
+
+    let mut len_buf = [0u8; 8];
+    recv.read_exact(&mut len_buf).await?;
+    let path_len = u64::from_be_bytes(len_buf) as usize;
+
+    let mut path_buf = vec![0u8; path_len];
+    recv.read_exact(&mut path_buf).await?;
+    let path = String::from_utf8(path_buf)?;
+
+    recv.read_exact(&mut len_buf).await?;
+    let size = u64::from_be_bytes(len_buf);
+
+    log::info!("Receiving file: {} ({} bytes)", path, size);
+
+    let local_path = PathBuf::from(sync_dir).join(&path);
+    if let Some(parent) = local_path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    let mut file = File::create(&local_path)?;
+    let mut downloaded_bytes = 0;
+    while downloaded_bytes < size {
+        let chunk = recv
+            .read_chunk(8192, true)
+            .await?
+            .ok_or_else(|| anyhow!("stream closed before all data was received for {}", path))?;
+        file.write_all(&chunk.bytes)?;
+        downloaded_bytes += chunk.bytes.len() as u64;
+    }
+
+    let local_hash = hash_file(&local_path)?;
+    let server_hash = &server_files_map.get(&path).unwrap().hash;
+
+    if &local_hash == server_hash {
+        log::info!("Successfully verified hash for '{}'", path);
+        send.write_all(&[1]).await?; // ACK
+        send.finish()?;
+        Ok((path, true))
+    } else {
+        log::warn!("Hash mismatch for '{}'. Deleting corrupt file.", path);
+        fs::remove_file(&local_path)?;
+        send.write_all(&[0]).await?; // NACK
+        send.finish()?;
+        Ok((path, false))
+    }
+}
+
+pub async fn start_client_update(state: State<'_, ConfigState>) -> Result<()> {
+    rustls::crypto::ring::default_provider()
+        .install_default()
+        .expect("Failed to install rustls crypto provider");
+
+    let domain = "patch.blackthorn-daoc.com/client"; // Replace with your domain
+    let http_url = format!("https://{}/hashes", domain);
+
+    log::info!("Fetching file hash list from {}", http_url);
+    let response = reqwest::get(&http_url).await?;
+    if !response.status().is_success() {
+        return Err(anyhow!(
+            "Failed to fetch hash list: HTTP Status {}",
+            response.status()
+        ));
+    }
+    let server_hashes: Vec<FileHashInfo> = response.json().await?;
+    let server_files_map = Arc::new(
+        server_hashes
+            .into_iter()
+            .map(|info| (info.path.clone(), info))
+            .collect::<HashMap<_, _>>(),
+    );
+    let conf = get_config(state.clone());
+    log::info!(
+        "Successfully fetched and parsed {} file entries.",
+        server_files_map.len()
+    );
+
+    fs::create_dir_all(conf.game_path.clone())?;
+    let mut downloads_needed: Vec<FileHashInfo> = Vec::new();
+    for (path_str, info) in server_files_map.iter() {
+        let local_path = PathBuf::from(conf.game_path.clone()).join(path_str);
+        if local_path.exists() {
+            match hash_file(&local_path) {
+                Ok(local_hash) if local_hash == info.hash => {}
+                _ => {
+                    log::info!(
+                        "File '{}' is outdated or corrupt. Queuing for download.",
+                        path_str
+                    );
+                    downloads_needed.push(info.clone());
+                }
+            }
+        } else {
+            log::info!("File '{}' is missing. Queuing for download.", path_str);
+            downloads_needed.push(info.clone());
+        }
+    }
+
+    if downloads_needed.is_empty() {
+        log::info!("All files are up to date. Nothing to do.");
+        return Ok(());
+    }
+
+    let mut downloads_to_request = downloads_needed;
+    for i in 0..=MAX_RETRIES {
+        if downloads_to_request.is_empty() {
+            break;
+        }
+        log::info!(
+            "Download attempt {}/{}: {} files to sync.",
+            i + 1,
+            MAX_RETRIES + 1,
+            downloads_to_request.len()
+        );
+
+        let root_store = RootCertStore {
+            roots: webpki_roots::TLS_SERVER_ROOTS.into(),
+        };
+        let mut crypto = rustls::ClientConfig::builder()
+            .with_root_certificates(root_store)
+            .with_no_client_auth();
+
+        crypto.alpn_protocols = vec![b"h3".to_vec()];
+
+        let client_config = quinn::ClientConfig::new(Arc::new(QuicClientConfig::try_from(crypto)?));
+
+        let mut endpoint = quinn::Endpoint::client("[::]:0".parse()?)?;
+        endpoint.set_default_client_config(client_config);
+        let mut sockAddy = "bt.gitgaming.network:5001".to_socket_addrs().unwrap();
+        let remote_addr = sockAddy.next().unwrap();
+        let connection = endpoint.connect(remote_addr, domain)?.await?;
+        log::info!("QUIC connection established to {}", remote_addr);
+
+        // let mut download_futures = Vec::new();
+        // for (path, size) in downloads_needed {
+        //     let future = download_file_quic(&connection, path, size);
+        //     download_futures.push(future);
+        // }
+
+        // let results = futures::future::join_all(download_futures).await;
+        // let mut failed_downloads = 0;
+        // for result in results {
+        //     if let Err(e) = result {
+        //         log::error!("A file download failed: {}", e);
+        //         failed_downloads += 1;
+        //     }
+        // }
+
+        // if failed_downloads > 0 {
+        //     return Err(anyhow!("{} files failed to download.", failed_downloads));
+        // }
+
+        // log::info!("All necessary files have been downloaded successfully.");
+        // Ok(())
+
+        // Send the list of needed files to the server.
+        let paths_to_request: Vec<String> = downloads_to_request
+            .iter()
+            .map(|f| f.path.clone())
+            .collect();
+        let request_body = serde_json::to_vec(&paths_to_request)?;
+        let (mut send, mut recv) = connection.open_bi().await?;
+        send.write_all(&request_body).await?;
+        send.finish()?;
+
+        let ack = recv.read_u8().await?;
+        if ack != 1 {
+            return Err(anyhow!("Server rejected file list."));
+        }
+
+        let mut download_futures = Vec::new();
+
+        for _ in 0..paths_to_request.len() {
+            let dir = conf.game_path.clone();
+            let connection_clone = connection.clone();
+            let server_files_map_clone = server_files_map.clone();
+            let future = tokio::spawn(async move {
+                let stream = connection_clone.accept_bi().await?;
+
+                receive_and_verify_file(stream, server_files_map_clone, dir).await
+            });
+            download_futures.push(future);
+        }
+
+        let results = join_all(download_futures).await;
+        let mut failed_downloads = Vec::new();
+        for result in results {
+            match result {
+                Ok(Ok((path, true))) => { /* Success */ }
+                Ok(Ok((path, false))) => {
+                    failed_downloads.push(server_files_map.get(&path).unwrap().clone());
+                }
+                Ok(Err(e)) => {
+                    log::error!("A file download failed critically: {}", e);
+                }
+                Err(e) => {
+                    log::error!("A download task panicked: {}", e);
+                }
+            }
+        }
+        downloads_to_request = failed_downloads;
+    }
+
+    if !downloads_to_request.is_empty() {
+        log::error!(
+            "Failed to download {} files after {} retries.",
+            downloads_to_request.len(),
+            MAX_RETRIES
+        );
+        return Err(anyhow!("Sync failed."));
+    }
+
+    log::info!("All necessary files have been downloaded successfully.");
+    Ok(())
+}

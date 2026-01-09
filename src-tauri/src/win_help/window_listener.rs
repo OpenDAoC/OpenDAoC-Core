@@ -185,7 +185,7 @@ pub fn set_foreground_hook() {
     }
 }
 
-pub fn get_dll_version(path: String) -> anyhow::Result<String, Error> {
+pub fn get_file_version(path: String) -> anyhow::Result<String, Error> {
     let file_path = &HSTRING::from(path);
     let version_size = unsafe { GetFileVersionInfoSizeW(file_path, None) };
     if version_size == 0 {

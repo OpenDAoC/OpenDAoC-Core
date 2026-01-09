@@ -13,16 +13,18 @@ import {
   BaseDirectory,
   writeTextFile,
 } from "@tauri-apps/plugin-fs";
+import { download } from "@tauri-apps/plugin-upload";
+
 import { message, open } from "@tauri-apps/plugin-dialog";
 import { open as openShell } from "@tauri-apps/plugin-shell";
 import { fetch } from "@tauri-apps/plugin-http";
 import { invoke } from "@tauri-apps/api/core";
 import { useListen } from "./hooks/useListen";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { check } from "@tauri-apps/plugin-updater";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { websocketService } from "./services/websocketService";
 import { Config, KeyBindings, LogFilter } from "./models/config";
+import { platform } from "@tauri-apps/plugin-os";
 
 import * as path from "@tauri-apps/api/path";
 import { httpGet, httpPost, isInExecutable, isTauri } from "./http/http";
@@ -114,7 +116,9 @@ function Login() {
 
   const [captureKeyFor, setCaptureKeyFor] = useState<string | null>(null);
 
-  const [version, setVersion] = useState<string>("0.8.5");
+  const [version, setVersion] = useState<string>(
+    "Error getting launcher version",
+  );
   const [cVersion, setCVersion] = useState<string>(
     "Error getting client version",
   );
@@ -132,16 +136,22 @@ function Login() {
       username: last_username,
       password: "",
     };
-    setDetails(dets);
+    setDetails((d) => {
+      d = dets;
+      return d;
+    });
     const appVersion = await getVersion();
 
-    setVersion(appVersion);
+    setVersion((ver) => {
+      ver = appVersion;
+      return ver;
+    });
     if (!(await exists(`data`, { baseDir: BaseDirectory.Resource }))) {
       await mkdir(`data`, { baseDir: BaseDirectory.Resource });
     }
 
     const executableDirPath: string = await invoke("get_exe_path");
-    console.log("executable", executableDirPath);
+    console.debug("executable", executableDirPath);
     executableDirectory.current = executableDirPath.replace(
       "BlackthornLauncher.exe",
       "",
@@ -161,7 +171,7 @@ function Login() {
     if (!doesExist) {
       console.info("No config file creating default");
       await saveConfig({
-        gamePath: await path.join("."),
+        gamePath: await path.normalize("."),
         devOptions: {
           logLevel: LogFilter.Info,
           localServer: false,
@@ -177,7 +187,10 @@ function Login() {
       });
     }
 
-    setExecutablePath(executableDirPath);
+    setExecutablePath((exePathNew) => {
+      exePathNew = executableDirPath;
+      return exePathNew;
+    });
     const contents = await readTextFile("config.json", {
       baseDir: BaseDirectory.Resource,
     });
@@ -191,7 +204,10 @@ function Login() {
     });
 
     console.debug("[Login] HWID: ", hwinfo);
-    setHWID(hwinfo);
+    setHWID((hwid_new) => {
+      hwid_new = hwinfo;
+      return hwid_new;
+    });
     if (!conf.devOptions) {
       conf.devOptions = {
         logLevel: LogFilter.Info,
@@ -208,10 +224,16 @@ function Login() {
       await saveConfig(conf);
     }
 
-    setConfig(conf);
+    setConfig((cnf) => {
+      cnf = conf;
+      return cnf;
+    });
     // Load key bindings from config or use defaults
     if (conf.keyBindings) {
-      setKeyBindings(conf.keyBindings);
+      setKeyBindings((k) => {
+        k = conf.keyBindings;
+        return k;
+      });
     }
 
     if (
@@ -219,12 +241,21 @@ function Login() {
       (!conf.lastPatchVersion || conf.lastPatchVersion !== appVersion)
     ) {
       //alert(`${conf.lastPatchVersion} !== ${appVersion}`);
-      setState("patching");
+      setState((state) => {
+        state = "patching";
+        return state;
+      });
     } else if (dllGood) {
-      setState("ready to login");
+      setState((state) => {
+        state = "ready to login";
+        return state;
+      });
       //setState("patching")
     } else {
-      setPathError("Please select a valid Blackthorn directory");
+      setPathError((pathErr) => {
+        pathErr = "Please select a valid Blackthorn directory";
+        return pathErr;
+      });
     }
   }
 
@@ -233,11 +264,9 @@ function Login() {
     checkForUpdates();
   }, []);
 
-  const [state, setState] = useState<LoginState>(
-    isTauri ? "settings" : "ready to login",
-  );
+  const [state, setState] = useState<LoginState>("settings");
 
-  const [, setHWID] = useState<string>("");
+  const [hwid, setHWID] = useState<string>("");
 
   const [error, setError] = useState<string>("");
   const setUsername = (username: string) => {
@@ -260,17 +289,36 @@ function Login() {
   const checkForUpdates = async () => {
     if (!isTauri) return;
     try {
-      console.log("Checking for update");
-      const update = await check();
+      const response = await fetch("https://blackthorn-daoc.com/api/patcher");
+      const data = await response.json();
+      console.debug(`[Updater] got data: ${JSON.stringify(data)}`);
+      const appVersion = await getVersion();
+      const currentVersions = appVersion.split(".");
+      console.debug(`Current Version: ${currentVersions.join(".")}`);
+      if (currentVersions[2].includes("-")) {
+        console.debug("[Updater] got debug build");
+        currentVersions[2] = currentVersions[2].split("-")[0];
+      }
+      const newVersions = data.newVersion.split(".");
+      const currentPlatform = platform();
+      console.debug(
+        `[Updater] Current platform detected: ${currentPlatform} new version is ${data.newVersion}`,
+      );
       let onUserClick = true;
-
-      if (update === null) {
+      const majorCurr = parseInt(currentVersions[1]);
+      const minorCurr = parseInt(currentVersions[2]);
+      const majorNew = parseInt(newVersions[1]);
+      const minorNew = parseInt(newVersions[2]);
+      if (majorCurr >= majorNew && minorCurr >= minorNew) {
         console.log("No update available");
-        setCheckForLauncherUpdatesMessage("Your launcher is up to date");
+        setCheckForLauncherUpdatesMessage((m) => {
+          m = "Your launcher is up to date";
+          return m;
+        });
         return;
-      } else if (update?.available) {
+      } else if (majorCurr < majorNew || minorCurr < minorNew) {
         const yes = await ask(
-          `Update to ${update.version} is available!\n\nRelease notes: ${update.body}`,
+          `Update to ${data.version} is available!\n\nRelease notes: ${data.patchNotes}`,
           {
             title: "Update Available",
             kind: "info",
@@ -279,11 +327,19 @@ function Login() {
           },
         );
         if (yes) {
-          await update.downloadAndInstall();
+          //await fetch(data.platforms[`${currentPlatform}-x86_64`].url);
+          await download(
+            data.platforms[`${currentPlatform}`].url,
+            currentPlatform === "windows"
+              ? ".\\BlackthornLauncherNew.exe"
+              : "./BlackthornLauncherNew",
+            ({ progress, total }) =>
+              console.debug(`Downloaded ${progress} of ${total} bytes`), // a callback that will be called with the download progress
+          );
           // Restart the app after the update is installed by calling the Tauri command that handles restart for your app
           // It is good practice to shut down any background processes gracefully before restarting
           // As an alternative, you could ask the user to restart the app manually
-          await invoke("graceful_restart");
+          await invoke("run_updater");
         }
       } else if (onUserClick) {
         await message("You are on the latest version. Stay awesome!", {
@@ -552,31 +608,22 @@ function Login() {
     let lastMsg = "";
     try {
       lastMsg = "Logging into server";
-      console.log("before fetch");
-      //const response = await httpPost(`http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/login`, {
-      const response = await httpPost(`login`, {
-        username: details.username.replace("_dev", ""),
-        password: details.password,
-        version,
-      });
-      /*
-            const response = await fetch(
-                `http://${getDevMode() ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/login`,
-                {
-                    method: "POST",
-                    body: JSON.stringify({
-                        username: details.username.replace("_dev", ""),
-                        password: details.password,
-                        version,
+      const response = await fetch(
+        `http://${getDevMode() ? CONFIG.DEV_SERVER_API_URL : CONFIG.SERVER_API_URL}:5000/login`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            username: details.username.replace("_dev", ""),
+            password: details.password,
+            version,
 
-                        //   creatingCharacter: true
-                    }),
-                },
-            );*/
-      console.log("after fetch");
+            //   creatingCharacter: true
+          }),
+        },
+      );
 
       console.log("response", response);
-      let data = response;
+      let data = await response.json();
       /*
             let response = await fetch(`http://${config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/login`, {
               method: "POST",
@@ -598,7 +645,6 @@ function Login() {
         lastMsg = "Got token";
         if (true) {
           lastMsg = "Connecting to websocket";
-
           try {
             await websocketService.connect(token);
             lastMsg = "connected to websocket";
@@ -732,7 +778,10 @@ function Login() {
 
   const getClientVersion = async (selectedPath: string) => {
     console.debug(`[Login] Getting client version at "${selectedPath}"`);
-    setCVersion("0");
+    setCVersion((c) => {
+      c = "0";
+      return c;
+    });
     if (selectedPath) {
       const clientVersion: number = await invoke("get_client_version", {
         gamePath: await path.join(selectedPath),
@@ -750,7 +799,10 @@ function Login() {
       let data = await response.json();
       console.debug("[Login] data json", JSON.stringify(data));
       const minVersion = data.version;
-      setCVersion(clientVersion.toString());
+      setCVersion((c) => {
+        c = clientVersion.toString();
+        return c;
+      });
       if (clientVersion < minVersion) {
         console.log(
           "[Login] clientVersion < minVersion",
@@ -758,14 +810,19 @@ function Login() {
           minVersion,
         );
         //await message(`Please update your client to the latest version, download it on the main Blackthorn DAoC website`, "Blackthorn");
-        setPathError(
-          "Please update your client to the latest version, download it on the Blackthorn DAoC website. If may have selected an invalid Blackthorn Client Directory",
-        );
+        setPathError((p) => {
+          p =
+            "Please update your client to the latest version, download it on the Blackthorn DAoC website. If may have selected an invalid Blackthorn Client Directory";
+          return p;
+        });
         return false;
       }
       return true;
     } else {
-      setCVersion("0");
+      setCVersion((c) => {
+        c = "0";
+        return c;
+      });
       return false;
     }
   };
@@ -782,14 +839,19 @@ function Login() {
 
     if (selectedPath && (await !getExeExists(selectedPath))) {
       // await message(`Please select a valid Blackthorn directory`, "Blackthorn");
-      setPathError("Please select a valid Blackthorn directory");
+      setPathError((p) => {
+        p = "Please select a valid Blackthorn directory";
+        return p;
+      });
       return;
     }
 
     if (selectedPath && (await !getClientVersion(selectedPath))) {
-      setPathError(
-        "Please select a valid Blackthorn directory with the latest client version",
-      );
+      setPathError((p) => {
+        p =
+          "Please select a valid Blackthorn directory with the latest client version";
+        return p;
+      });
       return;
     }
 
@@ -798,10 +860,16 @@ function Login() {
       gamePath: selectedPath ? await path.join(selectedPath) : "",
     };
     const oldPath = conf.gamePath;
-    setConfig(conf);
+    setConfig((c) => {
+      c = conf;
+      return c;
+    });
     saveConfig(conf);
     console.log("Done", selectedPath?.toString());
-    setPathError("");
+    setPathError((c) => {
+      c = "";
+      return c;
+    });
     if (oldPath !== conf.gamePath) {
       //setState("patching")
     }
@@ -810,11 +878,9 @@ function Login() {
   const saveConfig = (conf: Config) => {
     let txt = JSON.stringify(conf);
     console.log("Config saved", conf);
-    if (isTauri) {
-      writeTextFile("config.json", txt, {
-        baseDir: BaseDirectory.Resource,
-      });
-    }
+    writeTextFile("config.json", txt, {
+      baseDir: BaseDirectory.Resource,
+    });
   };
   const [scale] = useState<number>(1);
   useEffect(() => {
@@ -955,19 +1021,15 @@ function Login() {
       <div className="text-sm bottom-[22px] right-[10px] absolute text-white">
         BT Launcher v{version}
       </div>
-      {isTauri && (
-        <>
-          <div className="text-sm bottom-[10px] right-[10px] absolute text-white">
-            BT Client v{cVersion}
-          </div>
-          <button
-            onClick={checkForUpdates}
-            className="text-white bottom-[10px] left-[10px] absolute rounded-lg mt-2 hover:text-yellow-500 text-sm"
-          >
-            {checkForLauncherUpdatesMessage}
-          </button>
-        </>
-      )}
+      <div className="text-sm bottom-[10px] right-[10px] absolute text-white">
+        BT Client v{cVersion}
+      </div>
+      <button
+        onClick={checkForUpdates}
+        className="text-white bottom-[10px] left-[10px] absolute rounded-lg mt-2 hover:text-yellow-500 text-sm"
+      >
+        {checkForLauncherUpdatesMessage}
+      </button>
       <div data-tauri-drag-region className="titlebar">
         <div
           onClick={minimize}
@@ -1076,7 +1138,7 @@ function Login() {
         <div className="text-white">
           <div className="mb-4">Patching</div>
           <div className="ml-2 bg-neutral-900 relative w-[200px] h-6 rounded-md overflow-hidden">
-            <div className="absolute inset-0 text-sm text-2xl text-white z-50">
+            <div className="absolute inset-0 text-2xl text-white z-50">
               {updateProgress.percent === 1000
                 ? "Complete"
                 : updateProgress.percent + "%"}
@@ -1133,7 +1195,6 @@ function Login() {
                 BTUI Key Bindings
               </DAoCButton>
             )}
-            {!isTauri && <WebHamburgerMenuOptions />}
           </div>
         );
       case "keybindings":
