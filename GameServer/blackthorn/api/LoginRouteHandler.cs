@@ -30,7 +30,10 @@ namespace DOL.GS.API.Routes
         {
             try
             {
-                string ipAddress = c.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                string ipAddress = c.Request.Headers["X-Forwarded-For"].FirstOrDefault()?.Split(',').FirstOrDefault()?.Trim()
+                    ?? c.Request.Headers["X-Real-IP"].FirstOrDefault()
+                    ?? c.Connection.RemoteIpAddress?.ToString()
+                    ?? "unknown";
 
                 using var reader = new StreamReader(c.Request.Body);
                 var body = await reader.ReadToEndAsync();
@@ -187,8 +190,11 @@ namespace DOL.GS.API.Routes
                         {
                             if (log.IsWarnEnabled)
                                 log.Warn($"Account creation: too many from same IP within set minutes - {username}");
-                              
-                            return;
+                            await c.Response.WriteAsJsonAsync(new
+                            {
+                                success = false,
+                                error = $"You are making accounts too fast. Please contact support if you believe this is an error."
+                            });
                         }
 
                         totalAccount++;
@@ -201,7 +207,8 @@ namespace DOL.GS.API.Routes
 
                         await c.Response.WriteAsJsonAsync(new
                         {
-                            success = false
+                            success = false,
+                            error = $"You have made over {Properties.TOTAL_ACCOUNTS_ALLOWED_SAMEIP} accounts from this IP address. Please contact support if you believe this is an error."
                         });
 
                         return;
