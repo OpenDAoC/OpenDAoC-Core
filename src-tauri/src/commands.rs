@@ -15,7 +15,7 @@ use std::{
     time::Duration,
 };
 use tauri::{ipc::Channel, menu::Menu, AppHandle, Emitter, Manager, State, WebviewWindow, Wry, WebviewWindowBuilder};
-use windows::Win32::Graphics::Dwm::DWMWINDOWATTRIBUTE;
+
 
 use inputbot::KeybdKey::*;
 use tokio;
@@ -63,6 +63,7 @@ use crate::win_help::{
 use crate::nix_help::{
     game_dll::{start_daoc, DaocArgs},
     window_listener::{set_foreground, set_foreground_hook},
+    hwid::get_hwid_id
 };
 
 #[tauri::command]
