@@ -1729,6 +1729,7 @@ namespace DOL.GS
 		/// <returns>true if yes, false if the npc can give any quest</returns>
 		public bool CanShowOneQuest(GamePlayer player)
 		{
+			if (player == null) return false;
 			// Scripted quests
 			lock (_questListToGiveLock)
 			{
@@ -1746,6 +1747,7 @@ namespace DOL.GS
             {
                 foreach (DQRewardQ quest in RewardQuestList)
                 {
+					if (quest == null) return false;
                     if (quest.CheckQuestQualification(this, player))
                     {
                         return true;

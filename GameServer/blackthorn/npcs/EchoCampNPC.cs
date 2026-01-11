@@ -5,6 +5,7 @@ using DOL.GS.PacketHandler;
 using DOL.GS.Spells;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using static DOL.GS.EchoService;
 
 namespace Blackthorn.GS
@@ -111,6 +112,19 @@ namespace Blackthorn.GS
                 return true;
             }
 
+            if (text == "jump" && player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
+            {
+                var alive = Camp.Members.Where(a => a.IsAlive).ToList();
+                SayTo(player, $"There are {Camp.Members.Count} monsters inside this camp, {alive.Count} are alive. Cporting you to a random one");
+                if (alive.Count == 0)
+                {
+                    SayTo(player, $"There are none alive!");
+                } else
+                {
+                    var rnd = alive[Util.Random(0, alive.Count - 1)];
+                    player.MoveTo(rnd.CurrentRegionID, rnd.X, rnd.Y, rnd.Z, rnd.Heading);
+                }
+            }
             TargetObject = player;
 
             Spell chosenSpell = null;
