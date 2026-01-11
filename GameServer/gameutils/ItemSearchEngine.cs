@@ -20,6 +20,13 @@ namespace DOL.GS
         public readonly int? MinLevel { get; init; }
         public readonly int? MaxLevel { get; init; }
         public readonly eRealm? Realm { get; init; }
+
+        public bool HasAny =>
+            !string.IsNullOrEmpty(Name) ||
+            ObjectType.HasValue ||
+            MinLevel.HasValue ||
+            MaxLevel.HasValue ||
+            Realm.HasValue;
     }
 
     /// <summary>
@@ -292,12 +299,8 @@ namespace DOL.GS
             {
                 List<HashSet<ItemDatabaseItem>> resultSets = GetMatchingSets(query);
 
-                // Return the full list if no filter was provided.
-                if (resultSets == null)
-                    return [.. _allItems];
-
-                if (resultSets.Count == 0)
-                    return [];
+                if (resultSets == null || resultSets.Count == 0)
+                    return query.HasAny ? Array.Empty<ItemDatabaseItem>() : new List<ItemDatabaseItem>(_allItems);
 
                 // Start with a copy of the smallest set for efficiency
                 HashSet<ItemDatabaseItem> smallestSet = resultSets[0];

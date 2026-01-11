@@ -213,7 +213,7 @@ namespace DOL.GS
             ApplyLevelUpStatBonuses();
             ApplyResistBonuses();
 
-            OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumberance | EffectHelper.PlayerUpdate.Resists);
+            OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumbrance | EffectHelper.PlayerUpdate.Resists);
             OwnerPlayer.Out.SendCharResistsUpdate();
         }
 
@@ -307,7 +307,7 @@ namespace DOL.GS
                 ApplyLevelUpStatBonuses();
                 ApplyResistBonuses();
 
-                OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumberance | EffectHelper.PlayerUpdate.Resists);
+                OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumbrance | EffectHelper.PlayerUpdate.Resists);
                 OwnerPlayer.Out.SendCharResistsUpdate();
                 OwnerPlayer.Out.SendUpdatePlayer();
                 OwnerPlayer.Out.SendUpdatePlayerSkills(true);
@@ -350,7 +350,7 @@ namespace DOL.GS
             }*/
 
         //    OwnerPlayer.Out.SendUpdatePlayer();
-            OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumberance | EffectHelper.PlayerUpdate.Resists);
+            OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumbrance | EffectHelper.PlayerUpdate.Resists);
             OwnerPlayer.Out.SendCharResistsUpdate();
             OwnerPlayer.Out.SendUpdatePlayer();
             OwnerPlayer.Out.SendUpdatePlayerSkills(true);
