@@ -1137,6 +1137,8 @@ namespace DOL.GS.Keeps
 			//we reset the guards
 			foreach (GameKeepGuard guard in Guards.Values)
 			{
+                guard.StopRespawn();
+                
 				if (guard is GuardLord && guard.IsAlive )
 				{
 					guard.RefreshTemplate();
