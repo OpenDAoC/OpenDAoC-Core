@@ -1119,6 +1119,14 @@ namespace DOL.GS.ServerRules
 
         public virtual void OnNpcKilled(GameNPC killedNpc, GameObject killer, PerformanceMeasurer measure = null)
         {
+            GameNPC.RewardEligibility rewardEligibility = killedNpc.RewardStatus;
+
+            if (rewardEligibility is not GameNPC.RewardEligibility.Eligible)
+            {
+                SendNotWorthRewardMessage(killedNpc, rewardEligibility);
+                return;
+            }
+
             measure?.Start("ProcessXpGainers");
             if (!ProcessXpGainers(killedNpc,
                 out double totalDamage,
@@ -1129,7 +1137,7 @@ namespace DOL.GS.ServerRules
                 out Dictionary<BattleGroup, EntityCountTotalDamagePair> battlegroupCountAndDamage,
                 out ItemOwnerTotalDamagePair mostDamagingBattlegroup))
             {
-                SendNotWorthRewardMessage(killedNpc);
+                SendNotWorthRewardMessage(killedNpc, GameNPC.RewardEligibility.DeniedInvalid);
                 return;
             }
             measure?.End("ProcessXpGainers");
@@ -1199,18 +1207,18 @@ namespace DOL.GS.ServerRules
                 measure?.End("droploot");
 
                 // Spawn exploration chest if eligible (now with unique items)
-                SpawnExplorationChest(killedNpc, killer, uniqueItemsForChests);
+                SpawnExplorationChest(killedNpc, killer, uniqueItemsForChests, rewardEligibility);
             }
             measure?.End("loot");
 
-            static void SendNotWorthRewardMessage(GameNPC killedNpc)
+            static void SendNotWorthRewardMessage(GameNPC killedNpc, GameNPC.RewardEligibility rewardEligibility)
             {
                 string message;
 
-                if (killedNpc.CurrentRegion?.Time - GameNPC.CHARMED_NOEXP_TIMEOUT >= killedNpc.TempProperties.GetProperty<long>(GameNPC.CHARMED_TICK_PROP))
-                    message = "You gain no experience from this kill!";
-                else
+                if (rewardEligibility is GameNPC.RewardEligibility.DeniedRecentlyCharmed)
                     message = "This monster has been charmed recently and is worth no experience.";
+                else
+                    message = "You gain no experience from this kill!";
 
                 foreach (var pair in killedNpc.XPGainers)
                 {
@@ -1238,9 +1246,6 @@ namespace DOL.GS.ServerRules
 
                 battlegroupCountAndDamage = null;
                 mostDamagingBattlegroup = null;
-
-                if (!killedNpc.IsWorthReward)
-                    return false;
 
                 foreach (var pair in killedNpc.XPGainers)
                 {
@@ -1318,14 +1323,14 @@ namespace DOL.GS.ServerRules
         /// <param name="killedNpc">The killed NPC</param>
         /// <param name="killer">The killer (player or pet)</param>
         /// <param name="uniqueItems">List of unique items to distribute through chests</param>
-        protected virtual void SpawnExplorationChest(GameNPC killedNpc, GameObject killer, List<DbItemTemplate> uniqueItems)
+        protected virtual void SpawnExplorationChest(GameNPC killedNpc, GameObject killer, List<DbItemTemplate> uniqueItems, GameNPC.RewardEligibility rewardEligibility)
         {
             // Check if this NPC should spawn an exploration chest
             if (!killedNpc.ShouldSpawnExplorationChest)
                 return;
 
             // Don't spawn chests for NPCs that aren't worth rewards
-            if (!killedNpc.IsWorthReward)
+            if (rewardEligibility is not GameNPC.RewardEligibility.Eligible)
                 return;
 
             // Get all eligible players from XPGainers (same eligibility as loot/XP)
@@ -2636,11 +2641,8 @@ namespace DOL.GS.ServerRules
             }
         }
 
-        private static long CalculateOutpostExperienceBonus(GamePlayer playerToAward, long baseXpReward, out double outpostBonusPerc)
+        private static long CalculateOutpostExperienceBonus(GamePlayer playerToAward, long baseXpReward, out double outpostPercentBonus)
         {
-            long outpostBonus = 0;
-            outpostBonusPerc = 0;
-
             //outpost XP
             //1.54 http://www.camelotherald.com/more/567.shtml
             //- Players now receive an exp bonus when fighting within 16,000
@@ -2648,30 +2650,31 @@ namespace DOL.GS.ServerRules
             //You get 20% bonus if your guild owns the keep or a 10% bonus
             //if your realm owns the keep.
 
-            AbstractGameKeep keep = GameServer.KeepManager.GetKeepCloseToSpot(playerToAward.CurrentRegionID, playerToAward, 16000);
+            const double GUILD_OUTPOST_PERCENT_BONUS = 0.2;
+            const double REALM_OUTPOST_PERCENT_BONUS = 0.1;
+            const int OUTPOST_RADIUS = 16000;
 
-            if (keep != null)
-            {
-                byte bonus = 0;
+            // [BT] Out parameter
+            outpostPercentBonus = 0.0;
+            AbstractGameKeep keep = GameServer.KeepManager.GetClosestKeepToSpot(playerToAward.CurrentRegionID, playerToAward, OUTPOST_RADIUS);
 
-                if (keep.Guild != null && keep.Guild == playerToAward.Guild)
-                    bonus = 20;
-                else if (GameServer.Instance.Configuration.ServerType is EGameServerType.GST_Normal && keep.Realm == playerToAward.Realm)
-                    bonus = 10;
+            if (keep.Guild != null && keep.Guild == playerToAward.Guild)
+                outpostPercentBonus = GUILD_OUTPOST_PERCENT_BONUS;
+            else if (keep.Realm == playerToAward.Realm && GameServer.Instance.Configuration.ServerType is EGameServerType.GST_Normal)
+                outpostPercentBonus = REALM_OUTPOST_PERCENT_BONUS;
 
-                outpostBonusPerc = bonus * 0.01;
-                outpostBonus = (long) (baseXpReward / 100.0 * bonus);
-            }
+            long outpostBonus = (long) (baseXpReward * outpostPercentBonus);
 
+            // Merge global keep bonuses for simplicity's sake.
             if (KeepBonusMgr.RealmHasBonus(eKeepBonusType.Experience_5, playerToAward.Realm))
             {
                 outpostBonus += (long) (baseXpReward / 100.0 * 5);
-                outpostBonusPerc += 0.05;
+                outpostPercentBonus += 0.05;
             }
             else if (KeepBonusMgr.RealmHasBonus(eKeepBonusType.Experience_3, playerToAward.Realm))
             {
                 outpostBonus += (long) (baseXpReward / 100.0 * 3);
-                outpostBonusPerc += 0.03;
+                outpostPercentBonus += 0.03;
             }
 
             return outpostBonus;

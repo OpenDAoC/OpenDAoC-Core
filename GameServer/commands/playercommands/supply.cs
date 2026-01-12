@@ -131,7 +131,7 @@ namespace DOL.GS.Commands
 				return;
 			}
 
-			AbstractGameKeep keep = GameServer.KeepManager.GetKeepCloseToSpot(player.CurrentRegionID, player, 3000);
+			AbstractGameKeep keep = GameServer.KeepManager.GetClosestKeepToSpot(player.CurrentRegionID, player, 3000);
 			if (keep == null || keep.Realm != player.Realm)
 			{
 				player.Out.SendMessage("No friendly keep nearby.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -168,7 +168,7 @@ namespace DOL.GS.Commands
 
 		private void HandleUpgrade(GamePlayer player)
 		{
-			AbstractGameKeep keep = GameServer.KeepManager.GetKeepCloseToSpot(player.CurrentRegionID, player, 3000);
+			AbstractGameKeep keep = GameServer.KeepManager.GetClosestKeepToSpot(player.CurrentRegionID, player, 3000);
 			if (keep == null || keep.Realm != player.Realm)
 			{
 				player.Out.SendMessage("No friendly keep nearby.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -310,7 +310,7 @@ namespace DOL.GS.Commands
 			}
 
 			// Check for nearby keep first
-			AbstractGameKeep keep = GameServer.KeepManager.GetKeepCloseToSpot(player.CurrentRegionID, player, 3000);
+			AbstractGameKeep keep = GameServer.KeepManager.GetClosestKeepToSpot(player.CurrentRegionID, player, 3000);
 			if (keep != null && keep.Realm == player.Realm)
 			{
 				WithdrawFromKeep(player, keep, amount);

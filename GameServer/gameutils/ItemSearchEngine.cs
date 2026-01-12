@@ -20,6 +20,13 @@ namespace DOL.GS
         public readonly int? MinLevel { get; init; }
         public readonly int? MaxLevel { get; init; }
         public readonly eRealm? Realm { get; init; }
+
+        public bool HasAny =>
+            !string.IsNullOrEmpty(Name) ||
+            ObjectType.HasValue ||
+            MinLevel.HasValue ||
+            MaxLevel.HasValue ||
+            Realm.HasValue;
     }
 
     /// <summary>
@@ -93,7 +100,7 @@ namespace DOL.GS
                 {
                     AddItemInternal(template, lootListIdXNPCs);
                 }
-
+                 
                 System.IO.File.WriteAllText($"charges.json", Newtonsoft.Json.JsonConvert.SerializeObject(allChargeTypes));
                 System.IO.File.WriteAllText($"procs.json", Newtonsoft.Json.JsonConvert.SerializeObject(allProcTypes));
 
@@ -136,6 +143,25 @@ namespace DOL.GS
             { eRealm.Midgard, new List<string>() },
             { eRealm.Hibernia, new List<string>() },
         };
+
+        public string SpellTypeToFriendlyName(string typename)
+        {
+            switch (typename)
+            {
+                case "AblativeArmor":
+                    return "Ablative";
+                case "DamageAdd":
+                    return "Damage Add";
+                case "DamageOverTime":
+                    return "DoT";
+                case "DirectDamage":
+                    return "DD";
+                case "PowerHeal":
+                    return "Power Heal";
+
+            }
+            return typename;
+        }
         private bool AddItemInternal(DbItemTemplate item, Dictionary<string, List<GameNPC>> lootListIdXNPCs)
         {
 
@@ -172,15 +198,29 @@ namespace DOL.GS
                     Spell spell = SkillBase.GetSpellByID(item.ProcSpellID);
                     if (spell != null)
                     {
-                        dbItem.ProcType = spell.SpellType.ToString();
+                        dbItem.ProcType = SpellTypeToFriendlyName(spell.SpellType.ToString());
+
+
                     }
-                    allProcTypes[(eRealm)item.Realm].Add(dbItem.ProcType);
+                    if (!allProcTypes[(eRealm)item.Realm].Contains(dbItem.ProcType))
+                    {
+                        allProcTypes[(eRealm)item.Realm].Add(dbItem.ProcType);
+                    }
 
                     if ((eRealm)item.Realm == eRealm.None)
                     {
-                        allProcTypes[eRealm.Albion].Add(dbItem.ProcType);
-                        allProcTypes[eRealm.Midgard].Add(dbItem.ProcType);
-                        allProcTypes[eRealm.Hibernia].Add(dbItem.ProcType);
+                        if (!allProcTypes[eRealm.Albion].Contains(dbItem.ProcType))
+                        {
+                            allProcTypes[eRealm.Albion].Add(dbItem.ProcType);
+                        }
+                        if (!allProcTypes[eRealm.Midgard].Contains(dbItem.ProcType))
+                        {
+                            allProcTypes[eRealm.Midgard].Add(dbItem.ProcType);
+                        }
+                        if (!allProcTypes[eRealm.Hibernia].Contains(dbItem.ProcType))
+                        {
+                            allProcTypes[eRealm.Hibernia].Add(dbItem.ProcType);
+                        }
                     }
 
                 }
@@ -189,16 +229,29 @@ namespace DOL.GS
                     Spell spell = SkillBase.GetSpellByID(item.SpellID);
                     if (spell != null)
                     {
-                        dbItem.ChargeType = spell.SpellType.ToString();
+                        dbItem.ChargeType = SpellTypeToFriendlyName(spell.SpellType.ToString());
 
 
-                        allChargeTypes[(eRealm)item.Realm].Add(dbItem.ChargeType);
+                        if (!allChargeTypes[(eRealm)item.Realm].Contains(dbItem.ChargeType))
+                        {
+                            allChargeTypes[(eRealm)item.Realm].Add(dbItem.ChargeType);
+                        }
 
                         if ((eRealm)item.Realm == eRealm.None)
                         {
-                            allChargeTypes[eRealm.Albion].Add(dbItem.ChargeType);
-                            allChargeTypes[eRealm.Midgard].Add(dbItem.ChargeType);
-                            allChargeTypes[eRealm.Hibernia].Add(dbItem.ChargeType);
+
+                            if (!allChargeTypes[eRealm.Albion].Contains(dbItem.ChargeType))
+                            {
+                                allChargeTypes[eRealm.Albion].Add(dbItem.ChargeType);
+                            }
+                            if (!allChargeTypes[eRealm.Midgard].Contains(dbItem.ChargeType))
+                            {
+                                allChargeTypes[eRealm.Midgard].Add(dbItem.ChargeType);
+                            }
+                            if (!allChargeTypes[eRealm.Hibernia].Contains(dbItem.ChargeType))
+                            {
+                                allChargeTypes[eRealm.Hibernia].Add(dbItem.ChargeType);
+                            }
                         }
                     }
 
@@ -246,12 +299,8 @@ namespace DOL.GS
             {
                 List<HashSet<ItemDatabaseItem>> resultSets = GetMatchingSets(query);
 
-                // Return the full list if no filter was provided.
-                if (resultSets == null)
-                    return [.. _allItems];
-
-                if (resultSets.Count == 0)
-                    return [];
+                if (resultSets == null || resultSets.Count == 0)
+                    return query.HasAny ? Array.Empty<ItemDatabaseItem>() : new List<ItemDatabaseItem>(_allItems);
 
                 // Start with a copy of the smallest set for efficiency
                 HashSet<ItemDatabaseItem> smallestSet = resultSets[0];
