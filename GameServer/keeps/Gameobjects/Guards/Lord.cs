@@ -439,7 +439,10 @@ namespace DOL.GS.Keeps
             if (attacker != null && Component != null && Component.Keep != null && IsAlive && !GameServer.ServerRules.IsSameRealm(this, attacker, true))
             {
                 if (Realm == m_lastRealm && m_lastRealm != eRealm.None)
-                    Component.Keep.LastAttackedByEnemyTick = CurrentRegion.Time; // light up the keep/tower
+                {
+                    // Use the Keep's region time for consistency with InCombat check
+                    Component.Keep.LastAttackedByEnemyTick = Component.Keep.CurrentRegion?.Time ?? CurrentRegion.Time; // light up the keep/tower
+                }
             }
           
             base.TakeDamage(source, damageType, damageAmount, criticalAmount);

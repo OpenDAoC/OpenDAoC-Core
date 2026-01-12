@@ -141,7 +141,8 @@ namespace DOL.GS.Keeps
         {
             if (damageAmount > 0 && IsAlive)
             {
-                Component.Keep.LastAttackedByEnemyTick = CurrentRegion.Time;
+                // Use the Keep's region time for consistency with InCombat check
+                Component.Keep.LastAttackedByEnemyTick = Component.Keep.CurrentRegion?.Time ?? CurrentRegion.Time;
                 base.TakeDamage(source, damageType, damageAmount, criticalAmount);
 
                 //only on hp change
