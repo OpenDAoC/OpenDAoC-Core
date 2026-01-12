@@ -27,7 +27,7 @@ namespace DOL.GS.Commands
             }
 
             // Find nearby keep
-            AbstractGameKeep keep = GameServer.KeepManager.GetKeepCloseToSpot(
+            AbstractGameKeep keep = GameServer.KeepManager.GetClosestKeepToSpot(
                 client.Player.CurrentRegionID,
                 client.Player,
                 10000

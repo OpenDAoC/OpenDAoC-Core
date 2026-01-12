@@ -188,7 +188,7 @@ namespace DOL.GS.Commands
             }
 
             // Check if player is within 1500 units of a friendly keep
-            var nearbyKeep = GameServer.KeepManager.GetKeepCloseToSpot(player.CurrentRegionID, player, 1500);
+            var nearbyKeep = GameServer.KeepManager.GetClosestKeepToSpot(player.CurrentRegionID, player, 1500);
             if (nearbyKeep != null && nearbyKeep.Realm == player.Realm)
             {
                 return true;
