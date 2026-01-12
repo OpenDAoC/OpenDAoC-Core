@@ -1160,9 +1160,15 @@ function Login() {
       )}
       <div>{checkServerStatus()}</div>
       {RenderState(state)}
-      <div className="h-8 text-red-500 bg-neutral-800 px-2 py-1 rounded-md">
-        <div>{error}</div>
-      </div>
+
+      {error ? (
+        <div className="h-8 text-red-500 bg-neutral-800 px-2 py-1 rounded-md">
+          <div>{error}</div>
+        </div>
+      ) : (
+        ""
+      )}
+
       {/*<div className="text-white">
         <div>Debug: {debug}</div>
       </div>*/}
