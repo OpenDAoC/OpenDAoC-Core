@@ -10,7 +10,7 @@ namespace DOL.GS
             
             base.AddToWorld();
 			// Find associated keep and configure appearance
-			AbstractGameKeep keep = GameServer.KeepManager.GetKeepCloseToSpot(CurrentRegionID, this, 10000);
+			AbstractGameKeep keep = GameServer.KeepManager.GetClosestKeepToSpot(CurrentRegionID, this, 10000);
 			ConfigureAppearance(keep);
             return true;
         }
@@ -82,7 +82,7 @@ namespace DOL.GS
 
 		private AbstractGameKeep GetAssociatedKeep(GamePlayer player)
 		{
-			AbstractGameKeep keep = GameServer.KeepManager.GetKeepCloseToSpot(CurrentRegionID, player, 5000);
+			AbstractGameKeep keep = GameServer.KeepManager.GetClosestKeepToSpot(CurrentRegionID, player, 5000);
 			if (keep == null || keep.Realm != player.Realm)
 				return null;
 			return keep;

@@ -48,7 +48,7 @@ namespace DOL.GS.Commands
 				return;
 			}
 
-			var keep = GameServer.KeepManager.GetKeepCloseToSpot(player.CurrentRegionID, player, 50000);
+			var keep = GameServer.KeepManager.GetClosestKeepToSpot(player.CurrentRegionID, player, 50000);
 
 			if (keep == null)
 			{

@@ -32,7 +32,7 @@ namespace DOL.GS
         public SpellHandler SpellHandler { get; protected set; }
         public SpellHandler QueuedSpellHandler { get; private set; }
         public SpellHandler DoubleQueuedSpellHandler { get; private set; }
-        public ServiceObjectId ServiceObjectId { get; set; } = new(ServiceObjectType.CastingComponent);
+        public ServiceObjectId ServiceObjectId { get; } = new(ServiceObjectType.CastingComponent);
         public bool IsCasting => SpellHandler != null; // May not be actually casting yet.
         public bool IsUsingSequence => _currentSequence.Count > 0;
         public bool SuccessfullyHardcastedSequenceSpell = false;
