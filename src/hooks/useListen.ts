@@ -1,36 +1,46 @@
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef } from "react";
-import { isInExecutable } from "../http/http";
+import { isTauri } from "../http/http";
+
 export function useListen(key: string, callback: (param: any) => void) {
   // Use a ref to always have the latest callback without triggering re-subscriptions
   const callbackRef = useRef(callback);
   callbackRef.current = callback;
 
   useEffect(() => {
-    if (!isInExecutable()) {
-      return;
-    }
-
     let unlisten: (() => void) | null = null;
     let isCancelled = false;
 
-    const setup = async () => {
-      try {
-        const unlistenFn = await listen(key, (event) => {
-          callbackRef.current(event);
-        });
+    if (isTauri) {
+      // Tauri mode: use Tauri's event system
+      const setup = async () => {
+        try {
+          const unlistenFn = await listen(key, (event) => {
+            callbackRef.current(event);
+          });
 
-        // If cleanup was called while we were awaiting, immediately unlisten
-        if (isCancelled) {
-          unlistenFn();
-        } else {
-          unlisten = unlistenFn;
+          // If cleanup was called while we were awaiting, immediately unlisten
+          if (isCancelled) {
+            unlistenFn();
+          } else {
+            unlisten = unlistenFn;
+          }
+        } catch (e) {
+          console.error("[Hooks: listen] Error subscribing to event", e);
         }
-      } catch (e) {
-        console.error("[Hooks: listen] Error subscribing to event", e);
-      }
-    };
-    setup();
+      };
+      setup();
+    } else {
+      // Browser mode: use CustomEvent on window
+      const handler = (event: Event) => {
+        const customEvent = event as CustomEvent;
+        // Wrap in similar structure to Tauri events for consistency
+        callbackRef.current({ payload: customEvent.detail });
+      };
+
+      window.addEventListener(key, handler);
+      unlisten = () => window.removeEventListener(key, handler);
+    }
 
     return () => {
       isCancelled = true;

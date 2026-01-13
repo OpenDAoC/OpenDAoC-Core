@@ -1,5 +1,5 @@
 import TauriWebSocket from "@tauri-apps/plugin-websocket";
-import { emit, listen } from "@tauri-apps/api/event";
+import { emit as tauriEmit, listen } from "@tauri-apps/api/event";
 //import { invoke } from "@tauri-apps/api/core";
 import { MessageType } from "../websockets/MessageType";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
@@ -10,6 +10,15 @@ import { Config, LogFilter } from "../models/config";
 import { readTextFile, BaseDirectory } from "@tauri-apps/plugin-fs";
 import { isTauri } from "../http/http";
 import { getBTToken } from "../main";
+
+// Cross-platform event emitter that works in both Tauri and browser environments
+function emit(event: string, payload?: any): void {
+  if (isTauri) {
+    tauriEmit(event, payload);
+  } else {
+    window.dispatchEvent(new CustomEvent(event, { detail: payload }));
+  }
+}
 
 // WebSocket abstraction to handle both Tauri and browser implementations
 type WebSocketAdapter = {

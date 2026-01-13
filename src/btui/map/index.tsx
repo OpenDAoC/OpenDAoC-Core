@@ -706,6 +706,8 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
       }
     }
 
+    console.log("debugwubug stateMarkers", stateMarkers);
+    console.log("debugwubug allmapobjects", allmapobjects);
     // Add state markers (these are not quest-specific)
     for (const marker of stateMarkers) {
       if (

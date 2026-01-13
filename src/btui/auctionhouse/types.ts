@@ -146,7 +146,7 @@ export const DefaultSearchFilter: SearchFilter = {
   effects: false,
   useableOnly: false,
   sortBy: "level",
-  sortByDirection: "asc",
+  sortByDirection: "desc",
   page: 1,
 };
 

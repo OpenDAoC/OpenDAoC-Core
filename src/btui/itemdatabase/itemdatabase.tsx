@@ -345,7 +345,7 @@ function ItemDatabase({
   useEffect(() => {
     if (!playerInfo) return;
     console.log("Instant search");
-    search();
+   // search();
   }, [playerInfo]);
 
   const handleSort = (column: string) => {

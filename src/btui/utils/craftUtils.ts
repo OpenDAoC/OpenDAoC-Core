@@ -39,6 +39,7 @@ export function getCraftSkill(
   chosenCraftSkill: eCraftingSkill,
 ): number {
   if (!chosenCraftSkill) return 0;
+  if (!playerInfo?.craftSkills) return 0;
   //
   switch (chosenCraftSkill) {
     case eCraftingSkill.ArmorCrafting:

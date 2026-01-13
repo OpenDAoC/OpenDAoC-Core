@@ -1,27 +1,43 @@
-import { useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import Tooltip from "rc-tooltip";
 import "./../shared.css";
 import "./../components/tooltip.css";
 import ItemDatabase from "../itemdatabase/itemdatabase";
 import { InventoryItem } from "../auctionhouse";
-import { eInventorySlot, eObjectType, getItemImageUrl2 } from "../../util";
+import { eInventorySlot, eObjectType, eProperty, getItemImageUrl2 } from "../../util";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
+import ItemTooltip from "../components/ItemTooltip";
+import { saveTemplate, getTemplates, Template } from "../api/template";
+import { getInventoryItems } from "../api/inventory";
+import { toast } from "react-toastify";
+import BTInput from "../components/BTInput";
+import DAoCButton from "../components/DAoCButton";
+import { getCharacterClassName } from "../../data/CharacterClasses";
+import { scgems } from "../../data/scgems";
 
-const EQUIPMENT_SLOTS = [
+// Left column equipment slots
+const EQUIPMENT_SLOTS_LEFT = [
   eInventorySlot.HeadArmor,
   eInventorySlot.TorsoArmor,
   eInventorySlot.ArmsArmor,
   eInventorySlot.HandsArmor,
   eInventorySlot.LegsArmor,
   eInventorySlot.FeetArmor,
-  eInventorySlot.Cloak,
+
+  
   eInventorySlot.Neck,
+  eInventorySlot.Cloak,
   eInventorySlot.Jewellery,
+  
+];
+
+// Right column equipment slots
+const EQUIPMENT_SLOTS_RIGHT = [
   eInventorySlot.Waist,
-  eInventorySlot.LeftBracer,
-  eInventorySlot.RightBracer,
   eInventorySlot.LeftRing,
   eInventorySlot.RightRing,
+  eInventorySlot.LeftBracer,
+  eInventorySlot.RightBracer,
   eInventorySlot.RightHandWeapon,
   eInventorySlot.LeftHandWeapon,
   eInventorySlot.TwoHandWeapon,
@@ -44,40 +60,444 @@ export function inventorySlotToName(slot: eInventorySlot): string {
       return "Boots";
     case eInventorySlot.Cloak:
       return "Cloak";
+    case eInventorySlot.RightHandWeapon:
+      return "Right Hand";
+    case eInventorySlot.LeftHandWeapon:
+      return "Left Hand";
+    case eInventorySlot.TwoHandWeapon:
+      return "Two Hand";
+    case eInventorySlot.DistanceWeapon:
+      return "Distance";
+      case eInventorySlot.RightRing:
+        return "Ring";
+    case eInventorySlot.LeftRing:
+      return "Ring";
+    case eInventorySlot.RightBracer:
+      return "Bracer";
+    case eInventorySlot.LeftBracer:
+      return "Bracer";
+    case eInventorySlot.Neck:
+      return "Necklace";
   }
   return eInventorySlot[slot];
 }
 
-const STATS = [
-  { name: "Charisma", current: 0, max: 75 },
-  { name: "Constitution", current: 0, max: 75 },
-  { name: "Dexterity", current: 0, max: 75 },
-  { name: "Empathy", current: 0, max: 75 },
-  { name: "Hits", current: 0, max: 200 },
-  { name: "Intelligence", current: 0, max: 75 },
-  { name: "Piety", current: 0, max: 75 },
-  { name: "Power", current: 0, max: 26 },
-  { name: "Quickness", current: 0, max: 75 },
-  { name: "Strength", current: 0, max: 75 },
+// Stat definitions with their eProperty mappings
+const STAT_DEFINITIONS = {
+  left: [
+    { name: "Strength", property: eProperty.Strength, max: 75 },
+    { name: "Constitution", property: eProperty.Constitution, max: 75 },
+    { name: "Dexterity", property: eProperty.Dexterity, max: 75 },
+    { name: "Quickness", property: eProperty.Quickness, max: 75 },
+  ],
+  right: [
+    { name: "Intelligence", property: eProperty.Intelligence, max: 75 },
+    { name: "Empathy", property: eProperty.Empathy, max: 75 },
+    { name: "Piety", property: eProperty.Piety, max: 75 },
+    { name: "Charisma", property: eProperty.Charisma, max: 75 },
+  ],
+};
+
+// Resist definitions with their eProperty mappings
+const RESIST_DEFINITIONS = {
+  left: [
+    { name: "Thrust", property: eProperty.Resist_Thrust, max: 26 },
+    { name: "Crush", property: eProperty.Resist_Crush, max: 26 },
+    { name: "Slash", property: eProperty.Resist_Slash, max: 26 },
+    { name: "Heat", property: eProperty.Resist_Heat, max: 26 },
+  ],
+  right: [
+    { name: "Cold", property: eProperty.Resist_Cold, max: 26 },
+    { name: "Matter", property: eProperty.Resist_Matter, max: 26 },
+    { name: "Energy", property: eProperty.Resist_Energy, max: 26 },
+    { name: "Spirit", property: eProperty.Resist_Spirit, max: 26 },
+    { name: "Body", property: eProperty.Resist_Body, max: 26 },
+  ],
+};
+
+// Calculate total bonuses from all equipped items, respecting the active weapon set
+function calculateBonuses(items: Record<string, InventoryItem | null>, activeWeaponSet: 'dual' | 'twohand' | 'ranged'): Record<number, number> {
+  const bonuses: Record<number, number> = {};
+  
+  const ignoredSlots: eInventorySlot[] = [];
+  if (activeWeaponSet === 'dual') {
+      ignoredSlots.push(eInventorySlot.TwoHandWeapon);
+      ignoredSlots.push(eInventorySlot.DistanceWeapon);
+  } else if (activeWeaponSet === 'twohand') {
+      ignoredSlots.push(eInventorySlot.RightHandWeapon);
+      ignoredSlots.push(eInventorySlot.LeftHandWeapon);
+      ignoredSlots.push(eInventorySlot.DistanceWeapon);
+  } else if (activeWeaponSet === 'ranged') {
+      ignoredSlots.push(eInventorySlot.RightHandWeapon);
+      ignoredSlots.push(eInventorySlot.LeftHandWeapon);
+      ignoredSlots.push(eInventorySlot.TwoHandWeapon);
+  }
+
+  Object.values(items).forEach((item) => {
+    if (!item) return;
+    
+    // Skip if item is in an inactive slot
+    if (item.slot && ignoredSlots.includes(item.slot)) return;
+
+    // Iterate through bonus1-10
+    for (let i = 1; i <= 10; i++) {
+      const bonusType = item[`bonus${i}Type` as keyof InventoryItem] as number | undefined;
+      const bonusValue = item[`bonus${i}` as keyof InventoryItem] as number | undefined;
+      
+      if (bonusType && bonusValue) {
+        bonuses[bonusType] = (bonuses[bonusType] || 0) + bonusValue;
+      }
+    }
+  });
+  
+  return bonuses;
+}
+
+const ALBION_CLASSES = [
+    { id: 2, name: "Armsman", armorType: eObjectType.Plate },
+    { id: 13, name: "Cabalist", armorType: eObjectType.Cloth },
+    { id: 6, name: "Cleric" , armorType: eObjectType.Chain },
+    { id: 10, name: "Friar", armorType: eObjectType.Cloth },
+    { id: 9, name: "Infiltrator", armorType: eObjectType.Leather },
+    { id: 11, name: "Mercenary", armorType: eObjectType.Chain },
+    { id: 4, name: "Minstrel", armorType: eObjectType.Chain },
+    { id: 12, name: "Necromancer", armorType: eObjectType.Cloth },
+    { id: 1, name: "Paladin", armorType: eObjectType.Plate },
+    { id: 19, name: "Reaver", armorType: eObjectType.Chain },
+    { id: 3, name: "Scout", armorType: eObjectType.Studded },
+    { id: 8, name: "Sorcerer", armorType: eObjectType.Cloth },
+    { id: 5, name: "Theurgist", armorType: eObjectType.Cloth },
+    { id: 7, name: "Wizard", armorType: eObjectType.Cloth },
 ];
 
-const RESISTS = [
-  { name: "Body", current: 0, max: 26 },
-  { name: "Cold", current: 0, max: 26 },
-  { name: "Crush", current: 0, max: 26 },
-  { name: "Energy", current: 0, max: 26 },
-  { name: "Heat", current: 0, max: 26 },
-  { name: "Matter", current: 0, max: 26 },
-  { name: "Slash", current: 0, max: 26 },
-  { name: "Spirit", current: 0, max: 26 },
-  { name: "Thrust", current: 0, max: 26 },
+const MIDGARD_CLASSES = [
+    { id: 31, name: "Berserker", armorType: eObjectType.Studded },
+    { id: 30, name: "Bonedancer", armorType: eObjectType.Cloth },
+    { id: 26, name: "Healer", armorType: eObjectType.Chain },
+    { id: 25, name: "Hunter", armorType: eObjectType.Studded },
+    { id: 29, name: "Runemaster", armorType: eObjectType.Cloth },
+    { id: 32, name: "Savage", armorType: eObjectType.Studded },
+    { id: 23, name: "Shadowblade", armorType: eObjectType.Leather },
+    { id: 28, name: "Shaman", armorType: eObjectType.Chain },
+    { id: 24, name: "Skald", armorType: eObjectType.Chain },
+    { id: 27, name: "Spiritmaster", armorType: eObjectType.Cloth },
+    { id: 21, name: "Thane", armorType: eObjectType.Chain },
+    { id: 22, name: "Warrior", armorType: eObjectType.Chain },
 ];
+
+const HIBERNIA_CLASSES = [
+    { id: 55, name: "Animist", armorType: eObjectType.Cloth },
+    { id: 48, name: "Bard", armorType: eObjectType.Reinforced },
+    { id: 43, name: "Blademaster", armorType: eObjectType.Reinforced },
+    { id: 45, name: "Champion", armorType: eObjectType.Scale },
+    { id: 47, name: "Druid", armorType: eObjectType.Scale },
+    { id: 40, name: "Eldritch", armorType: eObjectType.Cloth },
+    { id: 41, name: "Enchanter", armorType: eObjectType.Cloth },
+    { id: 44, name: "Hero", armorType: eObjectType.Scale },
+    { id: 42, name: "Mentalist", armorType: eObjectType.Cloth },
+    { id: 49, name: "Nightshade" , armorType: eObjectType.Leather },
+    { id: 50, name: "Ranger", armorType: eObjectType.Reinforced },
+    { id: 56, name: "Valewalker", armorType: eObjectType.Cloth },
+    { id: 46, name: "Warden", armorType: eObjectType.Scale },
+];
+
+const ALL_CLASSES = [...ALBION_CLASSES, ...MIDGARD_CLASSES, ...HIBERNIA_CLASSES];
+
+type ViewState = 'landing' | 'select_class' | 'load_template' | 'builder';
+
+// Craft effect type
+interface CraftEffect {
+  id: number;
+  type: string;  // "Stats", "Resists", "Skills", "Focus", "Unused"
+  effect: number; // eProperty value
+  value: number;
+}
+
+// Effect type categories for dropdown
+const EFFECT_TYPES = [
+  { value: "Stats", label: "Stats" },
+  { value: "Resists", label: "Resists" },
+  { value: "Skills", label: "Skills" },
+  { value: "Focus", label: "Focus" },
+  { value: "Unused", label: "Unused" },
+];
+
+// Get effects based on type
+const getEffectsByType = (type: string): { value: number; label: string }[] => {
+  switch (type) {
+    case "Stats":
+      return [
+        { value: eProperty.Strength, label: "Strength" },
+        { value: eProperty.Dexterity, label: "Dexterity" },
+        { value: eProperty.Constitution, label: "Constitution" },
+        { value: eProperty.Quickness, label: "Quickness" },
+        { value: eProperty.Intelligence, label: "Intelligence" },
+        { value: eProperty.Piety, label: "Piety" },
+        { value: eProperty.Empathy, label: "Empathy" },
+        { value: eProperty.Charisma, label: "Charisma" },
+        { value: eProperty.MaxHealth, label: "Hits" },
+        { value: eProperty.MaxMana, label: "Power" },
+      ];
+    case "Resists":
+      return [
+        { value: eProperty.Resist_Body, label: "Body" },
+        { value: eProperty.Resist_Cold, label: "Cold" },
+        { value: eProperty.Resist_Crush, label: "Crush" },
+        { value: eProperty.Resist_Energy, label: "Energy" },
+        { value: eProperty.Resist_Heat, label: "Heat" },
+        { value: eProperty.Resist_Matter, label: "Matter" },
+        { value: eProperty.Resist_Slash, label: "Slash" },
+        { value: eProperty.Resist_Spirit, label: "Spirit" },
+        { value: eProperty.Resist_Thrust, label: "Thrust" },
+      ];
+    case "Skills":
+      return [
+        { value: eProperty.Skill_Two_Handed, label: "Two Handed" },
+        { value: eProperty.Skill_Body, label: "Body Magic" },
+        { value: eProperty.Skill_Chants, label: "Chants" },
+        { value: eProperty.Skill_Critical_Strike, label: "Critical Strike" },
+        { value: eProperty.Skill_Cross_Bows, label: "Crossbows" },
+        { value: eProperty.Skill_Crushing, label: "Crushing" },
+        { value: eProperty.Skill_Dual_Wield, label: "Dual Wield" },
+        { value: eProperty.Skill_Earth, label: "Earth Magic" },
+        { value: eProperty.Skill_Enhancement, label: "Enhancement" },
+        { value: eProperty.Skill_Envenom, label: "Envenom" },
+        { value: eProperty.Skill_Fire, label: "Fire Magic" },
+        { value: eProperty.Skill_Flexible_Weapon, label: "Flexible" },
+        { value: eProperty.Skill_Cold, label: "Cold Magic" },
+        { value: eProperty.Skill_Instruments, label: "Instruments" },
+        { value: eProperty.Skill_Long_bows, label: "Longbows" },
+        { value: eProperty.Skill_Matter, label: "Matter Magic" },
+        { value: eProperty.Skill_Mind, label: "Mind Magic" },
+        { value: eProperty.Skill_Parry, label: "Parry" },
+        { value: eProperty.Skill_Polearms, label: "Polearms" },
+        { value: eProperty.Skill_Rejuvenation, label: "Rejuvenation" },
+        { value: eProperty.Skill_Shields, label: "Shields" },
+        { value: eProperty.Skill_Slashing, label: "Slashing" },
+        { value: eProperty.Skill_Smiting, label: "Smiting" },
+        { value: eProperty.Skill_Spirit, label: "Spirit Magic" },
+        { value: eProperty.Skill_Staff, label: "Staff" },
+        { value: eProperty.Skill_Stealth, label: "Stealth" },
+        { value: eProperty.Skill_Thrusting, label: "Thrusting" },
+        { value: eProperty.Skill_Wind, label: "Wind Magic" },
+        { value: eProperty.Skill_Sword, label: "Sword" },
+        { value: eProperty.Skill_Hammer, label: "Hammer" },
+        { value: eProperty.Skill_Axe, label: "Axe" },
+        { value: eProperty.Skill_Left_Axe, label: "Left Axe" },
+        { value: eProperty.Skill_Spear, label: "Spear" },
+        { value: eProperty.Skill_Mending, label: "Mending" },
+        { value: eProperty.Skill_Augmentation, label: "Augmentation" },
+        { value: eProperty.Skill_Darkness, label: "Darkness" },
+        { value: eProperty.Skill_Suppression, label: "Suppression" },
+        { value: eProperty.Skill_Runecarving, label: "Runecarving" },
+        { value: eProperty.Skill_Stormcalling, label: "Stormcalling" },
+        { value: eProperty.Skill_BeastCraft, label: "Beastcraft" },
+        { value: eProperty.Skill_Light, label: "Light" },
+        { value: eProperty.Skill_Void, label: "Void" },
+        { value: eProperty.Skill_Mana, label: "Mana" },
+        { value: eProperty.Skill_Battlesongs, label: "Battlesongs" },
+        { value: eProperty.Skill_Enchantments, label: "Enchantments" },
+        { value: eProperty.Skill_Blades, label: "Blades" },
+        { value: eProperty.Skill_Blunt, label: "Blunt" },
+        { value: eProperty.Skill_Piercing, label: "Piercing" },
+        { value: eProperty.Skill_Large_Weapon, label: "Large Weapons" },
+        { value: eProperty.Skill_Mentalism, label: "Mentalism" },
+        { value: eProperty.Skill_Regrowth, label: "Regrowth" },
+        { value: eProperty.Skill_Nurture, label: "Nurture" },
+        { value: eProperty.Skill_Nature, label: "Nature" },
+        { value: eProperty.Skill_Music, label: "Music" },
+        { value: eProperty.Skill_Celtic_Dual, label: "Celtic Dual" },
+        { value: eProperty.Skill_Celtic_Spear, label: "Celtic Spear" },
+        { value: eProperty.Skill_RecurvedBow, label: "Recurve Bow" },
+        { value: eProperty.Skill_Valor, label: "Valor" },
+        { value: eProperty.Skill_Scythe, label: "Scythe" },
+        { value: eProperty.Skill_Archery, label: "Archery" },
+      ];
+    case "Focus":
+      return [
+        { value: 120, label: "Darkness" },
+        { value: 121, label: "Suppression" },
+        { value: 122, label: "Runecarving" },
+        { value: 123, label: "Spirit" },
+        { value: 124, label: "Fire" },
+        { value: 125, label: "Air" },
+        { value: 126, label: "Cold" },
+        { value: 127, label: "Earth" },
+        { value: 128, label: "Light" },
+        { value: 129, label: "Body" },
+        { value: 130, label: "Matter" },
+        { value: 132, label: "Mind" },
+        { value: 133, label: "Void" },
+        { value: 134, label: "Mana" },
+        { value: 135, label: "Enchantments" },
+        { value: 136, label: "Mentalism" },
+      ];
+    default:
+      return [];
+  }
+};
+
+// Get value options based on effect type
+const getValueOptions = (effectType: number): number[] => {
+  if (effectType >= eProperty.Stat_First && effectType <= eProperty.Stat_Last) {
+    // Stats: 1-28 in increments
+    return [1, 4, 7, 10, 13, 16, 19, 22, 25, 28];
+  } else if (effectType === eProperty.MaxHealth) {
+    // HP: 4-200 in increments
+    return [4, 12, 20, 28, 36, 44, 52, 60, 68, 76, 84, 92, 100, 108, 116, 124, 132, 140, 148, 156, 164, 172, 180, 188, 196, 200];
+  } else if (effectType === eProperty.MaxMana) {
+    // Power: 1-26
+    return [1, 2, 3, 5, 6, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 26];
+  } else if (effectType >= eProperty.Resist_First && effectType <= eProperty.Resist_Last) {
+    // Resists: 1-11
+    return [1, 2, 3, 5, 7, 9, 11];
+  } else if (effectType >= eProperty.Skill_First && effectType <= eProperty.Skill_Last) {
+    // Skills: 1-11
+    return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+  } else if (effectType >= 120) {
+    // Focus: 5-50
+    return [5, 10, 15, 20, 25, 30, 35, 40, 45, 50];
+  }
+  return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+};
+
+// Max imbue points based on item level (default to level 51)
+const MAX_IMBUE_POINTS = 37.5;
+
+// Calculate gem imbue points based on bonus type and value
+const getGemImbuePoints = (bonusType: number, bonusValue: number): number => {
+  let gemBonus: number;
+
+  if (bonusType <= eProperty.Stat_Last) {
+    // stat
+    gemBonus = Math.floor(((bonusValue - 1) * 2) / 3 + 1);
+  } else if (bonusType === eProperty.MaxMana) {
+    // mana 
+    gemBonus = Math.floor((bonusValue * 2) - 2);
+  } else if (bonusType === eProperty.MaxHealth) {
+    // HP
+    gemBonus = Math.floor(bonusValue / 4);
+  } else if (bonusType <= eProperty.Resist_Last) {
+    // resist
+    gemBonus = Math.floor((bonusValue * 2) - 2);
+  } else if (bonusType <= eProperty.Skill_Last) {
+    // skill
+    gemBonus = Math.floor((bonusValue - 1) * 5);
+  } else {
+    // focus
+    gemBonus = 1;
+  }
+
+  if (gemBonus < 1) {
+    gemBonus = 1;
+  }
+
+  return gemBonus;
+};
 
 function TemplateBuilder() {
+  const [view, setView] = useState<ViewState>('landing');
+  const [builderClassId, setBuilderClassId] = useState<number>(0);
+
   const [hoveredStat, setHoveredStat] = useState<string | null>(null);
   const [showItemSearch, setShowItemSearch] = useState<boolean>(false);
   const [selectedSlot, setSelectedSlot] = useState<eInventorySlot | null>(null);
   const [items, setItems] = useState<Record<string, InventoryItem | null>>({});
+  const [activeWeaponSet, setActiveWeaponSet] = useState<'dual' | 'twohand' | 'ranged'>('dual');
+
+  const [showMenu, setShowMenu] = useState(false);
+  const [showSaveModal, setShowSaveModal] = useState(false);
+  const [templateName, setTemplateName] = useState("");
+  const [templates, setTemplates] = useState<Template[]>([]);
+  
+  // Craft item state
+  const [showCraftModal, setShowCraftModal] = useState(false);
+  const [craftSlot, setCraftSlot] = useState<eInventorySlot | null>(null);
+  const [craftItemName, setCraftItemName] = useState("");
+  const [craftEffects, setCraftEffects] = useState<CraftEffect[]>([{ id: Date.now(), type: "", effect: 0, value: 0 }]);
+
+  let { playerInfo } = usePlayerInfo();
+
+  // Load templates when entering load view
+  useEffect(() => {
+    if (view === 'load_template') {
+        handleLoadTemplates();
+    }
+  }, [view]);
+
+  const handleUseCurrentGear = async () => {
+    try {
+      const response = await getInventoryItems();
+      if (response && response.items) {
+        const newItems: Record<string, InventoryItem | null> = {};
+        
+        // Filter for equipment slots only
+        const equipSlots = [...EQUIPMENT_SLOTS_LEFT, ...EQUIPMENT_SLOTS_RIGHT];
+        
+        response.items.forEach((item: any) => {
+           if (equipSlots.includes(item.slot)) {
+               newItems[item.slot] = item;
+           }
+        });
+
+        setItems(newItems);
+        toast.success("Loaded current gear!");
+      }
+    } catch (e) {
+      console.error(e);
+      toast.error("Failed to load current gear");
+    }
+  };
+
+  const handleSaveTemplate = async () => {
+    if (!templateName.trim()) {
+        toast.error("Please enter a template name");
+        return;
+    }
+    
+    try {
+        const result = await saveTemplate(templateName, items, builderClassId || playerInfo?.classId || 0);
+        if (result.success) {
+            toast.success("Template saved!");
+            setShowSaveModal(false);
+            setTemplateName("");
+        } else {
+            toast.error(result.error || "Failed to save template");
+        }
+    } catch (e) {
+        console.error(e);
+        toast.error("Failed to save template");
+    }
+  };
+
+  const handleLoadTemplates = async () => {
+      try {
+          const result = await getTemplates();
+          if (result.success) {
+              setTemplates(result.templates);
+          } else {
+              toast.error("Failed to fetch templates");
+          }
+      } catch (e) {
+          console.error(e);
+          toast.error("Failed to fetch templates");
+      }
+  };
+
+  const loadTemplate = (template: Template) => {
+      if (template.items) {
+          setItems(template.items);
+          setBuilderClassId(template.classId);
+          toast.success(`Loaded template: ${template.name}`);
+          setView('builder');
+      }
+  };
+
+  // Calculate bonuses from all equipped items
+  const bonuses = useMemo(() => calculateBonuses(items, activeWeaponSet), [items, activeWeaponSet]);
+
+  // Get bonus value for a specific property
+  const getBonus = (property: eProperty) => bonuses[property] || 0;
 
   const handleOpenSearch = (slot: eInventorySlot) => {
     setSelectedSlot(slot);
@@ -94,13 +514,453 @@ function TemplateBuilder() {
     setShowItemSearch(false);
     setSelectedSlot(null);
   };
-  let { playerInfo } = usePlayerInfo();
 
+  // Helper to determine effect type category from bonus type
+  const getEffectTypeFromBonusType = (bonusType: number): string => {
+    if (bonusType >= eProperty.Stat_First && bonusType <= eProperty.Stat_Last) return "Stats";
+    if (bonusType === eProperty.MaxHealth || bonusType === eProperty.MaxMana) return "Stats";
+    if (bonusType >= eProperty.Resist_First && bonusType <= eProperty.Resist_Last) return "Resists";
+    if (bonusType >= eProperty.Skill_First && bonusType <= eProperty.Skill_Last) return "Skills";
+    if (bonusType >= 120) return "Focus";
+    return "";
+  };
+
+  // Craft modal handlers
+  const handleOpenCraft = (slot: eInventorySlot) => {
+    setCraftSlot(slot);
+    
+    // Check if there's an existing item in this slot
+    const existingItem = items[slot];
+    
+    if (existingItem) {
+      // Load existing item data
+      setCraftItemName(existingItem.name || "");
+      
+      // Extract existing bonuses
+      const existingEffects: CraftEffect[] = [];
+      for (let i = 1; i <= 10; i++) {
+        const bonusType = existingItem[`bonus${i}Type` as keyof InventoryItem] as number | undefined;
+        const bonusValue = existingItem[`bonus${i}` as keyof InventoryItem] as number | undefined;
+        
+        if (bonusType && bonusValue) {
+          existingEffects.push({
+            id: Date.now() + i,
+            type: getEffectTypeFromBonusType(bonusType),
+            effect: bonusType,
+            value: bonusValue,
+          });
+        }
+      }
+      
+      // If no effects found, start with empty row
+      if (existingEffects.length === 0) {
+        existingEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
+      }
+      
+      setCraftEffects(existingEffects);
+    } else {
+      // New item - start fresh
+      setCraftItemName("");
+      setCraftEffects([{ id: Date.now(), type: "", effect: 0, value: 0 }]);
+    }
+    
+    setShowCraftModal(true);
+  };
+
+  const handleAddEffect = () => {
+    if (craftEffects.length < 10) {
+      setCraftEffects([...craftEffects, { id: Date.now(), type: "", effect: 0, value: 0 }]);
+    }
+  };
+
+  const handleRemoveEffect = (id: number) => {
+    if (craftEffects.length > 1) {
+      setCraftEffects(craftEffects.filter(e => e.id !== id));
+    }
+  };
+
+  const handleEffectChange = (id: number, field: keyof CraftEffect, value: string | number) => {
+    setCraftEffects(craftEffects.map(e => {
+      if (e.id === id) {
+        if (field === "type") {
+          // Reset effect and value when type changes
+          return { ...e, type: value as string, effect: 0, value: 0 };
+        }
+        return { ...e, [field]: value };
+      }
+      return e;
+    }));
+  };
+
+  // Calculate total imbue points for craft effects
+  const craftTotalImbue = useMemo(() => {
+    return craftEffects.reduce((total, effect) => {
+      if (effect.effect && effect.value) {
+        return total + getGemImbuePoints(effect.effect, effect.value);
+      }
+      return total;
+    }, 0);
+  }, [craftEffects]);
+
+  // Check if craft form is valid
+  const isCraftValid = useMemo(() => {
+    if (!craftItemName.trim()) return false;
+    if (craftTotalImbue > MAX_IMBUE_POINTS) return false;
+    return craftEffects.every(e => e.type && e.effect && e.value > 0);
+  }, [craftItemName, craftEffects, craftTotalImbue]);
+
+  const handleCraftItem = () => {
+    if (!isCraftValid || !craftSlot) return;
+
+    // Create a custom InventoryItem from craft effects
+    const craftedItem = new InventoryItem();
+    craftedItem.id_nb = `crafted_${Date.now()}`;
+    craftedItem.objectId = `crafted_${Date.now()}`;
+    craftedItem.name = craftItemName;
+    craftedItem.slot = craftSlot;
+    craftedItem.model = 0;
+    craftedItem.level = 51;
+    craftedItem.quality = 100;
+    craftedItem.price = 0;
+    craftedItem.secondsSinceList = 0;
+    craftedItem.count = 1;
+    craftedItem.isTradable = false;
+    craftedItem.object_type = 0;
+    craftedItem.item_type = 0;
+    craftedItem.hand = 0;
+    craftedItem.dps_af = 0;
+    craftedItem.spd_abs = 0;
+    craftedItem.conditionPercent = 100;
+    craftedItem.craftedBy = "Template Builder";
+
+    // Add bonuses to item
+    craftEffects.forEach((effect, index) => {
+      if (effect.effect && effect.value) {
+        const bonusNum = index + 1;
+        (craftedItem as any)[`bonus${bonusNum}Type`] = effect.effect;
+        (craftedItem as any)[`bonus${bonusNum}`] = effect.value;
+      }
+    });
+
+    // Add item to slot
+    setItems(prev => ({
+      ...prev,
+      [craftSlot]: craftedItem,
+    }));
+
+    setShowCraftModal(false);
+    toast.success(`Crafted "${craftItemName}"!`);
+  };
+
+  const builderClass = ALL_CLASSES.find(c => c.id === builderClassId);
+  const getObjectTypeToFind = () => {
+    if (builderClassId) {
+      switch (selectedSlot) {
+        case eInventorySlot.HeadArmor: 
+        case eInventorySlot.TorsoArmor:
+        case eInventorySlot.ArmsArmor:
+        case eInventorySlot.HandsArmor:
+        case eInventorySlot.LegsArmor:
+        case eInventorySlot.FeetArmor:
+          return builderClass?.armorType || eObjectType.GenericArmor;  
+        case eInventorySlot.Neck:
+        case eInventorySlot.Cloak:
+        case eInventorySlot.Jewellery:
+        case eInventorySlot.RightBracer:
+        case eInventorySlot.LeftBracer:
+        case eInventorySlot.RightRing:
+        case eInventorySlot.LeftRing:
+        case eInventorySlot.Waist:
+          return eObjectType.Magical; 
+      }
+      return 0;
+    }
+    return 0;
+  };
+
+  const getScGems = (bonusType: number) => {
+    return scgems.filter(gem => gem.Bonus1Type === bonusType).map(gem => ({
+      id: gem.Id_nb,
+      name: gem.NAME,
+      bonus: gem.Bonus1,
+      realm: gem.Realm,
+    }));
+  };
+
+
+  const getDefaultSlotModel = (slot: eInventorySlot) => {
+    switch (slot) {
+      case eInventorySlot.HeadArmor: return 62;
+      case eInventorySlot.TorsoArmor: return 31;
+      case eInventorySlot.ArmsArmor: return 33;
+      case eInventorySlot.HandsArmor: return 34;
+      case eInventorySlot.LegsArmor: return 32;
+      case eInventorySlot.FeetArmor: return 40;
+      case eInventorySlot.Neck: return 101;
+      case eInventorySlot.Cloak: return 57;
+      case eInventorySlot.Jewellery: return 115;
+      case eInventorySlot.RightBracer: return 619;
+      case eInventorySlot.LeftBracer: return 619;
+      case eInventorySlot.RightRing: return 103;
+      case eInventorySlot.LeftRing: return 103;
+      case eInventorySlot.Waist: return 597;
+      case eInventorySlot.DistanceWeapon: return 471;
+    }
+    return 1;
+  };
+
+  // Reusable equipment slot renderer
+  const renderEquipmentSlot = (slot: eInventorySlot, placement: "left" | "right" = "right") => {
+    const item = items[slot];
+
+    // Determine opacity based on active weapon set
+    let active = true;
+    if (activeWeaponSet === 'dual' && (slot === eInventorySlot.TwoHandWeapon || slot === eInventorySlot.DistanceWeapon)) active = false;
+    if (activeWeaponSet === 'twohand' && (slot === eInventorySlot.RightHandWeapon || slot === eInventorySlot.LeftHandWeapon || slot === eInventorySlot.DistanceWeapon)) active = false;
+    if (activeWeaponSet === 'ranged' && (slot === eInventorySlot.RightHandWeapon || slot === eInventorySlot.LeftHandWeapon || slot === eInventorySlot.TwoHandWeapon)) active = false;
+
+    const opacityClass = active ? "opacity-100" : "opacity-40 grayscale";
+
+    const slotContent = (
+      <div className={`flex items-center gap-2 p-2 bg-neutral-800 rounded border border-neutral-700 hover:bg-neutral-700 transition-colors ${opacityClass}`}>
+        <div className="w-[32px] h-[32px] flex items-center justify-center bg-neutral-900 rounded border border-neutral-600 text-neutral-500 text-xs overflow-hidden">
+          {item ? (
+            <div
+              style={{ background: getItemImageUrl2(item?.model, 1) }}
+              className="cursor-pointer w-[32px] h-[32px]"
+            />
+          ) : (
+            <div
+              style={{ background: getItemImageUrl2(getDefaultSlotModel(slot) , 1), filter: "grayscale(100%)", opacity: 0.3 }}
+              className="cursor-pointer w-[32px] h-[32px]"
+            />
+          )}
+        </div>
+        <div className={`flex-1 truncate ${item ? "text-white" : "text-neutral-400"}`}>
+          {item ? item.name : `Empty ${inventorySlotToName(slot)}`}
+        </div>
+        <button
+          className="p-1 hover:text-white text-neutral-400"
+          title="Search Item"
+          onClick={() => handleOpenSearch(slot)}
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            strokeWidth={1.5}
+            stroke="currentColor"
+            className="w-4 h-4"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+            />
+          </svg>
+        </button>
+        <button
+          className="p-1 hover:text-amber-400 text-neutral-400"
+          title="Craft Item"
+          onClick={() => handleOpenCraft(slot)}
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            strokeWidth={1.5}
+            stroke="currentColor"
+            className="w-4 h-4"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z"
+            />
+          </svg>
+        </button>
+      </div>
+    );
+
+    return item ? (
+      <Tooltip
+        key={slot}
+        overlayClassName="pop-in"
+        destroyTooltipOnHide={true}
+        placement={placement}
+        trigger={["hover"]}
+        overlay={<ItemTooltip item={item} playerLevel={playerInfo?.level || 50} />}
+      >
+        {slotContent}
+      </Tooltip>
+    ) : (
+      <div key={slot}>{slotContent}</div>
+    );
+  };
+
+  const startNewTemplate = (classId: number) => {
+      setBuilderClassId(classId);
+      setItems({});
+      setView('builder');
+  };
+
+  // --- Views ---
+
+  if (view === 'landing') {
+      return (
+          <div className="w-full h-full flex flex-col items-center justify-center gap-6 p-8 relative">
+                <div className="absolute top-0 left-0 w-full h-full pointer-events-none opacity-20" style={{
+                    background: 'radial-gradient(circle at center, #333 0%, #000 70%)'
+                }}></div>
+              <h1 className="text-3xl font-bold text-white mb-8 z-10">Template Builder</h1>
+              <div className="flex gap-6 z-10">
+                  <button 
+                    onClick={() => setView('select_class')}
+                    className="flex flex-col items-center justify-center w-64 h-64 bg-neutral-800 border-2 border-neutral-700 hover:border-yellow-500 hover:bg-neutral-750 rounded-xl transition-all group"
+                  >
+                        <div className="w-20 h-20 mb-4 text-neutral-400 group-hover:text-yellow-500 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1} stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                            </svg>
+                        </div>
+                      <span className="text-xl font-semibold text-white">Create Template</span>
+                      <span className="text-sm text-neutral-400 mt-2">Start from scratch</span>
+                  </button>
+                  <button 
+                    onClick={() => setView('load_template')}
+                    className="flex flex-col items-center justify-center w-64 h-64 bg-neutral-800 border-2 border-neutral-700 hover:border-yellow-500 hover:bg-neutral-750 rounded-xl transition-all group"
+                  >
+                        <div className="w-20 h-20 mb-4 text-neutral-400 group-hover:text-yellow-500 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1} stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
+                            </svg>
+                        </div>
+                      <span className="text-xl font-semibold text-white">Load Template</span>
+                      <span className="text-sm text-neutral-400 mt-2">Edit existing build</span>
+                  </button>
+              </div>
+          </div>
+      );
+  }
+
+  if (view === 'select_class') {
+      return (
+          <div className="w-full h-full flex flex-col p-8 relative overflow-y-auto">
+              <button 
+                onClick={() => setView('landing')}
+                className="absolute top-4 left-4 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors"
+              >
+                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+                 </svg>
+                 Back
+              </button>
+              <h1 className="text-2xl font-bold text-white mb-8 text-center mt-4">Select Class</h1>
+              
+              <div className="grid grid-cols-3 gap-8 max-w-5xl mx-auto w-full">
+                  {/* Albion */}
+                  <div className="flex flex-col gap-2">
+                      <h2 className="text-xl font-bold text-red-500 border-b border-red-900/50 pb-2 mb-2">Albion</h2>
+                      <div className="flex flex-col gap-1">
+                          {ALBION_CLASSES.map(c => (
+                              <button 
+                                key={c.id} 
+                                onClick={() => startNewTemplate(c.id)}
+                                className="text-left px-4 py-3 bg-neutral-800 hover:bg-neutral-700 rounded border border-neutral-700 hover:border-red-500/50 transition-all text-neutral-200 hover:text-white"
+                              >
+                                  {c.name}
+                              </button>
+                          ))}
+                      </div>
+                  </div>
+
+                  {/* Midgard */}
+                  <div className="flex flex-col gap-2">
+                      <h2 className="text-xl font-bold text-blue-500 border-b border-blue-900/50 pb-2 mb-2">Midgard</h2>
+                      <div className="flex flex-col gap-1">
+                          {MIDGARD_CLASSES.map(c => (
+                              <button 
+                                key={c.id} 
+                                onClick={() => startNewTemplate(c.id)}
+                                className="text-left px-4 py-3 bg-neutral-800 hover:bg-neutral-700 rounded border border-neutral-700 hover:border-blue-500/50 transition-all text-neutral-200 hover:text-white"
+                              >
+                                  {c.name}
+                              </button>
+                          ))}
+                      </div>
+                  </div>
+
+                  {/* Hibernia */}
+                  <div className="flex flex-col gap-2">
+                      <h2 className="text-xl font-bold text-green-500 border-b border-green-900/50 pb-2 mb-2">Hibernia</h2>
+                      <div className="flex flex-col gap-1">
+                          {HIBERNIA_CLASSES.map(c => (
+                              <button 
+                                key={c.id} 
+                                onClick={() => startNewTemplate(c.id)}
+                                className="text-left px-4 py-3 bg-neutral-800 hover:bg-neutral-700 rounded border border-neutral-700 hover:border-green-500/50 transition-all text-neutral-200 hover:text-white"
+                              >
+                                  {c.name}
+                              </button>
+                          ))}
+                      </div>
+                  </div>
+              </div>
+          </div>
+      );
+  }
+
+  if (view === 'load_template') {
+      return (
+        <div className="w-full h-full flex flex-col p-8 relative overflow-y-auto">
+            <button 
+            onClick={() => setView('landing')}
+            className="absolute top-4 left-4 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors"
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+                </svg>
+                Back
+            </button>
+            <h1 className="text-2xl font-bold text-white mb-8 text-center mt-4">Load Template</h1>
+            
+            <div className="max-w-2xl mx-auto w-full flex flex-col gap-2">
+                {templates.length === 0 ? (
+                    <div className="text-neutral-500 text-center py-12 bg-neutral-900/50 rounded-lg border border-neutral-800">
+                        No saved templates found.
+                    </div>
+                ) : (
+                    templates.map(t => (
+                        <div key={t.id} className="bg-neutral-800 p-4 rounded items-center border border-neutral-700 flex justify-between hover:bg-neutral-750 hover:border-neutral-500 transition-all">
+                            <div>
+                                <div className="font-bold text-lg text-white mb-1">{t.name}</div>
+                                <div className="text-sm text-neutral-400">{getCharacterClassName(t.classId) || `Class ID: ${t.classId}`}</div>
+                            </div>
+                            <DAoCButton onClick={() => loadTemplate(t)} className="px-6">Load</DAoCButton>
+                        </div>
+                    ))
+                )}
+            </div>
+        </div>
+      );
+  }
+
+  // view === 'builder'
   return (
-    <div className="w-full h-full text-white font-sans text-sm relative pt-8  p-4">
+    <div className="w-full h-full text-white font-sans text-sm relative pt-8 p-4">
+      <button 
+        onClick={() => setView('landing')}
+        className="absolute top-2 left-4 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors text-xs"
+      >
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+            </svg>
+            Back
+      </button>
+
       {/* Item Database Modal */}
       {showItemSearch && (
-        <div className="absolute items-start inset-0 z-50 bg-neutral-900 rounded-md   bg-opacity-10 flex justify-center p-4 m-4 mt-8">
+        <div className="fixed items-start inset-0 z-50 bg-neutral-900 rounded-md bg-opacity-10 flex justify-center p-4 m-4 mt-8">
           <div className="h-[670px] border border-neutral-700 rounded-lg shadow-xl w-full ah-full overflow-hidden flex flex-col relative">
             <button
               onClick={() => setShowItemSearch(false)}
@@ -124,166 +984,347 @@ function TemplateBuilder() {
             <ItemDatabase
               onItemSelect={handleItemSelect}
               itemTypeToFind={selectedSlot}
-              objectTypeToFind={eObjectType.Chain}
+              objectTypeToFind={getObjectTypeToFind()}
             />
           </div>
         </div>
       )}
 
-      <div className="text-left text-bold w-full text-xl mb-4">
-        <strong>{playerInfo?.className}</strong> Template Builder
-      </div>
-      <div className="w-full h-full flex gap-4 text-white font-sans text-sm relative">
-        {/* Left Column: Equipment */}
-        <div className="w-[300px] flex flex-col gap-2 bghack rounded-md p-4 bg-neutral-900 border border-neutral-700">
-          <div className="flex justify-between items-center mb-2">
-            <h2 className="text-lg font-bold">Equipment</h2>
-            <button
-              className="text-xs text-neutral-400 hover:text-white"
-              onClick={() => setItems({})}
-            >
-              None
-            </button>
-          </div>
-          <div className="flex flex-col gap-2 overflow-y-auto pr-2">
-            {EQUIPMENT_SLOTS.map((slot) => {
-              const item = items[slot];
-              return (
-                <div
-                  key={slot}
-                  className="flex items-center gap-2 p-2 bg-neutral-800 rounded border border-neutral-700 hover:bg-neutral-700 transition-colors"
-                >
-                  <div className="w-[32px] h-[32px] flex items-center justify-center bg-neutral-900 rounded border border-neutral-600 text-neutral-500 text-xs overflow-hidden">
-                    {item ? (
-                      <div className="w-full h-full bg-green-900/40 text-green-500 font-bold flex items-center justify-center text-[10px]">
-                        <div
-                          style={{
-                            background: getItemImageUrl2(item?.model, 1),
-                          }}
-                          className="mr-1 cursor-pointer border border-transparent w-[32px] h-[32px]"
-                        ></div>
-                      </div>
-                    ) : (
-                      "?"
-                    )}
-                  </div>
-                  <div
-                    className={`flex-1 ${item ? "text-white" : "text-neutral-400"}`}
-                  >
-                    {item ? item.name : `Empty ${inventorySlotToName(slot)}`}
-                  </div>
-                  <div className="flex gap-2">
-                    <button
-                      className="p-1 hover:text-white text-neutral-400"
-                      title="Search Item"
-                      onClick={() => handleOpenSearch(slot)}
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        strokeWidth={1.5}
-                        stroke="currentColor"
-                        className="w-4 h-4"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
-                        />
-                      </svg>
-                    </button>
-                    <button
-                      className="p-1 hover:text-white text-neutral-400"
-                      title="Craft Item"
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        strokeWidth={1.5}
-                        stroke="currentColor"
-                        className="w-4 h-4"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z"
-                        />
-                      </svg>
-                    </button>
+      {/* Save Template Modal */}
+      {showSaveModal && (
+        <div className="fixed items-center inset-0 z-50 bg-neutral-900 bg-opacity-80 flex justify-center p-4">
+            <div className="bg-neutral-800 border border-neutral-600 rounded-lg p-6 w-[400px] shadow-xl">
+                <h3 className="text-lg font-bold text-white mb-4">Save Template</h3>
+                <div className="mb-4">
+                    <label className="block text-neutral-400 text-sm mb-2">Template Name</label>
+                    <BTInput 
+                        value={templateName}
+                        onChange={(e) => setTemplateName(e.target.value)}
+                        placeholder="My Awesome Build"
+                        className="w-full"
+                    />
+                </div>
+                <div className="flex justify-end gap-3">
+                    <DAoCButton onClick={() => setShowSaveModal(false)}>Cancel</DAoCButton>
+                    <DAoCButton onClick={handleSaveTemplate}>Save</DAoCButton>
+                </div>
+            </div>
+        </div>
+      )}
+
+      {/* Craft Item Modal */}
+      {showCraftModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'radial-gradient(ellipse at center, rgba(30,30,35,0.95) 0%, rgba(10,10,12,0.98) 100%)' }}>
+          <div className="relative w-[620px] max-h-[85vh] overflow-hidden rounded-lg border border-amber-900/30" style={{ background: 'linear-gradient(180deg, #1a1a1f 0%, #141417 100%)' }}>
+            {/* Decorative top accent */}
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-amber-500/60 to-transparent" />
+            
+            {/* Header with icon */}
+            <div className="relative px-6 pt-5 pb-4 border-b border-neutral-800/50">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 text-amber-500">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z" />
+                  </svg>
+                </div>
+                <div>
+                  <h2 className="text-lg font-semibold text-neutral-100">Custom Item</h2>
+                  <p className="text-xs text-neutral-500">Slot: {craftSlot ? inventorySlotToName(craftSlot) : 'Unknown'}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowCraftModal(false)}
+                className="absolute top-4 right-4 p-1.5 rounded-md text-neutral-500 hover:text-neutral-300 hover:bg-neutral-800/50 transition-all"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Content */}
+            <div className="px-6 py-5 overflow-y-auto max-h-[calc(85vh-180px)]">
+              {/* Item Name & Imbue Row */}
+              <div className="flex gap-4 mb-5">
+                <div className="flex-1">
+                  <label className="block text-xs font-medium text-neutral-400 mb-1.5 uppercase tracking-wider">Item Name</label>
+                  <input
+                    type="text"
+                    value={craftItemName}
+                    onChange={(e) => setCraftItemName(e.target.value)}
+                    placeholder="Enter item name..."
+                    className="w-full px-3 py-2.5 bg-neutral-900/50 border border-neutral-700/50 rounded-md text-neutral-200 placeholder-neutral-600 focus:outline-none focus:border-amber-500/50 focus:ring-1 focus:ring-amber-500/20 transition-all"
+                  />
+                </div>
+                <div className="w-32">
+                  <label className="block text-xs font-medium text-neutral-400 mb-1.5 uppercase tracking-wider">Imbue</label>
+                  <div className={`px-3 py-2.5 rounded-md border text-center font-mono text-sm ${
+                    craftTotalImbue > MAX_IMBUE_POINTS 
+                      ? 'bg-red-950/30 border-red-500/30 text-red-400' 
+                      : craftTotalImbue > 0 
+                        ? 'bg-amber-950/20 border-amber-500/30 text-amber-400' 
+                        : 'bg-neutral-900/50 border-neutral-700/50 text-neutral-500'
+                  }`}>
+                    {craftTotalImbue.toFixed(1)} / {MAX_IMBUE_POINTS}
                   </div>
                 </div>
-              );
-            })}
+              </div>
+
+              {/* Effects Header */}
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-xs font-medium text-neutral-400 uppercase tracking-wider">Bonuses ({craftEffects.length}/10)</span>
+                <button
+                  onClick={handleAddEffect}
+                  disabled={craftEffects.length >= 10}
+                  className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-amber-500 hover:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 rounded-md disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-3.5 h-3.5">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                  </svg>
+                  Add Bonus
+                </button>
+              </div>
+
+              {/* Effect Rows */}
+              <div className="space-y-2">
+                {craftEffects.map((effect, idx) => (
+                  <div 
+                    key={effect.id} 
+                    className="group flex gap-2 items-center p-2 rounded-md bg-neutral-800/30 border border-neutral-700/30 hover:border-neutral-600/50 transition-all"
+                  >
+                    <span className="w-5 text-xs text-neutral-600 text-center">{idx + 1}</span>
+                    
+                    {/* Type */}
+                    <select
+                      value={effect.type}
+                      onChange={(e) => handleEffectChange(effect.id, "type", e.target.value)}
+                      className="w-28 px-2 py-1.5 text-sm bg-neutral-900/60 border border-neutral-700/50 rounded text-neutral-300 focus:outline-none focus:border-amber-500/50 cursor-pointer"
+                    >
+                      <option value="" className="bg-neutral-900">Category</option>
+                      {EFFECT_TYPES.map(t => (
+                        <option key={t.value} value={t.value} className="bg-neutral-900">{t.label}</option>
+                      ))}
+                    </select>
+
+                    {/* Effect */}
+                    <select
+                      value={effect.effect}
+                      onChange={(e) => handleEffectChange(effect.id, "effect", parseInt(e.target.value))}
+                      disabled={!effect.type}
+                      className="flex-1 px-2 py-1.5 text-sm bg-neutral-900/60 border border-neutral-700/50 rounded text-neutral-300 focus:outline-none focus:border-amber-500/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    >
+                      <option value={0} className="bg-neutral-900">Select Effect</option>
+                      {getEffectsByType(effect.type).map(e => (
+                        <option key={e.value} value={e.value} className="bg-neutral-900">{e.label}</option>
+                      ))}
+                    </select>
+
+                    {/* Value */}
+                    <select
+                      value={effect.value}
+                      onChange={(e) => handleEffectChange(effect.id, "value", parseInt(e.target.value))}
+                      disabled={!effect.effect}
+                      className="w-16 px-2 py-1.5 text-sm bg-neutral-900/60 border border-neutral-700/50 rounded text-neutral-300 text-center focus:outline-none focus:border-amber-500/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    >
+                      <option value={0} className="bg-neutral-900">—</option>
+                      {effect.effect > 0 && getValueOptions(effect.effect).map(v => (
+                        <option key={v} value={v} className="bg-neutral-900">{v}</option>
+                      ))}
+                    </select>
+
+                    {/* Imbue cost badge */}
+                    {effect.effect > 0 && effect.value > 0 && (
+                      <span className="w-10 text-xs text-amber-500/70 text-center font-mono">
+                        +{getGemImbuePoints(effect.effect, effect.value)}
+                      </span>
+                    )}
+
+                    {/* Delete */}
+                    <button
+                      onClick={() => handleRemoveEffect(effect.id)}
+                      disabled={craftEffects.length <= 1}
+                      className="p-1 text-neutral-600 hover:text-red-400 rounded opacity-0 group-hover:opacity-100 disabled:opacity-0 transition-all"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="px-6 py-4 border-t border-neutral-800/50 bg-neutral-900/30">
+              {!isCraftValid && (
+                <p className="text-xs text-neutral-500 mb-3 text-center">
+                  Complete all fields to forge your item
+                </p>
+              )}
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setShowCraftModal(false)}
+                  className="flex-1 py-2.5 rounded-md font-medium text-neutral-400 bg-neutral-800/50 border border-neutral-700/50 hover:bg-neutral-700/50 hover:text-neutral-300 transition-all"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleCraftItem}
+                  disabled={!isCraftValid}
+                  className={`flex-1 py-2.5 rounded-md font-medium transition-all ${
+                    isCraftValid
+                      ? 'bg-gradient-to-r from-amber-600 to-amber-500 text-white hover:from-amber-500 hover:to-amber-400 shadow-lg shadow-amber-500/20'
+                      : 'bg-neutral-800 text-neutral-500 cursor-not-allowed'
+                  }`}
+                >
+                  {isCraftValid ? 'Forge Item' : 'Incomplete'}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
+      )}
 
-        {/* Right Area: Stats GRID */}
-        <div className="flex-1 flex gap-4">
-          {/* Stats Column */}
-          <div className="flex-1 bg-neutral-900 border border-neutral-700 rounded-md p-4">
-            <h2 className="text-lg font-bold mb-4 border-b border-neutral-700 pb-2">
-              Stats
-            </h2>
-            <div className="flex flex-col gap-2">
-              {STATS.map((stat) => (
-                <div
-                  key={stat.name}
-                  className="flex justify-between items-center py-1 border-b border-neutral-800 last:border-0 hover:bg-neutral-800 px-2 rounded cursor-default"
-                >
-                  <span className="font-medium text-neutral-300">
-                    {stat.name}
-                  </span>
-                  <div className="text-right">
-                    <span
-                      className={
-                        stat.current > stat.max ? "text-red-500" : "text-white"
-                      }
-                    >
-                      {stat.current}
-                    </span>
-                    <span className="text-neutral-500 mx-1">/</span>
-                    <span className="text-neutral-500">{stat.max}</span>
+      <div className="text-left text-bold w-full text-xl mb-4 text-center">
+        <strong>{getCharacterClassName(builderClassId) || playerInfo?.className || "Unknown Class"}</strong> Template Builder
+        <div className="absolute right-4 top-8">
+            <button
+                className="p-2 text-neutral-400 hover:text-white rounded hover:bg-neutral-800 transition-colors"
+                onClick={() => setShowMenu(!showMenu)}
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                </svg>
+            </button>
+
+            {showMenu && (
+                <>
+                    <div 
+                        className="fixed inset-0 z-40" 
+                        onClick={() => setShowMenu(false)}
+                    />
+                    <div className="absolute right-0 top-full mt-1 bg-neutral-900 border border-neutral-700 rounded shadow-xl z-50 w-48 py-1 flex flex-col">
+                        <button
+                            className="text-left px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors"
+                            onClick={() => {
+                                handleUseCurrentGear();
+                                setShowMenu(false);
+                            }}
+                        >
+                            Use Current Gear
+                        </button>
+                        <button
+                            className="text-left px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors"
+                            onClick={() => {
+                                setShowSaveModal(true);
+                                setShowMenu(false);
+                            }}
+                        >
+                            Save Template
+                        </button>
+                        <div className="border-t border-neutral-800 my-1"></div>
+                        <button
+                            className="text-left px-4 py-2 text-sm text-red-400 hover:bg-neutral-800 hover:text-red-300 transition-colors"
+                            onClick={() => {
+                                setItems({});
+                                setShowMenu(false);
+                            }}
+                        >
+                            Clear All
+                        </button>
+                    </div>
+                </>
+            )}
+        </div>
+      </div>
+
+      <div className="w-full h-full flex gap-4 text-white font-sans text-sm relative">
+        {/* Left Column: Equipment */}
+        <div className="w-[260px] flex flex-col gap-2">
+          {EQUIPMENT_SLOTS_LEFT.map((slot) => renderEquipmentSlot(slot, "right"))}
+        </div>
+
+        {/* Middle Column: Stats/Resists */}
+        <div className="flex-1 flex flex-col gap-4">
+          {/* Stats & Resists Panel */}
+          <div className="bg-neutral-900 border border-neutral-700 rounded-md p-3 font-mono text-xs">
+            {/* Stats Section */}
+            <div className="grid grid-cols-2 gap-x-8 gap-y-0.5">
+              {STAT_DEFINITIONS.left.map((stat, i) => {
+                const rightStat = STAT_DEFINITIONS.right[i];
+                const leftValue = getBonus(stat.property);
+                const rightValue = rightStat ? getBonus(rightStat.property) : 0;
+                
+                const getValueColor = (val: number, max: number) => {
+                    if (val > max) return 'text-green-400';
+                    if (val === max) return 'text-green-400';
+                    if (val > 0) return 'text-amber-400';
+                    return 'text-neutral-500';
+                };
+
+                return (
+                  <div key={stat.name} className="contents">
+                    <div className="flex items-center justify-between py-0.5">
+                      <span className="text-neutral-300">{stat.name}</span>
+                      <span className={`text-right ${getValueColor(leftValue, stat.max)}`}>
+                        {leftValue} <span className="text-neutral-600">/</span> {stat.max}
+                      </span>
+                    </div>
+                    {rightStat && (
+                      <div className="flex items-center justify-between py-0.5">
+                        <span className="text-neutral-300">{rightStat.name}</span>
+                        <span className={`text-right ${getValueColor(rightValue, rightStat.max)}`}>
+                          {rightValue} <span className="text-neutral-600">/</span> {rightStat.max}
+                        </span>
+                      </div>
+                    )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
+            </div>
+
+            {/* Resists Header */}
+            <div className="border-t border-neutral-700 mt-2 pt-2 mb-1">
+              <span className="text-neutral-400 font-semibold">Resists</span>
+            </div>
+
+            {/* Resists Grid */}
+            <div className="grid grid-cols-2 gap-x-8 gap-y-0.5">
+              {RESIST_DEFINITIONS.left.map((resist, i) => {
+                const rightResist = RESIST_DEFINITIONS.right[i];
+                const leftValue = getBonus(resist.property);
+                const rightValue = rightResist ? getBonus(rightResist.property) : 0;
+
+                const getValueColor = (val: number, max: number) => {
+                    if (val > max) return 'text-red-400';
+                    if (val === max) return 'text-green-400';
+                    if (val > 0) return 'text-amber-400'; // Resists usually green/blue/amber? Kept consistent for now but usually resists are vital.
+                    return 'text-neutral-500';
+                };
+
+                return (
+                  <div key={resist.name} className="contents">
+                    <div className="flex items-center justify-between py-0.5">
+                      <span className="text-neutral-300">{resist.name}</span>
+                      <span className={`text-right ${getValueColor(leftValue, resist.max)}`}>
+                        {leftValue}% <span className="text-neutral-600">/</span> {resist.max}%
+                      </span>
+                    </div>
+                    {rightResist && (
+                      <div className="flex items-center justify-between py-0.5">
+                        <span className="text-neutral-300">{rightResist.name}</span>
+                        <span className={`text-right ${getValueColor(rightValue, rightResist.max)}`}>
+                          {rightValue}% <span className="text-neutral-600">/</span> {rightResist.max}%
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
 
-          {/* Resists Column */}
-          <div className="flex-1 bg-neutral-900 border border-neutral-700 rounded-md p-4">
-            <h2 className="text-lg font-bold mb-4 border-b border-neutral-700 pb-2">
-              Resists
-            </h2>
-            <div className="flex flex-col gap-2">
-              {RESISTS.map((resist) => (
-                <div
-                  key={resist.name}
-                  className="flex justify-between items-center py-1 border-b border-neutral-800 last:border-0 hover:bg-neutral-800 px-2 rounded cursor-default"
-                >
-                  <span className="font-medium text-neutral-300">
-                    {resist.name}
-                  </span>
-                  <div className="text-right">
-                    <span
-                      className={
-                        resist.current > resist.max
-                          ? "text-red-500"
-                          : "text-white"
-                      }
-                    >
-                      {resist.current}%
-                    </span>
-                    <span className="text-neutral-500 mx-1">/</span>
-                    <span className="text-neutral-500">{resist.max}%</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Skills Column */}
+          {/* Skills Section */}
           <div className="flex-1 bg-neutral-900 border border-neutral-700 rounded-md p-4">
             <h2 className="text-lg font-bold mb-4 border-b border-neutral-700 pb-2">
               Skills
@@ -292,6 +1333,35 @@ function TemplateBuilder() {
               No skill bonuses from equipment.
             </div>
           </div>
+        </div>
+
+        {/* Right Column: Equipment */}
+        <div className="w-[260px] flex flex-col gap-2">
+            {/* Weapon Set Toggle */}
+            <div className="flex gap-1 mb-2 bg-neutral-900 p-1 rounded border border-neutral-700">
+                <button 
+                  className={`flex-1 text-[10px] py-1 rounded ${activeWeaponSet === 'dual' ? 'bg-neutral-600 text-white' : 'text-neutral-500 hover:bg-neutral-800'}`}
+                  onClick={() => setActiveWeaponSet('dual')}
+                  title="Right Hand + Left Hand"
+                >
+                    1H
+                </button>
+                <button 
+                  className={`flex-1 text-[10px] py-1 rounded ${activeWeaponSet === 'twohand' ? 'bg-neutral-600 text-white' : 'text-neutral-500 hover:bg-neutral-800'}`}
+                  onClick={() => setActiveWeaponSet('twohand')}
+                  title="Two Handed Weapon"
+                >
+                    2H
+                </button>
+                <button 
+                  className={`flex-1 text-[10px] py-1 rounded ${activeWeaponSet === 'ranged' ? 'bg-neutral-600 text-white' : 'text-neutral-500 hover:bg-neutral-800'}`}
+                  onClick={() => setActiveWeaponSet('ranged')}
+                  title="Ranged Weapon"
+                >
+                    Ranged
+                </button>
+            </div>
+          {EQUIPMENT_SLOTS_RIGHT.map((slot) => renderEquipmentSlot(slot, "left"))}
         </div>
       </div>
     </div>

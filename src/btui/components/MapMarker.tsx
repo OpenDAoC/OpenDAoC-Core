@@ -22,6 +22,7 @@ export enum MapMarkerType {
   Keep = "Keep",
   PortCamp = "PortCamp",
   LootRecommendation = "LootRecommendation",
+  Boss = "Boss",
 }
 export default function UIMapMarker({
   currentMap,
@@ -318,6 +319,24 @@ export default function UIMapMarker({
               ></div>
             </div>
           </Tooltip>
+        </div>
+      );
+      
+    case MapMarkerType.Boss:
+      return (
+        <div
+          key={marker.id}
+          className="bg-black absolute text-xs border-neutral-200 "
+          style={{
+            zIndex: 3,
+            left: `${drawCoords.x}px`,
+            top: `${drawCoords.y}px`,
+            width: `${width * 1.5}px`,
+            height: `${width / 2}px`,
+            transform: "translateX(-50%) translateY(-50%)",
+            transition: "all 0.2s ease",
+          }}
+        >{marker.name}
         </div>
       );
   }
