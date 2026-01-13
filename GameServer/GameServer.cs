@@ -571,28 +571,41 @@ namespace DOL.GS
 				m_status = EGameServerStatus.GSS_Open;
 				StartupTime = DateTime.Now;
 
-				if (DiscordClientManager.TryGetClient(WebhookType.Default, out var discordClient))
-				{
- 					var message = new DiscordMessage(
- 						"",
- 						username: "Game Server",
- 						avatarUrl: "https://media.discordapp.net/attachments/1133097157528932402/1140744350150692954/Round_background_Tree.png",
- 						tts: false,
- 						embeds: new[]
- 						{
- 							new DiscordMessageEmbed(
-								color: 3066993,
-								description: "Server open for connections!",
-								thumbnail: new DiscordMessageEmbedThumbnail("")
-							)
- 						}
- 					);
+                // Initialize Discord Gateway Service (for bot commands like !online)
+                if (!string.IsNullOrEmpty(Properties.DISCORD_BOT_TOKEN))
+                {
+                    Task.Run(DiscordService.Initialize).ContinueWith(t =>
+                    {
+                        if (t.IsFaulted)
+                            log.Error($"Failed to initialize Discord Gateway service: {t.Exception?.InnerException?.Message}", t.Exception);
+                    });
+                    log.Info("Discord Gateway service initialization started");
+                }
 
-					discordClient.SendToDiscordAsync(message);
-				}
-				webServerTask = new Task(() => BTWebSocketServer.StartWebSocketServer());
-				webServerTask.Start();
-				/*
+                // Send server startup notification via Discord Webhook (independent of bot)
+                if (DiscordClientManager.TryGetClient(WebhookType.Default, out var discordClient))
+                {
+                    var message = new DiscordMessage(
+                        "",
+                        username: "Game Server",
+                        avatarUrl: "https://media.discordapp.net/attachments/1133097157528932402/1140744350150692954/Round_background_Tree.png",
+                        tts: false,
+                        embeds: new[]
+                        {
+                            new DiscordMessageEmbed(
+                                color: 3066993,
+                                description: "Server open for connections!",
+                                thumbnail: new DiscordMessageEmbedThumbnail("")
+                            )
+                        }
+                    );
+
+                    discordClient.SendToDiscordAsync(message);
+                }
+
+                webServerTask = new Task(() => BTWebSocketServer.StartWebSocketServer());
+                webServerTask.Start();
+                /*
 				WebSocketServer = new WebSocketServer("ws://localhost");
 
                 WebSocketServer.AddWebSocketService<BlackthornLauncher.BlackthornWebSocket>("/launcher");
