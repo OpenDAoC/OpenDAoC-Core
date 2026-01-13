@@ -165,10 +165,20 @@ namespace DOL.GS
                     if (itemData != null)
                     {
                         if (itemData.Deleted)
-                        {                         // If item data is marked deleted, remove from cache after saving
-                            log.Info($"Deleting ItemData '{itemData.Id_nb}' from database and cache");
+                        {
+                            // Remove from cache first
                             _cache.TryRemove(itemData.Id_nb.ToLower(), out _);
-                            GameServer.Database.DeleteObject(itemData);
+
+                            // Only delete from database if it was actually persisted
+                            if (itemData.IsPersisted)
+                            {
+                                log.Info($"Deleting ItemData '{itemData.Id_nb}' from database and cache");
+                                GameServer.Database.DeleteObject(itemData);
+                            }
+                            else
+                            {
+                                log.Debug($"Removing non-persisted ItemData '{itemData.Id_nb}' from cache only");
+                            }
                         }
                         else if (itemData.Dirty && itemData.IsPersisted)
                         {
