@@ -611,6 +611,16 @@ namespace DOL.GS.API
             get;
             set;
         }
+        public string procType
+        {
+            get;
+            set;
+        }
+        public string chargeType
+        {
+            get;
+            set;
+        }
         public AppInventoryItem(DbInventoryItem item)
         {
             this.id_nb = item.Id_nb;
@@ -760,6 +770,10 @@ namespace DOL.GS.API
                 this.bonus9Type = 0;
                 this.bonus10Type = 0;
                 this.dps_af = 0;
+            } else
+            {
+                this.procType = template.ProcType;
+                this.chargeType = template.ChargeType;
             }
 
         }

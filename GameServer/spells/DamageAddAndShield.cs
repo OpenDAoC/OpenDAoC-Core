@@ -14,6 +14,10 @@ namespace DOL.GS.Spells
 
         public override ECSGameSpellEffect CreateECSEffect(in ECSGameEffectInitParams initParams)
         {
+            // Use zone-restricted effect for Lost Soul spells
+            if (SpellLine.KeyName == GlobalSpellsLines.Lost_Soul)
+                return ECSGameEffectFactory.Create(initParams, static (in i) => new ZoneRestrictedDamageAddECSEffect(i));
+
             return ECSGameEffectFactory.Create(initParams, static (in i) => new DamageAddECSEffect(i));
         }
 
@@ -71,6 +75,10 @@ namespace DOL.GS.Spells
 
         public override ECSGameSpellEffect CreateECSEffect(in ECSGameEffectInitParams initParams)
         {
+            // Use zone-restricted effect for Lost Soul spells
+            if (SpellLine.KeyName == GlobalSpellsLines.Lost_Soul)
+                return ECSGameEffectFactory.Create(initParams, static (in i) => new ZoneRestrictedDamageShieldECSEffect(i));
+
             return ECSGameEffectFactory.Create(initParams, static (in i) => new DamageShieldECSEffect(i));
         }
 

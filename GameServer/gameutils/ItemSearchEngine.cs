@@ -1,14 +1,12 @@
-using DOL.Database;
-using DOL.Events;
-using DOL.GS.API;
-using DOL.GS.GameEvents;
-using DOL.GS.Spells;
-using DOL.Logging;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading;
+using DOL.Database;
+using DOL.Events;
+using DOL.GS.GameEvents;
+using DOL.Logging;
 
 namespace DOL.GS
 {
@@ -101,7 +99,11 @@ namespace DOL.GS
                 foreach (var template in allTemplates)
                 {
                     AddItemInternal(template, lootListIdXNPCs);
-                } 
+                }
+                 
+                System.IO.File.WriteAllText($"charges.json", Newtonsoft.Json.JsonConvert.SerializeObject(allChargeTypes));
+                System.IO.File.WriteAllText($"procs.json", Newtonsoft.Json.JsonConvert.SerializeObject(allProcTypes));
+
                 watch.Stop();
 
                 log.Info($"ItemSearchEngine initialized with {_allItems.Count} item templates, took {watch.ElapsedMilliseconds}ms");
@@ -126,35 +128,50 @@ namespace DOL.GS
         }
 
         int addedMobDataCount = 0;
+        Dictionary<eRealm, List<string>> allChargeTypes = new Dictionary<eRealm, List<string>>()
+        {
+            { eRealm.None, new List<string>() },
+            { eRealm.Albion, new List<string>() },
+            { eRealm.Midgard, new List<string>() },
+            { eRealm.Hibernia, new List<string>() },
+        };
+        Dictionary<eRealm, List<string>> allProcTypes = new Dictionary<eRealm, List<string>>()
+        {
+
+            { eRealm.None, new List<string>() },
+            { eRealm.Albion, new List<string>() },
+            { eRealm.Midgard, new List<string>() },
+            { eRealm.Hibernia, new List<string>() },
+        };
+
+        public string SpellTypeToFriendlyName(string typename)
+        {
+            switch (typename)
+            {
+                case "AblativeArmor":
+                    return "Ablative";
+                case "DamageAdd":
+                    return "Damage Add";
+                case "DamageOverTime":
+                    return "DoT";
+                case "DirectDamage":
+                    return "DD";
+                case "PowerHeal":
+                    return "Power Heal";
+
+            }
+            return typename;
+        }
         private bool AddItemInternal(DbItemTemplate item, Dictionary<string, List<GameNPC>> lootListIdXNPCs)
         {
 
             item.Utility = Math.Round(item.GetTotalUtility(), 1);
             ItemDatabaseItem dbItem = new ItemDatabaseItem(item);
-            if (item.ProcSpellID > 0)
-            {
-                Spell spell = SkillBase.GetSpellByID(item.ProcSpellID);
-                if (spell != null)
-                {
-                    dbItem.ProcType = spell.SpellType.ToString();
-                }
-                /*SpellLine spellLine = GlobalSpellsLines.BTUI_DelveSpellLine;
-                ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(null, spell, spellLine);
-                string description = spellHandler.ShortDescription;*/
+             
 
-            }
-            if (item.SpellID > 0)
-            {
-                Spell spell = SkillBase.GetSpellByID(item.SpellID);
-                if (spell != null)
-                {
-                    dbItem.ChargeType = spell.SpellType.ToString();
-                }
-                /*SpellLine spellLine = GlobalSpellsLines.BTUI_DelveSpellLine;
-                ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(null, spell, spellLine);
-                string description = spellHandler.ShortDescription;*/
+            
 
-            }
+
 
             var lootListIds = LootGeneratorTemplateSets.GetLootListIDsForItem(item.Id_nb.ToLower());
             dbItem.MobsThatDrop = new List<MobThatDropItem>();
@@ -173,6 +190,72 @@ namespace DOL.GS
                     }).ToList());
                     addedMobDataCount += npcsWhichDrop.Count;
                 } 
+            }
+            if (dbItem.MobsThatDrop.Count > 0)
+            {
+                if (item.ProcSpellID > 0)
+                {
+                    Spell spell = SkillBase.GetSpellByID(item.ProcSpellID);
+                    if (spell != null)
+                    {
+                        dbItem.ProcType = SpellTypeToFriendlyName(spell.SpellType.ToString());
+
+
+                    }
+                    if (!allProcTypes[(eRealm)item.Realm].Contains(dbItem.ProcType))
+                    {
+                        allProcTypes[(eRealm)item.Realm].Add(dbItem.ProcType);
+                    }
+
+                    if ((eRealm)item.Realm == eRealm.None)
+                    {
+                        if (!allProcTypes[eRealm.Albion].Contains(dbItem.ProcType))
+                        {
+                            allProcTypes[eRealm.Albion].Add(dbItem.ProcType);
+                        }
+                        if (!allProcTypes[eRealm.Midgard].Contains(dbItem.ProcType))
+                        {
+                            allProcTypes[eRealm.Midgard].Add(dbItem.ProcType);
+                        }
+                        if (!allProcTypes[eRealm.Hibernia].Contains(dbItem.ProcType))
+                        {
+                            allProcTypes[eRealm.Hibernia].Add(dbItem.ProcType);
+                        }
+                    }
+
+                }
+                if (item.SpellID > 0)
+                {
+                    Spell spell = SkillBase.GetSpellByID(item.SpellID);
+                    if (spell != null)
+                    {
+                        dbItem.ChargeType = SpellTypeToFriendlyName(spell.SpellType.ToString());
+
+
+                        if (!allChargeTypes[(eRealm)item.Realm].Contains(dbItem.ChargeType))
+                        {
+                            allChargeTypes[(eRealm)item.Realm].Add(dbItem.ChargeType);
+                        }
+
+                        if ((eRealm)item.Realm == eRealm.None)
+                        {
+
+                            if (!allChargeTypes[eRealm.Albion].Contains(dbItem.ChargeType))
+                            {
+                                allChargeTypes[eRealm.Albion].Add(dbItem.ChargeType);
+                            }
+                            if (!allChargeTypes[eRealm.Midgard].Contains(dbItem.ChargeType))
+                            {
+                                allChargeTypes[eRealm.Midgard].Add(dbItem.ChargeType);
+                            }
+                            if (!allChargeTypes[eRealm.Hibernia].Contains(dbItem.ChargeType))
+                            {
+                                allChargeTypes[eRealm.Hibernia].Add(dbItem.ChargeType);
+                            }
+                        }
+                    }
+
+                }
             }
             if (!_allItems.Add(dbItem))
                 return false;

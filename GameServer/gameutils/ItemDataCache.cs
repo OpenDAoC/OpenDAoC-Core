@@ -162,10 +162,19 @@ namespace DOL.GS
                     var itemData = entry.Data;
 
                     // Only save if marked as dirty and persisted
-                    if (itemData != null && itemData.Dirty && itemData.IsPersisted)
+                    if (itemData != null)
                     {
-                        GameServer.Database.SaveObject(itemData);
-                        savedCount++;
+                        if (itemData.Deleted)
+                        {                         // If item data is marked deleted, remove from cache after saving
+                            log.Info($"Deleting ItemData '{itemData.Id_nb}' from database and cache");
+                            _cache.TryRemove(itemData.Id_nb.ToLower(), out _);
+                            GameServer.Database.DeleteObject(itemData);
+                        }
+                        else if (itemData.Dirty && itemData.IsPersisted)
+                        {
+                            GameServer.Database.SaveObject(itemData);
+                            savedCount++;
+                        }
                     }
                 }
 

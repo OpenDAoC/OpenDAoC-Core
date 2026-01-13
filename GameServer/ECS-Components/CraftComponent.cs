@@ -10,7 +10,7 @@ namespace DOL.GS
         public object CustomCraftAction { get; set; } // For custom craft actions like CraftingStationAction
 
         public bool CraftState { get; set; }
-        public ServiceObjectId ServiceObjectId { get; set; } = new(ServiceObjectType.CraftComponent);
+        public ServiceObjectId ServiceObjectId { get; } = new(ServiceObjectType.CraftComponent);
         public List<Recipe> Recipes { get; } = new();
         private readonly Lock _recipesLock = new();
 

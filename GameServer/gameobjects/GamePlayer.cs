@@ -34,6 +34,7 @@ using DOL.Language;
 using DOL.Logging;
 using JNogueira.Discord.WebhookClient;
 using Newtonsoft.Json;
+using JsonException = System.Text.Json.JsonException;
 
 namespace DOL.GS
 {
@@ -8600,18 +8601,40 @@ namespace DOL.GS
                                 break;
                             case "xp":
                             case "quality_assessment_xp":
-                                if (int.TryParse(loginReward.Data, out int xp))
                                 {
-                                    GainExperience(new(this, xp, 0, 0, 0, 0, 0, false, false, eXPSource.Other));
-                                    Out.SendMessage(loginReward.Message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                                    handled = true;
+                                    if (int.TryParse(loginReward.Data, out int xp))
+                                    {
+                                        GainExperience(new(this, xp, 0, 0, 0, 0, 0, false, false, eXPSource.Other));
+                                        Out.SendMessage(loginReward.Message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                        handled = true;
+                                    }
+                                    else
+                                    {
+                                        try
+                                        {
+                                            using var doc = JsonDocument.Parse(loginReward.Data);
+
+                                            if (doc.RootElement.TryGetProperty("xpReward", out var xpProp) &&
+                                                xpProp.ValueKind == JsonValueKind.Number &&
+                                                xpProp.TryGetInt32(out xp))
+                                            {
+                                                GainExperience(new(this, xp, 0, 0, 0, 0, 0, false, false, eXPSource.Other));
+                                                Out.SendMessage(loginReward.Message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                                handled = true;
+                                                break;
+                                            }
+
+                                            if (log.IsWarnEnabled)
+                                                log.Warn($"Missing or invalid xpReward in login reward JSON: {loginReward.Data} {Name}");
+                                        }
+                                        catch (JsonException ee)
+                                        {
+                                            if (log.IsWarnEnabled)
+                                                log.Warn($"Invalid xp data for login reward: {loginReward.Data} {Name}");
+                                        }
+                                    }
+                                    break;
                                 }
-                                else
-                                {
-                                    if (log.IsWarnEnabled)
-                                        log.Warn($"Invalid xp data for login reward: {loginReward.Data} {Name}");
-                                }
-                                break;
                             case "crafting_skill_points":
                                 try
                                 {
@@ -10399,9 +10422,11 @@ namespace DOL.GS
 
             // Get all active spell effects on the player (from any source)
             // BUT exclude limited buffs (subsistence, stat buffs, secondary charge buffs, and item charge buffs)
+            // AND exclude zone-restricted effects (they manage themselves)
             var effectsToCancel = effectListComponent.GetSpellEffects()
                 .Where(e => e.SpellHandler?.Spell != null
-                         && !excludedSpellIds.Contains(e.SpellHandler.Spell.ID))
+                         && !excludedSpellIds.Contains(e.SpellHandler.Spell.ID)
+                         && e is not IZoneRestricted)
                 .ToList();
 
             // Cancel each effect

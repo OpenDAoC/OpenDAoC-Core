@@ -46,7 +46,13 @@ namespace DOL.GS.Commands
         private static void Broadcast(GamePlayer player, string message)
         {
             foreach (GamePlayer otherPlayer in ClientService.Instance.GetPlayersForRealmWideChatMessage(player))
+            {
+                // Skip if the receiving player has the sender on their ignore list
+                if (otherPlayer.IgnoreList.Contains(player.Name))
+                    continue;
+
                 otherPlayer.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Players.LFG.Message", $"{player.Name} ({player.Level}, {player.CharacterClass.Name})", message), eChatType.CT_LFG, eChatLoc.CL_ChatWindow);
+            }
 
             if (Properties.DISCORD_ACTIVE)
                 WebhookMessage.LogChatMessage(player, eChatType.CT_LFG, message);

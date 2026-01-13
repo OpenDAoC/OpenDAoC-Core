@@ -2902,6 +2902,15 @@ namespace DOL.GS
 			base.Delete();
 		}
 
+		public override void OnZoneChanged(Zone oldZone, Zone newZone)
+		{
+			foreach (ECSGameEffect effect in effectListComponent.GetEffects())
+			{
+				if (effect is IZoneRestricted zoneRestrictedEffect)
+					zoneRestrictedEffect.HandleZoneChange(oldZone, newZone);
+			}
+		}
+
 		#endregion
 		#region Speed/Heading/Target/GroundTarget/GuildName/SitState/Level
 

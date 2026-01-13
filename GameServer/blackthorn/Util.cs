@@ -16,6 +16,7 @@ namespace DOL.GS
 {
     public static class BTUtils
     {
+        public static bool IS_BETA = true;
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         /// <summary>
         /// Will get the string value for a given enums value, this will

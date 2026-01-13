@@ -110,6 +110,16 @@ namespace DOL.GS
                 get;set;
 
             }
+            public string btProcType
+            {
+                get; set;
+
+            }
+            public string btChargeType
+            {
+                get; set;
+
+            }
             #region Market Explorer Packets Debug
             /*
 
@@ -611,7 +621,8 @@ namespace DOL.GS
             candidates = candidates.Where(item =>
                 item != null &&
                 item.IsTradable &&
-                item.SellPrice > 0
+                item.SellPrice > 0 &&
+                item.OwnerLot > 0
             );
 
             // Name filter.

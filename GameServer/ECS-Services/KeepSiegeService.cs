@@ -204,7 +204,7 @@ namespace DOL.GS
                 return;
 
             // Find nearby keep within siege radius
-            AbstractGameKeep nearbyKeep = GameServer.KeepManager.GetKeepCloseToSpot(
+            AbstractGameKeep nearbyKeep = GameServer.KeepManager.GetClosestKeepToSpot(
                 victim.CurrentRegionID,
                 victim.X,
                 victim.Y,

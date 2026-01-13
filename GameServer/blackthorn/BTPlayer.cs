@@ -712,9 +712,6 @@ namespace DOL.GS
                 // Fire the OnDoAction event for any listening quest steps
                 this.OnDoAction(EPlayerAction.ChangeZone, changeZoneArgs);
 
-                // Handle OF bolster auto-apply/remove on zone change
-                HandleOFBolsterZoneChange(currentZone, _lastZone);
-
                 if (Settings != null)
                 {
                     DateTime currentDay = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, DateTime.UtcNow.Day, 4, 0, 0, 0, 0, DateTimeKind.Utc);
@@ -748,42 +745,24 @@ namespace DOL.GS
             _lastZone = currentZone;
         }
 
-        private void HandleOFBolsterZoneChange(Zone newZone, Zone oldZone)
+        public override void OnZoneChanged(Zone oldZone, Zone newZone)
         {
-            // Only process if player has OF bolster enabled in settings
+            base.OnZoneChanged(oldZone, newZone);
+
             if (Settings == null || !Settings.OFBolsterEnabled)
                 return;
 
-            // Check if player is in level range for OF bolster
-            if (Level < 36 || Level > 50)
+            if (Level < 10)
                 return;
 
-            // Determine if we should have bolster in new zone
             bool shouldHaveBolsterInNewZone = newZone != null && newZone.IsOF &&
-                                               (CurrentRegionID == 239 || CurrentRegionID == 240 || CurrentRegionID == 241);
+                                             (newZone.ZoneRegion?.ID == 239 || newZone.ZoneRegion?.ID == 240 || newZone.ZoneRegion?.ID == 241);
 
-            // Determine if we had bolster in old zone (check the old zone's region, not current region)
-            bool hadBolsterInOldZone = oldZone != null && oldZone.IsOF &&
-                                       oldZone.ZoneRegion != null &&
-                                       (oldZone.ZoneRegion.ID == 239 || oldZone.ZoneRegion.ID == 240 || oldZone.ZoneRegion.ID == 241);
-
-            // Get current bolster effect
             ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
             bool currentlyBolstered = bolsterEffect != null;
 
-            // Apply bolster if entering OF zone and not already bolstered
             if (shouldHaveBolsterInNewZone && !currentlyBolstered)
-            {
                 StartOFBolsterEffect();
-            }
-            // Remove bolster if leaving OF zone and currently bolstered
-            // Check if we HAD bolster in the old zone (not BolsterType, which reflects current zone)
-            else if (!shouldHaveBolsterInNewZone && currentlyBolstered && hadBolsterInOldZone)
-            {
-                bolsterEffect.End();
-                PlayerObjectCache.Clear();
-                Out.SendMessage("You have left the Old Frontiers. Your bolster has been removed.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            }
         }
 
         public void StartOFBolsterEffect()
@@ -1871,16 +1850,13 @@ namespace DOL.GS
                 {
                     receivedEntryMessage = true;
 
-
                     string message = $"Welcome to the Blackthorn Beta!\nTry out our new Frontier Monster Slaying Tasks - use /fms for more information";
                     foreach (string msg in message.Split('\n'))
                     {
                         Out.SendMessage(msg, eChatType.CT_BattleGroup, eChatLoc.CL_ChatWindow);
+                    }
 
-                    } 
-                  //  string message = $"Welcome to the Blackthorn Beta!";
-
-                    Out.SendMessage(message, eChatType.CT_BattleGroup, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage("[BETA] Use /ofbolster to boost your character from Level 10 for RvR testing. This feature will be removed at launch.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
                     int accountVersion = Launcher.GetAccountVersion(Client.Account.Name);
 
                     int latestLauncher = LauncherVersionTimer.LauncherVersion;

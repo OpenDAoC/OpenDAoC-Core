@@ -6,6 +6,7 @@ using DOL.GS.PacketHandler;
 using DOL.GS.Spells;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using static DOL.GS.EchoService;
 
 namespace Blackthorn.GS
@@ -134,7 +135,7 @@ namespace Blackthorn.GS
                 return true;
             }
 
-            // CAMP CLEARED — OFFER BLESSING OPTIONS
+            // CAMP CLEARED ï¿½ OFFER BLESSING OPTIONS
             if (!DebugMode && m_BlessedPlayers.Contains(player.InternalID))
             {
                 SayTo(player, "I have already given you my blessing. May it serve you well.");
@@ -173,6 +174,19 @@ namespace Blackthorn.GS
                 return true;
             }
 
+            if (text == "jump" && player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
+            {
+                var alive = Camp.Members.Where(a => a.IsAlive).ToList();
+                SayTo(player, $"There are {Camp.Members.Count} monsters inside this camp, {alive.Count} are alive. Cporting you to a random one");
+                if (alive.Count == 0)
+                {
+                    SayTo(player, $"There are none alive!");
+                } else
+                {
+                    var rnd = alive[Util.Random(0, alive.Count - 1)];
+                    player.MoveTo(rnd.CurrentRegionID, rnd.X, rnd.Y, rnd.Z, rnd.Heading);
+                }
+            }
             TargetObject = player;
 
             Spell chosenSpell = null;
@@ -214,7 +228,7 @@ namespace Blackthorn.GS
             }
 
             // Cast on player
-            CastSpell(chosenSpell, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells));
+            CastSpell(chosenSpell, SkillBase.GetSpellLine(GlobalSpellsLines.Lost_Soul));
 
             // Cast on pet if one exists
             ApplyBuffToPet(player, chosenSpell);
@@ -232,7 +246,7 @@ namespace Blackthorn.GS
             if (player.ControlledBrain?.Body is GameLiving pet && pet.IsAlive)
             {
                 TargetObject = pet;
-                CastSpell(spell, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells));
+                CastSpell(spell, SkillBase.GetSpellLine(GlobalSpellsLines.Lost_Soul));
             }
         }
 
@@ -271,7 +285,7 @@ namespace Blackthorn.GS
                 Range = 1500,
                 SpellID = 99002,
                 Target = eSpellTarget.REALM.ToString(),
-                Type = eSpellType.PowerOverTime.ToString(),
+                Type = eSpellType.PowerRegenBuff.ToString(),
                 Uninterruptible = true,
                 MoveCast = true
             };

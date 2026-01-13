@@ -76,7 +76,10 @@ namespace DOL.GS
                     btUsableOnly = searchDto.useableOnly,
                     btDamageType = searchDto.typeDamage,
                     btZoneId = searchDto.zoneId,
-                    unlockedItems = searchDto.unlockedItems
+                    unlockedItems = searchDto.unlockedItems,
+
+                    btChargeType = searchDto.btChargeType,
+                    btProcType = searchDto.btProcType
 
                 };
 
@@ -138,15 +141,18 @@ namespace DOL.GS
                     if (!BTUtils.IsRegionInGame(zone.ZoneRegion.ID)) continue;
                     if (!zone.InGame) continue;
                     if (zone.ZoneRegion.IsHousing) continue;
-
-                    string zoneKey = $"zonedb_{zone.ID.ToString()}";
-                    zoneData.Add(new
+                    if (zone.Realm == eRealm.None || zone.Realm == Player.Realm)
                     {
-                        id = zone.ID,
-                        name = zone.Description,
-                        realm = (byte)zone.Realm,
-                        unlocked = Player.ExploreList.Contains(zoneKey)
-                    });
+
+                        string zoneKey = $"zonedb_{zone.ID.ToString()}";
+                        zoneData.Add(new
+                        {
+                            id = zone.ID,
+                            name = zone.Description,
+                            realm = (byte)zone.Realm,
+                            unlocked = Player.ExploreList.Contains(zoneKey)
+                        });
+                    }
                 }
                 watch.Stop();
                 log.Info($"ItemDb zoneWatch took {watch.ElapsedMilliseconds} ms for {zoneData.Count} zones");

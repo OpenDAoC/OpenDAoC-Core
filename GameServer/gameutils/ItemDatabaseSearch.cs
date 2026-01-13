@@ -173,6 +173,14 @@ namespace DOL.GS
             {
                 candidates = candidates.Where(item => BTUtils.IsItemGoodForPlayer(player, item));
             }
+            if (!string.IsNullOrEmpty(search.btProcType))
+            {
+                candidates = candidates.Where(item => item.ProcType == search.btProcType);
+            }
+            if (!string.IsNullOrEmpty(search.btChargeType))
+            {
+                candidates = candidates.Where(item => item.ChargeType == search.btChargeType);
+            }
 
             if (search.unlockedItems)
             {  
