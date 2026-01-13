@@ -125,10 +125,10 @@ namespace DOL.GS
         {
             var camps = new List<EchoCamp>();
             // Group by mob name instead of model for better camp identification
-            var mobsByModel = mobs.GroupBy(m => m.Model);
+            // var mobsByModel = mobs.GroupBy(m => m.Model);
             var mobsByName = mobs.GroupBy(m => m.Name);
 
-            foreach (var group in mobsByModel) 
+            foreach (var group in mobsByName) 
             {
                 var remaining = group.ToList();
                 while (remaining.Count >= MIN_MOBS_PER_CAMP)
@@ -392,25 +392,26 @@ namespace DOL.GS
         public class EchoCamp
         {
             public ushort Model { get; }
+            public string Name { get; }
             public List<GameNPC> Members { get; }
             public string Id { get; }
             public EchoCampNPC NPC { get; set; }
             public EchoCampType Type { get; set; }
 
-            public EchoCamp(ushort model, List<GameNPC> members, EchoCampType type)
+            public EchoCamp(string name, List<GameNPC> members, EchoCampType type)
             {
-                Model = model;
+                Name = name;              
                 Members = members;
                 Type = type;
                 // Create a unique ID based on name and approximate location
                 if (members.Count > 0)
                 {
                     var center = members[0];
-                    Id = $"{model}_{center.CurrentZone?.ID ?? 0}_{(int)center.X}_{(int)center.Y}";
+                    Id = $"{name}_{center.CurrentZone?.ID ?? 0}_{(int)center.X}_{(int)center.Y}";
                 }
                 else
                 {
-                    Id = $"{model}_unknown";
+                    Id = $"{name}_unknown";
                 }
             }
 

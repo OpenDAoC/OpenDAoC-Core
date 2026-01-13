@@ -371,19 +371,19 @@ namespace DOL.GS.ServerRules
                 return false;
             }
 
-            if (defender is GameNPC ff && ff.EchoCamp != null)
-            {
-                var conDifference = ConLevels.GetConColor(attacker.GetCharacterConLevel(defender));
-                if (conDifference <= ConColor.GREY)
-                {
-                    if (playerAttacker != null)
-                    {
-                        playerAttacker.Out.SendMessage($"This monster echoes your powerful attack", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    }
-                    return false;
-                }
-
-            }
+            //if (defender is GameNPC ff && ff.EchoCamp != null)
+            //{
+            //    var conDifference = ConLevels.GetConColor(attacker.GetCharacterConLevel(defender));
+            //    if (conDifference <= ConColor.GREY)
+            //    {
+            //        if (playerAttacker != null)
+            //        {
+            //            playerAttacker.Out.SendMessage($"This monster echoes your powerful attack", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            //        }
+            //        return false;
+            //    }
+            //
+            //}
 
             // if Pet, let's define the controller once
             if (defender is GameNPC)

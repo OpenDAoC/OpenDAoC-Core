@@ -26,9 +26,9 @@ namespace Blackthorn.GS
         private static EchoService.EchoCamp CreateDebugCamp(byte level)
         {
             return new EchoService.EchoCamp(
-                model: 0,
+                name: "[DEBUG CAMP]",
                 members: new List<GameNPC>(),
-                type: EchoCampType.PowerOverMana // default; doesn't matter for debug
+                type: EchoCampType.PowerOverMana
             );
         }
 
