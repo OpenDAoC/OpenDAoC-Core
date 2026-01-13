@@ -2537,9 +2537,6 @@ namespace DOL.GS
 
             ChangeHealth(this, eHealthChangeType.Regenerate, GetModified(eProperty.HealthRegenerationAmount));
 
-            // Check if combat session should be cleared
-            CheckCombatSessionTimeout();
-
             if (InCombat)
                 return HealthRegenerationPeriod * 2;
 
