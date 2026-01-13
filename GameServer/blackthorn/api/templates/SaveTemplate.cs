@@ -41,11 +41,10 @@ namespace DOL.GS
                     return;
                 }
 
-                // Extract only id_nb for each slot
-                // req.Items is expected to be a JSON object (Dictionary<string, object>)
+                // Process items - store id_nb for database items, full data for crafted items
                 var itemsJson = JsonConvert.SerializeObject(request.Items);
                 var itemsDict = JsonConvert.DeserializeObject<Dictionary<string, JObject>>(itemsJson);
-                var simplifiedItems = new Dictionary<int, string>();
+                var templateItems = new Dictionary<int, object>();
 
                 if (itemsDict != null)
                 {
@@ -53,20 +52,55 @@ namespace DOL.GS
                     {
                         if (int.TryParse(kvp.Key, out int slot))
                         {
-                            // JObject should contain id_nb
                             if (kvp.Value.TryGetValue("id_nb", out JToken idToken))
                             {
                                 string id = idToken.ToString();
                                 if (!string.IsNullOrEmpty(id))
                                 {
-                                    simplifiedItems[slot] = id;
+                                    // Check if this is a crafted item (id starts with "crafted_")
+                                    if (id.StartsWith("crafted_"))
+                                    {
+                                        // Store the full crafted item data
+                                        templateItems[slot] = new {
+                                            isCrafted = true,
+                                            id_nb = id,
+                                            name = kvp.Value["name"]?.ToString() ?? "",
+                                            bonus1 = kvp.Value["bonus1"]?.Value<int>() ?? 0,
+                                            bonus1Type = kvp.Value["bonus1Type"]?.Value<int>() ?? 0,
+                                            bonus2 = kvp.Value["bonus2"]?.Value<int>() ?? 0,
+                                            bonus2Type = kvp.Value["bonus2Type"]?.Value<int>() ?? 0,
+                                            bonus3 = kvp.Value["bonus3"]?.Value<int>() ?? 0,
+                                            bonus3Type = kvp.Value["bonus3Type"]?.Value<int>() ?? 0,
+                                            bonus4 = kvp.Value["bonus4"]?.Value<int>() ?? 0,
+                                            bonus4Type = kvp.Value["bonus4Type"]?.Value<int>() ?? 0,
+                                            bonus5 = kvp.Value["bonus5"]?.Value<int>() ?? 0,
+                                            bonus5Type = kvp.Value["bonus5Type"]?.Value<int>() ?? 0,
+                                            bonus6 = kvp.Value["bonus6"]?.Value<int>() ?? 0,
+                                            bonus6Type = kvp.Value["bonus6Type"]?.Value<int>() ?? 0,
+                                            bonus7 = kvp.Value["bonus7"]?.Value<int>() ?? 0,
+                                            bonus7Type = kvp.Value["bonus7Type"]?.Value<int>() ?? 0,
+                                            bonus8 = kvp.Value["bonus8"]?.Value<int>() ?? 0,
+                                            bonus8Type = kvp.Value["bonus8Type"]?.Value<int>() ?? 0,
+                                            bonus9 = kvp.Value["bonus9"]?.Value<int>() ?? 0,
+                                            bonus9Type = kvp.Value["bonus9Type"]?.Value<int>() ?? 0,
+                                            bonus10 = kvp.Value["bonus10"]?.Value<int>() ?? 0,
+                                            bonus10Type = kvp.Value["bonus10Type"]?.Value<int>() ?? 0,
+                                            level = kvp.Value["level"]?.Value<int>() ?? 51,
+                                            quality = kvp.Value["quality"]?.Value<int>() ?? 100
+                                        };
+                                    }
+                                    else
+                                    {
+                                        // Regular database item - just store id_nb
+                                        templateItems[slot] = id;
+                                    }
                                 }
                             }
                         }
                     }
                 }
 
-                var templateData = JsonConvert.SerializeObject(simplifiedItems);
+                var templateData = JsonConvert.SerializeObject(templateItems);
 
                 DBTemplate template = new DBTemplate
                 {

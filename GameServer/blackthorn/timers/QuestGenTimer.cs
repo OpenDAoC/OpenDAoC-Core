@@ -246,7 +246,10 @@ namespace Blackthorn.GS
             QuestGen.InitializeGlobalUsedMobs();
             watch.Stop();
             log.Info($"InitializeGlobalUsedMobs took {watch.ElapsedMilliseconds}ms");
-            List <DBRewardQuestStep> allDbSteps = GameServer.Database.SelectAllObjects<DBRewardQuestStep>().ToList();
+            
+            // Use the static cache instead of loading from DB every time - this prevents memory leaks
+            // The cache is kept up-to-date by RefreshQuest() when new quests are generated
+            List<DBRewardQuestStep> allDbSteps = GameObject.DQRewardStepsCache.ToList();
             List<DBRewardQuest> allDbQuests = GameServer.Database.SelectAllObjects<DBRewardQuest>().ToList();
 
             Dictionary<int, QuestMetadata> questIdXMetadata = allDbQuests.Where(a => a.Metadata != null).ToDictionary(a => a.ID, a => Newtonsoft.Json.JsonConvert.DeserializeObject<QuestMetadata>(a.Metadata.ToString()));

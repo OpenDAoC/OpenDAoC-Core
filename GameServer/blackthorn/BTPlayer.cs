@@ -621,8 +621,10 @@ namespace DOL.GS
                 }
             }
             List<GameNPC> trash = new List<GameNPC>();
+            /*
             foreach (GameNPC npc in GetNPCsInRadius(60000))
             {
+                if (npc is GameKeepGuard || npc.Level > 200) continue;
              //   if (npc.Name.Contains("Glasan")) //npc.IsNamed || (markers.Count < 10 && !trash.Exists(b => b.GetDistanceTo(npc) < 5000)))
                 if (npc.IsNamed)
                 {
@@ -633,7 +635,7 @@ namespace DOL.GS
                     } 
                     trash.Add(npc);
 
-                    /*
+                    
                     markers.Add(new BTUIMapMarker()
                     {
                         id = $"boss_{npc.InternalID}",
@@ -643,9 +645,9 @@ namespace DOL.GS
                         y = npc.Y - (npc.CurrentZone.YOffset),
                         z = npc.Z,
                         zoneId = npc.CurrentZone.ID
-                    });*/
+                    });
                 }
-            }
+            }*/
             markers.AddRange(FrontierPortalService.LocationMapMarkers);
          //   Console.WriteLine($"Marker at {markers[markers.Count - 1].x}, {markers[markers.Count - 1].y}, {markers[markers.Count - 1].z}");
             return markers;
