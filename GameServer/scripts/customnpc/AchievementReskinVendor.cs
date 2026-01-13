@@ -587,12 +587,54 @@ public class AchievementReskinVendor : GameNPC
         var pattern = player.TempProperties.GetProperty<BlackthornPattern>(PatternToUseForSkins);
         if (pattern == null) return false;
 
+        // Find the skin vendor item being requested
+        var vendorItem = VendorItemList.FirstOrDefault(x => x.ModelID == skinID);
+        if (vendorItem == null) return false;
+
+        // First check rarity tier compatibility
         string patternName = pattern.Name.ToLower();
+        bool rarityMatches = false;
+
         // Note: epic (6) is considered equal to exceptional for pattern purposes
-        return patternName.Contains("common") && VendorItemList.Any(x => x.ModelID == skinID && x.Price == common) ||
-               patternName.Contains("rare") && VendorItemList.Any(x => x.ModelID == skinID && (x.Price == rare || x.Price == common)) ||
-               patternName.Contains("exceptional") && VendorItemList.Any(x => x.ModelID == skinID && (x.Price == exceptional || x.Price == epic || x.Price == rare || x.Price == common)) ||
-               patternName.Contains("legendary") && VendorItemList.Any(x => x.ModelID == skinID && (x.Price == legendary || x.Price == epic || x.Price == exceptional || x.Price == rare || x.Price == common));
+        if (patternName.Contains("common") && vendorItem.Price == common)
+            rarityMatches = true;
+        else if (patternName.Contains("rare") && (vendorItem.Price == rare || vendorItem.Price == common))
+            rarityMatches = true;
+        else if (patternName.Contains("exceptional") && (vendorItem.Price == exceptional || vendorItem.Price == epic || vendorItem.Price == rare || vendorItem.Price == common))
+            rarityMatches = true;
+        else if (patternName.Contains("legendary") && (vendorItem.Price == legendary || vendorItem.Price == epic || vendorItem.Price == exceptional || vendorItem.Price == rare || vendorItem.Price == common))
+            rarityMatches = true;
+
+        if (!rarityMatches)
+            return false;
+
+        // Now check type compatibility - pattern's type must match the skin's type
+        // Check Object_Type (weapon/armor type)
+        if (pattern.Object_Type != vendorItem.ObjectType)
+        {
+            // Special case: Left Axe (17) is compatible with Axe (13) for left hand slot
+            bool isLeftAxeCompatible = vendorItem.ItemType == (int)eInventorySlot.LeftHandWeapon
+                && pattern.Object_Type == (int)eObjectType.Axe
+                && vendorItem.ObjectType == (int)eObjectType.LeftAxe;
+
+            if (!isLeftAxeCompatible)
+                return false;
+        }
+
+        // Check Item_Type (slot) - pattern's slot must match skin's slot
+        if (pattern.Item_Type != vendorItem.ItemType)
+            return false;
+
+        // Check Type_Damage for weapons (if applicable)
+        // For right-hand weapons, damage type must match
+        if (vendorItem.ItemType == (int)eInventorySlot.RightHandWeapon ||
+            vendorItem.ItemType == (int)eInventorySlot.TwoHandWeapon)
+        {
+            if (pattern.Type_Damage != vendorItem.DamageType)
+                return false;
+        }
+
+        return true;
     }
 
 

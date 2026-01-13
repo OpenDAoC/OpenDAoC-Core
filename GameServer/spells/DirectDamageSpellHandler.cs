@@ -57,13 +57,6 @@ namespace DOL.GS.Spells
 			return base.DamageCap(effectiveness);
 		}
 
-		protected override double CalculateDistanceFallOff(int distance, int radius)
-		{
-			if (Spell.Target.ToString().ToLower() == "area") return 0; //custom Blackthorn change for gtaoes to have no falloff
-			
-			return base.CalculateDistanceFallOff(distance, radius);
-		}
-
 		public override void OnDirectEffect(GameLiving target)
 		{
 			if (target == null)

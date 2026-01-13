@@ -979,11 +979,22 @@ namespace DOL.GS.Keeps
 
         protected virtual void SetRespawnTime()
         {
-            int iVariance = 1000 * Math.Abs(Properties.GUARD_RESPAWN_VARIANCE);
-            int iRespawn = 60 * ((Math.Abs(Properties.GUARD_RESPAWN) * 1000) +
-                                 (Util.Random(-iVariance, iVariance)));
+            // Calculate respawn time based on server properties (GUARD_RESPAWN and GUARD_RESPAWN_VARIANCE are in minutes)
+            int baseRespawnMs = Properties.GUARD_RESPAWN * 60 * 1000;
+            int varianceMs = Properties.GUARD_RESPAWN_VARIANCE * 60 * 1000;
+            int calculatedRespawnMs = baseRespawnMs + Util.Random(-varianceMs, varianceMs);
 
-            RespawnInterval = (iRespawn > 1000) ? iRespawn : 1000; // Make sure we don't end up with an impossibly low respawn interval.
+            // Calculate minimum acceptable respawn time
+            int minRespawnMs = (Properties.GUARD_RESPAWN - Properties.GUARD_RESPAWN_VARIANCE) * 60 * 1000;
+
+            // Warn if database had a respawn time below our minimum
+            if (RespawnInterval > 0 && RespawnInterval < minRespawnMs && log.IsWarnEnabled)
+            {
+                log.Warn($"Guard {Name} ({GetType().Name}) loaded from database with respawn interval {RespawnInterval/1000/60.0:F1} minutes, " +
+                         $"which is below server minimum {minRespawnMs/1000/60.0:F1} minutes. Overriding to server property-based respawn.");
+            }
+
+            RespawnInterval = Math.Max(calculatedRespawnMs, 1000); // Ensure at least 1 second minimum
         }
 
         protected virtual void SetAggression()

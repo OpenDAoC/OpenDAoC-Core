@@ -2537,9 +2537,6 @@ namespace DOL.GS
 
             ChangeHealth(this, eHealthChangeType.Regenerate, GetModified(eProperty.HealthRegenerationAmount));
 
-            // Check if combat session should be cleared
-            CheckCombatSessionTimeout();
-
             if (InCombat)
                 return HealthRegenerationPeriod * 2;
 
@@ -5234,15 +5231,6 @@ namespace DOL.GS
         #endregion
 
         #region Combat
-
-        // [BT] Defense penetration for BM, Merc, Zerker is 50%. It's 25% for all other dual wield classes (still 0% for savages).
-        public override double DualWieldDefensePenetrationFactor => (eCharacterClass) CharacterClass.ID is
-            eCharacterClass.Infiltrator or
-            eCharacterClass.Shadowblade or
-            eCharacterClass.Nightshade or
-            eCharacterClass.Ranger
-            ? 0.5 + base.DualWieldDefensePenetrationFactor * 0.5
-            : base.DualWieldDefensePenetrationFactor;
 
         public override bool BenefitsFromRelics => true;
 
