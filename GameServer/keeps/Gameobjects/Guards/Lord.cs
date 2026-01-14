@@ -439,7 +439,10 @@ namespace DOL.GS.Keeps
             if (attacker != null && Component != null && Component.Keep != null && IsAlive && !GameServer.ServerRules.IsSameRealm(this, attacker, true))
             {
                 if (Realm == m_lastRealm && m_lastRealm != eRealm.None)
-                    Component.Keep.LastAttackedByEnemyTick = CurrentRegion.Time; // light up the keep/tower
+                {
+                    // Use the Keep's region time for consistency with InCombat check
+                    Component.Keep.LastAttackedByEnemyTick = Component.Keep.CurrentRegion?.Time ?? CurrentRegion.Time; // light up the keep/tower
+                }
             }
           
             base.TakeDamage(source, damageType, damageAmount, criticalAmount);
@@ -590,19 +593,25 @@ namespace DOL.GS.Keeps
                 if (chosenReward != null)
                 {
                     DbInventoryItem invitem = GameInventoryItem.Create(chosenReward);
-                    player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, invitem);
 
-                    player.Out.SendMessage($"You receive {chosenReward.Name} from {selectedBoss.Name}'s loot in exchange for your {player.Settings.FrontierMonsterSlayingPoints} points!", eChatType.CT_Loot, eChatLoc.CL_ChatWindow);
-                    foreach (var p2 in ClientService.Instance.GetPlayers())
+                    if (player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, invitem))
                     {
-                        if (p2.Realm != player.Realm) continue;
-                        bool turnedOn = p2.TempProperties.GetProperty<bool>("FMS_SEE_LOOT");
-                        if (!turnedOn) continue;
-                        p2.Out.SendMessage($"{player.Name} received {invitem.Name} from {selectedBoss.Name} via {this.Name} in exchange for {player.Settings.FrontierMonsterSlayingPoints} monster slaying points!", eChatType.CT_Loot, eChatLoc.CL_ChatWindow);
+                        player.Out.SendMessage($"You receive {chosenReward.Name} from {selectedBoss.Name}'s loot in exchange for your {player.Settings.FrontierMonsterSlayingPoints} points!", eChatType.CT_Loot, eChatLoc.CL_ChatWindow);
+                        foreach (var p2 in ClientService.Instance.GetPlayers())
+                        {
+                            if (p2.Realm != player.Realm) continue;
+                            bool turnedOn = p2.TempProperties.GetProperty<bool>("FMS_SEE_LOOT");
+                            if (!turnedOn) continue;
+                            p2.Out.SendMessage($"{player.Name} received {invitem.Name} from {selectedBoss.Name} via {this.Name} in exchange for {player.Settings.FrontierMonsterSlayingPoints} monster slaying points!", eChatType.CT_Loot, eChatLoc.CL_ChatWindow);
+                        }
+                        player.Settings.FrontierMonsterSlayingPoints = 0;
+                        // Clear selection state
+                        player.TempProperties.RemoveProperty("FMS_SELECTING_BOSS");
                     }
-                    player.Settings.FrontierMonsterSlayingPoints = 0;
-                    // Clear selection state
-                    player.TempProperties.RemoveProperty("FMS_SELECTING_BOSS");
+                    else
+                    {
+                        SayTo(player, "Your inventory is full! Make some space and try again. Your points have not been deducted.");
+                    }
                 }
 
                 return true;

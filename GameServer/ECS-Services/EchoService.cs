@@ -87,13 +87,24 @@ namespace DOL.GS
                     if (zone.IsBG) continue;
                     if (zone.IsOF) continue;
                     var mobs = zone.GetNPCsOfZone(eRealm.None); // Get all mobs regardless of realm? Or maybe specific realms? Assuming all for now.
-                    
+
                     // Filter out non-monsters if necessary (e.g. merchants, guards might be excluded?)
                     // For now, we'll assume any GameNPC that isn't a pet/summon is fair game.
                     // But we should probably filter by Brain type or something to ensure they are "monsters".
                     // LootList usually checks if it's a monster.
-                    
-                    var validMobs = mobs.Where(m => m.Realm == eRealm.None && m is GameKeepGuard == false && m is GameGuard == false && !m.Flags.HasFlag(GameNPC.eFlags.PEACE) && !m.Flags.HasFlag(GameNPC.eFlags.CANTTARGET) && m.Brain is not IControlledBrain).ToList();
+
+                    var validMobs = mobs.Where
+                    (
+                         m => m.Realm == eRealm.None &&
+                         m is GameKeepGuard == false &&
+                         m is GameGuard == false &&
+                         m.IsNamed == false &&
+                         !m.Flags.HasFlag(GameNPC.eFlags.PEACE) &&
+                         !m.Flags.HasFlag(GameNPC.eFlags.CANTTARGET) &&
+                         !m.Flags.HasFlag(GameNPC.eFlags.DONTSHOWNAME) &&
+                         !m.Flags.HasFlag(GameNPC.eFlags.INVISIBLETOPLAYERS) &&
+                         m.Brain is not IControlledBrain)
+                    .ToList();
 
                     var camps = IdentifyCamps(validMobs);
                     if (camps.Count > 0)
@@ -114,9 +125,10 @@ namespace DOL.GS
         {
             var camps = new List<EchoCamp>();
             // Group by mob name instead of model for better camp identification
-            var mobsByModel = mobs.GroupBy(m => m.Model);
+            // var mobsByModel = mobs.GroupBy(m => m.Model);
+            var mobsByName = mobs.GroupBy(m => m.Name);
 
-            foreach (var group in mobsByModel)
+            foreach (var group in mobsByName) 
             {
                 var remaining = group.ToList();
                 while (remaining.Count >= MIN_MOBS_PER_CAMP)
@@ -380,25 +392,26 @@ namespace DOL.GS
         public class EchoCamp
         {
             public ushort Model { get; }
+            public string Name { get; }
             public List<GameNPC> Members { get; }
             public string Id { get; }
             public EchoCampNPC NPC { get; set; }
             public EchoCampType Type { get; set; }
 
-            public EchoCamp(ushort model, List<GameNPC> members, EchoCampType type)
+            public EchoCamp(string name, List<GameNPC> members, EchoCampType type)
             {
-                Model = model;
+                Name = name;              
                 Members = members;
                 Type = type;
                 // Create a unique ID based on name and approximate location
                 if (members.Count > 0)
                 {
                     var center = members[0];
-                    Id = $"{model}_{center.CurrentZone?.ID ?? 0}_{(int)center.X}_{(int)center.Y}";
+                    Id = $"{name}_{center.CurrentZone?.ID ?? 0}_{(int)center.X}_{(int)center.Y}";
                 }
                 else
                 {
-                    Id = $"{model}_unknown";
+                    Id = $"{name}_unknown";
                 }
             }
 

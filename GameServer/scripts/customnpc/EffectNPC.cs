@@ -1379,7 +1379,8 @@ namespace DOL.GS
             }
             else
             {
-                if(!CheckValidGlowPattern(player, effect))
+                var glowPattern = player.TempProperties.GetProperty<BlackthornPattern>(PatternToUseForGlows);
+                if (!CheckValidGlowPattern(player, item, effect, glowPattern))
                 {
                     SendReply(player, "You don't have a valid pattern for that option.");
                     return;
@@ -1468,15 +1469,29 @@ namespace DOL.GS
             { "black glow pattern", [73]}
         };
 
-        private bool CheckValidGlowPattern(GamePlayer player, int glowID)
+        private bool CheckValidGlowPattern(GamePlayer player, DbInventoryItem item, int glowID, BlackthornPattern pattern)
         {
-            var pattern = player.TempProperties.GetProperty<BlackthornPattern>(PatternToUseForGlows);
             Console.WriteLine($"attempting to check against pattern: {pattern?.Name} with glowID: {glowID}");
             if(pattern == null)
             {
                 return false;
             }
-            return PatternDictionary.TryGetValue(pattern.Name.ToLower(), out int[] values) && values.Contains(glowID);
+
+            // First check if the glow ID is in the pattern's allowed list
+            if (!PatternDictionary.TryGetValue(pattern.Name.ToLower(), out int[] values) || !values.Contains(glowID))
+            {
+                return false;
+            }
+
+            // Now verify the pattern can actually be applied to this item type
+            // Re-use the pattern's own validation logic
+            if (!pattern.CanApplyToItem(item, out string failureReason))
+            {
+                Console.WriteLine($"Pattern type validation failed: {failureReason}");
+                return false;
+            }
+
+            return true;
         }
         
         /// <summary>

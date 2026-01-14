@@ -1,6 +1,7 @@
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS;
+using DOL.GS.Commands;
 using DOL.GS.PacketHandler;
 using DOL.GS.Spells;
 using System;
@@ -18,7 +19,63 @@ namespace Blackthorn.GS
 
         // Track players who already received a blessing
         private readonly HashSet<string> m_BlessedPlayers = new();
-        private byte ScalingLevel => Level;
+        public bool DebugMode { get; set; } = false;
+        public byte? DebugCampLevel { get; set; }
+
+        private byte ScalingLevel => DebugCampLevel ?? Level;
+
+        private static EchoService.EchoCamp CreateDebugCamp(byte level)
+        {
+            return new EchoService.EchoCamp(
+                name: "[DEBUG CAMP]",
+                members: new List<GameNPC>(),
+                type: EchoCampType.PowerOverMana
+            );
+        }
+
+        [CmdAttribute(
+            "&echospawn",
+            ePrivLevel.GM,
+            "Spawn a debug Echo NPC",
+            "/echospawn <level>")]
+        public class EchoSpawnCommand : ICommandHandler
+        {
+            public void OnCommand(GameClient client, string[] args)
+            {
+                var player = client.Player;
+
+                byte level = player.Level;
+                if (args.Length > 1 && byte.TryParse(args[1], out var parsed))
+                    level = parsed;
+
+                var npc = new EchoCampNPC
+                {
+                    Name = "[DEBUG] Lost Soul",
+                    Model = 822,
+                    AliveModel = 48,
+                    Level = level,
+                    DebugMode = true,
+                    DebugCampLevel = level,
+                    Camp = CreateDebugCamp(level),
+
+                    CurrentRegionID = player.CurrentRegionID,
+                    X = player.X,
+                    Y = player.Y,
+                    Z = player.Z,
+                    Heading = player.Heading,
+                    Realm = player.Realm,
+                    Flags = GameNPC.eFlags.PEACE
+                };
+
+                npc.SetOwnBrain(new EchoCampNPC.EchoCampNPCBrain());
+                npc.AddToWorld();
+
+                player.Out.SendMessage(
+                    $"Spawned debug Echo NPC at camp level {level}.",
+                    eChatType.CT_System,
+                    eChatLoc.CL_SystemWindow);
+            }
+        }
 
         public override bool Interact(GamePlayer player)
         {
@@ -26,6 +83,11 @@ namespace Blackthorn.GS
                 return false;
 
             TurnTo(player.X, player.Y);
+
+            if (DebugMode)
+            {
+                Model = AliveModel; // force "cleared" state
+            }
 
             // SAFETY CHECK
             if (Camp == null || Camp.Members == null)
@@ -74,7 +136,7 @@ namespace Blackthorn.GS
             }
 
             // CAMP CLEARED � OFFER BLESSING OPTIONS
-            if (m_BlessedPlayers.Contains(player.InternalID))
+            if (!DebugMode && m_BlessedPlayers.Contains(player.InternalID))
             {
                 SayTo(player, "I have already given you my blessing. May it serve you well.");
                 return true;
@@ -106,7 +168,7 @@ namespace Blackthorn.GS
 
             TurnTo(player.X, player.Y);
 
-            if (m_BlessedPlayers.Contains(player.InternalID))
+            if (!DebugMode && m_BlessedPlayers.Contains(player.InternalID))
             {
                 SayTo(player, "I have already given you my blessing.");
                 return true;
@@ -172,7 +234,10 @@ namespace Blackthorn.GS
             ApplyBuffToPet(player, chosenSpell);
 
             // Lock player out after choice
-            m_BlessedPlayers.Add(player.InternalID);
+            if (!DebugMode)
+            {
+                m_BlessedPlayers.Add(player.InternalID);
+            }
             return true;
         }
 

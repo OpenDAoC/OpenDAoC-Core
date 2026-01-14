@@ -221,17 +221,18 @@ namespace DOL.GS.Spells
     [SpellHandler(eSpellType.BodyEnergySpiritDebuff)]
     public class BodyEnergySpiritDebuff : AbstractResistDebuff
     {
-        public override eBuffBonusCategory BonusCategory1 { get { return eBuffBonusCategory.Debuff; } }
-        public override eBuffBonusCategory BonusCategory2 { get { return eBuffBonusCategory.Debuff; } }
-        public override eBuffBonusCategory BonusCategory3 { get { return eBuffBonusCategory.Debuff; } }
+        public override string ShortDescription => $"Decreases the target's resistance to {PropertyToString(Property1)}, {PropertyToString(Property2)} and {PropertyToString(Property3)} damage by {Spell.Value}%.";
 
-        public override eProperty Property1 { get { return eProperty.Resist_Body; } }
-        public override eProperty Property2 { get { return eProperty.Resist_Energy; } }
-        public override eProperty Property3 { get { return eProperty.Resist_Spirit; } }
+        public override eBuffBonusCategory BonusCategory1 => eBuffBonusCategory.Debuff;
+        public override eBuffBonusCategory BonusCategory2 => eBuffBonusCategory.Debuff;
+        public override eBuffBonusCategory BonusCategory3 => eBuffBonusCategory.Debuff;
 
-        public override string DebuffTypeName { get { return "Body/Energy/Spirit"; } }
+        public override eProperty Property1 => eProperty.Resist_Body;
+        public override eProperty Property2 => eProperty.Resist_Energy;
+        public override eProperty Property3 => eProperty.Resist_Spirit;
 
-        // constructor
+        public override string DebuffTypeName => "Body/Energy/Spirit";
+
         public BodyEnergySpiritDebuff(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) { }
     }
 
@@ -240,20 +241,21 @@ namespace DOL.GS.Spells
     /// Heat/Cold/Matter resistance debuff
     /// </summary>
     [SpellHandler(eSpellType.HeatColdMatterDebuff)]
-    public class HeatColdMatterResistDebuff : AbstractResistDebuff
+    public class HeatColdMatterDebuff : AbstractResistDebuff
     {
-        public override eBuffBonusCategory BonusCategory1 { get { return eBuffBonusCategory.Debuff; } }
-        public override eBuffBonusCategory BonusCategory2 { get { return eBuffBonusCategory.Debuff; } }
-        public override eBuffBonusCategory BonusCategory3 { get { return eBuffBonusCategory.Debuff; } }
+        public override string ShortDescription => $"Decreases the target's resistance to {PropertyToString(Property1)}, {PropertyToString(Property2)} and {PropertyToString(Property3)} damage by {Spell.Value}%.";
 
-        public override eProperty Property1 { get { return eProperty.Resist_Heat; } }
-        public override eProperty Property2 { get { return eProperty.Resist_Cold; } }
-        public override eProperty Property3 { get { return eProperty.Resist_Matter; } }
+        public override eBuffBonusCategory BonusCategory1 => eBuffBonusCategory.Debuff;
+        public override eBuffBonusCategory BonusCategory2 => eBuffBonusCategory.Debuff;
+        public override eBuffBonusCategory BonusCategory3 => eBuffBonusCategory.Debuff;
 
-        public override string DebuffTypeName { get { return "Heat/Cold/Matter"; } }
+        public override eProperty Property1 => eProperty.Resist_Heat;
+        public override eProperty Property2 => eProperty.Resist_Cold;
+        public override eProperty Property3 => eProperty.Resist_Matter;
 
-        // constructor
-        public HeatColdMatterResistDebuff(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) { }
+        public override string DebuffTypeName => "Heat/Cold/Matter";
+
+        public HeatColdMatterDebuff(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) { }
     }
 
 }
