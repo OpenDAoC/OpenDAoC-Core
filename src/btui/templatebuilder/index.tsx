@@ -7,7 +7,7 @@ import { InventoryItem } from "../auctionhouse";
 import { eInventorySlot, eObjectType, eProperty, getItemImageUrl2 } from "../../util";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import ItemTooltip from "../components/ItemTooltip";
-import { saveTemplate, getTemplates, Template } from "../api/template";
+import { saveTemplate, getTemplates, getTemplatesByClass, Template } from "../api/template";
 import { getInventoryItems } from "../api/inventory";
 import { toast } from "react-toastify";
 import BTInput from "../components/BTInput";
@@ -89,12 +89,14 @@ const STAT_DEFINITIONS = {
     { name: "Constitution", property: eProperty.Constitution, max: 75 },
     { name: "Dexterity", property: eProperty.Dexterity, max: 75 },
     { name: "Quickness", property: eProperty.Quickness, max: 75 },
+    { name: "Hits", property: eProperty.MaxHealth, max: 200 },
   ],
   right: [
     { name: "Intelligence", property: eProperty.Intelligence, max: 75 },
     { name: "Empathy", property: eProperty.Empathy, max: 75 },
     { name: "Piety", property: eProperty.Piety, max: 75 },
     { name: "Charisma", property: eProperty.Charisma, max: 75 },
+    { name: "Power", property: eProperty.MaxMana, max: 26 },
   ],
 };
 
@@ -114,6 +116,20 @@ const RESIST_DEFINITIONS = {
     { name: "Body", property: eProperty.Resist_Body, max: 26 },
   ],
 };
+
+// Utility bonus definitions (caps vary, some are percentage based)
+const UTILITY_DEFINITIONS = [
+  { name: "AF Bonus", property: 148, max: 50, suffix: "" }, // ArmorFactor
+  { name: "Melee Damage", property: 173, max: 10, suffix: "%" }, // MeleeDamage
+  { name: "Melee Speed", property: 155, max: 10, suffix: "%" }, // MeleeSpeed
+  { name: "Style Damage", property: 200, max: 10, suffix: "%" }, // StyleDamage
+  { name: "Spell Damage", property: 198, max: 10, suffix: "%" }, // SpellDamage
+  { name: "Spell Range", property: 153, max: 10, suffix: "%" }, // SpellRange
+  { name: "Casting Speed", property: 191, max: 10, suffix: "%" }, // CastingSpeed
+  { name: "Heal Bonus", property: 195, max: 25, suffix: "%" }, // HealingEffectiveness
+  { name: "Archery Range", property: 154, max: 10, suffix: "%" }, // ArcheryRange
+  { name: "Fatigue", property: 194, max: 25, suffix: "%" }, // Fatigue
+];
 
 // Calculate total bonuses from all equipped items, respecting the active weapon set
 function calculateBonuses(items: Record<string, InventoryItem | null>, activeWeaponSet: 'dual' | 'twohand' | 'ranged'): Record<number, number> {
@@ -203,7 +219,7 @@ const HIBERNIA_CLASSES = [
 
 const ALL_CLASSES = [...ALBION_CLASSES, ...MIDGARD_CLASSES, ...HIBERNIA_CLASSES];
 
-type ViewState = 'landing' | 'select_class' | 'load_template' | 'builder';
+type ViewState = 'landing' | 'select_class' | 'load_template' | 'browse_by_class' | 'builder';
 
 // Craft effect type
 interface CraftEffect {
@@ -409,12 +425,23 @@ function TemplateBuilder() {
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [templateName, setTemplateName] = useState("");
   const [templates, setTemplates] = useState<Template[]>([]);
+  const [browseClassId, setBrowseClassId] = useState<number>(0);
+  const [loadedTemplateId, setLoadedTemplateId] = useState<string | null>(null);
+  const [isTemplateOwner, setIsTemplateOwner] = useState<boolean>(true);
+  const [isBrowseMode, setIsBrowseMode] = useState<boolean>(false);
   
   // Craft item state
   const [showCraftModal, setShowCraftModal] = useState(false);
   const [craftSlot, setCraftSlot] = useState<eInventorySlot | null>(null);
   const [craftItemName, setCraftItemName] = useState("");
   const [craftEffects, setCraftEffects] = useState<CraftEffect[]>([{ id: Date.now(), type: "", effect: 0, value: 0 }]);
+
+  // Template description
+  const [templateDescription, setTemplateDescription] = useState("");
+  const [showDescriptionEditor, setShowDescriptionEditor] = useState(false);
+
+  // SC Gems popup
+  const [showScGemsModal, setShowScGemsModal] = useState(false);
 
   let { playerInfo } = usePlayerInfo();
 
@@ -424,6 +451,13 @@ function TemplateBuilder() {
         handleLoadTemplates();
     }
   }, [view]);
+
+  // Load templates by class when entering browse view
+  useEffect(() => {
+    if (view === 'browse_by_class' && browseClassId > 0) {
+        handleLoadTemplatesByClass(browseClassId);
+    }
+  }, [view, browseClassId]);
 
   const handleUseCurrentGear = async () => {
     try {
@@ -484,17 +518,176 @@ function TemplateBuilder() {
       }
   };
 
+  const handleLoadTemplatesByClass = async (classId: number) => {
+      try {
+          const result = await getTemplatesByClass(classId);
+          if (result.success) {
+              setTemplates(result.templates);
+          } else {
+              toast.error("Failed to fetch templates");
+          }
+      } catch (e) {
+          console.error(e);
+          toast.error("Failed to fetch templates");
+      }
+  };
+
   const loadTemplate = (template: Template) => {
       if (template.items) {
           setItems(template.items);
           setBuilderClassId(template.classId);
+          setLoadedTemplateId(template.id);
+          setIsTemplateOwner(template.isOwner);
+          setTemplateName(template.name);
           toast.success(`Loaded template: ${template.name}`);
           setView('builder');
       }
   };
 
+  const handleCloneTemplate = async () => {
+      if (!templateName.trim()) {
+          toast.error("Please enter a name for the cloned template");
+          return;
+      }
+      
+      try {
+          const result = await saveTemplate(templateName + " (Clone)", items, builderClassId || playerInfo?.classId || 0);
+          if (result.success) {
+              toast.success("Template cloned successfully!");
+              setIsTemplateOwner(true);
+              setLoadedTemplateId(null);
+          } else {
+              toast.error(result.error || "Failed to clone template");
+          }
+      } catch (e) {
+          console.error(e);
+          toast.error("Failed to clone template");
+      }
+  };
+
   // Calculate bonuses from all equipped items
   const bonuses = useMemo(() => calculateBonuses(items, activeWeaponSet), [items, activeWeaponSet]);
+
+  // Calculate bonus breakdown - which items contribute to each property
+  const bonusBreakdown = useMemo(() => {
+    const breakdown: Record<number, Array<{ itemName: string; slot: eInventorySlot; value: number }>> = {};
+    
+    const ignoredSlots: eInventorySlot[] = [];
+    if (activeWeaponSet === 'dual') {
+      ignoredSlots.push(eInventorySlot.TwoHandWeapon, eInventorySlot.DistanceWeapon);
+    } else if (activeWeaponSet === 'twohand') {
+      ignoredSlots.push(eInventorySlot.RightHandWeapon, eInventorySlot.LeftHandWeapon, eInventorySlot.DistanceWeapon);
+    } else if (activeWeaponSet === 'ranged') {
+      ignoredSlots.push(eInventorySlot.RightHandWeapon, eInventorySlot.LeftHandWeapon, eInventorySlot.TwoHandWeapon);
+    }
+
+    Object.entries(items).forEach(([slotKey, item]) => {
+      if (!item) return;
+      const slot = parseInt(slotKey) as eInventorySlot;
+      if (ignoredSlots.includes(slot)) return;
+
+      for (let i = 1; i <= 10; i++) {
+        const bonusType = item[`bonus${i}Type` as keyof InventoryItem] as number | undefined;
+        const bonusValue = item[`bonus${i}` as keyof InventoryItem] as number | undefined;
+        
+        if (bonusType && bonusValue) {
+          if (!breakdown[bonusType]) breakdown[bonusType] = [];
+          breakdown[bonusType].push({
+            itemName: item.name || 'Unknown Item',
+            slot,
+            value: bonusValue
+          });
+        }
+      }
+    });
+    
+    return breakdown;
+  }, [items, activeWeaponSet]);
+
+  // Get skill bonuses from items
+  const skillBonuses = useMemo(() => {
+    const skills: Array<{ property: number; name: string; value: number }> = [];
+    
+    // Check for skill bonuses in the bonuses object
+    const skillEffects = getEffectsByType("Skills");
+    skillEffects.forEach(skill => {
+      const value = bonuses[skill.value] || 0;
+      if (value > 0) {
+        skills.push({ property: skill.value, name: skill.label, value });
+      }
+    });
+    
+    return skills.sort((a, b) => b.value - a.value);
+  }, [bonuses]);
+
+  // Get focus bonuses from items
+  const focusBonuses = useMemo(() => {
+    const focuses: Array<{ property: number; name: string; value: number }> = [];
+    
+    const focusEffects = getEffectsByType("Focus");
+    focusEffects.forEach(focus => {
+      const value = bonuses[focus.value] || 0;
+      if (value > 0) {
+        focuses.push({ property: focus.value, name: focus.label, value });
+      }
+    });
+    
+    return focuses.sort((a, b) => b.value - a.value);
+  }, [bonuses]);
+
+  // Get utility bonuses from items
+  const utilityBonuses = useMemo(() => {
+    return UTILITY_DEFINITIONS.map(util => ({
+      ...util,
+      value: bonuses[util.property] || 0
+    })).filter(util => util.value > 0);
+  }, [bonuses]);
+
+
+
+  // Calculate SC gems used in crafted items
+  const usedScGems = useMemo(() => {
+    const gemCounts: Record<string, { name: string; count: number; realm: number }> = {};
+    
+    // Iterate through all items
+    Object.values(items).forEach((item) => {
+      if (!item) return;
+      
+      // Only count crafted items (id_nb starts with "crafted_")
+      if (!item.id_nb?.startsWith("crafted_")) return;
+      
+      // Check all 10 bonus slots
+      for (let i = 1; i <= 10; i++) {
+        const bonusType = item[`bonus${i}Type` as keyof typeof item] as number | undefined;
+        const bonusValue = item[`bonus${i}` as keyof typeof item] as number | undefined;
+        
+        if (!bonusType || !bonusValue) continue;
+        
+        // Find matching SC gem
+        const matchingGems = scgems.filter(gem => 
+          gem.Bonus1Type === bonusType && gem.Bonus1 === bonusValue
+        );
+        
+        if (matchingGems.length > 0) {
+          // Use the first matching gem (they're usually the same just different realm versions)
+          const gem = matchingGems[0];
+          const key = `${gem.Bonus1Type}_${gem.Bonus1}`;
+          
+          if (gemCounts[key]) {
+            gemCounts[key].count++;
+          } else {
+            gemCounts[key] = {
+              name: gem.NAME,
+              count: 1,
+              realm: gem.Realm
+            };
+          }
+        }
+      }
+    });
+    
+    return Object.values(gemCounts);
+  }, [items]);
 
   // Get bonus value for a specific property
   const getBonus = (property: eProperty) => bonuses[property] || 0;
@@ -709,9 +902,35 @@ function TemplateBuilder() {
     return 1;
   };
 
+  // Helper to get paired slot
+  const getPairedSlot = (slot: eInventorySlot): eInventorySlot | null => {
+    switch (slot) {
+      case eInventorySlot.LeftRing: return eInventorySlot.RightRing;
+      case eInventorySlot.RightRing: return eInventorySlot.LeftRing;
+      case eInventorySlot.LeftBracer: return eInventorySlot.RightBracer;
+      case eInventorySlot.RightBracer: return eInventorySlot.LeftBracer;
+      default: return null;
+    }
+  };
+
+  // Copy item to paired slot
+  const handleCopyToPairedSlot = (slot: eInventorySlot) => {
+    const pairedSlot = getPairedSlot(slot);
+    if (pairedSlot && items[slot]) {
+      const copiedItem = { ...items[slot]!, slot: pairedSlot };
+      setItems(prev => ({
+        ...prev,
+        [pairedSlot]: copiedItem
+      }));
+      toast.success(`Copied to ${inventorySlotToName(pairedSlot)}`);
+    }
+  };
+
   // Reusable equipment slot renderer
   const renderEquipmentSlot = (slot: eInventorySlot, placement: "left" | "right" = "right") => {
     const item = items[slot];
+    const pairedSlot = getPairedSlot(slot);
+    const hasPairedSlot = pairedSlot !== null;
 
     // Determine opacity based on active weapon set
     let active = true;
@@ -739,6 +958,29 @@ function TemplateBuilder() {
         <div className={`flex-1 truncate ${item ? "text-white" : "text-neutral-400"}`}>
           {item ? item.name : `Empty ${inventorySlotToName(slot)}`}
         </div>
+        {/* Copy to paired slot button */}
+        {hasPairedSlot && item && (
+          <button
+            className="p-1 hover:text-cyan-400 text-neutral-400"
+            title={`Copy to other ${slot === eInventorySlot.LeftRing || slot === eInventorySlot.RightRing ? 'Ring' : 'Bracer'}`}
+            onClick={() => handleCopyToPairedSlot(slot)}
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={1.5}
+              stroke="currentColor"
+              className="w-4 h-4"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75"
+              />
+            </svg>
+          </button>
+        )}
         <button
           className="p-1 hover:text-white text-neutral-400"
           title="Search Item"
@@ -801,7 +1043,15 @@ function TemplateBuilder() {
   const startNewTemplate = (classId: number) => {
       setBuilderClassId(classId);
       setItems({});
+      setLoadedTemplateId(null);
+      setIsTemplateOwner(true);
+      setTemplateName("");
       setView('builder');
+  };
+
+  const startBrowseByClass = (classId: number) => {
+      setBrowseClassId(classId);
+      setView('browse_by_class');
   };
 
   // --- Views ---
@@ -815,28 +1065,40 @@ function TemplateBuilder() {
               <h1 className="text-3xl font-bold text-white mb-8 z-10">Template Builder</h1>
               <div className="flex gap-6 z-10">
                   <button 
-                    onClick={() => setView('select_class')}
-                    className="flex flex-col items-center justify-center w-64 h-64 bg-neutral-800 border-2 border-neutral-700 hover:border-yellow-500 hover:bg-neutral-750 rounded-xl transition-all group"
+                    onClick={() => { setIsBrowseMode(false); setView('select_class'); }}
+                    className="flex flex-col items-center justify-center w-56 h-56 bg-neutral-800 border-2 border-neutral-700 hover:border-yellow-500 hover:bg-neutral-750 rounded-xl transition-all group"
                   >
-                        <div className="w-20 h-20 mb-4 text-neutral-400 group-hover:text-yellow-500 transition-colors">
+                        <div className="w-16 h-16 mb-4 text-neutral-400 group-hover:text-yellow-500 transition-colors">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1} stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                             </svg>
                         </div>
-                      <span className="text-xl font-semibold text-white">Create Template</span>
+                      <span className="text-lg font-semibold text-white">Create Template</span>
                       <span className="text-sm text-neutral-400 mt-2">Start from scratch</span>
                   </button>
                   <button 
                     onClick={() => setView('load_template')}
-                    className="flex flex-col items-center justify-center w-64 h-64 bg-neutral-800 border-2 border-neutral-700 hover:border-yellow-500 hover:bg-neutral-750 rounded-xl transition-all group"
+                    className="flex flex-col items-center justify-center w-56 h-56 bg-neutral-800 border-2 border-neutral-700 hover:border-yellow-500 hover:bg-neutral-750 rounded-xl transition-all group"
                   >
-                        <div className="w-20 h-20 mb-4 text-neutral-400 group-hover:text-yellow-500 transition-colors">
+                        <div className="w-16 h-16 mb-4 text-neutral-400 group-hover:text-yellow-500 transition-colors">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1} stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
                             </svg>
                         </div>
-                      <span className="text-xl font-semibold text-white">Load Template</span>
-                      <span className="text-sm text-neutral-400 mt-2">Edit existing build</span>
+                      <span className="text-lg font-semibold text-white">My Templates</span>
+                      <span className="text-sm text-neutral-400 mt-2">Edit your builds</span>
+                  </button>
+                  <button 
+                    onClick={() => { setIsBrowseMode(true); setView('select_class'); }}
+                    className="flex flex-col items-center justify-center w-56 h-56 bg-neutral-800 border-2 border-neutral-700 hover:border-cyan-500 hover:bg-neutral-750 rounded-xl transition-all group browse-templates-btn"
+                  >
+                        <div className="w-16 h-16 mb-4 text-neutral-400 group-hover:text-cyan-500 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1} stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582m15.686 0A11.953 11.953 0 0 1 12 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0 1 21 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0 1 12 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 0 1 3 12c0-1.605.42-3.113 1.157-4.418" />
+                            </svg>
+                        </div>
+                      <span className="text-lg font-semibold text-white">Browse by Class</span>
+                      <span className="text-sm text-neutral-400 mt-2">View community builds</span>
                   </button>
               </div>
           </div>
@@ -844,6 +1106,14 @@ function TemplateBuilder() {
   }
 
   if (view === 'select_class') {
+      const handleClassClick = (classId: number) => {
+          if (isBrowseMode) {
+              startBrowseByClass(classId);
+          } else {
+              startNewTemplate(classId);
+          }
+      };
+
       return (
           <div className="w-full h-full flex flex-col p-8 relative overflow-y-auto">
               <button 
@@ -855,7 +1125,9 @@ function TemplateBuilder() {
                  </svg>
                  Back
               </button>
-              <h1 className="text-2xl font-bold text-white mb-8 text-center mt-4">Select Class</h1>
+              <h1 className="text-2xl font-bold text-white mb-8 text-center mt-4">
+                  {isBrowseMode ? "Browse Templates by Class" : "Select Class"}
+              </h1>
               
               <div className="grid grid-cols-3 gap-8 max-w-5xl mx-auto w-full">
                   {/* Albion */}
@@ -865,8 +1137,8 @@ function TemplateBuilder() {
                           {ALBION_CLASSES.map(c => (
                               <button 
                                 key={c.id} 
-                                onClick={() => startNewTemplate(c.id)}
-                                className="text-left px-4 py-3 bg-neutral-800 hover:bg-neutral-700 rounded border border-neutral-700 hover:border-red-500/50 transition-all text-neutral-200 hover:text-white"
+                                onClick={() => handleClassClick(c.id)}
+                                className={`text-left px-4 py-3 bg-neutral-800 hover:bg-neutral-700 rounded border border-neutral-700 transition-all text-neutral-200 hover:text-white ${isBrowseMode ? 'hover:border-cyan-500/50' : 'hover:border-red-500/50'}`}
                               >
                                   {c.name}
                               </button>
@@ -881,8 +1153,8 @@ function TemplateBuilder() {
                           {MIDGARD_CLASSES.map(c => (
                               <button 
                                 key={c.id} 
-                                onClick={() => startNewTemplate(c.id)}
-                                className="text-left px-4 py-3 bg-neutral-800 hover:bg-neutral-700 rounded border border-neutral-700 hover:border-blue-500/50 transition-all text-neutral-200 hover:text-white"
+                                onClick={() => handleClassClick(c.id)}
+                                className={`text-left px-4 py-3 bg-neutral-800 hover:bg-neutral-700 rounded border border-neutral-700 transition-all text-neutral-200 hover:text-white ${isBrowseMode ? 'hover:border-cyan-500/50' : 'hover:border-blue-500/50'}`}
                               >
                                   {c.name}
                               </button>
@@ -897,8 +1169,8 @@ function TemplateBuilder() {
                           {HIBERNIA_CLASSES.map(c => (
                               <button 
                                 key={c.id} 
-                                onClick={() => startNewTemplate(c.id)}
-                                className="text-left px-4 py-3 bg-neutral-800 hover:bg-neutral-700 rounded border border-neutral-700 hover:border-green-500/50 transition-all text-neutral-200 hover:text-white"
+                                onClick={() => handleClassClick(c.id)}
+                                className={`text-left px-4 py-3 bg-neutral-800 hover:bg-neutral-700 rounded border border-neutral-700 transition-all text-neutral-200 hover:text-white ${isBrowseMode ? 'hover:border-cyan-500/50' : 'hover:border-green-500/50'}`}
                               >
                                   {c.name}
                               </button>
@@ -922,7 +1194,7 @@ function TemplateBuilder() {
                 </svg>
                 Back
             </button>
-            <h1 className="text-2xl font-bold text-white mb-8 text-center mt-4">Load Template</h1>
+            <h1 className="text-2xl font-bold text-white mb-8 text-center mt-4">My Templates</h1>
             
             <div className="max-w-2xl mx-auto w-full flex flex-col gap-2">
                 {templates.length === 0 ? (
@@ -937,6 +1209,71 @@ function TemplateBuilder() {
                                 <div className="text-sm text-neutral-400">{getCharacterClassName(t.classId) || `Class ID: ${t.classId}`}</div>
                             </div>
                             <DAoCButton onClick={() => loadTemplate(t)} className="px-6">Load</DAoCButton>
+                        </div>
+                    ))
+                )}
+            </div>
+        </div>
+      );
+  }
+
+  if (view === 'browse_by_class') {
+      const browseClassName = ALL_CLASSES.find(c => c.id === browseClassId)?.name || `Class ${browseClassId}`;
+      
+      return (
+        <div className="w-full h-full flex flex-col p-8 relative overflow-y-auto">
+            <button 
+            onClick={() => { setView('select_class'); setIsBrowseMode(true); }}
+            className="absolute top-4 left-4 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors"
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+                </svg>
+                Back
+            </button>
+            <h1 className="text-2xl font-bold text-white mb-2 text-center mt-4">{browseClassName} Templates</h1>
+            <p className="text-neutral-400 text-center mb-6 text-sm">Community builds for this class</p>
+            
+            <div className="max-w-2xl mx-auto w-full flex flex-col gap-2">
+                {templates.length === 0 ? (
+                    <div className="text-neutral-500 text-center py-12 bg-neutral-900/50 rounded-lg border border-neutral-800">
+                        No templates found for this class.
+                    </div>
+                ) : (
+                    templates.map(t => (
+                        <div key={t.id} className="bg-neutral-800 p-4 rounded border border-neutral-700 hover:bg-neutral-750 hover:border-neutral-500 transition-all">
+                            <div className="flex items-center justify-between">
+                                <div className="flex-1">
+                                    <div className="font-bold text-lg text-white mb-1">{t.name}</div>
+                                    <div className="text-xs text-neutral-500">
+                                        by <span className={t.isOwner ? "text-cyan-400" : "text-neutral-400"}>{t.accountName}</span>
+                                        {t.isOwner && <span className="ml-2 text-cyan-400">(You)</span>}
+                                    </div>
+                                </div>
+                                <div className="flex gap-2">
+                                    {t.isOwner ? (
+                                        <DAoCButton onClick={() => loadTemplate(t)} className="px-6">Edit</DAoCButton>
+                                    ) : (
+                                        <>
+                                            <DAoCButton onClick={() => loadTemplate(t)} className="px-4">View</DAoCButton>
+                                            <button
+                                                onClick={() => {
+                                                    setItems(t.items);
+                                                    setBuilderClassId(t.classId);
+                                                    setLoadedTemplateId(null);
+                                                    setIsTemplateOwner(true);
+                                                    setTemplateName(t.name + " (Clone)");
+                                                    setView('builder');
+                                                    toast.success(`Cloned template: ${t.name}`);
+                                                }}
+                                                className="px-4 py-2 bg-gradient-to-b from-cyan-600 to-cyan-700 hover:from-cyan-500 hover:to-cyan-600 text-white rounded border border-cyan-500/50 text-sm font-medium transition-all"
+                                            >
+                                                Clone
+                                            </button>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
                         </div>
                     ))
                 )}
@@ -1009,6 +1346,67 @@ function TemplateBuilder() {
                     <DAoCButton onClick={handleSaveTemplate}>Save</DAoCButton>
                 </div>
             </div>
+        </div>
+      )}
+
+      {/* Description Editor Modal */}
+      {showDescriptionEditor && (
+        <div className="fixed items-center inset-0 z-50 bg-neutral-900 bg-opacity-80 flex justify-center p-4">
+          <div className="bg-neutral-800 border border-neutral-600 rounded-lg p-6 w-[500px] shadow-xl">
+            <div className="flex items-center gap-2 mb-4">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 text-neutral-400">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+              </svg>
+              <h3 className="text-lg font-bold text-white">Template Description</h3>
+            </div>
+            <textarea
+              value={templateDescription}
+              onChange={(e) => setTemplateDescription(e.target.value)}
+              placeholder="Describe this template... (playstyle, RA recommendations, etc.)"
+              className="w-full h-32 bg-neutral-900 border border-neutral-700 rounded p-3 text-sm text-neutral-200 resize-none focus:outline-none focus:border-neutral-500"
+            />
+            <div className="flex justify-end gap-3 mt-4">
+              <DAoCButton onClick={() => setShowDescriptionEditor(false)}>Done</DAoCButton>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SC Gems Modal */}
+      {showScGemsModal && (
+        <div className="fixed items-center inset-0 z-50 bg-neutral-900 bg-opacity-80 flex justify-center p-4">
+          <div className="bg-neutral-800 border border-purple-600/30 rounded-lg p-6 w-[400px] max-h-[500px] shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 text-purple-400">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456Z" />
+                </svg>
+                <h3 className="text-lg font-bold text-white">SC Gems Required</h3>
+              </div>
+              <button onClick={() => setShowScGemsModal(false)} className="text-neutral-400 hover:text-white">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <div className="text-sm text-neutral-400 mb-3">
+              Total gems needed: <span className="text-purple-400 font-bold">{usedScGems.reduce((sum, g) => sum + g.count, 0)}</span>
+            </div>
+            <div className="max-h-[350px] overflow-y-auto">
+              {usedScGems.length === 0 ? (
+                <div className="text-neutral-500 text-center py-8">No crafted items with SC gems</div>
+              ) : (
+                <div className="space-y-1">
+                  {usedScGems.map((gem, idx) => (
+                    <div key={idx} className="flex items-center justify-between py-2 px-3 bg-neutral-900/50 rounded">
+                      <span className="text-purple-300 text-sm">{gem.name}</span>
+                      <span className="text-neutral-400 text-sm font-mono">x{gem.count}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       )}
 
@@ -1187,6 +1585,26 @@ function TemplateBuilder() {
 
       <div className="text-left text-bold w-full text-xl mb-4 text-center">
         <strong>{getCharacterClassName(builderClassId) || playerInfo?.className || "Unknown Class"}</strong> Template Builder
+        {!isTemplateOwner && (
+            <div className="text-sm text-amber-400 mt-1">
+                <span className="bg-amber-500/20 px-2 py-0.5 rounded text-xs">Viewing - Clone to edit</span>
+            </div>
+        )}
+        {templateName && isTemplateOwner && loadedTemplateId && (
+            <div className="text-sm text-neutral-400 mt-1">{templateName}</div>
+        )}
+        {templateDescription && (
+            <button 
+                onClick={() => setShowDescriptionEditor(true)}
+                className="text-xs text-neutral-400/70 hover:text-neutral-300 mt-1 flex items-center gap-1 mx-auto"
+                title={templateDescription}
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-3 h-3">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                </svg>
+                View description
+            </button>
+        )}
         <div className="absolute right-4 top-8">
             <button
                 className="p-2 text-neutral-400 hover:text-white rounded hover:bg-neutral-800 transition-colors"
@@ -1204,34 +1622,65 @@ function TemplateBuilder() {
                         onClick={() => setShowMenu(false)}
                     />
                     <div className="absolute right-0 top-full mt-1 bg-neutral-900 border border-neutral-700 rounded shadow-xl z-50 w-48 py-1 flex flex-col">
-                        <button
-                            className="text-left px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors"
-                            onClick={() => {
-                                handleUseCurrentGear();
-                                setShowMenu(false);
-                            }}
-                        >
-                            Use Current Gear
-                        </button>
-                        <button
-                            className="text-left px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors"
-                            onClick={() => {
-                                setShowSaveModal(true);
-                                setShowMenu(false);
-                            }}
-                        >
-                            Save Template
-                        </button>
+                        {isTemplateOwner && (
+                            <button
+                                className="text-left px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors"
+                                onClick={() => {
+                                    handleUseCurrentGear();
+                                    setShowMenu(false);
+                                }}
+                            >
+                                Use Current Gear
+                            </button>
+                        )}
+                        {isTemplateOwner ? (
+                            <button
+                                className="text-left px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors"
+                                onClick={() => {
+                                    setShowSaveModal(true);
+                                    setShowMenu(false);
+                                }}
+                            >
+                                Save Template
+                            </button>
+                        ) : (
+                            <button
+                                className="text-left px-4 py-2 text-sm text-cyan-400 hover:bg-neutral-800 hover:text-cyan-300 transition-colors"
+                                onClick={() => {
+                                    handleCloneTemplate();
+                                    setShowMenu(false);
+                                }}
+                            >
+                                Clone Template
+                            </button>
+                        )}
                         <div className="border-t border-neutral-800 my-1"></div>
                         <button
-                            className="text-left px-4 py-2 text-sm text-red-400 hover:bg-neutral-800 hover:text-red-300 transition-colors"
+                            className="text-left px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors flex items-center gap-2"
                             onClick={() => {
-                                setItems({});
+                                setShowDescriptionEditor(true);
                                 setShowMenu(false);
                             }}
                         >
-                            Clear All
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                            </svg>
+                            {templateDescription ? "Edit Description" : "Add Description"}
                         </button>
+                        {isTemplateOwner && (
+                            <>
+                                <div className="border-t border-neutral-800 my-1"></div>
+                                <button
+                                    className="text-left px-4 py-2 text-sm text-red-400 hover:bg-neutral-800 hover:text-red-300 transition-colors"
+                                    onClick={() => {
+                                        setItems({});
+                                        setShowMenu(false);
+                                    }}
+                                >
+                                    Clear All
+                                </button>
+                            </>
+                        )}
                     </div>
                 </>
             )}
@@ -1249,47 +1698,88 @@ function TemplateBuilder() {
           {/* Stats & Resists Panel */}
           <div className="bg-neutral-900 border border-neutral-700 rounded-md p-3 font-mono text-xs">
             {/* Stats Section */}
-            <div className="grid grid-cols-2 gap-x-8 gap-y-0.5">
+            <div className="grid grid-cols-2 gap-x-6 gap-y-1">
               {STAT_DEFINITIONS.left.map((stat, i) => {
                 const rightStat = STAT_DEFINITIONS.right[i];
                 const leftValue = getBonus(stat.property);
                 const rightValue = rightStat ? getBonus(rightStat.property) : 0;
                 
                 const getValueColor = (val: number, max: number) => {
-                    if (val > max) return 'text-green-400';
-                    if (val === max) return 'text-green-400';
+                    if (val > max) return 'text-emerald-400';
+                    if (val === max) return 'text-emerald-400';
                     if (val > 0) return 'text-amber-400';
                     return 'text-neutral-500';
                 };
 
+                const renderStatWithProgress = (statDef: typeof stat, value: number) => {
+                  const percentage = Math.min((value / statDef.max) * 100, 100);
+                  const breakdown = bonusBreakdown[statDef.property] || [];
+                  
+                  return (
+                    <Tooltip
+                      key={statDef.name}
+                      overlayClassName="pop-in"
+                      destroyTooltipOnHide={true}
+                      placement="top"
+                      trigger={breakdown.length > 0 ? ["hover"] : []}
+                      overlay={
+                        <div className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-xs max-w-[200px]">
+                          <div className="font-bold text-neutral-200 mb-1 border-b border-neutral-700 pb-1">{statDef.name} Breakdown</div>
+                          {breakdown.map((item, idx) => (
+                            <div key={idx} className="flex justify-between text-neutral-300 py-0.5">
+                              <span className="truncate mr-2">{item.itemName}</span>
+                              <span className="text-amber-400 flex-shrink-0">+{item.value}</span>
+                            </div>
+                          ))}
+                          <div className="border-t border-neutral-700 mt-1 pt-1 flex justify-between font-bold">
+                            <span>Total</span>
+                            <span className={getValueColor(value, statDef.max)}>{value}</span>
+                          </div>
+                          {value < statDef.max && (
+                            <div className="text-red-400 text-[10px] mt-1">Need {statDef.max - value} more to cap</div>
+                          )}
+                          {value > statDef.max && (
+                            <div className="text-orange-400 text-[10px] mt-1">⚠ Overcapped by {value - statDef.max} (wasted)</div>
+                          )}
+                        </div>
+                      }
+                    >
+                      <div className="flex flex-col py-0.5 cursor-default">
+                        <div className="flex items-center justify-between">
+                          <span className="text-neutral-300">{statDef.name}</span>
+                          <span className={`text-right ${getValueColor(value, statDef.max)}`}>
+                            {value} <span className="text-neutral-600">/</span> {statDef.max}
+                          </span>
+                        </div>
+                        <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5">
+                          <div 
+                            className={`h-full rounded-full transition-all ${
+                              value >= statDef.max ? 'bg-emerald-500' : 'bg-amber-500/70'
+                            }`}
+                            style={{ width: `${percentage}%` }}
+                          />
+                        </div>
+                      </div>
+                    </Tooltip>
+                  );
+                };
+
                 return (
                   <div key={stat.name} className="contents">
-                    <div className="flex items-center justify-between py-0.5">
-                      <span className="text-neutral-300">{stat.name}</span>
-                      <span className={`text-right ${getValueColor(leftValue, stat.max)}`}>
-                        {leftValue} <span className="text-neutral-600">/</span> {stat.max}
-                      </span>
-                    </div>
-                    {rightStat && (
-                      <div className="flex items-center justify-between py-0.5">
-                        <span className="text-neutral-300">{rightStat.name}</span>
-                        <span className={`text-right ${getValueColor(rightValue, rightStat.max)}`}>
-                          {rightValue} <span className="text-neutral-600">/</span> {rightStat.max}
-                        </span>
-                      </div>
-                    )}
+                    {renderStatWithProgress(stat, leftValue)}
+                    {rightStat && renderStatWithProgress(rightStat, rightValue)}
                   </div>
                 );
               })}
             </div>
 
             {/* Resists Header */}
-            <div className="border-t border-neutral-700 mt-2 pt-2 mb-1">
+            <div className="border-t border-neutral-700 mt-3 pt-2 mb-1">
               <span className="text-neutral-400 font-semibold">Resists</span>
             </div>
 
             {/* Resists Grid */}
-            <div className="grid grid-cols-2 gap-x-8 gap-y-0.5">
+            <div className="grid grid-cols-2 gap-x-6 gap-y-1">
               {RESIST_DEFINITIONS.left.map((resist, i) => {
                 const rightResist = RESIST_DEFINITIONS.right[i];
                 const leftValue = getBonus(resist.property);
@@ -1297,42 +1787,221 @@ function TemplateBuilder() {
 
                 const getValueColor = (val: number, max: number) => {
                     if (val > max) return 'text-red-400';
-                    if (val === max) return 'text-green-400';
-                    if (val > 0) return 'text-amber-400'; // Resists usually green/blue/amber? Kept consistent for now but usually resists are vital.
+                    if (val === max) return 'text-emerald-400';
+                    if (val > 0) return 'text-amber-400';
                     return 'text-neutral-500';
+                };
+
+                const renderResistWithProgress = (resistDef: typeof resist, value: number) => {
+                  const percentage = Math.min((value / resistDef.max) * 100, 100);
+                  const breakdown = bonusBreakdown[resistDef.property] || [];
+                  
+                  return (
+                    <Tooltip
+                      key={resistDef.name}
+                      overlayClassName="pop-in"
+                      destroyTooltipOnHide={true}
+                      placement="top"
+                      trigger={breakdown.length > 0 ? ["hover"] : []}
+                      overlay={
+                        <div className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-xs max-w-[200px]">
+                          <div className="font-bold text-neutral-200 mb-1 border-b border-neutral-700 pb-1">{resistDef.name} Resist Breakdown</div>
+                          {breakdown.map((item, idx) => (
+                            <div key={idx} className="flex justify-between text-neutral-300 py-0.5">
+                              <span className="truncate mr-2">{item.itemName}</span>
+                              <span className="text-cyan-400 flex-shrink-0">+{item.value}%</span>
+                            </div>
+                          ))}
+                          <div className="border-t border-neutral-700 mt-1 pt-1 flex justify-between font-bold">
+                            <span>Total</span>
+                            <span className={getValueColor(value, resistDef.max)}>{value}%</span>
+                          </div>
+                          {value < resistDef.max && (
+                            <div className="text-red-400 text-[10px] mt-1">Need {resistDef.max - value}% more to cap</div>
+                          )}
+                          {value > resistDef.max && (
+                            <div className="text-orange-400 text-[10px] mt-1">⚠ Overcapped by {value - resistDef.max}% (wasted)</div>
+                          )}
+                        </div>
+                      }
+                    >
+                      <div className="flex flex-col py-0.5 cursor-default">
+                        <div className="flex items-center justify-between">
+                          <span className="text-neutral-300">{resistDef.name}</span>
+                          <span className={`text-right ${getValueColor(value, resistDef.max)}`}>
+                            {value}% <span className="text-neutral-600">/</span> {resistDef.max}%
+                          </span>
+                        </div>
+                        <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5">
+                          <div 
+                            className={`h-full rounded-full transition-all ${
+                              value >= resistDef.max ? 'bg-emerald-500' : value > resistDef.max ? 'bg-red-500' : 'bg-cyan-500/70'
+                            }`}
+                            style={{ width: `${percentage}%` }}
+                          />
+                        </div>
+                      </div>
+                    </Tooltip>
+                  );
                 };
 
                 return (
                   <div key={resist.name} className="contents">
-                    <div className="flex items-center justify-between py-0.5">
-                      <span className="text-neutral-300">{resist.name}</span>
-                      <span className={`text-right ${getValueColor(leftValue, resist.max)}`}>
-                        {leftValue}% <span className="text-neutral-600">/</span> {resist.max}%
-                      </span>
-                    </div>
-                    {rightResist && (
-                      <div className="flex items-center justify-between py-0.5">
-                        <span className="text-neutral-300">{rightResist.name}</span>
-                        <span className={`text-right ${getValueColor(rightValue, rightResist.max)}`}>
-                          {rightValue}% <span className="text-neutral-600">/</span> {rightResist.max}%
-                        </span>
-                      </div>
-                    )}
+                    {renderResistWithProgress(resist, leftValue)}
+                    {rightResist && renderResistWithProgress(rightResist, rightValue)}
                   </div>
                 );
               })}
             </div>
+
+            {/* Skills Section */}
+            {skillBonuses.length > 0 && (
+              <>
+                <div className="border-t border-neutral-700 mt-3 pt-2 mb-1">
+                  <span className="text-neutral-400 font-semibold">Skills</span>
+                </div>
+                <div className="grid grid-cols-2 gap-x-6 gap-y-0.5">
+                  {skillBonuses.map((skill) => {
+                    const breakdown = bonusBreakdown[skill.property] || [];
+                    return (
+                      <Tooltip
+                        key={skill.property}
+                        overlayClassName="pop-in"
+                        destroyTooltipOnHide={true}
+                        placement="top"
+                        trigger={breakdown.length > 0 ? ["hover"] : []}
+                        overlay={
+                          <div className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-xs max-w-[200px]">
+                            <div className="font-bold text-neutral-200 mb-1 border-b border-neutral-700 pb-1">{skill.name} Breakdown</div>
+                            {breakdown.map((item, idx) => (
+                              <div key={idx} className="flex justify-between text-neutral-300 py-0.5">
+                                <span className="truncate mr-2">{item.itemName}</span>
+                                <span className="text-purple-400 flex-shrink-0">+{item.value}</span>
+                              </div>
+                            ))}
+                          </div>
+                        }
+                      >
+                        <div className="flex items-center justify-between py-0.5 cursor-default">
+                          <span className="text-neutral-300 truncate mr-2">{skill.name}</span>
+                          <span className="text-purple-400 flex-shrink-0">+{skill.value}</span>
+                        </div>
+                      </Tooltip>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            {/* Focus Section */}
+            {focusBonuses.length > 0 && (
+              <>
+                <div className="border-t border-neutral-700 mt-3 pt-2 mb-1">
+                  <span className="text-neutral-400 font-semibold">Focus</span>
+                </div>
+                <div className="grid grid-cols-2 gap-x-6 gap-y-0.5">
+                  {focusBonuses.map((focus) => {
+                    const breakdown = bonusBreakdown[focus.property] || [];
+                    return (
+                      <Tooltip
+                        key={focus.property}
+                        overlayClassName="pop-in"
+                        destroyTooltipOnHide={true}
+                        placement="top"
+                        trigger={breakdown.length > 0 ? ["hover"] : []}
+                        overlay={
+                          <div className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-xs max-w-[200px]">
+                            <div className="font-bold text-neutral-200 mb-1 border-b border-neutral-700 pb-1">{focus.name} Focus Breakdown</div>
+                            {breakdown.map((item, idx) => (
+                              <div key={idx} className="flex justify-between text-neutral-300 py-0.5">
+                                <span className="truncate mr-2">{item.itemName}</span>
+                                <span className="text-blue-400 flex-shrink-0">+{item.value}</span>
+                              </div>
+                            ))}
+                          </div>
+                        }
+                      >
+                        <div className="flex items-center justify-between py-0.5 cursor-default">
+                          <span className="text-neutral-300 truncate mr-2">{focus.name}</span>
+                          <span className="text-blue-400 flex-shrink-0">+{focus.value}</span>
+                        </div>
+                      </Tooltip>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            {/* Utility Bonuses Section */}
+            {utilityBonuses.length > 0 && (
+              <>
+                <div className="border-t border-neutral-700 mt-3 pt-2 mb-1">
+                  <span className="text-neutral-400 font-semibold">Utility Bonuses</span>
+                </div>
+                <div className="grid grid-cols-2 gap-x-6 gap-y-0.5">
+                  {utilityBonuses.map((util) => {
+                    const breakdown = bonusBreakdown[util.property] || [];
+                    const isCapped = util.value >= util.max;
+                    const isOvercapped = util.value > util.max;
+                    return (
+                      <Tooltip
+                        key={util.property}
+                        overlayClassName="pop-in"
+                        destroyTooltipOnHide={true}
+                        placement="top"
+                        trigger={breakdown.length > 0 ? ["hover"] : []}
+                        overlay={
+                          <div className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-xs max-w-[200px]">
+                            <div className="font-bold text-neutral-200 mb-1 border-b border-neutral-700 pb-1">{util.name} Breakdown</div>
+                            {breakdown.map((item, idx) => (
+                              <div key={idx} className="flex justify-between text-neutral-300 py-0.5">
+                                <span className="truncate mr-2">{item.itemName}</span>
+                                <span className="text-teal-400 flex-shrink-0">+{item.value}{util.suffix}</span>
+                              </div>
+                            ))}
+                            <div className="border-t border-neutral-700 mt-1 pt-1 flex justify-between font-bold">
+                              <span>Total</span>
+                              <span className={isCapped ? (isOvercapped ? 'text-red-400' : 'text-emerald-400') : 'text-amber-400'}>
+                                {util.value}{util.suffix}
+                              </span>
+                            </div>
+                            {isOvercapped && (
+                              <div className="text-red-400 text-[10px] mt-1">Overcapped by {util.value - util.max}{util.suffix}</div>
+                            )}
+                            {!isCapped && (
+                              <div className="text-neutral-500 text-[10px] mt-1">Cap: {util.max}{util.suffix}</div>
+                            )}
+                          </div>
+                        }
+                      >
+                        <div className="flex items-center justify-between py-0.5 cursor-default">
+                          <span className="text-neutral-300 truncate mr-2">{util.name}</span>
+                          <span className={`flex-shrink-0 ${isCapped ? (isOvercapped ? 'text-red-400' : 'text-emerald-400') : 'text-teal-400'}`}>
+                            +{util.value}{util.suffix}
+                            {isCapped && !isOvercapped && <span className="text-emerald-400/50 text-[10px] ml-1">✓</span>}
+                          </span>
+                        </div>
+                      </Tooltip>
+                    );
+                  })}
+                </div>
+              </>
+            )}
           </div>
 
-          {/* Skills Section */}
-          <div className="flex-1 bg-neutral-900 border border-neutral-700 rounded-md p-4">
-            <h2 className="text-lg font-bold mb-4 border-b border-neutral-700 pb-2">
-              Skills
-            </h2>
-            <div className="text-neutral-500 italic text-sm">
-              No skill bonuses from equipment.
-            </div>
-          </div>
+          {/* SC Gems Button */}
+          {usedScGems.length > 0 && (
+            <button
+              onClick={() => setShowScGemsModal(true)}
+              className="flex items-center justify-center gap-2 py-2 px-4 bg-neutral-900 border border-purple-600/30 hover:border-purple-500/50 rounded-md transition-colors"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 text-purple-400">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z" />
+              </svg>
+              <span className="text-purple-300 text-sm">SC Gems Required</span>
+              <span className="text-purple-400 font-bold text-sm">{usedScGems.reduce((sum, g) => sum + g.count, 0)}</span>
+            </button>
+          )}
         </div>
 
         {/* Right Column: Equipment */}
