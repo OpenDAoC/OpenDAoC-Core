@@ -1825,7 +1825,6 @@ namespace DOL.GS
 
                     //this.TempProperties.SetProperty(GamePlayer.DEBUG_MODE_PROPERTY, true); //remove this to fix the GM bars getting wiped
                     this.IsAllowedToFly = true;
-                    this.Out.SendDebugMode(true);
                 }
                 DBPlayerSettings settings = this.Settings;
                 if (settings == null)
