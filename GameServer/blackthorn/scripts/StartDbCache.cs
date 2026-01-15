@@ -36,6 +36,9 @@ namespace DOL.GS.Scripts
             }
             DumpCraftingData.StartScript(Items);
             UpdateItemPrices.StartScript(Items);
+            ItemDatabaseSearch.Initialize(Items);
+            GenStaticData.Initialize(Items);
+            TestSalvaging.StartScript(Items);
             //BrokenItemsGen.StartScript(Items);
         }
     }

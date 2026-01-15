@@ -71,7 +71,7 @@ namespace DOL.GS
         /// <summary>
         /// Initialize the search engine by loading all item templates from the database
         /// </summary>
-        public void Initialize()
+        public void Initialize(List<DbItemTemplate> allTemplates)
         {
             log.Info("Initializing ItemSearchEngine...");
             _lock.EnterWriteLock();
@@ -94,8 +94,7 @@ namespace DOL.GS
                         }
                         lootListIdXNPCs[npc.LootListID].Add(npc);
                     }
-                }
-                var allTemplates = GameServer.Database.SelectAllObjects<DbItemTemplate>();
+                } 
                 foreach (var template in allTemplates)
                 {
                     AddItemInternal(template, lootListIdXNPCs);

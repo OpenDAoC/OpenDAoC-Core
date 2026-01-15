@@ -103,6 +103,7 @@ namespace Blackthorn.GS
         public static bool Load()
         {
             if (Loaded) return true;
+            log.Info($"TriggerManager loading");
 
             // You can filter to only your game assemblies if needed
             var assemblies = AppDomain.CurrentDomain.GetAssemblies();

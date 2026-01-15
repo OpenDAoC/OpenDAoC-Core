@@ -20,11 +20,10 @@ namespace DOL.GS
         public ItemDatabaseSearch(GamePlayer player)
         {
             m_searchPlayer = player;
-        }
-        [ScriptLoadedEvent]
-        public static async void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
+        } 
+        public static void Initialize(List<DbItemTemplate> items)
         {
-            _searchEngine.Initialize();
+            _searchEngine.Initialize(items);
         }
         public virtual IEnumerable<ItemDatabaseItem> FindItems(BTPlayer player, MarketSearch.SearchData search)
         {

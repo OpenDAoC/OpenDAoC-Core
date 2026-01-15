@@ -36,9 +36,8 @@ namespace DOL.GS.GameEvents
         /// </summary>
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
-        public static void FixBrokenWeapons() {
-            
-            List<DbItemTemplate> items = GameServer.Database.SelectAllObjects<DbItemTemplate>().ToList();
+        public static void FixBrokenWeapons(List<DbItemTemplate> items) {
+             
             
             List<DbItemTemplate> brokenItems = items.Where(a => a.SPD_ABS == 0 && ((a.Object_Type >= 2 && a.Object_Type <= 28) || a.Object_Type == 42)).ToList();
             Console.WriteLine($"Fixing {brokenItems.Count} broken weapons");
@@ -217,10 +216,8 @@ namespace DOL.GS.GameEvents
 
 
         //Focus level issue
-        public static void FixBrokenStaffs()
-        {
-
-            List<DbItemTemplate> items = GameServer.Database.SelectAllObjects<DbItemTemplate>().ToList();
+        public static void FixBrokenStaffs(List<DbItemTemplate> items)
+        { 
 
             List<DbItemTemplate> brokenItems = items.Where(a => a.Object_Type == (int)eObjectType.Staff).ToList();
             Console.WriteLine($"Going through {brokenItems.Count} staffs");
@@ -263,7 +260,7 @@ namespace DOL.GS.GameEvents
         /// <param name="sender"></param>
         /// <param name="args"></param>
         [ScriptLoadedEvent]
-        public static async void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
+        public static void Initialize(List<DbItemTemplate> allItems)
         {
             log.Info("Generating static data");
 
@@ -313,7 +310,7 @@ namespace DOL.GS.GameEvents
 
             //FixBrokenStaffs();
             log.Info("Generating static data fixing broken weapons");
-            FixBrokenWeapons();
+            FixBrokenWeapons(allItems);
             log.Info("Generating static data fixed broken weapons");
 
             string[] ClothSalvageList = new string[30];
@@ -631,8 +628,7 @@ namespace DOL.GS.GameEvents
 
 
             Dictionary<string, object> properties = new Dictionary<string, object>();
-            var sCalc = new SalvageCalculator();
-            List<DbItemTemplate> items = GameServer.Database.SelectAllObjects<DbItemTemplate>().ToList();
+            var sCalc = new SalvageCalculator(); 
             List<string> done = new List<string>();
 
             int itemsDone = 0;
@@ -925,8 +921,7 @@ namespace DOL.GS.GameEvents
             }
 
 
-            List<DbMerchantItem> merchantItems = GameServer.Database.SelectAllObjects<DbMerchantItem>().ToList();
-            List<DbItemTemplate> allItems = GameServer.Database.SelectAllObjects<DbItemTemplate>().ToList();
+            List<DbMerchantItem> merchantItems = GameServer.Database.SelectAllObjects<DbMerchantItem>().ToList(); 
             /*
             foreach (MerchantItem merchantItem in merchantItems)
             {
