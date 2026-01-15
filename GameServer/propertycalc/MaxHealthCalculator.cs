@@ -30,6 +30,10 @@ namespace DOL.GS.PropertyCalc
                 int itemBonus = player.ItemBonus[property];
                 int cap = GetItemBonusCap(player) + GetItemBonusCapIncrease(player);
                 itemBonus = Math.Min(itemBonus, cap);
+                if (player.Bolstered)
+                {
+                    itemBonus = cap; //give bolstered players the max HP from stats
+                }
 
                 if (player.HasAbility(Abilities.ScarsOfBattle) && player.LevelToUse >= 40)
                 {
