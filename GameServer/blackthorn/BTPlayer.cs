@@ -1851,7 +1851,7 @@ namespace DOL.GS
                 {
                     receivedEntryMessage = true;
 
-                    string message = $"Welcome to the Blackthorn Beta!\nTry out our new Frontier Monster Slaying Tasks - use /fms for more information";
+                    string message = $"Welcome to the Blackthorn Beta!\n[15th January Patch]: Fixed an issue causing bolstered players to have far less AF/HP than they should. Introduced a new /items command.";
                     foreach (string msg in message.Split('\n'))
                     {
                         Out.SendMessage(msg, eChatType.CT_BattleGroup, eChatLoc.CL_ChatWindow);
