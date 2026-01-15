@@ -29,6 +29,14 @@ namespace Blackthorn.GS
             //typeof(QuestGen_InfiltrateAndCollect)
         };
 
+        public static bool DoesQuestExistWithName(string name)
+        {
+            foreach (var q in GameObject.DataQuestCache)
+            {
+                if (q.Name == name) return true;
+            }
+            return false;
+        }
 
 
 

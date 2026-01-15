@@ -247,15 +247,28 @@ namespace Blackthorn.GS
             watch.Stop();
             log.Info($"InitializeGlobalUsedMobs took {watch.ElapsedMilliseconds}ms");
             
-            // Use the static cache instead of loading from DB every time - this prevents memory leaks
-            // The cache is kept up-to-date by RefreshQuest() when new quests are generated
-            List<DBRewardQuestStep> allDbSteps = GameObject.DQRewardStepsCache.ToList();
-            List<DBRewardQuest> allDbQuests = GameServer.Database.SelectAllObjects<DBRewardQuest>().ToList();
+            // Use in-memory DataQuestCache instead of database query - much faster and prevents memory leaks
+            // Filter to active quests (not expired) in a single pass
+            List<DBRewardQuest> allDbQuests = GameObject.DataQuestCache
+                .Where(q => q.EndTime.Year == 1 || DateTime.UtcNow < q.EndTime)
+                .Select(q => q.DBDataQuest)
+                .Where(db => db != null)
+                .ToList();
 
-            Dictionary<int, QuestMetadata> questIdXMetadata = allDbQuests.Where(a => a.Metadata != null).ToDictionary(a => a.ID, a => Newtonsoft.Json.JsonConvert.DeserializeObject<QuestMetadata>(a.Metadata.ToString()));
-            allDbQuests = allDbQuests.Where(A => A.EndTime.Year == 1 || DateTime.UtcNow < A.EndTime).ToList();
+            // Build HashSet of active quest IDs for O(1) lookup when filtering steps
+            HashSet<int> activeQuestIds = allDbQuests.Select(q => q.ID).ToHashSet();
+
+            // Build metadata dictionary only for quests that have metadata
+            Dictionary<int, QuestMetadata> questIdXMetadata = allDbQuests
+                .Where(q => q.Metadata != null)
+                .ToDictionary(q => q.ID, q => Newtonsoft.Json.JsonConvert.DeserializeObject<QuestMetadata>(q.Metadata.ToString()));
+
             List<DbZonePoint> allZonePoints = GameServer.Database.SelectAllObjects<DbZonePoint>().ToList();
-            allDbSteps = allDbSteps.Where(a => allDbQuests.Exists(b => b.ID == a.QuestID)).ToList();
+            
+            // Use HashSet.Contains for O(1) lookup instead of List.Exists which is O(n)
+            List<DBRewardQuestStep> allDbSteps = GameObject.DQRewardStepsCache
+                .Where(s => activeQuestIds.Contains(s.QuestID))
+                .ToList();
 
 
 
