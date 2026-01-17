@@ -759,7 +759,7 @@ namespace DOL.GS
                     handler.Execute(null, this);
                 }
                 PlayerObjectCache.Clear();
-            } else
+            } else if (oldZone?.ZoneRegion.ID == 238)
             {
 
                 // Remove bolster if not in any bolster zone

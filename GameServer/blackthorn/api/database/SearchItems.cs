@@ -141,15 +141,21 @@ namespace DOL.GS
                     if (!BTUtils.IsRegionInGame(zone.ZoneRegion.ID)) continue;
                     if (!zone.InGame) continue;
                     if (zone.ZoneRegion.IsHousing) continue;
-                    if (zone.Realm == eRealm.None || zone.Realm == Player.Realm)
-                    {
 
+                    eRealm zoneRealm = zone.Realm;
+                    if (zone.ZoneRegion.ID == 249)
+                    {
+                        zoneRealm = eRealm.None;
+                    }
+
+                    if (zoneRealm == eRealm.None || zoneRealm == Player.Realm)
+                    {
                         string zoneKey = $"zonedb_{zone.ID.ToString()}";
                         zoneData.Add(new
                         {
                             id = zone.ID,
                             name = zone.Description,
-                            realm = (byte)zone.Realm,
+                            realm = (byte)zoneRealm,
                             unlocked = Player.ExploreList.Contains(zoneKey)
                         });
                     }

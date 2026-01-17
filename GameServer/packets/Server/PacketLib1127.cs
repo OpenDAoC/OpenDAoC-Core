@@ -1,4 +1,5 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
 
 namespace DOL.GS.PacketHandler
 {
@@ -11,10 +12,11 @@ namespace DOL.GS.PacketHandler
         public override void SendLoginGranted(byte color)
         {
             byte serverId = 0x05;
-
+                
             if (m_gameClient.Player is BTPlayer player)
             {
-                serverId += (byte)(player.Specs.FirstOrDefault(s => s.Active)?.SpecId - 1 ?? 0);
+                // serverId += (byte)(player.Specs.FirstOrDefault(s => s.Active)?.SpecId - 1 ?? 0);
+                serverId += (byte)(player.Client.Account.ActiveSpecId);
             }
 
             // work around for character screen bugs when server type sent as 00 but player doesnt have a realm
