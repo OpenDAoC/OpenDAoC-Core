@@ -161,7 +161,7 @@ namespace DOL.GS.API.Routes
                 Random rand = new Random();
                 int number = rand.Next(1000, 9999);
 
-                BTCache.Set($"{username.ToLower()}_otp", () => number.ToString(), 60);
+                BTCache.Set($"{username.ToLower()}_otp", () => number.ToString(), 180);
                 DbAccount playerAccount = GameServer.Database.FindObjectByKey<DbAccount>(username);
                 if (Properties.STAFF_LOGIN && (playerAccount == null || (playerAccount.PrivLevel == 1 && playerAccount.DiscordID != "BlackthornSimulator")))
                 {

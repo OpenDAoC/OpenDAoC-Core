@@ -52,6 +52,8 @@ namespace DOL.GS
                     Player?.LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
                 }
 
+                /*
+                 * temporarily disable this, we sholdnt be doing this stuff here and I Think it might be causing issues
                 // [BT] stuff
                 if (Player != null && value == eClientState.Playing)
                 {
@@ -76,7 +78,7 @@ namespace DOL.GS
                         if (bolsterEffect != null)
                             bolsterEffect.End();
                     }
-                }
+                }*/
 
                 // [BT] stuff
                 if (Player != null && Player is BTPlayer btp)

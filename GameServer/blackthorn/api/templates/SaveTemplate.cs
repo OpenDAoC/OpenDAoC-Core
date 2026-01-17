@@ -1,13 +1,14 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Threading.Tasks;
 using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading.Tasks;
+using static DOL.Database.DbArtifactBonus;
 
 namespace DOL.GS
 {
@@ -16,6 +17,12 @@ namespace DOL.GS
     {
         public class SaveTemplateRequest
         {
+            public string id
+            {
+                get;
+                set;
+
+            }
             public string Name { get; set; }
             public int ClassId { get; set; }
             public object Items { get; set; }
@@ -102,19 +109,34 @@ namespace DOL.GS
 
                 var templateData = JsonConvert.SerializeObject(templateItems);
 
-                DBTemplate template = new DBTemplate
+                DBTemplate template = null;
+                if (!string.IsNullOrEmpty(request.id))
                 {
-                    Name = request.Name,
-                    AccountName = AccountName,
-                    ClassID = request.ClassId,
-                    TemplateData = templateData
-                };
+                    template = GameServer.Database.FindObjectByKey<DBTemplate>(request.id);
+                    if (template != null)
+                    {
+                        template.TemplateData = templateData;
+                        template.Dirty = true;
+                        GameServer.Database.SaveObject(template);
+                    }
+                }
+                if (template == null)
+                {
+                    template = new DBTemplate
+                    {
+                        Name = request.Name,
+                        AccountName = AccountName,
+                        ClassID = request.ClassId,
+                        TemplateData = templateData
+                    };
 
-                GameServer.Database.AddObject(template);
+                    GameServer.Database.AddObject(template);
+                }
 
                 await c.Response.WriteAsJsonAsync(new
                 {
-                    success = true
+                    success = true,
+                    templateId = template.ObjectId
                 });
             }
             catch (Exception ex)
