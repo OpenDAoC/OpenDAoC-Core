@@ -42,8 +42,8 @@ const DWMWA_TRANSITIONS_FORCEDISABLED: u32 = 3;
 
 use crate::{
     constants::{
-        BUG_WINDOW_NAME, CRAFTING_WINDOW_NAME, HIDE_ALL_NAME, JOURNAL_WINDOW_NAME,
-        LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
+        BUG_WINDOW_NAME, CRAFTING_WINDOW_NAME, HIDE_ALL_NAME, JOURNAL_WINDOW_NAME, 
+        LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME, TEMPLATE_WINDOW_NAME,
     },
     tray::hide_show,
     ActiveBTUIWindows, AppState, ChatBoxUsed, Config, ConfigState, CurrentWindow, DAOCProcessId,
@@ -217,6 +217,10 @@ pub fn open_window(win: WebviewWindow, open: String) {
         "Enhance" => {
             log::debug!("[Commands] Showing enhance window");
             hide_show(CRAFTING_WINDOW_NAME, &app);
+        }
+        "Template" => {
+            log::debug!("[Commands] Showing template window");
+            hide_show(TEMPLATE_WINDOW_NAME, &app);
         }
         "None" => {
             log::debug!("[Commands] hiding all windows called from {}", win.label());

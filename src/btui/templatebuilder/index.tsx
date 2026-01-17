@@ -7,13 +7,17 @@ import { InventoryItem } from "../auctionhouse";
 import { eInventorySlot, eObjectType, eProperty, getItemImageUrl2 } from "../../util";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import ItemTooltip from "../components/ItemTooltip";
-import { saveTemplate, getTemplates, getTemplatesByClass, Template } from "../api/template";
+import { saveTemplate, getTemplates, getTemplatesByClass, Template, toggleTemplateFavourite, getFavouriteTemplates, getTemplateById } from "../api/template";
 import { getInventoryItems } from "../api/inventory";
 import { toast } from "react-toastify";
 import BTInput from "../components/BTInput";
 import DAoCButton from "../components/DAoCButton";
 import { getCharacterClassName } from "../../data/CharacterClasses";
 import { scgems } from "../../data/scgems";
+import { ALL_CLASSES } from "./ClassData";
+import { SelectClassView } from "./SelectClassView";
+import { BrowseByClassView } from "./BrowseByClassView";
+import classDataJson from "../../data/class_data.json";
 
 // Left column equipment slots
 const EQUIPMENT_SLOTS_LEFT = [
@@ -81,6 +85,19 @@ export function inventorySlotToName(slot: eInventorySlot): string {
   }
   return eInventorySlot[slot];
 }
+
+// Stat ID mapping (from class_data.json)
+// 1=Strength, 2=Dexterity, 3=Constitution, 4=Quickness, 5=Intelligence, 6=Piety, 7=Empathy, 8=Charisma
+const STAT_PROPERTY_TO_ID: Record<number, number> = {
+  [eProperty.Strength]: 1,
+  [eProperty.Dexterity]: 2,
+  [eProperty.Constitution]: 3,
+  [eProperty.Quickness]: 4,
+  [eProperty.Intelligence]: 5,
+  [eProperty.Piety]: 6,
+  [eProperty.Empathy]: 7,
+  [eProperty.Charisma]: 8,
+};
 
 // Stat definitions with their eProperty mappings
 const STAT_DEFINITIONS = {
@@ -169,57 +186,48 @@ function calculateBonuses(items: Record<string, InventoryItem | null>, activeWea
   return bonuses;
 }
 
-const ALBION_CLASSES = [
-    { id: 2, name: "Armsman", armorType: eObjectType.Plate },
-    { id: 13, name: "Cabalist", armorType: eObjectType.Cloth },
-    { id: 6, name: "Cleric" , armorType: eObjectType.Chain },
-    { id: 10, name: "Friar", armorType: eObjectType.Cloth },
-    { id: 9, name: "Infiltrator", armorType: eObjectType.Leather },
-    { id: 11, name: "Mercenary", armorType: eObjectType.Chain },
-    { id: 4, name: "Minstrel", armorType: eObjectType.Chain },
-    { id: 12, name: "Necromancer", armorType: eObjectType.Cloth },
-    { id: 1, name: "Paladin", armorType: eObjectType.Plate },
-    { id: 19, name: "Reaver", armorType: eObjectType.Chain },
-    { id: 3, name: "Scout", armorType: eObjectType.Studded },
-    { id: 8, name: "Sorcerer", armorType: eObjectType.Cloth },
-    { id: 5, name: "Theurgist", armorType: eObjectType.Cloth },
-    { id: 7, name: "Wizard", armorType: eObjectType.Cloth },
-];
 
-const MIDGARD_CLASSES = [
-    { id: 31, name: "Berserker", armorType: eObjectType.Studded },
-    { id: 30, name: "Bonedancer", armorType: eObjectType.Cloth },
-    { id: 26, name: "Healer", armorType: eObjectType.Chain },
-    { id: 25, name: "Hunter", armorType: eObjectType.Studded },
-    { id: 29, name: "Runemaster", armorType: eObjectType.Cloth },
-    { id: 32, name: "Savage", armorType: eObjectType.Studded },
-    { id: 23, name: "Shadowblade", armorType: eObjectType.Leather },
-    { id: 28, name: "Shaman", armorType: eObjectType.Chain },
-    { id: 24, name: "Skald", armorType: eObjectType.Chain },
-    { id: 27, name: "Spiritmaster", armorType: eObjectType.Cloth },
-    { id: 21, name: "Thane", armorType: eObjectType.Chain },
-    { id: 22, name: "Warrior", armorType: eObjectType.Chain },
-];
 
-const HIBERNIA_CLASSES = [
-    { id: 55, name: "Animist", armorType: eObjectType.Cloth },
-    { id: 48, name: "Bard", armorType: eObjectType.Reinforced },
-    { id: 43, name: "Blademaster", armorType: eObjectType.Reinforced },
-    { id: 45, name: "Champion", armorType: eObjectType.Scale },
-    { id: 47, name: "Druid", armorType: eObjectType.Scale },
-    { id: 40, name: "Eldritch", armorType: eObjectType.Cloth },
-    { id: 41, name: "Enchanter", armorType: eObjectType.Cloth },
-    { id: 44, name: "Hero", armorType: eObjectType.Scale },
-    { id: 42, name: "Mentalist", armorType: eObjectType.Cloth },
-    { id: 49, name: "Nightshade" , armorType: eObjectType.Leather },
-    { id: 50, name: "Ranger", armorType: eObjectType.Reinforced },
-    { id: 56, name: "Valewalker", armorType: eObjectType.Cloth },
-    { id: 46, name: "Warden", armorType: eObjectType.Scale },
-];
+const getValueColor = (val: number, max: number) => {
+  if (val > max) return 'text-red-400';
+  if (val === max) return 'text-emerald-400';
+  if (val > 0) return 'text-amber-400';
+  return 'text-neutral-500';
+};
 
-const ALL_CLASSES = [...ALBION_CLASSES, ...MIDGARD_CLASSES, ...HIBERNIA_CLASSES];
+interface BonusTooltipProps {
+  title: string;
+  value: number;
+  max: number;
+  breakdown: Array<{ itemName: string; value: number; slot?: eInventorySlot | number }>;
+  suffix?: string;
+}
 
-type ViewState = 'landing' | 'select_class' | 'load_template' | 'browse_by_class' | 'builder';
+const BonusTooltip = ({ title, value, max, breakdown, suffix = "" }: BonusTooltipProps) => {
+  return (
+    <div className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-xs max-w-[200px]">
+      <div className="font-bold text-neutral-200 mb-1 border-b border-neutral-700 pb-1">{title}</div>
+      {breakdown.map((item, idx) => (
+        <div key={idx} className="flex justify-between text-neutral-300 py-0.5">
+          <span className="truncate mr-2">{item.itemName}</span>
+          <span className="text-cyan-400 flex-shrink-0">+{item.value}{suffix} {item.slot ? `(${inventorySlotToName(item.slot)})` : ''}</span>
+        </div>
+      ))}
+      <div className="border-t border-neutral-700 mt-1 pt-1 flex justify-between font-bold">
+        <span>Total</span>
+        <span className={getValueColor(value, max)}>{value}{suffix}</span>
+      </div>
+      {value < max && (
+        <div className="text-red-400 text-[10px] mt-1">Need {max - value}{suffix} more to cap</div>
+      )}
+      {value > max && (
+        <div className="text-orange-400 text-[10px] mt-1">⚠ Overcapped by {value - max}{suffix} (wasted)</div>
+      )}
+    </div>
+  );
+};
+
+type ViewState = 'landing' | 'select_class' | 'load_template' | 'browse_by_class' | 'builder' | 'favourites';
 
 // Craft effect type
 interface CraftEffect {
@@ -411,6 +419,21 @@ const getGemImbuePoints = (bonusType: number, bonusValue: number): number => {
   return gemBonus;
 };
 
+// Helper to get stat importance for a class
+const getStatImportance = (property: eProperty, classId: number): 'primary' | 'secondary' | 'tertiary' | null => {
+  const statId = STAT_PROPERTY_TO_ID[property];
+  if (!statId || classId === 0) return null;
+  
+  const classInfo = classDataJson.find((c: any) => c.id === classId);
+  if (!classInfo) return null;
+  
+  if (classInfo.primaryStat === statId) return 'primary';
+  if (classInfo.secondaryStat === statId) return 'secondary';
+  if (classInfo.tertiaryStat === statId) return 'tertiary';
+  
+  return null;
+};
+
 function TemplateBuilder() {
   const [view, setView] = useState<ViewState>('landing');
   const [builderClassId, setBuilderClassId] = useState<number>(0);
@@ -445,6 +468,31 @@ function TemplateBuilder() {
 
   let { playerInfo } = usePlayerInfo();
 
+  // Check for templateId in URL on mount
+  useEffect(() => {
+      const loadFromUrl = async () => {
+          const params = new URLSearchParams(window.location.search);
+          const templateId = params.get("templateId");
+          if (templateId) {
+              try {
+                  const result = await getTemplateById(templateId);
+                  if (result.success && result.template) {
+                      loadTemplate(result.template);
+                  } else {
+                      toast.error("Template not found or could not be loaded");
+                  }
+              } catch (e) {
+                  console.error(e);
+                  toast.error("Failed to load shared template");
+              }
+          }
+      };
+      
+      if (view === 'landing') {
+          loadFromUrl();
+      }
+  }, []);
+
   // Load templates when entering load view
   useEffect(() => {
     if (view === 'load_template') {
@@ -458,6 +506,13 @@ function TemplateBuilder() {
         handleLoadTemplatesByClass(browseClassId);
     }
   }, [view, browseClassId]);
+
+  // Load favourite templates
+  useEffect(() => {
+    if (view === 'favourites') {
+        handleLoadFavouriteTemplates();
+    }
+  }, [view]);
 
   const handleUseCurrentGear = async () => {
     try {
@@ -490,11 +545,13 @@ function TemplateBuilder() {
     }
     
     try {
-        const result = await saveTemplate(templateName, items, builderClassId || playerInfo?.classId || 0);
+        const result = await saveTemplate(templateName, items, builderClassId || playerInfo?.classId || 0, loadedTemplateId || undefined);
         if (result.success) {
             toast.success("Template saved!");
             setShowSaveModal(false);
-            setTemplateName("");
+            if (result.templateId) {
+                setLoadedTemplateId(result.templateId);
+            }
         } else {
             toast.error(result.error || "Failed to save template");
         }
@@ -532,6 +589,36 @@ function TemplateBuilder() {
       }
   };
 
+  const handleLoadFavouriteTemplates = async () => {
+      try {
+          const result = await getFavouriteTemplates();
+          if (result.success) {
+              setTemplates(result.templates);
+          } else {
+              toast.error("Failed to fetch favourites");
+          }
+      } catch (e) {
+          console.error(e);
+          toast.error("Failed to fetch favourites");
+      }
+  };
+
+  const handleToggleFavourite = async (template: Template, e: React.MouseEvent) => {
+      e.stopPropagation();
+      try {
+          const result = await toggleTemplateFavourite(template.id);
+          if (result.success) {
+              setTemplates(templates.map(t => 
+                  t.id === template.id ? { ...t, isFavourite: result.isFavourite } : t
+              ));
+              const msg = result.isFavourite ? "Added to favourites" : "Removed from favourites";
+              toast.success(msg);
+          }
+      } catch (err) {
+          toast.error("Failed to toggle favourite");
+      }
+  };
+
   const loadTemplate = (template: Template) => {
       if (template.items) {
           setItems(template.items);
@@ -539,6 +626,14 @@ function TemplateBuilder() {
           setLoadedTemplateId(template.id);
           setIsTemplateOwner(template.isOwner);
           setTemplateName(template.name);
+          
+          // Update URL if loading a template
+          if (template.id) {
+              const url = new URL(window.location.href);
+              url.searchParams.set("templateId", template.id);
+              window.history.replaceState({}, "", url.toString());
+          }
+
           toast.success(`Loaded template: ${template.name}`);
           setView('builder');
       }
@@ -691,6 +786,7 @@ function TemplateBuilder() {
 
   // Get bonus value for a specific property
   const getBonus = (property: eProperty) => bonuses[property] || 0;
+
 
   const handleOpenSearch = (slot: eInventorySlot) => {
     setSelectedSlot(slot);
@@ -941,21 +1037,21 @@ function TemplateBuilder() {
     const opacityClass = active ? "opacity-100" : "opacity-40 grayscale";
 
     const slotContent = (
-      <div className={`flex items-center gap-2 p-2 bg-neutral-800 rounded border border-neutral-700 hover:bg-neutral-700 transition-colors ${opacityClass}`}>
-        <div className="w-[32px] h-[32px] flex items-center justify-center bg-neutral-900 rounded border border-neutral-600 text-neutral-500 text-xs overflow-hidden">
+      <div className={`flex items-center gap-2 p-1 bg-neutral-800 rounded border border-neutral-700 hover:bg-neutral-700 transition-colors ${opacityClass}`}>
+        <div className="w-[24px] h-[24px] flex items-center justify-center bg-neutral-900 rounded border border-neutral-600 text-neutral-500 text-xs overflow-hidden">
           {item ? (
             <div
-              style={{ background: getItemImageUrl2(item?.model, 1) }}
-              className="cursor-pointer w-[32px] h-[32px]"
+              style={{ background: getItemImageUrl2(item?.model, 0.75) }}
+              className="cursor-pointer w-[24px] h-[24px]"
             />
           ) : (
             <div
-              style={{ background: getItemImageUrl2(getDefaultSlotModel(slot) , 1), filter: "grayscale(100%)", opacity: 0.3 }}
-              className="cursor-pointer w-[32px] h-[32px]"
+              style={{ background: getItemImageUrl2(getDefaultSlotModel(slot) , 0.75), filter: "grayscale(100%)", opacity: 0.3 }}
+              className="cursor-pointer w-[24px] h-[24px]"
             />
           )}
         </div>
-        <div className={`flex-1 truncate ${item ? "text-white" : "text-neutral-400"}`}>
+        <div className={`flex-1 text-left text-xs truncate ${item ? "text-white" : "text-neutral-400"}`}>
           {item ? item.name : `Empty ${inventorySlotToName(slot)}`}
         </div>
         {/* Copy to paired slot button */}
@@ -1040,12 +1136,33 @@ function TemplateBuilder() {
     );
   };
 
-  const startNewTemplate = (classId: number) => {
+
+
+  const startNewTemplate = async (classId: number) => {
       setBuilderClassId(classId);
       setItems({});
       setLoadedTemplateId(null);
       setIsTemplateOwner(true);
-      setTemplateName("");
+      setTemplateName("Unnamed");
+
+      // Auto-save the new template
+      try {
+          const result = await saveTemplate("Unnamed", {}, classId);
+          if (result.success && result.templateId) {
+              setLoadedTemplateId(result.templateId);
+              // Update URL with template ID
+              const url = new URL(window.location.href);
+              url.searchParams.set("templateId", result.templateId);
+              window.history.replaceState({}, "", url.toString());
+              toast.success("Created new template");
+          } else {
+              toast.error("Failed to auto-save template");
+          }
+      } catch (e) {
+          console.error(e);
+          toast.error("Failed to create template");
+      }
+
       setView('builder');
   };
 
@@ -1100,13 +1217,25 @@ function TemplateBuilder() {
                       <span className="text-lg font-semibold text-white">Browse by Class</span>
                       <span className="text-sm text-neutral-400 mt-2">View community builds</span>
                   </button>
+                  <button 
+                    onClick={() => setView('favourites')}
+                    className="flex flex-col items-center justify-center w-56 h-56 bg-neutral-800 border-2 border-neutral-700 hover:border-pink-500 hover:bg-neutral-750 rounded-xl transition-all group"
+                  >
+                        <div className="w-16 h-16 mb-4 text-neutral-400 group-hover:text-pink-500 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-12 h-12">
+                                <path fillRule="evenodd" d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z" clipRule="evenodd" />
+                            </svg>
+                        </div>
+                      <span className="text-lg font-semibold text-white">Favourites</span>
+                      <span className="text-sm text-neutral-400 mt-2">Your saved builds</span>
+                  </button>
               </div>
           </div>
       );
   }
 
   if (view === 'select_class') {
-      const handleClassClick = (classId: number) => {
+      const handleClassSelect = (classId: number) => {
           if (isBrowseMode) {
               startBrowseByClass(classId);
           } else {
@@ -1115,70 +1244,11 @@ function TemplateBuilder() {
       };
 
       return (
-          <div className="w-full h-full flex flex-col p-8 relative overflow-y-auto">
-              <button 
-                onClick={() => setView('landing')}
-                className="absolute top-4 left-4 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors"
-              >
-                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
-                 </svg>
-                 Back
-              </button>
-              <h1 className="text-2xl font-bold text-white mb-8 text-center mt-4">
-                  {isBrowseMode ? "Browse Templates by Class" : "Select Class"}
-              </h1>
-              
-              <div className="grid grid-cols-3 gap-8 max-w-5xl mx-auto w-full">
-                  {/* Albion */}
-                  <div className="flex flex-col gap-2">
-                      <h2 className="text-xl font-bold text-red-500 border-b border-red-900/50 pb-2 mb-2">Albion</h2>
-                      <div className="flex flex-col gap-1">
-                          {ALBION_CLASSES.map(c => (
-                              <button 
-                                key={c.id} 
-                                onClick={() => handleClassClick(c.id)}
-                                className={`text-left px-4 py-3 bg-neutral-800 hover:bg-neutral-700 rounded border border-neutral-700 transition-all text-neutral-200 hover:text-white ${isBrowseMode ? 'hover:border-cyan-500/50' : 'hover:border-red-500/50'}`}
-                              >
-                                  {c.name}
-                              </button>
-                          ))}
-                      </div>
-                  </div>
-
-                  {/* Midgard */}
-                  <div className="flex flex-col gap-2">
-                      <h2 className="text-xl font-bold text-blue-500 border-b border-blue-900/50 pb-2 mb-2">Midgard</h2>
-                      <div className="flex flex-col gap-1">
-                          {MIDGARD_CLASSES.map(c => (
-                              <button 
-                                key={c.id} 
-                                onClick={() => handleClassClick(c.id)}
-                                className={`text-left px-4 py-3 bg-neutral-800 hover:bg-neutral-700 rounded border border-neutral-700 transition-all text-neutral-200 hover:text-white ${isBrowseMode ? 'hover:border-cyan-500/50' : 'hover:border-blue-500/50'}`}
-                              >
-                                  {c.name}
-                              </button>
-                          ))}
-                      </div>
-                  </div>
-
-                  {/* Hibernia */}
-                  <div className="flex flex-col gap-2">
-                      <h2 className="text-xl font-bold text-green-500 border-b border-green-900/50 pb-2 mb-2">Hibernia</h2>
-                      <div className="flex flex-col gap-1">
-                          {HIBERNIA_CLASSES.map(c => (
-                              <button 
-                                key={c.id} 
-                                onClick={() => handleClassClick(c.id)}
-                                className={`text-left px-4 py-3 bg-neutral-800 hover:bg-neutral-700 rounded border border-neutral-700 transition-all text-neutral-200 hover:text-white ${isBrowseMode ? 'hover:border-cyan-500/50' : 'hover:border-green-500/50'}`}
-                              >
-                                  {c.name}
-                              </button>
-                          ))}
-                      </div>
-                  </div>
-              </div>
-          </div>
+          <SelectClassView 
+              isBrowseMode={isBrowseMode}
+              onClassSelect={handleClassSelect}
+              onBack={() => setView('landing')}
+          />
       );
   }
 
@@ -1208,7 +1278,24 @@ function TemplateBuilder() {
                                 <div className="font-bold text-lg text-white mb-1">{t.name}</div>
                                 <div className="text-sm text-neutral-400">{getCharacterClassName(t.classId) || `Class ID: ${t.classId}`}</div>
                             </div>
-                            <DAoCButton onClick={() => loadTemplate(t)} className="px-6">Load</DAoCButton>
+                            <div className="flex items-center gap-4">
+                                <DAoCButton onClick={() => loadTemplate(t)} className="px-6">Load</DAoCButton>
+                                <button 
+                                    onClick={(e) => handleToggleFavourite(t, e)}
+                                    className={`p-2 rounded hover:bg-neutral-700 transition-colors ${t.isFavourite ? 'text-yellow-400' : 'text-neutral-500 hover:text-yellow-400'}`}
+                                    title={t.isFavourite ? "Remove from favourites" : "Add to favourites"}
+                                >
+                                    {t.isFavourite ? (
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6">
+                                            <path fillRule="evenodd" d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z" clipRule="evenodd" />
+                                        </svg>
+                                    ) : (
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6">
+                                            <path strokeLinecap="round" strokeLinejoin="round" d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.563.045.797.77.285 1.105l-3.929 2.56a.565.565 0 0 0-.182.557l1.205 5.508c.137.63-.565 1.09-1.037.79l-4.576-2.905a.562.562 0 0 0-.586 0l-4.576 2.905c-.472.3-.174-.16-.037-.79l1.205-5.508a.565.565 0 0 0-.182-.557l-3.929-2.56c-.512-.335-.278-1.06.285-1.105l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z" />
+                                        </svg>
+                                    )}
+                                </button>
+                            </div>
                         </div>
                     ))
                 )}
@@ -1218,12 +1305,33 @@ function TemplateBuilder() {
   }
 
   if (view === 'browse_by_class') {
-      const browseClassName = ALL_CLASSES.find(c => c.id === browseClassId)?.name || `Class ${browseClassId}`;
-      
+      const handleCloneTemplate = (template: Template) => {
+          setItems(template.items);
+          setBuilderClassId(template.classId);
+          setLoadedTemplateId(null);
+          setIsTemplateOwner(true);
+          setTemplateName(template.name + " (Clone)");
+          setView('builder');
+          toast.success(`Cloned template: ${template.name}`);
+      };
+
+      return (
+          <BrowseByClassView 
+              browseClassId={browseClassId}
+              templates={templates}
+              onBack={() => { setView('select_class'); setIsBrowseMode(true); }}
+              onLoadTemplate={loadTemplate}
+              onCloneTemplate={handleCloneTemplate}
+              onToggleFavourite={handleToggleFavourite}
+          />
+      );
+  }
+
+  if (view === 'favourites') {
       return (
         <div className="w-full h-full flex flex-col p-8 relative overflow-y-auto">
             <button 
-            onClick={() => { setView('select_class'); setIsBrowseMode(true); }}
+            onClick={() => setView('landing')}
             className="absolute top-4 left-4 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors"
             >
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
@@ -1231,13 +1339,13 @@ function TemplateBuilder() {
                 </svg>
                 Back
             </button>
-            <h1 className="text-2xl font-bold text-white mb-2 text-center mt-4">{browseClassName} Templates</h1>
-            <p className="text-neutral-400 text-center mb-6 text-sm">Community builds for this class</p>
+            <h1 className="text-2xl font-bold text-white mb-2 text-center mt-4">Favourite Templates</h1>
+            <p className="text-neutral-400 text-center mb-6 text-sm">Your favourited builds</p>
             
             <div className="max-w-2xl mx-auto w-full flex flex-col gap-2">
                 {templates.length === 0 ? (
                     <div className="text-neutral-500 text-center py-12 bg-neutral-900/50 rounded-lg border border-neutral-800">
-                        No templates found for this class.
+                        No favourite templates found.
                     </div>
                 ) : (
                     templates.map(t => (
@@ -1247,7 +1355,7 @@ function TemplateBuilder() {
                                     <div className="font-bold text-lg text-white mb-1">{t.name}</div>
                                     <div className="text-xs text-neutral-500">
                                         by <span className={t.isOwner ? "text-cyan-400" : "text-neutral-400"}>{t.accountName}</span>
-                                        {t.isOwner && <span className="ml-2 text-cyan-400">(You)</span>}
+                                        <span className="ml-2 text-neutral-600">|</span> <span className="ml-2">{getCharacterClassName(t.classId)}</span>
                                     </div>
                                 </div>
                                 <div className="flex gap-2">
@@ -1272,6 +1380,21 @@ function TemplateBuilder() {
                                             </button>
                                         </>
                                     )}
+                                    <button 
+                                        onClick={(e) => handleToggleFavourite(t, e)}
+                                        className={`p-2 rounded hover:bg-neutral-700 transition-colors ${t.isFavourite ? 'text-yellow-400' : 'text-neutral-500 hover:text-yellow-400'}`}
+                                        title={t.isFavourite ? "Remove from favourites" : "Add to favourites"}
+                                    >
+                                        {t.isFavourite ? (
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6">
+                                                <path fillRule="evenodd" d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z" clipRule="evenodd" />
+                                            </svg>
+                                        ) : (
+                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6">
+                                                <path strokeLinecap="round" strokeLinejoin="round" d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.563.045.797.77.285 1.105l-3.929 2.56a.565.565 0 0 0-.182.557l1.205 5.508c.137.63-.565 1.09-1.037.79l-4.576-2.905a.562.562 0 0 0-.586 0l-4.576 2.905c-.472.3-.174-.16-.037-.79l1.205-5.508a.565.565 0 0 0-.182-.557l-3.929-2.56c-.512-.335-.278-1.06.285-1.105l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z" />
+                                            </svg>
+                                        )}
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -1704,16 +1827,27 @@ function TemplateBuilder() {
                 const leftValue = getBonus(stat.property);
                 const rightValue = rightStat ? getBonus(rightStat.property) : 0;
                 
-                const getValueColor = (val: number, max: number) => {
-                    if (val > max) return 'text-emerald-400';
-                    if (val === max) return 'text-emerald-400';
-                    if (val > 0) return 'text-amber-400';
-                    return 'text-neutral-500';
-                };
+
 
                 const renderStatWithProgress = (statDef: typeof stat, value: number) => {
                   const percentage = Math.min((value / statDef.max) * 100, 100);
                   const breakdown = bonusBreakdown[statDef.property] || [];
+                  const importance = getStatImportance(statDef.property, builderClassId);
+                  
+                  // Determine row styling based on importance
+                  let rowClass = "";
+                  let statLabelClass = "text-neutral-300";
+                  
+                  if (importance === 'primary') {
+                    rowClass = "bg-yellow-500/10 border-l-2 border-yellow-500/50 pl-2 -ml-2 rounded";
+                    statLabelClass = "text-yellow-300 font-semibold";
+                  } else if (importance === 'secondary') {
+                    rowClass = "bg-cyan-500/10 border-l-2 border-cyan-500/50 pl-2 -ml-2 rounded";
+                    statLabelClass = "text-cyan-300 font-medium";
+                  } else if (importance === 'tertiary') {
+                    rowClass = "bg-purple-500/10 border-l-2 border-purple-500/50 pl-2 -ml-2 rounded";
+                    statLabelClass = "text-purple-300";
+                  }
                   
                   return (
                     <Tooltip
@@ -1723,30 +1857,19 @@ function TemplateBuilder() {
                       placement="top"
                       trigger={breakdown.length > 0 ? ["hover"] : []}
                       overlay={
-                        <div className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-xs max-w-[200px]">
-                          <div className="font-bold text-neutral-200 mb-1 border-b border-neutral-700 pb-1">{statDef.name} Breakdown</div>
-                          {breakdown.map((item, idx) => (
-                            <div key={idx} className="flex justify-between text-neutral-300 py-0.5">
-                              <span className="truncate mr-2">{item.itemName}</span>
-                              <span className="text-amber-400 flex-shrink-0">+{item.value}</span>
-                            </div>
-                          ))}
-                          <div className="border-t border-neutral-700 mt-1 pt-1 flex justify-between font-bold">
-                            <span>Total</span>
-                            <span className={getValueColor(value, statDef.max)}>{value}</span>
-                          </div>
-                          {value < statDef.max && (
-                            <div className="text-red-400 text-[10px] mt-1">Need {statDef.max - value} more to cap</div>
-                          )}
-                          {value > statDef.max && (
-                            <div className="text-orange-400 text-[10px] mt-1">⚠ Overcapped by {value - statDef.max} (wasted)</div>
-                          )}
-                        </div>
+                        <BonusTooltip 
+                          title={`${statDef.name} Breakdown`}
+                          value={value}
+                          max={statDef.max}
+                          breakdown={breakdown}
+                        />
                       }
                     >
-                      <div className="flex flex-col py-0.5 cursor-default">
+                      <div className={`flex flex-col py-0.5 cursor-default ${rowClass}`}>
                         <div className="flex items-center justify-between">
-                          <span className="text-neutral-300">{statDef.name}</span>
+                          <span className={statLabelClass}>
+                            {statDef.name}
+                          </span>
                           <span className={`text-right ${getValueColor(value, statDef.max)}`}>
                             {value} <span className="text-neutral-600">/</span> {statDef.max}
                           </span>
@@ -1785,13 +1908,6 @@ function TemplateBuilder() {
                 const leftValue = getBonus(resist.property);
                 const rightValue = rightResist ? getBonus(rightResist.property) : 0;
 
-                const getValueColor = (val: number, max: number) => {
-                    if (val > max) return 'text-red-400';
-                    if (val === max) return 'text-emerald-400';
-                    if (val > 0) return 'text-amber-400';
-                    return 'text-neutral-500';
-                };
-
                 const renderResistWithProgress = (resistDef: typeof resist, value: number) => {
                   const percentage = Math.min((value / resistDef.max) * 100, 100);
                   const breakdown = bonusBreakdown[resistDef.property] || [];
@@ -1804,25 +1920,13 @@ function TemplateBuilder() {
                       placement="top"
                       trigger={breakdown.length > 0 ? ["hover"] : []}
                       overlay={
-                        <div className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-xs max-w-[200px]">
-                          <div className="font-bold text-neutral-200 mb-1 border-b border-neutral-700 pb-1">{resistDef.name} Resist Breakdown</div>
-                          {breakdown.map((item, idx) => (
-                            <div key={idx} className="flex justify-between text-neutral-300 py-0.5">
-                              <span className="truncate mr-2">{item.itemName}</span>
-                              <span className="text-cyan-400 flex-shrink-0">+{item.value}%</span>
-                            </div>
-                          ))}
-                          <div className="border-t border-neutral-700 mt-1 pt-1 flex justify-between font-bold">
-                            <span>Total</span>
-                            <span className={getValueColor(value, resistDef.max)}>{value}%</span>
-                          </div>
-                          {value < resistDef.max && (
-                            <div className="text-red-400 text-[10px] mt-1">Need {resistDef.max - value}% more to cap</div>
-                          )}
-                          {value > resistDef.max && (
-                            <div className="text-orange-400 text-[10px] mt-1">⚠ Overcapped by {value - resistDef.max}% (wasted)</div>
-                          )}
-                        </div>
+                        <BonusTooltip 
+                          title={`${resistDef.name} Resist Breakdown`}
+                          value={value}
+                          max={resistDef.max}
+                          breakdown={breakdown}
+                          suffix="%"
+                        />
                       }
                     >
                       <div className="flex flex-col py-0.5 cursor-default">
@@ -1863,28 +1967,40 @@ function TemplateBuilder() {
                 <div className="grid grid-cols-2 gap-x-6 gap-y-0.5">
                   {skillBonuses.map((skill) => {
                     const breakdown = bonusBreakdown[skill.property] || [];
+                    const max = 11;
+                    const percentage = Math.min((skill.value / max) * 100, 100);
+                    
                     return (
                       <Tooltip
                         key={skill.property}
                         overlayClassName="pop-in"
                         destroyTooltipOnHide={true}
-                        placement="top"
-                        trigger={breakdown.length > 0 ? ["hover"] : []}
+                        placement="left"
+                        trigger={["hover"]}
                         overlay={
-                          <div className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-xs max-w-[200px]">
-                            <div className="font-bold text-neutral-200 mb-1 border-b border-neutral-700 pb-1">{skill.name} Breakdown</div>
-                            {breakdown.map((item, idx) => (
-                              <div key={idx} className="flex justify-between text-neutral-300 py-0.5">
-                                <span className="truncate mr-2">{item.itemName}</span>
-                                <span className="text-purple-400 flex-shrink-0">+{item.value}</span>
-                              </div>
-                            ))}
-                          </div>
+                          <BonusTooltip 
+                            title={`${skill.name} Breakdown`}
+                            value={skill.value}
+                            max={max}
+                            breakdown={breakdown}
+                          />
                         }
                       >
-                        <div className="flex items-center justify-between py-0.5 cursor-default">
-                          <span className="text-neutral-300 truncate mr-2">{skill.name}</span>
-                          <span className="text-purple-400 flex-shrink-0">+{skill.value}</span>
+                        <div className="flex flex-col py-0.5 cursor-default">
+                          <div className="flex items-center justify-between">
+                            <span className="text-neutral-300">{skill.name}</span>
+                            <span className={`text-right ${getValueColor(skill.value, max)}`}>
+                              +{skill.value} <span className="text-neutral-600">/</span> {max}
+                            </span>
+                          </div>
+                          <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5">
+                            <div 
+                              className={`h-full rounded-full transition-all ${
+                                skill.value >= max ? 'bg-emerald-500' : 'bg-cyan-500/70'
+                              }`}
+                              style={{ width: `${percentage}%` }}
+                            />
+                          </div>
                         </div>
                       </Tooltip>
                     );

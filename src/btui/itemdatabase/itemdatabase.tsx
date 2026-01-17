@@ -659,7 +659,7 @@ function ItemDatabase({
                   >
                     <option value="">All Zones</option>
                     {zoneData
-                      .filter((a) => a.realm === playerInfo?.realm)
+                      .filter((a) => a.realm === playerInfo?.realm || a.realm === 0)
                       .map((zone) => (
                         <option
                           key={zone.id}

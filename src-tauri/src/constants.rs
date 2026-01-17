@@ -6,6 +6,7 @@ pub const REALM_WAR_WINDOW_NAME: &str = "realm_war_map";
 pub const BUG_WINDOW_NAME: &str = "bug";
 pub const MARKET_WINDOW_NAME: &str = "marketexplorer";
 pub const ENHANCE_WINDOW_NAME: &str = "enhance";
+pub const TEMPLATE_WINDOW_NAME: &str = "template";
 pub const HIDE_ALL_NAME: &str = "hide_all";
 pub const SHOW_ALL_ACTIVE_NAME: &str = "show_all_active";
 

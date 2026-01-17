@@ -80,6 +80,9 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
         CRAFTING_WINDOW_NAME => {
             process_window_hide_show(app.clone(), CRAFTING_WINDOW_NAME);
         }
+        TEMPLATE_WINDOW_NAME => {
+            process_window_hide_show(app.clone(), TEMPLATE_WINDOW_NAME);
+        }
         MAP_WINDOW_NAME => {
             process_window_hide_show(app.clone(), MAP_WINDOW_NAME);
         }
@@ -244,6 +247,14 @@ fn process_window_hide_show(app: AppHandle, window_needed: &str) {
             let _ = app.emit(
                 "open-window",
                 "{\"Type\":4,\"Data\":{\"WindowName\":\"Craft\"}}",
+            );
+
+            set_current_window(app.state::<CurrentWindow>(), 1);
+        }
+        TEMPLATE_WINDOW_NAME => {
+            let _ = app.emit(
+                "open-window",
+                "{\"Type\":4,\"Data\":{\"WindowName\":\"Template\"}}",
             );
 
             set_current_window(app.state::<CurrentWindow>(), 1);
