@@ -17,6 +17,7 @@ use std::{
 use tauri::{ipc::Channel, menu::Menu, AppHandle, Emitter, Manager, State, WebviewWindow, Wry, WebviewWindowBuilder};
 use windows::Win32::Graphics::Dwm::DWMWINDOWATTRIBUTE;
 
+use crate::updater::start_client_update;
 use inputbot::KeybdKey::*;
 use tokio;
 use sysinfo::System; 
@@ -1144,4 +1145,10 @@ pub fn disable_window_animations(app: tauri::AppHandle, label: String) -> Result
 
     Ok(())
   }
+}
+#[tauri::command]
+pub async fn start_client_file_update(window: WebviewWindow) {
+    let app = window.app_handle();
+    let state = app.state::<ConfigState>();
+    start_client_update(state).await;
 }

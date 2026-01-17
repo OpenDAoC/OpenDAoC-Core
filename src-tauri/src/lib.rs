@@ -4,6 +4,7 @@ mod commands;
 mod constants;
 mod hash;
 mod tray;
+mod updater;
 
 #[cfg(windows)]
 mod win_help;
@@ -112,7 +113,7 @@ struct LoginOptions {
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
-struct Config {
+pub struct Config {
     game_path: String,
     dev_options: DevOptions,
     key_bindings: KeyBinds,
@@ -448,6 +449,7 @@ pub fn run() {
             get_hwid,
             run_updater,
             disable_window_animations,
+            start_client_file_update
         ]);
     builder
         .build(tauri::generate_context!())

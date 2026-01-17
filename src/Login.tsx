@@ -814,6 +814,7 @@ function Login() {
         });
         return false;
       }
+      invoke("start_client_files_update");
       return true;
     } else {
       setCVersion((c) => {
@@ -1072,54 +1073,36 @@ function Login() {
         id="f1"
         src={"/test/DarkMid.jpg"}
         className="fadein z-[-1] absolute inset-0 w-full h-full"
-        decoding="async"
-        fetchPriority="high"
-        alt=""
       />
       <img
         id="f2"
-        src={"/test/Jord3.webp"}
+        src={"/test/Jord3.jpg"}
         className="fadein z-[-1] absolute inset-0 w-full h-full"
-        loading="lazy"
-        decoding="async"
-        alt=""
       />
       <img
         id="f3"
-        src={"/test/Camelot.webp"}
+        src={"/test/Camelot.jpg"}
         className="fadein z-[-1] absolute inset-0 w-full h-full"
-        loading="lazy"
-        decoding="async"
-        alt=""
       />
 
       <img
         id="f4"
         src={"/test/hib0.jpg"}
         className="fadein z-[-1] absolute inset-0 w-full h-full"
-        loading="lazy"
-        decoding="async"
-        alt=""
       />
       <img
         id="f5"
         src={"/test/Mid1.jpg"}
         className="fadein z-[-1] absolute inset-0 w-full h-full"
-        loading="lazy"
-        decoding="async"
-        alt=""
       />
       <img
         id="f6"
         src={"/test/Alb0.jpg"}
         className="fadein z-[-1] absolute inset-0 w-full h-full"
-        loading="lazy"
-        decoding="async"
-        alt=""
       />
 
       {state !== "keybindings" && (
-        <img src="/blackthorn_banner_final.webp" className="w-[500px] mb-12" />
+        <img src="/blackthorn_banner_final.png" className="w-[500px] mb-12" />
       )}
       <div>{checkServerStatus()}</div>
       {RenderState(state)}
