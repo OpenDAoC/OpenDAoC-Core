@@ -751,6 +751,23 @@ namespace DOL.GS
         {
             base.OnZoneChanged(oldZone, newZone);
 
+            if (newZone?.ZoneRegion.ID == 238)
+            { 
+                IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
+                if (handler != null)
+                {
+                    handler.Execute(null, this);
+                }
+                PlayerObjectCache.Clear();
+            } else if (oldZone?.ZoneRegion.ID == 238)
+            {
+
+                // Remove bolster if not in any bolster zone
+                ECSGameEffect bolsterEffect2 = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
+                if (bolsterEffect2 != null)
+                    bolsterEffect2.End();
+            }
+
             if (Settings == null || !Settings.OFBolsterEnabled)
                 return;
 

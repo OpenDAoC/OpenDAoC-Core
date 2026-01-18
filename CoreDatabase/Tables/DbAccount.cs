@@ -31,9 +31,10 @@ namespace DOL.Database
 		private int m_realm_timer_realm;
 		private DateTime m_realm_timer_last_combat;
 		private DateTime m_lastDisconnected;
+		private byte m_ActiveSpecId;
 
-		// Lock object for thread-safe access to achievements and badges
-		private readonly object m_achievementsLock = new object();
+        // Lock object for thread-safe access to achievements and badges
+        private readonly object m_achievementsLock = new object();
 		
 		/// <summary>
 		/// Create account row in DB
@@ -319,10 +320,24 @@ namespace DOL.Database
 			}
 		}
 
-		/// <summary>
-		/// List of characters on this account
-		/// </summary>
-		[Relation(LocalField = "Name", RemoteField = "AccountName", AutoLoad = true, AutoDelete = true)]
+		[DataElement(AllowDbNull = false)]
+		public byte ActiveSpecId
+        {
+            get
+            {
+                return m_ActiveSpecId;
+            }
+            set
+            {
+                Dirty = true;
+                m_ActiveSpecId = value;
+            }
+        }
+
+        /// <summary>
+        /// List of characters on this account
+        /// </summary>
+        [Relation(LocalField = "Name", RemoteField = "AccountName", AutoLoad = true, AutoDelete = true)]
 		public DbCoreCharacter[] Characters;
 
 		/// <summary>

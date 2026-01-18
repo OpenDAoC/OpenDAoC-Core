@@ -1388,6 +1388,7 @@ namespace DOL.GS
                 // Set up item data for the enhanced item
                 DbItemData newItemData = CreateEnhancedItemData(unique, enhancerPlayer, itemData);
                 newItemData.Dirty = true; // Mark for periodic save
+				GameServer.Database.AddObject(newItemData);
                 ItemDataCache.Update(newItemData); // Update cache
 
                 // Add to player's inventory
@@ -1472,6 +1473,7 @@ namespace DOL.GS
 			md.CurrentLevel = originalItem.Level;
 			itemData.SetMetadata(md);
 
+			itemData.IsPersisted = true;
             itemData.AllowAdd = true;
 
             return itemData;

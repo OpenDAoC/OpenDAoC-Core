@@ -125,6 +125,7 @@ namespace DOL.GS
             switch (regionId)
             {
                 case 299: // thidranki
+                case 249: //df
                     return true;
             }
             return false;

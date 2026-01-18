@@ -1,51 +1,31 @@
-/*
- * DAWN OF LIGHT - The first free open source DAoC server emulator
- * 
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- * 
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- * 
- * You should have received a copy of the GNU General Public License
- * along with this program; if not, write to the Free Software
- * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
- *
- */
-using DOL.Language;
-using System;
-using System.Linq;
-
-
 namespace DOL.GS.PacketHandler.Client.v168
 {
-	[PacketHandlerAttribute(PacketHandlerType.TCP, eClientPackets.CommandHandler, "Handles the players commands", eClientStatus.PlayerInGame)]
-	public class PlayerCommandHandler : IPacketHandler
-	{
-		public void HandlePacket(GameClient client, GSPacketIn packet)
-		{
-			packet.Skip(1);
-			if (client.Version < GameClient.eClientVersion.Version1127)
-				packet.Skip(7);
-			string cmdLine = packet.ReadString(255);
-			if(!ScriptMgr.HandleCommand(client, cmdLine))
-			{
-				if (cmdLine[0] == '&')
-					cmdLine = "/" + cmdLine.Remove(0, 1);
-				client.Out.SendMessage($"No such command ({cmdLine}), did you mean one of the following?:", eChatType.CT_System,eChatLoc.CL_SystemWindow);
-                string cmdName = cmdLine.Replace("/", "");
-                var cmdList = ScriptMgr.GetCommands(cmdName);
-                foreach (var cmd in cmdList.OrderBy(a => a.m_cmd))
-                {
-                    if (cmd.m_lvl > client.Account.PrivLevel)
-                        continue;
-                    client.Out.SendMessage($"{cmd.m_cmd.Replace("&", "/")} -  {cmd.m_desc}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
+    [PacketHandlerAttribute(PacketHandlerType.TCP, eClientPackets.CommandHandler, "Handles the players commands", eClientStatus.PlayerInGame)]
+    public class PlayerCommandHandler : PacketHandler
+    {
+        private string _lastUsedCommand = string.Empty;
+
+        protected override void HandlePacketInternal(GameClient client, GSPacketIn packet)
+        {
+            packet.Skip(1);
+
+            if (client.Version < GameClient.eClientVersion.Version1127)
+                packet.Skip(7);
+
+            _lastUsedCommand = packet.ReadString(255);
+
+            if (!ScriptMgr.HandleCommand(client, _lastUsedCommand))
+            {
+                if (_lastUsedCommand.Length > 0 && _lastUsedCommand[0] == '&')
+                    _lastUsedCommand = "/" + _lastUsedCommand[1..];
+
+                client.Out.SendMessage($"No such command ({_lastUsedCommand})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
-		}
-	}
+        }
+
+        protected override string GetLogContext()
+        {
+            return _lastUsedCommand;
+        }
+    }
 }

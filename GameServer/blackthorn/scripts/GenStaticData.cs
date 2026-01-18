@@ -264,6 +264,15 @@ namespace DOL.GS.GameEvents
         {
             log.Info("Generating static data");
 
+
+            foreach (eCharacterClass cl in Enum.GetValues(typeof(eCharacterClass)))
+            {
+                var cli = ScriptMgr.FindCharacterClass((int)cl);
+                if (cli != null)
+                { 
+                }
+            }
+
             Dictionary<int, Dictionary<int, string>> realmXZones = new Dictionary<int, Dictionary<int, string>>()
             {
                 { 1, new Dictionary<int, string>() },
