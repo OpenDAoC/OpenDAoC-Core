@@ -35,7 +35,6 @@ namespace DOL.GS.RealmAbilities
             {
                 CalculateDamageVariance(target, out double minVariance, out double maxVariance);
                 double variance = minVariance + Util.RandomDoubleIncl() * (maxVariance - minVariance);
-                effectiveness *= 1 + Caster.GetModified(eProperty.BuffEffectiveness) * 0.01;
                 damage = Spell.Damage * variance * effectiveness * attackData.Interval * 0.001;
             }
             else
