@@ -140,6 +140,25 @@ namespace DOL.GS.Keeps
                 ProcessBrokenItemTurnIn(player, (GameInventoryItem)item, brokenItemRecipe);
         }
 
+        /* PSEUDOCODE / PLAN:
+         * - When a player turns in a broken item to the artisan:
+         *   - If recipe.CraftTime == 0:
+         *     - Restore immediately: determine output name/template, notify player, create output item,
+         *       remove broken from player inventory, add output to player's backpack.
+         *   - Else (requires scheduling):
+         *     - Check if the player already has a scheduled job for this recipe; if so, notify and return.
+         *     - Notify the player that the artisan will begin restoring the item.
+         *     - Attempt to schedule the job (await ScheduleJob).
+         *       - On success: remove the broken item from player's inventory.
+         *       - Determine the outputTier by inspecting the input template's Object_Type.
+         *       - ONLY broadcast messages to online players if outputTier is NOT "common".
+         *         - Build base/friendly/hostile messages and send them to online players.
+         *
+         * - Implementation details:
+         *   - Keep method signature async void as existing code.
+         *   - Preserve existing database lookups and inventory operations.
+         *   - Add a conditional around the broadcasting logic to skip it when outputTier == "common".
+         */
         private async void ProcessBrokenItemTurnIn(GamePlayer player, GameInventoryItem broken, DbBrokenItemRecipe recipe)
         {
             if (recipe.CraftTime == 0)
@@ -153,10 +172,9 @@ namespace DOL.GS.Keeps
                 player.Inventory.RemoveItem(broken);
                 player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, output);
             }
-
             else
             {
-                if(GameServer.Instance.KeepActivitiesService.GetJobsAtKeepForPlayer(Component.Keep.Name, player.ObjectId)
+                if (GameServer.Instance.KeepActivitiesService.GetJobsAtKeepForPlayer(Component.Keep.Name, player.ObjectId)
                     .Any(j => j.ParentRecipeId.Equals(recipe.ObjectId)))
                 {
                     player.SendSystemMessage("The artisan is already restoring this type of item for you");
@@ -171,28 +189,28 @@ namespace DOL.GS.Keeps
                     DbItemTemplate inputTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>(recipe.Input_id_nb);
                     string outputTier = inputTemplate.Object_Type == 85 ? "common" : "fabled";
 
-                    string baseMessage = $"{player.Name} has begun the process of restoring a {outputTier} relic at {Component.Keep.Name}!";
-
-                    string friendlyMessage = $"{baseMessage} If an enemy realm captures the keep before the work is completed, they will claim the spoils of war!";
-                    string hostileMessage = $" {baseMessage} Capture the keep to foil their plans and be rewarded!";
-
-                    foreach (GamePlayer onlinePlayer in ClientService.Instance.GetPlayers())
+                    // Do not broadcast any message if the output tier is common
+                    if (outputTier != "common")
                     {
-                        if (onlinePlayer.Realm == player.Realm)
+                        string baseMessage = $"{player.Name} has begun the process of restoring a {outputTier} relic at {Component.Keep.Name}!";
+
+                        string friendlyMessage = $"{baseMessage} If an enemy realm captures the keep before the work is completed, they will claim the spoils of war!";
+                        string hostileMessage = $"{baseMessage} Capture the keep to foil their plans and be rewarded!";
+
+                        foreach (GamePlayer onlinePlayer in ClientService.Instance.GetPlayers())
                         {
-                            onlinePlayer.Out.SendMessage(friendlyMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            if (onlinePlayer.Realm == player.Realm)
+                            {
+                                onlinePlayer.Out.SendMessage(friendlyMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            }
+                            else
+                            {
+                                onlinePlayer.Out.SendMessage(hostileMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            }
                         }
-                        else
-                        {
-                            onlinePlayer.Out.SendMessage(hostileMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                        }
-                        
                     }
-                        
                 }
             }
-
-            
         }
 
         private bool RealmMatches(GameLiving player)
