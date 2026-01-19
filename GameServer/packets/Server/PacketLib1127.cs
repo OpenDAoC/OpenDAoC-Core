@@ -15,8 +15,8 @@ namespace DOL.GS.PacketHandler
                 
             if (m_gameClient.Player is BTPlayer player)
             {
-                // serverId += (byte)(player.Specs.FirstOrDefault(s => s.Active)?.SpecId - 1 ?? 0);
-                serverId += (byte)(player.Client.Account.ActiveSpecId);
+                // serverId += (byte)(player.Specs.FirstOrDefault(s => s.Active)?.SpecId - 1 ?? 0); 
+                serverId += (byte)(player.Client.Account.ActiveSpecId - 1);
             }
 
             // work around for character screen bugs when server type sent as 00 but player doesnt have a realm
