@@ -32,6 +32,7 @@ namespace DOL.Database
 		private DateTime m_realm_timer_last_combat;
 		private DateTime m_lastDisconnected;
 		private byte m_ActiveSpecId;
+		private string m_accessToken;
 
         // Lock object for thread-safe access to achievements and badges
         private readonly object m_achievementsLock = new object();
@@ -333,6 +334,16 @@ namespace DOL.Database
                 m_ActiveSpecId = value;
             }
         }
+
+		/// <summary>
+		/// JWT Access Token for auto-login
+		/// </summary>
+		[DataElement(AllowDbNull = true)]
+		public string AccessToken
+		{
+			get { return m_accessToken; }
+			set { Dirty = true; m_accessToken = value; }
+		}
 
         /// <summary>
         /// List of characters on this account

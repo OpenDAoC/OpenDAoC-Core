@@ -774,6 +774,12 @@ namespace DOL.GS
             if (Level < 10)
                 return;
 
+
+            bool disableAutoZoneBolster = TempProperties.GetProperty<bool>("DISABLE_AUTO_BOLSTER");
+            if (disableAutoZoneBolster)
+            {
+                return;
+            }
             bool shouldHaveBolsterInNewZone = newZone != null && newZone.IsOF &&
                                              (newZone.ZoneRegion?.ID == 239 || newZone.ZoneRegion?.ID == 240 || newZone.ZoneRegion?.ID == 241);
 
@@ -1297,7 +1303,7 @@ namespace DOL.GS
                 bolsterEffect.End();
              
 
-            DownLevelTo = prevDownLevelTo;
+            DownLevelTo = prevDownLevelTo; 
             IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler(Abilities.Blackthorn_DownLevel);
             if (handler != null)
             {

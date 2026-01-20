@@ -68,6 +68,13 @@ namespace DOL.GS.Commands
                         UpdateItemPrices.StartScript(items);
                         break;
                     }*/
+                case "disableautobolster":
+                    player.TempProperties.SetProperty("DISABLE_AUTO_BOLSTER", true);
+                    player.Out.SendMessage($"DISABLE_AUTO_BOLSTER", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    break;
+                case "forcebolster":
+                    player.StartOFBolsterEffect();
+                    break;
                 case "wss":
                     for (int i = 1; i <= 20; i++)
                     {
@@ -173,8 +180,17 @@ namespace DOL.GS.Commands
                         foreach (var item2 in LootGeneratorTemplateSets.GetAllItems())
                         {
                             if (!BTUtils.IsItemGoodForPlayer(player as BTPlayer, item2)) continue;
-                            if (item2.Utility < player.Level + 10) continue;
+                            if (item2.Utility < player.Level + 5) continue;
                             if (item2.Level > player.Level + 8) continue;
+                            if (item2.Level < player.Level) continue;
+
+                            ConColor itemConLevel = ItemConColorGrid.GetItemConColor(player.Level, item2.Level);
+                            if (itemConLevel >= ConColor.PURPLE)
+                            {
+                              //  continue;
+                            }
+
+
                             string key = item2.Object_Type + "_" + item2.Item_Type;
                             if (keysGiven.Contains(key)) continue;
                             keysGiven.Add(key);
@@ -184,6 +200,18 @@ namespace DOL.GS.Commands
                             player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, invitem);
 
                         }
+                        break;
+                    }
+                case "ibs":
+                    {
+                        for (eProperty prop = eProperty.Stat_First; prop <= eProperty.Stat_Last; prop++)
+                        {
+                            player.ItemBonus[prop] = 100;
+                        }
+                        player.ItemBonus[eProperty.MaxHealth] = 200;
+
+                        player.Out.SendUpdatePlayer();
+                        player.Out.SendMessage($"IBS activated", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                         break;
                     }
                 case "cmtq":
