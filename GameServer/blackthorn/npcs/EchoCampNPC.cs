@@ -117,8 +117,10 @@ namespace Blackthorn.GS
                 }
                 else
                 {
+                    string mobName = Camp.Name;
+
                     player.Out.SendMessage(
-                        $"The haunting power of the camp continues to have a hold over me: {(size - aliveCount)}/{size}",
+                        $"The haunting power of the curse continues to have a hold over me: {mobName} ({size - aliveCount} / {size})",
                         eChatType.CT_ScreenCenter_And_CT_System,
                         eChatLoc.CL_SystemWindow);
                 }
