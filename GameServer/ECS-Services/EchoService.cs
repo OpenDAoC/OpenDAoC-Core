@@ -34,11 +34,12 @@ namespace DOL.GS
 
         // Configuration
         private const int CAMP_RADIUS = 1800;
-        private const int MIN_MOBS_PER_CAMP = 4;
+        private const int MIN_MOBS_PER_CAMP = 8;
         private const int MAX_MOBS_PER_CAMP = 16;
         private const int MIN_ECHOED_CAMPS_PER_ZONE = 2;
         private const int MAX_ECHOED_CAMPS_PER_ZONE = 3;
         private const int ROTATION_INTERVAL_MS = 2 * 60 * 1000; // 2 minutes
+        private const int CAMP_INACTIVITY_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes of no activity
 
         // State
         private readonly Dictionary<ushort, List<EchoCamp>> _zoneCamps = new Dictionary<ushort, List<EchoCamp>>();
@@ -62,12 +63,87 @@ namespace DOL.GS
                 log.Info("ExplorationManager: Initialized.");
                 return;
             }
+            CheckInactiveCamps();
 
             // Check if it's time to rotate camps
             if (_lastRotationTick + ROTATION_INTERVAL_MS <= GameLoop.GameLoopTime)
             {
                 RotateEchoedCamps();
                 _lastRotationTick = GameLoop.GameLoopTime;
+            }
+        }
+
+        private void CheckInactiveCamps()
+        {
+            long currentTime = GameLoop.GameLoopTime;
+            var campsToRemove = new List<(ushort zoneId, EchoCamp camp)>();
+
+            foreach (var kvp in _echoedCamps)
+            {
+                ushort zoneId = kvp.Key;
+                var camps = kvp.Value;
+
+                foreach (var camp in camps)
+                {
+                    // Skip if camp is cleared
+                    if (camp.IsCleared())
+                        continue;
+
+                    // Skip if NPC doesn't exist or is not active
+                    if (camp.NPC == null || camp.NPC.ObjectState != GameObject.eObjectState.Active)
+                        continue;
+
+                    // Check if camp has been inactive for too long
+                    long timeSinceActivity = currentTime - camp.LastActivityTime;
+                    if (timeSinceActivity >= CAMP_INACTIVITY_TIMEOUT_MS)
+                    {
+                        // Check if any players are nearby (within visibility range)
+                        var nearbyPlayers = camp.NPC.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE);
+
+                        if (nearbyPlayers.Count == 0)
+                        {
+                            log.Info($"ExplorationManager: Camp '{camp.Name}' in zone {zoneId} has been inactive for {timeSinceActivity / 1000 / 60} minutes with no players nearby. Despawning...");
+                            campsToRemove.Add((zoneId, camp));
+                        }
+                        else
+                        {
+                            // Players are nearby, give them more time
+                            log.Debug($"ExplorationManager: Camp '{camp.Name}' in zone {zoneId} is inactive but has {nearbyPlayers.Count} nearby players. Extending timeout.");
+                            camp.UpdateActivityTime(); // Reset the timer
+                        }
+                    }
+                }
+            }
+            foreach (var (zoneId, camp) in campsToRemove)
+            {
+                DespawnCamp(zoneId, camp);
+            }
+        }
+
+        private void DespawnCamp(ushort zoneId, EchoCamp camp)
+        {
+            // Remove event handlers from mobs
+            foreach (var mob in camp.Members)
+            {
+                if (mob != null)
+                {
+                    mob.EchoCamp = null;
+                    GameEventMgr.RemoveHandler(mob, GameLivingEvent.Dying, new DOLEventHandler(OnCampMobDying));
+                }
+            }
+
+            // Remove the Lost Soul NPC
+            if (camp.NPC != null && camp.NPC.ObjectState == GameObject.eObjectState.Active)
+            {
+                camp.NPC.RemoveFromWorld();
+                camp.NPC.Delete();
+            }
+
+            // Remove from echoed camps list
+            if (_echoedCamps.ContainsKey(zoneId))
+            {
+                _echoedCamps[zoneId].Remove(camp);
+                log.Info($"ExplorationManager: Removed inactive camp '{camp.Name}' from zone {zoneId}. {_echoedCamps[zoneId].Count} camps remaining in zone.");
             }
         }
 
@@ -430,12 +506,16 @@ namespace DOL.GS
 
             // track mobs by kill instead of by alive.
             public HashSet<string> KilledMobIds { get; } = new HashSet<string>();
-
+            public long LastActivityTime { get; set; }
+            public long SpawnTime { get; set; }
             public EchoCamp(string name, List<GameNPC> members, EchoCampType type)
             {
                 Name = name;
                 Members = members;
                 Type = type;
+                SpawnTime = GameLoop.GameLoopTime;
+                LastActivityTime = GameLoop.GameLoopTime;
+
                 // Create a unique ID based on name and approximate location
                 if (members.Count > 0)
                 {
@@ -458,6 +538,7 @@ namespace DOL.GS
                 if (Members.Contains(mob))
                 {
                     KilledMobIds.Add(mob.InternalID);
+                    LastActivityTime = GameLoop.GameLoopTime;
                 }
             }
 
@@ -469,6 +550,11 @@ namespace DOL.GS
             public bool IsCleared()
             {
                 return KilledMobIds.Count >= Members.Count;
+            }
+
+            public void UpdateActivityTime()
+            {
+                LastActivityTime = GameLoop.GameLoopTime;
             }
         }
     }

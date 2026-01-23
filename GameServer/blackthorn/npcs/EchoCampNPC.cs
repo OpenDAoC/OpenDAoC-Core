@@ -80,10 +80,10 @@ namespace Blackthorn.GS
 
         public override bool Interact(GamePlayer player)
         {
-            if (!base.Interact(player))
-                return false;
-
-            TurnTo(player.X, player.Y);
+            if (Camp != null)
+            {
+                Camp.UpdateActivityTime();
+            }
 
             if (DebugMode)
             {
@@ -167,6 +167,11 @@ namespace Blackthorn.GS
 
             TurnTo(player.X, player.Y);
 
+            if (Camp != null)
+            {
+                Camp.UpdateActivityTime();
+            }
+
             if (!DebugMode && m_BlessedPlayers.Contains(player.InternalID))
             {
                 SayTo(player, "I have already given you my blessing.");
@@ -186,6 +191,7 @@ namespace Blackthorn.GS
                     player.MoveTo(rnd.CurrentRegionID, rnd.X, rnd.Y, rnd.Z, rnd.Heading);
                 }
             }
+
             TargetObject = player;
 
             Spell chosenSpell = null;
