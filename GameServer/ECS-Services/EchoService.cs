@@ -34,7 +34,7 @@ namespace DOL.GS
 
         // Configuration
         private const int CAMP_RADIUS = 1800;
-        private const int MIN_MOBS_PER_CAMP = 8;
+        private const int MIN_MOBS_PER_CAMP = 4;
         private const int MAX_MOBS_PER_CAMP = 16;
         private const int MIN_ECHOED_CAMPS_PER_ZONE = 2;
         private const int MAX_ECHOED_CAMPS_PER_ZONE = 3;
@@ -136,7 +136,7 @@ namespace DOL.GS
                     var center = remaining[0];
                     var neighbors = remaining
                         .Where(m => m.IsWithinRadius(center, CAMP_RADIUS))
-                        .OrderBy(_ => Util.RandomDouble()) // randomize which mobs get picked
+                        //.OrderBy(_ => Util.RandomDouble()) // randomize which mobs get picked
                         .Take(MAX_MOBS_PER_CAMP)
                         .ToList();
 
@@ -223,6 +223,7 @@ namespace DOL.GS
                     foreach (var mob in camp.Members)
                     {
                         mob.EchoCamp = camp;
+                        GameEventMgr.AddHandler(mob, GameLivingEvent.Dying, new DOLEventHandler(OnCampMobDying));
                     }
 
                     // Create the echo camp NPC
@@ -282,6 +283,35 @@ namespace DOL.GS
             }
         }
 
+        public void OnCampMobDying(DOLEvent e, object sender, EventArgs args)
+        {
+            if (sender is GameNPC mob && mob.EchoCamp != null)
+            {
+                mob.EchoCamp.RecordKill(mob);
+
+                // Notify nearby players of progress
+                if (mob.EchoCamp.NPC != null)
+                {
+                    int progress = mob.EchoCamp.GetKillProgress();
+                    int total = mob.EchoCamp.Members.Count;
+
+                    foreach (GamePlayer player in mob.EchoCamp.NPC.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                    {
+                        player.Out.SendMessage(
+                            $"{progress}/{total} cursed creatures slain",
+                            eChatType.CT_ScreenCenter,
+                            eChatLoc.CL_SystemWindow);
+                    }
+
+                    // Auto-trigger completion when done
+                    if (mob.EchoCamp.IsCleared())
+                    {
+                        mob.EchoCamp.NPC.NotifyItsOver();
+                    }
+                }
+            }
+        }
+
         private static void GetOffsetPosition2D(
             GameNPC reference,
             int distance,
@@ -289,7 +319,7 @@ namespace DOL.GS
             out int y,
             out int z)
         {
-            // Random heading (0�4095)
+            // Random heading
             ushort heading = (ushort)Util.Random(0, 4096);
             double radians = heading * (Math.PI * 2 / 4096.0);
 
@@ -398,9 +428,12 @@ namespace DOL.GS
             public EchoCampNPC NPC { get; set; }
             public EchoCampType Type { get; set; }
 
+            // track mobs by kill instead of by alive.
+            public HashSet<string> KilledMobIds { get; } = new HashSet<string>();
+
             public EchoCamp(string name, List<GameNPC> members, EchoCampType type)
             {
-                Name = name;              
+                Name = name;
                 Members = members;
                 Type = type;
                 // Create a unique ID based on name and approximate location
@@ -418,6 +451,24 @@ namespace DOL.GS
             public bool Contains(GameNPC mob)
             {
                 return Members.Contains(mob);
+            }
+
+            public void RecordKill(GameNPC mob)
+            {
+                if (Members.Contains(mob))
+                {
+                    KilledMobIds.Add(mob.InternalID);
+                }
+            }
+
+            public int GetKillProgress()
+            {
+                return KilledMobIds.Count;
+            }
+
+            public bool IsCleared()
+            {
+                return KilledMobIds.Count >= Members.Count;
             }
         }
     }
