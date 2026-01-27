@@ -39,6 +39,7 @@ namespace DOL.GS
         private const int MIN_ECHOED_CAMPS_PER_ZONE = 2;
         private const int MAX_ECHOED_CAMPS_PER_ZONE = 3;
         private const int ROTATION_INTERVAL_MS = 2 * 60 * 1000; // 2 minutes
+        private const int CAMP_INACTIVITY_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes of no activity
 
         // State
         private readonly Dictionary<ushort, List<EchoCamp>> _zoneCamps = new Dictionary<ushort, List<EchoCamp>>();
@@ -62,12 +63,87 @@ namespace DOL.GS
                 log.Info("ExplorationManager: Initialized.");
                 return;
             }
+            CheckInactiveCamps();
 
             // Check if it's time to rotate camps
             if (_lastRotationTick + ROTATION_INTERVAL_MS <= GameLoop.GameLoopTime)
             {
                 RotateEchoedCamps();
                 _lastRotationTick = GameLoop.GameLoopTime;
+            }
+        }
+
+        private void CheckInactiveCamps()
+        {
+            long currentTime = GameLoop.GameLoopTime;
+            var campsToRemove = new List<(ushort zoneId, EchoCamp camp)>();
+
+            foreach (var kvp in _echoedCamps)
+            {
+                ushort zoneId = kvp.Key;
+                var camps = kvp.Value;
+
+                foreach (var camp in camps)
+                {
+                    // Skip if camp is cleared
+                    if (camp.IsCleared())
+                        continue;
+
+                    // Skip if NPC doesn't exist or is not active
+                    if (camp.NPC == null || camp.NPC.ObjectState != GameObject.eObjectState.Active)
+                        continue;
+
+                    // Check if camp has been inactive for too long
+                    long timeSinceActivity = currentTime - camp.LastActivityTime;
+                    if (timeSinceActivity >= CAMP_INACTIVITY_TIMEOUT_MS)
+                    {
+                        // Check if any players are nearby (within visibility range)
+                        var nearbyPlayers = camp.NPC.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE);
+
+                        if (nearbyPlayers.Count == 0)
+                        {
+                            log.Info($"ExplorationManager: Camp '{camp.Name}' in zone {zoneId} has been inactive for {timeSinceActivity / 1000 / 60} minutes with no players nearby. Despawning...");
+                            campsToRemove.Add((zoneId, camp));
+                        }
+                        else
+                        {
+                            // Players are nearby, give them more time
+                            log.Debug($"ExplorationManager: Camp '{camp.Name}' in zone {zoneId} is inactive but has {nearbyPlayers.Count} nearby players. Extending timeout.");
+                            camp.UpdateActivityTime(); // Reset the timer
+                        }
+                    }
+                }
+            }
+            foreach (var (zoneId, camp) in campsToRemove)
+            {
+                DespawnCamp(zoneId, camp);
+            }
+        }
+
+        private void DespawnCamp(ushort zoneId, EchoCamp camp)
+        {
+            // Remove event handlers from mobs
+            foreach (var mob in camp.Members)
+            {
+                if (mob != null)
+                {
+                    mob.EchoCamp = null;
+                    GameEventMgr.RemoveHandler(mob, GameLivingEvent.Dying, new DOLEventHandler(OnCampMobDying));
+                }
+            }
+
+            // Remove the Lost Soul NPC
+            if (camp.NPC != null && camp.NPC.ObjectState == GameObject.eObjectState.Active)
+            {
+                camp.NPC.RemoveFromWorld();
+                camp.NPC.Delete();
+            }
+
+            // Remove from echoed camps list
+            if (_echoedCamps.ContainsKey(zoneId))
+            {
+                _echoedCamps[zoneId].Remove(camp);
+                log.Info($"ExplorationManager: Removed inactive camp '{camp.Name}' from zone {zoneId}. {_echoedCamps[zoneId].Count} camps remaining in zone.");
             }
         }
 
@@ -136,7 +212,7 @@ namespace DOL.GS
                     var center = remaining[0];
                     var neighbors = remaining
                         .Where(m => m.IsWithinRadius(center, CAMP_RADIUS))
-                        .OrderBy(_ => Util.RandomDouble()) // randomize which mobs get picked
+                        //.OrderBy(_ => Util.RandomDouble()) // randomize which mobs get picked
                         .Take(MAX_MOBS_PER_CAMP)
                         .ToList();
 
@@ -223,6 +299,7 @@ namespace DOL.GS
                     foreach (var mob in camp.Members)
                     {
                         mob.EchoCamp = camp;
+                        GameEventMgr.AddHandler(mob, GameLivingEvent.Dying, new DOLEventHandler(OnCampMobDying));
                     }
 
                     // Create the echo camp NPC
@@ -282,6 +359,35 @@ namespace DOL.GS
             }
         }
 
+        public void OnCampMobDying(DOLEvent e, object sender, EventArgs args)
+        {
+            if (sender is GameNPC mob && mob.EchoCamp != null)
+            {
+                mob.EchoCamp.RecordKill(mob);
+
+                // Notify nearby players of progress
+                if (mob.EchoCamp.NPC != null)
+                {
+                    int progress = mob.EchoCamp.GetKillProgress();
+                    int total = mob.EchoCamp.Members.Count;
+
+                    foreach (GamePlayer player in mob.EchoCamp.NPC.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                    {
+                        player.Out.SendMessage(
+                            $"{progress}/{total} cursed creatures slain",
+                            eChatType.CT_ScreenCenter,
+                            eChatLoc.CL_SystemWindow);
+                    }
+
+                    // Auto-trigger completion when done
+                    if (mob.EchoCamp.IsCleared())
+                    {
+                        mob.EchoCamp.NPC.NotifyItsOver();
+                    }
+                }
+            }
+        }
+
         private static void GetOffsetPosition2D(
             GameNPC reference,
             int distance,
@@ -289,7 +395,7 @@ namespace DOL.GS
             out int y,
             out int z)
         {
-            // Random heading (0�4095)
+            // Random heading
             ushort heading = (ushort)Util.Random(0, 4096);
             double radians = heading * (Math.PI * 2 / 4096.0);
 
@@ -398,11 +504,18 @@ namespace DOL.GS
             public EchoCampNPC NPC { get; set; }
             public EchoCampType Type { get; set; }
 
+            // track mobs by kill instead of by alive.
+            public HashSet<string> KilledMobIds { get; } = new HashSet<string>();
+            public long LastActivityTime { get; set; }
+            public long SpawnTime { get; set; }
             public EchoCamp(string name, List<GameNPC> members, EchoCampType type)
             {
-                Name = name;              
+                Name = name;
                 Members = members;
                 Type = type;
+                SpawnTime = GameLoop.GameLoopTime;
+                LastActivityTime = GameLoop.GameLoopTime;
+
                 // Create a unique ID based on name and approximate location
                 if (members.Count > 0)
                 {
@@ -418,6 +531,30 @@ namespace DOL.GS
             public bool Contains(GameNPC mob)
             {
                 return Members.Contains(mob);
+            }
+
+            public void RecordKill(GameNPC mob)
+            {
+                if (Members.Contains(mob))
+                {
+                    KilledMobIds.Add(mob.InternalID);
+                    LastActivityTime = GameLoop.GameLoopTime;
+                }
+            }
+
+            public int GetKillProgress()
+            {
+                return KilledMobIds.Count;
+            }
+
+            public bool IsCleared()
+            {
+                return KilledMobIds.Count >= Members.Count;
+            }
+
+            public void UpdateActivityTime()
+            {
+                LastActivityTime = GameLoop.GameLoopTime;
             }
         }
     }

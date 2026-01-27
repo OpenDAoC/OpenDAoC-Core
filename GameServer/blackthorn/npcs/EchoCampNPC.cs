@@ -1,5 +1,6 @@
 using DOL.AI.Brain;
 using DOL.Database;
+using DOL.Events;
 using DOL.GS;
 using DOL.GS.Commands;
 using DOL.GS.PacketHandler;
@@ -79,10 +80,10 @@ namespace Blackthorn.GS
 
         public override bool Interact(GamePlayer player)
         {
-            if (!base.Interact(player))
-                return false;
-
-            TurnTo(player.X, player.Y);
+            if (Camp != null)
+            {
+                Camp.UpdateActivityTime();
+            }
 
             if (DebugMode)
             {
@@ -102,27 +103,25 @@ namespace Blackthorn.GS
             // CAMP NOT CLEARED YET
             if (Model != AliveModel)
             {
-                int aliveCount = 0;
+                int killCount = Camp.GetKillProgress();
                 int size = Camp.Members.Count;
 
-                foreach (GameNPC onpc in Camp.Members)
-                {
-                    if (onpc.IsAlive)
-                        aliveCount++;
-                }
-
-                if (aliveCount == 0)
+                if (Camp.IsCleared())
                 {
                     NotifyItsOver();
                 }
                 else
                 {
+                    string mobName = Camp.Name;
+
                     player.Out.SendMessage(
-                        $"The haunting power of the camp continues to have a hold over me: {(size - aliveCount)}/{size}",
+                        $"The haunting power of the curse continues to have a hold over me: {mobName} ({killCount} / {size})",
                         eChatType.CT_ScreenCenter_And_CT_System,
                         eChatLoc.CL_SystemWindow);
                 }
 
+                // Count remaining alive mobs for the walk behavior
+                int aliveCount = Camp.Members.Count(m => m.IsAlive);
                 if (aliveCount < 3)
                 {
                     foreach (GameNPC onpc in Camp.Members)
@@ -168,6 +167,11 @@ namespace Blackthorn.GS
 
             TurnTo(player.X, player.Y);
 
+            if (Camp != null)
+            {
+                Camp.UpdateActivityTime();
+            }
+
             if (!DebugMode && m_BlessedPlayers.Contains(player.InternalID))
             {
                 SayTo(player, "I have already given you my blessing.");
@@ -187,6 +191,7 @@ namespace Blackthorn.GS
                     player.MoveTo(rnd.CurrentRegionID, rnd.X, rnd.Y, rnd.Z, rnd.Heading);
                 }
             }
+
             TargetObject = player;
 
             Spell chosenSpell = null;
@@ -256,6 +261,15 @@ namespace Blackthorn.GS
             {
                 VisualMob.RemoveFromWorld();
                 VisualMob = null;
+            }
+
+            //Clean up event handlers
+            if (Camp != null)
+            {
+                foreach (var mob in Camp.Members)
+                {
+                    GameEventMgr.RemoveHandler(mob, GameLivingEvent.Dying, new DOLEventHandler(EchoService.Instance.OnCampMobDying));
+                }
             }
 
             Camp = null;
