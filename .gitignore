@@ -25,3 +25,8 @@ dist-ssr
 
 src-dotnet/Sample.TauriPlugin/obj
 .env
+
+src-tauri/gen/schemas/acl-manifests.json
+src-tauri/gen/schemas/desktop-schema.json
+src-tauri/gen/schemas/linux-schema.json
+src-tauri/gen/schemas/windows-schema.json

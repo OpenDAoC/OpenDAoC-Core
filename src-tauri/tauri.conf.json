@@ -7,13 +7,15 @@
     "frontendDist": "../dist"
   },
   "productName": "Blackthorn Launcher",
-  "version": "0.8.6",
+  "version": "0.9.2",
   "plugins": {
     "updater": {
       "active": true,
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDMzN0MxMzNDQUQ2ODAyRUEKUldUcUFtaXRQQk44TXc5R3RVWDh1cEljZGRVNmN0TmkxY0hQZGZvN3NXQnhma1dvQ2hNMnpaSDcK",
       "endpoints": ["https://blackthorn-daoc.com/api/patcher"],
-      "windows": { "installMode": "passive" }
+      "windows": {
+        "installMode": "passive"
+      }
     }
   },
   "identifier": "com.blackthorn",
@@ -21,7 +23,9 @@
     "createUpdaterArtifacts": true,
     "active": true,
     "targets": "all",
-    "resources": { "data/craft_categories.json": "data/craft_categories.json" },
+    "resources": {
+      "data/craft_categories.json": "data/craft_categories.json"
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -29,11 +33,25 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "windows": { "allowDowngrades": false, "wix": { "language": "en-US" } },
+    "windows": {
+      "allowDowngrades": false,
+      "wix": {
+        "language": "en-US"
+      }
+    },
     "linux": {
-      "appimage": { "bundleMediaFramework": false, "files": {} },
-      "deb": { "files": {} },
-      "rpm": { "epoch": 0, "files": {}, "release": "1" }
+      "appimage": {
+        "bundleMediaFramework": false,
+        "files": {}
+      },
+      "deb": {
+        "files": {}
+      },
+      "rpm": {
+        "epoch": 0,
+        "files": {},
+        "release": "1"
+      }
     }
   },
   "app": {
@@ -106,6 +124,8 @@
         "shadow": false
       }
     ],
-    "security": { "csp": null }
+    "security": {
+      "csp": null
+    }
   }
 }

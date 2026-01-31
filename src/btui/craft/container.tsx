@@ -79,7 +79,7 @@ function CraftContainer() {
     );
     if (message.Type == MessageType.ClientState) {
       //close the window when client state changes
-      getCurrentWebviewWindow().destroy();
+      //getCurrentWebviewWindow().destroy();
     } else if (message.Type == MessageType.PlayerInfo) {
       console.log(
         "[Craft Cont] playerInfo updating via handlebt",

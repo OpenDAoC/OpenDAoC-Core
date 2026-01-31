@@ -53,6 +53,8 @@ export function useDeprecPlayerInfo() {
           inRvr: false,
           currentGameLoopTime: 0,
           allCharactersInfo: [],
+          classId: 0,
+          className: "",
         };
         return errorInfo;
       }

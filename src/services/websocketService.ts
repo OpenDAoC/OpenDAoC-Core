@@ -1,5 +1,5 @@
 import TauriWebSocket from "@tauri-apps/plugin-websocket";
-import { emit, listen } from "@tauri-apps/api/event";
+import { emit as tauriEmit, listen } from "@tauri-apps/api/event";
 //import { invoke } from "@tauri-apps/api/core";
 import { MessageType } from "../websockets/MessageType";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
@@ -10,6 +10,15 @@ import { Config, LogFilter } from "../models/config";
 import { readTextFile, BaseDirectory } from "@tauri-apps/plugin-fs";
 import { isTauri } from "../http/http";
 import { getBTToken } from "../main";
+
+// Cross-platform event emitter that works in both Tauri and browser environments
+function emit(event: string, payload?: any): void {
+  if (isTauri) {
+    tauriEmit(event, payload);
+  } else {
+    window.dispatchEvent(new CustomEvent(event, { detail: payload }));
+  }
+}
 
 // WebSocket abstraction to handle both Tauri and browser implementations
 type WebSocketAdapter = {
@@ -42,6 +51,7 @@ export class WebSocketService {
   private typing = false;
   private gotTyping = false;
   private pingInterval: number | null = null;
+  private eventUnlisteners: (() => void)[] = [];
   config: Config = {
     //devMode: false,
     gamePath: "",
@@ -90,7 +100,7 @@ export class WebSocketService {
       : CONFIG.SERVER_WS_URL;
 
     try {
-      if (isTauri) {
+      if (isTauri && true) {
         // Use Tauri WebSocket implementation
         const tauriWs = await TauriWebSocket.connect(wsUrl, {
           headers: {
@@ -172,10 +182,26 @@ export class WebSocketService {
     }
   }
 
+  private cleanupEventListeners(): void {
+    for (const unlisten of this.eventUnlisteners) {
+      try {
+        unlisten();
+      } catch (e) {
+        console.error("[WS Svc] Error cleaning up event listener", e);
+      }
+    }
+    this.eventUnlisteners = [];
+  }
+
   private setupMessageListener(): void {
     if (!this.ws) return;
+
+    // Clean up any existing event listeners before setting up new ones
+    this.cleanupEventListeners();
+
     // Only set up Tauri-specific event listeners when in Tauri mode
     if (isTauri) {
+      console.log("setup tauri message listeners");
       listen<string>("open-window", async (event) => {
         // lets only detect one keybind at a time even though we get it multiple times we will ignore them
         if (!this.pendingKeybind && !this.typing) {
@@ -188,7 +214,7 @@ export class WebSocketService {
         setTimeout(() => {
           this.pendingKeybind = false;
         }, 15000);
-      });
+      }).then((unlisten) => this.eventUnlisteners.push(unlisten));
       listen<string>("typing-chatbox", async (event) => {
         console.debug(`[WS Svc] got ${event.event} from rust`);
         if (!this.gotTyping) {
@@ -198,7 +224,7 @@ export class WebSocketService {
         setTimeout(() => {
           this.gotTyping = false;
         }, 2500);
-      });
+      }).then((unlisten) => this.eventUnlisteners.push(unlisten));
     }
 
     this.ws.addListener((messageStr: any) => {
@@ -206,8 +232,8 @@ export class WebSocketService {
         console.log("Object! conert to string");
         messageStr.data = JSON.stringify(messageStr.data);
       }
-      console.log("Received msgstrr", messageStr);
-      console.log("Received msgstrr data", messageStr.data);
+      //console.log("Received msgstrr", messageStr);
+      //console.log("Received msgstrr data", messageStr.data);
       if (messageStr.data === "pong") {
         console.log("pong received");
         return;
@@ -377,6 +403,7 @@ export class WebSocketService {
 
   disconnect(): void {
     this.stopPing();
+    this.cleanupEventListeners();
     if (this.ws) {
       if (this.ws.close) {
         this.ws.close();

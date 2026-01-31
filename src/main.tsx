@@ -26,9 +26,11 @@ import { getCookie } from "./util";
 import { isTauri } from "./http/http";
 import BTUIProvider from "./btui/components/BTUIProvider";
 import { PlayerInfoProvider } from "./btui/components/PlayerInfoProvider";
-import ItemDatabase from "./btui/itemdatabase";
 import BadgesPage from "./btui/badges";
 import PlayerDashboard from "./btui/dashboard";
+import WSTestContainer from "./btui/wstest/container";
+import TemplateBuilderContainer from "./btui/templatebuilder/container";
+import ItemDatabaseWindow from "./btui/itemdatabase";
 
 export const getBTToken = async (): Promise<string | undefined> => {
   const defaultToken =
@@ -64,7 +66,7 @@ const router = createBrowserRouter([
   },
   {
     path: "/btui/itemdatabase",
-    element: <ItemDatabase />,
+    element: <ItemDatabaseWindow />,
     errorElement: <RouterErrorBoundary />,
   },
   {
@@ -80,6 +82,11 @@ const router = createBrowserRouter([
   {
     path: "/btui/craft",
     element: <CraftContainer />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/wstest",
+    element: <WSTestContainer />,
     errorElement: <RouterErrorBoundary />,
   },
   {
@@ -133,13 +140,13 @@ const router = createBrowserRouter([
     errorElement: <RouterErrorBoundary />,
   },
   {
-    path: "/btui/menu",
-    element: <BTMenu />,
+    path: "/btui/minimenu",
+    element: <MiniMenu />,
     errorElement: <RouterErrorBoundary />,
   },
   {
-    path: "/btui/minimenu",
-    element: <MiniMenu />,
+    path: "/btui/templatebuilder",
+    element: <TemplateBuilderContainer />,
     errorElement: <RouterErrorBoundary />,
   },
 ]);

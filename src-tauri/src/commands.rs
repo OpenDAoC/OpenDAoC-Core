@@ -14,30 +14,27 @@ use std::{
     thread,
     time::Duration,
 };
-use tauri::{ipc::Channel, menu::Menu, AppHandle, Emitter, Manager, State, WebviewWindow, Wry, WebviewWindowBuilder};
-use windows::Win32::Graphics::Dwm::DWMWINDOWATTRIBUTE;
+use tauri::{
+    ipc::Channel, menu::Menu, AppHandle, Emitter, Manager, State, WebviewWindow,
+    WebviewWindowBuilder, Wry,
+};
 
 use crate::updater::start_client_update;
 use inputbot::KeybdKey::*;
+use sysinfo::System;
 use tokio;
-use sysinfo::System; 
-
 
 #[cfg(target_os = "windows")]
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
-
-
-
 #[cfg(target_os = "windows")]
 use windows::{
-  Win32::Foundation::HWND,
-  Win32::Graphics::Dwm::DwmSetWindowAttribute,
+    Win32::Foundation::HWND,
+    Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWINDOWATTRIBUTE},
 };
 
 #[cfg(target_os = "windows")]
 const DWMWA_TRANSITIONS_FORCEDISABLED: u32 = 3;
-
 
 //use zip_extensions::zip_extract;
 
@@ -63,6 +60,7 @@ use crate::win_help::{
 #[cfg(unix)]
 use crate::nix_help::{
     game_dll::{start_daoc, DaocArgs},
+    hwid::get_hwid_id,
     window_listener::{set_foreground, set_foreground_hook},
 };
 
@@ -229,7 +227,6 @@ pub fn open_window(win: WebviewWindow, open: String) {
     }
 }
 
-
 #[derive(serde::Deserialize)]
 pub struct OpenWindowDto {
     #[serde(rename = "WindowName")]
@@ -249,7 +246,11 @@ pub struct WindowPosConfig {
 }
 
 #[tauri::command]
-pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data: Option<OpenWindowExtra>) {
+pub async fn open_webview_window(
+    app: AppHandle,
+    dto: OpenWindowDto,
+    extra_data: Option<OpenWindowExtra>,
+) {
     let mut window_name_label = dto.window_name.clone();
     let mut url = "/btui/auctionhouse".to_string();
     let mut width: f64 = 470.0;
@@ -276,9 +277,11 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
             width = 650.0;
             type_str = "Craft";
             if dto.window_name == "Enhance" {
-                init_script.push_str("localStorage.setItem('Tab', JSON.stringify({ tab: 'Enhance' }));");
+                init_script
+                    .push_str("localStorage.setItem('Tab', JSON.stringify({ tab: 'Enhance' }));");
             } else {
-                init_script.push_str("localStorage.setItem('Tab', JSON.stringify({ tab: 'Craft' }));");
+                init_script
+                    .push_str("localStorage.setItem('Tab', JSON.stringify({ tab: 'Craft' }));");
             }
             window_name_label = "Craft".to_string();
         }
@@ -300,7 +303,8 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
             width = 1000.0;
             height = 657.0;
             window_name_label = "Map".to_string();
-            init_script.push_str("localStorage.setItem('Map', JSON.stringify({ map: 'Frontiers' }));");
+            init_script
+                .push_str("localStorage.setItem('Map', JSON.stringify({ map: 'Frontiers' }));");
         }
         "Basic" => {
             url = "/btui/basic".to_string();
@@ -309,17 +313,17 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
             url = "/btui/macros".to_string();
             type_str = "Macros";
         }
-         "Menu" => {
-             url = "/btui/menu".to_string();
-             type_str = "Menu";
-             width = 600.0;
-             height = 80.0;
-         }
+        "Menu" => {
+            url = "/btui/menu".to_string();
+            type_str = "Menu";
+            width = 600.0;
+            height = 80.0;
+        }
         "RealmHonor" => {
-             url = "/btui/realmhonormenu".to_string();
-             type_str = "RealmHonor";
-             width = 1000.0;
-             height = 657.0;
+            url = "/btui/realmhonormenu".to_string();
+            type_str = "RealmHonor";
+            width = 1000.0;
+            height = 657.0;
         }
         "None" => {
             return;
@@ -328,11 +332,11 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
     }
 
     let label_lower = window_name_label.to_lowercase();
-    
+
     // Check if window exists
     if let Some(win) = app.get_webview_window(&label_lower) {
         log::info!("[WindowHandler] found open window... using magic to unminiimize");
-        
+
         let mut scale = 1.0;
         if let Some(extra) = &extra_data {
             if let Some(s) = extra.scale {
@@ -346,21 +350,21 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
         // Disable animations FIRST before any other window operations
         #[cfg(target_os = "windows")]
         {
-             if let Ok(hwnd) = win.hwnd() {
-                 let _ = unsafe {
-                      use windows::Win32::Graphics::Dwm::DwmSetWindowAttribute;
-                      use windows::Win32::Graphics::Dwm::DWMWA_TRANSITIONS_FORCEDISABLED;
-                      use windows::Win32::Foundation::HWND;
-                      use std::mem::size_of;
-                      let value: i32 = 1;
-                      let _ = DwmSetWindowAttribute(
-                            HWND(hwnd.0), 
-                            DWMWA_TRANSITIONS_FORCEDISABLED, 
-                            &value as *const i32 as *const _, 
-                            size_of::<i32>() as u32
-                      );
-                 };
-             }
+            if let Ok(hwnd) = win.hwnd() {
+                let _ = unsafe {
+                    use std::mem::size_of;
+                    use windows::Win32::Foundation::HWND;
+                    use windows::Win32::Graphics::Dwm::DwmSetWindowAttribute;
+                    use windows::Win32::Graphics::Dwm::DWMWA_TRANSITIONS_FORCEDISABLED;
+                    let value: i32 = 1;
+                    let _ = DwmSetWindowAttribute(
+                        HWND(hwnd.0),
+                        DWMWA_TRANSITIONS_FORCEDISABLED,
+                        &value as *const i32 as *const _,
+                        size_of::<i32>() as u32,
+                    );
+                };
+            }
         }
 
         // Small delay to allow event loop to process
@@ -368,7 +372,7 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
 
         // Unminimize the window
         let _ = win.unminimize();
-        
+
         // Small delay before emitting events
         tokio::time::sleep(Duration::from_millis(10)).await;
 
@@ -376,30 +380,41 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
         if scale != 1.0 {
             let _ = win.emit("update-scale", serde_json::json!({ "scale": scale }));
         }
-        let _ = win.emit("force_show", serde_json::json!({ "url": url, "windowName": window_name_label }));
-        
+        let _ = win.emit(
+            "force_show",
+            serde_json::json!({ "url": url, "windowName": window_name_label }),
+        );
+
         // Small delay before setting focus
         tokio::time::sleep(Duration::from_millis(10)).await;
 
         // set_game_focused call logic if needed
         let pid = get_daoc_pid(app.state::<DAOCProcessId>());
-        unsafe { set_foreground(pid); }
+        unsafe {
+            set_foreground(pid);
+        }
 
         return;
     }
 
     // Window creation logic
-    let mut pos = WindowPosConfig { x: 100.0, y: 100.0, windowScale: 1.0 };
-    
+    let mut pos = WindowPosConfig {
+        x: 100.0,
+        y: 100.0,
+        windowScale: 1.0,
+    };
+
     if let Ok(resource_dir) = app.path().resource_dir() {
-        let file_path = resource_dir.join("data").join(format!("window_{}", type_str));
+        let file_path = resource_dir
+            .join("data")
+            .join(format!("window_{}", type_str));
         if file_path.exists() {
-             if let Ok(content) = std::fs::read_to_string(file_path) {
-                 if let Ok(parsed) = serde_json::from_str::<WindowPosConfig>(&content) {
-                     pos = parsed;
-                     log::info!("Read file :) {:?}", pos);
-                 }
-             }
+            if let Ok(content) = std::fs::read_to_string(file_path) {
+                if let Ok(parsed) = serde_json::from_str::<WindowPosConfig>(&content) {
+                    pos = parsed;
+                    log::info!("Read file :) {:?}", pos);
+                }
+            }
         }
     }
 
@@ -419,9 +434,9 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
 
     // Create window as HIDDEN initially to avoid event loop warnings
     let mut builder = WebviewWindowBuilder::new(
-        &app, 
-        &label_lower, 
-        tauri::WebviewUrl::App(url_with_param.into())
+        &app,
+        &label_lower,
+        tauri::WebviewUrl::App(url_with_param.into()),
     )
     .title(format!("BTUI - {}", window_name_label))
     .always_on_top(true)
@@ -440,47 +455,52 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
 
     match builder.build() {
         Ok(win) => {
-             log::info!("[WindowHandler] Window created: {}", window_name_label);
-             
-             // Disable animations BEFORE showing the window
-             #[cfg(target_os = "windows")]
+            log::info!("[WindowHandler] Window created: {}", window_name_label);
+
+            // Disable animations BEFORE showing the window
+            #[cfg(target_os = "windows")]
             {
-                 if let Ok(hwnd) = win.hwnd() {
-                     let _ = unsafe {
-                          use windows::Win32::Graphics::Dwm::DwmSetWindowAttribute;
-                          use windows::Win32::Graphics::Dwm::DWMWA_TRANSITIONS_FORCEDISABLED;
-                          use windows::Win32::Foundation::HWND;
-                          use std::mem::size_of;
-                          let value: i32 = 1;
-                          let _ = DwmSetWindowAttribute(
-                                HWND(hwnd.0), 
-                                DWMWA_TRANSITIONS_FORCEDISABLED, 
-                                &value as *const i32 as *const _, 
-                                size_of::<i32>() as u32
-                          );
-                     };
-                 }
+                if let Ok(hwnd) = win.hwnd() {
+                    let _ = unsafe {
+                        use std::mem::size_of;
+                        use windows::Win32::Foundation::HWND;
+                        use windows::Win32::Graphics::Dwm::DwmSetWindowAttribute;
+                        use windows::Win32::Graphics::Dwm::DWMWA_TRANSITIONS_FORCEDISABLED;
+                        let value: i32 = 1;
+                        let _ = DwmSetWindowAttribute(
+                            HWND(hwnd.0),
+                            DWMWA_TRANSITIONS_FORCEDISABLED,
+                            &value as *const i32 as *const _,
+                            size_of::<i32>() as u32,
+                        );
+                    };
+                }
             }
 
-             // Small delay to allow window to fully initialize
-             tokio::time::sleep(Duration::from_millis(50)).await;
+            // Small delay to allow window to fully initialize
+            tokio::time::sleep(Duration::from_millis(50)).await;
 
-             // Now show the window
-             let _ = win.show();
-             
-             // Small delay before setting focus
-             tokio::time::sleep(Duration::from_millis(10)).await;
-             
-             // TS code: set_game_focused
-             let pid = get_daoc_pid(app.state::<DAOCProcessId>());
-             unsafe { set_foreground(pid); }
-        },
+            // Now show the window
+            let _ = win.show();
+
+            // Small delay before setting focus
+            tokio::time::sleep(Duration::from_millis(10)).await;
+
+            // TS code: set_game_focused
+            let pid = get_daoc_pid(app.state::<DAOCProcessId>());
+            unsafe {
+                set_foreground(pid);
+            }
+        }
         Err(e) => {
-            log::error!("[WindowHandler] got error opening {}: {}", window_name_label, e);
+            log::error!(
+                "[WindowHandler] got error opening {}: {}",
+                window_name_label,
+                e
+            );
         }
     }
 }
-
 
 #[tauri::command]
 pub async fn run_command(
@@ -500,7 +520,10 @@ pub async fn run_command(
         if process.name() == "game1127.dll" {
             let p: u32 = pid.as_u32();
             set_daoc_pid(app.state::<DAOCProcessId>(), p);
-            log::info!("[Commands] Game is already running with PID {}, ignoring launch request", p);
+            log::info!(
+                "[Commands] Game is already running with PID {}, ignoring launch request",
+                p
+            );
             set_foreground_hook();
             return "Game already running".to_string();
         }
@@ -1105,46 +1128,139 @@ pub fn get_hwid(key: String) -> String {
     }
 }
 
+#[tauri::command]
+pub fn copy_ini_5_to_6() -> Result<String, String> {
+    // Get APPDATA environment variable
+    let appdata = std::env::var("APPDATA")
+        .map_err(|_| "Failed to get APPDATA environment variable".to_string())?;
+
+    // Construct path to Blackthorn folder
+    let blackthorn_path = PathBuf::from(&appdata)
+        .join("Electronic Arts")
+        .join("Dark Age of Camelot")
+        .join("Blackthorn");
+
+    // Check if directory exists
+    if !blackthorn_path.exists() {
+        return Err(format!(
+            "Blackthorn directory does not exist: {:?}",
+            blackthorn_path
+        ));
+    }
+
+    let mut copied_count = 0;
+    let mut errors: Vec<String> = Vec::new();
+
+    // Read directory entries
+    let entries = std::fs::read_dir(&blackthorn_path)
+        .map_err(|e| format!("Failed to read directory: {}", e))?;
+
+    for entry in entries {
+        let entry = match entry {
+            Ok(e) => e,
+            Err(e) => {
+                errors.push(format!("Failed to read entry: {}", e));
+                continue;
+            }
+        };
+
+        let path = entry.path();
+
+        // Skip if not a file
+        if !path.is_file() {
+            continue;
+        }
+
+        // Get filename as string
+        let filename = match path.file_name().and_then(|n| n.to_str()) {
+            Some(name) => name.to_string(),
+            None => continue,
+        };
+
+        // Check if file ends with -5.ini
+        if filename.ends_with("-5.ini") {
+            // Create new filename with -6.ini
+
+            let new_filename = filename.replace("-5.ini", format!("-6.ini").as_str());
+            let new_path = blackthorn_path.join(&new_filename);
+
+            // Only copy if the -6 file doesn't already exist
+            if new_path.exists() {
+                log::info!(
+                    "[Commands] Skipping {} - {} already exists",
+                    filename,
+                    new_filename
+                );
+                continue;
+            }
+
+            // Copy the file
+            match std::fs::copy(&path, &new_path) {
+                Ok(_) => {
+                    log::info!("[Commands] Copied {} to {}", filename, new_filename);
+                    copied_count += 1;
+                }
+                Err(e) => {
+                    errors.push(format!(
+                        "Failed to copy {} to {}: {}",
+                        filename, new_filename, e
+                    ));
+                }
+            }
+        }
+    }
+
+    if errors.is_empty() {
+        Ok(format!("Successfully copied {} file(s)", copied_count))
+    } else {
+        Ok(format!(
+            "Copied {} file(s) with {} error(s): {:?}",
+            copied_count,
+            errors.len(),
+            errors
+        ))
+    }
+}
 
 #[tauri::command]
 pub fn disable_window_animations(app: tauri::AppHandle, label: String) -> Result<(), String> {
-  #[cfg(not(target_os = "windows"))]
-  {
-    let _ = (app, label);
-    return Ok(());
-  }
-
-  #[cfg(target_os = "windows")]
-  {
-    let webview = app
-      .get_webview_window(&label)
-      .ok_or_else(|| format!("No webview window found with label '{label}'"))?;
-
-    // Get the platform window handle (raw-window-handle 0.6)
-    let handle = webview
-      .window_handle()
-      .map_err(|e| format!("window_handle() failed: {e:?}"))?;
-
-    let RawWindowHandle::Win32(win32) = handle.as_raw() else {
-      return Err("Not a Win32 window handle".into());
-    };
-
-    // win32.hwnd is NonZeroIsize
-    let hwnd = HWND(win32.hwnd.get() as *mut std::ffi::c_void);
-
-    unsafe {
-      let disable: i32 = 1;
-      DwmSetWindowAttribute(
-        hwnd,
-        DWMWINDOWATTRIBUTE(3), // DWMWA_TRANSITIONS_FORCEDISABLED
-        &disable as *const _ as _,
-        std::mem::size_of::<i32>() as u32,
-      )
-      .map_err(|e| format!("DwmSetWindowAttribute failed: {e:?}"))?;
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (app, label);
+        return Ok(());
     }
 
-    Ok(())
-  }
+    #[cfg(target_os = "windows")]
+    {
+        let webview = app
+            .get_webview_window(&label)
+            .ok_or_else(|| format!("No webview window found with label '{label}'"))?;
+
+        // Get the platform window handle (raw-window-handle 0.6)
+        let handle = webview
+            .window_handle()
+            .map_err(|e| format!("window_handle() failed: {e:?}"))?;
+
+        let RawWindowHandle::Win32(win32) = handle.as_raw() else {
+            return Err("Not a Win32 window handle".into());
+        };
+
+        // win32.hwnd is NonZeroIsize
+        let hwnd = HWND(win32.hwnd.get() as *mut std::ffi::c_void);
+
+        unsafe {
+            let disable: i32 = 1;
+            DwmSetWindowAttribute(
+                hwnd,
+                DWMWINDOWATTRIBUTE(3), // DWMWA_TRANSITIONS_FORCEDISABLED
+                &disable as *const _ as _,
+                std::mem::size_of::<i32>() as u32,
+            )
+            .map_err(|e| format!("DwmSetWindowAttribute failed: {e:?}"))?;
+        }
+
+        Ok(())
+    }
 }
 #[tauri::command]
 pub async fn start_client_file_update(window: WebviewWindow) {

@@ -28,8 +28,9 @@ import { platform } from "@tauri-apps/plugin-os";
 
 import * as path from "@tauri-apps/api/path";
 import { httpGet, httpPost, isInExecutable, isTauri } from "./http/http";
+/*
 import { trace, debug, info, warn } from "@tauri-apps/plugin-log";
-import { error as err } from "@tauri-apps/plugin-log";
+import { error as err } from "@tauri-apps/plugin-log";*/
 
 import { getDevMode, setAuthToken } from "./util";
 import WebHamburgerMenuOptions from "./btui/components/WebHamburgerMenuOptions";
@@ -39,6 +40,7 @@ import { openWindow } from "./websockets/handlers/OpenWindowHandler";
 
 const isdev = true;
 
+/*
 async function forwardConsole(
   fnName: "log" | "debug" | "info" | "warn" | "error",
   logger: (message: string, ...args: any) => Promise<void>,
@@ -55,7 +57,7 @@ async function forwardConsole(
     }
   };
 }
-
+*/
 type LoginState =
   | ""
   | "missing game"
@@ -67,13 +69,14 @@ type LoginState =
   | "keybindings";
 
 function Login() {
+  /*
   if (isInExecutable()) {
     forwardConsole("log", trace);
     forwardConsole("debug", debug);
     forwardConsole("info", info);
     forwardConsole("warn", warn);
     forwardConsole("error", err);
-  }
+  }*/
 
   const [details, setDetails] = useState<{
     username: string;
@@ -114,10 +117,10 @@ function Login() {
   const [captureKeyFor, setCaptureKeyFor] = useState<string | null>(null);
 
   const [version, setVersion] = useState<string>(
-    "Error getting launcher version",
+    isTauri ? "Error getting launcher version" : "0.9.2",
   );
   const [cVersion, setCVersion] = useState<string>(
-    "Error getting client version",
+    isTauri ?  "Error getting client version" : "0.9.2"
   );
   const [executablePath, setExecutablePath] = useState<string>("notfound");
   const executableDirectory = useRef<string>("");
@@ -153,14 +156,6 @@ function Login() {
       "BlackthornLauncher.exe",
       "",
     );
-
-    /*
-            await invoke('dotnet_request', {
-              request: JSON.stringify({ controller: 'home', action: 'updateExePath', data: executableDirPath.replace("\BlackthornLauncher.exe", "") })
-            })
-            await invoke('dotnet_request', {
-              request: JSON.stringify({ controller: 'home', action: 'startPatcher', data: appVersion })
-            })*/
 
     const doesExist = await exists("config.json", {
       baseDir: BaseDirectory.Resource,
@@ -261,7 +256,7 @@ function Login() {
     checkForUpdates();
   }, []);
 
-  const [state, setState] = useState<LoginState>("settings");
+  const [state, setState] = useState<LoginState>(isTauri ? "settings" : "ready to login");
 
   const [hwid, setHWID] = useState<string>("");
 
@@ -602,25 +597,24 @@ function Login() {
     }
     localStorage.setItem("last_username", details.username);
 
+    console.log("login 2");
     let lastMsg = "";
-    try {
+    try { 
       lastMsg = "Logging into server";
-      const response = await fetch(
-        `http://${getDevMode() ? CONFIG.DEV_SERVER_API_URL : CONFIG.SERVER_API_URL}:5000/login`,
+      const response = await httpPost(
+        `login`,
         {
-          method: "POST",
-          body: JSON.stringify({
-            username: details.username.replace("_dev", ""),
-            password: details.password,
-            version,
+          username: details.username.replace("_dev", ""),
+          password: details.password,
+          version,
 
-            //   creatingCharacter: true
-          }),
-        },
-      );
+        //   creatingCharacter: true
+      });
 
       console.log("response", response);
-      let data = await response.json();
+      let data = response;
+
+      console.log("response", response); 
       /*
             let response = await fetch(`http://${config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/login`, {
               method: "POST",
@@ -828,6 +822,10 @@ function Login() {
   const [pathError, setPathError] = useState<string>("");
 
   const openSetGamePath = async () => {
+    if (!isTauri) {
+      console.log("openSetGamePath called from browser");
+      return;
+    }
     console.debug("[Login] open set game path");
     const selectedPath = await open({
       directory: true,
@@ -874,6 +872,8 @@ function Login() {
   };
 
   const saveConfig = (conf: Config) => {
+    if (!isTauri) return;
+
     let txt = JSON.stringify(conf);
     console.log("Config saved", conf);
     writeTextFile("config.json", txt, {
@@ -929,16 +929,11 @@ function Login() {
     let isMounted = true;
     const checkStatus = async () => {
       try {
-        const response = await fetch(
-          `http://${
-            getDevMode() ? CONFIG.DEV_SERVER_API_URL : CONFIG.SERVER_API_URL
-          }:5000/stats`,
-          { method: "GET" },
-        );
-        const data = await response.json();
-        if (isMounted) setServerStats(data);
-      } catch {
-        if (isMounted) setServerStats({ status: "Offline" });
+        const response = await httpGet(`stats`);
+        if (isMounted) setServerStats(response);
+      } catch (E) {
+        console.log("error server status", E);
+        if (isMounted) setServerStats({ status: "Offline" } as any);
       }
     };
     checkStatus();
@@ -1018,6 +1013,8 @@ function Login() {
       >
         Settings
       </button>
+      {/*<button 
+        className="text-sm top-[50px] left-[50px] absolute text-white hover:text-yellow-500 cursor-pointer z-10" onClick={() => invoke("copy_ini_5_to_6")}>Copy INI 5 to 6</button>*/}
 
       <div className="text-sm bottom-[22px] right-[10px] absolute text-white">
         BT Launcher v{version}
@@ -1178,6 +1175,7 @@ function Login() {
                 BTUI Key Bindings
               </DAoCButton>
             )}
+            {!isTauri && <WebHamburgerMenuOptions />}
           </div>
         );
       case "keybindings":

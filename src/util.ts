@@ -81,6 +81,7 @@ export enum WindowType {
   DelveWindow,
   ItemDatabase,
   Badges,
+  TemplateBuilder,
 }
 export enum AppConfigFlag {
   DebugCraft = "DebugCraft",

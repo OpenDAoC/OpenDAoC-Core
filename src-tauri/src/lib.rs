@@ -449,7 +449,8 @@ pub fn run() {
             get_hwid,
             run_updater,
             disable_window_animations,
-            start_client_file_update
+            start_client_file_update,
+            copy_ini_5_to_6,
         ]);
     builder
         .build(tauri::generate_context!())

@@ -5,7 +5,6 @@ import { getDevMode } from "../util";
 
 export const httpGet = async (url: string) => {
   const fullUrl = `${getDevMode() ? CONFIG.DEV_SERVER_API_URL : CONFIG.SERVER_API_URL}/${url}`;
-  console.log("fullUrl", fullUrl);
 
   const token = await getBTToken();
   if (isInExecutable()) {

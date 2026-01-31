@@ -1,5 +1,12 @@
-import { GetShortString } from "../../util";
-import { DefaultSearchFilter, SearchFilter } from "../auctionhouse/types";
+import DAoCButton from "../components/DAoCButton";
+import { eObjectType, eInventorySlot, GetShortString } from "../../util";
+import {
+  DefaultSearchFilter,
+  InventoryItem,
+  SearchFilter,
+} from "../auctionhouse/types";
+import Tooltip from "rc-tooltip";
+import { inventorySlotToName } from "../templatebuilder";
 
 interface SavedFilter {
   name: string;
@@ -16,6 +23,14 @@ interface BottomActionBarProps {
   showLoadFilterMenu: boolean;
   setShowLoadFilterMenu: (show: boolean) => void;
   selectedItemExists: boolean;
+  onSelect?: () => void;
+  itemTypeToFind?: eInventorySlot | null;
+  objectTypeToFind?: eObjectType | null;
+  selectedItem?: InventoryItem | null;
+  currentPage: number;
+  isLastPage: boolean;
+  onPageChange: (page: number) => void;
+  results: InventoryItem[] | null;
 }
 
 function getFilterDescription(filter: SearchFilter): string {
@@ -64,9 +79,37 @@ export default function BottomActionBar({
   savedFilters,
   showLoadFilterMenu,
   setShowLoadFilterMenu,
+  onSelect,
+  onBuyItem,
+  itemTypeToFind,
+  objectTypeToFind,
+  selectedItem,
+  currentPage,
+  isLastPage,
+  onPageChange,
+  results,
 }: BottomActionBarProps) {
+  const goToPage = (page: number) => {
+    if (page >= 1 && (page <= currentPage || !isLastPage)) {
+      onPageChange(page);
+    }
+  };
+
+  const selectItemButtonDisabled = selectedItem?.unlockMessage !== null ||
+  itemTypeToFind !== selectedItem?.item_type ||
+  objectTypeToFind !== selectedItem?.object_type;
+
+  console.log("selectedInfo", {
+    message: selectedItem?.unlockMessage,
+    itemType: selectedItem?.item_type,
+    objectType: selectedItem?.object_type,
+  });
+  console.log("selectedInfo looking for ", {
+    itemType: itemTypeToFind,
+    objectType: objectTypeToFind,
+  })
   return (
-    <div className="py-2 bg-[#212121] rounded-md text-center flex justify-between items-center border-t border-neutral-700">
+    <div className="py-2 bg-[#212121] pr-2 rounded-md rounded-b-none text-center flex justify-between items-center border-t border-neutral-700">
       <div className="flex gap-2 items-center pl-2">
         <div className="relative">
           <button
@@ -206,7 +249,81 @@ export default function BottomActionBar({
             </div>
           )}
         </div>
+        {/* Pagination Controls */}
+        {results && results.length > 0 && (
+          <div className="flex justify-center items-center gap-2 py-2 ml-32">
+            <button
+              onClick={() => goToPage(1)}
+              disabled={currentPage === 1}
+              className={`px-2 py-1 text-sm ${
+                currentPage === 1
+                  ? "text-neutral-500 cursor-not-allowed"
+                  : "text-white hover:text-yellow-500"
+              }`}
+            >
+              ««
+            </button>
+            <button
+              onClick={() => goToPage(currentPage - 1)}
+              disabled={currentPage === 1}
+              className={`px-2 py-1 text-sm ${
+                currentPage === 1
+                  ? "text-neutral-500 cursor-not-allowed"
+                  : "text-white hover:text-yellow-500"
+              }`}
+            >
+              «
+            </button>
+
+            <span className="text-sm text-neutral-300 px-2">
+              Page {currentPage}
+            </span>
+            <span className="text-sm text-neutral-500">
+              ({results.length} items)
+            </span>
+
+            <button
+              onClick={() => goToPage(currentPage + 1)}
+              disabled={isLastPage}
+              className={`px-2 py-1 text-sm ${
+                isLastPage
+                  ? "text-neutral-500 cursor-not-allowed"
+                  : "text-white hover:text-yellow-500"
+              }`}
+            >
+              »
+            </button>
+          </div>
+        )}
       </div>
+
+      <Tooltip
+        overlayClassName="pop-in pointer-events-none"
+        destroyTooltipOnHide={true}
+        placement="top"
+        trigger={["hover"]}
+        overlay={
+          (selectedItem && selectItemButtonDisabled) && (
+            <div className="px-2 py-1 bg-black text-white">
+              The item must be a{" "}
+              {objectTypeToFind ? eObjectType[objectTypeToFind] : ""} {itemTypeToFind ? inventorySlotToName(itemTypeToFind) : ""}
+            </div>
+          )
+        }
+        
+      >
+        <div className="w-[150px]">
+          <DAoCButton
+            onClick={onSelect || onBuyItem}
+            disabled={
+              selectItemButtonDisabled
+            }
+            className="w-[150px]"
+          >
+            SELECT ITEM
+          </DAoCButton>
+        </div>
+      </Tooltip>
     </div>
   );
 }
