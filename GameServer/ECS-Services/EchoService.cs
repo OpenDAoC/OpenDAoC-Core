@@ -92,7 +92,7 @@ namespace DOL.GS
                 _lastRotationTick = GameLoop.GameLoopTime;
             }
         }
-        
+
 
         private void CheckInactiveCamps()
         {
@@ -134,13 +134,15 @@ namespace DOL.GS
                     if (combatActive)
                     {
                         // Extend the lifespan if combat is active (but don't exceed max)
-                        long maxAllowedTime = camp.SpawnTime + CAMP_MAX_LIFESPAN_MS;
-                        long proposedNewActivity = currentTime;
-
                         if (camp.SpawnTime + CAMP_MAX_LIFESPAN_MS > currentTime)
                         {
                             camp.LastActivityTime = currentTime; // Keep extending while in combat
-                            log.Debug($"ExplorationManager: Camp '{camp.Name}' has active combat, extending lifespan.");
+                            // Log only once per minute to avoid spam
+                            if (camp.LastLoggedExtension == 0 || (currentTime - camp.LastLoggedExtension) >= 60000)
+                            {
+                                log.Debug($"ExplorationManager: Camp '{camp.Name}' has active combat, extending lifespan.");
+                                camp.LastLoggedExtension = currentTime;
+                            }
                         }
                     }
 
@@ -825,6 +827,7 @@ namespace DOL.GS
             public long LastActivityTime { get; set; }
             public long SpawnTime { get; set; }
             public bool CompletedAndAwaitingRemoval { get; set; } = false;
+            public long LastLoggedExtension { get; set; } = 0;
 
             public EchoCamp(string name, List<GameNPC> members, EchoCampType type)
             {
