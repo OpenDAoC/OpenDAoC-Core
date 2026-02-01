@@ -69,7 +69,7 @@ namespace Blackthorn.GS
                         break;
 
                     case "rotate":
-                        RotateCurrentZone(player);
+                        HandleRotateCommand(player, args);
                         break;
 
                     case "reset":
@@ -92,9 +92,150 @@ namespace Blackthorn.GS
                 player.Out.SendMessage("/echo jump - Teleports you to the nearest active camp in your zone", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage("/echo list - Lists all active echo camps in your current region", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage("/echo spawn [level] - Spawns a debug Lost Soul at your location (optional level)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                player.Out.SendMessage("/echo rotate - Forces removal and respawn of all camps in your current zone", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("/echo rotate - Shows rotation command options", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage("/echo reset - Resets the kill progression of your targeted camp", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage("═══════════════════════════════════════", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+
+            private void HandleRotateCommand(GamePlayer player, string[] args)
+            {
+                // If no subcommand, show rotate help
+                if (args.Length < 3)
+                {
+                    ShowRotateHelp(player);
+                    return;
+                }
+
+                string rotateTarget = args[2].ToLower();
+
+                switch (rotateTarget)
+                {
+                    case "zone":
+                        RotateCurrentZone(player);
+                        break;
+
+                    case "all":
+                        RotateAllCamps(player);
+                        break;
+
+                    case "alb":
+                    case "albion":
+                        RotateRealmCamps(player, eRealm.Albion);
+                        break;
+
+                    case "mid":
+                    case "midgard":
+                        RotateRealmCamps(player, eRealm.Midgard);
+                        break;
+
+                    case "hib":
+                    case "hibernia":
+                        RotateRealmCamps(player, eRealm.Hibernia);
+                        break;
+
+                    default:
+                        ShowRotateHelp(player);
+                        break;
+                }
+            }
+
+            private void ShowRotateHelp(GamePlayer player)
+            {
+                player.Out.SendMessage("╔═══════════════════════════════════════╗", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("Echo Camp Rotation Commands:", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("╚═══════════════════════════════════════╝", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("/echo rotate zone - Rotates camps in your current zone", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("/echo rotate all - Rotates all camps in all zones and regions", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("/echo rotate alb - Rotates all camps in Albion", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("/echo rotate mid - Rotates all camps in Midgard", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("/echo rotate hib - Rotates all camps in Hibernia", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("╚═══════════════════════════════════════╝", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+
+            private void RotateAllCamps(GamePlayer player)
+            {
+                player.Out.SendMessage("Rotating ALL echo camps in all zones...", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                int totalRemoved = 0;
+                int totalSpawned = 0;
+                int zonesProcessed = 0;
+
+                // Get all zones with camps
+                var zonesToProcess = EchoService.Instance.ZoneCamps.Keys.ToList();
+
+                foreach (var zoneId in zonesToProcess)
+                {
+                    // Remove existing camps
+                    if (EchoService.Instance.EchoedCamps.TryGetValue(zoneId, out var camps))
+                    {
+                        int removed = camps.Count;
+                        var campsToRemove = camps.ToList();
+
+                        foreach (var camp in campsToRemove)
+                        {
+                            EchoService.Instance.DespawnCamp(zoneId, camp);
+                        }
+
+                        totalRemoved += removed;
+                    }
+
+                    // Spawn new camps
+                    int beforeCount = EchoService.Instance.EchoedCamps.TryGetValue(zoneId, out var newCamps) ? newCamps.Count : 0;
+                    EchoService.Instance.RotateSingleZone(zoneId);
+                    int afterCount = EchoService.Instance.EchoedCamps.TryGetValue(zoneId, out newCamps) ? newCamps.Count : 0;
+
+                    totalSpawned += afterCount;
+                    zonesProcessed++;
+                }
+
+                player.Out.SendMessage($"Rotation complete: Processed {zonesProcessed} zones, removed {totalRemoved} camps, spawned {totalSpawned} new camps", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+
+            private void RotateRealmCamps(GamePlayer player, eRealm realm)
+            {
+                string realmName = realm.ToString();
+                player.Out.SendMessage($"Rotating all {realmName} echo camps...", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                int totalRemoved = 0;
+                int totalSpawned = 0;
+                int zonesProcessed = 0;
+
+                // Get all zones with camps
+                var zonesToProcess = EchoService.Instance.ZoneCamps.Keys.ToList();
+
+                foreach (var zoneId in zonesToProcess)
+                {
+                    var zone = WorldMgr.GetZone(zoneId);
+                    if (zone == null) continue;
+
+                    // Check if this zone belongs to the target realm
+                    eRealm zoneRealm = BTUtils.GetRealmFromRegionId(zone.ZoneRegion.ID);
+                    if (zoneRealm != realm) continue;
+
+                    // Remove existing camps
+                    if (EchoService.Instance.EchoedCamps.TryGetValue(zoneId, out var camps))
+                    {
+                        int removed = camps.Count;
+                        var campsToRemove = camps.ToList();
+
+                        foreach (var camp in campsToRemove)
+                        {
+                            EchoService.Instance.DespawnCamp(zoneId, camp);
+                        }
+
+                        totalRemoved += removed;
+                    }
+
+                    // Spawn new camps
+                    int beforeCount = EchoService.Instance.EchoedCamps.TryGetValue(zoneId, out var newCamps) ? newCamps.Count : 0;
+                    EchoService.Instance.RotateSingleZone(zoneId);
+                    int afterCount = EchoService.Instance.EchoedCamps.TryGetValue(zoneId, out newCamps) ? newCamps.Count : 0;
+
+                    totalSpawned += afterCount;
+                    zonesProcessed++;
+                }
+
+                player.Out.SendMessage($"{realmName} rotation complete: Processed {zonesProcessed} zones, removed {totalRemoved} camps, spawned {totalSpawned} new camps", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
 
             private void JumpToNearestCamp(GamePlayer player)
@@ -151,7 +292,7 @@ namespace Blackthorn.GS
 
                 player.Out.SendMessage($"═══════════════════════════════════════", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage($"Active Echo Camps in Region {region.ID} ({region.Description}):", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                player.Out.SendMessage($"═══════════════════════════════════════", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"═══════════════════════════════════════", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
                 int totalCamps = 0;
                 foreach (var zone in region.Zones)
@@ -185,7 +326,7 @@ namespace Blackthorn.GS
                 }
                 else
                 {
-                    player.Out.SendMessage($"═══════════════════════════════════════", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage($"═══════════════════════════════════════", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     player.Out.SendMessage($"Total: {totalCamps} active camp(s)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }
             }
@@ -407,7 +548,7 @@ namespace Blackthorn.GS
                 return true;
             }
 
-            // CAMP CLEARED ï¿½ OFFER BLESSING OPTIONS
+            // CAMP CLEARED Ã¯Â¿Â½ OFFER BLESSING OPTIONS
             if (!DebugMode && m_BlessedPlayers.Contains(player.InternalID))
             {
                 SayTo(player, "I have already given you my blessing. May it serve you well.");
