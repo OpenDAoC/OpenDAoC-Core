@@ -493,17 +493,22 @@ namespace Blackthorn.GS
                     break;
 
                 case "Echo's Siphon":
-                    SayTo(player, "May your enemies life sustain you.");
-                    chosenSpell = LifetapProcBuff(player);
+                    chosenSpell = EchosSiphon(player);
+                    if (chosenSpell == null)
+                    {
+                        // NPC is too weak to cast Echo's Siphon (below level 10)
+                        SayTo(player, "I am too weak to give you this blessing, please choose another.");
+                        return true; // Exit early without flagging player as blessed
+                    }
+                    SayTo(player, "Steal thy essence.");
                     break;
 
                 case "Echo's Ruin":
-                    SayTo(player, "All things must end.");
-                    chosenSpell = DirectDamageProcBuff(player);
+                    SayTo(player, "May your weapons cause ruin");
+                    chosenSpell = EchosRuin(player);
                     break;
 
-                default:
-                    return false;
+
             }
 
             // Cast on player
@@ -702,85 +707,6 @@ namespace Blackthorn.GS
             return m_HealthRegenBuffs[camplevel] = hot;
         }
 
-        private readonly Dictionary<byte, Spell> m_lifetapProcBuff = new();
-        private Spell LifetapProcBuff(GamePlayer player)
-        {
-            byte camplevel = ScalingLevel;
-            if (m_lifetapProcBuff.TryGetValue(camplevel, out var s))
-                return s;
-            Spell procSpell = LifetapProcSpell(player);
-
-            int dynamicSpellID = GenerateSafeSpellID(99004, camplevel, "Echo's Siphon");
-
-            DbSpell spell = new()
-            {
-                AllowAdd = false,
-                CastTime = 1,
-                Duration = 60 * 30,
-                Frequency = 30,             //proc chance %
-                Value = procSpell.ID,       //hook to proc spell
-                ClientEffect = 9626,
-                Icon = 9626,
-                Name = "Echo's Siphon",
-                Range = 1500,
-                SpellID = dynamicSpellID,
-                Target = eSpellTarget.REALM.ToString(),
-                Type = eSpellType.OffensiveProc.ToString(),
-                DamageType = (int)eDamageType.Spirit,
-                Uninterruptible = true,
-                MoveCast = true
-            };
-
-            Spell ltb = new(spell, 50);
-            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, ltb);
-            return m_lifetapProcBuff[camplevel] = ltb;
-        }
-
-        private readonly Dictionary<byte, Spell> m_lifetapProcSpell = new();
-        private Spell LifetapProcSpell(GamePlayer player)
-        {
-            byte camplevel = ScalingLevel;
-            if (m_lifetapProcSpell.TryGetValue(camplevel, out var s))
-                return s;
-
-            int dynamicSpellID = GenerateSafeSpellID(99005, camplevel, "Echo's Siphon Proc");
-
-            // Calculate damage: minimum 5, scales from 5 at level 5 to 78 at level 50
-            // Formula: 5 + ((level - 5) * (73 / 45))
-            // Level 5: 5 damage
-            // Level 10: 5 + (5 * 1.622) = ~13 damage
-            // Level 25: 5 + (20 * 1.622) = ~37 damage
-            // Level 50: 5 + (45 * 1.622) = 78 damage
-            double baseDamage = 5;
-            if (camplevel > 5)
-            {
-                baseDamage = 5 + ((camplevel - 5) * (73.0 / 45.0));
-            }
-            double finalDamage = Math.Max(5, baseDamage);
-
-            DbSpell spell = new()
-            {
-                AllowAdd = false,
-                CastTime = 0,
-                Damage = finalDamage,
-                Value = -100,
-                ClientEffect = 10081,
-                Icon = 10081,
-                Name = "Echo's Siphon Proc",
-                Range = 300,
-                SpellID = dynamicSpellID,
-                LifeDrainReturn = 50,
-                Target = eSpellTarget.ENEMY.ToString(),
-                Type = eSpellType.Lifedrain.ToString(),
-                DamageType = (int)eDamageType.Spirit,
-                Uninterruptible = true,
-                MoveCast = true
-            };
-
-            Spell ltp = new(spell, 50);
-            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, ltp);
-            return m_lifetapProcSpell[camplevel] = ltp;
-        }
 
         private readonly Dictionary<byte, Spell> m_damageShieldBuffs = new();
         private Spell DamageShieldBuff(GamePlayer player)
@@ -813,84 +739,74 @@ namespace Blackthorn.GS
             return m_damageShieldBuffs[camplevel] = dsb; // Fixed: was m_damageAddBuffs
         }
 
-        private readonly Dictionary<byte, Spell> m_DirectDamageProcBuff = new();
-        private Spell DirectDamageProcBuff(GamePlayer player)
+        private Spell EchosRuin(GamePlayer player)
         {
             byte camplevel = ScalingLevel;
-            if (m_DirectDamageProcBuff.TryGetValue(camplevel, out var s))
-                return s;
-            Spell procSpellDD = DirectDamageProcSpell(player);
 
-            int dynamicSpellID = GenerateSafeSpellID(99007, camplevel, "Echo's Ruin");
+            // Define level thresholds and corresponding spell IDs for Echo's Ruin
+            int spellID;
+            if (camplevel >= 44)
+                spellID = 700012;
+            else if (camplevel >= 38)
+                spellID = 700011;
+            else if (camplevel >= 32)
+                spellID = 700010;
+            else if (camplevel >= 24)
+                spellID = 700009;
+            else if (camplevel >= 18)
+                spellID = 700008;
+            else if (camplevel >= 12)
+                spellID = 700007;
+            else // camplevel >= 5
+                spellID = 700006;
 
-            DbSpell spell = new()
+            // Load the spell from the database
+            var dbSpell = GameServer.Database.SelectObject<DbSpell>(DB.Column("SpellID").IsEqualTo(spellID));
+            if (dbSpell == null)
             {
-                AllowAdd = false,
-                CastTime = 1,
-                Duration = 60 * 30,
-                Frequency = 25,             //proc chance %
-                Value = procSpellDD.ID,       //hook to proc spell
-                ClientEffect = 1568,
-                Icon = 14877,
-                Name = "Echo's Ruin",
-                Range = 1500,
-                SpellID = dynamicSpellID,
-                Target = eSpellTarget.REALM.ToString(),
-                Type = eSpellType.OffensiveProc.ToString(),
-                DamageType = (int)eDamageType.Spirit,
-                Uninterruptible = true,
-                MoveCast = true
-            };
-
-            Spell dds = new(spell, 50);
-            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, dds);
-            return m_DirectDamageProcBuff[camplevel] = dds; // Fixed: was m_damageAddBuffs
-        }
-
-        private readonly Dictionary<byte, Spell> m_DirectDamageProcSpell = new();
-        private Spell DirectDamageProcSpell(GamePlayer player)
-        {
-            byte camplevel = ScalingLevel;
-            if (m_DirectDamageProcSpell.TryGetValue(camplevel, out var s))
-                return s;
-
-            int dynamicSpellID = GenerateSafeSpellID(99008, camplevel, "Echo's Ruin Proc");
-
-            // Calculate damage: minimum 5, scales from 5 at level 1 to 120 at level 50
-            // For levels 1-5: 5 damage
-            // For levels 6-50: scales from ~7 to 120
-            double baseDamage = 5;
-            if (camplevel > 5)
-            {
-                baseDamage = 5 + ((camplevel - 5) * (115.0 / 45.0));
+                Console.WriteLine($"ERROR: Echo's Ruin spell ID {spellID} not found in database for level {camplevel}");
+                return null;
             }
-            double finalDamage = Math.Max(5, baseDamage);
 
-            DbSpell spell = new()
-            {
-                AllowAdd = false,
-                CastTime = 3,
-                Duration = 0,
-                Damage = finalDamage,
-                Range = 300,
-                ClientEffect = 7509,
-                Icon = 7509,
-                Name = "Echo's Ruin Proc",
-                SpellID = dynamicSpellID,
-                Target = eSpellTarget.ENEMY.ToString(),
-                Type = eSpellType.DirectDamage.ToString(),
-                DamageType = (int)eDamageType.Spirit,
-                Uninterruptible = true,
-                MoveCast = true
-            };
-
-            Spell ddp = new(spell, 50);
-            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, ddp);
-            return m_DirectDamageProcSpell[camplevel] = ddp;
+            Spell spell = new Spell(dbSpell, 50);
+            return spell;
         }
 
+        private Spell EchosSiphon(GamePlayer player)
+        {
+            byte camplevel = ScalingLevel;
+
+            // Echo's Siphon is only available at level 10+
+            if (camplevel < 10)
+                return null;
+
+            // Define level thresholds and corresponding spell IDs for Echo's Siphon
+            int spellID;
+            if (camplevel >= 48)
+                spellID = 700005;
+            else if (camplevel >= 40)
+                spellID = 700004;
+            else if (camplevel >= 30)
+                spellID = 700003;
+            else if (camplevel >= 20)
+                spellID = 700002;
+            else // camplevel >= 10
+                spellID = 700001;
+
+            // Load the spell from the database
+            var dbSpell = GameServer.Database.SelectObject<DbSpell>(DB.Column("SpellID").IsEqualTo(spellID));
+            if (dbSpell == null)
+            {
+                Console.WriteLine($"ERROR: Echo's Siphon spell ID {spellID} not found in database for level {camplevel}");
+                return null;
+            }
+
+            Spell spell = new Spell(dbSpell, 50);
+            return spell;
+        }
 
         // ================= CAMP END =================
+
 
         public void NotifyItsOver()
         {
