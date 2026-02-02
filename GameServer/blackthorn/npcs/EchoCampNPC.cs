@@ -490,7 +490,7 @@ namespace Blackthorn.GS
 
                 case "Echo's Thorn":
                     SayTo(player, "Let your enemies cruelty turn upon them.");
-                    chosenSpell = EchosThorns(player);
+                    chosenSpell = EchosThorn(player);
                     break;
 
                 case "Echo's Siphon":
@@ -651,6 +651,35 @@ namespace Blackthorn.GS
             if (dbSpell == null)
             {
                 Console.WriteLine($"ERROR: Echo's Fury spell ID {spellID} not found in database for level {camplevel}");
+                return null;
+            }
+
+            Spell spell = new Spell(dbSpell, 50);
+            return spell;
+        }
+
+        private Spell EchosThorn(GamePlayer player)
+        {
+            byte camplevel = ScalingLevel;
+
+            // Define level thresholds and corresponding spell IDs for Echo's Fury
+            int spellID;
+            if (camplevel >= 45)
+                spellID = 700035;
+            else if (camplevel >= 35)
+                spellID = 700034;
+            else if (camplevel >= 25)
+                spellID = 700033;
+            else if (camplevel >= 15)
+                spellID = 700032;
+            else // camplevel >= 5
+                spellID = 700031;
+
+            // Load the spell from the database
+            var dbSpell = GameServer.Database.SelectObject<DbSpell>(DB.Column("SpellID").IsEqualTo(spellID));
+            if (dbSpell == null)
+            {
+                Console.WriteLine($"ERROR: Echo's Thorn spell ID {spellID} not found in database for level {camplevel}");
                 return null;
             }
 
