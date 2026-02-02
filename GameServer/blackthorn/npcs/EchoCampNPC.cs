@@ -8,6 +8,7 @@ using DOL.GS.Spells;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.AccessControl;
 using static DOL.GS.EchoService;
 
 namespace Blackthorn.GS
@@ -474,22 +475,22 @@ namespace Blackthorn.GS
             {
                 case "Echo's Serenity":
                     SayTo(player, "May your power never wane.");
-                    chosenSpell = PowerRegenBuff(player);
+                    chosenSpell = EchosSerenity(player);
                     break;
 
                 case "Echo's Fury":
                     SayTo(player, "Strike true, with my gratitude.");
-                    chosenSpell = DamageAddBuff(player);
+                    chosenSpell = EchosFury(player);
                     break;
 
                 case "Echo's Emendation":
                     SayTo(player, "May your wounds fade like my sorrow.");
-                    chosenSpell = HealthRegenBuff(player);
+                    chosenSpell = EchosEmendation(player);
                     break;
 
                 case "Echo's Thorn":
                     SayTo(player, "Let your enemies cruelty turn upon them.");
-                    chosenSpell = DamageShieldBuff(player);
+                    chosenSpell = EchosThorns(player);
                     break;
 
                 case "Echo's Siphon":
@@ -564,49 +565,33 @@ namespace Blackthorn.GS
         }
 
         // ================= SPELLS =================
-
-        /// <summary>
-        /// Generates a safe, unique SpellID by checking if the ID is already in use.
-        /// If collision detected, increments until a free ID is found.
-        /// </summary>
-        private int GenerateSafeSpellID(int baseID, byte level, string spellName)
+        private Spell EchosSerenity(GamePlayer player)
         {
-            int dynamicSpellID = baseID + (level * 100);
-            int attempts = 0;
-            const int MAX_ATTEMPTS = 100;
+            byte camplevel = ScalingLevel;
 
-            // Check if this SpellID already exists
-            while (attempts < MAX_ATTEMPTS)
+            // Define level thresholds and corresponding spell IDs for Echo's Fury
+            int spellID;
+            if (camplevel >= 45)
+                spellID = 700025;
+            else if (camplevel >= 35)
+                spellID = 700024;
+            else if (camplevel >= 25)
+                spellID = 700023;
+            else if (camplevel >= 15)
+                spellID = 700022;
+            else // (camplevel >= 5)
+                spellID = 700021;
+
+            // Load the spell from the database
+            var dbSpell = GameServer.Database.SelectObject<DbSpell>(DB.Column("SpellID").IsEqualTo(spellID));
+            if (dbSpell == null)
             {
-                var existingSpell = SkillBase.GetSpellByID(dynamicSpellID);
-
-                if (existingSpell == null)
-                {
-                    // ID is available
-                    if (attempts > 0)
-                    {
-                        // Log if we had to increment to find a free ID
-                        Console.WriteLine($"Echo Camp: SpellID collision detected for {spellName} at level {level}. Using ID {dynamicSpellID} instead of {baseID + (level * 100)}");
-                    }
-                    return dynamicSpellID;
-                }
-
-                // Check if the existing spell is one of ours (same name and level)
-                if (existingSpell.Name == spellName && existingSpell.Level == level)
-                {
-                    // This is our spell from a previous creation, safe to reuse
-                    return dynamicSpellID;
-                }
-
-                // Collision with a different spell, try next ID
-                dynamicSpellID++;
-                attempts++;
+                Console.WriteLine($"ERROR: Echo's Serenity spell ID {spellID} not found in database for level {camplevel}");
+                return null;
             }
 
-            // Fallback: use a high range to avoid most conflicts
-            int fallbackID = 99900 + (level * 100) + (baseID % 10);
-            Console.WriteLine($"Echo Camp WARNING: Could not find safe SpellID for {spellName} level {level} after {MAX_ATTEMPTS} attempts. Using fallback ID {fallbackID}");
-            return fallbackID;
+            Spell spell = new Spell(dbSpell, 50);
+            return spell;
         }
 
         private Spell EchosFury(GamePlayer player)
