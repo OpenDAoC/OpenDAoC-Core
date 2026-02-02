@@ -609,134 +609,39 @@ namespace Blackthorn.GS
             return fallbackID;
         }
 
-        private readonly Dictionary<byte, Spell> m_PowerRegenBuffs = new();
-        private Spell PowerRegenBuff(GamePlayer player)
-
+        private Spell EchosFury(GamePlayer player)
         {
             byte camplevel = ScalingLevel;
 
-            if (m_PowerRegenBuffs.TryGetValue(camplevel, out var s))
-                return s;
+            // Define level thresholds and corresponding spell IDs for Echo's Fury
+            int spellID;
+            if (camplevel >= 44)
+                spellID = 700020;
+            else if (camplevel >= 36)
+                spellID = 700019;
+            else if (camplevel >= 28)
+                spellID = 700018;
+            else if (camplevel >= 20)
+                spellID = 700017;
+            else if (camplevel >= 15)
+                spellID = 700016;
+            else if (camplevel >= 12)
+                spellID = 700015;
+            else if (camplevel >= 8)
+                spellID = 700014;
+            else // camplevel >= 5
+                spellID = 700013;
 
-            // Generate safe unique SpellID
-            int dynamicSpellID = GenerateSafeSpellID(99002, camplevel, "Echo's Vigor");
-
-            DbSpell spell = new()
+            // Load the spell from the database
+            var dbSpell = GameServer.Database.SelectObject<DbSpell>(DB.Column("SpellID").IsEqualTo(spellID));
+            if (dbSpell == null)
             {
-                AllowAdd = false,
-                CastTime = 1,
-                Duration = 60 * 30,
-                Value = Math.Max(1, camplevel / 10),
-                ClientEffect = 980,
-                Icon = 980,
-                Name = "Echo's Vigor",
-                Range = 1500,
-                SpellID = dynamicSpellID,
-                Target = eSpellTarget.REALM.ToString(),
-                Type = eSpellType.PowerRegenBuff.ToString(),
-                Uninterruptible = true,
-                MoveCast = true
-            };
+                Console.WriteLine($"ERROR: Echo's Fury spell ID {spellID} not found in database for level {camplevel}");
+                return null;
+            }
 
-            Spell pom = new(spell, 50);
-            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, pom);
-            return m_PowerRegenBuffs[camplevel] = pom;
-        }
-
-        private readonly Dictionary<byte, Spell> m_damageAddBuffs = new();
-        private Spell DamageAddBuff(GamePlayer player)
-        {
-            byte camplevel = ScalingLevel;
-            if (m_damageAddBuffs.TryGetValue(camplevel, out var s))
-                return s;
-
-            int dynamicSpellID = GenerateSafeSpellID(99001, camplevel, "Echo's Fury");
-
-            DbSpell spell = new()
-            {
-                AllowAdd = false,
-                CastTime = 1,
-                Duration = 60 * 30,
-                Damage = Math.Max(2, camplevel / 5),
-                ClientEffect = 18,
-                Icon = 18,
-                Name = "Echo's Fury",
-                Range = 1500,
-                SpellID = dynamicSpellID,
-                Target = eSpellTarget.REALM.ToString(),
-                Type = eSpellType.DamageAdd.ToString(),
-                DamageType = (int)eDamageType.Spirit,
-                Uninterruptible = true,
-                MoveCast = true
-            };
-
-            Spell dab = new(spell, 50);
-            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, dab);
-            return m_damageAddBuffs[camplevel] = dab;
-        }
-
-        private readonly Dictionary<byte, Spell> m_HealthRegenBuffs = new();
-        private Spell HealthRegenBuff(GamePlayer player)
-        {
-            byte camplevel = ScalingLevel;
-            if (m_HealthRegenBuffs.TryGetValue(camplevel, out var s))
-                return s;
-
-            int dynamicSpellID = GenerateSafeSpellID(99003, camplevel, "Echo's Emendation");
-
-            DbSpell spell = new()
-            {
-                AllowAdd = false,
-                CastTime = 1,
-                Duration = 60 * 30,
-                Value = Math.Max(2, camplevel / 3),
-                Frequency = 20,
-                ClientEffect = 4915,
-                Icon = 4915,
-                Name = "Echo's Emendation",
-                Range = 1500,
-                SpellID = dynamicSpellID,
-                Target = eSpellTarget.REALM.ToString(),
-                Type = eSpellType.HealthRegenBuff.ToString(),
-                Uninterruptible = true,
-                MoveCast = true
-            };
-
-            Spell hot = new(spell, 50);
-            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, hot);
-            return m_HealthRegenBuffs[camplevel] = hot;
-        }
-
-
-        private readonly Dictionary<byte, Spell> m_damageShieldBuffs = new();
-        private Spell DamageShieldBuff(GamePlayer player)
-        {
-            byte camplevel = ScalingLevel;
-            if (m_damageShieldBuffs.TryGetValue(camplevel, out var s))
-                return s;
-
-            int dynamicSpellID = GenerateSafeSpellID(99006, camplevel, "Echo's Thorn");
-
-            DbSpell spell = new()
-            {
-                AllowAdd = false,
-                CastTime = 1,
-                Duration = 60 * 30,
-                Damage = Math.Max(0.1, (camplevel - 5) / 45.0) * 12.8,
-                ClientEffect = 5277,
-                Icon = 5277,
-                Name = "Echo's Thorn",
-                SpellID = dynamicSpellID,
-                Target = eSpellTarget.REALM.ToString(),
-                Type = eSpellType.DamageShield.ToString(),
-                DamageType = (int)eDamageType.Spirit,
-                Uninterruptible = true,
-                MoveCast = true
-            };
-
-            Spell dsb = new(spell, 50);
-            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, dsb);
-            return m_damageShieldBuffs[camplevel] = dsb; // Fixed: was m_damageAddBuffs
+            Spell spell = new Spell(dbSpell, 50);
+            return spell;
         }
 
         private Spell EchosRuin(GamePlayer player)
