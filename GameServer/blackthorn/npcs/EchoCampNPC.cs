@@ -594,6 +594,35 @@ namespace Blackthorn.GS
             return spell;
         }
 
+        private Spell EchosEmendation(GamePlayer player)
+        {
+            byte camplevel = ScalingLevel;
+
+            // Define level thresholds and corresponding spell IDs for Echo's Fury
+            int spellID;
+            if (camplevel >= 45)
+                spellID = 700030;
+            else if (camplevel >= 35)
+                spellID = 700029;
+            else if (camplevel >= 25)
+                spellID = 700028;
+            else if (camplevel >= 15)
+                spellID = 700027;
+            else // (camplevel >= 5)
+                spellID = 700026;
+
+            // Load the spell from the database
+            var dbSpell = GameServer.Database.SelectObject<DbSpell>(DB.Column("SpellID").IsEqualTo(spellID));
+            if (dbSpell == null)
+            {
+                Console.WriteLine($"ERROR: Echo's Emendation spell ID {spellID} not found in database for level {camplevel}");
+                return null;
+            }
+
+            Spell spell = new Spell(dbSpell, 50);
+            return spell;
+        }
+
         private Spell EchosFury(GamePlayer player)
         {
             byte camplevel = ScalingLevel;
