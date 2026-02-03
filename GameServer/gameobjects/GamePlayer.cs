@@ -6315,8 +6315,13 @@ namespace DOL.GS
             List<GamePlayer> players;
 
             if (messageDistance == 0)
-                players = ClientService.Instance.GetPlayersInOldFrontiers(eRealm.None);
-            //players = ClientService.Instance.GetPlayersOfRegion(CurrentRegion);
+            {
+                // Old Thidranki (region 238) is not included in GetPlayersInOldFrontiers, so handle it separately
+                if (CurrentRegionID == 238)
+                    players = ClientService.Instance.GetPlayersOfRegion(CurrentRegion);
+                else
+                    players = ClientService.Instance.GetPlayersInOldFrontiers(eRealm.None);
+            }
             else
                 players = GetPlayersInRadius(messageDistance);
 
@@ -6326,7 +6331,8 @@ namespace DOL.GS
                 // check for gameplayer is needed because killers realm don't see deaths by guards
                 if (
                     (player != killer) && (
-                        (killer != null && killer is GamePlayer && GameServer.ServerRules.IsSameRealm((GamePlayer)killer, player, true))
+                        (CurrentZone.ID == 299) // Show all death messages in Thidranki to all realms
+                        || (killer != null && killer is GamePlayer && GameServer.ServerRules.IsSameRealm((GamePlayer)killer, player, true))
                         || (GameServer.ServerRules.IsSameRealm(this, player, true))
                         || (Properties.DEATH_MESSAGES_ALL_REALMS && (killer is GamePlayer || killer is GameKeepGuard))) //Only show Player/Guard kills if shown to all realms
                 )
