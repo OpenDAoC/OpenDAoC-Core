@@ -1060,17 +1060,6 @@ namespace Blackthorn.GS
                     eChatLoc.CL_ChatWindow);
             }
 
-            // Broadcast to entire zone
-            try
-            {
-                BroadcastCampCleared();
-            }
-            catch (Exception ex)
-            {
-                // Log error but don't let it break the camp completion
-                Console.WriteLine($"Error broadcasting camp cleared: {ex.Message}");
-            }
-
             Model = AliveModel;
 
             // Remove visual corpse immediately
@@ -1083,41 +1072,6 @@ namespace Blackthorn.GS
             // Note: Camp will now despawn 30 seconds after the last player interaction
             // This is handled by the CheckInactiveCamps method in EchoService
         }
-
-        private void BroadcastCampCleared()
-        {
-            if (Camp?.Members == null || Camp.Members.Count == 0)
-                return;
-
-            var zone = CurrentZone;
-            if (zone == null)
-                return;
-
-            var players = zone.GetPlayersOfZone();
-            if (players.Count == 0)
-                return;
-
-            const int BROADCAST_RADIUS = 45000; // Only notify players within 15000 units
-
-            string msg = "A curse has been lifted, a Lost Soul has been set free!";
-
-            foreach (var player in players)
-            {
-                // Check if player is in the same zone
-                if (player.CurrentZone?.ID != zone.ID)
-                    continue;
-
-                // Check if player is within broadcast radius of the camp
-                double distance = player.GetDistanceTo(this);
-                if (distance > BROADCAST_RADIUS)
-                    continue;
-
-                // Player is close enough - send the message
-                player.Out.SendMessage(msg, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
-                player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow);
-            }
-        }
-
         public class EchoCampNPCBrain : StandardMobBrain { }
     }
 }
