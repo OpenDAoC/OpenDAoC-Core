@@ -42,6 +42,7 @@ namespace DOL.GS
         private const int MAX_ECHOED_CAMPS_PER_ZONE = 3;
         private const int ROTATION_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes - check if camps need spawning
         private const int BROADCAST_INTERVAL_MS = 2 * 60 * 1000; // 2 minutes - periodic broadcast interval
+        public static readonly int BROADCAST_RADIUS = 60000; // Broadcast radius for camp messages
 
         // Hybrid lifespan system
         private const int CAMP_BASE_LIFESPAN_MS = 30 * 60 * 1000; // 30 minutes base lifespan
@@ -803,8 +804,6 @@ namespace DOL.GS
             var players = zone.GetPlayersOfZone();
             if (players.Count == 0) return;
 
-            const int BROADCAST_RADIUS = 60000; // Only notify players within 15000 units
-
             foreach (var camp in camps)
             {
                 if (camp?.Members == null || camp.Members.Count == 0 || camp.NPC == null)
@@ -839,8 +838,6 @@ namespace DOL.GS
             if (players.Count == 0) return;
 
             if (camp?.Members == null || camp.Members.Count == 0) return;
-
-            const int BROADCAST_RADIUS = 15000; // Only notify players within 15000 units
 
             // Find a valid reference point (either NPC or first available mob)
             GameNPC referenceNPC = camp.NPC;
@@ -880,8 +877,6 @@ namespace DOL.GS
             if (players.Count == 0) return;
 
             if (camp?.Members == null || camp.Members.Count == 0) return;
-
-            const int BROADCAST_RADIUS = 15000; // Only notify players within 15000 units
 
             // Find a valid reference point (either NPC or first available mob)
             GameNPC referenceNPC = camp.NPC;
@@ -932,6 +927,7 @@ namespace DOL.GS
             public long SpawnTime { get; set; }
             public bool CompletedAndAwaitingRemoval { get; set; } = false;
             public bool ClearedBroadcastSent { get; set; } = false;
+            public long LastLoggedExtension { get; set; } = 0;
             public EchoCamp(string name, List<GameNPC> members, EchoCampType type)
             {
                 Name = name;
