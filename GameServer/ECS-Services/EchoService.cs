@@ -741,7 +741,7 @@ namespace DOL.GS
             var players = zone.GetPlayersOfZone();
             if (players.Count == 0) return;
 
-            const int BROADCAST_RADIUS = 15000; // Only notify players within 15000 units
+            const int BROADCAST_RADIUS = 60000; // Only notify players within 15000 units
 
             foreach (var camp in camps)
             {
