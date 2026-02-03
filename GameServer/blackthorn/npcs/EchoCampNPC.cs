@@ -8,6 +8,7 @@ using DOL.GS.Spells;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.AccessControl;
 using static DOL.GS.EchoService;
 
 namespace Blackthorn.GS
@@ -60,6 +61,10 @@ namespace Blackthorn.GS
                         JumpToNearestCamp(player);
                         break;
 
+                    case "jumpto":
+                        JumpToCampByIndex(player, args);
+                        break;
+
                     case "list":
                         ListActiveCamps(player);
                         break;
@@ -89,7 +94,8 @@ namespace Blackthorn.GS
                 player.Out.SendMessage("Echo Camp Debug Commands:", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage("═══════════════════════════════════════", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage("/echo - Shows this help menu", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                player.Out.SendMessage("/echo jump - Teleports you to the nearest active camp in your zone", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("/echo jump - Lists all active camps across ALL realms with detailed info", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("/echo jumpto <index> - Teleports to a camp by its index from the jump list", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage("/echo list - Lists all active echo camps in your current region", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage("/echo spawn [level] - Spawns a debug Lost Soul at your location (optional level)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage("/echo rotate - Shows rotation command options", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -240,45 +246,192 @@ namespace Blackthorn.GS
 
             private void JumpToNearestCamp(GamePlayer player)
             {
-                var zone = player.CurrentZone;
-                if (zone == null)
-                {
-                    player.Out.SendMessage("Error: Could not determine your current zone.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return;
-                }
+                // Collect all active camps from ALL zones across ALL regions
+                var allCamps = new List<dynamic>();
 
-                // Get all active camps in this zone
-                if (!EchoService.Instance.EchoedCamps.TryGetValue(zone.ID, out var camps) || camps.Count == 0)
+                // Iterate through all regions
+                foreach (var region in WorldMgr.GetAllRegions())
                 {
-                    player.Out.SendMessage("No active echo camps found in your current zone.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return;
-                }
+                    if (region == null || region.Zones == null)
+                        continue;
 
-                // Find the nearest camp with a valid NPC
-                EchoCamp nearestCamp = null;
-                double nearestDistance = double.MaxValue;
-
-                foreach (var camp in camps)
-                {
-                    if (camp.NPC != null && camp.NPC.ObjectState == GameObject.eObjectState.Active)
+                    foreach (var zone in region.Zones)
                     {
-                        double distance = player.GetDistanceTo(camp.NPC);
-                        if (distance < nearestDistance)
+                        if (!EchoService.Instance.EchoedCamps.TryGetValue(zone.ID, out var camps) || camps.Count == 0)
+                            continue;
+
+                        foreach (var camp in camps)
                         {
-                            nearestDistance = distance;
-                            nearestCamp = camp;
+                            if (camp.NPC == null || camp.NPC.ObjectState != GameObject.eObjectState.Active)
+                                continue;
+
+                            // Calculate remaining lifespan
+                            long currentTime = DOL.GS.GameLoop.GameLoopTime;
+                            long timeSinceSpawn = currentTime - camp.SpawnTime;
+                            long baseExpiry = camp.SpawnTime + (30 * 60 * 1000); // 30 min base
+                            long maxExpiry = camp.SpawnTime + (45 * 60 * 1000); // 45 min max
+                            long combatExtendedExpiry = camp.LastActivityTime + (5 * 60 * 1000); // 5 min extension
+                            long effectiveExpiry = Math.Min(maxExpiry, Math.Max(baseExpiry, combatExtendedExpiry));
+                            long remainingMs = effectiveExpiry - currentTime;
+                            int remainingMinutes = Math.Max(0, (int)(remainingMs / 1000 / 60));
+
+                            // Determine if camp is active or stale
+                            bool isInCombat = IsCampInActiveCombat(camp);
+                            bool isStale = remainingMinutes <= 5 && !isInCombat;
+                            string status = camp.IsCleared() ? "CLEARED" :
+                                           isInCombat ? "COMBAT" :
+                                           isStale ? "STALE" : "ACTIVE";
+
+                            // Get mob level (from first member)
+                            byte mobLevel = camp.Members.Count > 0 ? camp.Members[0].Level : (byte)0;
+
+                            // Get realm name from the NPC
+                            string realmName = camp.NPC.Realm switch
+                            {
+                                eRealm.Albion => "ALB",
+                                eRealm.Midgard => "MID",
+                                eRealm.Hibernia => "HIB",
+                                _ => "NONE"
+                            };
+
+                            allCamps.Add(new
+                            {
+                                Camp = camp,
+                                Zone = zone,
+                                Region = region,
+                                Distance = player.GetDistanceTo(camp.NPC),
+                                MobLevel = mobLevel,
+                                RemainingMinutes = remainingMinutes,
+                                Status = status,
+                                IsCleared = camp.IsCleared(),
+                                Realm = realmName
+                            });
                         }
                     }
                 }
 
-                if (nearestCamp == null)
+                if (allCamps.Count == 0)
                 {
-                    player.Out.SendMessage("No valid camp NPCs found in your zone.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage("No active echo camps found in any realm.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return;
                 }
 
-                player.MoveTo(nearestCamp.NPC.CurrentRegionID, nearestCamp.NPC.X, nearestCamp.NPC.Y, nearestCamp.NPC.Z, nearestCamp.NPC.Heading);
-                player.Out.SendMessage($"Teleported to camp '{nearestCamp.Name}' ({nearestCamp.GetKillProgress()}/{nearestCamp.Members.Count} cleared)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                // Sort by: Realm, then cleared last, then by distance
+                allCamps = allCamps.OrderBy(c => c.Realm).ThenBy(c => c.IsCleared ? 1 : 0).ThenBy(c => c.Distance).ToList();
+
+                // Store camp list in temp properties for jump functionality
+                player.TempProperties.SetProperty("EchoCampJumpList", allCamps);
+
+                // Display header
+                player.Out.SendMessage("═══════════════════════════════════════════════════════════════════════════════", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"Active Echo Camps Across All Realms:", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("═══════════════════════════════════════════════════════════════════════════════", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                // Display each camp with clickable [JUMP] link
+                string currentRealm = "";
+                for (int i = 0; i < allCamps.Count; i++)
+                {
+                    var campInfo = allCamps[i];
+                    var camp = campInfo.Camp;
+                    var zone = campInfo.Zone;
+                    var region = campInfo.Region;
+
+                    // Show realm header when it changes
+                    if (currentRealm != campInfo.Realm)
+                    {
+                        currentRealm = campInfo.Realm;
+                        player.Out.SendMessage($"", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        player.Out.SendMessage($"─── {currentRealm} - {region.Description} ───", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    }
+
+                    int progress = camp.GetKillProgress();
+                    int total = camp.Members.Count;
+                    int distance = (int)campInfo.Distance;
+
+                    string progressStr = campInfo.IsCleared ? "CLEARED" : $"{progress}/{total}";
+
+                    // Create camp display line with index
+                    string campLine = $"  [{i}] [{campInfo.Status}] {camp.Name} (Lv{campInfo.MobLevel}) - {progressStr} - {campInfo.RemainingMinutes}m left - {distance}u - {zone.Description}";
+
+                    player.Out.SendMessage(campLine, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+
+                player.Out.SendMessage("═══════════════════════════════════════════════════════════════════════════════", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"Total: {allCamps.Count} active camp(s) across all realms.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"Use '/echo jumpto <number>' to teleport to any camp.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"Example: /echo jumpto 0 (teleports to the first camp in the list)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+
+            private bool IsCampInActiveCombat(EchoCamp camp)
+            {
+                // Check if any camp members are currently in combat
+                foreach (var mob in camp.Members)
+                {
+                    if (mob != null && mob.IsAlive && mob.InCombat)
+                    {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            private void JumpToCampByIndex(GamePlayer player, string[] args)
+            {
+                if (args.Length < 3)
+                {
+                    player.Out.SendMessage("Usage: /echo jumpto <index>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage("Use '/echo jump' first to see the list of camps with their indices.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                if (!int.TryParse(args[2], out int index))
+                {
+                    player.Out.SendMessage("Invalid index. Please provide a number.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                var allCamps = player.TempProperties.GetProperty<List<dynamic>>("EchoCampJumpList");
+
+                if (allCamps == null)
+                {
+                    player.Out.SendMessage("No camp list found. Use '/echo jump' first to see available camps.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                if (index < 0 || index >= allCamps.Count)
+                {
+                    player.Out.SendMessage($"Invalid camp index. Please choose a number between 0 and {allCamps.Count - 1}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                var selectedCampInfo = allCamps[index];
+                var camp = selectedCampInfo.Camp;
+
+                // Teleport player to the selected camp
+                player.MoveTo(camp.NPC.CurrentRegionID, camp.NPC.X, camp.NPC.Y, camp.NPC.Z, camp.NPC.Heading);
+                player.Out.SendMessage($"Teleported to camp '{camp.Name}' ({camp.GetKillProgress()}/{camp.Members.Count} cleared)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+
+            private void OnCampSelectionResponse(GamePlayer player, byte response)
+            {
+                // Response is the index of the selected option (0-based)
+                var allCamps = player.TempProperties.GetProperty<List<dynamic>>("EchoCampJumpList");
+
+                if (allCamps == null || response >= allCamps.Count)
+                {
+                    player.Out.SendMessage("Invalid camp selection.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                var selectedCampInfo = allCamps[response];
+                var camp = selectedCampInfo.Camp;
+
+                // Teleport player to the selected camp
+                player.MoveTo(camp.NPC.CurrentRegionID, camp.NPC.X, camp.NPC.Y, camp.NPC.Z, camp.NPC.Heading);
+                player.Out.SendMessage($"Teleported to camp '{camp.Name}' ({camp.GetKillProgress()}/{camp.Members.Count} cleared)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                // Clean up temp property
+                player.TempProperties.RemoveProperty("EchoCampJumpList");
             }
 
             private void ListActiveCamps(GamePlayer player)
@@ -615,36 +768,41 @@ namespace Blackthorn.GS
             {
                 case "Echo's Serenity":
                     SayTo(player, "May your power never wane.");
-                    chosenSpell = PowerRegenBuff(player);
+                    chosenSpell = EchosSerenity(player);
                     break;
 
                 case "Echo's Fury":
                     SayTo(player, "Strike true, with my gratitude.");
-                    chosenSpell = DamageAddBuff(player);
+                    chosenSpell = EchosFury(player);
                     break;
 
                 case "Echo's Emendation":
                     SayTo(player, "May your wounds fade like my sorrow.");
-                    chosenSpell = HealthRegenBuff(player);
+                    chosenSpell = EchosEmendation(player);
                     break;
 
                 case "Echo's Thorn":
                     SayTo(player, "Let your enemies cruelty turn upon them.");
-                    chosenSpell = DamageShieldBuff(player);
+                    chosenSpell = EchosThorn(player);
                     break;
 
                 case "Echo's Siphon":
-                    SayTo(player, "May your enemies life sustain you.");
-                    chosenSpell = LifetapProcBuff(player);
+                    chosenSpell = EchosSiphon(player);
+                    if (chosenSpell == null)
+                    {
+                        // NPC is too weak to cast Echo's Siphon (below level 10)
+                        SayTo(player, "I am too weak to give you this blessing, please choose another.");
+                        return true; // Exit early without flagging player as blessed
+                    }
+                    SayTo(player, "Steal thy essence.");
                     break;
 
                 case "Echo's Ruin":
-                    SayTo(player, "All things must end.");
-                    chosenSpell = DirectDamageProcBuff(player);
+                    SayTo(player, "May your weapons cause ruin");
+                    chosenSpell = EchosRuin(player);
                     break;
 
-                default:
-                    return false;
+
             }
 
             // Cast on player
@@ -700,338 +858,196 @@ namespace Blackthorn.GS
         }
 
         // ================= SPELLS =================
-
-        /// <summary>
-        /// Generates a safe, unique SpellID by checking if the ID is already in use.
-        /// If collision detected, increments until a free ID is found.
-        /// </summary>
-        private int GenerateSafeSpellID(int baseID, byte level, string spellName)
+        private Spell EchosSerenity(GamePlayer player)
         {
-            int dynamicSpellID = baseID + (level * 100);
-            int attempts = 0;
-            const int MAX_ATTEMPTS = 100;
+            byte camplevel = ScalingLevel;
 
-            // Check if this SpellID already exists
-            while (attempts < MAX_ATTEMPTS)
+            // Define level thresholds and corresponding spell IDs for Echo's Fury
+            int spellID;
+            if (camplevel >= 45)
+                spellID = 700025;
+            else if (camplevel >= 35)
+                spellID = 700024;
+            else if (camplevel >= 25)
+                spellID = 700023;
+            else if (camplevel >= 15)
+                spellID = 700022;
+            else // (camplevel >= 5)
+                spellID = 700021;
+
+            // Load the spell from the database
+            var dbSpell = GameServer.Database.SelectObject<DbSpell>(DB.Column("SpellID").IsEqualTo(spellID));
+            if (dbSpell == null)
             {
-                var existingSpell = SkillBase.GetSpellByID(dynamicSpellID);
-
-                if (existingSpell == null)
-                {
-                    // ID is available
-                    if (attempts > 0)
-                    {
-                        // Log if we had to increment to find a free ID
-                        Console.WriteLine($"Echo Camp: SpellID collision detected for {spellName} at level {level}. Using ID {dynamicSpellID} instead of {baseID + (level * 100)}");
-                    }
-                    return dynamicSpellID;
-                }
-
-                // Check if the existing spell is one of ours (same name and level)
-                if (existingSpell.Name == spellName && existingSpell.Level == level)
-                {
-                    // This is our spell from a previous creation, safe to reuse
-                    return dynamicSpellID;
-                }
-
-                // Collision with a different spell, try next ID
-                dynamicSpellID++;
-                attempts++;
+                Console.WriteLine($"ERROR: Echo's Serenity spell ID {spellID} not found in database for level {camplevel}");
+                return null;
             }
 
-            // Fallback: use a high range to avoid most conflicts
-            int fallbackID = 99900 + (level * 100) + (baseID % 10);
-            Console.WriteLine($"Echo Camp WARNING: Could not find safe SpellID for {spellName} level {level} after {MAX_ATTEMPTS} attempts. Using fallback ID {fallbackID}");
-            return fallbackID;
+            Spell spell = new Spell(dbSpell, 50);
+            return spell;
         }
 
-        private readonly Dictionary<byte, Spell> m_PowerRegenBuffs = new();
-        private Spell PowerRegenBuff(GamePlayer player)
-
+        private Spell EchosEmendation(GamePlayer player)
         {
             byte camplevel = ScalingLevel;
 
-            if (m_PowerRegenBuffs.TryGetValue(camplevel, out var s))
-                return s;
+            // Define level thresholds and corresponding spell IDs for Echo's Fury
+            int spellID;
+            if (camplevel >= 45)
+                spellID = 700030;
+            else if (camplevel >= 35)
+                spellID = 700029;
+            else if (camplevel >= 25)
+                spellID = 700028;
+            else if (camplevel >= 15)
+                spellID = 700027;
+            else // (camplevel >= 5)
+                spellID = 700026;
 
-            // Generate safe unique SpellID
-            int dynamicSpellID = GenerateSafeSpellID(99002, camplevel, "Echo's Vigor");
-
-            DbSpell spell = new()
+            // Load the spell from the database
+            var dbSpell = GameServer.Database.SelectObject<DbSpell>(DB.Column("SpellID").IsEqualTo(spellID));
+            if (dbSpell == null)
             {
-                AllowAdd = false,
-                CastTime = 1,
-                Duration = 60 * 30,
-                Value = Math.Max(1, camplevel / 10),
-                ClientEffect = 980,
-                Icon = 980,
-                Name = "Echo's Vigor",
-                Range = 1500,
-                SpellID = dynamicSpellID,
-                Target = eSpellTarget.REALM.ToString(),
-                Type = eSpellType.PowerRegenBuff.ToString(),
-                Uninterruptible = true,
-                MoveCast = true
-            };
-
-            Spell pom = new(spell, 50);
-            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, pom);
-            return m_PowerRegenBuffs[camplevel] = pom;
-        }
-
-        private readonly Dictionary<byte, Spell> m_damageAddBuffs = new();
-        private Spell DamageAddBuff(GamePlayer player)
-        {
-            byte camplevel = ScalingLevel;
-            if (m_damageAddBuffs.TryGetValue(camplevel, out var s))
-                return s;
-
-            int dynamicSpellID = GenerateSafeSpellID(99001, camplevel, "Echo's Fury");
-
-            DbSpell spell = new()
-            {
-                AllowAdd = false,
-                CastTime = 1,
-                Duration = 60 * 30,
-                Damage = Math.Max(2, camplevel / 5),
-                ClientEffect = 18,
-                Icon = 18,
-                Name = "Echo's Fury",
-                Range = 1500,
-                SpellID = dynamicSpellID,
-                Target = eSpellTarget.REALM.ToString(),
-                Type = eSpellType.DamageAdd.ToString(),
-                DamageType = (int)eDamageType.Spirit,
-                Uninterruptible = true,
-                MoveCast = true
-            };
-
-            Spell dab = new(spell, 50);
-            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, dab);
-            return m_damageAddBuffs[camplevel] = dab;
-        }
-
-        private readonly Dictionary<byte, Spell> m_HealthRegenBuffs = new();
-        private Spell HealthRegenBuff(GamePlayer player)
-        {
-            byte camplevel = ScalingLevel;
-            if (m_HealthRegenBuffs.TryGetValue(camplevel, out var s))
-                return s;
-
-            int dynamicSpellID = GenerateSafeSpellID(99003, camplevel, "Echo's Emendation");
-
-            DbSpell spell = new()
-            {
-                AllowAdd = false,
-                CastTime = 1,
-                Duration = 60 * 30,
-                Value = Math.Max(2, camplevel / 3),
-                Frequency = 20,
-                ClientEffect = 4915,
-                Icon = 4915,
-                Name = "Echo's Emendation",
-                Range = 1500,
-                SpellID = dynamicSpellID,
-                Target = eSpellTarget.REALM.ToString(),
-                Type = eSpellType.HealthRegenBuff.ToString(),
-                Uninterruptible = true,
-                MoveCast = true
-            };
-
-            Spell hot = new(spell, 50);
-            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, hot);
-            return m_HealthRegenBuffs[camplevel] = hot;
-        }
-
-        private readonly Dictionary<byte, Spell> m_lifetapProcBuff = new();
-        private Spell LifetapProcBuff(GamePlayer player)
-        {
-            byte camplevel = ScalingLevel;
-            if (m_lifetapProcBuff.TryGetValue(camplevel, out var s))
-                return s;
-            Spell procSpell = LifetapProcSpell(player);
-
-            int dynamicSpellID = GenerateSafeSpellID(99004, camplevel, "Echo's Siphon");
-
-            DbSpell spell = new()
-            {
-                AllowAdd = false,
-                CastTime = 1,
-                Duration = 60 * 30,
-                Frequency = 30,             //proc chance %
-                Value = procSpell.ID,       //hook to proc spell
-                ClientEffect = 9626,
-                Icon = 9626,
-                Name = "Echo's Siphon",
-                Range = 1500,
-                SpellID = dynamicSpellID,
-                Target = eSpellTarget.REALM.ToString(),
-                Type = eSpellType.OffensiveProc.ToString(),
-                DamageType = (int)eDamageType.Spirit,
-                Uninterruptible = true,
-                MoveCast = true
-            };
-
-            Spell ltb = new(spell, 50);
-            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, ltb);
-            return m_lifetapProcBuff[camplevel] = ltb;
-        }
-
-        private readonly Dictionary<byte, Spell> m_lifetapProcSpell = new();
-        private Spell LifetapProcSpell(GamePlayer player)
-        {
-            byte camplevel = ScalingLevel;
-            if (m_lifetapProcSpell.TryGetValue(camplevel, out var s))
-                return s;
-
-            int dynamicSpellID = GenerateSafeSpellID(99005, camplevel, "Echo's Siphon Proc");
-
-            // Calculate damage: minimum 5, scales from 5 at level 5 to 78 at level 50
-            // Formula: 5 + ((level - 5) * (73 / 45))
-            // Level 5: 5 damage
-            // Level 10: 5 + (5 * 1.622) = ~13 damage
-            // Level 25: 5 + (20 * 1.622) = ~37 damage
-            // Level 50: 5 + (45 * 1.622) = 78 damage
-            double baseDamage = 5;
-            if (camplevel > 5)
-            {
-                baseDamage = 5 + ((camplevel - 5) * (73.0 / 45.0));
+                Console.WriteLine($"ERROR: Echo's Emendation spell ID {spellID} not found in database for level {camplevel}");
+                return null;
             }
-            double finalDamage = Math.Max(5, baseDamage);
 
-            DbSpell spell = new()
-            {
-                AllowAdd = false,
-                CastTime = 0,
-                Damage = finalDamage,
-                Value = -100,
-                ClientEffect = 10081,
-                Icon = 10081,
-                Name = "Echo's Siphon Proc",
-                Range = 300,
-                SpellID = dynamicSpellID,
-                LifeDrainReturn = 50,
-                Target = eSpellTarget.ENEMY.ToString(),
-                Type = eSpellType.Lifedrain.ToString(),
-                DamageType = (int)eDamageType.Spirit,
-                Uninterruptible = true,
-                MoveCast = true
-            };
-
-            Spell ltp = new(spell, 50);
-            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, ltp);
-            return m_lifetapProcSpell[camplevel] = ltp;
+            Spell spell = new Spell(dbSpell, 50);
+            return spell;
         }
 
-        private readonly Dictionary<byte, Spell> m_damageShieldBuffs = new();
-        private Spell DamageShieldBuff(GamePlayer player)
+        private Spell EchosFury(GamePlayer player)
         {
             byte camplevel = ScalingLevel;
-            if (m_damageShieldBuffs.TryGetValue(camplevel, out var s))
-                return s;
 
-            int dynamicSpellID = GenerateSafeSpellID(99006, camplevel, "Echo's Thorn");
+            // Define level thresholds and corresponding spell IDs for Echo's Fury
+            int spellID;
+            if (camplevel >= 44)
+                spellID = 700020;
+            else if (camplevel >= 36)
+                spellID = 700019;
+            else if (camplevel >= 28)
+                spellID = 700018;
+            else if (camplevel >= 20)
+                spellID = 700017;
+            else if (camplevel >= 15)
+                spellID = 700016;
+            else if (camplevel >= 12)
+                spellID = 700015;
+            else if (camplevel >= 8)
+                spellID = 700014;
+            else // camplevel >= 5
+                spellID = 700013;
 
-            DbSpell spell = new()
+            // Load the spell from the database
+            var dbSpell = GameServer.Database.SelectObject<DbSpell>(DB.Column("SpellID").IsEqualTo(spellID));
+            if (dbSpell == null)
             {
-                AllowAdd = false,
-                CastTime = 1,
-                Duration = 60 * 30,
-                Damage = Math.Max(0.1, (camplevel - 5) / 45.0) * 12.8,
-                ClientEffect = 5277,
-                Icon = 5277,
-                Name = "Echo's Thorn",
-                SpellID = dynamicSpellID,
-                Target = eSpellTarget.REALM.ToString(),
-                Type = eSpellType.DamageShield.ToString(),
-                DamageType = (int)eDamageType.Spirit,
-                Uninterruptible = true,
-                MoveCast = true
-            };
-
-            Spell dsb = new(spell, 50);
-            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, dsb);
-            return m_damageShieldBuffs[camplevel] = dsb; // Fixed: was m_damageAddBuffs
-        }
-
-        private readonly Dictionary<byte, Spell> m_DirectDamageProcBuff = new();
-        private Spell DirectDamageProcBuff(GamePlayer player)
-        {
-            byte camplevel = ScalingLevel;
-            if (m_DirectDamageProcBuff.TryGetValue(camplevel, out var s))
-                return s;
-            Spell procSpellDD = DirectDamageProcSpell(player);
-
-            int dynamicSpellID = GenerateSafeSpellID(99007, camplevel, "Echo's Ruin");
-
-            DbSpell spell = new()
-            {
-                AllowAdd = false,
-                CastTime = 1,
-                Duration = 60 * 30,
-                Frequency = 25,             //proc chance %
-                Value = procSpellDD.ID,       //hook to proc spell
-                ClientEffect = 1568,
-                Icon = 14877,
-                Name = "Echo's Ruin",
-                Range = 1500,
-                SpellID = dynamicSpellID,
-                Target = eSpellTarget.REALM.ToString(),
-                Type = eSpellType.OffensiveProc.ToString(),
-                DamageType = (int)eDamageType.Spirit,
-                Uninterruptible = true,
-                MoveCast = true
-            };
-
-            Spell dds = new(spell, 50);
-            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, dds);
-            return m_DirectDamageProcBuff[camplevel] = dds; // Fixed: was m_damageAddBuffs
-        }
-
-        private readonly Dictionary<byte, Spell> m_DirectDamageProcSpell = new();
-        private Spell DirectDamageProcSpell(GamePlayer player)
-        {
-            byte camplevel = ScalingLevel;
-            if (m_DirectDamageProcSpell.TryGetValue(camplevel, out var s))
-                return s;
-
-            int dynamicSpellID = GenerateSafeSpellID(99008, camplevel, "Echo's Ruin Proc");
-
-            // Calculate damage: minimum 5, scales from 5 at level 1 to 120 at level 50
-            // For levels 1-5: 5 damage
-            // For levels 6-50: scales from ~7 to 120
-            double baseDamage = 5;
-            if (camplevel > 5)
-            {
-                baseDamage = 5 + ((camplevel - 5) * (115.0 / 45.0));
+                Console.WriteLine($"ERROR: Echo's Fury spell ID {spellID} not found in database for level {camplevel}");
+                return null;
             }
-            double finalDamage = Math.Max(5, baseDamage);
 
-            DbSpell spell = new()
-            {
-                AllowAdd = false,
-                CastTime = 3,
-                Duration = 0,
-                Damage = finalDamage,
-                Range = 300,
-                ClientEffect = 7509,
-                Icon = 7509,
-                Name = "Echo's Ruin Proc",
-                SpellID = dynamicSpellID,
-                Target = eSpellTarget.ENEMY.ToString(),
-                Type = eSpellType.DirectDamage.ToString(),
-                DamageType = (int)eDamageType.Spirit,
-                Uninterruptible = true,
-                MoveCast = true
-            };
-
-            Spell ddp = new(spell, 50);
-            SkillBase.AddScriptedSpell(GlobalSpellsLines.Lost_Soul, ddp);
-            return m_DirectDamageProcSpell[camplevel] = ddp;
+            Spell spell = new Spell(dbSpell, 50);
+            return spell;
         }
 
+        private Spell EchosThorn(GamePlayer player)
+        {
+            byte camplevel = ScalingLevel;
+
+            // Define level thresholds and corresponding spell IDs for Echo's Fury
+            int spellID;
+            if (camplevel >= 45)
+                spellID = 700035;
+            else if (camplevel >= 35)
+                spellID = 700034;
+            else if (camplevel >= 25)
+                spellID = 700033;
+            else if (camplevel >= 15)
+                spellID = 700032;
+            else // camplevel >= 5
+                spellID = 700031;
+
+            // Load the spell from the database
+            var dbSpell = GameServer.Database.SelectObject<DbSpell>(DB.Column("SpellID").IsEqualTo(spellID));
+            if (dbSpell == null)
+            {
+                Console.WriteLine($"ERROR: Echo's Thorn spell ID {spellID} not found in database for level {camplevel}");
+                return null;
+            }
+
+            Spell spell = new Spell(dbSpell, 50);
+            return spell;
+        }
+
+        private Spell EchosRuin(GamePlayer player)
+        {
+            byte camplevel = ScalingLevel;
+
+            // Define level thresholds and corresponding spell IDs for Echo's Ruin
+            int spellID;
+            if (camplevel >= 44)
+                spellID = 700012;
+            else if (camplevel >= 38)
+                spellID = 700011;
+            else if (camplevel >= 32)
+                spellID = 700010;
+            else if (camplevel >= 24)
+                spellID = 700009;
+            else if (camplevel >= 18)
+                spellID = 700008;
+            else if (camplevel >= 12)
+                spellID = 700007;
+            else // camplevel >= 5
+                spellID = 700006;
+
+            // Load the spell from the database
+            var dbSpell = GameServer.Database.SelectObject<DbSpell>(DB.Column("SpellID").IsEqualTo(spellID));
+            if (dbSpell == null)
+            {
+                Console.WriteLine($"ERROR: Echo's Ruin spell ID {spellID} not found in database for level {camplevel}");
+                return null;
+            }
+
+            Spell spell = new Spell(dbSpell, 50);
+            return spell;
+        }
+
+        private Spell EchosSiphon(GamePlayer player)
+        {
+            byte camplevel = ScalingLevel;
+
+            // Echo's Siphon is only available at level 10+
+            if (camplevel < 10)
+                return null;
+
+            // Define level thresholds and corresponding spell IDs for Echo's Siphon
+            int spellID;
+            if (camplevel >= 48)
+                spellID = 700005;
+            else if (camplevel >= 40)
+                spellID = 700004;
+            else if (camplevel >= 30)
+                spellID = 700003;
+            else if (camplevel >= 20)
+                spellID = 700002;
+            else // camplevel >= 10
+                spellID = 700001;
+
+            // Load the spell from the database
+            var dbSpell = GameServer.Database.SelectObject<DbSpell>(DB.Column("SpellID").IsEqualTo(spellID));
+            if (dbSpell == null)
+            {
+                Console.WriteLine($"ERROR: Echo's Siphon spell ID {spellID} not found in database for level {camplevel}");
+                return null;
+            }
+
+            Spell spell = new Spell(dbSpell, 50);
+            return spell;
+        }
 
         // ================= CAMP END =================
+
 
         public void NotifyItsOver()
         {
@@ -1081,7 +1097,7 @@ namespace Blackthorn.GS
             if (players.Count == 0)
                 return;
 
-            const int BROADCAST_RADIUS = 15000; // Only notify players within 15000 units
+            const int BROADCAST_RADIUS = 45000; // Only notify players within 15000 units
 
             string msg = "A curse has been lifted, a Lost Soul has been set free!";
 
