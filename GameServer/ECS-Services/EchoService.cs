@@ -34,11 +34,11 @@ namespace DOL.GS
 
         // Configuration
         private const int CAMP_RADIUS = 1800;
-        private const int MIN_MOBS_PER_CAMP = 8;
-        private const int MAX_MOBS_PER_CAMP = 16;
+        // Mob counts are now determined by GetMobCountForLevel method based on camp level
         private const int MIN_ECHOED_CAMPS_PER_ZONE = 2;
         private const int MAX_ECHOED_CAMPS_PER_ZONE = 3;
         private const int ROTATION_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes - check if camps need spawning
+        private const int BROADCAST_INTERVAL_MS = 2 * 60 * 1000; // 2 minutes - periodic broadcast interval
 
         // Option 4: Hybrid lifespan system
         private const int CAMP_BASE_LIFESPAN_MS = 30 * 60 * 1000; // 30 minutes base lifespan
@@ -50,6 +50,7 @@ namespace DOL.GS
         private readonly Dictionary<ushort, List<EchoCamp>> _zoneCamps = new Dictionary<ushort, List<EchoCamp>>();
         private readonly Dictionary<ushort, List<EchoCamp>> _echoedCamps = new Dictionary<ushort, List<EchoCamp>>();
         private long _lastRotationTick = 0;
+        private long _lastBroadcastTick = 0;
         private bool _initialized = false;
 
         // Public accessor for debug commands
@@ -68,6 +69,7 @@ namespace DOL.GS
             {
                 log.Info("ExplorationManager: Initializing...");
                 _lastRotationTick = GameLoop.GameLoopTime;
+                _lastBroadcastTick = GameLoop.GameLoopTime;
                 _initialized = true;
                 log.Info("ExplorationManager: Initialized.");
                 return;
@@ -75,6 +77,13 @@ namespace DOL.GS
 
             // Check for inactive camps that need cleanup
             CheckInactiveCamps();
+
+            // Check if it's time for periodic broadcasts
+            if (_lastBroadcastTick + BROADCAST_INTERVAL_MS <= GameLoop.GameLoopTime)
+            {
+                BroadcastAllActiveCamps();
+                _lastBroadcastTick = GameLoop.GameLoopTime;
+            }
 
             // Check if it's time to spawn new camps
             if (_lastRotationTick + ROTATION_INTERVAL_MS <= GameLoop.GameLoopTime)
@@ -167,7 +176,9 @@ namespace DOL.GS
 
             foreach (var (zoneId, camp) in campsToRemove)
             {
-                DespawnCamp(zoneId, camp);
+                // Only broadcast fading message if the camp expired (not cleared)
+                bool isExpired = !camp.IsCleared();
+                DespawnCamp(zoneId, camp, isExpired);
             }
         }
 
@@ -184,16 +195,35 @@ namespace DOL.GS
             return false;
         }
 
-        public void DespawnCamp(ushort zoneId, EchoCamp camp)
+        private static (int min, int max) GetMobCountForLevel(int level)
         {
-            // Broadcast to zone that camp is fading away
-            try
+            if (level < 10)
             {
-                BroadcastCampFading(zoneId, camp);
+                return (4, 8);
             }
-            catch (Exception ex)
+            else if (level < 20)
             {
-                log.Error($"ExplorationManager: Error broadcasting camp fading for zone {zoneId}: {ex.Message}");
+                return (6, 12);
+            }
+            else
+            {
+                return (8, 16);
+            }
+        }
+
+        public void DespawnCamp(ushort zoneId, EchoCamp camp, bool broadcastFading = true)
+        {
+            // Broadcast to zone that camp is fading away (only for expired camps, not cleared camps)
+            if (broadcastFading)
+            {
+                try
+                {
+                    BroadcastCampFading(zoneId, camp);
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"ExplorationManager: Error broadcasting camp fading for zone {zoneId}: {ex.Message}");
+                }
             }
 
             // Remove event handlers from mobs
@@ -282,16 +312,22 @@ namespace DOL.GS
             foreach (var group in mobsByName)
             {
                 var remaining = group.ToList();
-                while (remaining.Count >= MIN_MOBS_PER_CAMP)
+
+                // Get the level from the first mob in the group to determine camp size
+                if (remaining.Count == 0) continue;
+                int mobLevel = remaining[0].Level;
+                var (minMobs, maxMobs) = GetMobCountForLevel(mobLevel);
+
+                while (remaining.Count >= minMobs)
                 {
                     var center = remaining[0];
                     var neighbors = remaining
                         .Where(m => m.IsWithinRadius(center, CAMP_RADIUS))
                         //.OrderBy(_ => Util.RandomDouble()) // randomize which mobs get picked
-                        .Take(MAX_MOBS_PER_CAMP)
+                        .Take(maxMobs)
                         .ToList();
 
-                    if (neighbors.Count >= MIN_MOBS_PER_CAMP)
+                    if (neighbors.Count >= minMobs)
                     {
                         // Randomly assign a camp type
                         var campTypes = Enum.GetValues(typeof(EchoCampType));
@@ -299,7 +335,7 @@ namespace DOL.GS
 
                         var camp = new EchoCamp(group.Key, neighbors, randomType);
                         camps.Add(camp);
-                        log.Debug($"ExplorationManager: Identified camp of {neighbors.Count} '{group.Key}' at position ({center.X}, {center.Y}, {center.Z})");
+                        log.Debug($"ExplorationManager: Identified camp of {neighbors.Count} '{group.Key}' (Level {mobLevel}) at position ({center.X}, {center.Y}, {center.Z})");
                         foreach (var member in neighbors)
                         {
                             remaining.Remove(member);
@@ -582,6 +618,17 @@ namespace DOL.GS
                     // Auto-trigger completion when done
                     if (mob.EchoCamp.IsCleared())
                     {
+                        // Broadcast that the camp has been cleared (only once)
+                        if (!mob.EchoCamp.ClearedBroadcastSent)
+                        {
+                            mob.EchoCamp.ClearedBroadcastSent = true;
+                            ushort zoneId = mob.CurrentZone?.ID ?? 0;
+                            if (zoneId > 0)
+                            {
+                                BroadcastCampCleared(zoneId, mob.EchoCamp);
+                            }
+                        }
+
                         mob.EchoCamp.NPC.NotifyItsOver();
                     }
                 }
@@ -669,6 +716,23 @@ namespace DOL.GS
                 return "South East";
             return string.Empty;
         }
+
+        public void BroadcastAllActiveCamps()
+        {
+            foreach (var kvp in _echoedCamps)
+            {
+                ushort zoneId = kvp.Key;
+                var camps = kvp.Value;
+
+                // Only broadcast camps that are not cleared
+                var activeCamps = camps.Where(c => !c.IsCleared()).ToList();
+                if (activeCamps.Count > 0)
+                {
+                    BroadcastEchoedCamps(zoneId, activeCamps);
+                }
+            }
+        }
+
         public void BroadcastEchoedCamps(ushort zoneId, List<EchoCamp> camps)
         {
             var zone = WorldMgr.GetZone(zoneId);
@@ -701,6 +765,47 @@ namespace DOL.GS
                     player.Out.SendMessage(msg, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                     player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow);
                 }
+            }
+        }
+
+        public void BroadcastCampCleared(ushort zoneId, EchoCamp camp)
+        {
+            var zone = WorldMgr.GetZone(zoneId);
+            if (zone == null) return;
+
+            var players = zone.GetPlayersOfZone();
+            if (players.Count == 0) return;
+
+            if (camp?.Members == null || camp.Members.Count == 0) return;
+
+            const int BROADCAST_RADIUS = 15000; // Only notify players within 15000 units
+
+            // Find a valid reference point (either NPC or first available mob)
+            GameNPC referenceNPC = camp.NPC;
+            if (referenceNPC == null || referenceNPC.ObjectState != GameObject.eObjectState.Active)
+            {
+                // Try to find a valid mob from the camp
+                referenceNPC = camp.Members.FirstOrDefault(m => m != null && m.ObjectState == GameObject.eObjectState.Active);
+            }
+
+            if (referenceNPC == null) return; // No valid reference point
+
+            foreach (var player in players)
+            {
+                // Check if player is in the same zone
+                if (player.CurrentZone?.ID != zoneId)
+                    continue;
+
+                // Check if player is within broadcast radius of the camp
+                double distance = player.GetDistanceTo(referenceNPC);
+                if (distance > BROADCAST_RADIUS)
+                    continue;
+
+                // Player is close enough - send the message
+                ushort heading = player.GetHeading(referenceNPC);
+                string msg = $"The cries from the {GetDirectionFromHeading(heading)} have been silenced...";
+                player.Out.SendMessage(msg, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow);
             }
         }
 
@@ -764,6 +869,7 @@ namespace DOL.GS
             public long LastActivityTime { get; set; }
             public long SpawnTime { get; set; }
             public bool CompletedAndAwaitingRemoval { get; set; } = false;
+            public bool ClearedBroadcastSent { get; set; } = false;
             public EchoCamp(string name, List<GameNPC> members, EchoCampType type)
             {
                 Name = name;

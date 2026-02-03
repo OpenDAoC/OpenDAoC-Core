@@ -61,6 +61,10 @@ namespace Blackthorn.GS
                         JumpToNearestCamp(player);
                         break;
 
+                    case "jumpto":
+                        JumpToCampByIndex(player, args);
+                        break;
+
                     case "list":
                         ListActiveCamps(player);
                         break;
@@ -90,7 +94,8 @@ namespace Blackthorn.GS
                 player.Out.SendMessage("Echo Camp Debug Commands:", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage("═══════════════════════════════════════", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage("/echo - Shows this help menu", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                player.Out.SendMessage("/echo jump - Teleports you to the nearest active camp in your zone", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("/echo jump - Lists all active camps across ALL realms with detailed info", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("/echo jumpto <index> - Teleports to a camp by its index from the jump list", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage("/echo list - Lists all active echo camps in your current region", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage("/echo spawn [level] - Spawns a debug Lost Soul at your location (optional level)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage("/echo rotate - Forces removal and respawn of all camps in your current zone", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -100,45 +105,192 @@ namespace Blackthorn.GS
 
             private void JumpToNearestCamp(GamePlayer player)
             {
-                var zone = player.CurrentZone;
-                if (zone == null)
-                {
-                    player.Out.SendMessage("Error: Could not determine your current zone.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return;
-                }
+                // Collect all active camps from ALL zones across ALL regions
+                var allCamps = new List<dynamic>();
 
-                // Get all active camps in this zone
-                if (!EchoService.Instance.EchoedCamps.TryGetValue(zone.ID, out var camps) || camps.Count == 0)
+                // Iterate through all regions
+                foreach (var region in WorldMgr.GetAllRegions())
                 {
-                    player.Out.SendMessage("No active echo camps found in your current zone.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return;
-                }
+                    if (region == null || region.Zones == null)
+                        continue;
 
-                // Find the nearest camp with a valid NPC
-                EchoCamp nearestCamp = null;
-                double nearestDistance = double.MaxValue;
-
-                foreach (var camp in camps)
-                {
-                    if (camp.NPC != null && camp.NPC.ObjectState == GameObject.eObjectState.Active)
+                    foreach (var zone in region.Zones)
                     {
-                        double distance = player.GetDistanceTo(camp.NPC);
-                        if (distance < nearestDistance)
+                        if (!EchoService.Instance.EchoedCamps.TryGetValue(zone.ID, out var camps) || camps.Count == 0)
+                            continue;
+
+                        foreach (var camp in camps)
                         {
-                            nearestDistance = distance;
-                            nearestCamp = camp;
+                            if (camp.NPC == null || camp.NPC.ObjectState != GameObject.eObjectState.Active)
+                                continue;
+
+                            // Calculate remaining lifespan
+                            long currentTime = DOL.GS.GameLoop.GameLoopTime;
+                            long timeSinceSpawn = currentTime - camp.SpawnTime;
+                            long baseExpiry = camp.SpawnTime + (30 * 60 * 1000); // 30 min base
+                            long maxExpiry = camp.SpawnTime + (45 * 60 * 1000); // 45 min max
+                            long combatExtendedExpiry = camp.LastActivityTime + (5 * 60 * 1000); // 5 min extension
+                            long effectiveExpiry = Math.Min(maxExpiry, Math.Max(baseExpiry, combatExtendedExpiry));
+                            long remainingMs = effectiveExpiry - currentTime;
+                            int remainingMinutes = Math.Max(0, (int)(remainingMs / 1000 / 60));
+
+                            // Determine if camp is active or stale
+                            bool isInCombat = IsCampInActiveCombat(camp);
+                            bool isStale = remainingMinutes <= 5 && !isInCombat;
+                            string status = camp.IsCleared() ? "CLEARED" :
+                                           isInCombat ? "COMBAT" :
+                                           isStale ? "STALE" : "ACTIVE";
+
+                            // Get mob level (from first member)
+                            byte mobLevel = camp.Members.Count > 0 ? camp.Members[0].Level : (byte)0;
+
+                            // Get realm name from the NPC
+                            string realmName = camp.NPC.Realm switch
+                            {
+                                eRealm.Albion => "ALB",
+                                eRealm.Midgard => "MID",
+                                eRealm.Hibernia => "HIB",
+                                _ => "NONE"
+                            };
+
+                            allCamps.Add(new
+                            {
+                                Camp = camp,
+                                Zone = zone,
+                                Region = region,
+                                Distance = player.GetDistanceTo(camp.NPC),
+                                MobLevel = mobLevel,
+                                RemainingMinutes = remainingMinutes,
+                                Status = status,
+                                IsCleared = camp.IsCleared(),
+                                Realm = realmName
+                            });
                         }
                     }
                 }
 
-                if (nearestCamp == null)
+                if (allCamps.Count == 0)
                 {
-                    player.Out.SendMessage("No valid camp NPCs found in your zone.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage("No active echo camps found in any realm.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return;
                 }
 
-                player.MoveTo(nearestCamp.NPC.CurrentRegionID, nearestCamp.NPC.X, nearestCamp.NPC.Y, nearestCamp.NPC.Z, nearestCamp.NPC.Heading);
-                player.Out.SendMessage($"Teleported to camp '{nearestCamp.Name}' ({nearestCamp.GetKillProgress()}/{nearestCamp.Members.Count} cleared)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                // Sort by: Realm, then cleared last, then by distance
+                allCamps = allCamps.OrderBy(c => c.Realm).ThenBy(c => c.IsCleared ? 1 : 0).ThenBy(c => c.Distance).ToList();
+
+                // Store camp list in temp properties for jump functionality
+                player.TempProperties.SetProperty("EchoCampJumpList", allCamps);
+
+                // Display header
+                player.Out.SendMessage("═══════════════════════════════════════════════════════════════════════════════", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"Active Echo Camps Across All Realms:", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("═══════════════════════════════════════════════════════════════════════════════", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                // Display each camp with clickable [JUMP] link
+                string currentRealm = "";
+                for (int i = 0; i < allCamps.Count; i++)
+                {
+                    var campInfo = allCamps[i];
+                    var camp = campInfo.Camp;
+                    var zone = campInfo.Zone;
+                    var region = campInfo.Region;
+
+                    // Show realm header when it changes
+                    if (currentRealm != campInfo.Realm)
+                    {
+                        currentRealm = campInfo.Realm;
+                        player.Out.SendMessage($"", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        player.Out.SendMessage($"─── {currentRealm} - {region.Description} ───", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    }
+
+                    int progress = camp.GetKillProgress();
+                    int total = camp.Members.Count;
+                    int distance = (int)campInfo.Distance;
+
+                    string progressStr = campInfo.IsCleared ? "CLEARED" : $"{progress}/{total}";
+
+                    // Create camp display line with index
+                    string campLine = $"  [{i}] [{campInfo.Status}] {camp.Name} (Lv{campInfo.MobLevel}) - {progressStr} - {campInfo.RemainingMinutes}m left - {distance}u - {zone.Description}";
+
+                    player.Out.SendMessage(campLine, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+
+                player.Out.SendMessage("═══════════════════════════════════════════════════════════════════════════════", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"Total: {allCamps.Count} active camp(s) across all realms.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"Use '/echo jumpto <number>' to teleport to any camp.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"Example: /echo jumpto 0 (teleports to the first camp in the list)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+
+            private bool IsCampInActiveCombat(EchoCamp camp)
+            {
+                // Check if any camp members are currently in combat
+                foreach (var mob in camp.Members)
+                {
+                    if (mob != null && mob.IsAlive && mob.InCombat)
+                    {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            private void JumpToCampByIndex(GamePlayer player, string[] args)
+            {
+                if (args.Length < 3)
+                {
+                    player.Out.SendMessage("Usage: /echo jumpto <index>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage("Use '/echo jump' first to see the list of camps with their indices.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                if (!int.TryParse(args[2], out int index))
+                {
+                    player.Out.SendMessage("Invalid index. Please provide a number.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                var allCamps = player.TempProperties.GetProperty<List<dynamic>>("EchoCampJumpList");
+
+                if (allCamps == null)
+                {
+                    player.Out.SendMessage("No camp list found. Use '/echo jump' first to see available camps.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                if (index < 0 || index >= allCamps.Count)
+                {
+                    player.Out.SendMessage($"Invalid camp index. Please choose a number between 0 and {allCamps.Count - 1}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                var selectedCampInfo = allCamps[index];
+                var camp = selectedCampInfo.Camp;
+
+                // Teleport player to the selected camp
+                player.MoveTo(camp.NPC.CurrentRegionID, camp.NPC.X, camp.NPC.Y, camp.NPC.Z, camp.NPC.Heading);
+                player.Out.SendMessage($"Teleported to camp '{camp.Name}' ({camp.GetKillProgress()}/{camp.Members.Count} cleared)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+
+            private void OnCampSelectionResponse(GamePlayer player, byte response)
+            {
+                // Response is the index of the selected option (0-based)
+                var allCamps = player.TempProperties.GetProperty<List<dynamic>>("EchoCampJumpList");
+
+                if (allCamps == null || response >= allCamps.Count)
+                {
+                    player.Out.SendMessage("Invalid camp selection.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                var selectedCampInfo = allCamps[response];
+                var camp = selectedCampInfo.Camp;
+
+                // Teleport player to the selected camp
+                player.MoveTo(camp.NPC.CurrentRegionID, camp.NPC.X, camp.NPC.Y, camp.NPC.Z, camp.NPC.Heading);
+                player.Out.SendMessage($"Teleported to camp '{camp.Name}' ({camp.GetKillProgress()}/{camp.Members.Count} cleared)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                // Clean up temp property
+                player.TempProperties.RemoveProperty("EchoCampJumpList");
             }
 
             private void ListActiveCamps(GamePlayer player)
@@ -804,7 +956,7 @@ namespace Blackthorn.GS
             if (players.Count == 0)
                 return;
 
-            const int BROADCAST_RADIUS = 15000; // Only notify players within 15000 units
+            const int BROADCAST_RADIUS = 45000; // Only notify players within 15000 units
 
             string msg = "A curse has been lifted, a Lost Soul has been set free!";
 
