@@ -1,4 +1,6 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
+using DOL.GS.Commands;
 
 namespace DOL.GS.PacketHandler
 {
@@ -11,10 +13,14 @@ namespace DOL.GS.PacketHandler
         public override void SendLoginGranted(byte color)
         {
             byte serverId = 0x05;
-
+                
             if (m_gameClient.Player is BTPlayer player)
             {
-                serverId += (byte)(player.Specs.FirstOrDefault(s => s.Active)?.SpecId - 1 ?? 0);
+                // serverId += (byte)(player.Specs.FirstOrDefault(s => s.Active)?.SpecId - 1 ?? 0); 
+                if (player.Client.Account.ActiveSpecId > 0)
+                {
+                    serverId += (byte)(player.Client.Account.ActiveSpecId - 1);
+                }
             }
 
             // work around for character screen bugs when server type sent as 00 but player doesnt have a realm
@@ -32,6 +38,12 @@ namespace DOL.GS.PacketHandler
         }
 
         public override void SendMessage(string msg, eChatType type, eChatLoc loc)
+        {
+            SnoopManager.CheckAndBroadcast(m_gameClient.Player, msg, type, loc);
+            SendRawMessage(msg, type, loc);
+        }
+
+        public override void SendRawMessage(string msg, eChatType type, eChatLoc loc)
         {
             if (m_gameClient.ClientState is GameClient.eClientState.CharScreen)
                 return;

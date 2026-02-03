@@ -21,7 +21,7 @@ namespace DOL.GS
     public class DiscordGatewayService
     {
         static DiscordGatewayService _instance = null;
-  
+
 
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(
             System.Reflection.MethodBase.GetCurrentMethod().DeclaringType
@@ -36,6 +36,25 @@ namespace DOL.GS
         private static AbstractGameKeep m_keep;
 
         public Dictionary<string, GameKeepGuard> Guards { get; }
+
+        private static bool HasDiscordCommandBypass(SocketMessage message)
+        {
+            if (message == null)
+                return false;
+
+            if (message.Author.IsBot)
+                return false;
+
+            if (message.Channel is not SocketGuildChannel guildChannel)
+                return false;
+
+            var guildUser = guildChannel.Guild.GetUser(message.Author.Id);
+            if (guildUser == null)
+                return false;
+
+            var perms = guildUser.GuildPermissions;
+            return perms.Administrator || perms.ManageGuild || perms.ManageChannels;
+        }
 
         /// <summary>
         /// Initializes the Discord Gateway service
@@ -486,6 +505,8 @@ namespace DOL.GS
                 if (message.Author.IsBot)
                     return;
 
+                bool bypassCommandChannelRestriction = HasDiscordCommandBypass(message);
+
                 // Get the channel ID
                 string channelId = message.Channel.Id.ToString();
                 if (string.IsNullOrEmpty(channelId))
@@ -495,7 +516,7 @@ namespace DOL.GS
                 }
 
                 // Check if commands are restricted to a specific channel
-                if (!string.IsNullOrEmpty(Properties.DISCORD_COMMANDS_CHANNEL_ID))
+                if (!bypassCommandChannelRestriction && !string.IsNullOrEmpty(Properties.DISCORD_COMMANDS_CHANNEL_ID))
                 {
                     // If a command channel is specified, only process commands from that channel
                     if (channelId != Properties.DISCORD_COMMANDS_CHANNEL_ID)
@@ -540,6 +561,11 @@ namespace DOL.GS
                 // Handle advice channel (hardcoded for now)
                 if (channelId == "1259966168463183893") // advice channel
                 {
+                    // If the message is a command, ignore it in the advice channel
+                    if (content.StartsWith("!"))
+                    {
+                        return;
+                    }
                     foreach (GamePlayer player in ClientService.Instance.GetPlayers())
                     {
                         player.Out.SendMessage($"[ADVICE] {username}: {content}", PacketHandler.eChatType.CT_Advise, PacketHandler.eChatLoc.CL_ChatWindow);
@@ -547,10 +573,16 @@ namespace DOL.GS
                     return; // Don't process as regular commands
                 }
 
-                // Only process commands if we're in the allowed channel
-                if (!string.IsNullOrEmpty(Properties.DISCORD_COMMANDS_CHANNEL_ID) && 
+                // Only process commands if we're in the allowed channel (unless bypass)
+                if (!bypassCommandChannelRestriction &&
+                    !string.IsNullOrEmpty(Properties.DISCORD_COMMANDS_CHANNEL_ID) &&
                     channelId != Properties.DISCORD_COMMANDS_CHANNEL_ID)
                 {
+                    // If a command is used in the wrong channel, notify the user.
+                    if (content.StartsWith("!"))
+                    {
+                        await message.Channel.SendMessageAsync($"Commands can only be used in <#{Properties.DISCORD_COMMANDS_CHANNEL_ID}>.");
+                    }
                     return;
                 }
 
@@ -578,9 +610,9 @@ namespace DOL.GS
 
                 if (content.Equals("!online", StringComparison.OrdinalIgnoreCase) || content.Equals("!serverinfo", StringComparison.OrdinalIgnoreCase))
                 { 
-                    int albion = ClientService.Instance.GetPlayersOfRealm(eRealm.Albion).Where(a => !(a is FakePlayer)).ToList().Count;
-                    int midgard = ClientService.Instance.GetPlayersOfRealm(eRealm.Midgard).Where(a => !(a is FakePlayer)).ToList().Count;
-                    int hibernia = ClientService.Instance.GetPlayersOfRealm(eRealm.Hibernia).Where(a => !(a is FakePlayer)).ToList().Count;
+                    int albion = ClientService.Instance.GetPlayersOfRealm(eRealm.Albion)?.Count(a => !(a is FakePlayer)) ?? 0;
+                    int midgard = ClientService.Instance.GetPlayersOfRealm(eRealm.Midgard)?.Count(a => !(a is FakePlayer)) ?? 0;
+                    int hibernia = ClientService.Instance.GetPlayersOfRealm(eRealm.Hibernia)?.Count(a => !(a is FakePlayer)) ?? 0;
                     int total = albion + midgard + hibernia;
                     var embed = new EmbedBuilder()
                         .WithTitle("Server Status")

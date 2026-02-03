@@ -621,8 +621,10 @@ namespace DOL.GS
                 }
             }
             List<GameNPC> trash = new List<GameNPC>();
+            /*
             foreach (GameNPC npc in GetNPCsInRadius(60000))
             {
+                if (npc is GameKeepGuard || npc.Level > 200) continue;
              //   if (npc.Name.Contains("Glasan")) //npc.IsNamed || (markers.Count < 10 && !trash.Exists(b => b.GetDistanceTo(npc) < 5000)))
                 if (npc.IsNamed)
                 {
@@ -633,7 +635,7 @@ namespace DOL.GS
                     } 
                     trash.Add(npc);
 
-                    /*
+                    
                     markers.Add(new BTUIMapMarker()
                     {
                         id = $"boss_{npc.InternalID}",
@@ -643,9 +645,9 @@ namespace DOL.GS
                         y = npc.Y - (npc.CurrentZone.YOffset),
                         z = npc.Z,
                         zoneId = npc.CurrentZone.ID
-                    });*/
+                    });
                 }
-            }
+            }*/
             markers.AddRange(FrontierPortalService.LocationMapMarkers);
          //   Console.WriteLine($"Marker at {markers[markers.Count - 1].x}, {markers[markers.Count - 1].y}, {markers[markers.Count - 1].z}");
             return markers;
@@ -749,12 +751,35 @@ namespace DOL.GS
         {
             base.OnZoneChanged(oldZone, newZone);
 
+            if (newZone?.ZoneRegion.ID == 238)
+            { 
+                IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
+                if (handler != null)
+                {
+                    handler.Execute(null, this);
+                }
+                PlayerObjectCache.Clear();
+            } else if (oldZone?.ZoneRegion.ID == 238)
+            {
+
+                // Remove bolster if not in any bolster zone
+                ECSGameEffect bolsterEffect2 = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
+                if (bolsterEffect2 != null)
+                    bolsterEffect2.End();
+            }
+
             if (Settings == null || !Settings.OFBolsterEnabled)
                 return;
 
             if (Level < 10)
                 return;
 
+
+            bool disableAutoZoneBolster = TempProperties.GetProperty<bool>("DISABLE_AUTO_BOLSTER");
+            if (disableAutoZoneBolster)
+            {
+                return;
+            }
             bool shouldHaveBolsterInNewZone = newZone != null && newZone.IsOF &&
                                              (newZone.ZoneRegion?.ID == 239 || newZone.ZoneRegion?.ID == 240 || newZone.ZoneRegion?.ID == 241);
 
@@ -1278,7 +1303,7 @@ namespace DOL.GS
                 bolsterEffect.End();
              
 
-            DownLevelTo = prevDownLevelTo;
+            DownLevelTo = prevDownLevelTo; 
             IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler(Abilities.Blackthorn_DownLevel);
             if (handler != null)
             {
@@ -1823,7 +1848,6 @@ namespace DOL.GS
 
                     //this.TempProperties.SetProperty(GamePlayer.DEBUG_MODE_PROPERTY, true); //remove this to fix the GM bars getting wiped
                     this.IsAllowedToFly = true;
-                    this.Out.SendDebugMode(true);
                 }
                 DBPlayerSettings settings = this.Settings;
                 if (settings == null)
@@ -1850,7 +1874,7 @@ namespace DOL.GS
                 {
                     receivedEntryMessage = true;
 
-                    string message = $"Welcome to the Blackthorn Beta!\nTry out our new Frontier Monster Slaying Tasks - use /fms for more information";
+                    string message = $"Welcome to the Blackthorn Beta!\n[15th January Patch]: Fixed an issue causing bolstered players to have far less AF/HP than they should. Introduced a new /items command.";
                     foreach (string msg in message.Split('\n'))
                     {
                         Out.SendMessage(msg, eChatType.CT_BattleGroup, eChatLoc.CL_ChatWindow);

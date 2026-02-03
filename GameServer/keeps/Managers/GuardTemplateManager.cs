@@ -1,3 +1,4 @@
+using System;
 using DOL.AI.Brain;
 using DOL.Language;
 using Newtonsoft.Json.Linq;
@@ -300,7 +301,7 @@ namespace DOL.GS.Keeps
         {
             if (guard is GuardFighterRK)
             {
-                guard.RespawnInterval = Util.Random(30, 35) * 60 * 1000; // 60-100 minutes spawn
+                guard.RespawnInterval = Util.Random(30, 35) * 60 * 1000; // 30-35 minutes for RK guards
             }
             else if (guard is FrontierHastener)
             {
@@ -327,15 +328,18 @@ namespace DOL.GS.Keeps
             }
             else
             {
-                if (guard.Component != null && guard.Component.Keep != null)
+                // Use server properties for regular guards
+                int baseRespawnMs = ServerProperties.Properties.GUARD_RESPAWN * 60 * 1000;
+                int varianceMs = ServerProperties.Properties.GUARD_RESPAWN_VARIANCE * 60 * 1000;
+                int calculatedRespawnMs = baseRespawnMs + Util.Random(-varianceMs, varianceMs);
+
+                // Relic keeps get longer respawn times (1.5x multiplier)
+                if (guard.Component != null && guard.Component.Keep != null && guard.Component.Keep.IsRelic)
                 {
-                    if (!guard.Component.Keep.IsRelic)
-                        guard.RespawnInterval = Util.Random(13, 17) * 60 * 1000; // 8 to 10 mn
-                    else
-                        guard.RespawnInterval = Util.Random(21, 25) * 60 * 1000; // 21 to 25 mn
+                    calculatedRespawnMs = (int)(calculatedRespawnMs * 1.5);
                 }
-                else
-                    guard.RespawnInterval = Util.Random(13, 17) * 60 * 1000;
+
+                guard.RespawnInterval = Math.Max(calculatedRespawnMs, 1000);
             }
         }
 

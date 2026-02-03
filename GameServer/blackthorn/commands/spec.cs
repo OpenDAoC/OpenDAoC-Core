@@ -160,6 +160,7 @@ namespace DOL.GS.Commands
                 }
                 _player.GamePlayerQuit += OnPlayerQuit;
                 _player.GamePlayerQuitCancelled += OnPlayerQuitCancelled;
+                _player.Client.Account.ActiveSpecId = (byte)_newSpecId;
 
                 if (player.CurrentRegion.IsCapitalCity)
                 {

@@ -736,8 +736,7 @@ namespace Blackthorn.GS
                 Error($"No region found for {Region.ID}");
                 return null;
             }
-            
-            List<DBRewardQuest> allDbQuests = GameServer.Database.SelectAllObjects<DBRewardQuest>().ToList();
+             
 
             QuestGiver = questGiver;
             if (QuestGiver == null)
@@ -864,7 +863,7 @@ namespace Blackthorn.GS
                     dbQuest.StoryText = questInfo.story;
                     dbQuest.Summary = questInfo.story;
                 }
-                if (allDbQuests.Exists(b => b.Name == dbQuest.Name))
+                if (QuestManager.DoesQuestExistWithName(questName))
                 {
                     Debug($"There's already a quest called {dbQuest.Name}, trying to generate (loop {i})");
                 } 

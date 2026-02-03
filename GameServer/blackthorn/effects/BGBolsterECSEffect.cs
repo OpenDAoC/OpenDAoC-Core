@@ -142,8 +142,8 @@ namespace DOL.GS
 
         /// <summary>
         /// Calculate and apply resist bonuses based on current equipment.
-        /// Uses AbilityBonus so it doesn't conflict with casted resist buffs.
-        /// The packet includes AbilityBonus in the buff display for client visibility.
+        /// Uses BaseBuffBonusCategory (primary resist bucket) to avoid diminishing returns.
+        /// Note: Subject to BuffBonusCap (24%) but provides full value as primary resists.
         /// </summary>
         private void ApplyResistBonuses()
         {
@@ -163,9 +163,9 @@ namespace DOL.GS
 
                 if (toGive > 0)
                 {
-                    // Use AbilityBonus so it doesn't conflict with casted resist buffs
-                    OwnerPlayer.AbilityBonus[resist] += toGive;
-                    AddGivenAbilityBonus(resist, toGive);
+                    // Use BaseBuffBonusCategory so it's treated as primary resists
+                    OwnerPlayer.BaseBuffBonusCategory[resist] += toGive;
+                    AddGivenBuffBonus4Bonus(resist, toGive);
                 }
             }
         }
@@ -183,7 +183,7 @@ namespace DOL.GS
 
             foreach (var kvp in givenBuffBonus4Bonuses)
             {
-                OwnerPlayer.SpecBuffBonusCategory[kvp.Key] -= kvp.Value;
+                OwnerPlayer.BaseBuffBonusCategory[kvp.Key] -= kvp.Value;
             }
             givenBuffBonus4Bonuses.Clear();
         }
@@ -332,7 +332,7 @@ namespace DOL.GS
             }
             foreach (var kvp in givenBuffBonus4Bonuses)
             {
-                OwnerPlayer.SpecBuffBonusCategory[kvp.Key] -= kvp.Value;
+                OwnerPlayer.BaseBuffBonusCategory[kvp.Key] -= kvp.Value;
             }
             /*
             int maxItemBonus = (int)(GamePlayer.BOLSTER_LEVEL * 1.5);

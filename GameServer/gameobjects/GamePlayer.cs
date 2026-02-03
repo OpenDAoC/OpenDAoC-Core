@@ -447,18 +447,6 @@ namespace DOL.GS
             set { m_canFly = value; }
         }
 
-        private bool m_statsAnon = false;
-
-        /// <summary>
-        /// Gets or sets the stats anon flag for the command /statsanon
-        /// (delegate to property in PlayerCharacter)
-        /// </summary>
-        public bool StatsAnonFlag
-        {
-            get { return m_statsAnon; }
-            set { m_statsAnon = value; }
-        }
-
         protected bool m_lastDeathPvP;
 
         public bool LastDeathPvP
@@ -2536,9 +2524,6 @@ namespace DOL.GS
             }
 
             ChangeHealth(this, eHealthChangeType.Regenerate, GetModified(eProperty.HealthRegenerationAmount));
-
-            // Check if combat session should be cleared
-            CheckCombatSessionTimeout();
 
             if (InCombat)
                 return HealthRegenerationPeriod * 2;
@@ -5235,15 +5220,6 @@ namespace DOL.GS
 
         #region Combat
 
-        // [BT] Defense penetration for BM, Merc, Zerker is 50%. It's 25% for all other dual wield classes (still 0% for savages).
-        public override double DualWieldDefensePenetrationFactor => (eCharacterClass) CharacterClass.ID is
-            eCharacterClass.Infiltrator or
-            eCharacterClass.Shadowblade or
-            eCharacterClass.Nightshade or
-            eCharacterClass.Ranger
-            ? 0.5 + base.DualWieldDefensePenetrationFactor * 0.5
-            : base.DualWieldDefensePenetrationFactor;
-
         public override bool BenefitsFromRelics => true;
 
         /// <summary>
@@ -6043,7 +6019,7 @@ namespace DOL.GS
             //int armorFactorCap = characterLevel * 2;
             //double armorFactor = Math.Min(itemAf, (eObjectType) item.Object_Type is eObjectType.Cloth ? characterLevel : armorFactorCap);
             int armorFactorCap = GetArmorFactorCap((eObjectType) item.Object_Type, out int itemArmorFactorCap);
-            double armorFactor = Math.Min(item.DPS_AF, itemArmorFactorCap); // Cap item AF first.
+            double armorFactor = Math.Min(itemAf, itemArmorFactorCap); // Cap item AF first.
             armorFactor += BaseBuffBonusCategory[eProperty.ArmorFactor] / 6.0; // Base AF buffs need to be applied manually for players.
             armorFactor *= item.Quality * 0.01 * item.ConditionPercent * 0.01; // Apply condition and quality before the second cap. Maybe incorrect, but it makes base AF buffs a little more useful.
             armorFactor = Math.Min(armorFactor, armorFactorCap);
@@ -6339,8 +6315,13 @@ namespace DOL.GS
             List<GamePlayer> players;
 
             if (messageDistance == 0)
-                players = ClientService.Instance.GetPlayersInOldFrontiers(eRealm.None);
-            //players = ClientService.Instance.GetPlayersOfRegion(CurrentRegion);
+            {
+                // Old Thidranki (region 238) is not included in GetPlayersInOldFrontiers, so handle it separately
+                if (CurrentRegionID == 238)
+                    players = ClientService.Instance.GetPlayersOfRegion(CurrentRegion);
+                else
+                    players = ClientService.Instance.GetPlayersInOldFrontiers(eRealm.None);
+            }
             else
                 players = GetPlayersInRadius(messageDistance);
 
@@ -6350,7 +6331,8 @@ namespace DOL.GS
                 // check for gameplayer is needed because killers realm don't see deaths by guards
                 if (
                     (player != killer) && (
-                        (killer != null && killer is GamePlayer && GameServer.ServerRules.IsSameRealm((GamePlayer)killer, player, true))
+                        (CurrentZone.ID == 299) // Show all death messages in Thidranki to all realms
+                        || (killer != null && killer is GamePlayer && GameServer.ServerRules.IsSameRealm((GamePlayer)killer, player, true))
                         || (GameServer.ServerRules.IsSameRealm(this, player, true))
                         || (Properties.DEATH_MESSAGES_ALL_REALMS && (killer is GamePlayer || killer is GameKeepGuard))) //Only show Player/Guard kills if shown to all realms
                 )
@@ -12127,12 +12109,6 @@ namespace DOL.GS
                     MoneyForRealm.Platinum = Platinum;
                     MoneyForRealm.Mithril = Mithril;
                     GameServer.Database.SaveObject(MoneyForRealm);
-                }
-
-                // Ff this player is a GM always check and set the IgnoreStatistics flag
-                if (Client.Account.PrivLevel > (uint)ePrivLevel.Player && DBCharacter.IgnoreStatistics == false)
-                {
-                    DBCharacter.IgnoreStatistics = true;
                 }
 
                 //Save realmtimer

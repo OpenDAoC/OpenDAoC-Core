@@ -110,6 +110,56 @@ namespace DOL.GS.Commands
 			return true;
 		}
 
+		// Helper to get remaining combat time in XmYs format
+		private static string GetCombatTimeRemaining(GameLiving obj)
+		{
+			// Get the most recent combat tick (either PvE or PvP)
+			long lastCombatTick = Math.Max(obj.LastCombatTickPvE, obj.LastCombatTickPvP);
+
+			// Calculate remaining time in milliseconds
+			long remainingMs = (lastCombatTick + GameLiving.IN_COMBAT_DURATION) - GameLoop.GameLoopTime;
+
+			// Convert to seconds (round up)
+			int remainingSeconds = (int)Math.Ceiling(remainingMs / 1000.0);
+
+			// Ensure we don't show negative or zero time
+			if (remainingSeconds <= 0)
+				remainingSeconds = 1;
+
+			// Format as XmYs
+			int minutes = remainingSeconds / 60;
+			int seconds = remainingSeconds % 60;
+
+			if (minutes > 0)
+				return $"{minutes}m {seconds}s";
+			else
+				return $"{seconds}s";
+		}
+
+		// Helper to get remaining combat time for keeps in XmYs format
+		private static string GetCombatTimeRemaining(AbstractGameKeep keep)
+		{
+			// Calculate remaining time in milliseconds
+			long combatTimeoutMs = Properties.KEEP_COMBAT_TIMEOUT_MINUTES * 60 * 1000;
+			long remainingMs = (keep.LastAttackedByEnemyTick + combatTimeoutMs) - keep.CurrentRegion.Time;
+
+			// Convert to seconds (round up)
+			int remainingSeconds = (int)Math.Ceiling(remainingMs / 1000.0);
+
+			// Ensure we don't show negative or zero time
+			if (remainingSeconds <= 0)
+				remainingSeconds = 1;
+
+			// Format as XmYs
+			int minutes = remainingSeconds / 60;
+			int seconds = remainingSeconds % 60;
+
+			if (minutes > 0)
+				return $"{minutes}m {seconds}s";
+			else
+				return $"{seconds}s";
+		}
+
 		public void OnCommand(GameClient client, string[] args)
 		{
 			if (IsSpammingCommand(client.Player, "repair"))
@@ -233,13 +283,15 @@ namespace DOL.GS.Commands
 
 			if (player.InCombat)
 			{
-				DisplayMessage(player, "You can't repair while in combat.");
+				string timeRemaining = GetCombatTimeRemaining(player);
+				DisplayMessage(player, $"You can't repair while in combat. ({timeRemaining} remaining)");
 				return false;
 			}
 
 			if (obj.InCombat)
 			{
-				DisplayMessage(player, "You can't repair an object under attack.");
+				string timeRemaining = GetCombatTimeRemaining(obj);
+				DisplayMessage(player, $"You can't repair an object under attack. ({timeRemaining} remaining)");
 				return false;
 			}
 
@@ -247,7 +299,8 @@ namespace DOL.GS.Commands
 			var keep = GetKeepFromTarget(obj);
 			if (keep != null && keep.InCombat)
 			{
-				DisplayMessage(player, $"You can't repair while {keep.Name} is under attack!");
+				string timeRemaining = GetCombatTimeRemaining(keep);
+				DisplayMessage(player, $"You can't repair while {keep.Name} is under attack! ({timeRemaining} remaining)");
 				return false;
 			}
 

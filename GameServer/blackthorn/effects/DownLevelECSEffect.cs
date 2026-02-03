@@ -91,7 +91,7 @@ namespace DOL.GS
             if (OwnerPlayer.CurrentRegionID == 238) return;
             if (OwnerPlayer.DownLevelTo <= 0)
             {
-                OwnerPlayer.Out.SendMessage($"Something went wrong", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                OwnerPlayer.Out.SendMessage($"OnStartEffect: Something went wrong", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                 return;
             }
 
@@ -228,6 +228,7 @@ namespace DOL.GS
 
                     //OwnerPlayer.Say($"Receiving {toGive} to {property} (bolstering to {OwnerPlayer.BolsterLevel})");
                     OwnerPlayer.BlackthornCategory[property] += toGive;
+                    //OwnerPlayer.Out.SendMessage($"adding {toGive} {GlobalConstants.PropertyToName(property)}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     AddGivenAbilityBonus(property, toGive);
                 }
 
@@ -273,10 +274,11 @@ namespace DOL.GS
                 {
                     OwnerPlayer.Health = OwnerPlayer.MaxHealth;
                 }
-                OwnerPlayer.UpdatePlayerStatus();
-
+                OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumbrance | EffectHelper.PlayerUpdate.Resists);
+                OwnerPlayer.Out.SendCharResistsUpdate();
                 OwnerPlayer.Out.SendUpdatePlayer();
-              
+                OwnerPlayer.Out.SendUpdatePlayerSkills(true);
+
 
 
             }
@@ -301,10 +303,12 @@ namespace DOL.GS
 
             foreach (var kvp in givenAbilityBonuses)
             {
+                //OwnerPlayer.Out.SendMessage($"REmoving {kvp.Value} {GlobalConstants.PropertyToName(kvp.Key)}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 OwnerPlayer.BlackthornCategory[kvp.Key] -= kvp.Value;
             }
             foreach (var kvp in givenBuffBonus4Bonuses)
             {
+                //OwnerPlayer.Out.SendMessage($"REmoving buffbonus {kvp.Value} {GlobalConstants.PropertyToName(kvp.Key)}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 OwnerPlayer.BlackthornCategory[kvp.Key] -= kvp.Value;
             }
             /*
@@ -322,8 +326,11 @@ namespace DOL.GS
                 OwnerPlayer.AbilityBonus[(int)property] -= toaToGive;
             }*/
 
+            OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumbrance | EffectHelper.PlayerUpdate.Resists);
+            OwnerPlayer.Out.SendCharResistsUpdate();
             OwnerPlayer.Out.SendUpdatePlayer();
-            OwnerPlayer.DownLevelTo = 0; //need to set this to 0 so we don't refresh downlevel effects after a player ends them
+            OwnerPlayer.Out.SendUpdatePlayerSkills(true);
+            //     OwnerPlayer.DownLevelTo = 0; //need to set this to 0 so we don't refresh downlevel effects after a player ends them
             OwnerPlayer.PlayerObjectCache.Clear();
             OwnerPlayer.Out.SendMessage($"Your level has been restored to {OwnerPlayer.Level}. Your stats and abilities have returned to normal.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 

@@ -334,7 +334,7 @@ namespace DOL.GS.PacketHandler
         Ponder = 0x17,
         Military = 0x18,
         Present = 0x19,
-        /*Taunt = 0x1a,*/
+        Taunt2 = 0x1a,
         Rude = 0x1b,
         Taunt = 0x1c,
         Hug = 0x1d,
@@ -626,6 +626,7 @@ namespace DOL.GS.PacketHandler
         void SendUDPInitReply();
         void SendTime();
         void SendMessage(string msg, eChatType type, eChatLoc loc);
+        void SendRawMessage(string msg, eChatType type, eChatLoc loc);
         void SendPlayerCreate(GamePlayer playerToCreate);
         void SendObjectGuildID(GameObject obj, Guild guild);
         void SendPlayerQuit(bool totalOut);

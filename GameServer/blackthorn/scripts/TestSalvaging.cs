@@ -36,11 +36,11 @@ namespace DOL.GS.GameEvents
         /// </summary>
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
-        public static void Test()
+        public static void StartScript(List<DbItemTemplate> items)
         {
 
-            List<DbItemTemplate> items = GameServer.Database.SelectAllObjects<DbItemTemplate>().ToList();
-
+            log.Info("[SalvageTest] Attempting");
+            SalvageCalculator.Init();
             DbAccount acc = new DbAccount()
             {
                 Language = "EN",
@@ -67,22 +67,6 @@ namespace DOL.GS.GameEvents
             }
 
         }
-
-
-        /// <summary>
-        /// Register Character Creation Events
-        /// </summary>
-        /// <param name="e"></param>
-        /// <param name="sender"></param>
-        /// <param name="args"></param>
-        [ScriptLoadedEvent]
-        public static async void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
-        {
-            log.Info("[SalvageTest] Attempting");
-            SalvageCalculator.Init();
-
-            //FixBrokenStaffs();
-            Test();
-        }
+         
     }
 }

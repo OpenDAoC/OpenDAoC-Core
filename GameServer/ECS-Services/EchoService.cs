@@ -22,8 +22,8 @@ namespace DOL.GS
         PowerOverMana = 1,
         DamageAdd = 2,
         HealOverTime = 3,
-        // DirectDamageProc = 4,
-        //   LifedrainProc = 5,
+        //DirectDamageProc = 4,
+        //LifedrainProc = 5,
     }
 
     public sealed class EchoService : GameServiceBase
@@ -31,6 +31,9 @@ namespace DOL.GS
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         public static EchoService Instance { get; }
+
+        // Store event handler as static to prevent memory leaks
+        private static readonly DOLEventHandler _campMobDyingHandler;
 
         // Configuration
         private const int CAMP_RADIUS = 1800;
@@ -40,7 +43,7 @@ namespace DOL.GS
         private const int ROTATION_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes - check if camps need spawning
         private const int BROADCAST_INTERVAL_MS = 2 * 60 * 1000; // 2 minutes - periodic broadcast interval
 
-        // Option 4: Hybrid lifespan system
+        // Hybrid lifespan system
         private const int CAMP_BASE_LIFESPAN_MS = 30 * 60 * 1000; // 30 minutes base lifespan
         private const int CAMP_MAX_LIFESPAN_MS = 45 * 60 * 1000; // 45 minutes maximum with extensions
         private const int CAMP_COMBAT_EXTENSION_MS = 5 * 60 * 1000; // 5 minutes extension when combat is active
@@ -60,6 +63,8 @@ namespace DOL.GS
         static EchoService()
         {
             Instance = new();
+            // Initialize static event handler
+            _campMobDyingHandler = new DOLEventHandler(Instance.OnCampMobDying);
         }
 
         public override void Tick()
@@ -68,6 +73,10 @@ namespace DOL.GS
             if (!_initialized)
             {
                 log.Info("ExplorationManager: Initializing...");
+
+                // CRITICAL FIX: Scan for camps before starting rotation
+                ScanForCamps();
+
                 _lastRotationTick = GameLoop.GameLoopTime;
                 _lastBroadcastTick = GameLoop.GameLoopTime;
                 _initialized = true;
@@ -134,13 +143,15 @@ namespace DOL.GS
                     if (combatActive)
                     {
                         // Extend the lifespan if combat is active (but don't exceed max)
-                        long maxAllowedTime = camp.SpawnTime + CAMP_MAX_LIFESPAN_MS;
-                        long proposedNewActivity = currentTime;
-
                         if (camp.SpawnTime + CAMP_MAX_LIFESPAN_MS > currentTime)
                         {
                             camp.LastActivityTime = currentTime; // Keep extending while in combat
-                            log.Debug($"ExplorationManager: Camp '{camp.Name}' has active combat, extending lifespan.");
+                            // Log only once per minute to avoid spam
+                            if (camp.LastLoggedExtension == 0 || (currentTime - camp.LastLoggedExtension) >= 60000)
+                            {
+                                log.Debug($"ExplorationManager: Camp '{camp.Name}' has active combat, extending lifespan.");
+                                camp.LastLoggedExtension = currentTime;
+                            }
                         }
                     }
 
@@ -226,13 +237,21 @@ namespace DOL.GS
                 }
             }
 
+            // Clean up visual mob before removing NPC
+            if (camp.NPC?.VisualMob != null && camp.NPC.VisualMob.ObjectState == GameObject.eObjectState.Active)
+            {
+                camp.NPC.VisualMob.RemoveFromWorld();
+                camp.NPC.VisualMob = null;
+            }
+
+            // Use static event handler reference
             // Remove event handlers from mobs
             foreach (var mob in camp.Members)
             {
                 if (mob != null)
                 {
                     mob.EchoCamp = null;
-                    GameEventMgr.RemoveHandler(mob, GameLivingEvent.Dying, new DOLEventHandler(OnCampMobDying));
+                    GameEventMgr.RemoveHandler(mob, GameLivingEvent.Dying, _campMobDyingHandler);
                 }
             }
 
@@ -253,8 +272,7 @@ namespace DOL.GS
 
         public void ScanForCamps()
         {
-            log.Info("ExplorationManager: Scanning for monster camps...");
-            log.Info("ExplorationManager: Scanning for monster camps...");
+            // FIXED: Remove duplicate logging
             log.Info("ExplorationManager: Scanning for monster camps...");
             _zoneCamps.Clear();
 
@@ -294,7 +312,6 @@ namespace DOL.GS
                     }
                     else
                     {
-
                         log.Info($"ExplorationManager: 0 camps in {zone.Description}");
                     }
                 }
@@ -329,9 +346,10 @@ namespace DOL.GS
 
                     if (neighbors.Count >= minMobs)
                     {
-                        // Randomly assign a camp type
+                        // Get random camp type
                         var campTypes = Enum.GetValues(typeof(EchoCampType));
-                        var randomType = (EchoCampType)campTypes.GetValue(Util.Random(campTypes.Length - 1));
+                        var randomIndex = Util.Random(0, campTypes.Length - 1); // Explicitly use 0 to Length-1
+                        var randomType = (EchoCampType)campTypes.GetValue(randomIndex);
 
                         var camp = new EchoCamp(group.Key, neighbors, randomType);
                         camps.Add(camp);
@@ -374,6 +392,16 @@ namespace DOL.GS
 
                 int currentActiveCount = activeEchoCamps.Count;
 
+                // Clean up inactive camps from the list before checking for available camps
+                var inactiveCamps = _echoedCamps[zoneId].Where(camp =>
+                    camp.NPC == null || camp.NPC.ObjectState != GameObject.eObjectState.Active).ToList();
+
+                foreach (var inactiveCamp in inactiveCamps)
+                {
+                    _echoedCamps[zoneId].Remove(inactiveCamp);
+                    log.Debug($"ExplorationManager: Cleaned up inactive camp '{inactiveCamp.Name}' from zone {zoneId} echoed list");
+                }
+
                 // If zone already has max camps, skip
                 if (currentActiveCount >= MAX_ECHOED_CAMPS_PER_ZONE)
                 {
@@ -392,8 +420,8 @@ namespace DOL.GS
 
                 log.Info($"ExplorationManager: Zone {zoneId} will spawn {campsToSpawn} new echo camp(s) (currently has {currentActiveCount})");
 
-                // Get camps that are not already echoed
-                var alreadyEchoedIds = new HashSet<string>(_echoedCamps[zoneId].Select(c => c.Id));
+                // Only get IDs from ACTIVE camps, not all camps in the list
+                var alreadyEchoedIds = new HashSet<string>(activeEchoCamps.Select(c => c.Id));
                 var availableCamps = camps.Where(c => !alreadyEchoedIds.Contains(c.Id)).ToList();
 
                 if (availableCamps.Count == 0)
@@ -437,6 +465,16 @@ namespace DOL.GS
 
             int currentActiveCount = activeEchoCamps.Count;
 
+            // Clean up inactive camps from the list before checking for available camps
+            var inactiveCamps = _echoedCamps[zoneId].Where(camp =>
+                camp.NPC == null || camp.NPC.ObjectState != GameObject.eObjectState.Active).ToList();
+
+            foreach (var inactiveCamp in inactiveCamps)
+            {
+                _echoedCamps[zoneId].Remove(inactiveCamp);
+                log.Debug($"ExplorationManager: Cleaned up inactive camp '{inactiveCamp.Name}' from zone {zoneId} echoed list");
+            }
+
             // If zone already has max camps, skip
             if (currentActiveCount >= MAX_ECHOED_CAMPS_PER_ZONE)
             {
@@ -455,8 +493,8 @@ namespace DOL.GS
 
             log.Info($"ExplorationManager: Zone {zoneId} will spawn {campsToSpawn} new echo camp(s) (currently has {currentActiveCount})");
 
-            // Get camps that are not already echoed
-            var alreadyEchoedIds = new HashSet<string>(_echoedCamps[zoneId].Select(c => c.Id));
+            // Only get IDs from ACTIVE camps
+            var alreadyEchoedIds = new HashSet<string>(activeEchoCamps.Select(c => c.Id));
             var availableCamps = camps.Where(c => !alreadyEchoedIds.Contains(c.Id)).ToList();
 
             if (availableCamps.Count == 0)
@@ -532,11 +570,21 @@ namespace DOL.GS
         {
             foreach (var camp in newCamps)
             {
-                // Set echo camp reference on all mobs
+                // Add null check for Members
+                if (camp.Members == null || camp.Members.Count == 0)
+                {
+                    log.Error($"ExplorationManager: Camp '{camp.Name}' has no members, skipping");
+                    continue;
+                }
+
+                // Validate camp members are alive and use static event handler
                 foreach (var mob in camp.Members)
                 {
-                    mob.EchoCamp = camp;
-                    GameEventMgr.AddHandler(mob, GameLivingEvent.Dying, new DOLEventHandler(OnCampMobDying));
+                    if (mob != null && mob.IsAlive && mob.ObjectState == GameObject.eObjectState.Active)
+                    {
+                        mob.EchoCamp = camp;
+                        GameEventMgr.AddHandler(mob, GameLivingEvent.Dying, _campMobDyingHandler);
+                    }
                 }
 
                 // Create the echo camp NPC
@@ -577,13 +625,27 @@ namespace DOL.GS
                         camp.NPC.AliveModel = 360;
                         camp.NPC.Name = "Lost Soul";
                         break;
+                    default:
+                        // FIXED: Handle invalid realm
+                        log.Warn($"ExplorationManager: Camp '{camp.Name}' has invalid realm {camp.NPC.Realm}, defaulting to Albion");
+                        camp.NPC.Model = 822;
+                        camp.NPC.AliveModel = 48;
+                        camp.NPC.Name = "Lost Soul";
+                        break;
                 }
 
                 camp.NPC.AddToWorld();
                 SpawnLostSoulVisual(camp.NPC);
-                camp.NPC.Flags ^= GameNPC.eFlags.PEACE;
+
+                // Use clearer flag manipulation
+                camp.NPC.Flags &= ~GameNPC.eFlags.PEACE; // Clear PEACE flag
+
                 camp.NPC.Inventory = NGGCommandHandler.GiveCloak();
                 camp.NPC.BroadcastLivingEquipmentUpdate();
+
+                // Reset spawn time when camp is actually spawned
+                camp.SpawnTime = GameLoop.GameLoopTime;
+                camp.LastActivityTime = GameLoop.GameLoopTime;
 
                 // Add to echoed camps list
                 _echoedCamps[zoneId].Add(camp);

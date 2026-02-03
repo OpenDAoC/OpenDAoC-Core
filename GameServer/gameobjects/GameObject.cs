@@ -906,6 +906,10 @@ namespace DOL.GS
 				m_questRewardCache.AddRange(GameServer.Database.SelectObjects<DBRewardQuestReward>(DB.Column("QuestID").IsEqualTo(id)));
 			}
             var steps = GameServer.Database.SelectObjects<DBRewardQuestStep>(DB.Column("QuestID").IsEqualTo(id)).ToList();
+			
+			// Add the newly loaded steps to the cache so they're available for future lookups
+			m_dqRewardQStepsCache.AddRange(steps);
+			
 			var quest = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("ID").IsEqualTo(id));
 			if (quest == null)
 			{

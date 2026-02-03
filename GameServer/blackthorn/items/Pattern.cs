@@ -249,8 +249,10 @@ namespace DOL.GS
             var patternSpell = SkillBase.GetSpellByID(SpellID);
 
             // Check both proc and charge spells separately
+            // Procs require ProcSpellID to be set
+            // Charges require both SpellID AND MaxCharges > 0 to be valid
             Spell procSpell = weaponOrArmor.ProcSpellID != 0 ? SkillBase.GetSpellByID(weaponOrArmor.ProcSpellID) : null;
-            Spell chargeSpell = weaponOrArmor.SpellID != 0 ? SkillBase.GetSpellByID(weaponOrArmor.SpellID) : null;
+            Spell chargeSpell = weaponOrArmor.SpellID != 0 && weaponOrArmor.MaxCharges > 0 ? SkillBase.GetSpellByID(weaponOrArmor.SpellID) : null;
 
             if (procSpell == null && chargeSpell == null)
             {
@@ -276,7 +278,7 @@ namespace DOL.GS
             List<int> optionsToUpgrade = new List<int>();
             //1 = proc chance/max charge , 2 = damage, 3 = value
             if (isProc && weaponOrArmor.ProcChance < 12) optionsToUpgrade.Add(1);
-            if (isCharge && weaponOrArmor.MaxCharges < 20) optionsToUpgrade.Add(1);
+            if (isCharge && weaponOrArmor.MaxCharges > 0 && weaponOrArmor.MaxCharges < 20) optionsToUpgrade.Add(1);
 
             // Check damage upgrade possibilities for both spells if they exist
             bool canUpgradeProcDamage = isProc && procSpell.Damage != 0 && procSpell.Damage < BlackthornPatternHelper.GetMaxDamageForSpellType(procSpell.SpellType, procSpell.Radius > 0);

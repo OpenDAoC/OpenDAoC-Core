@@ -103,6 +103,7 @@ namespace Blackthorn.GS
         public static bool Load()
         {
             if (Loaded) return true;
+            log.Info($"TriggerManager loading");
 
             // You can filter to only your game assemblies if needed
             var assemblies = AppDomain.CurrentDomain.GetAssemblies();
@@ -136,14 +137,17 @@ namespace Blackthorn.GS
                     }
                 }
             }
+            log.Info($"TriggerManager loaded assemblies");
 
 
             Triggers = new Dictionary<ETriggerOwnerType, Dictionary<EPlayerAction, List<Trigger>>>()
             {
                 {  ETriggerOwnerType.QuestStep, new Dictionary<EPlayerAction, List<Trigger>>() }
             };
+            log.Info($"TriggerManager loading dbtriggers/dbtriggerresults");
             var dbTriggers = GameServer.Database.SelectAllObjects<DBTrigger>();
             var dbTriggerResults = GameServer.Database.SelectAllObjects<DBTriggerResult>();
+            log.Info($"TriggerManager dbstuff loaded");
             foreach (DBTrigger dbTrigger in dbTriggers)
             {
                 List<DBTriggerResult> results = dbTriggerResults.Where(a => a.TriggerID == dbTrigger.ObjectId).ToList();
