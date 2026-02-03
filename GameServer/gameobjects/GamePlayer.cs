@@ -6316,8 +6316,8 @@ namespace DOL.GS
 
             if (messageDistance == 0)
             {
-                // Old Thidranki (region 299) is not included in GetPlayersInOldFrontiers, so handle it separately
-                if (CurrentRegionID == 299)
+                // Old Thidranki (region 238) is not included in GetPlayersInOldFrontiers, so handle it separately
+                if (CurrentRegionID == 238)
                     players = ClientService.Instance.GetPlayersOfRegion(CurrentRegion);
                 else
                     players = ClientService.Instance.GetPlayersInOldFrontiers(eRealm.None);
