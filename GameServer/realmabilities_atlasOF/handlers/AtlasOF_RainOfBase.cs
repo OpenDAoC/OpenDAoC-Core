@@ -55,7 +55,7 @@ namespace DOL.GS.RealmAbilities
                 DamageType = damageType,
                 Target = "Self",
                 Radius = 0,
-                Type = eSpellType.ResistBasedDamageAdd.ToString(),
+                Type = eSpellType.ResistBasedDamageAdd.ToString(), // [BT]
                 Value = 0,
                 Duration = duration / 1000,
                 Pulse = 0,
@@ -71,11 +71,12 @@ namespace DOL.GS.RealmAbilities
 
         private double GetDamageAddAmount()
         {
+            // [BT] Non-percent based.
             return Level switch
             {
-                1 => -10,
-                2 => -20,
-                3 => -30,
+                1 => 10,
+                2 => 20,
+                3 => 30,
                 _ => 0,
             };
         }
