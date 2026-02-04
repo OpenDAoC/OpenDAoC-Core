@@ -3728,21 +3728,22 @@ namespace DOL.GS
 			{
 				KeyValuePair<int, Type> key = new(skill.ID, skill.GetType());
 
-                if (duration > 0)
-                {
-                    var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-                    if (timestamp == 0)
-                    {
-                        timestamp = now;
-                    }
-					else if ((now - timestamp) / 60 >= Properties.RA_COOLDOWN_MAX) // skill was used more than RA_COOLDOWN_MAX minutes ago, don't disable it
-                    {
-                        m_disabledSkills.Remove(key);
-                        return;
-                    }
+				if (duration > 0)
+				{
+					// [BT] Stuff
+					// Why mixing system time and gameloop time? -bm01
+					var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
-                    m_disabledSkills[key] = new Tuple<long, Skill, long>(GameLoop.GameLoopTime + duration, skill, timestamp);
-                }
+					if (timestamp == 0)
+						timestamp = now;
+					else if ((now - timestamp) / 60 >= Properties.RA_COOLDOWN_MAX) // skill was used more than RA_COOLDOWN_MAX minutes ago, don't disable it
+					{
+						m_disabledSkills.Remove(key);
+						return;
+					}
+
+					m_disabledSkills[key] = new(GameLoop.GameLoopTime + duration, skill, timestamp);
+				}
 				else
 					m_disabledSkills.Remove(key);
 			}
@@ -3755,17 +3756,19 @@ namespace DOL.GS
 		/// <param name="duration">duration of disable in milliseconds</param>
 		public virtual void DisableSkills(ICollection<Tuple<Skill, int>> skills)
 		{
+			if (skills.Count == 0)
+				return;
+
 			lock (_disabledSkillsLock)
 			{
 				foreach (Tuple<Skill, int> tuple in skills)
 				{
 					Skill skill = tuple.Item1;
 					int duration = tuple.Item2;
-					
 					KeyValuePair<int, Type> key = new(skill.ID, skill.GetType());
 
 					if (duration > 0)
-						m_disabledSkills[key] = new Tuple<long, Skill, long>(GameLoop.GameLoopTime + duration, skill, 0); // no need to track timestamp here, this is used for disabling spells of the same group
+						m_disabledSkills[key] = new(GameLoop.GameLoopTime + duration, skill, 0); // no need to track timestamp here, this is used for disabling spells of the same group
 					else
 						m_disabledSkills.Remove(key);
 				}
