@@ -979,27 +979,28 @@ namespace DOL.GS
                     // Player is close enough - send the message based on distance
                     ushort heading = player.GetHeading(camp.NPC);
                     string direction = GetDirectionFromHeading(heading);
+                    int campLevel = camp.NPC.Level;
                     string msg;
 
                     if (distance <= VERY_CLOSE_DISTANCE)
                     {
                         // Very close - more urgent and specific
-                        msg = $"The anguished cries of a lost soul pierce through from the {direction}!";
+                        msg = $"The anguished cries of a Lost Soul [{campLevel}] pierce through from the {direction}!";
                     }
                     else if (distance <= CLOSE_DISTANCE)
                     {
                         // Close - clear and noticeable
-                        msg = $"You hear the desperate wails of a lost soul from the {direction}.";
+                        msg = $"You hear the desperate wails of a Lost Soul [{campLevel}] from the {direction}.";
                     }
                     else if (distance >= VERY_FAR_DISTANCE)
                     {
                         // Very far - faint and distant
-                        msg = $"A faint echo of a lost soul drifts from the {direction}...";
+                        msg = $"A faint echo of a Lost Soul [{campLevel}] drifts from the {direction}...";
                     }
                     else
                     {
                         // Medium distance - original message
-                        msg = $"You hear the cries of a lost soul from the {direction}";
+                        msg = $"You hear the cries of a Lost Soul [{campLevel}] from the {direction}";
                     }
 
                     player.Out.SendMessage(msg, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
@@ -1041,7 +1042,8 @@ namespace DOL.GS
 
                 // Player is close enough - send the message
                 ushort heading = player.GetHeading(referenceNPC);
-                string msg = $"The cries from the {GetDirectionFromHeading(heading)} have been silenced...";
+                int campLevel = camp.NPC?.Level ?? referenceNPC.Level;
+                string msg = $"The cries of the Lost Soul [{campLevel}] from the {GetDirectionFromHeading(heading)} have been silenced...";
                 player.Out.SendMessage(msg, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow);
             }
@@ -1080,7 +1082,8 @@ namespace DOL.GS
 
                 // Player is close enough - send the message
                 ushort heading = player.GetHeading(referenceNPC);
-                string msg = $"You hear the echoing cries from the {GetDirectionFromHeading(heading)} fade into silence...";
+                int campLevel = camp.NPC?.Level ?? referenceNPC.Level;
+                string msg = $"You hear the echoing cries of the Lost Soul [{campLevel}] from the {GetDirectionFromHeading(heading)} fade into silence...";
                 player.Out.SendMessage(msg, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow);
             }
