@@ -303,6 +303,7 @@ namespace DOL.GS
                     var validMobs = mobs.Where
                     (
                          m => m.Realm == eRealm.None &&
+                         m.Level <= 50 &&  // Cap camps at level 50
                          m is GameKeepGuard == false &&
                          m is GameGuard == false &&
                          m.IsNamed == false &&
@@ -512,14 +513,93 @@ namespace DOL.GS
                 return;
             }
 
-            // Select random camps from available ones, limited by what we rolled
-            int countToCreate = Math.Min(campsToSpawn, availableCamps.Count);
-            var newCamps = availableCamps.OrderBy(x => Util.RandomDouble()).Take(countToCreate).ToList();
+            // Select camps spread across level ranges
+            var newCamps = SelectCampsAcrossLevelRanges(availableCamps, activeEchoCamps, campsToSpawn);
 
             log.Info($"ExplorationManager: Creating {newCamps.Count} new echo camps in zone {zoneId}");
 
             // Create the camps (same logic as RotateEchoedCamps)
             CreateEchoCamps(zoneId, newCamps);
+        }
+
+        /// <summary>
+        /// Select camps that are spread across different level ranges to ensure level diversity
+        /// </summary>
+        private List<EchoCamp> SelectCampsAcrossLevelRanges(List<EchoCamp> availableCamps, List<EchoCamp> activeCamps, int count)
+        {
+            if (availableCamps.Count == 0 || count == 0)
+                return new List<EchoCamp>();
+
+            // Get camp levels from available camps
+            var campLevels = availableCamps
+                .Where(c => c.Members != null && c.Members.Count > 0)
+                .Select(c => c.Members[0].Level)
+                .ToList();
+
+            if (campLevels.Count == 0)
+                return availableCamps.OrderBy(x => Util.RandomDouble()).Take(count).ToList();
+
+            int minLevel = campLevels.Min();
+            int maxLevel = campLevels.Max();
+            int levelRange = maxLevel - minLevel;
+
+            // If level range is small (< 15 levels), just pick randomly
+            if (levelRange < 15)
+            {
+                return availableCamps.OrderBy(x => Util.RandomDouble()).Take(count).ToList();
+            }
+
+            // Zone has significant level disparity - spread camps across level ranges
+            // Divide the level range into brackets
+            int bracketSize = Math.Max(10, levelRange / Math.Max(count, 3)); // At least 10 level brackets
+
+            // Get currently active camp levels to avoid clustering
+            var activeLevels = activeCamps
+                .Where(c => c.Members != null && c.Members.Count > 0)
+                .Select(c => c.Members[0].Level)
+                .ToList();
+
+            // Group available camps by level brackets
+            var campsByBracket = availableCamps
+                .Where(c => c.Members != null && c.Members.Count > 0)
+                .GroupBy(c => (c.Members[0].Level - minLevel) / bracketSize)
+                .OrderBy(g => g.Key)
+                .ToList();
+
+            var selectedCamps = new List<EchoCamp>();
+
+            // Try to select one camp from each bracket, prioritizing brackets not already covered by active camps
+            foreach (var bracket in campsByBracket)
+            {
+                if (selectedCamps.Count >= count)
+                    break;
+
+                var bracketCamps = bracket.ToList();
+
+                // Check if this bracket is already represented in active camps
+                int bracketMinLevel = minLevel + (bracket.Key * bracketSize);
+                int bracketMaxLevel = bracketMinLevel + bracketSize;
+                bool hasActiveCampInBracket = activeLevels.Any(level => level >= bracketMinLevel && level < bracketMaxLevel);
+
+                // Prefer brackets without active camps, but still allow selection from all brackets
+                if (!hasActiveCampInBracket || selectedCamps.Count < count)
+                {
+                    // Pick a random camp from this bracket
+                    var selectedCamp = bracketCamps[Util.Random(0, bracketCamps.Count - 1)];
+                    selectedCamps.Add(selectedCamp);
+                }
+            }
+
+            // If we didn't get enough camps (fewer brackets than camps needed), fill remaining slots randomly
+            if (selectedCamps.Count < count)
+            {
+                var remainingCamps = availableCamps.Except(selectedCamps).ToList();
+                int needed = count - selectedCamps.Count;
+                var additional = remainingCamps.OrderBy(x => Util.RandomDouble()).Take(needed).ToList();
+                selectedCamps.AddRange(additional);
+            }
+
+            return selectedCamps;
         }
 
         /// <summary>
