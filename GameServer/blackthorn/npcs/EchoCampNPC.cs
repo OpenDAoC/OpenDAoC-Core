@@ -1049,7 +1049,7 @@ namespace Blackthorn.GS
         // ================= CAMP END =================
 
 
-        public void NotifyItsOver()
+        public void NotifyItsOver(GameObject killer = null)
         {
             foreach (GamePlayer pl in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
@@ -1067,6 +1067,18 @@ namespace Blackthorn.GS
             {
                 VisualMob.RemoveFromWorld();
                 VisualMob = null;
+            }
+
+            // Walk toward the killer if available and valid
+            if (killer != null && killer.ObjectState == eObjectState.Active && killer.CurrentRegion == CurrentRegion)
+            {
+                // Update spawn point to killer's location so NPC doesn't walk back
+                SpawnPoint.X = killer.X;
+                SpawnPoint.Y = killer.Y;
+                SpawnPoint.Z = killer.Z;
+
+                // Make the NPC walk toward the killer
+                WalkTo(killer, MaxSpeedBase);
             }
 
             // Note: Camp will now despawn 30 seconds after the last player interaction

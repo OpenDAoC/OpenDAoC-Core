@@ -667,7 +667,14 @@ namespace DOL.GS
         {
             if (sender is GameNPC mob && mob.EchoCamp != null)
             {
-                mob.EchoCamp.RecordKill(mob);
+                // Extract the killer from the event args
+                GameObject killer = null;
+                if (args is DyingEventArgs dyingArgs)
+                {
+                    killer = dyingArgs.Killer;
+                }
+
+                mob.EchoCamp.RecordKill(mob, killer);
 
                 // Notify nearby players of progress
                 if (mob.EchoCamp.NPC != null)
@@ -697,7 +704,7 @@ namespace DOL.GS
                             }
                         }
 
-                        mob.EchoCamp.NPC.NotifyItsOver();
+                        mob.EchoCamp.NPC.NotifyItsOver(mob.EchoCamp.LastKiller);
                     }
                 }
             }
@@ -956,6 +963,7 @@ namespace DOL.GS
             public bool CompletedAndAwaitingRemoval { get; set; } = false;
             public bool ClearedBroadcastSent { get; set; } = false;
             public long LastLoggedExtension { get; set; } = 0;
+            public GameObject LastKiller { get; set; } = null; // Track the player who got the last kill
             public EchoCamp(string name, List<GameNPC> members, EchoCampType type)
             {
                 Name = name;
@@ -981,12 +989,13 @@ namespace DOL.GS
                 return Members.Contains(mob);
             }
 
-            public void RecordKill(GameNPC mob)
+            public void RecordKill(GameNPC mob, GameObject killer)
             {
                 if (Members.Contains(mob))
                 {
                     KilledMobIds.Add(mob.InternalID);
                     LastActivityTime = GameLoop.GameLoopTime;
+                    LastKiller = killer; // Store the killer for each kill
                 }
             }
 
