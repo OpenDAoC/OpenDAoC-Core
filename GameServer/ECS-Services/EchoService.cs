@@ -42,7 +42,12 @@ namespace DOL.GS
         private const int MAX_ECHOED_CAMPS_PER_ZONE = 3;
         private const int ROTATION_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes - check if camps need spawning
         private const int BROADCAST_INTERVAL_MS = 2 * 60 * 1000; // 2 minutes - periodic broadcast interval
-        public static readonly int BROADCAST_RADIUS = 60000; // Broadcast radius for camp messages
+        public static readonly int BROADCAST_RADIUS = 40000; // Broadcast radius for camp messages
+
+        // Distance thresholds for varied messages
+        private const int VERY_CLOSE_DISTANCE = 5000;   // Within 5000 units
+        private const int CLOSE_DISTANCE = 15000;        // Within 15000 units
+        private const int VERY_FAR_DISTANCE = 30000;     // Beyond 30000 units
 
         // Hybrid lifespan system
         private const int CAMP_BASE_LIFESPAN_MS = 30 * 60 * 1000; // 30 minutes base lifespan
@@ -820,9 +825,32 @@ namespace DOL.GS
                     if (distance > BROADCAST_RADIUS)
                         continue;
 
-                    // Player is close enough - send the message
+                    // Player is close enough - send the message based on distance
                     ushort heading = player.GetHeading(camp.NPC);
-                    string msg = $"You hear the cries of a lost soul from the {GetDirectionFromHeading(heading)}";
+                    string direction = GetDirectionFromHeading(heading);
+                    string msg;
+
+                    if (distance <= VERY_CLOSE_DISTANCE)
+                    {
+                        // Very close - more urgent and specific
+                        msg = $"The anguished cries of a lost soul pierce through from the {direction}!";
+                    }
+                    else if (distance <= CLOSE_DISTANCE)
+                    {
+                        // Close - clear and noticeable
+                        msg = $"You hear the desperate wails of a lost soul from the {direction}.";
+                    }
+                    else if (distance >= VERY_FAR_DISTANCE)
+                    {
+                        // Very far - faint and distant
+                        msg = $"A faint echo of a lost soul drifts from the {direction}...";
+                    }
+                    else
+                    {
+                        // Medium distance - original message
+                        msg = $"You hear the cries of a lost soul from the {direction}";
+                    }
+
                     player.Out.SendMessage(msg, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                     player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow);
                 }
