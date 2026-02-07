@@ -12,7 +12,7 @@ import { usePlayerInfo } from "../components/PlayerInfoProvider";
 function TemplateBuilderContainer() {
   const SIZE = {
     Width: 1000,
-    Height: 880,
+    Height: 534,
   };
 
   const { playerInfo, setPlayerInfo, authStatus } = usePlayerInfo();

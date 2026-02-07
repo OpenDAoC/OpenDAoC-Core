@@ -119,6 +119,105 @@ const ONLY_MAP_SIZE = {
 };
 
 const isAreaRegionsEnabled = false;
+
+// --- Zone adjacency (static, derived from region_data.json) ---
+// Each zone occupies an 8x8 grid "tile" in the region overview.
+const REGION_OVERVIEW_TILE = 8;
+
+const OVERVIEW_ZONES: MapZone[] = (() => {
+  // Build a canonical list of "overworld layout" zones from region_data.json.
+  // This avoids dungeon zones (which often share OffsetX/OffsetY) polluting adjacency.
+  const zones: MapZone[] = [];
+  for (const realmKey of Object.keys(regionData)) {
+    const realmNum = parseInt(realmKey, 10);
+    const region = (regionData as any)[realmKey];
+    if (!region?.Zones) continue;
+    for (const z of region.Zones) {
+      zones.push({
+        ZoneID: z.ZoneID,
+        ZoneName: z.ZoneName,
+        OffsetX: z.OffsetX,
+        OffsetY: z.OffsetY,
+        Realm: realmNum,
+        RegionID: region.RegionID,
+        IsFrontiers: z.IsFrontiers || false,
+        ZoneType: "normal",
+      });
+    }
+  }
+  return zones;
+})();
+
+type ZoneAdjacencyDirection = "north" | "south" | "west" | "east";
+
+const ADJACENT_ZONE_IDS_BY_ZONE_ID: Record<
+  ZoneAdjacencyDirection,
+  Map<number, number[]>
+> = (() => {
+  // Adjacency exists when a neighbor sits exactly 1 tile away in a direction,
+  // and the orthogonal ranges overlap (e.g. partial overlap like Vale of Mularn -> East Svealand).
+  const north = new globalThis.Map<number, number[]>();
+  const south = new globalThis.Map<number, number[]>();
+  const west = new globalThis.Map<number, number[]>();
+  const east = new globalThis.Map<number, number[]>();
+
+  const overlaps1D = (a0: number, a1: number, b0: number, b1: number) =>
+    Math.max(a0, b0) < Math.min(a1, b1);
+
+  for (const a of OVERVIEW_ZONES) {
+    const aX0 = a.OffsetX;
+    const aX1 = a.OffsetX + REGION_OVERVIEW_TILE;
+    const aY0 = a.OffsetY;
+    const aY1 = a.OffsetY + REGION_OVERVIEW_TILE;
+
+    // South (below)
+    const southY = aY1;
+    const southIds = OVERVIEW_ZONES
+      .filter((b) => b.Realm === a.Realm)
+      .filter((b) => b.OffsetY === southY)
+      .filter((b) =>
+        overlaps1D(aX0, aX1, b.OffsetX, b.OffsetX + REGION_OVERVIEW_TILE),
+      )
+      .map((b) => b.ZoneID);
+    if (southIds.length > 0) south.set(a.ZoneID, southIds);
+
+    // North (above)
+    const northY = aY0 - REGION_OVERVIEW_TILE;
+    const northIds = OVERVIEW_ZONES
+      .filter((b) => b.Realm === a.Realm)
+      .filter((b) => b.OffsetY === northY)
+      .filter((b) =>
+        overlaps1D(aX0, aX1, b.OffsetX, b.OffsetX + REGION_OVERVIEW_TILE),
+      )
+      .map((b) => b.ZoneID);
+    if (northIds.length > 0) north.set(a.ZoneID, northIds);
+
+    // East (right)
+    const eastX = aX1;
+    const eastIds = OVERVIEW_ZONES
+      .filter((b) => b.Realm === a.Realm)
+      .filter((b) => b.OffsetX === eastX)
+      .filter((b) =>
+        overlaps1D(aY0, aY1, b.OffsetY, b.OffsetY + REGION_OVERVIEW_TILE),
+      )
+      .map((b) => b.ZoneID);
+    if (eastIds.length > 0) east.set(a.ZoneID, eastIds);
+
+    // West (left)
+    const westX = aX0 - REGION_OVERVIEW_TILE;
+    const westIds = OVERVIEW_ZONES
+      .filter((b) => b.Realm === a.Realm)
+      .filter((b) => b.OffsetX === westX)
+      .filter((b) =>
+        overlaps1D(aY0, aY1, b.OffsetY, b.OffsetY + REGION_OVERVIEW_TILE),
+      )
+      .map((b) => b.ZoneID);
+    if (westIds.length > 0) west.set(a.ZoneID, westIds);
+  }
+
+  return { north, south, west, east };
+})();
+
 function Map() {
   console.log("[Map] Render");
   const { quests, refetchQuests, isFetching, isFetched } = useGetQuests();
@@ -132,6 +231,7 @@ function Map() {
 
   const [selectedQuestId, setSelectedQuestId] = useState<number>(-1);
   const [showRealmOverview, setShowRealmOverview] = useState(false);
+  const prevShowRealmOverviewRef = useRef(false);
 
   const [stateMarkers, setStateMarkers] = useState<MapMarker[]>([]);
   const [customRightSide, setCustomRightSide] = useState<string>("");
@@ -610,6 +710,28 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     return allZones.find((a) => a.ZoneID === playerInfo?.zoneId);
   }, [overrideMapZone, playerInfo]);
 
+  const connectedZones = useMemo(() => {
+    if (!currentMap)
+      return {
+        north: [] as MapZone[],
+        south: [] as MapZone[],
+        west: [] as MapZone[],
+        east: [] as MapZone[],
+      };
+
+    const toZones = (ids: number[]) =>
+      ids
+        .map((id) => allZones.find((z) => z.ZoneID === id))
+        .filter(Boolean) as MapZone[];
+
+    return {
+      north: toZones(ADJACENT_ZONE_IDS_BY_ZONE_ID.north.get(currentMap.ZoneID) || []),
+      south: toZones(ADJACENT_ZONE_IDS_BY_ZONE_ID.south.get(currentMap.ZoneID) || []),
+      west: toZones(ADJACENT_ZONE_IDS_BY_ZONE_ID.west.get(currentMap.ZoneID) || []),
+      east: toZones(ADJACENT_ZONE_IDS_BY_ZONE_ID.east.get(currentMap.ZoneID) || []),
+    };
+  }, [allZones, currentMap]);
+
   const showingFrontiers =
     currentMap?.ZoneName === "Overview" && currentMap?.ZoneType === "frontiers";
   const selectedQuest: Quest | undefined = useMemo(() => {
@@ -662,7 +784,11 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
   const mapMarkersToDraw = useMemo(() => {
     if (!quests) return [];
 
-    if (showRealmOverview) return [];
+    // In realm overview / frontiers overview, we still want to show the player's location marker
+    // (but we generally don't want the full per-zone marker clutter here).
+    if (showRealmOverview || showingFrontiers) {
+      return stateMarkers.filter((m) => m.type === MapMarkerType.MainPlayer);
+    }
 
     console.log(
       "[Map] currentMap changed to " +
@@ -925,6 +1051,151 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [dragDistance, setDragDistance] = useState(0); // Track total drag distance to distinguish between click and drag
   const mapContainerRef = useRef<HTMLDivElement>(null);
+
+  const centerOverviewOnPlayer = () => {
+    // Only relevant in overview modes.
+    if (!showRealmOverview && !showingFrontiers) return;
+
+    // renderMap() currently treats realm=0 as "no map found" for overview;
+    // keep behavior consistent here.
+    if (!playerInfo?.realm) return;
+
+    const baseScale = 588 / 8;
+    const zoneSize = 588;
+    const padding = 0;
+
+    const playerRegion =
+      regionData[playerInfo.realm.toString() as keyof typeof regionData];
+    const playerRegionData = playerRegion?.Zones;
+    const zonesToShow = showingFrontiers ? allZones : playerRegionData;
+    if (!zonesToShow || zonesToShow.length === 0) return;
+
+    const minX = Math.min(...zonesToShow.map((zone: any) => zone.OffsetX));
+    const minY = Math.min(...zonesToShow.map((zone: any) => zone.OffsetY));
+
+    const transformX = (x: number) => padding + (x - minX) * baseScale;
+    const transformY = (y: number) => padding + (y - minY) * baseScale;
+
+    const transform = (zone: any) => {
+      let x = transformX(zone.OffsetX);
+      let y = transformY(zone.OffsetY);
+
+      // Keep coordinate math consistent with the overview renderer.
+      if (showingFrontiers && zone.Realm === 1) {
+        x = x - 100;
+      }
+      if (showingFrontiers && zone.Realm === 2) {
+        x = x + 200;
+        y = y - 4000;
+      }
+      if (showingFrontiers && zone.Realm === 3) {
+        x = x + 3200;
+      }
+      if (showingFrontiers && zone.ZoneName === "Thidranki") {
+        x = x - 700;
+        y = y - 3500;
+      }
+      return { x, y };
+    };
+
+    // Prefer player's marker in their current zone, but fall back to any MainPlayer marker.
+    const playerMarker =
+      stateMarkers.find(
+        (m) => m.type === MapMarkerType.MainPlayer && m.zoneId === playerInfo.zoneId,
+      ) ?? stateMarkers.find((m) => m.type === MapMarkerType.MainPlayer);
+    if (!playerMarker) return;
+
+    // Find the zone block we're currently in (from the same list we're rendering).
+    const playerZone =
+      (zonesToShow as any[]).find((z) => z.ZoneID === playerMarker.zoneId) ??
+      allZones.find((z) => z.ZoneID === playerMarker.zoneId);
+    if (!playerZone) return;
+
+    const { x: zoneLeft, y: zoneTop } = transform(playerZone);
+    const relativeX = playerMarker.x / 65536;
+    const relativeY = playerMarker.y / 65536;
+    const playerPosX = zoneLeft + relativeX * zoneSize;
+    const playerPosY = zoneTop + relativeY * zoneSize;
+
+    // translate() happens before scale() in CSS, so we translate by (target - pos*scale).
+    setMapTransform((prev) => ({
+      // Zoom in a bit when re-centering (clamped to the existing max of 1).
+      scale: Math.min(1, prev.scale * 1.25),
+      x: 588 / 2 - playerPosX * Math.min(1, prev.scale * 1.25),
+      y: 588 / 2 - playerPosY * Math.min(1, prev.scale * 1.25),
+    }));
+  };
+
+  // Center the map when realm overview is enabled
+  useEffect(() => {
+    // Only auto-center on the moment we toggle into overview, so we don't "fight" user panning.
+    const wasShowing = prevShowRealmOverviewRef.current;
+    prevShowRealmOverviewRef.current = showRealmOverview;
+
+    if (wasShowing || !showRealmOverview || !playerInfo?.realm) return;
+
+      const playerRegion = regionData[playerInfo.realm.toString() as keyof typeof regionData];
+      if (!playerRegion) return;
+      
+      const playerRegionData = playerRegion.Zones;
+      
+      const minX = Math.min(...playerRegionData.map((zone: any) => zone.OffsetX));
+      const maxX = Math.max(...playerRegionData.map((zone: any) => zone.OffsetX));
+      const minY = Math.min(...playerRegionData.map((zone: any) => zone.OffsetY));
+      const maxY = Math.max(...playerRegionData.map((zone: any) => zone.OffsetY));
+      
+      const baseScale = 588 / 8;
+      const zoneSize = 588;
+      
+      // Calculate the total content dimensions
+      // Each zone is positioned at (offsetX - minX) * baseScale and has size zoneSize
+      const contentWidth = (maxX - minX) * baseScale + zoneSize;
+      const contentHeight = (maxY - minY) * baseScale + zoneSize;
+      
+      // Calculate the scale to fit the content in the 588x588 container with some padding
+      const baseFitScale =
+        Math.min(588 / contentWidth, 588 / contentHeight) * 0.85;
+
+      // Start a bit zoomed-in when entering overview so we're focused around the player.
+      // Keep <= 1 because wheel-zoom currently clamps at 1.
+      const fitScale = Math.min(1, baseFitScale * 1.35);
+
+      // Prefer centering on the player's current position (if we have a MainPlayer marker),
+      // otherwise fall back to centering the overall content.
+      const playerMarker =
+        stateMarkers.find(
+          (m) => m.type === MapMarkerType.MainPlayer && m.zoneId === playerInfo.zoneId,
+        ) ?? stateMarkers.find((m) => m.type === MapMarkerType.MainPlayer);
+
+      if (playerMarker) {
+        const playerZone = playerRegionData.find(
+          (z: any) => z.ZoneID === playerMarker.zoneId,
+        );
+
+        if (playerZone) {
+          const zoneLeft = (playerZone.OffsetX - minX) * baseScale;
+          const zoneTop = (playerZone.OffsetY - minY) * baseScale;
+
+          const relativeX = playerMarker.x / 65536;
+          const relativeY = playerMarker.y / 65536;
+
+          const playerPosX = zoneLeft + relativeX * zoneSize;
+          const playerPosY = zoneTop + relativeY * zoneSize;
+
+          // Put the player at the center of the viewport.
+          const x = 588 / 2 - playerPosX * fitScale;
+          const y = 588 / 2 - playerPosY * fitScale;
+
+          setMapTransform({ x, y, scale: fitScale });
+          return;
+        }
+      }
+
+      // Fallback: center the overall content in the 588x588 container
+      const x = (588 - contentWidth * fitScale) / 2;
+      const y = (588 - contentHeight * fitScale) / 2;
+      setMapTransform({ x, y, scale: fitScale });
+  }, [showRealmOverview, playerInfo?.realm, playerInfo?.zoneId, stateMarkers]);
 
   // Handle mouse down for panning
   const handleMouseDown = (e: React.MouseEvent) => {
@@ -1220,7 +1491,9 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                 // const width = (40 * (mapTransform.scale / 8));
 
                 //  const width = 100 / 8;
-                const width = 40; // 100 / 16;
+                // Make the player dot readable in overview mode (UIMapMarker uses width * 0.15 for MainPlayer)
+                const width =
+                  marker.type === MapMarkerType.MainPlayer ? 120 : 40; // 100 / 16;
                 // Create a copy of the marker with adjusted coordinates for rendering
                 const adjustedMarker = {
                   ...marker,
@@ -1336,6 +1609,77 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
             {heatmapTooltip.text}
           </div>
         )}
+
+        {/* Zone connection strips (derived from region overview layout) */}
+        {!showRealmOverview &&
+          !showingFrontiers &&
+          currentMap &&
+          (connectedZones.north.length > 0 ||
+            connectedZones.south.length > 0 ||
+            connectedZones.west.length > 0 ||
+            connectedZones.east.length > 0) && (
+            <>
+              {connectedZones.north.length > 0 && (
+                <div className="absolute top-0 left-0 right-0 z-[9998] flex items-center justify-center gap-2 px-1 h-4   ">
+                  {connectedZones.north.map((z) => (
+                    <button
+                      key={`north-zone-${currentMap.ZoneID}-${z.ZoneID}`}
+                      className="px-3 py-1 text-base text-white  mapShadow hover:bg-white/10 transition-colors"
+                      onClick={() => onSelectMap(z)}
+                      title={`Open ${z.ZoneName}`}
+                    >
+                      {z.ZoneName}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {connectedZones.south.length > 0 && (
+                <div className="absolute bottom-0 left-0 right-0 z-[9998] flex items-center justify-center gap-2 px-1">
+                  {connectedZones.south.map((z) => (
+                    <button
+                      key={`south-zone-${currentMap.ZoneID}-${z.ZoneID}`}
+                      className="px-3 py-1 text-base text-white  mapShadow hover:bg-white/10 transition-colors"
+                      onClick={() => onSelectMap(z)}
+                      title={`Open ${z.ZoneName}`}
+                    >
+                       {z.ZoneName}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {connectedZones.west.length > 0 && (
+                <div className="absolute top-0 bottom-0 left-0 z-[9998] w-4 flex flex-col items-center justify-center gap-2 px-1">
+                  {connectedZones.west.map((z) => (
+                    <button
+                      key={`west-zone-${currentMap.ZoneID}-${z.ZoneID}`}
+                      className="text-base text-white  mapShadow hover:bg-white/10 transition-colors px-1 py-3 [writing-mode:vertical-rl] [text-orientation:sideways] rotate-180"
+                      onClick={() => onSelectMap(z)}
+                      title={`Open ${z.ZoneName}`}
+                    >
+                      {z.ZoneName}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {connectedZones.east.length > 0 && (
+                <div className="absolute top-0 bottom-0 right-0 z-[9998] w-4 flex flex-col items-center justify-center gap-2 px-1 ">
+                  {connectedZones.east.map((z) => (
+                    <button
+                      key={`east-zone-${currentMap.ZoneID}-${z.ZoneID}`}
+                      className="text-base text-white  mapShadow  hover:bg-white/10 transition-colors px-1 py-3 [writing-mode:vertical-rl] [text-orientation:sideways]"
+                      onClick={() => onSelectMap(z)}
+                      title={`Open ${z.ZoneName}`}
+                    >
+                      {z.ZoneName}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
       </div>
     );
   };
@@ -1652,6 +1996,9 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                             e.stopPropagation();
                             e.preventDefault();
                             setOverrideMapZone(undefined);
+                            if (showRealmOverview || showingFrontiers) {
+                              centerOverviewOnPlayer();
+                            }
                           }}
                         >
                           <svg

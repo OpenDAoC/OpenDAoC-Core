@@ -254,6 +254,8 @@ function Login() {
   useEffect(() => {
     doStuff();
     checkForUpdates();
+    // Try auto-login with access token
+    tryAutoLogin();
   }, []);
 
   const [state, setState] = useState<LoginState>(isTauri ? "settings" : "ready to login");
@@ -570,46 +572,73 @@ function Login() {
   const { setToken } = useClientStore();
 
   const { refetch } = usePlayerInfo();
-  const login = async (skipOpenGame: boolean = false) => {
+  
+  const tryAutoLogin = async () => {
+    const storedAccessToken = localStorage.getItem("accessToken");
+    if (storedAccessToken) {
+      console.log("Found stored access token, attempting auto-login...");
+      try {
+        await login(false, storedAccessToken);
+      } catch (e) {
+        console.error("Auto-login failed:", e);
+        // Clear invalid token
+        localStorage.removeItem("accessToken");
+      }
+    }
+  };
+  
+  const login = async (skipOpenGame: boolean = false, accessTokenParam?: string) => {
     setError("");
 
-    if (details.username?.includes("@")) {
-      setError("Enter username and password. No @ symbols allowed.");
-      return;
-    }
-    if (details.username?.includes(" ")) {
-      setError("Enter username and password. No spaces allowed");
-      return;
-    }
-    // Only allow a-z, 0-9, !, and ? in username and password
-    /*
-        const allowedPattern = /^[a-z0-9!?]+$/i;
-        if (!allowedPattern.test(details.username) || !allowedPattern.test(details.password)) {
-            setError(
-                "Only letters (a-z), numbers (0-9), ! and ? are allowed in username and password.",
-            );
-            return;
-        }*/
+    // Skip validation if using access token
+    if (!accessTokenParam) {
+      if (details.username?.includes("@")) {
+        setError("Enter username and password. No @ symbols allowed.");
+        return;
+      }
+      if (details.username?.includes(" ")) {
+        setError("Enter username and password. No spaces allowed");
+        return;
+      }
+      // Only allow a-z, 0-9, !, and ? in username and password
+      /*
+          const allowedPattern = /^[a-z0-9!?]+$/i;
+          if (!allowedPattern.test(details.username) || !allowedPattern.test(details.password)) {
+              setError(
+                  "Only letters (a-z), numbers (0-9), ! and ? are allowed in username and password.",
+              );
+              return;
+          }*/
 
-    if (!details.username || !details.password) {
-      setError("Enter username and password");
-      return;
+      if (!details.username || !details.password) {
+        setError("Enter username and password");
+        return;
+      }
+      localStorage.setItem("last_username", details.username);
     }
-    localStorage.setItem("last_username", details.username);
 
     console.log("login 2");
     let lastMsg = "";
     try { 
       lastMsg = "Logging into server";
+      
+      const requestBody: any = {
+        version,
+      };
+      
+      // If accessToken is provided, use it for login
+      if (accessTokenParam) {
+        requestBody.accessToken = accessTokenParam;
+      } else {
+        // Normal username/password login
+        requestBody.username = details.username.replace("_dev", "");
+        requestBody.password = details.password;
+      }
+      
       const response = await httpPost(
         `login`,
-        {
-          username: details.username.replace("_dev", ""),
-          password: details.password,
-          version,
-
-        //   creatingCharacter: true
-      });
+        requestBody
+      );
 
       console.log("response", response);
       let data = response;
@@ -629,6 +658,13 @@ function Login() {
         const token = data.token;
         setToken(token);
         console.debug(`got token ${token}`);
+        
+        // Store access token in localStorage for auto-login
+        if (data.accessToken) {
+          localStorage.setItem("accessToken", data.accessToken);
+          console.log("Stored access token for auto-login");
+        }
+        
         lastMsg = "Setting token";
         // await invoke("set_token", { val: token });
         await setAuthToken(token);
@@ -661,7 +697,7 @@ function Login() {
                 let args = [
                   gamePath,
                   serverIp,
-                  details.username.replace("_dev", ""),
+                  accessTokenParam ? data.username || details.username.replace("_dev", "") : details.username.replace("_dev", ""),
                   data.otp ? data.otp.toString() : details.password,
                 ];
                 if (data.createdCharacter) {

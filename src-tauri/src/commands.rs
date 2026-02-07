@@ -31,7 +31,7 @@ use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 #[cfg(target_os = "windows")]
 use windows::{
   Win32::Foundation::HWND,
-  Win32::Graphics::Dwm::DwmSetWindowAttribute,
+  Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWINDOWATTRIBUTE},
 };
 
 #[cfg(target_os = "windows")]
@@ -324,6 +324,13 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
              type_str = "RealmHonor";
              width = 1000.0;
              height = 657.0;
+        }
+        "Template" => {
+            url = "/btui/template".to_string();
+            type_str = "Template";
+            width = 1000.0;
+            height = 880.0;
+            window_name_label = "template".to_string();
         }
         "None" => {
             return;
