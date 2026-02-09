@@ -1581,7 +1581,7 @@ namespace DOL.GS.Spells
 					if (target == null || target.IsAlive)
 						break;
 
-					if (!IsAllowedTarget(target))
+					if (!IsTargetAffectedBySpellType(target))
 						break;
 
 					list.Add(target);
@@ -1701,7 +1701,7 @@ namespace DOL.GS.Spells
 						if (target == null)
 							break;
 
-						if (!IsAllowedTarget(target))
+						if (!IsTargetAffectedBySpellType(target))
 							break;
 
 						if (GameServer.ServerRules.IsAllowedToAttack(Caster, target, true))
@@ -1769,7 +1769,7 @@ namespace DOL.GS.Spells
 						if (target == null)
 							break;
 
-						if (!IsAllowedTarget(target))
+						if (!IsTargetAffectedBySpellType(target))
 							break;
 
 						if (GameServer.ServerRules.IsSameRealm(Caster, target, true))
@@ -1976,23 +1976,25 @@ namespace DOL.GS.Spells
                 }	
 				return true;
             }
-			bool IsAllowedTarget(GameLiving target)
-			{
-                if ((target is GameKeepDoor or GameKeepComponent) 
-                    && (Spell.SpellType is not eSpellType.SiegeDirectDamage 
-                        && Spell.SpellType is not eSpellType.SiegeArrow 
-                        && Spell.SpellType is not eSpellType.DirectDamage
-                        && Spell.SpellType is not eSpellType.DirectDamageWithDebuff 
-                        && Spell.SpellType is not eSpellType.Bolt 
-                        && Spell.SpellType is not eSpellType.Lifedrain) 
-                    && !IsSummoningSpell)
-                {
-                    MessageToCaster($"Your spell has no effect on the {target.Name}.", eChatType.CT_SpellResisted);
-                    return false;
-                }
+		}
 
-				return true;
+		private bool IsTargetAffectedBySpellType(GameLiving target)
+		{
+			// [BT] More allowed spell types.
+			if ((target is GameKeepDoor or GameKeepComponent) 
+				&& (Spell.SpellType is not eSpellType.SiegeDirectDamage 
+					&& Spell.SpellType is not eSpellType.SiegeArrow 
+					&& Spell.SpellType is not eSpellType.DirectDamage
+					&& Spell.SpellType is not eSpellType.DirectDamageWithDebuff 
+					&& Spell.SpellType is not eSpellType.Bolt 
+					&& Spell.SpellType is not eSpellType.Lifedrain) 
+				&& !IsSummoningSpell)
+			{
+				MessageToCaster($"Your spell has no effect on the {target.Name}.", eChatType.CT_SpellResisted);
+				return false;
 			}
+
+			return true;
 		}
 
 		public virtual void CastSubSpells(GameLiving target)
