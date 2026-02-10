@@ -120,7 +120,7 @@ function Login() {
     isTauri ? "Error getting launcher version" : "0.9.2",
   );
   const [cVersion, setCVersion] = useState<string>(
-    isTauri ?  "Error getting client version" : "0.9.2"
+    isTauri ? "Error getting client version" : "0.9.2",
   );
   const [executablePath, setExecutablePath] = useState<string>("notfound");
   const executableDirectory = useRef<string>("");
@@ -258,7 +258,9 @@ function Login() {
     tryAutoLogin();
   }, []);
 
-  const [state, setState] = useState<LoginState>(isTauri ? "settings" : "ready to login");
+  const [state, setState] = useState<LoginState>(
+    isTauri ? "settings" : "ready to login",
+  );
 
   const [hwid, setHWID] = useState<string>("");
 
@@ -572,7 +574,7 @@ function Login() {
   const { setToken } = useClientStore();
 
   const { refetch } = usePlayerInfo();
-  
+
   const tryAutoLogin = async () => {
     const storedAccessToken = localStorage.getItem("accessToken");
     if (storedAccessToken) {
@@ -586,8 +588,11 @@ function Login() {
       }
     }
   };
-  
-  const login = async (skipOpenGame: boolean = false, accessTokenParam?: string) => {
+
+  const login = async (
+    skipOpenGame: boolean = false,
+    accessTokenParam?: string,
+  ) => {
     setError("");
 
     // Skip validation if using access token
@@ -619,13 +624,13 @@ function Login() {
 
     console.log("login 2");
     let lastMsg = "";
-    try { 
+    try {
       lastMsg = "Logging into server";
-      
+
       const requestBody: any = {
         version,
       };
-      
+
       // If accessToken is provided, use it for login
       if (accessTokenParam) {
         requestBody.accessToken = accessTokenParam;
@@ -634,16 +639,13 @@ function Login() {
         requestBody.username = details.username.replace("_dev", "");
         requestBody.password = details.password;
       }
-      
-      const response = await httpPost(
-        `login`,
-        requestBody
-      );
+
+      const response = await httpPost(`login`, requestBody);
 
       console.log("response", response);
       let data = response;
 
-      console.log("response", response); 
+      console.log("response", response);
       /*
             let response = await fetch(`http://${config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/login`, {
               method: "POST",
@@ -658,13 +660,13 @@ function Login() {
         const token = data.token;
         setToken(token);
         console.debug(`got token ${token}`);
-        
+
         // Store access token in localStorage for auto-login
         if (data.accessToken) {
           localStorage.setItem("accessToken", data.accessToken);
           console.log("Stored access token for auto-login");
         }
-        
+
         lastMsg = "Setting token";
         // await invoke("set_token", { val: token });
         await setAuthToken(token);
@@ -697,7 +699,9 @@ function Login() {
                 let args = [
                   gamePath,
                   serverIp,
-                  accessTokenParam ? data.username || details.username.replace("_dev", "") : details.username.replace("_dev", ""),
+                  accessTokenParam
+                    ? data.username || details.username.replace("_dev", "")
+                    : details.username.replace("_dev", ""),
                   data.otp ? data.otp.toString() : details.password,
                 ];
                 if (data.createdCharacter) {

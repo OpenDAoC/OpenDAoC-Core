@@ -163,9 +163,7 @@ export default function ItemDetailsPanel({
                 </div>
               ))}
               {item.procType && (
-                <div className="text-xs text-white">
-                  Proc: {item.procType}
-                </div>
+                <div className="text-xs text-white">Proc: {item.procType}</div>
               )}
               {item.chargeType && (
                 <div className="text-xs text-white">
@@ -173,8 +171,6 @@ export default function ItemDetailsPanel({
                 </div>
               )}
             </div>
-
-
           </div>
         )}
 
@@ -226,8 +222,3 @@ export default function ItemDetailsPanel({
     </div>
   );
 }
-
-
-
-
-

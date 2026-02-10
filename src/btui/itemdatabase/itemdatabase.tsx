@@ -345,7 +345,7 @@ function ItemDatabase({
   useEffect(() => {
     if (!playerInfo) return;
     console.log("Instant search");
-   // search();
+    // search();
   }, [playerInfo]);
 
   const handleSort = (column: string) => {
@@ -659,7 +659,9 @@ function ItemDatabase({
                   >
                     <option value="">All Zones</option>
                     {zoneData
-                      .filter((a) => a.realm === playerInfo?.realm || a.realm === 0)
+                      .filter(
+                        (a) => a.realm === playerInfo?.realm || a.realm === 0,
+                      )
                       .map((zone) => (
                         <option
                           key={zone.id}
