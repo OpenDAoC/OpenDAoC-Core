@@ -221,18 +221,19 @@ namespace DOL.GS
         { 
             givenAbilityBonuses.Clear();
             givenBuffBonus4Bonuses.Clear();
+
             if (OwnerPlayer != null)
             {
 
-                if (OwnerPlayer.Level >= OwnerPlayer.BolsterLevel)
-                {
-                    return;
-                }
-                System.Diagnostics.Debug.WriteLine($"Starting bolster");
-                OwnerPlayer.Out.SendMessage($"Your stats and abilities have been enhanced to that of a power greater than your own!", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
-
                 // Cancel buff barrels and item charge buffs that count against the 2-of cap
                 OwnerPlayer.CancelBolsterSensitiveBuffs();
+                if (OwnerPlayer.Level >= OwnerPlayer.BolsterLevel)
+                {
+                    OwnerPlayer.BolsterSpellMap = new ConcurrentDictionary<int, Spell>(); ;
+                    return;
+                }
+                OwnerPlayer.Out.SendMessage($"Your stats and abilities have been enhanced to that of a power greater than your own!", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+
 
                 ConcurrentDictionary<int, Spell> spellMapping = new ConcurrentDictionary<int, Spell>();
 
@@ -249,6 +250,8 @@ namespace DOL.GS
                     }
 
                     double maxSpellLevel = mult * OwnerPlayer.BolsterLevel;
+
+                    //OwnerPlayer.Out.SendMessage($"{spellLine.Name} maxSpellLevel: {maxSpellLevel}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
 
 
                     List<Spell> allSpells = SkillBase.GetSpellList(spellLine.KeyName).Where(a => a.SpellType.ToString().Contains("Summon") == false).ToList();
