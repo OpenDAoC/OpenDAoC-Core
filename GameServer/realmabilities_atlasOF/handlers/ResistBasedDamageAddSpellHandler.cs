@@ -1,6 +1,5 @@
 using DOL.AI.Brain;
 using DOL.GS.Effects;
-using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.Spells;
 using DOL.Language;
@@ -32,13 +31,13 @@ namespace DOL.GS.RealmAbilities
             double damage;
 
             if (Spell.Damage > 0)
-            {
-                CalculateDamageVariance(target, out double minVariance, out double maxVariance);
-                double variance = minVariance + Util.RandomDoubleIncl() * (maxVariance - minVariance);
-                damage = Spell.Damage * variance * effectiveness * attackData.Interval * 0.001;
-            }
+                damage = Spell.Damage * attackData.Interval * 0.001;
             else
-                damage = attackData.Damage * Spell.Damage / -100.0;
+                damage = attackData.BaseDamage * (1 * -Spell.Damage * 0.01);
+
+            CalculateDamageVariance(target, out double minVariance, out double maxVariance);
+            double variance = minVariance + Util.RandomDoubleIncl() * (maxVariance - minVariance);
+            damage *= variance * effectiveness;
 
             // Apply resists similar to Triple Wield
             double damageResisted = damage * target.GetResist(Spell.DamageType) * -0.01;
