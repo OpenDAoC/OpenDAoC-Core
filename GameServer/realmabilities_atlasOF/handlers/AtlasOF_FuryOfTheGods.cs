@@ -37,7 +37,8 @@ namespace DOL.GS.RealmAbilities
 
         protected override double GetDamageAddAmount()
         {
-            return -30.0;
+            // [BT] Non-percent based, lower value.
+            return 20.0;
         }
     }
 }
