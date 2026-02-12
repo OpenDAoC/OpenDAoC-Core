@@ -447,7 +447,7 @@ namespace DOL.GS.Commands
                     if (message.Length > 0)
                     {
                         player.Out.SendMessage(message, eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                        Queue<WrappedPathPoint> wrappedPathPoints = new(2);
+                        RingQueue<WrappedPathPoint> wrappedPathPoints = new(2);
 
                         if (roof != null)
                             wrappedPathPoints.Enqueue(new WrappedPathPoint(roof.Value, EDtPolyFlags.JUMP));
