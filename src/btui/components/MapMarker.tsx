@@ -321,7 +321,7 @@ export default function UIMapMarker({
           </Tooltip>
         </div>
       );
-      
+
     case MapMarkerType.Boss:
       return (
         <div
@@ -330,13 +330,13 @@ export default function UIMapMarker({
           style={{
             zIndex: 3,
             left: `${drawCoords.x}px`,
-            top: `${drawCoords.y}px`,  
+            top: `${drawCoords.y}px`,
             transform: "translateX(-50%) translateY(-50%)",
             transition: "all 0.2s ease",
-            fontSize: "0.75em"
+            fontSize: "0.75em",
           }}
-        >  
-        {marker.name}
+        >
+          {marker.name}
         </div>
       );
   }

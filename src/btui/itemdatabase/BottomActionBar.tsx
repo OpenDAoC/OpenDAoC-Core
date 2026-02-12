@@ -95,9 +95,10 @@ export default function BottomActionBar({
     }
   };
 
-  const selectItemButtonDisabled = selectedItem?.unlockMessage !== null ||
-  itemTypeToFind !== selectedItem?.item_type ||
-  objectTypeToFind !== selectedItem?.object_type;
+  const selectItemButtonDisabled =
+    selectedItem?.unlockMessage !== null ||
+    itemTypeToFind !== selectedItem?.item_type ||
+    objectTypeToFind !== selectedItem?.object_type;
 
   console.log("selectedInfo", {
     message: selectedItem?.unlockMessage,
@@ -107,7 +108,7 @@ export default function BottomActionBar({
   console.log("selectedInfo looking for ", {
     itemType: itemTypeToFind,
     objectType: objectTypeToFind,
-  })
+  });
   return (
     <div className="py-2 bg-[#212121] pr-2 rounded-md rounded-b-none text-center flex justify-between items-center border-t border-neutral-700">
       <div className="flex gap-2 items-center pl-2">
@@ -303,21 +304,20 @@ export default function BottomActionBar({
         placement="top"
         trigger={["hover"]}
         overlay={
-          (selectedItem && selectItemButtonDisabled) && (
+          selectedItem &&
+          selectItemButtonDisabled && (
             <div className="px-2 py-1 bg-black text-white">
               The item must be a{" "}
-              {objectTypeToFind ? eObjectType[objectTypeToFind] : ""} {itemTypeToFind ? inventorySlotToName(itemTypeToFind) : ""}
+              {objectTypeToFind ? eObjectType[objectTypeToFind] : ""}{" "}
+              {itemTypeToFind ? inventorySlotToName(itemTypeToFind) : ""}
             </div>
           )
         }
-        
       >
         <div className="w-[150px]">
           <DAoCButton
             onClick={onSelect || onBuyItem}
-            disabled={
-              selectItemButtonDisabled
-            }
+            disabled={selectItemButtonDisabled}
             className="w-[150px]"
           >
             SELECT ITEM

@@ -120,7 +120,7 @@ function Login() {
     isTauri ? "Error getting launcher version" : "0.9.2",
   );
   const [cVersion, setCVersion] = useState<string>(
-    isTauri ?  "Error getting client version" : "0.9.2"
+    isTauri ? "Error getting client version" : "0.9.2",
   );
   const [executablePath, setExecutablePath] = useState<string>("notfound");
   const executableDirectory = useRef<string>("");
@@ -258,7 +258,9 @@ function Login() {
     tryAutoLogin();
   }, []);
 
-  const [state, setState] = useState<LoginState>(isTauri ? "settings" : "ready to login");
+  const [state, setState] = useState<LoginState>(
+    isTauri ? "settings" : "ready to login",
+  );
 
   const [autoLoginStatus, setAutoLoginStatus] = useState<
     "checking" | "failed" | "succeeded"
@@ -590,7 +592,7 @@ function Login() {
   const { setToken } = useClientStore();
 
   const { refetch } = usePlayerInfo();
-  
+
   const tryAutoLogin = async () => {
     const storedAccessToken = localStorage.getItem("accessToken");
     if (!storedAccessToken) {
@@ -610,7 +612,7 @@ function Login() {
       setAutoLoginStatus("failed");
     }
   };
-  
+
   const login = async (opts?: { accessToken?: string }) => {
     const accessTokenParam = opts?.accessToken;
     setError("");
@@ -644,13 +646,13 @@ function Login() {
 
     console.log("login 2");
     let lastMsg = "";
-    try { 
+    try {
       lastMsg = "Logging into server";
-      
+
       const requestBody: any = {
         version,
       };
-      
+
       // If accessToken is provided, use it for login
       if (accessTokenParam) {
         requestBody.accessToken = accessTokenParam;
@@ -659,16 +661,13 @@ function Login() {
         requestBody.username = details.username.replace("_dev", "");
         requestBody.password = details.password;
       }
-      
-      const response = await httpPost(
-        `login`,
-        requestBody
-      );
+
+      const response = await httpPost(`login`, requestBody);
 
       console.log("response", response);
       let data = response;
 
-      console.log("response", response); 
+      console.log("response", response);
       /*
             let response = await fetch(`http://${config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/login`, {
               method: "POST",
@@ -678,7 +677,8 @@ function Login() {
       // const data = await response.json();
       console.log("data", data);
       if (data.error) {
-        const errMsg = typeof data.error === "string" ? data.error : String(data.error);
+        const errMsg =
+          typeof data.error === "string" ? data.error : String(data.error);
         if (!shouldSuppressErrorMessage(errMsg)) {
           setError(errMsg);
         }
@@ -687,13 +687,13 @@ function Login() {
         const token = data.token;
         setToken(token);
         console.debug(`got token ${token}`);
-        
+
         // Store access token in localStorage for auto-login
         if (data.accessToken) {
           localStorage.setItem("accessToken", data.accessToken);
           console.log("Stored access token for auto-login");
         }
-        
+
         lastMsg = "Setting token";
         // await invoke("set_token", { val: token });
         await setAuthToken(token);
@@ -718,7 +718,9 @@ function Login() {
 
           // Save what we need to launch later (Play Now)
           setPendingLaunch({
-            username: (accessTokenParam ? data.username : undefined) || details.username.replace("_dev", ""),
+            username:
+              (accessTokenParam ? data.username : undefined) ||
+              details.username.replace("_dev", ""),
             otpOrPassword: data.otp ? data.otp.toString() : details.password,
             createdCharacter: data.createdCharacter,
             createdCharacterRealm: data.createdCharacterRealm,
@@ -769,7 +771,9 @@ function Login() {
         setState("ready to login");
       } catch (e: any) {
         console.error("Can't run command", e);
-        setError("Failed to start the game. Run the launcher as administrator.");
+        setError(
+          "Failed to start the game. Run the launcher as administrator.",
+        );
       }
     } else {
       const params = new URLSearchParams(window.location.search);
@@ -1204,8 +1208,10 @@ function Login() {
         <div className="absolute bottom-0 left-0 w-full z-20">
           <div className="w-full bg-neutral-900/90 backdrop-blur border-t border-neutral-700 px-4 py-3 flex items-center justify-between">
             <div className="flex flex-col">
-              <div className="text-white font-semibold leading-tight" 
-              onClick={() => setState("ready to login")}>
+              <div
+                className="text-white font-semibold leading-tight"
+                onClick={() => setState("ready to login")}
+              >
                 Logged In
               </div>
               <div className="text-[11px] text-neutral-300 leading-tight text-left">
@@ -1250,7 +1256,8 @@ function Login() {
             <div className="text-white flex flex-col items-center">
               <div className="text-lg mb-2">Checking saved login...</div>
               <div className="text-xs text-neutral-300">
-                If you don&apos;t have a saved login, you&apos;ll be prompted next.
+                If you don&apos;t have a saved login, you&apos;ll be prompted
+                next.
               </div>
             </div>
           );
@@ -1289,11 +1296,7 @@ function Login() {
       case "logged in":
         return (
           <div className="text-white flex flex-col items-center">
-            <div
-              className="text-lg mb-4"
-            >
-              
-            </div>
+            <div className="text-lg mb-4"></div>
             {false && (
               <DAoCButton
                 onClick={() => setState("keybindings")}
