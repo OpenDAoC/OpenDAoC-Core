@@ -98,6 +98,45 @@ namespace DOL.GS.Spells
         }
 
         /// <summary>
+        /// All checks before any casting begins
+        /// </summary>
+        public override bool CheckBeginCast(GameLiving selectedTarget)
+        {
+            var casterPlayer = Caster as GamePlayer;
+
+            // Minstrels cannot cast Charm spells while they have their own Speed Enhancement running
+            // Check ActivePulseSpells directly to catch edge cases where the effect is being removed/added
+            if (casterPlayer != null && casterPlayer.CharacterClass.ID == (int)eCharacterClass.Minstrel && Spell.Pulse != 0)
+            {
+                if (Caster.ActivePulseSpells.ContainsKey(eSpellType.SpeedEnhancement))
+                {
+                    MessageToCaster("You cannot cast Charm spells while Speed Enhancement is active!", eChatType.CT_SpellResisted);
+                    return false;
+                }
+
+                // Check if Speed Enhancement ended within the last 10 seconds
+                long speedEndTime = casterPlayer.TempProperties.GetProperty<long>("Minstrel_Speed_EndTime", 0);
+                if (speedEndTime > 0)
+                {
+                    long timeSinceStopped = GameLoop.GameLoopTime - speedEndTime;
+                    if (timeSinceStopped < 10000) // 10 seconds in milliseconds
+                    {
+                        long timeRemaining = 10000 - timeSinceStopped;
+                        MessageToCaster($"You must wait {timeRemaining / 1000} more seconds before casting Charm!", eChatType.CT_SpellResisted);
+                        return false;
+                    }
+                    else
+                    {
+                        // Cleanup old property
+                        casterPlayer.TempProperties.RemoveProperty("Minstrel_Speed_EndTime");
+                    }
+                }
+            }
+
+            return base.CheckBeginCast(selectedTarget);
+        }
+
+        /// <summary>
         ///  Performs checks after casting finishes and before power is deducted
         /// </summary>
         /// <param name="selectedTarget"></param>
@@ -122,6 +161,7 @@ namespace DOL.GS.Spells
                 MessageToCaster("This monster can not currently be charmed", eChatType.CT_SpellResisted);
                 return false;
             }
+
             if (!base.CheckEndCast(charmMob))
                 return false;
 
@@ -394,8 +434,13 @@ namespace DOL.GS.Spells
                      */
 
                     // [BT] Tweaked resist chance for pulsing charms.
-                    double sweetSpot = Caster.LevelToUse * 0.66 + Caster.GetModifiedSpecLevel(m_spellLine.Spec) * 0.33 - target.LevelToUse;
+                    double levelDiff = Math.Max(0, target.LevelToUse - 50);
+                    double sweetSpot = Caster.LevelToUse * 0.66
+                                     + Caster.GetModifiedSpecLevel(m_spellLine.Spec) * 0.33
+                                     - target.LevelToUse
+                                     - levelDiff * 0.30;
                     //playerCaster.Out.SendMessage($"Hi sweetSpot {sweetSpot}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    //levelDiff adds an extra penalty for charming higher level pets, higher multiplier adds a higher penalty
 
                     if (sweetSpot >= 0)
                         resistChance = Math.Max(1, 10 - sweetSpot * 3);
