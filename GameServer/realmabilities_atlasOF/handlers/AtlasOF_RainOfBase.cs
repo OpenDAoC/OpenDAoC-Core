@@ -25,7 +25,7 @@ namespace DOL.GS.RealmAbilities
 
         public override void AddEffectsInfo(IList<string> list)
         {
-            list.Add($"Value: {Math.Abs(GetDamageAddAmount())}%");
+            list.Add($"Value: {Math.Abs(GetDamageAddAmount())}");
             list.Add("Target: Self");
             list.Add($"Duration: {duration / 1000} sec");
             list.Add("Casting time: instant");
