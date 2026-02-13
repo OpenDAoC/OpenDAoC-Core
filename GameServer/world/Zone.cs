@@ -43,7 +43,7 @@ namespace DOL.GS
             get;
             set;
         }
-        public bool IsPathingEnabled { get; set; }
+        public bool IsPathfindingEnabled { get; set; }
         public int ObjectCount => _objectCount;
 
         public bool IsDungeon

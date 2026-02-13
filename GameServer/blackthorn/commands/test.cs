@@ -431,8 +431,8 @@ namespace DOL.GS.Commands
                     break;
                 case "path":
                     Vector3 playerPos = new(player.X, player.Y, player.Z);
-                    Vector3? roof = PathingMgr.Instance.GetRoofAbove(player.CurrentZone, playerPos, WorldMgr.VISIBILITY_DISTANCE);
-                    Vector3? floor = PathingMgr.Instance.GetFloorBeneath(player.CurrentZone, playerPos, WorldMgr.VISIBILITY_DISTANCE);
+                    Vector3? roof = PathfindingMgr.Instance.GetRoofAbove(player.CurrentZone, playerPos, WorldMgr.VISIBILITY_DISTANCE);
+                    Vector3? floor = PathfindingMgr.Instance.GetFloorBeneath(player.CurrentZone, playerPos, WorldMgr.VISIBILITY_DISTANCE);
 
                     List<string> parts = [];
 
@@ -447,16 +447,16 @@ namespace DOL.GS.Commands
                     if (message.Length > 0)
                     {
                         player.Out.SendMessage(message, eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                        RingQueue<WrappedPathPoint> wrappedPathPoints = new(2);
+                        RingQueue<WrappedPathfindingNode> WrappedPathfindingNodes = new(2);
 
                         if (roof != null)
-                            wrappedPathPoints.Enqueue(new WrappedPathPoint(roof.Value, EDtPolyFlags.JUMP));
+                            WrappedPathfindingNodes.Enqueue(new WrappedPathfindingNode(roof.Value, EDtPolyFlags.JUMP));
 
                         if (floor != null)
-                            wrappedPathPoints.Enqueue(new WrappedPathPoint(floor.Value, EDtPolyFlags.WALK));
+                            WrappedPathfindingNodes.Enqueue(new WrappedPathfindingNode(floor.Value, EDtPolyFlags.WALK));
 
                         PathVisualization pathVisualization = new();
-                        pathVisualization.Visualize(wrappedPathPoints, player.CurrentRegion);
+                        pathVisualization.Visualize(WrappedPathfindingNodes, player.CurrentRegion);
                         pathVisualization.StartCleanupTimer(10000);
                     }
                     else
