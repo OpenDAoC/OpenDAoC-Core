@@ -172,8 +172,7 @@ const ADJACENT_ZONE_IDS_BY_ZONE_ID: Record<
 
     // South (below)
     const southY = aY1;
-    const southIds = OVERVIEW_ZONES
-      .filter((b) => b.Realm === a.Realm)
+    const southIds = OVERVIEW_ZONES.filter((b) => b.Realm === a.Realm)
       .filter((b) => b.OffsetY === southY)
       .filter((b) =>
         overlaps1D(aX0, aX1, b.OffsetX, b.OffsetX + REGION_OVERVIEW_TILE),
@@ -183,8 +182,7 @@ const ADJACENT_ZONE_IDS_BY_ZONE_ID: Record<
 
     // North (above)
     const northY = aY0 - REGION_OVERVIEW_TILE;
-    const northIds = OVERVIEW_ZONES
-      .filter((b) => b.Realm === a.Realm)
+    const northIds = OVERVIEW_ZONES.filter((b) => b.Realm === a.Realm)
       .filter((b) => b.OffsetY === northY)
       .filter((b) =>
         overlaps1D(aX0, aX1, b.OffsetX, b.OffsetX + REGION_OVERVIEW_TILE),
@@ -194,8 +192,7 @@ const ADJACENT_ZONE_IDS_BY_ZONE_ID: Record<
 
     // East (right)
     const eastX = aX1;
-    const eastIds = OVERVIEW_ZONES
-      .filter((b) => b.Realm === a.Realm)
+    const eastIds = OVERVIEW_ZONES.filter((b) => b.Realm === a.Realm)
       .filter((b) => b.OffsetX === eastX)
       .filter((b) =>
         overlaps1D(aY0, aY1, b.OffsetY, b.OffsetY + REGION_OVERVIEW_TILE),
@@ -205,8 +202,7 @@ const ADJACENT_ZONE_IDS_BY_ZONE_ID: Record<
 
     // West (left)
     const westX = aX0 - REGION_OVERVIEW_TILE;
-    const westIds = OVERVIEW_ZONES
-      .filter((b) => b.Realm === a.Realm)
+    const westIds = OVERVIEW_ZONES.filter((b) => b.Realm === a.Realm)
       .filter((b) => b.OffsetX === westX)
       .filter((b) =>
         overlaps1D(aY0, aY1, b.OffsetY, b.OffsetY + REGION_OVERVIEW_TILE),
@@ -725,10 +721,18 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
         .filter(Boolean) as MapZone[];
 
     return {
-      north: toZones(ADJACENT_ZONE_IDS_BY_ZONE_ID.north.get(currentMap.ZoneID) || []),
-      south: toZones(ADJACENT_ZONE_IDS_BY_ZONE_ID.south.get(currentMap.ZoneID) || []),
-      west: toZones(ADJACENT_ZONE_IDS_BY_ZONE_ID.west.get(currentMap.ZoneID) || []),
-      east: toZones(ADJACENT_ZONE_IDS_BY_ZONE_ID.east.get(currentMap.ZoneID) || []),
+      north: toZones(
+        ADJACENT_ZONE_IDS_BY_ZONE_ID.north.get(currentMap.ZoneID) || [],
+      ),
+      south: toZones(
+        ADJACENT_ZONE_IDS_BY_ZONE_ID.south.get(currentMap.ZoneID) || [],
+      ),
+      west: toZones(
+        ADJACENT_ZONE_IDS_BY_ZONE_ID.west.get(currentMap.ZoneID) || [],
+      ),
+      east: toZones(
+        ADJACENT_ZONE_IDS_BY_ZONE_ID.east.get(currentMap.ZoneID) || [],
+      ),
     };
   }, [allZones, currentMap]);
 
@@ -1101,7 +1105,8 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
     // Prefer player's marker in their current zone, but fall back to any MainPlayer marker.
     const playerMarker =
       stateMarkers.find(
-        (m) => m.type === MapMarkerType.MainPlayer && m.zoneId === playerInfo.zoneId,
+        (m) =>
+          m.type === MapMarkerType.MainPlayer && m.zoneId === playerInfo.zoneId,
       ) ?? stateMarkers.find((m) => m.type === MapMarkerType.MainPlayer);
     if (!playerMarker) return;
 
@@ -1134,67 +1139,69 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
 
     if (wasShowing || !showRealmOverview || !playerInfo?.realm) return;
 
-      const playerRegion = regionData[playerInfo.realm.toString() as keyof typeof regionData];
-      if (!playerRegion) return;
-      
-      const playerRegionData = playerRegion.Zones;
-      
-      const minX = Math.min(...playerRegionData.map((zone: any) => zone.OffsetX));
-      const maxX = Math.max(...playerRegionData.map((zone: any) => zone.OffsetX));
-      const minY = Math.min(...playerRegionData.map((zone: any) => zone.OffsetY));
-      const maxY = Math.max(...playerRegionData.map((zone: any) => zone.OffsetY));
-      
-      const baseScale = 588 / 8;
-      const zoneSize = 588;
-      
-      // Calculate the total content dimensions
-      // Each zone is positioned at (offsetX - minX) * baseScale and has size zoneSize
-      const contentWidth = (maxX - minX) * baseScale + zoneSize;
-      const contentHeight = (maxY - minY) * baseScale + zoneSize;
-      
-      // Calculate the scale to fit the content in the 588x588 container with some padding
-      const baseFitScale =
-        Math.min(588 / contentWidth, 588 / contentHeight) * 0.85;
+    const playerRegion =
+      regionData[playerInfo.realm.toString() as keyof typeof regionData];
+    if (!playerRegion) return;
 
-      // Start a bit zoomed-in when entering overview so we're focused around the player.
-      // Keep <= 1 because wheel-zoom currently clamps at 1.
-      const fitScale = Math.min(1, baseFitScale * 1.35);
+    const playerRegionData = playerRegion.Zones;
 
-      // Prefer centering on the player's current position (if we have a MainPlayer marker),
-      // otherwise fall back to centering the overall content.
-      const playerMarker =
-        stateMarkers.find(
-          (m) => m.type === MapMarkerType.MainPlayer && m.zoneId === playerInfo.zoneId,
-        ) ?? stateMarkers.find((m) => m.type === MapMarkerType.MainPlayer);
+    const minX = Math.min(...playerRegionData.map((zone: any) => zone.OffsetX));
+    const maxX = Math.max(...playerRegionData.map((zone: any) => zone.OffsetX));
+    const minY = Math.min(...playerRegionData.map((zone: any) => zone.OffsetY));
+    const maxY = Math.max(...playerRegionData.map((zone: any) => zone.OffsetY));
 
-      if (playerMarker) {
-        const playerZone = playerRegionData.find(
-          (z: any) => z.ZoneID === playerMarker.zoneId,
-        );
+    const baseScale = 588 / 8;
+    const zoneSize = 588;
 
-        if (playerZone) {
-          const zoneLeft = (playerZone.OffsetX - minX) * baseScale;
-          const zoneTop = (playerZone.OffsetY - minY) * baseScale;
+    // Calculate the total content dimensions
+    // Each zone is positioned at (offsetX - minX) * baseScale and has size zoneSize
+    const contentWidth = (maxX - minX) * baseScale + zoneSize;
+    const contentHeight = (maxY - minY) * baseScale + zoneSize;
 
-          const relativeX = playerMarker.x / 65536;
-          const relativeY = playerMarker.y / 65536;
+    // Calculate the scale to fit the content in the 588x588 container with some padding
+    const baseFitScale =
+      Math.min(588 / contentWidth, 588 / contentHeight) * 0.85;
 
-          const playerPosX = zoneLeft + relativeX * zoneSize;
-          const playerPosY = zoneTop + relativeY * zoneSize;
+    // Start a bit zoomed-in when entering overview so we're focused around the player.
+    // Keep <= 1 because wheel-zoom currently clamps at 1.
+    const fitScale = Math.min(1, baseFitScale * 1.35);
 
-          // Put the player at the center of the viewport.
-          const x = 588 / 2 - playerPosX * fitScale;
-          const y = 588 / 2 - playerPosY * fitScale;
+    // Prefer centering on the player's current position (if we have a MainPlayer marker),
+    // otherwise fall back to centering the overall content.
+    const playerMarker =
+      stateMarkers.find(
+        (m) =>
+          m.type === MapMarkerType.MainPlayer && m.zoneId === playerInfo.zoneId,
+      ) ?? stateMarkers.find((m) => m.type === MapMarkerType.MainPlayer);
 
-          setMapTransform({ x, y, scale: fitScale });
-          return;
-        }
+    if (playerMarker) {
+      const playerZone = playerRegionData.find(
+        (z: any) => z.ZoneID === playerMarker.zoneId,
+      );
+
+      if (playerZone) {
+        const zoneLeft = (playerZone.OffsetX - minX) * baseScale;
+        const zoneTop = (playerZone.OffsetY - minY) * baseScale;
+
+        const relativeX = playerMarker.x / 65536;
+        const relativeY = playerMarker.y / 65536;
+
+        const playerPosX = zoneLeft + relativeX * zoneSize;
+        const playerPosY = zoneTop + relativeY * zoneSize;
+
+        // Put the player at the center of the viewport.
+        const x = 588 / 2 - playerPosX * fitScale;
+        const y = 588 / 2 - playerPosY * fitScale;
+
+        setMapTransform({ x, y, scale: fitScale });
+        return;
       }
+    }
 
-      // Fallback: center the overall content in the 588x588 container
-      const x = (588 - contentWidth * fitScale) / 2;
-      const y = (588 - contentHeight * fitScale) / 2;
-      setMapTransform({ x, y, scale: fitScale });
+    // Fallback: center the overall content in the 588x588 container
+    const x = (588 - contentWidth * fitScale) / 2;
+    const y = (588 - contentHeight * fitScale) / 2;
+    setMapTransform({ x, y, scale: fitScale });
   }, [showRealmOverview, playerInfo?.realm, playerInfo?.zoneId, stateMarkers]);
 
   // Handle mouse down for panning
@@ -1643,7 +1650,7 @@ gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');*/
                       onClick={() => onSelectMap(z)}
                       title={`Open ${z.ZoneName}`}
                     >
-                       {z.ZoneName}
+                      {z.ZoneName}
                     </button>
                   ))}
                 </div>

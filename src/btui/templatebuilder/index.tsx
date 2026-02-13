@@ -4,10 +4,23 @@ import "./../shared.css";
 import "./../components/tooltip.css";
 import ItemDatabase from "../itemdatabase/itemdatabase";
 import { InventoryItem } from "../auctionhouse";
-import { eInventorySlot, eObjectType, eProperty, getItemImageUrl2 } from "../../util";
+import {
+  eInventorySlot,
+  eObjectType,
+  eProperty,
+  getItemImageUrl2,
+} from "../../util";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import ItemTooltip from "../components/ItemTooltip";
-import { saveTemplate, getTemplates, getTemplatesByClass, Template, toggleTemplateFavourite, getFavouriteTemplates, getTemplateById } from "../api/template";
+import {
+  saveTemplate,
+  getTemplates,
+  getTemplatesByClass,
+  Template,
+  toggleTemplateFavourite,
+  getFavouriteTemplates,
+  getTemplateById,
+} from "../api/template";
 import { getInventoryItems } from "../api/inventory";
 import { toast } from "react-toastify";
 import BTInput from "../components/BTInput";
@@ -28,11 +41,9 @@ const EQUIPMENT_SLOTS_LEFT = [
   eInventorySlot.LegsArmor,
   eInventorySlot.FeetArmor,
 
-  
   eInventorySlot.Neck,
   eInventorySlot.Cloak,
   eInventorySlot.Jewellery,
-  
 ];
 
 // Right column equipment slots
@@ -72,8 +83,8 @@ export function inventorySlotToName(slot: eInventorySlot): string {
       return "Two Hand";
     case eInventorySlot.DistanceWeapon:
       return "Distance";
-      case eInventorySlot.RightRing:
-        return "Ring";
+    case eInventorySlot.RightRing:
+      return "Ring";
     case eInventorySlot.LeftRing:
       return "Ring";
     case eInventorySlot.RightBracer:
@@ -149,90 +160,125 @@ const UTILITY_DEFINITIONS = [
 ];
 
 // Calculate total bonuses from all equipped items, respecting the active weapon set
-function calculateBonuses(items: Record<string, InventoryItem | null>, activeWeaponSet: 'dual' | 'twohand' | 'ranged'): Record<number, number> {
+function calculateBonuses(
+  items: Record<string, InventoryItem | null>,
+  activeWeaponSet: "dual" | "twohand" | "ranged",
+): Record<number, number> {
   const bonuses: Record<number, number> = {};
-  
+
   const ignoredSlots: eInventorySlot[] = [];
-  if (activeWeaponSet === 'dual') {
-      ignoredSlots.push(eInventorySlot.TwoHandWeapon);
-      ignoredSlots.push(eInventorySlot.DistanceWeapon);
-  } else if (activeWeaponSet === 'twohand') {
-      ignoredSlots.push(eInventorySlot.RightHandWeapon);
-      ignoredSlots.push(eInventorySlot.LeftHandWeapon);
-      ignoredSlots.push(eInventorySlot.DistanceWeapon);
-  } else if (activeWeaponSet === 'ranged') {
-      ignoredSlots.push(eInventorySlot.RightHandWeapon);
-      ignoredSlots.push(eInventorySlot.LeftHandWeapon);
-      ignoredSlots.push(eInventorySlot.TwoHandWeapon);
+  if (activeWeaponSet === "dual") {
+    ignoredSlots.push(eInventorySlot.TwoHandWeapon);
+    ignoredSlots.push(eInventorySlot.DistanceWeapon);
+  } else if (activeWeaponSet === "twohand") {
+    ignoredSlots.push(eInventorySlot.RightHandWeapon);
+    ignoredSlots.push(eInventorySlot.LeftHandWeapon);
+    ignoredSlots.push(eInventorySlot.DistanceWeapon);
+  } else if (activeWeaponSet === "ranged") {
+    ignoredSlots.push(eInventorySlot.RightHandWeapon);
+    ignoredSlots.push(eInventorySlot.LeftHandWeapon);
+    ignoredSlots.push(eInventorySlot.TwoHandWeapon);
   }
 
   Object.values(items).forEach((item) => {
     if (!item) return;
-    
+
     // Skip if item is in an inactive slot
     if (item.slot && ignoredSlots.includes(item.slot)) return;
 
     // Iterate through bonus1-10
     for (let i = 1; i <= 10; i++) {
-      const bonusType = item[`bonus${i}Type` as keyof InventoryItem] as number | undefined;
-      const bonusValue = item[`bonus${i}` as keyof InventoryItem] as number | undefined;
-      
+      const bonusType = item[`bonus${i}Type` as keyof InventoryItem] as
+        | number
+        | undefined;
+      const bonusValue = item[`bonus${i}` as keyof InventoryItem] as
+        | number
+        | undefined;
+
       if (bonusType && bonusValue) {
         bonuses[bonusType] = (bonuses[bonusType] || 0) + bonusValue;
       }
     }
   });
-  
+
   return bonuses;
 }
 
-
-
 const getValueColor = (val: number, max: number) => {
-  if (val > max) return 'text-red-400';
-  if (val === max) return 'text-emerald-400';
-  if (val > 0) return 'text-amber-400';
-  return 'text-neutral-500';
+  if (val > max) return "text-red-400";
+  if (val === max) return "text-emerald-400";
+  if (val > 0) return "text-amber-400";
+  return "text-neutral-500";
 };
 
 interface BonusTooltipProps {
   title: string;
   value: number;
   max: number;
-  breakdown: Array<{ itemName: string; value: number; slot?: eInventorySlot | number }>;
+  breakdown: Array<{
+    itemName: string;
+    value: number;
+    slot?: eInventorySlot | number;
+  }>;
   suffix?: string;
 }
 
-const BonusTooltip = ({ title, value, max, breakdown, suffix = "" }: BonusTooltipProps) => {
+const BonusTooltip = ({
+  title,
+  value,
+  max,
+  breakdown,
+  suffix = "",
+}: BonusTooltipProps) => {
   return (
     <div className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-xs max-w-[200px]">
-      <div className="font-bold text-neutral-200 mb-1 border-b border-neutral-700 pb-1">{title}</div>
+      <div className="font-bold text-neutral-200 mb-1 border-b border-neutral-700 pb-1">
+        {title}
+      </div>
       {breakdown.map((item, idx) => (
         <div key={idx} className="flex justify-between text-neutral-300 py-0.5">
           <span className="truncate mr-2">{item.itemName}</span>
-          <span className="text-cyan-400 flex-shrink-0">+{item.value}{suffix} {item.slot ? `(${inventorySlotToName(item.slot)})` : ''}</span>
+          <span className="text-cyan-400 flex-shrink-0">
+            +{item.value}
+            {suffix} {item.slot ? `(${inventorySlotToName(item.slot)})` : ""}
+          </span>
         </div>
       ))}
       <div className="border-t border-neutral-700 mt-1 pt-1 flex justify-between font-bold">
         <span>Total</span>
-        <span className={getValueColor(value, max)}>{value}{suffix}</span>
+        <span className={getValueColor(value, max)}>
+          {value}
+          {suffix}
+        </span>
       </div>
       {value < max && (
-        <div className="text-red-400 text-[10px] mt-1">Need {max - value}{suffix} more to cap</div>
+        <div className="text-red-400 text-[10px] mt-1">
+          Need {max - value}
+          {suffix} more to cap
+        </div>
       )}
       {value > max && (
-        <div className="text-orange-400 text-[10px] mt-1">⚠ Overcapped by {value - max}{suffix} (wasted)</div>
+        <div className="text-orange-400 text-[10px] mt-1">
+          ⚠ Overcapped by {value - max}
+          {suffix} (wasted)
+        </div>
       )}
     </div>
   );
 };
 
-type ViewState = 'landing' | 'select_class' | 'load_template' | 'browse_by_class' | 'builder' | 'favourites';
+type ViewState =
+  | "landing"
+  | "select_class"
+  | "load_template"
+  | "browse_by_class"
+  | "builder"
+  | "favourites";
 
 // Craft effect type
 interface CraftEffect {
   id: number;
-  type: string;  // "Stats", "Resists", "Skills", "Focus", "Unused"
+  type: string; // "Stats", "Resists", "Skills", "Focus", "Unused"
   effect: number; // eProperty value
   value: number;
 }
@@ -368,14 +414,23 @@ const getValueOptions = (effectType: number): number[] => {
     return [1, 4, 7, 10, 13, 16, 19, 22, 25, 28];
   } else if (effectType === eProperty.MaxHealth) {
     // HP: 4-200 in increments
-    return [4, 12, 20, 28, 36, 44, 52, 60, 68, 76, 84, 92, 100, 108, 116, 124, 132, 140, 148, 156, 164, 172, 180, 188, 196, 200];
+    return [
+      4, 12, 20, 28, 36, 44, 52, 60, 68, 76, 84, 92, 100, 108, 116, 124, 132,
+      140, 148, 156, 164, 172, 180, 188, 196, 200,
+    ];
   } else if (effectType === eProperty.MaxMana) {
     // Power: 1-26
     return [1, 2, 3, 5, 6, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 26];
-  } else if (effectType >= eProperty.Resist_First && effectType <= eProperty.Resist_Last) {
+  } else if (
+    effectType >= eProperty.Resist_First &&
+    effectType <= eProperty.Resist_Last
+  ) {
     // Resists: 1-11
     return [1, 2, 3, 5, 7, 9, 11];
-  } else if (effectType >= eProperty.Skill_First && effectType <= eProperty.Skill_Last) {
+  } else if (
+    effectType >= eProperty.Skill_First &&
+    effectType <= eProperty.Skill_Last
+  ) {
     // Skills: 1-11
     return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
   } else if (effectType >= 120) {
@@ -396,14 +451,14 @@ const getGemImbuePoints = (bonusType: number, bonusValue: number): number => {
     // stat
     gemBonus = Math.floor(((bonusValue - 1) * 2) / 3 + 1);
   } else if (bonusType === eProperty.MaxMana) {
-    // mana 
-    gemBonus = Math.floor((bonusValue * 2) - 2);
+    // mana
+    gemBonus = Math.floor(bonusValue * 2 - 2);
   } else if (bonusType === eProperty.MaxHealth) {
     // HP
     gemBonus = Math.floor(bonusValue / 4);
   } else if (bonusType <= eProperty.Resist_Last) {
     // resist
-    gemBonus = Math.floor((bonusValue * 2) - 2);
+    gemBonus = Math.floor(bonusValue * 2 - 2);
   } else if (bonusType <= eProperty.Skill_Last) {
     // skill
     gemBonus = Math.floor((bonusValue - 1) * 5);
@@ -420,29 +475,34 @@ const getGemImbuePoints = (bonusType: number, bonusValue: number): number => {
 };
 
 // Helper to get stat importance for a class
-const getStatImportance = (property: eProperty, classId: number): 'primary' | 'secondary' | 'tertiary' | null => {
+const getStatImportance = (
+  property: eProperty,
+  classId: number,
+): "primary" | "secondary" | "tertiary" | null => {
   const statId = STAT_PROPERTY_TO_ID[property];
   if (!statId || classId === 0) return null;
-  
+
   const classInfo = classDataJson.find((c: any) => c.id === classId);
   if (!classInfo) return null;
-  
-  if (classInfo.primaryStat === statId) return 'primary';
-  if (classInfo.secondaryStat === statId) return 'secondary';
-  if (classInfo.tertiaryStat === statId) return 'tertiary';
-  
+
+  if (classInfo.primaryStat === statId) return "primary";
+  if (classInfo.secondaryStat === statId) return "secondary";
+  if (classInfo.tertiaryStat === statId) return "tertiary";
+
   return null;
 };
 
 function TemplateBuilder() {
-  const [view, setView] = useState<ViewState>('landing');
+  const [view, setView] = useState<ViewState>("landing");
   const [builderClassId, setBuilderClassId] = useState<number>(0);
 
   const [hoveredStat, setHoveredStat] = useState<string | null>(null);
   const [showItemSearch, setShowItemSearch] = useState<boolean>(false);
   const [selectedSlot, setSelectedSlot] = useState<eInventorySlot | null>(null);
   const [items, setItems] = useState<Record<string, InventoryItem | null>>({});
-  const [activeWeaponSet, setActiveWeaponSet] = useState<'dual' | 'twohand' | 'ranged'>('dual');
+  const [activeWeaponSet, setActiveWeaponSet] = useState<
+    "dual" | "twohand" | "ranged"
+  >("dual");
 
   const [showMenu, setShowMenu] = useState(false);
   const [showSaveModal, setShowSaveModal] = useState(false);
@@ -452,12 +512,14 @@ function TemplateBuilder() {
   const [loadedTemplateId, setLoadedTemplateId] = useState<string | null>(null);
   const [isTemplateOwner, setIsTemplateOwner] = useState<boolean>(true);
   const [isBrowseMode, setIsBrowseMode] = useState<boolean>(false);
-  
+
   // Craft item state
   const [showCraftModal, setShowCraftModal] = useState(false);
   const [craftSlot, setCraftSlot] = useState<eInventorySlot | null>(null);
   const [craftItemName, setCraftItemName] = useState("");
-  const [craftEffects, setCraftEffects] = useState<CraftEffect[]>([{ id: Date.now(), type: "", effect: 0, value: 0 }]);
+  const [craftEffects, setCraftEffects] = useState<CraftEffect[]>([
+    { id: Date.now(), type: "", effect: 0, value: 0 },
+  ]);
 
   // Template description
   const [templateDescription, setTemplateDescription] = useState("");
@@ -470,47 +532,47 @@ function TemplateBuilder() {
 
   // Check for templateId in URL on mount
   useEffect(() => {
-      const loadFromUrl = async () => {
-          const params = new URLSearchParams(window.location.search);
-          const templateId = params.get("templateId");
-          if (templateId) {
-              try {
-                  const result = await getTemplateById(templateId);
-                  if (result.success && result.template) {
-                      loadTemplate(result.template);
-                  } else {
-                      toast.error("Template not found or could not be loaded");
-                  }
-              } catch (e) {
-                  console.error(e);
-                  toast.error("Failed to load shared template");
-              }
+    const loadFromUrl = async () => {
+      const params = new URLSearchParams(window.location.search);
+      const templateId = params.get("templateId");
+      if (templateId) {
+        try {
+          const result = await getTemplateById(templateId);
+          if (result.success && result.template) {
+            loadTemplate(result.template);
+          } else {
+            toast.error("Template not found or could not be loaded");
           }
-      };
-      
-      if (view === 'landing') {
-          loadFromUrl();
+        } catch (e) {
+          console.error(e);
+          toast.error("Failed to load shared template");
+        }
       }
+    };
+
+    if (view === "landing") {
+      loadFromUrl();
+    }
   }, []);
 
   // Load templates when entering load view
   useEffect(() => {
-    if (view === 'load_template') {
-        handleLoadTemplates();
+    if (view === "load_template") {
+      handleLoadTemplates();
     }
   }, [view]);
 
   // Load templates by class when entering browse view
   useEffect(() => {
-    if (view === 'browse_by_class' && browseClassId > 0) {
-        handleLoadTemplatesByClass(browseClassId);
+    if (view === "browse_by_class" && browseClassId > 0) {
+      handleLoadTemplatesByClass(browseClassId);
     }
   }, [view, browseClassId]);
 
   // Load favourite templates
   useEffect(() => {
-    if (view === 'favourites') {
-        handleLoadFavouriteTemplates();
+    if (view === "favourites") {
+      handleLoadFavouriteTemplates();
     }
   }, [view]);
 
@@ -519,14 +581,14 @@ function TemplateBuilder() {
       const response = await getInventoryItems();
       if (response && response.items) {
         const newItems: Record<string, InventoryItem | null> = {};
-        
+
         // Filter for equipment slots only
         const equipSlots = [...EQUIPMENT_SLOTS_LEFT, ...EQUIPMENT_SLOTS_RIGHT];
-        
+
         response.items.forEach((item: any) => {
-           if (equipSlots.includes(item.slot)) {
-               newItems[item.slot] = item;
-           }
+          if (equipSlots.includes(item.slot)) {
+            newItems[item.slot] = item;
+          }
         });
 
         setItems(newItems);
@@ -540,140 +602,175 @@ function TemplateBuilder() {
 
   const handleSaveTemplate = async () => {
     if (!templateName.trim()) {
-        toast.error("Please enter a template name");
-        return;
+      toast.error("Please enter a template name");
+      return;
     }
-    
+
     try {
-        const result = await saveTemplate(templateName, items, builderClassId || playerInfo?.classId || 0, loadedTemplateId || undefined);
-        if (result.success) {
-            toast.success("Template saved!");
-            setShowSaveModal(false);
-            if (result.templateId) {
-                setLoadedTemplateId(result.templateId);
-            }
-        } else {
-            toast.error(result.error || "Failed to save template");
+      const result = await saveTemplate(
+        templateName,
+        items,
+        builderClassId || playerInfo?.classId || 0,
+        loadedTemplateId || undefined,
+      );
+      if (result.success) {
+        toast.success("Template saved!");
+        setShowSaveModal(false);
+        if (result.templateId) {
+          setLoadedTemplateId(result.templateId);
         }
+      } else {
+        toast.error(result.error || "Failed to save template");
+      }
     } catch (e) {
-        console.error(e);
-        toast.error("Failed to save template");
+      console.error(e);
+      toast.error("Failed to save template");
     }
   };
 
   const handleLoadTemplates = async () => {
-      try {
-          const result = await getTemplates();
-          if (result.success) {
-              setTemplates(result.templates);
-          } else {
-              toast.error("Failed to fetch templates");
-          }
-      } catch (e) {
-          console.error(e);
-          toast.error("Failed to fetch templates");
+    try {
+      const result = await getTemplates();
+      if (result.success) {
+        setTemplates(result.templates);
+      } else {
+        toast.error("Failed to fetch templates");
       }
+    } catch (e) {
+      console.error(e);
+      toast.error("Failed to fetch templates");
+    }
   };
 
   const handleLoadTemplatesByClass = async (classId: number) => {
-      try {
-          const result = await getTemplatesByClass(classId);
-          if (result.success) {
-              setTemplates(result.templates);
-          } else {
-              toast.error("Failed to fetch templates");
-          }
-      } catch (e) {
-          console.error(e);
-          toast.error("Failed to fetch templates");
+    try {
+      const result = await getTemplatesByClass(classId);
+      if (result.success) {
+        setTemplates(result.templates);
+      } else {
+        toast.error("Failed to fetch templates");
       }
+    } catch (e) {
+      console.error(e);
+      toast.error("Failed to fetch templates");
+    }
   };
 
   const handleLoadFavouriteTemplates = async () => {
-      try {
-          const result = await getFavouriteTemplates();
-          if (result.success) {
-              setTemplates(result.templates);
-          } else {
-              toast.error("Failed to fetch favourites");
-          }
-      } catch (e) {
-          console.error(e);
-          toast.error("Failed to fetch favourites");
+    try {
+      const result = await getFavouriteTemplates();
+      if (result.success) {
+        setTemplates(result.templates);
+      } else {
+        toast.error("Failed to fetch favourites");
       }
+    } catch (e) {
+      console.error(e);
+      toast.error("Failed to fetch favourites");
+    }
   };
 
-  const handleToggleFavourite = async (template: Template, e: React.MouseEvent) => {
-      e.stopPropagation();
-      try {
-          const result = await toggleTemplateFavourite(template.id);
-          if (result.success) {
-              setTemplates(templates.map(t => 
-                  t.id === template.id ? { ...t, isFavourite: result.isFavourite } : t
-              ));
-              const msg = result.isFavourite ? "Added to favourites" : "Removed from favourites";
-              toast.success(msg);
-          }
-      } catch (err) {
-          toast.error("Failed to toggle favourite");
+  const handleToggleFavourite = async (
+    template: Template,
+    e: React.MouseEvent,
+  ) => {
+    e.stopPropagation();
+    try {
+      const result = await toggleTemplateFavourite(template.id);
+      if (result.success) {
+        setTemplates(
+          templates.map((t) =>
+            t.id === template.id
+              ? { ...t, isFavourite: result.isFavourite }
+              : t,
+          ),
+        );
+        const msg = result.isFavourite
+          ? "Added to favourites"
+          : "Removed from favourites";
+        toast.success(msg);
       }
+    } catch (err) {
+      toast.error("Failed to toggle favourite");
+    }
   };
 
   const loadTemplate = (template: Template) => {
-      if (template.items) {
-          setItems(template.items);
-          setBuilderClassId(template.classId);
-          setLoadedTemplateId(template.id);
-          setIsTemplateOwner(template.isOwner);
-          setTemplateName(template.name);
-          
-          // Update URL if loading a template
-          if (template.id) {
-              const url = new URL(window.location.href);
-              url.searchParams.set("templateId", template.id);
-              window.history.replaceState({}, "", url.toString());
-          }
+    if (template.items) {
+      setItems(template.items);
+      setBuilderClassId(template.classId);
+      setLoadedTemplateId(template.id);
+      setIsTemplateOwner(template.isOwner);
+      setTemplateName(template.name);
 
-          toast.success(`Loaded template: ${template.name}`);
-          setView('builder');
+      // Update URL if loading a template
+      if (template.id) {
+        const url = new URL(window.location.href);
+        url.searchParams.set("templateId", template.id);
+        window.history.replaceState({}, "", url.toString());
       }
+
+      toast.success(`Loaded template: ${template.name}`);
+      setView("builder");
+    }
   };
 
   const handleCloneTemplate = async () => {
-      if (!templateName.trim()) {
-          toast.error("Please enter a name for the cloned template");
-          return;
+    if (!templateName.trim()) {
+      toast.error("Please enter a name for the cloned template");
+      return;
+    }
+
+    try {
+      const result = await saveTemplate(
+        templateName + " (Clone)",
+        items,
+        builderClassId || playerInfo?.classId || 0,
+      );
+      if (result.success) {
+        toast.success("Template cloned successfully!");
+        setIsTemplateOwner(true);
+        setLoadedTemplateId(null);
+      } else {
+        toast.error(result.error || "Failed to clone template");
       }
-      
-      try {
-          const result = await saveTemplate(templateName + " (Clone)", items, builderClassId || playerInfo?.classId || 0);
-          if (result.success) {
-              toast.success("Template cloned successfully!");
-              setIsTemplateOwner(true);
-              setLoadedTemplateId(null);
-          } else {
-              toast.error(result.error || "Failed to clone template");
-          }
-      } catch (e) {
-          console.error(e);
-          toast.error("Failed to clone template");
-      }
+    } catch (e) {
+      console.error(e);
+      toast.error("Failed to clone template");
+    }
   };
 
   // Calculate bonuses from all equipped items
-  const bonuses = useMemo(() => calculateBonuses(items, activeWeaponSet), [items, activeWeaponSet]);
+  const bonuses = useMemo(
+    () => calculateBonuses(items, activeWeaponSet),
+    [items, activeWeaponSet],
+  );
 
   // Calculate bonus breakdown - which items contribute to each property
   const bonusBreakdown = useMemo(() => {
-    const breakdown: Record<number, Array<{ itemName: string; slot: eInventorySlot; value: number }>> = {};
-    
+    const breakdown: Record<
+      number,
+      Array<{ itemName: string; slot: eInventorySlot; value: number }>
+    > = {};
+
     const ignoredSlots: eInventorySlot[] = [];
-    if (activeWeaponSet === 'dual') {
-      ignoredSlots.push(eInventorySlot.TwoHandWeapon, eInventorySlot.DistanceWeapon);
-    } else if (activeWeaponSet === 'twohand') {
-      ignoredSlots.push(eInventorySlot.RightHandWeapon, eInventorySlot.LeftHandWeapon, eInventorySlot.DistanceWeapon);
-    } else if (activeWeaponSet === 'ranged') {
-      ignoredSlots.push(eInventorySlot.RightHandWeapon, eInventorySlot.LeftHandWeapon, eInventorySlot.TwoHandWeapon);
+    if (activeWeaponSet === "dual") {
+      ignoredSlots.push(
+        eInventorySlot.TwoHandWeapon,
+        eInventorySlot.DistanceWeapon,
+      );
+    } else if (activeWeaponSet === "twohand") {
+      ignoredSlots.push(
+        eInventorySlot.RightHandWeapon,
+        eInventorySlot.LeftHandWeapon,
+        eInventorySlot.DistanceWeapon,
+      );
+    } else if (activeWeaponSet === "ranged") {
+      ignoredSlots.push(
+        eInventorySlot.RightHandWeapon,
+        eInventorySlot.LeftHandWeapon,
+        eInventorySlot.TwoHandWeapon,
+      );
     }
 
     Object.entries(items).forEach(([slotKey, item]) => {
@@ -682,111 +779,120 @@ function TemplateBuilder() {
       if (ignoredSlots.includes(slot)) return;
 
       for (let i = 1; i <= 10; i++) {
-        const bonusType = item[`bonus${i}Type` as keyof InventoryItem] as number | undefined;
-        const bonusValue = item[`bonus${i}` as keyof InventoryItem] as number | undefined;
-        
+        const bonusType = item[`bonus${i}Type` as keyof InventoryItem] as
+          | number
+          | undefined;
+        const bonusValue = item[`bonus${i}` as keyof InventoryItem] as
+          | number
+          | undefined;
+
         if (bonusType && bonusValue) {
           if (!breakdown[bonusType]) breakdown[bonusType] = [];
           breakdown[bonusType].push({
-            itemName: item.name || 'Unknown Item',
+            itemName: item.name || "Unknown Item",
             slot,
-            value: bonusValue
+            value: bonusValue,
           });
         }
       }
     });
-    
+
     return breakdown;
   }, [items, activeWeaponSet]);
 
   // Get skill bonuses from items
   const skillBonuses = useMemo(() => {
     const skills: Array<{ property: number; name: string; value: number }> = [];
-    
+
     // Check for skill bonuses in the bonuses object
     const skillEffects = getEffectsByType("Skills");
-    skillEffects.forEach(skill => {
+    skillEffects.forEach((skill) => {
       const value = bonuses[skill.value] || 0;
       if (value > 0) {
         skills.push({ property: skill.value, name: skill.label, value });
       }
     });
-    
+
     return skills.sort((a, b) => b.value - a.value);
   }, [bonuses]);
 
   // Get focus bonuses from items
   const focusBonuses = useMemo(() => {
-    const focuses: Array<{ property: number; name: string; value: number }> = [];
-    
+    const focuses: Array<{ property: number; name: string; value: number }> =
+      [];
+
     const focusEffects = getEffectsByType("Focus");
-    focusEffects.forEach(focus => {
+    focusEffects.forEach((focus) => {
       const value = bonuses[focus.value] || 0;
       if (value > 0) {
         focuses.push({ property: focus.value, name: focus.label, value });
       }
     });
-    
+
     return focuses.sort((a, b) => b.value - a.value);
   }, [bonuses]);
 
   // Get utility bonuses from items
   const utilityBonuses = useMemo(() => {
-    return UTILITY_DEFINITIONS.map(util => ({
+    return UTILITY_DEFINITIONS.map((util) => ({
       ...util,
-      value: bonuses[util.property] || 0
-    })).filter(util => util.value > 0);
+      value: bonuses[util.property] || 0,
+    })).filter((util) => util.value > 0);
   }, [bonuses]);
-
-
 
   // Calculate SC gems used in crafted items
   const usedScGems = useMemo(() => {
-    const gemCounts: Record<string, { name: string; count: number; realm: number }> = {};
-    
+    const gemCounts: Record<
+      string,
+      { name: string; count: number; realm: number }
+    > = {};
+
     // Iterate through all items
     Object.values(items).forEach((item) => {
       if (!item) return;
-      
+
       // Only count crafted items (id_nb starts with "crafted_")
       if (!item.id_nb?.startsWith("crafted_")) return;
-      
+
       // Check all 10 bonus slots
       for (let i = 1; i <= 10; i++) {
-        const bonusType = item[`bonus${i}Type` as keyof typeof item] as number | undefined;
-        const bonusValue = item[`bonus${i}` as keyof typeof item] as number | undefined;
-        
+        const bonusType = item[`bonus${i}Type` as keyof typeof item] as
+          | number
+          | undefined;
+        const bonusValue = item[`bonus${i}` as keyof typeof item] as
+          | number
+          | undefined;
+
         if (!bonusType || !bonusValue) continue;
-        
+
         // Find matching SC gem
-        const matchingGems = scgems.filter(gem => 
-          gem.Bonus1Type === bonusType && gem.Bonus1 === bonusValue
+        const matchingGems = scgems.filter(
+          (gem) => gem.Bonus1Type === bonusType && gem.Bonus1 === bonusValue,
         );
-        
+
         if (matchingGems.length > 0) {
           // Use the first matching gem (they're usually the same just different realm versions)
           const gem = matchingGems[0];
           const key = `${gem.Bonus1Type}_${gem.Bonus1}`;
-          
+
           if (gemCounts[key]) {
             gemCounts[key].count++;
           } else {
             gemCounts[key] = {
               name: gem.NAME,
               count: 1,
-              realm: gem.Realm
+              realm: gem.Realm,
             };
           }
         }
       }
     });
-    
+
     return Object.values(gemCounts);
   }, [items]);
 
   // Get bonus value for a specific property
   const getBonus = (property: eProperty) => bonuses[property] || 0;
-
 
   const handleOpenSearch = (slot: eInventorySlot) => {
     setSelectedSlot(slot);
@@ -806,10 +912,17 @@ function TemplateBuilder() {
 
   // Helper to determine effect type category from bonus type
   const getEffectTypeFromBonusType = (bonusType: number): string => {
-    if (bonusType >= eProperty.Stat_First && bonusType <= eProperty.Stat_Last) return "Stats";
-    if (bonusType === eProperty.MaxHealth || bonusType === eProperty.MaxMana) return "Stats";
-    if (bonusType >= eProperty.Resist_First && bonusType <= eProperty.Resist_Last) return "Resists";
-    if (bonusType >= eProperty.Skill_First && bonusType <= eProperty.Skill_Last) return "Skills";
+    if (bonusType >= eProperty.Stat_First && bonusType <= eProperty.Stat_Last)
+      return "Stats";
+    if (bonusType === eProperty.MaxHealth || bonusType === eProperty.MaxMana)
+      return "Stats";
+    if (
+      bonusType >= eProperty.Resist_First &&
+      bonusType <= eProperty.Resist_Last
+    )
+      return "Resists";
+    if (bonusType >= eProperty.Skill_First && bonusType <= eProperty.Skill_Last)
+      return "Skills";
     if (bonusType >= 120) return "Focus";
     return "";
   };
@@ -817,20 +930,24 @@ function TemplateBuilder() {
   // Craft modal handlers
   const handleOpenCraft = (slot: eInventorySlot) => {
     setCraftSlot(slot);
-    
+
     // Check if there's an existing item in this slot
     const existingItem = items[slot];
-    
+
     if (existingItem) {
       // Load existing item data
       setCraftItemName(existingItem.name || "");
-      
+
       // Extract existing bonuses
       const existingEffects: CraftEffect[] = [];
       for (let i = 1; i <= 10; i++) {
-        const bonusType = existingItem[`bonus${i}Type` as keyof InventoryItem] as number | undefined;
-        const bonusValue = existingItem[`bonus${i}` as keyof InventoryItem] as number | undefined;
-        
+        const bonusType = existingItem[
+          `bonus${i}Type` as keyof InventoryItem
+        ] as number | undefined;
+        const bonusValue = existingItem[`bonus${i}` as keyof InventoryItem] as
+          | number
+          | undefined;
+
         if (bonusType && bonusValue) {
           existingEffects.push({
             id: Date.now() + i,
@@ -840,45 +957,54 @@ function TemplateBuilder() {
           });
         }
       }
-      
+
       // If no effects found, start with empty row
       if (existingEffects.length === 0) {
         existingEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
       }
-      
+
       setCraftEffects(existingEffects);
     } else {
       // New item - start fresh
       setCraftItemName("");
       setCraftEffects([{ id: Date.now(), type: "", effect: 0, value: 0 }]);
     }
-    
+
     setShowCraftModal(true);
   };
 
   const handleAddEffect = () => {
     if (craftEffects.length < 10) {
-      setCraftEffects([...craftEffects, { id: Date.now(), type: "", effect: 0, value: 0 }]);
+      setCraftEffects([
+        ...craftEffects,
+        { id: Date.now(), type: "", effect: 0, value: 0 },
+      ]);
     }
   };
 
   const handleRemoveEffect = (id: number) => {
     if (craftEffects.length > 1) {
-      setCraftEffects(craftEffects.filter(e => e.id !== id));
+      setCraftEffects(craftEffects.filter((e) => e.id !== id));
     }
   };
 
-  const handleEffectChange = (id: number, field: keyof CraftEffect, value: string | number) => {
-    setCraftEffects(craftEffects.map(e => {
-      if (e.id === id) {
-        if (field === "type") {
-          // Reset effect and value when type changes
-          return { ...e, type: value as string, effect: 0, value: 0 };
+  const handleEffectChange = (
+    id: number,
+    field: keyof CraftEffect,
+    value: string | number,
+  ) => {
+    setCraftEffects(
+      craftEffects.map((e) => {
+        if (e.id === id) {
+          if (field === "type") {
+            // Reset effect and value when type changes
+            return { ...e, type: value as string, effect: 0, value: 0 };
+          }
+          return { ...e, [field]: value };
         }
-        return { ...e, [field]: value };
-      }
-      return e;
-    }));
+        return e;
+      }),
+    );
   };
 
   // Calculate total imbue points for craft effects
@@ -895,7 +1021,7 @@ function TemplateBuilder() {
   const isCraftValid = useMemo(() => {
     if (!craftItemName.trim()) return false;
     if (craftTotalImbue > MAX_IMBUE_POINTS) return false;
-    return craftEffects.every(e => e.type && e.effect && e.value > 0);
+    return craftEffects.every((e) => e.type && e.effect && e.value > 0);
   }, [craftItemName, craftEffects, craftTotalImbue]);
 
   const handleCraftItem = () => {
@@ -932,7 +1058,7 @@ function TemplateBuilder() {
     });
 
     // Add item to slot
-    setItems(prev => ({
+    setItems((prev) => ({
       ...prev,
       [craftSlot]: craftedItem,
     }));
@@ -941,17 +1067,17 @@ function TemplateBuilder() {
     toast.success(`Crafted "${craftItemName}"!`);
   };
 
-  const builderClass = ALL_CLASSES.find(c => c.id === builderClassId);
+  const builderClass = ALL_CLASSES.find((c) => c.id === builderClassId);
   const getObjectTypeToFind = () => {
     if (builderClassId) {
       switch (selectedSlot) {
-        case eInventorySlot.HeadArmor: 
+        case eInventorySlot.HeadArmor:
         case eInventorySlot.TorsoArmor:
         case eInventorySlot.ArmsArmor:
         case eInventorySlot.HandsArmor:
         case eInventorySlot.LegsArmor:
         case eInventorySlot.FeetArmor:
-          return builderClass?.armorType || eObjectType.GenericArmor;  
+          return builderClass?.armorType || eObjectType.GenericArmor;
         case eInventorySlot.Neck:
         case eInventorySlot.Cloak:
         case eInventorySlot.Jewellery:
@@ -960,7 +1086,7 @@ function TemplateBuilder() {
         case eInventorySlot.RightRing:
         case eInventorySlot.LeftRing:
         case eInventorySlot.Waist:
-          return eObjectType.Magical; 
+          return eObjectType.Magical;
       }
       return 0;
     }
@@ -968,32 +1094,48 @@ function TemplateBuilder() {
   };
 
   const getScGems = (bonusType: number) => {
-    return scgems.filter(gem => gem.Bonus1Type === bonusType).map(gem => ({
-      id: gem.Id_nb,
-      name: gem.NAME,
-      bonus: gem.Bonus1,
-      realm: gem.Realm,
-    }));
+    return scgems
+      .filter((gem) => gem.Bonus1Type === bonusType)
+      .map((gem) => ({
+        id: gem.Id_nb,
+        name: gem.NAME,
+        bonus: gem.Bonus1,
+        realm: gem.Realm,
+      }));
   };
-
 
   const getDefaultSlotModel = (slot: eInventorySlot) => {
     switch (slot) {
-      case eInventorySlot.HeadArmor: return 62;
-      case eInventorySlot.TorsoArmor: return 31;
-      case eInventorySlot.ArmsArmor: return 33;
-      case eInventorySlot.HandsArmor: return 34;
-      case eInventorySlot.LegsArmor: return 32;
-      case eInventorySlot.FeetArmor: return 40;
-      case eInventorySlot.Neck: return 101;
-      case eInventorySlot.Cloak: return 57;
-      case eInventorySlot.Jewellery: return 115;
-      case eInventorySlot.RightBracer: return 619;
-      case eInventorySlot.LeftBracer: return 619;
-      case eInventorySlot.RightRing: return 103;
-      case eInventorySlot.LeftRing: return 103;
-      case eInventorySlot.Waist: return 597;
-      case eInventorySlot.DistanceWeapon: return 471;
+      case eInventorySlot.HeadArmor:
+        return 62;
+      case eInventorySlot.TorsoArmor:
+        return 31;
+      case eInventorySlot.ArmsArmor:
+        return 33;
+      case eInventorySlot.HandsArmor:
+        return 34;
+      case eInventorySlot.LegsArmor:
+        return 32;
+      case eInventorySlot.FeetArmor:
+        return 40;
+      case eInventorySlot.Neck:
+        return 101;
+      case eInventorySlot.Cloak:
+        return 57;
+      case eInventorySlot.Jewellery:
+        return 115;
+      case eInventorySlot.RightBracer:
+        return 619;
+      case eInventorySlot.LeftBracer:
+        return 619;
+      case eInventorySlot.RightRing:
+        return 103;
+      case eInventorySlot.LeftRing:
+        return 103;
+      case eInventorySlot.Waist:
+        return 597;
+      case eInventorySlot.DistanceWeapon:
+        return 471;
     }
     return 1;
   };
@@ -1001,11 +1143,16 @@ function TemplateBuilder() {
   // Helper to get paired slot
   const getPairedSlot = (slot: eInventorySlot): eInventorySlot | null => {
     switch (slot) {
-      case eInventorySlot.LeftRing: return eInventorySlot.RightRing;
-      case eInventorySlot.RightRing: return eInventorySlot.LeftRing;
-      case eInventorySlot.LeftBracer: return eInventorySlot.RightBracer;
-      case eInventorySlot.RightBracer: return eInventorySlot.LeftBracer;
-      default: return null;
+      case eInventorySlot.LeftRing:
+        return eInventorySlot.RightRing;
+      case eInventorySlot.RightRing:
+        return eInventorySlot.LeftRing;
+      case eInventorySlot.LeftBracer:
+        return eInventorySlot.RightBracer;
+      case eInventorySlot.RightBracer:
+        return eInventorySlot.LeftBracer;
+      default:
+        return null;
     }
   };
 
@@ -1014,30 +1161,52 @@ function TemplateBuilder() {
     const pairedSlot = getPairedSlot(slot);
     if (pairedSlot && items[slot]) {
       const copiedItem = { ...items[slot]!, slot: pairedSlot };
-      setItems(prev => ({
+      setItems((prev) => ({
         ...prev,
-        [pairedSlot]: copiedItem
+        [pairedSlot]: copiedItem,
       }));
       toast.success(`Copied to ${inventorySlotToName(pairedSlot)}`);
     }
   };
 
   // Reusable equipment slot renderer
-  const renderEquipmentSlot = (slot: eInventorySlot, placement: "left" | "right" = "right") => {
+  const renderEquipmentSlot = (
+    slot: eInventorySlot,
+    placement: "left" | "right" = "right",
+  ) => {
     const item = items[slot];
     const pairedSlot = getPairedSlot(slot);
     const hasPairedSlot = pairedSlot !== null;
 
     // Determine opacity based on active weapon set
     let active = true;
-    if (activeWeaponSet === 'dual' && (slot === eInventorySlot.TwoHandWeapon || slot === eInventorySlot.DistanceWeapon)) active = false;
-    if (activeWeaponSet === 'twohand' && (slot === eInventorySlot.RightHandWeapon || slot === eInventorySlot.LeftHandWeapon || slot === eInventorySlot.DistanceWeapon)) active = false;
-    if (activeWeaponSet === 'ranged' && (slot === eInventorySlot.RightHandWeapon || slot === eInventorySlot.LeftHandWeapon || slot === eInventorySlot.TwoHandWeapon)) active = false;
+    if (
+      activeWeaponSet === "dual" &&
+      (slot === eInventorySlot.TwoHandWeapon ||
+        slot === eInventorySlot.DistanceWeapon)
+    )
+      active = false;
+    if (
+      activeWeaponSet === "twohand" &&
+      (slot === eInventorySlot.RightHandWeapon ||
+        slot === eInventorySlot.LeftHandWeapon ||
+        slot === eInventorySlot.DistanceWeapon)
+    )
+      active = false;
+    if (
+      activeWeaponSet === "ranged" &&
+      (slot === eInventorySlot.RightHandWeapon ||
+        slot === eInventorySlot.LeftHandWeapon ||
+        slot === eInventorySlot.TwoHandWeapon)
+    )
+      active = false;
 
     const opacityClass = active ? "opacity-100" : "opacity-40 grayscale";
 
     const slotContent = (
-      <div className={`flex items-center gap-2 p-1 bg-neutral-800 rounded border border-neutral-700 hover:bg-neutral-700 transition-colors ${opacityClass}`}>
+      <div
+        className={`flex items-center gap-2 p-1 bg-neutral-800 rounded border border-neutral-700 hover:bg-neutral-700 transition-colors ${opacityClass}`}
+      >
         <div className="w-[24px] h-[24px] flex items-center justify-center bg-neutral-900 rounded border border-neutral-600 text-neutral-500 text-xs overflow-hidden">
           {item ? (
             <div
@@ -1046,19 +1215,25 @@ function TemplateBuilder() {
             />
           ) : (
             <div
-              style={{ background: getItemImageUrl2(getDefaultSlotModel(slot) , 0.75), filter: "grayscale(100%)", opacity: 0.3 }}
+              style={{
+                background: getItemImageUrl2(getDefaultSlotModel(slot), 0.75),
+                filter: "grayscale(100%)",
+                opacity: 0.3,
+              }}
               className="cursor-pointer w-[24px] h-[24px]"
             />
           )}
         </div>
-        <div className={`flex-1 text-left text-xs truncate ${item ? "text-white" : "text-neutral-400"}`}>
+        <div
+          className={`flex-1 text-left text-xs truncate ${item ? "text-white" : "text-neutral-400"}`}
+        >
           {item ? item.name : `Empty ${inventorySlotToName(slot)}`}
         </div>
         {/* Copy to paired slot button */}
         {hasPairedSlot && item && (
           <button
             className="p-1 hover:text-cyan-400 text-neutral-400"
-            title={`Copy to other ${slot === eInventorySlot.LeftRing || slot === eInventorySlot.RightRing ? 'Ring' : 'Bracer'}`}
+            title={`Copy to other ${slot === eInventorySlot.LeftRing || slot === eInventorySlot.RightRing ? "Ring" : "Bracer"}`}
             onClick={() => handleCopyToPairedSlot(slot)}
           >
             <svg
@@ -1127,7 +1302,9 @@ function TemplateBuilder() {
         destroyTooltipOnHide={true}
         placement={placement}
         trigger={["hover"]}
-        overlay={<ItemTooltip item={item} playerLevel={playerInfo?.level || 50} />}
+        overlay={
+          <ItemTooltip item={item} playerLevel={playerInfo?.level || 50} />
+        }
       >
         {slotContent}
       </Tooltip>
@@ -1136,286 +1313,473 @@ function TemplateBuilder() {
     );
   };
 
-
-
   const startNewTemplate = async (classId: number) => {
-      setBuilderClassId(classId);
-      setItems({});
-      setLoadedTemplateId(null);
-      setIsTemplateOwner(true);
-      setTemplateName("Unnamed");
+    setBuilderClassId(classId);
+    setItems({});
+    setLoadedTemplateId(null);
+    setIsTemplateOwner(true);
+    setTemplateName("Unnamed");
 
-      // Auto-save the new template
-      try {
-          const result = await saveTemplate("Unnamed", {}, classId);
-          if (result.success && result.templateId) {
-              setLoadedTemplateId(result.templateId);
-              // Update URL with template ID
-              const url = new URL(window.location.href);
-              url.searchParams.set("templateId", result.templateId);
-              window.history.replaceState({}, "", url.toString());
-              toast.success("Created new template");
-          } else {
-              toast.error("Failed to auto-save template");
-          }
-      } catch (e) {
-          console.error(e);
-          toast.error("Failed to create template");
+    // Auto-save the new template
+    try {
+      const result = await saveTemplate("Unnamed", {}, classId);
+      if (result.success && result.templateId) {
+        setLoadedTemplateId(result.templateId);
+        // Update URL with template ID
+        const url = new URL(window.location.href);
+        url.searchParams.set("templateId", result.templateId);
+        window.history.replaceState({}, "", url.toString());
+        toast.success("Created new template");
+      } else {
+        toast.error("Failed to auto-save template");
       }
+    } catch (e) {
+      console.error(e);
+      toast.error("Failed to create template");
+    }
 
-      setView('builder');
+    setView("builder");
   };
 
   const startBrowseByClass = (classId: number) => {
-      setBrowseClassId(classId);
-      setView('browse_by_class');
+    setBrowseClassId(classId);
+    setView("browse_by_class");
   };
 
   // --- Views ---
 
-  if (view === 'landing') {
-      return (
-          <div className="w-full h-full flex flex-col items-center justify-center gap-6 p-8 relative">
-                <div className="absolute top-0 left-0 w-full h-full pointer-events-none opacity-20" style={{
-                    background: 'radial-gradient(circle at center, #333 0%, #000 70%)'
-                }}></div>
-              <h1 className="text-3xl font-bold text-white mb-8 z-10">Template Builder</h1>
-              <div className="flex gap-6 z-10">
-                  <button 
-                    onClick={() => { setIsBrowseMode(false); setView('select_class'); }}
-                    className="flex flex-col items-center justify-center w-56 h-56 bg-neutral-800 border-2 border-neutral-700 hover:border-yellow-500 hover:bg-neutral-750 rounded-xl transition-all group"
+  if (view === "landing") {
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-center gap-6 p-8 relative">
+        <div
+          className="absolute top-0 left-0 w-full h-full pointer-events-none opacity-20"
+          style={{
+            background: "radial-gradient(circle at center, #333 0%, #000 70%)",
+          }}
+        ></div>
+        <h1 className="text-3xl font-bold text-white mb-8 z-10">
+          Template Builder
+        </h1>
+        <div className="flex gap-6 z-10">
+          <button
+            onClick={() => {
+              setIsBrowseMode(false);
+              setView("select_class");
+            }}
+            className="flex flex-col items-center justify-center w-56 h-56 bg-neutral-800 border-2 border-neutral-700 hover:border-yellow-500 hover:bg-neutral-750 rounded-xl transition-all group"
+          >
+            <div className="w-16 h-16 mb-4 text-neutral-400 group-hover:text-yellow-500 transition-colors">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1}
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 4.5v15m7.5-7.5h-15"
+                />
+              </svg>
+            </div>
+            <span className="text-lg font-semibold text-white">
+              Create Template
+            </span>
+            <span className="text-sm text-neutral-400 mt-2">
+              Start from scratch
+            </span>
+          </button>
+          <button
+            onClick={() => setView("load_template")}
+            className="flex flex-col items-center justify-center w-56 h-56 bg-neutral-800 border-2 border-neutral-700 hover:border-yellow-500 hover:bg-neutral-750 rounded-xl transition-all group"
+          >
+            <div className="w-16 h-16 mb-4 text-neutral-400 group-hover:text-yellow-500 transition-colors">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1}
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"
+                />
+              </svg>
+            </div>
+            <span className="text-lg font-semibold text-white">
+              My Templates
+            </span>
+            <span className="text-sm text-neutral-400 mt-2">
+              Edit your builds
+            </span>
+          </button>
+          <button
+            onClick={() => {
+              setIsBrowseMode(true);
+              setView("select_class");
+            }}
+            className="flex flex-col items-center justify-center w-56 h-56 bg-neutral-800 border-2 border-neutral-700 hover:border-cyan-500 hover:bg-neutral-750 rounded-xl transition-all group browse-templates-btn"
+          >
+            <div className="w-16 h-16 mb-4 text-neutral-400 group-hover:text-cyan-500 transition-colors">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1}
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582m15.686 0A11.953 11.953 0 0 1 12 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0 1 21 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0 1 12 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 0 1 3 12c0-1.605.42-3.113 1.157-4.418"
+                />
+              </svg>
+            </div>
+            <span className="text-lg font-semibold text-white">
+              Browse by Class
+            </span>
+            <span className="text-sm text-neutral-400 mt-2">
+              View community builds
+            </span>
+          </button>
+          <button
+            onClick={() => setView("favourites")}
+            className="flex flex-col items-center justify-center w-56 h-56 bg-neutral-800 border-2 border-neutral-700 hover:border-pink-500 hover:bg-neutral-750 rounded-xl transition-all group"
+          >
+            <div className="w-16 h-16 mb-4 text-neutral-400 group-hover:text-pink-500 transition-colors">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                className="w-12 h-12"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z"
+                  clipRule="evenodd"
+                />
+              </svg>
+            </div>
+            <span className="text-lg font-semibold text-white">Favourites</span>
+            <span className="text-sm text-neutral-400 mt-2">
+              Your saved builds
+            </span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (view === "select_class") {
+    const handleClassSelect = (classId: number) => {
+      if (isBrowseMode) {
+        startBrowseByClass(classId);
+      } else {
+        startNewTemplate(classId);
+      }
+    };
+
+    return (
+      <SelectClassView
+        isBrowseMode={isBrowseMode}
+        onClassSelect={handleClassSelect}
+        onBack={() => setView("landing")}
+      />
+    );
+  }
+
+  if (view === "load_template") {
+    return (
+      <div className="w-full h-full flex flex-col p-8 relative overflow-y-auto">
+        <button
+          onClick={() => setView("landing")}
+          className="absolute top-4 left-4 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            strokeWidth={1.5}
+            stroke="currentColor"
+            className="w-5 h-5"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"
+            />
+          </svg>
+          Back
+        </button>
+        <h1 className="text-2xl font-bold text-white mb-8 text-center mt-4">
+          My Templates
+        </h1>
+
+        <div className="max-w-2xl mx-auto w-full flex flex-col gap-2">
+          {templates.length === 0 ? (
+            <div className="text-neutral-500 text-center py-12 bg-neutral-900/50 rounded-lg border border-neutral-800">
+              No saved templates found.
+            </div>
+          ) : (
+            templates.map((t) => (
+              <div
+                key={t.id}
+                className="bg-neutral-800 p-4 rounded items-center border border-neutral-700 flex justify-between hover:bg-neutral-750 hover:border-neutral-500 transition-all"
+              >
+                <div>
+                  <div className="font-bold text-lg text-white mb-1">
+                    {t.name}
+                  </div>
+                  <div className="text-sm text-neutral-400">
+                    {getCharacterClassName(t.classId) ||
+                      `Class ID: ${t.classId}`}
+                  </div>
+                </div>
+                <div className="flex items-center gap-4">
+                  <DAoCButton onClick={() => loadTemplate(t)} className="px-6">
+                    Load
+                  </DAoCButton>
+                  <button
+                    onClick={(e) => handleToggleFavourite(t, e)}
+                    className={`p-2 rounded hover:bg-neutral-700 transition-colors ${t.isFavourite ? "text-yellow-400" : "text-neutral-500 hover:text-yellow-400"}`}
+                    title={
+                      t.isFavourite
+                        ? "Remove from favourites"
+                        : "Add to favourites"
+                    }
                   >
-                        <div className="w-16 h-16 mb-4 text-neutral-400 group-hover:text-yellow-500 transition-colors">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1} stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                            </svg>
-                        </div>
-                      <span className="text-lg font-semibold text-white">Create Template</span>
-                      <span className="text-sm text-neutral-400 mt-2">Start from scratch</span>
+                    {t.isFavourite ? (
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        className="w-6 h-6"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                    ) : (
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        strokeWidth={1.5}
+                        stroke="currentColor"
+                        className="w-6 h-6"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.563.045.797.77.285 1.105l-3.929 2.56a.565.565 0 0 0-.182.557l1.205 5.508c.137.63-.565 1.09-1.037.79l-4.576-2.905a.562.562 0 0 0-.586 0l-4.576 2.905c-.472.3-.174-.16-.037-.79l1.205-5.508a.565.565 0 0 0-.182-.557l-3.929-2.56c-.512-.335-.278-1.06.285-1.105l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z"
+                        />
+                      </svg>
+                    )}
                   </button>
-                  <button 
-                    onClick={() => setView('load_template')}
-                    className="flex flex-col items-center justify-center w-56 h-56 bg-neutral-800 border-2 border-neutral-700 hover:border-yellow-500 hover:bg-neutral-750 rounded-xl transition-all group"
-                  >
-                        <div className="w-16 h-16 mb-4 text-neutral-400 group-hover:text-yellow-500 transition-colors">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1} stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
-                            </svg>
-                        </div>
-                      <span className="text-lg font-semibold text-white">My Templates</span>
-                      <span className="text-sm text-neutral-400 mt-2">Edit your builds</span>
-                  </button>
-                  <button 
-                    onClick={() => { setIsBrowseMode(true); setView('select_class'); }}
-                    className="flex flex-col items-center justify-center w-56 h-56 bg-neutral-800 border-2 border-neutral-700 hover:border-cyan-500 hover:bg-neutral-750 rounded-xl transition-all group browse-templates-btn"
-                  >
-                        <div className="w-16 h-16 mb-4 text-neutral-400 group-hover:text-cyan-500 transition-colors">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1} stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582m15.686 0A11.953 11.953 0 0 1 12 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0 1 21 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0 1 12 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 0 1 3 12c0-1.605.42-3.113 1.157-4.418" />
-                            </svg>
-                        </div>
-                      <span className="text-lg font-semibold text-white">Browse by Class</span>
-                      <span className="text-sm text-neutral-400 mt-2">View community builds</span>
-                  </button>
-                  <button 
-                    onClick={() => setView('favourites')}
-                    className="flex flex-col items-center justify-center w-56 h-56 bg-neutral-800 border-2 border-neutral-700 hover:border-pink-500 hover:bg-neutral-750 rounded-xl transition-all group"
-                  >
-                        <div className="w-16 h-16 mb-4 text-neutral-400 group-hover:text-pink-500 transition-colors">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-12 h-12">
-                                <path fillRule="evenodd" d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z" clipRule="evenodd" />
-                            </svg>
-                        </div>
-                      <span className="text-lg font-semibold text-white">Favourites</span>
-                      <span className="text-sm text-neutral-400 mt-2">Your saved builds</span>
-                  </button>
+                </div>
               </div>
-          </div>
-      );
-  }
-
-  if (view === 'select_class') {
-      const handleClassSelect = (classId: number) => {
-          if (isBrowseMode) {
-              startBrowseByClass(classId);
-          } else {
-              startNewTemplate(classId);
-          }
-      };
-
-      return (
-          <SelectClassView 
-              isBrowseMode={isBrowseMode}
-              onClassSelect={handleClassSelect}
-              onBack={() => setView('landing')}
-          />
-      );
-  }
-
-  if (view === 'load_template') {
-      return (
-        <div className="w-full h-full flex flex-col p-8 relative overflow-y-auto">
-            <button 
-            onClick={() => setView('landing')}
-            className="absolute top-4 left-4 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors"
-            >
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
-                </svg>
-                Back
-            </button>
-            <h1 className="text-2xl font-bold text-white mb-8 text-center mt-4">My Templates</h1>
-            
-            <div className="max-w-2xl mx-auto w-full flex flex-col gap-2">
-                {templates.length === 0 ? (
-                    <div className="text-neutral-500 text-center py-12 bg-neutral-900/50 rounded-lg border border-neutral-800">
-                        No saved templates found.
-                    </div>
-                ) : (
-                    templates.map(t => (
-                        <div key={t.id} className="bg-neutral-800 p-4 rounded items-center border border-neutral-700 flex justify-between hover:bg-neutral-750 hover:border-neutral-500 transition-all">
-                            <div>
-                                <div className="font-bold text-lg text-white mb-1">{t.name}</div>
-                                <div className="text-sm text-neutral-400">{getCharacterClassName(t.classId) || `Class ID: ${t.classId}`}</div>
-                            </div>
-                            <div className="flex items-center gap-4">
-                                <DAoCButton onClick={() => loadTemplate(t)} className="px-6">Load</DAoCButton>
-                                <button 
-                                    onClick={(e) => handleToggleFavourite(t, e)}
-                                    className={`p-2 rounded hover:bg-neutral-700 transition-colors ${t.isFavourite ? 'text-yellow-400' : 'text-neutral-500 hover:text-yellow-400'}`}
-                                    title={t.isFavourite ? "Remove from favourites" : "Add to favourites"}
-                                >
-                                    {t.isFavourite ? (
-                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6">
-                                            <path fillRule="evenodd" d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z" clipRule="evenodd" />
-                                        </svg>
-                                    ) : (
-                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6">
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.563.045.797.77.285 1.105l-3.929 2.56a.565.565 0 0 0-.182.557l1.205 5.508c.137.63-.565 1.09-1.037.79l-4.576-2.905a.562.562 0 0 0-.586 0l-4.576 2.905c-.472.3-.174-.16-.037-.79l1.205-5.508a.565.565 0 0 0-.182-.557l-3.929-2.56c-.512-.335-.278-1.06.285-1.105l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z" />
-                                        </svg>
-                                    )}
-                                </button>
-                            </div>
-                        </div>
-                    ))
-                )}
-            </div>
+            ))
+          )}
         </div>
-      );
+      </div>
+    );
   }
 
-  if (view === 'browse_by_class') {
-      const handleCloneTemplate = (template: Template) => {
-          setItems(template.items);
-          setBuilderClassId(template.classId);
-          setLoadedTemplateId(null);
-          setIsTemplateOwner(true);
-          setTemplateName(template.name + " (Clone)");
-          setView('builder');
-          toast.success(`Cloned template: ${template.name}`);
-      };
+  if (view === "browse_by_class") {
+    const handleCloneTemplate = (template: Template) => {
+      setItems(template.items);
+      setBuilderClassId(template.classId);
+      setLoadedTemplateId(null);
+      setIsTemplateOwner(true);
+      setTemplateName(template.name + " (Clone)");
+      setView("builder");
+      toast.success(`Cloned template: ${template.name}`);
+    };
 
-      return (
-          <BrowseByClassView 
-              browseClassId={browseClassId}
-              templates={templates}
-              onBack={() => { setView('select_class'); setIsBrowseMode(true); }}
-              onLoadTemplate={loadTemplate}
-              onCloneTemplate={handleCloneTemplate}
-              onToggleFavourite={handleToggleFavourite}
-          />
-      );
+    return (
+      <BrowseByClassView
+        browseClassId={browseClassId}
+        templates={templates}
+        onBack={() => {
+          setView("select_class");
+          setIsBrowseMode(true);
+        }}
+        onLoadTemplate={loadTemplate}
+        onCloneTemplate={handleCloneTemplate}
+        onToggleFavourite={handleToggleFavourite}
+      />
+    );
   }
 
-  if (view === 'favourites') {
-      return (
-        <div className="w-full h-full flex flex-col p-8 relative overflow-y-auto">
-            <button 
-            onClick={() => setView('landing')}
-            className="absolute top-4 left-4 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors"
-            >
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
-                </svg>
-                Back
-            </button>
-            <h1 className="text-2xl font-bold text-white mb-2 text-center mt-4">Favourite Templates</h1>
-            <p className="text-neutral-400 text-center mb-6 text-sm">Your favourited builds</p>
-            
-            <div className="max-w-2xl mx-auto w-full flex flex-col gap-2">
-                {templates.length === 0 ? (
-                    <div className="text-neutral-500 text-center py-12 bg-neutral-900/50 rounded-lg border border-neutral-800">
-                        No favourite templates found.
-                    </div>
-                ) : (
-                    templates.map(t => (
-                        <div key={t.id} className="bg-neutral-800 p-4 rounded border border-neutral-700 hover:bg-neutral-750 hover:border-neutral-500 transition-all">
-                            <div className="flex items-center justify-between">
-                                <div className="flex-1">
-                                    <div className="font-bold text-lg text-white mb-1">{t.name}</div>
-                                    <div className="text-xs text-neutral-500">
-                                        by <span className={t.isOwner ? "text-cyan-400" : "text-neutral-400"}>{t.accountName}</span>
-                                        <span className="ml-2 text-neutral-600">|</span> <span className="ml-2">{getCharacterClassName(t.classId)}</span>
-                                    </div>
-                                </div>
-                                <div className="flex gap-2">
-                                    {t.isOwner ? (
-                                        <DAoCButton onClick={() => loadTemplate(t)} className="px-6">Edit</DAoCButton>
-                                    ) : (
-                                        <>
-                                            <DAoCButton onClick={() => loadTemplate(t)} className="px-4">View</DAoCButton>
-                                            <button
-                                                onClick={() => {
-                                                    setItems(t.items);
-                                                    setBuilderClassId(t.classId);
-                                                    setLoadedTemplateId(null);
-                                                    setIsTemplateOwner(true);
-                                                    setTemplateName(t.name + " (Clone)");
-                                                    setView('builder');
-                                                    toast.success(`Cloned template: ${t.name}`);
-                                                }}
-                                                className="px-4 py-2 bg-gradient-to-b from-cyan-600 to-cyan-700 hover:from-cyan-500 hover:to-cyan-600 text-white rounded border border-cyan-500/50 text-sm font-medium transition-all"
-                                            >
-                                                Clone
-                                            </button>
-                                        </>
-                                    )}
-                                    <button 
-                                        onClick={(e) => handleToggleFavourite(t, e)}
-                                        className={`p-2 rounded hover:bg-neutral-700 transition-colors ${t.isFavourite ? 'text-yellow-400' : 'text-neutral-500 hover:text-yellow-400'}`}
-                                        title={t.isFavourite ? "Remove from favourites" : "Add to favourites"}
-                                    >
-                                        {t.isFavourite ? (
-                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6">
-                                                <path fillRule="evenodd" d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z" clipRule="evenodd" />
-                                            </svg>
-                                        ) : (
-                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6">
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.563.045.797.77.285 1.105l-3.929 2.56a.565.565 0 0 0-.182.557l1.205 5.508c.137.63-.565 1.09-1.037.79l-4.576-2.905a.562.562 0 0 0-.586 0l-4.576 2.905c-.472.3-.174-.16-.037-.79l1.205-5.508a.565.565 0 0 0-.182-.557l-3.929-2.56c-.512-.335-.278-1.06.285-1.105l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z" />
-                                            </svg>
-                                        )}
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    ))
-                )}
+  if (view === "favourites") {
+    return (
+      <div className="w-full h-full flex flex-col p-8 relative overflow-y-auto">
+        <button
+          onClick={() => setView("landing")}
+          className="absolute top-4 left-4 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            strokeWidth={1.5}
+            stroke="currentColor"
+            className="w-5 h-5"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"
+            />
+          </svg>
+          Back
+        </button>
+        <h1 className="text-2xl font-bold text-white mb-2 text-center mt-4">
+          Favourite Templates
+        </h1>
+        <p className="text-neutral-400 text-center mb-6 text-sm">
+          Your favourited builds
+        </p>
+
+        <div className="max-w-2xl mx-auto w-full flex flex-col gap-2">
+          {templates.length === 0 ? (
+            <div className="text-neutral-500 text-center py-12 bg-neutral-900/50 rounded-lg border border-neutral-800">
+              No favourite templates found.
             </div>
+          ) : (
+            templates.map((t) => (
+              <div
+                key={t.id}
+                className="bg-neutral-800 p-4 rounded border border-neutral-700 hover:bg-neutral-750 hover:border-neutral-500 transition-all"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex-1">
+                    <div className="font-bold text-lg text-white mb-1">
+                      {t.name}
+                    </div>
+                    <div className="text-xs text-neutral-500">
+                      by{" "}
+                      <span
+                        className={
+                          t.isOwner ? "text-cyan-400" : "text-neutral-400"
+                        }
+                      >
+                        {t.accountName}
+                      </span>
+                      <span className="ml-2 text-neutral-600">|</span>{" "}
+                      <span className="ml-2">
+                        {getCharacterClassName(t.classId)}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    {t.isOwner ? (
+                      <DAoCButton
+                        onClick={() => loadTemplate(t)}
+                        className="px-6"
+                      >
+                        Edit
+                      </DAoCButton>
+                    ) : (
+                      <>
+                        <DAoCButton
+                          onClick={() => loadTemplate(t)}
+                          className="px-4"
+                        >
+                          View
+                        </DAoCButton>
+                        <button
+                          onClick={() => {
+                            setItems(t.items);
+                            setBuilderClassId(t.classId);
+                            setLoadedTemplateId(null);
+                            setIsTemplateOwner(true);
+                            setTemplateName(t.name + " (Clone)");
+                            setView("builder");
+                            toast.success(`Cloned template: ${t.name}`);
+                          }}
+                          className="px-4 py-2 bg-gradient-to-b from-cyan-600 to-cyan-700 hover:from-cyan-500 hover:to-cyan-600 text-white rounded border border-cyan-500/50 text-sm font-medium transition-all"
+                        >
+                          Clone
+                        </button>
+                      </>
+                    )}
+                    <button
+                      onClick={(e) => handleToggleFavourite(t, e)}
+                      className={`p-2 rounded hover:bg-neutral-700 transition-colors ${t.isFavourite ? "text-yellow-400" : "text-neutral-500 hover:text-yellow-400"}`}
+                      title={
+                        t.isFavourite
+                          ? "Remove from favourites"
+                          : "Add to favourites"
+                      }
+                    >
+                      {t.isFavourite ? (
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          viewBox="0 0 24 24"
+                          fill="currentColor"
+                          className="w-6 h-6"
+                        >
+                          <path
+                            fillRule="evenodd"
+                            d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z"
+                            clipRule="evenodd"
+                          />
+                        </svg>
+                      ) : (
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          strokeWidth={1.5}
+                          stroke="currentColor"
+                          className="w-6 h-6"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.563.045.797.77.285 1.105l-3.929 2.56a.565.565 0 0 0-.182.557l1.205 5.508c.137.63-.565 1.09-1.037.79l-4.576-2.905a.562.562 0 0 0-.586 0l-4.576 2.905c-.472.3-.174-.16-.037-.79l1.205-5.508a.565.565 0 0 0-.182-.557l-3.929-2.56c-.512-.335-.278-1.06.285-1.105l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z"
+                          />
+                        </svg>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
         </div>
-      );
+      </div>
+    );
   }
 
   // view === 'builder'
   return (
     <div className="w-full h-full text-white font-sans text-sm relative pt-8 p-4">
-      <button 
-        onClick={() => setView('landing')}
+      <button
+        onClick={() => setView("landing")}
         className="absolute top-2 left-4 flex items-center gap-2 text-neutral-400 hover:text-white transition-colors text-xs"
       >
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
-            </svg>
-            Back
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          fill="none"
+          viewBox="0 0 24 24"
+          strokeWidth={1.5}
+          stroke="currentColor"
+          className="w-4 h-4"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"
+          />
+        </svg>
+        Back
       </button>
 
       {/* Item Database Modal */}
@@ -1453,22 +1817,26 @@ function TemplateBuilder() {
       {/* Save Template Modal */}
       {showSaveModal && (
         <div className="fixed items-center inset-0 z-50 bg-neutral-900 bg-opacity-80 flex justify-center p-4">
-            <div className="bg-neutral-800 border border-neutral-600 rounded-lg p-6 w-[400px] shadow-xl">
-                <h3 className="text-lg font-bold text-white mb-4">Save Template</h3>
-                <div className="mb-4">
-                    <label className="block text-neutral-400 text-sm mb-2">Template Name</label>
-                    <BTInput 
-                        value={templateName}
-                        onChange={(e) => setTemplateName(e.target.value)}
-                        placeholder="My Awesome Build"
-                        className="w-full"
-                    />
-                </div>
-                <div className="flex justify-end gap-3">
-                    <DAoCButton onClick={() => setShowSaveModal(false)}>Cancel</DAoCButton>
-                    <DAoCButton onClick={handleSaveTemplate}>Save</DAoCButton>
-                </div>
+          <div className="bg-neutral-800 border border-neutral-600 rounded-lg p-6 w-[400px] shadow-xl">
+            <h3 className="text-lg font-bold text-white mb-4">Save Template</h3>
+            <div className="mb-4">
+              <label className="block text-neutral-400 text-sm mb-2">
+                Template Name
+              </label>
+              <BTInput
+                value={templateName}
+                onChange={(e) => setTemplateName(e.target.value)}
+                placeholder="My Awesome Build"
+                className="w-full"
+              />
             </div>
+            <div className="flex justify-end gap-3">
+              <DAoCButton onClick={() => setShowSaveModal(false)}>
+                Cancel
+              </DAoCButton>
+              <DAoCButton onClick={handleSaveTemplate}>Save</DAoCButton>
+            </div>
+          </div>
         </div>
       )}
 
@@ -1477,10 +1845,23 @@ function TemplateBuilder() {
         <div className="fixed items-center inset-0 z-50 bg-neutral-900 bg-opacity-80 flex justify-center p-4">
           <div className="bg-neutral-800 border border-neutral-600 rounded-lg p-6 w-[500px] shadow-xl">
             <div className="flex items-center gap-2 mb-4">
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 text-neutral-400">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="w-5 h-5 text-neutral-400"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"
+                />
               </svg>
-              <h3 className="text-lg font-bold text-white">Template Description</h3>
+              <h3 className="text-lg font-bold text-white">
+                Template Description
+              </h3>
             </div>
             <textarea
               value={templateDescription}
@@ -1489,7 +1870,9 @@ function TemplateBuilder() {
               className="w-full h-32 bg-neutral-900 border border-neutral-700 rounded p-3 text-sm text-neutral-200 resize-none focus:outline-none focus:border-neutral-500"
             />
             <div className="flex justify-end gap-3 mt-4">
-              <DAoCButton onClick={() => setShowDescriptionEditor(false)}>Done</DAoCButton>
+              <DAoCButton onClick={() => setShowDescriptionEditor(false)}>
+                Done
+              </DAoCButton>
             </div>
           </div>
         </div>
@@ -1501,29 +1884,68 @@ function TemplateBuilder() {
           <div className="bg-neutral-800 border border-purple-600/30 rounded-lg p-6 w-[400px] max-h-[500px] shadow-xl">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 text-purple-400">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456Z" />
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={1.5}
+                  stroke="currentColor"
+                  className="w-5 h-5 text-purple-400"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456Z"
+                  />
                 </svg>
-                <h3 className="text-lg font-bold text-white">SC Gems Required</h3>
+                <h3 className="text-lg font-bold text-white">
+                  SC Gems Required
+                </h3>
               </div>
-              <button onClick={() => setShowScGemsModal(false)} className="text-neutral-400 hover:text-white">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+              <button
+                onClick={() => setShowScGemsModal(false)}
+                className="text-neutral-400 hover:text-white"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={1.5}
+                  stroke="currentColor"
+                  className="w-5 h-5"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M6 18 18 6M6 6l12 12"
+                  />
                 </svg>
               </button>
             </div>
             <div className="text-sm text-neutral-400 mb-3">
-              Total gems needed: <span className="text-purple-400 font-bold">{usedScGems.reduce((sum, g) => sum + g.count, 0)}</span>
+              Total gems needed:{" "}
+              <span className="text-purple-400 font-bold">
+                {usedScGems.reduce((sum, g) => sum + g.count, 0)}
+              </span>
             </div>
             <div className="max-h-[350px] overflow-y-auto">
               {usedScGems.length === 0 ? (
-                <div className="text-neutral-500 text-center py-8">No crafted items with SC gems</div>
+                <div className="text-neutral-500 text-center py-8">
+                  No crafted items with SC gems
+                </div>
               ) : (
                 <div className="space-y-1">
                   {usedScGems.map((gem, idx) => (
-                    <div key={idx} className="flex items-center justify-between py-2 px-3 bg-neutral-900/50 rounded">
-                      <span className="text-purple-300 text-sm">{gem.name}</span>
-                      <span className="text-neutral-400 text-sm font-mono">x{gem.count}</span>
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between py-2 px-3 bg-neutral-900/50 rounded"
+                    >
+                      <span className="text-purple-300 text-sm">
+                        {gem.name}
+                      </span>
+                      <span className="text-neutral-400 text-sm font-mono">
+                        x{gem.count}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -1535,30 +1957,68 @@ function TemplateBuilder() {
 
       {/* Craft Item Modal */}
       {showCraftModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'radial-gradient(ellipse at center, rgba(30,30,35,0.95) 0%, rgba(10,10,12,0.98) 100%)' }}>
-          <div className="relative w-[620px] max-h-[85vh] overflow-hidden rounded-lg border border-amber-900/30" style={{ background: 'linear-gradient(180deg, #1a1a1f 0%, #141417 100%)' }}>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{
+            background:
+              "radial-gradient(ellipse at center, rgba(30,30,35,0.95) 0%, rgba(10,10,12,0.98) 100%)",
+          }}
+        >
+          <div
+            className="relative w-[620px] max-h-[85vh] overflow-hidden rounded-lg border border-amber-900/30"
+            style={{
+              background: "linear-gradient(180deg, #1a1a1f 0%, #141417 100%)",
+            }}
+          >
             {/* Decorative top accent */}
             <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-amber-500/60 to-transparent" />
-            
+
             {/* Header with icon */}
             <div className="relative px-6 pt-5 pb-4 border-b border-neutral-800/50">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 text-amber-500">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z" />
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    strokeWidth={1.5}
+                    stroke="currentColor"
+                    className="w-5 h-5 text-amber-500"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z"
+                    />
                   </svg>
                 </div>
                 <div>
-                  <h2 className="text-lg font-semibold text-neutral-100">Custom Item</h2>
-                  <p className="text-xs text-neutral-500">Slot: {craftSlot ? inventorySlotToName(craftSlot) : 'Unknown'}</p>
+                  <h2 className="text-lg font-semibold text-neutral-100">
+                    Custom Item
+                  </h2>
+                  <p className="text-xs text-neutral-500">
+                    Slot:{" "}
+                    {craftSlot ? inventorySlotToName(craftSlot) : "Unknown"}
+                  </p>
                 </div>
               </div>
               <button
                 onClick={() => setShowCraftModal(false)}
                 className="absolute top-4 right-4 p-1.5 rounded-md text-neutral-500 hover:text-neutral-300 hover:bg-neutral-800/50 transition-all"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={2}
+                  stroke="currentColor"
+                  className="w-5 h-5"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M6 18 18 6M6 6l12 12"
+                  />
                 </svg>
               </button>
             </div>
@@ -1568,7 +2028,9 @@ function TemplateBuilder() {
               {/* Item Name & Imbue Row */}
               <div className="flex gap-4 mb-5">
                 <div className="flex-1">
-                  <label className="block text-xs font-medium text-neutral-400 mb-1.5 uppercase tracking-wider">Item Name</label>
+                  <label className="block text-xs font-medium text-neutral-400 mb-1.5 uppercase tracking-wider">
+                    Item Name
+                  </label>
                   <input
                     type="text"
                     value={craftItemName}
@@ -1578,14 +2040,18 @@ function TemplateBuilder() {
                   />
                 </div>
                 <div className="w-32">
-                  <label className="block text-xs font-medium text-neutral-400 mb-1.5 uppercase tracking-wider">Imbue</label>
-                  <div className={`px-3 py-2.5 rounded-md border text-center font-mono text-sm ${
-                    craftTotalImbue > MAX_IMBUE_POINTS 
-                      ? 'bg-red-950/30 border-red-500/30 text-red-400' 
-                      : craftTotalImbue > 0 
-                        ? 'bg-amber-950/20 border-amber-500/30 text-amber-400' 
-                        : 'bg-neutral-900/50 border-neutral-700/50 text-neutral-500'
-                  }`}>
+                  <label className="block text-xs font-medium text-neutral-400 mb-1.5 uppercase tracking-wider">
+                    Imbue
+                  </label>
+                  <div
+                    className={`px-3 py-2.5 rounded-md border text-center font-mono text-sm ${
+                      craftTotalImbue > MAX_IMBUE_POINTS
+                        ? "bg-red-950/30 border-red-500/30 text-red-400"
+                        : craftTotalImbue > 0
+                          ? "bg-amber-950/20 border-amber-500/30 text-amber-400"
+                          : "bg-neutral-900/50 border-neutral-700/50 text-neutral-500"
+                    }`}
+                  >
                     {craftTotalImbue.toFixed(1)} / {MAX_IMBUE_POINTS}
                   </div>
                 </div>
@@ -1593,14 +2059,27 @@ function TemplateBuilder() {
 
               {/* Effects Header */}
               <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-medium text-neutral-400 uppercase tracking-wider">Bonuses ({craftEffects.length}/10)</span>
+                <span className="text-xs font-medium text-neutral-400 uppercase tracking-wider">
+                  Bonuses ({craftEffects.length}/10)
+                </span>
                 <button
                   onClick={handleAddEffect}
                   disabled={craftEffects.length >= 10}
                   className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-amber-500 hover:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 rounded-md disabled:opacity-30 disabled:cursor-not-allowed transition-all"
                 >
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-3.5 h-3.5">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    strokeWidth={2}
+                    stroke="currentColor"
+                    className="w-3.5 h-3.5"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M12 4.5v15m7.5-7.5h-15"
+                    />
                   </svg>
                   Add Bonus
                 </button>
@@ -1609,48 +2088,85 @@ function TemplateBuilder() {
               {/* Effect Rows */}
               <div className="space-y-2">
                 {craftEffects.map((effect, idx) => (
-                  <div 
-                    key={effect.id} 
+                  <div
+                    key={effect.id}
                     className="group flex gap-2 items-center p-2 rounded-md bg-neutral-800/30 border border-neutral-700/30 hover:border-neutral-600/50 transition-all"
                   >
-                    <span className="w-5 text-xs text-neutral-600 text-center">{idx + 1}</span>
-                    
+                    <span className="w-5 text-xs text-neutral-600 text-center">
+                      {idx + 1}
+                    </span>
+
                     {/* Type */}
                     <select
                       value={effect.type}
-                      onChange={(e) => handleEffectChange(effect.id, "type", e.target.value)}
+                      onChange={(e) =>
+                        handleEffectChange(effect.id, "type", e.target.value)
+                      }
                       className="w-28 px-2 py-1.5 text-sm bg-neutral-900/60 border border-neutral-700/50 rounded text-neutral-300 focus:outline-none focus:border-amber-500/50 cursor-pointer"
                     >
-                      <option value="" className="bg-neutral-900">Category</option>
-                      {EFFECT_TYPES.map(t => (
-                        <option key={t.value} value={t.value} className="bg-neutral-900">{t.label}</option>
+                      <option value="" className="bg-neutral-900">
+                        Category
+                      </option>
+                      {EFFECT_TYPES.map((t) => (
+                        <option
+                          key={t.value}
+                          value={t.value}
+                          className="bg-neutral-900"
+                        >
+                          {t.label}
+                        </option>
                       ))}
                     </select>
 
                     {/* Effect */}
                     <select
                       value={effect.effect}
-                      onChange={(e) => handleEffectChange(effect.id, "effect", parseInt(e.target.value))}
+                      onChange={(e) =>
+                        handleEffectChange(
+                          effect.id,
+                          "effect",
+                          parseInt(e.target.value),
+                        )
+                      }
                       disabled={!effect.type}
                       className="flex-1 px-2 py-1.5 text-sm bg-neutral-900/60 border border-neutral-700/50 rounded text-neutral-300 focus:outline-none focus:border-amber-500/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                     >
-                      <option value={0} className="bg-neutral-900">Select Effect</option>
-                      {getEffectsByType(effect.type).map(e => (
-                        <option key={e.value} value={e.value} className="bg-neutral-900">{e.label}</option>
+                      <option value={0} className="bg-neutral-900">
+                        Select Effect
+                      </option>
+                      {getEffectsByType(effect.type).map((e) => (
+                        <option
+                          key={e.value}
+                          value={e.value}
+                          className="bg-neutral-900"
+                        >
+                          {e.label}
+                        </option>
                       ))}
                     </select>
 
                     {/* Value */}
                     <select
                       value={effect.value}
-                      onChange={(e) => handleEffectChange(effect.id, "value", parseInt(e.target.value))}
+                      onChange={(e) =>
+                        handleEffectChange(
+                          effect.id,
+                          "value",
+                          parseInt(e.target.value),
+                        )
+                      }
                       disabled={!effect.effect}
                       className="w-16 px-2 py-1.5 text-sm bg-neutral-900/60 border border-neutral-700/50 rounded text-neutral-300 text-center focus:outline-none focus:border-amber-500/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                     >
-                      <option value={0} className="bg-neutral-900">—</option>
-                      {effect.effect > 0 && getValueOptions(effect.effect).map(v => (
-                        <option key={v} value={v} className="bg-neutral-900">{v}</option>
-                      ))}
+                      <option value={0} className="bg-neutral-900">
+                        —
+                      </option>
+                      {effect.effect > 0 &&
+                        getValueOptions(effect.effect).map((v) => (
+                          <option key={v} value={v} className="bg-neutral-900">
+                            {v}
+                          </option>
+                        ))}
                     </select>
 
                     {/* Imbue cost badge */}
@@ -1666,8 +2182,19 @@ function TemplateBuilder() {
                       disabled={craftEffects.length <= 1}
                       className="p-1 text-neutral-600 hover:text-red-400 rounded opacity-0 group-hover:opacity-100 disabled:opacity-0 transition-all"
                     >
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        strokeWidth={1.5}
+                        stroke="currentColor"
+                        className="w-4 h-4"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M6 18 18 6M6 6l12 12"
+                        />
                       </svg>
                     </button>
                   </div>
@@ -1694,11 +2221,11 @@ function TemplateBuilder() {
                   disabled={!isCraftValid}
                   className={`flex-1 py-2.5 rounded-md font-medium transition-all ${
                     isCraftValid
-                      ? 'bg-gradient-to-r from-amber-600 to-amber-500 text-white hover:from-amber-500 hover:to-amber-400 shadow-lg shadow-amber-500/20'
-                      : 'bg-neutral-800 text-neutral-500 cursor-not-allowed'
+                      ? "bg-gradient-to-r from-amber-600 to-amber-500 text-white hover:from-amber-500 hover:to-amber-400 shadow-lg shadow-amber-500/20"
+                      : "bg-neutral-800 text-neutral-500 cursor-not-allowed"
                   }`}
                 >
-                  {isCraftValid ? 'Forge Item' : 'Incomplete'}
+                  {isCraftValid ? "Forge Item" : "Incomplete"}
                 </button>
               </div>
             </div>
@@ -1707,113 +2234,155 @@ function TemplateBuilder() {
       )}
 
       <div className="text-left text-bold w-full text-xl mb-4 text-center">
-        <strong>{getCharacterClassName(builderClassId) || playerInfo?.className || "Unknown Class"}</strong> Template Builder
+        <strong>
+          {getCharacterClassName(builderClassId) ||
+            playerInfo?.className ||
+            "Unknown Class"}
+        </strong>{" "}
+        Template Builder
         {!isTemplateOwner && (
-            <div className="text-sm text-amber-400 mt-1">
-                <span className="bg-amber-500/20 px-2 py-0.5 rounded text-xs">Viewing - Clone to edit</span>
-            </div>
+          <div className="text-sm text-amber-400 mt-1">
+            <span className="bg-amber-500/20 px-2 py-0.5 rounded text-xs">
+              Viewing - Clone to edit
+            </span>
+          </div>
         )}
         {templateName && isTemplateOwner && loadedTemplateId && (
-            <div className="text-sm text-neutral-400 mt-1">{templateName}</div>
+          <div className="text-sm text-neutral-400 mt-1">{templateName}</div>
         )}
         {templateDescription && (
-            <button 
-                onClick={() => setShowDescriptionEditor(true)}
-                className="text-xs text-neutral-400/70 hover:text-neutral-300 mt-1 flex items-center gap-1 mx-auto"
-                title={templateDescription}
+          <button
+            onClick={() => setShowDescriptionEditor(true)}
+            className="text-xs text-neutral-400/70 hover:text-neutral-300 mt-1 flex items-center gap-1 mx-auto"
+            title={templateDescription}
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={1.5}
+              stroke="currentColor"
+              className="w-3 h-3"
             >
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-3 h-3">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
-                </svg>
-                View description
-            </button>
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"
+              />
+            </svg>
+            View description
+          </button>
         )}
         <div className="absolute right-4 top-8">
-            <button
-                className="p-2 text-neutral-400 hover:text-white rounded hover:bg-neutral-800 transition-colors"
-                onClick={() => setShowMenu(!showMenu)}
+          <button
+            className="p-2 text-neutral-400 hover:text-white rounded hover:bg-neutral-800 transition-colors"
+            onClick={() => setShowMenu(!showMenu)}
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={1.5}
+              stroke="currentColor"
+              className="w-6 h-6"
             >
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
-                </svg>
-            </button>
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"
+              />
+            </svg>
+          </button>
 
-            {showMenu && (
-                <>
-                    <div 
-                        className="fixed inset-0 z-40" 
-                        onClick={() => setShowMenu(false)}
+          {showMenu && (
+            <>
+              <div
+                className="fixed inset-0 z-40"
+                onClick={() => setShowMenu(false)}
+              />
+              <div className="absolute right-0 top-full mt-1 bg-neutral-900 border border-neutral-700 rounded shadow-xl z-50 w-48 py-1 flex flex-col">
+                {isTemplateOwner && (
+                  <button
+                    className="text-left px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors"
+                    onClick={() => {
+                      handleUseCurrentGear();
+                      setShowMenu(false);
+                    }}
+                  >
+                    Use Current Gear
+                  </button>
+                )}
+                {isTemplateOwner ? (
+                  <button
+                    className="text-left px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors"
+                    onClick={() => {
+                      setShowSaveModal(true);
+                      setShowMenu(false);
+                    }}
+                  >
+                    Save Template
+                  </button>
+                ) : (
+                  <button
+                    className="text-left px-4 py-2 text-sm text-cyan-400 hover:bg-neutral-800 hover:text-cyan-300 transition-colors"
+                    onClick={() => {
+                      handleCloneTemplate();
+                      setShowMenu(false);
+                    }}
+                  >
+                    Clone Template
+                  </button>
+                )}
+                <div className="border-t border-neutral-800 my-1"></div>
+                <button
+                  className="text-left px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors flex items-center gap-2"
+                  onClick={() => {
+                    setShowDescriptionEditor(true);
+                    setShowMenu(false);
+                  }}
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    strokeWidth={1.5}
+                    stroke="currentColor"
+                    className="w-4 h-4"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"
                     />
-                    <div className="absolute right-0 top-full mt-1 bg-neutral-900 border border-neutral-700 rounded shadow-xl z-50 w-48 py-1 flex flex-col">
-                        {isTemplateOwner && (
-                            <button
-                                className="text-left px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors"
-                                onClick={() => {
-                                    handleUseCurrentGear();
-                                    setShowMenu(false);
-                                }}
-                            >
-                                Use Current Gear
-                            </button>
-                        )}
-                        {isTemplateOwner ? (
-                            <button
-                                className="text-left px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors"
-                                onClick={() => {
-                                    setShowSaveModal(true);
-                                    setShowMenu(false);
-                                }}
-                            >
-                                Save Template
-                            </button>
-                        ) : (
-                            <button
-                                className="text-left px-4 py-2 text-sm text-cyan-400 hover:bg-neutral-800 hover:text-cyan-300 transition-colors"
-                                onClick={() => {
-                                    handleCloneTemplate();
-                                    setShowMenu(false);
-                                }}
-                            >
-                                Clone Template
-                            </button>
-                        )}
-                        <div className="border-t border-neutral-800 my-1"></div>
-                        <button
-                            className="text-left px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors flex items-center gap-2"
-                            onClick={() => {
-                                setShowDescriptionEditor(true);
-                                setShowMenu(false);
-                            }}
-                        >
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
-                            </svg>
-                            {templateDescription ? "Edit Description" : "Add Description"}
-                        </button>
-                        {isTemplateOwner && (
-                            <>
-                                <div className="border-t border-neutral-800 my-1"></div>
-                                <button
-                                    className="text-left px-4 py-2 text-sm text-red-400 hover:bg-neutral-800 hover:text-red-300 transition-colors"
-                                    onClick={() => {
-                                        setItems({});
-                                        setShowMenu(false);
-                                    }}
-                                >
-                                    Clear All
-                                </button>
-                            </>
-                        )}
-                    </div>
-                </>
-            )}
+                  </svg>
+                  {templateDescription ? "Edit Description" : "Add Description"}
+                </button>
+                {isTemplateOwner && (
+                  <>
+                    <div className="border-t border-neutral-800 my-1"></div>
+                    <button
+                      className="text-left px-4 py-2 text-sm text-red-400 hover:bg-neutral-800 hover:text-red-300 transition-colors"
+                      onClick={() => {
+                        setItems({});
+                        setShowMenu(false);
+                      }}
+                    >
+                      Clear All
+                    </button>
+                  </>
+                )}
+              </div>
+            </>
+          )}
         </div>
       </div>
 
       <div className="w-full h-full flex gap-4 text-white font-sans text-sm relative">
         {/* Left Column: Equipment */}
         <div className="w-[260px] flex flex-col gap-2">
-          {EQUIPMENT_SLOTS_LEFT.map((slot) => renderEquipmentSlot(slot, "right"))}
+          {EQUIPMENT_SLOTS_LEFT.map((slot) =>
+            renderEquipmentSlot(slot, "right"),
+          )}
         </div>
 
         {/* Middle Column: Stats/Resists */}
@@ -1826,29 +2395,36 @@ function TemplateBuilder() {
                 const rightStat = STAT_DEFINITIONS.right[i];
                 const leftValue = getBonus(stat.property);
                 const rightValue = rightStat ? getBonus(rightStat.property) : 0;
-                
 
-
-                const renderStatWithProgress = (statDef: typeof stat, value: number) => {
+                const renderStatWithProgress = (
+                  statDef: typeof stat,
+                  value: number,
+                ) => {
                   const percentage = Math.min((value / statDef.max) * 100, 100);
                   const breakdown = bonusBreakdown[statDef.property] || [];
-                  const importance = getStatImportance(statDef.property, builderClassId);
-                  
+                  const importance = getStatImportance(
+                    statDef.property,
+                    builderClassId,
+                  );
+
                   // Determine row styling based on importance
                   let rowClass = "";
                   let statLabelClass = "text-neutral-300";
-                  
-                  if (importance === 'primary') {
-                    rowClass = "bg-yellow-500/10 border-l-2 border-yellow-500/50 pl-2 -ml-2 rounded";
+
+                  if (importance === "primary") {
+                    rowClass =
+                      "bg-yellow-500/10 border-l-2 border-yellow-500/50 pl-2 -ml-2 rounded";
                     statLabelClass = "text-yellow-300 font-semibold";
-                  } else if (importance === 'secondary') {
-                    rowClass = "bg-cyan-500/10 border-l-2 border-cyan-500/50 pl-2 -ml-2 rounded";
+                  } else if (importance === "secondary") {
+                    rowClass =
+                      "bg-cyan-500/10 border-l-2 border-cyan-500/50 pl-2 -ml-2 rounded";
                     statLabelClass = "text-cyan-300 font-medium";
-                  } else if (importance === 'tertiary') {
-                    rowClass = "bg-purple-500/10 border-l-2 border-purple-500/50 pl-2 -ml-2 rounded";
+                  } else if (importance === "tertiary") {
+                    rowClass =
+                      "bg-purple-500/10 border-l-2 border-purple-500/50 pl-2 -ml-2 rounded";
                     statLabelClass = "text-purple-300";
                   }
-                  
+
                   return (
                     <Tooltip
                       key={statDef.name}
@@ -1857,7 +2433,7 @@ function TemplateBuilder() {
                       placement="top"
                       trigger={breakdown.length > 0 ? ["hover"] : []}
                       overlay={
-                        <BonusTooltip 
+                        <BonusTooltip
                           title={`${statDef.name} Breakdown`}
                           value={value}
                           max={statDef.max}
@@ -1865,19 +2441,24 @@ function TemplateBuilder() {
                         />
                       }
                     >
-                      <div className={`flex flex-col py-0.5 cursor-default ${rowClass}`}>
+                      <div
+                        className={`flex flex-col py-0.5 cursor-default ${rowClass}`}
+                      >
                         <div className="flex items-center justify-between">
-                          <span className={statLabelClass}>
-                            {statDef.name}
-                          </span>
-                          <span className={`text-right ${getValueColor(value, statDef.max)}`}>
-                            {value} <span className="text-neutral-600">/</span> {statDef.max}
+                          <span className={statLabelClass}>{statDef.name}</span>
+                          <span
+                            className={`text-right ${getValueColor(value, statDef.max)}`}
+                          >
+                            {value} <span className="text-neutral-600">/</span>{" "}
+                            {statDef.max}
                           </span>
                         </div>
                         <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5">
-                          <div 
+                          <div
                             className={`h-full rounded-full transition-all ${
-                              value >= statDef.max ? 'bg-emerald-500' : 'bg-amber-500/70'
+                              value >= statDef.max
+                                ? "bg-emerald-500"
+                                : "bg-amber-500/70"
                             }`}
                             style={{ width: `${percentage}%` }}
                           />
@@ -1906,12 +2487,20 @@ function TemplateBuilder() {
               {RESIST_DEFINITIONS.left.map((resist, i) => {
                 const rightResist = RESIST_DEFINITIONS.right[i];
                 const leftValue = getBonus(resist.property);
-                const rightValue = rightResist ? getBonus(rightResist.property) : 0;
+                const rightValue = rightResist
+                  ? getBonus(rightResist.property)
+                  : 0;
 
-                const renderResistWithProgress = (resistDef: typeof resist, value: number) => {
-                  const percentage = Math.min((value / resistDef.max) * 100, 100);
+                const renderResistWithProgress = (
+                  resistDef: typeof resist,
+                  value: number,
+                ) => {
+                  const percentage = Math.min(
+                    (value / resistDef.max) * 100,
+                    100,
+                  );
                   const breakdown = bonusBreakdown[resistDef.property] || [];
-                  
+
                   return (
                     <Tooltip
                       key={resistDef.name}
@@ -1920,7 +2509,7 @@ function TemplateBuilder() {
                       placement="top"
                       trigger={breakdown.length > 0 ? ["hover"] : []}
                       overlay={
-                        <BonusTooltip 
+                        <BonusTooltip
                           title={`${resistDef.name} Resist Breakdown`}
                           value={value}
                           max={resistDef.max}
@@ -1931,15 +2520,24 @@ function TemplateBuilder() {
                     >
                       <div className="flex flex-col py-0.5 cursor-default">
                         <div className="flex items-center justify-between">
-                          <span className="text-neutral-300">{resistDef.name}</span>
-                          <span className={`text-right ${getValueColor(value, resistDef.max)}`}>
-                            {value}% <span className="text-neutral-600">/</span> {resistDef.max}%
+                          <span className="text-neutral-300">
+                            {resistDef.name}
+                          </span>
+                          <span
+                            className={`text-right ${getValueColor(value, resistDef.max)}`}
+                          >
+                            {value}% <span className="text-neutral-600">/</span>{" "}
+                            {resistDef.max}%
                           </span>
                         </div>
                         <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5">
-                          <div 
+                          <div
                             className={`h-full rounded-full transition-all ${
-                              value >= resistDef.max ? 'bg-emerald-500' : value > resistDef.max ? 'bg-red-500' : 'bg-cyan-500/70'
+                              value >= resistDef.max
+                                ? "bg-emerald-500"
+                                : value > resistDef.max
+                                  ? "bg-red-500"
+                                  : "bg-cyan-500/70"
                             }`}
                             style={{ width: `${percentage}%` }}
                           />
@@ -1952,7 +2550,8 @@ function TemplateBuilder() {
                 return (
                   <div key={resist.name} className="contents">
                     {renderResistWithProgress(resist, leftValue)}
-                    {rightResist && renderResistWithProgress(rightResist, rightValue)}
+                    {rightResist &&
+                      renderResistWithProgress(rightResist, rightValue)}
                   </div>
                 );
               })}
@@ -1969,7 +2568,7 @@ function TemplateBuilder() {
                     const breakdown = bonusBreakdown[skill.property] || [];
                     const max = 11;
                     const percentage = Math.min((skill.value / max) * 100, 100);
-                    
+
                     return (
                       <Tooltip
                         key={skill.property}
@@ -1978,7 +2577,7 @@ function TemplateBuilder() {
                         placement="left"
                         trigger={["hover"]}
                         overlay={
-                          <BonusTooltip 
+                          <BonusTooltip
                             title={`${skill.name} Breakdown`}
                             value={skill.value}
                             max={max}
@@ -1988,15 +2587,22 @@ function TemplateBuilder() {
                       >
                         <div className="flex flex-col py-0.5 cursor-default">
                           <div className="flex items-center justify-between">
-                            <span className="text-neutral-300">{skill.name}</span>
-                            <span className={`text-right ${getValueColor(skill.value, max)}`}>
-                              +{skill.value} <span className="text-neutral-600">/</span> {max}
+                            <span className="text-neutral-300">
+                              {skill.name}
+                            </span>
+                            <span
+                              className={`text-right ${getValueColor(skill.value, max)}`}
+                            >
+                              +{skill.value}{" "}
+                              <span className="text-neutral-600">/</span> {max}
                             </span>
                           </div>
                           <div className="h-1 bg-neutral-800 rounded-full overflow-hidden mt-0.5">
-                            <div 
+                            <div
                               className={`h-full rounded-full transition-all ${
-                                skill.value >= max ? 'bg-emerald-500' : 'bg-cyan-500/70'
+                                skill.value >= max
+                                  ? "bg-emerald-500"
+                                  : "bg-cyan-500/70"
                               }`}
                               style={{ width: `${percentage}%` }}
                             />
@@ -2027,19 +2633,32 @@ function TemplateBuilder() {
                         trigger={breakdown.length > 0 ? ["hover"] : []}
                         overlay={
                           <div className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-xs max-w-[200px]">
-                            <div className="font-bold text-neutral-200 mb-1 border-b border-neutral-700 pb-1">{focus.name} Focus Breakdown</div>
+                            <div className="font-bold text-neutral-200 mb-1 border-b border-neutral-700 pb-1">
+                              {focus.name} Focus Breakdown
+                            </div>
                             {breakdown.map((item, idx) => (
-                              <div key={idx} className="flex justify-between text-neutral-300 py-0.5">
-                                <span className="truncate mr-2">{item.itemName}</span>
-                                <span className="text-blue-400 flex-shrink-0">+{item.value}</span>
+                              <div
+                                key={idx}
+                                className="flex justify-between text-neutral-300 py-0.5"
+                              >
+                                <span className="truncate mr-2">
+                                  {item.itemName}
+                                </span>
+                                <span className="text-blue-400 flex-shrink-0">
+                                  +{item.value}
+                                </span>
                               </div>
                             ))}
                           </div>
                         }
                       >
                         <div className="flex items-center justify-between py-0.5 cursor-default">
-                          <span className="text-neutral-300 truncate mr-2">{focus.name}</span>
-                          <span className="text-blue-400 flex-shrink-0">+{focus.value}</span>
+                          <span className="text-neutral-300 truncate mr-2">
+                            {focus.name}
+                          </span>
+                          <span className="text-blue-400 flex-shrink-0">
+                            +{focus.value}
+                          </span>
                         </div>
                       </Tooltip>
                     );
@@ -2052,7 +2671,9 @@ function TemplateBuilder() {
             {utilityBonuses.length > 0 && (
               <>
                 <div className="border-t border-neutral-700 mt-3 pt-2 mb-1">
-                  <span className="text-neutral-400 font-semibold">Utility Bonuses</span>
+                  <span className="text-neutral-400 font-semibold">
+                    Utility Bonuses
+                  </span>
                 </div>
                 <div className="grid grid-cols-2 gap-x-6 gap-y-0.5">
                   {utilityBonuses.map((util) => {
@@ -2068,33 +2689,67 @@ function TemplateBuilder() {
                         trigger={breakdown.length > 0 ? ["hover"] : []}
                         overlay={
                           <div className="bg-neutral-900 border border-neutral-700 rounded-md p-2 text-xs max-w-[200px]">
-                            <div className="font-bold text-neutral-200 mb-1 border-b border-neutral-700 pb-1">{util.name} Breakdown</div>
+                            <div className="font-bold text-neutral-200 mb-1 border-b border-neutral-700 pb-1">
+                              {util.name} Breakdown
+                            </div>
                             {breakdown.map((item, idx) => (
-                              <div key={idx} className="flex justify-between text-neutral-300 py-0.5">
-                                <span className="truncate mr-2">{item.itemName}</span>
-                                <span className="text-teal-400 flex-shrink-0">+{item.value}{util.suffix}</span>
+                              <div
+                                key={idx}
+                                className="flex justify-between text-neutral-300 py-0.5"
+                              >
+                                <span className="truncate mr-2">
+                                  {item.itemName}
+                                </span>
+                                <span className="text-teal-400 flex-shrink-0">
+                                  +{item.value}
+                                  {util.suffix}
+                                </span>
                               </div>
                             ))}
                             <div className="border-t border-neutral-700 mt-1 pt-1 flex justify-between font-bold">
                               <span>Total</span>
-                              <span className={isCapped ? (isOvercapped ? 'text-red-400' : 'text-emerald-400') : 'text-amber-400'}>
-                                {util.value}{util.suffix}
+                              <span
+                                className={
+                                  isCapped
+                                    ? isOvercapped
+                                      ? "text-red-400"
+                                      : "text-emerald-400"
+                                    : "text-amber-400"
+                                }
+                              >
+                                {util.value}
+                                {util.suffix}
                               </span>
                             </div>
                             {isOvercapped && (
-                              <div className="text-red-400 text-[10px] mt-1">Overcapped by {util.value - util.max}{util.suffix}</div>
+                              <div className="text-red-400 text-[10px] mt-1">
+                                Overcapped by {util.value - util.max}
+                                {util.suffix}
+                              </div>
                             )}
                             {!isCapped && (
-                              <div className="text-neutral-500 text-[10px] mt-1">Cap: {util.max}{util.suffix}</div>
+                              <div className="text-neutral-500 text-[10px] mt-1">
+                                Cap: {util.max}
+                                {util.suffix}
+                              </div>
                             )}
                           </div>
                         }
                       >
                         <div className="flex items-center justify-between py-0.5 cursor-default">
-                          <span className="text-neutral-300 truncate mr-2">{util.name}</span>
-                          <span className={`flex-shrink-0 ${isCapped ? (isOvercapped ? 'text-red-400' : 'text-emerald-400') : 'text-teal-400'}`}>
-                            +{util.value}{util.suffix}
-                            {isCapped && !isOvercapped && <span className="text-emerald-400/50 text-[10px] ml-1">✓</span>}
+                          <span className="text-neutral-300 truncate mr-2">
+                            {util.name}
+                          </span>
+                          <span
+                            className={`flex-shrink-0 ${isCapped ? (isOvercapped ? "text-red-400" : "text-emerald-400") : "text-teal-400"}`}
+                          >
+                            +{util.value}
+                            {util.suffix}
+                            {isCapped && !isOvercapped && (
+                              <span className="text-emerald-400/50 text-[10px] ml-1">
+                                ✓
+                              </span>
+                            )}
                           </span>
                         </div>
                       </Tooltip>
@@ -2111,42 +2766,57 @@ function TemplateBuilder() {
               onClick={() => setShowScGemsModal(true)}
               className="flex items-center justify-center gap-2 py-2 px-4 bg-neutral-900 border border-purple-600/30 hover:border-purple-500/50 rounded-md transition-colors"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 text-purple-400">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z" />
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="w-5 h-5 text-purple-400"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z"
+                />
               </svg>
               <span className="text-purple-300 text-sm">SC Gems Required</span>
-              <span className="text-purple-400 font-bold text-sm">{usedScGems.reduce((sum, g) => sum + g.count, 0)}</span>
+              <span className="text-purple-400 font-bold text-sm">
+                {usedScGems.reduce((sum, g) => sum + g.count, 0)}
+              </span>
             </button>
           )}
         </div>
 
         {/* Right Column: Equipment */}
         <div className="w-[260px] flex flex-col gap-2">
-            {/* Weapon Set Toggle */}
-            <div className="flex gap-1 mb-2 bg-neutral-900 p-1 rounded border border-neutral-700">
-                <button 
-                  className={`flex-1 text-[10px] py-1 rounded ${activeWeaponSet === 'dual' ? 'bg-neutral-600 text-white' : 'text-neutral-500 hover:bg-neutral-800'}`}
-                  onClick={() => setActiveWeaponSet('dual')}
-                  title="Right Hand + Left Hand"
-                >
-                    1H
-                </button>
-                <button 
-                  className={`flex-1 text-[10px] py-1 rounded ${activeWeaponSet === 'twohand' ? 'bg-neutral-600 text-white' : 'text-neutral-500 hover:bg-neutral-800'}`}
-                  onClick={() => setActiveWeaponSet('twohand')}
-                  title="Two Handed Weapon"
-                >
-                    2H
-                </button>
-                <button 
-                  className={`flex-1 text-[10px] py-1 rounded ${activeWeaponSet === 'ranged' ? 'bg-neutral-600 text-white' : 'text-neutral-500 hover:bg-neutral-800'}`}
-                  onClick={() => setActiveWeaponSet('ranged')}
-                  title="Ranged Weapon"
-                >
-                    Ranged
-                </button>
-            </div>
-          {EQUIPMENT_SLOTS_RIGHT.map((slot) => renderEquipmentSlot(slot, "left"))}
+          {/* Weapon Set Toggle */}
+          <div className="flex gap-1 mb-2 bg-neutral-900 p-1 rounded border border-neutral-700">
+            <button
+              className={`flex-1 text-[10px] py-1 rounded ${activeWeaponSet === "dual" ? "bg-neutral-600 text-white" : "text-neutral-500 hover:bg-neutral-800"}`}
+              onClick={() => setActiveWeaponSet("dual")}
+              title="Right Hand + Left Hand"
+            >
+              1H
+            </button>
+            <button
+              className={`flex-1 text-[10px] py-1 rounded ${activeWeaponSet === "twohand" ? "bg-neutral-600 text-white" : "text-neutral-500 hover:bg-neutral-800"}`}
+              onClick={() => setActiveWeaponSet("twohand")}
+              title="Two Handed Weapon"
+            >
+              2H
+            </button>
+            <button
+              className={`flex-1 text-[10px] py-1 rounded ${activeWeaponSet === "ranged" ? "bg-neutral-600 text-white" : "text-neutral-500 hover:bg-neutral-800"}`}
+              onClick={() => setActiveWeaponSet("ranged")}
+              title="Ranged Weapon"
+            >
+              Ranged
+            </button>
+          </div>
+          {EQUIPMENT_SLOTS_RIGHT.map((slot) =>
+            renderEquipmentSlot(slot, "left"),
+          )}
         </div>
       </div>
     </div>

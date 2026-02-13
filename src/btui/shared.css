@@ -717,6 +717,6 @@ filter: brightness(0) saturate(100%) invert(17%) sepia(100%) saturate(7500%) hue
 	filter: brightness(0) saturate(100%) invert(17%) sepia(100%) saturate(7500%) hue-rotate(356deg) brightness(97%) contrast(97%);*/
 }
 
-.mapShadow{ 
+.mapShadow {
   text-shadow: 2px 2px black;
 }

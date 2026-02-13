@@ -120,7 +120,7 @@ function Login() {
     isTauri ? "Error getting launcher version" : "0.9.2",
   );
   const [cVersion, setCVersion] = useState<string>(
-    isTauri ?  "Error getting client version" : "0.9.2"
+    isTauri ? "Error getting client version" : "0.9.2",
   );
   const [executablePath, setExecutablePath] = useState<string>("notfound");
   const executableDirectory = useRef<string>("");
@@ -258,7 +258,20 @@ function Login() {
     tryAutoLogin();
   }, []);
 
-  const [state, setState] = useState<LoginState>(isTauri ? "settings" : "ready to login");
+  const [state, setState] = useState<LoginState>(
+    isTauri ? "settings" : "ready to login",
+  );
+
+  const [autoLoginStatus, setAutoLoginStatus] = useState<
+    "checking" | "failed" | "succeeded"
+  >("checking");
+
+  const [pendingLaunch, setPendingLaunch] = useState<null | {
+    username: string;
+    otpOrPassword: string;
+    createdCharacter?: string;
+    createdCharacterRealm?: number;
+  }>(null);
 
   const [hwid, setHWID] = useState<string>("");
 
@@ -536,9 +549,16 @@ function Login() {
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") {
-      login();
+      if (autoLoginStatus !== "checking") {
+        login().then((ok) => {
+          if (ok) setAutoLoginStatus("succeeded");
+        });
+      }
     }
   };
+
+  const shouldSuppressErrorMessage = (message: string) =>
+    message.trim().toLowerCase() === "invalid access token";
   /*
   const getKeyBindingIcon = (bindingName: string) => {
     const icons = {
@@ -572,33 +592,40 @@ function Login() {
   const { setToken } = useClientStore();
 
   const { refetch } = usePlayerInfo();
-  
+
   const tryAutoLogin = async () => {
     const storedAccessToken = localStorage.getItem("accessToken");
-    if (storedAccessToken) {
-      console.log("Found stored access token, attempting auto-login...");
-      try {
-        await login(false, storedAccessToken);
-      } catch (e) {
-        console.error("Auto-login failed:", e);
-        // Clear invalid token
-        localStorage.removeItem("accessToken");
-      }
+    if (!storedAccessToken) {
+      setAutoLoginStatus("failed");
+      return;
+    }
+
+    console.log("Found stored access token, attempting auto-login...");
+    setAutoLoginStatus("checking");
+    const ok = await login({ accessToken: storedAccessToken });
+    if (ok) {
+      setAutoLoginStatus("succeeded");
+    } else {
+      console.error("Auto-login failed");
+      // Clear invalid token
+      localStorage.removeItem("accessToken");
+      setAutoLoginStatus("failed");
     }
   };
-  
-  const login = async (skipOpenGame: boolean = false, accessTokenParam?: string) => {
+
+  const login = async (opts?: { accessToken?: string }) => {
+    const accessTokenParam = opts?.accessToken;
     setError("");
 
     // Skip validation if using access token
     if (!accessTokenParam) {
       if (details.username?.includes("@")) {
         setError("Enter username and password. No @ symbols allowed.");
-        return;
+        return false;
       }
       if (details.username?.includes(" ")) {
         setError("Enter username and password. No spaces allowed");
-        return;
+        return false;
       }
       // Only allow a-z, 0-9, !, and ? in username and password
       /*
@@ -612,20 +639,20 @@ function Login() {
 
       if (!details.username || !details.password) {
         setError("Enter username and password");
-        return;
+        return false;
       }
       localStorage.setItem("last_username", details.username);
     }
 
     console.log("login 2");
     let lastMsg = "";
-    try { 
+    try {
       lastMsg = "Logging into server";
-      
+
       const requestBody: any = {
         version,
       };
-      
+
       // If accessToken is provided, use it for login
       if (accessTokenParam) {
         requestBody.accessToken = accessTokenParam;
@@ -634,16 +661,13 @@ function Login() {
         requestBody.username = details.username.replace("_dev", "");
         requestBody.password = details.password;
       }
-      
-      const response = await httpPost(
-        `login`,
-        requestBody
-      );
+
+      const response = await httpPost(`login`, requestBody);
 
       console.log("response", response);
       let data = response;
 
-      console.log("response", response); 
+      console.log("response", response);
       /*
             let response = await fetch(`http://${config?.devMode ? CONFIG.DEV_SERVER_IP : CONFIG.SERVER_IP}:5000/login`, {
               method: "POST",
@@ -653,18 +677,23 @@ function Login() {
       // const data = await response.json();
       console.log("data", data);
       if (data.error) {
-        setError(data.error);
+        const errMsg =
+          typeof data.error === "string" ? data.error : String(data.error);
+        if (!shouldSuppressErrorMessage(errMsg)) {
+          setError(errMsg);
+        }
+        return false;
       } else {
         const token = data.token;
         setToken(token);
         console.debug(`got token ${token}`);
-        
+
         // Store access token in localStorage for auto-login
         if (data.accessToken) {
           localStorage.setItem("accessToken", data.accessToken);
           console.log("Stored access token for auto-login");
         }
-        
+
         lastMsg = "Setting token";
         // await invoke("set_token", { val: token });
         await setAuthToken(token);
@@ -680,52 +709,23 @@ function Login() {
             setError(
               "Failed to connect to game server. Run the launcher as administrator.",
             );
-            return;
+            return false;
           }
 
           //  var command = "connect.exe " + Constants.GameDLL + " " + Settings.Default.serverIP + " " + Settings.Default.internUser + " " + Settings.Default.internPass;
 
           setState("logged in");
-          if (isTauri) {
-            lastMsg = "opening daoc";
-            let gamePath = await path.join(config.gamePath, "game1127.dll");
-            let serverIp = CONFIG.SERVER_GAME_IP;
-            try {
-              if (!skipOpenGame) {
-                const memEdits = await getMemEdits();
-                console.debug("memEdits", memEdits);
-                let args = [
-                  gamePath,
-                  serverIp,
-                  accessTokenParam ? data.username || details.username.replace("_dev", "") : details.username.replace("_dev", ""),
-                  data.otp ? data.otp.toString() : details.password,
-                ];
-                if (data.createdCharacter) {
-                  //args.push("Bab");
-                  args.push(data.createdCharacter);
-                  args.push(data.createdCharacterRealm.toString());
-                }
-                const ddd = await invoke("run_command", {
-                  command: `connect.exe`,
-                  args,
-                  charSelectCombos: memEdits.charSelectCombos,
-                  classButtons: memEdits.classButtons,
-                });
-                console.log("ddd", ddd);
-                setState("ready to login");
-              }
-            } catch (e) {
-              setDebug(`Can't run command ${e}`);
 
-              console.error("Can't run command", e);
-            }
-          } else {
-            const params = new URLSearchParams(window.location.search);
-            const redirectUrl = params.get("redirect");
-            if (redirectUrl) {
-              navigate(redirectUrl);
-            }
-          }
+          // Save what we need to launch later (Play Now)
+          setPendingLaunch({
+            username:
+              (accessTokenParam ? data.username : undefined) ||
+              details.username.replace("_dev", ""),
+            otpOrPassword: data.otp ? data.otp.toString() : details.password,
+            createdCharacter: data.createdCharacter,
+            createdCharacterRealm: data.createdCharacterRealm,
+          });
+          return true;
           /*
           setTimeout(() => {
             setDebug(`Ready to login`);
@@ -736,6 +736,51 @@ function Login() {
     } catch (e: any) {
       setError("The gameserver is currently closed for connections ");
       console.error("ghmm login issue" + lastMsg, e);
+      return false;
+    }
+    return false;
+  };
+
+  const playNow = async () => {
+    setError("");
+    if (isTauri) {
+      if (!pendingLaunch) {
+        setError("Logged in, but missing launch info. Please log in again.");
+        return;
+      }
+      try {
+        const memEdits = await getMemEdits();
+        const gamePath = await path.join(config.gamePath, "game1127.dll");
+        const serverIp = CONFIG.SERVER_GAME_IP;
+        const args: string[] = [
+          gamePath,
+          serverIp,
+          pendingLaunch.username,
+          pendingLaunch.otpOrPassword,
+        ];
+        if (pendingLaunch.createdCharacter) {
+          args.push(pendingLaunch.createdCharacter);
+          args.push((pendingLaunch.createdCharacterRealm ?? 0).toString());
+        }
+        await invoke("run_command", {
+          command: `connect.exe`,
+          args,
+          charSelectCombos: memEdits.charSelectCombos,
+          classButtons: memEdits.classButtons,
+        });
+        setState("ready to login");
+      } catch (e: any) {
+        console.error("Can't run command", e);
+        setError(
+          "Failed to start the game. Run the launcher as administrator.",
+        );
+      }
+    } else {
+      const params = new URLSearchParams(window.location.search);
+      const redirectUrl = params.get("redirect");
+      if (redirectUrl) {
+        navigate(redirectUrl);
+      }
     }
   };
   const minimize = () => {
@@ -1157,8 +1202,28 @@ function Login() {
       <div>{checkServerStatus()}</div>
       {RenderState(state)}
       <div className="h-8 text-red-500 bg-neutral-800 px-2 py-1 rounded-md">
-        <div>{error}</div>
+        <div>{shouldSuppressErrorMessage(error) ? "" : error}</div>
       </div>
+      {state === "logged in" && (
+        <div className="absolute bottom-0 left-0 w-full z-20">
+          <div className="w-full bg-neutral-900/90 backdrop-blur border-t border-neutral-700 px-4 py-3 flex items-center justify-between">
+            <div className="flex flex-col">
+              <div
+                className="text-white font-semibold leading-tight"
+                onClick={() => setState("ready to login")}
+              >
+                Logged In
+              </div>
+              <div className="text-[11px] text-neutral-300 leading-tight text-left">
+                v{version}
+              </div>
+            </div>
+            <DAoCButton onClick={playNow} className="w-40 py-2 text-lg">
+              Play Now
+            </DAoCButton>
+          </div>
+        </div>
+      )}
       {/*<div className="text-white">
         <div>Debug: {debug}</div>
       </div>*/}
@@ -1186,6 +1251,17 @@ function Login() {
     }
     switch (state) {
       case "ready to login":
+        if (autoLoginStatus === "checking") {
+          return (
+            <div className="text-white flex flex-col items-center">
+              <div className="text-lg mb-2">Checking saved login...</div>
+              <div className="text-xs text-neutral-300">
+                If you don&apos;t have a saved login, you&apos;ll be prompted
+                next.
+              </div>
+            </div>
+          );
+        }
         return (
           <>
             <input
@@ -1204,7 +1280,13 @@ function Login() {
               placeholder="Account Password"
             />
             <div className=" my-8 flex flex-col justify-center items-center">
-              <DAoCButton onClick={login} className="w-64 py-2 text-xl">
+              <DAoCButton
+                onClick={async () => {
+                  const ok = await login();
+                  if (ok) setAutoLoginStatus("succeeded");
+                }}
+                className="w-64 py-2 text-xl"
+              >
                 Login
               </DAoCButton>
               {/*<DAoCButton onClick={() => setState("patching")} className="w-32 py-2 text-xl mt-4">Patch</DAoCButton>*/}
@@ -1214,12 +1296,7 @@ function Login() {
       case "logged in":
         return (
           <div className="text-white flex flex-col items-center">
-            <div
-              className="text-lg mb-4"
-              onClick={() => setState("ready to login")}
-            >
-              Logged in
-            </div>
+            <div className="text-lg mb-4"></div>
             {false && (
               <DAoCButton
                 onClick={() => setState("keybindings")}

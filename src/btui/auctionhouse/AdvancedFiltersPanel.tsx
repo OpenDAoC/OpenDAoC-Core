@@ -78,7 +78,9 @@ export default function AdvancedFiltersPanel({
   const procTypes = useMemo(() => {
     const realmKey = REALM_KEY_MAP[realm] || "None";
     const procs = PROCS_DATA[realmKey] || [];
-    const uniqueProcs = [...new Set(procs.filter((p): p is string => p !== null))];
+    const uniqueProcs = [
+      ...new Set(procs.filter((p): p is string => p !== null)),
+    ];
     return uniqueProcs.sort();
   }, [realm]);
 
@@ -86,7 +88,9 @@ export default function AdvancedFiltersPanel({
   const chargeTypes = useMemo(() => {
     const realmKey = REALM_KEY_MAP[realm] || "None";
     const charges = CHARGES_DATA[realmKey] || [];
-    const uniqueCharges = [...new Set(charges.filter((c): c is string => c !== null))];
+    const uniqueCharges = [
+      ...new Set(charges.filter((c): c is string => c !== null)),
+    ];
     return uniqueCharges.sort();
   }, [realm]);
 
@@ -151,7 +155,10 @@ export default function AdvancedFiltersPanel({
                   key={proc}
                   className="hover:bg-neutral-900 px-1 cursor-pointer"
                   onClick={() => {
-                    setSearchFilter({ ...searchFilter, btProcType: proc ?? "" });
+                    setSearchFilter({
+                      ...searchFilter,
+                      btProcType: proc ?? "",
+                    });
                     setShowProcDropdown(false);
                   }}
                 >
@@ -191,7 +198,10 @@ export default function AdvancedFiltersPanel({
                   key={charge}
                   className="hover:bg-neutral-900 px-1 cursor-pointer"
                   onClick={() => {
-                    setSearchFilter({ ...searchFilter, btChargeType: charge ?? "" });
+                    setSearchFilter({
+                      ...searchFilter,
+                      btChargeType: charge ?? "",
+                    });
                     setShowChargeDropdown(false);
                   }}
                 >
