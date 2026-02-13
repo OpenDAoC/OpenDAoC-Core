@@ -145,7 +145,7 @@ const router = createBrowserRouter([
     errorElement: <RouterErrorBoundary />,
   },
   {
-    path: "/btui/templatebuilder",
+    path: "/btui/template",
     element: <TemplateBuilderContainer />,
     errorElement: <RouterErrorBoundary />,
   },

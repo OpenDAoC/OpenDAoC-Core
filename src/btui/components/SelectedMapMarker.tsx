@@ -77,6 +77,7 @@ export default function SelectedMapMarker({ mapMarker, getInfluence }: Props) {
 
       return (
         <div className="bg-neutral-900 border border-black border-opacity-50 rounded-md p-3">
+          {/*}
           <div className="flex items-center gap-3 mb-3">
             <div className="w-8 h-8 flex items-center justify-center bg-black border border-neutral-700 rounded-sm">
               <svg
@@ -111,6 +112,7 @@ export default function SelectedMapMarker({ mapMarker, getInfluence }: Props) {
             </div>
             <div className="absolute inset-0 bg-gradient-to-r from-transparent via-yellow-300/20 to-transparent rounded-sm opacity-50"></div>
           </div>
+          */}
         </div>
       );
   }

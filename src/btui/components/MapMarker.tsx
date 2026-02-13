@@ -326,17 +326,17 @@ export default function UIMapMarker({
       return (
         <div
           key={marker.id}
-          className="bg-black absolute text-xs border-neutral-200 "
+          className="bg-black absolute   border-neutral-200 px-2 "
           style={{
             zIndex: 3,
             left: `${drawCoords.x}px`,
-            top: `${drawCoords.y}px`,
-            width: `${width * 1.5}px`,
-            height: `${width / 2}px`,
+            top: `${drawCoords.y}px`,  
             transform: "translateX(-50%) translateY(-50%)",
             transition: "all 0.2s ease",
+            fontSize: "0.75em"
           }}
-        >{marker.name}
+        >  
+        {marker.name}
         </div>
       );
   }
