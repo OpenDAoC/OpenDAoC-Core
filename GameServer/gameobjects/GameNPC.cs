@@ -3106,8 +3106,7 @@ namespace DOL.GS
 
 		public override double GetWeaponSkill(DbInventoryItem weapon)
 		{
-			// [BT] Increased damage table from 2.5 to 3.125.
-			double weaponSkill = Math.Max(1, (int) Level) * 3.125 * (1 + 0.01 * (GetWeaponStat(weapon) + 30) / 2);
+			double weaponSkill = Math.Max(1, (int) Level) * 2.5 * (1 + 0.01 * (GetWeaponStat(weapon) + 30) / 2);
 			return Math.Max(1, weaponSkill * GetModified(eProperty.WeaponSkill) * 0.01);
 		}
 
