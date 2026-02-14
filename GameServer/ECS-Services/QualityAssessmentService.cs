@@ -279,24 +279,6 @@ namespace DOL.GS
             return false;
         }
 
-        private static int GetMaxNonPurpleItemLevelForPlayer(int playerLevel)
-        {
-            // Player level for item con colors is capped at 50 in ItemConColorGrid.
-            if (playerLevel > 50)
-                playerLevel = 50;
-            if (playerLevel < 0)
-                playerLevel = 0;
-
-            for (int itemLevel = 51; itemLevel >= 0; itemLevel--)
-            {
-                if (ItemConColorGrid.GetItemConColor(playerLevel, itemLevel) != ConColor.PURPLE)
-                    return itemLevel;
-            }
-
-            return 0;
-        }
-
-
         /// <summary>
         /// Updates quality assessment XP for an item
         /// </summary>
@@ -311,54 +293,22 @@ namespace DOL.GS
             // Handle primary enhancement quality assessment
             if (itemData.EnhancementType > 0 && !itemData.QualityAssessmentCompleted)
             {
-                // Enhanced items should never become PURPLE to the wearer due to QA leveling.
-                // If the next QA reward tick would push item.Level into PURPLE, freeze QA XP until the player levels up.
-                int maxNonPurpleItemLevel = GetMaxNonPurpleItemLevelForPlayer(player.Level);
-                int levelsUntilPurple = maxNonPurpleItemLevel - item.Level;
-                if (levelsUntilPurple <= 0)
-                    return;
-
-                int thresholdLevel = itemData.ItemLevelPreEnhancement > 0 ? itemData.ItemLevelPreEnhancement : GetOriginalItemLevel(item);
-                var itemThresholds = GetItemThresholds(thresholdLevel);
-                int totalRewards = itemThresholds.rewardEvery > 0 ? (itemThresholds.pointsNeeded / itemThresholds.rewardEvery) : 0;
-                int levelsPerReward = Math.Max(1, itemThresholds.levelAndQuality / Math.Max(1, totalRewards));
-
-                int maxAdditionalRewardsBeforePurple = levelsUntilPurple / levelsPerReward;
-                if (maxAdditionalRewardsBeforePurple <= 0)
+                // Items that are red or purple to the player should not gain QA experience.
+                ConColor itemConColor = ItemConColorGrid.GetItemConColor(player.Level, item.Level);
+                if (itemConColor >= ConColor.RED)
                     return;
 
                 // Store old exp value for skill point calculation
                 double oldExp = itemData.QualityAssessmentXP / 100.0;
 
-                // Add XP (stored as integer with 2 decimal precision), capped so the item won't turn PURPLE.
-                long rewardEveryScaled = itemThresholds.rewardEvery * 100L;
-                long currentScaled = itemData.QualityAssessmentXP;
-                long oldRewards = rewardEveryScaled > 0 ? (currentScaled / rewardEveryScaled) : 0;
-                long targetMaxRewards = oldRewards + maxAdditionalRewardsBeforePurple;
-
+                // Add XP (stored as integer with 2 decimal precision)
                 long deltaScaled = (long)(xpValue * 100);
-                long newScaled = currentScaled + deltaScaled;
+                long newScaled = itemData.QualityAssessmentXP + deltaScaled;
 
-                // Get the threshold for this item level
-                long pointsNeeded = GetPointsNeededForCompletion(itemData.ItemLevelPreEnhancement) * 100L; // Convert to same scale
+                // Cap at the points needed for completion
+                long pointsNeeded = GetPointsNeededForCompletion(itemData.ItemLevelPreEnhancement) * 100L;
                 if (newScaled > pointsNeeded)
                     newScaled = pointsNeeded;
-
-                if (rewardEveryScaled > 0)
-                {
-                    long newRewards = newScaled / rewardEveryScaled;
-                    if (newRewards > targetMaxRewards)
-                    {
-                        long cappedScaled = targetMaxRewards * rewardEveryScaled;
-                        // Never decrease stored XP.
-                        if (cappedScaled < currentScaled)
-                            cappedScaled = currentScaled;
-                        if (cappedScaled > pointsNeeded)
-                            cappedScaled = pointsNeeded;
-
-                        newScaled = cappedScaled;
-                    }
-                }
 
                 itemData.QualityAssessmentXP = newScaled;
 
