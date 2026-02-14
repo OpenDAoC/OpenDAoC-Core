@@ -15,7 +15,6 @@ interface KeyBindingsPanelProps {
 export default function KeyBindingsPanel({
   keyBindings: initialKeyBindings,
   config,
-  error,
   setError,
   onConfigChange,
   onSaveConfig,

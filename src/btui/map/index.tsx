@@ -113,6 +113,7 @@ function Map() {
   // Use quest logic hook
   const {
     selectedQuestId,
+    setSelectedQuestId,
     questMapMarkers,
     selectedMarker,
     setSelectedMarker,
