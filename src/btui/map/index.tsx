@@ -110,7 +110,7 @@ function Map() {
       playerInfo,
     });
 
-  // Use quest logic hook
+  // Use quest logic hoo k
   const {
     selectedQuestId,
     setSelectedQuestId,
