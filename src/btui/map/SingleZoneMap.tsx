@@ -1,0 +1,174 @@
+import areDataMid from "../../data/areadata_mid.json";
+import { MapZone } from "../../models/MapZone";
+import { MapMarker } from "../../models/Quest";
+import UIMapMarker, { MapMarkerType } from "../components/MapMarker";
+import AreaRegions from "../components/AreaRegions";
+import MapHeatmap from "./MapHeatmap";
+import { isAreaRegionsEnabled } from "./MapConstants";
+
+interface SingleZoneMapProps {
+  currentMap: MapZone | undefined;
+  showAreaRegions: boolean;
+  showAreaLabels: boolean;
+  mapMarkersToDraw: MapMarker[];
+  onSelectMarker: (marker: MapMarker) => void;
+  quests: any;
+  selectedQuest: any;
+  questMapMarkers: MapMarker[];
+  connectedZones: {
+    north: MapZone[];
+    south: MapZone[];
+    west: MapZone[];
+    east: MapZone[];
+  };
+  onSelectMap: (map: MapZone) => void;
+  showRealmOverview: boolean;
+  showingFrontiers: boolean;
+}
+
+const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
+  currentMap,
+  showAreaRegions,
+  showAreaLabels,
+  mapMarkersToDraw,
+  onSelectMarker,
+  quests,
+  selectedQuest,
+  questMapMarkers,
+  connectedZones,
+  onSelectMap,
+  showRealmOverview,
+  showingFrontiers,
+}) => {
+  const getCurrentMapFileName = () => {
+    if (!currentMap) {
+      console.error("[SingleZoneMap] No current map found");
+      return "";
+    }
+    let zoneIdStr = currentMap.ZoneID.toString();
+    if (currentMap.ZoneID < 10) {
+      zoneIdStr = "00" + zoneIdStr;
+    } else if (currentMap.ZoneID < 100) {
+      zoneIdStr = "0" + zoneIdStr;
+    }
+    return `zone${zoneIdStr}_2048`;
+  };
+
+  const getMarkerWidth = (marker: MapMarker) => {
+    if (marker.type === MapMarkerType.MainPlayer) {
+      return 100;
+    }
+    return 50;
+  };
+
+  return (
+    <div
+      className="w-[588px] h-[588px] "
+      style={{
+        backgroundImage: `url('/client/maps/${getCurrentMapFileName()}.jpg')`,
+        backgroundSize: "cover",
+        position: "relative",
+      }}
+    >
+      {isAreaRegionsEnabled && showAreaRegions && currentMap && (
+        <AreaRegions
+          areas={areDataMid.areas}
+          currentZoneId={currentMap.ZoneID}
+          mapWidth={588}
+          mapHeight={588}
+          showLabels={showAreaLabels}
+          onAreaClick={(area) => {
+            console.log("Area clicked:", area);
+          }}
+        />
+      )}
+
+      {mapMarkersToDraw.map((marker) => (
+        <UIMapMarker
+          currentMap={currentMap}
+          marker={marker}
+          setSelectedMarker={() => onSelectMarker(marker)}
+          width={getMarkerWidth(marker)}
+        />
+      ))}
+      <MapHeatmap
+        quests={quests}
+        currentMap={currentMap}
+        selectedQuest={selectedQuest}
+        questMapMarkers={questMapMarkers}
+      />
+
+      {!showRealmOverview &&
+        !showingFrontiers &&
+        currentMap &&
+        (connectedZones.north.length > 0 ||
+          connectedZones.south.length > 0 ||
+          connectedZones.west.length > 0 ||
+          connectedZones.east.length > 0) && (
+          <>
+            {connectedZones.north.length > 0 && (
+              <div className="absolute top-0 left-0 right-0 z-[9998] flex items-center justify-center gap-2 px-1 h-4   ">
+                {connectedZones.north.map((z) => (
+                  <button
+                    key={`north-zone-${currentMap.ZoneID}-${z.ZoneID}`}
+                    className="px-3 py-1 text-base text-white  mapShadow hover:bg-white/10 transition-colors"
+                    onClick={() => onSelectMap(z)}
+                    title={`Open ${z.ZoneName}`}
+                  >
+                    {z.ZoneName}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {connectedZones.south.length > 0 && (
+              <div className="absolute bottom-0 left-0 right-0 z-[9998] flex items-center justify-center gap-2 px-1">
+                {connectedZones.south.map((z) => (
+                  <button
+                    key={`south-zone-${currentMap.ZoneID}-${z.ZoneID}`}
+                    className="px-3 py-1 text-base text-white  mapShadow hover:bg-white/10 transition-colors"
+                    onClick={() => onSelectMap(z)}
+                    title={`Open ${z.ZoneName}`}
+                  >
+                    {z.ZoneName}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {connectedZones.west.length > 0 && (
+              <div className="absolute top-0 bottom-0 left-0 z-[9998] w-4 flex flex-col items-center justify-center gap-2 px-1">
+                {connectedZones.west.map((z) => (
+                  <button
+                    key={`west-zone-${currentMap.ZoneID}-${z.ZoneID}`}
+                    className="text-base text-white  mapShadow hover:bg-white/10 transition-colors px-1 py-3 [writing-mode:vertical-rl] [text-orientation:sideways] rotate-180"
+                    onClick={() => onSelectMap(z)}
+                    title={`Open ${z.ZoneName}`}
+                  >
+                    {z.ZoneName}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {connectedZones.east.length > 0 && (
+              <div className="absolute top-0 bottom-0 right-0 z-[9998] w-4 flex flex-col items-center justify-center gap-2 px-1 ">
+                {connectedZones.east.map((z) => (
+                  <button
+                    key={`east-zone-${currentMap.ZoneID}-${z.ZoneID}`}
+                    className="text-base text-white  mapShadow  hover:bg-white/10 transition-colors px-1 py-3 [writing-mode:vertical-rl] [text-orientation:sideways]"
+                    onClick={() => onSelectMap(z)}
+                    title={`Open ${z.ZoneName}`}
+                  >
+                    {z.ZoneName}
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+    </div>
+  );
+};
+
+export default SingleZoneMap;
