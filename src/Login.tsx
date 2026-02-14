@@ -338,9 +338,15 @@ function Login() {
         <ServerStatusBadge serverStats={serverStats} />
       </div>
       {RenderState(state)}
-      <div className="h-8 text-red-500 bg-neutral-800 px-2 py-1 rounded-md">
-        <div>{shouldSuppressErrorMessage(error) ? "" : error}</div>
-      </div>
+
+      {error && !shouldSuppressErrorMessage(error) ? (
+        <div className="h-8 text-red-500 bg-neutral-800 px-2 py-1 rounded-md">
+          <div>{error}</div>
+        </div>
+      ) : (
+        ""
+      )}
+
       {state === "logged in" && (
         <PlayNowBar
           version={version}
