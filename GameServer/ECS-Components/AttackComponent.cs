@@ -423,10 +423,10 @@ namespace DOL.GS
 
             return (ammo.SPD_ABS & 0x3) switch
             {
-                0 => 0.90,  // Blunt (light) -15% [BT] Increased by 0.05.
+                0 => 0.85,  // Blunt (light) -15%
                 1 => 1.0,   // Bodkin (medium) 0%
-                2 => 1.20,  // Doesn't exist on live [BT] Increased by 0.05.
-                3 => 1.35,  // Broadhead (X-heavy) +25% [BT] Increased by 0.1.
+                2 => 1.15,  // Doesn't exist on live
+                3 => 1.25,  // Broadhead (X-heavy) +25%
                 _ => 1.0
             };
         }
