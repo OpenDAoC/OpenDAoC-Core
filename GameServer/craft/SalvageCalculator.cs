@@ -542,7 +542,7 @@ namespace DOL.GS.SalvageCalc
 
             if (player?.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
             {
-                player.Debug($"Yield tier {Yield.Tier}");
+               // player.Debug($"Yield tier {Yield.Tier}");
             }
            
             #region //Determine the Sub Tier
@@ -2209,7 +2209,7 @@ namespace DOL.GS.SalvageCalc
                         //DO NOT PUT CODE HERE, THIS IS A FALL THROUGH
                         if (player?.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
                         {
-                            player?.Debug($"Setup something for this item type  {ObjectType}  {ItemType}");
+                         //   player?.Debug($"Setup something for this item type  {ObjectType}  {ItemType}");
                         }
                         break;
                 }
