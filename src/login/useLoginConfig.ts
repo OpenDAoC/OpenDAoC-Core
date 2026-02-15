@@ -1,0 +1,289 @@
+import { useEffect, useRef, useState } from "react";
+import { getVersion } from "@tauri-apps/api/app";
+import {
+  readTextFile,
+  exists,
+  mkdir,
+  BaseDirectory,
+  writeTextFile,
+} from "@tauri-apps/plugin-fs";
+import { open } from "@tauri-apps/plugin-dialog";
+import { fetch } from "@tauri-apps/plugin-http";
+import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { LogicalSize } from "@tauri-apps/api/window";
+import { Config, KeyBindings, LogFilter } from "../models/config";
+import { isTauri } from "../http/http";
+import { getDevMode } from "../util";
+import { CONFIG } from "../config";
+import * as path from "@tauri-apps/api/path";
+
+const DEFAULT_CONFIG: Config = {
+  gamePath: "",
+  devOptions: { logLevel: LogFilter.Info, localServer: false },
+  loginOptions: { autoLogin: false },
+  keyBindings: { craft: "C", map: "M", journal: "J" },
+};
+
+const DEFAULT_KEY_BINDINGS: KeyBindings = {
+  craft: "C",
+  map: "M",
+  journal: "J",
+};
+
+export interface InitResult {
+  dllGood: boolean;
+  config: Config;
+  hwid: string;
+  lastUsername: string;
+}
+
+export function useLoginConfig() {
+  const [config, setConfig] = useState<Config>({ ...DEFAULT_CONFIG });
+  const [keyBindings, setKeyBindings] = useState<KeyBindings>({
+    ...DEFAULT_KEY_BINDINGS,
+  });
+  const [version, setVersion] = useState<string>(
+    isTauri ? "Error getting launcher version" : "0.9.2",
+  );
+  const [cVersion, setCVersion] = useState<string>(
+    isTauri ? "Error getting client version" : "0.9.2",
+  );
+  const [executablePath, setExecutablePath] = useState<string>("notfound");
+  const executableDirectory = useRef<string>("");
+  const [pathError, setPathError] = useState<string>("");
+
+  useEffect(() => {
+    console.debug("Updated State", JSON.stringify(config));
+  }, [config]);
+
+  const saveConfig = (conf: Config) => {
+    if (!isTauri) return;
+    const txt = JSON.stringify(conf);
+    console.log("Config saved", conf);
+    writeTextFile("config.json", txt, { baseDir: BaseDirectory.Resource });
+  };
+
+  const getExeExists = async (selectedPath: string) => {
+    console.debug(`[Login] checking "${selectedPath}" for game1127.dll`);
+    let gameDllExists = false;
+    if (selectedPath) {
+      const gamePath = await path.join(selectedPath, "game1127.dll");
+      console.debug("[Login] selected game path ", gamePath);
+      gameDllExists = await exists(gamePath.toString());
+      console.debug(`[Login] gamedll exists ${gameDllExists}`);
+    }
+    return gameDllExists;
+  };
+
+  const getClientVersion = async (selectedPath: string) => {
+    console.debug(`[Login] Getting client version at "${selectedPath}"`);
+    setCVersion("0");
+    if (selectedPath) {
+      const clientVersion: number = await invoke("get_client_version", {
+        gamePath: await path.join(selectedPath),
+      });
+      console.log("clientVersion", clientVersion);
+
+      const response = await fetch(
+        `${
+          getDevMode() ? CONFIG.DEV_SERVER_API_URL : CONFIG.SERVER_API_URL
+        }/minimum-client-version`,
+        { method: "GET" },
+      );
+      const data = await response.json();
+      console.debug("[Login] data json", JSON.stringify(data));
+      const minVersion = data.version;
+      setCVersion(clientVersion.toString());
+      if (clientVersion < minVersion) {
+        console.log(
+          "[Login] clientVersion < minVersion",
+          clientVersion,
+          minVersion,
+        );
+        setPathError(
+          "Please update your client to the latest version, download it on the Blackthorn DAoC website. If may have selected an invalid Blackthorn Client Directory",
+        );
+        return false;
+      }
+      return true;
+    } else {
+      setCVersion("0");
+      return false;
+    }
+  };
+
+  const openSetGamePath = async () => {
+    if (!isTauri) {
+      console.log("openSetGamePath called from browser");
+      return;
+    }
+    console.debug("[Login] open set game path");
+    const selectedPath = await open({
+      directory: true,
+      multiple: false,
+      defaultPath: config.gamePath || (await path.join(".")),
+    });
+
+    if (selectedPath && (await !getExeExists(selectedPath))) {
+      setPathError("Please select a valid Blackthorn directory");
+      return;
+    }
+
+    if (selectedPath && (await !getClientVersion(selectedPath))) {
+      setPathError(
+        "Please select a valid Blackthorn directory with the latest client version",
+      );
+      return;
+    }
+
+    const conf = {
+      ...config,
+      gamePath: selectedPath ? await path.join(selectedPath) : "",
+    };
+    setConfig(conf);
+    saveConfig(conf);
+    console.log("Done", selectedPath?.toString());
+    setPathError("");
+  };
+
+  const initialize = async (): Promise<InitResult> => {
+    if (!isTauri) {
+      return {
+        dllGood: false,
+        config: DEFAULT_CONFIG,
+        hwid: "",
+        lastUsername: "",
+      };
+    }
+
+    const lastUsername = localStorage.getItem("last_username") || "";
+    const appVersion = await getVersion();
+    setVersion(appVersion);
+
+    if (!(await exists(`data`, { baseDir: BaseDirectory.Resource }))) {
+      await mkdir(`data`, { baseDir: BaseDirectory.Resource });
+    }
+
+    const executableDirPath: string = await invoke("get_exe_path");
+    console.debug("executable", executableDirPath);
+    executableDirectory.current = executableDirPath.replace(
+      "BlackthornLauncher.exe",
+      "",
+    );
+
+    const doesExist = await exists("config.json", {
+      baseDir: BaseDirectory.Resource,
+    });
+    if (!doesExist) {
+      console.info("No config file creating default");
+      await saveConfig({
+        gamePath: await path.normalize("."),
+        devOptions: { logLevel: LogFilter.Info, localServer: false },
+        loginOptions: { autoLogin: false },
+        keyBindings: { craft: "C", map: "M", journal: "J" },
+      });
+    }
+
+    setExecutablePath(executableDirPath);
+    const contents = await readTextFile("config.json", {
+      baseDir: BaseDirectory.Resource,
+    });
+    console.log("[Login] reading config", contents);
+    const conf: Config = JSON.parse(contents);
+    const dllGood = await getExeExists(await path.join(conf.gamePath));
+    await getClientVersion(conf.gamePath);
+    console.debug(`[Login] checked exe path and dllGood is ${dllGood}`);
+
+    const hwid: string = await invoke("get_hwid", {
+      key: "FJgulCunBZyIKCQ6IdzoZXH2yZjhcBMJ",
+    });
+    console.debug("[Login] HWID: ", hwid);
+
+    if (!conf.devOptions) {
+      conf.devOptions = { logLevel: LogFilter.Info, localServer: false };
+      conf.loginOptions = { autoLogin: false };
+      conf.keyBindings = { craft: "C", map: "M", journal: "J" };
+      await saveConfig(conf);
+    }
+
+    setConfig(conf);
+    if (conf.keyBindings) {
+      setKeyBindings(conf.keyBindings);
+    }
+
+    return { dllGood, config: conf, hwid, lastUsername };
+  };
+
+  // Window resize on mount
+  useEffect(() => {
+    const resizeWindow = async () => {
+      try {
+        const container = document.getElementById("mainBTUI");
+        if (!container) {
+          console.error("autosize: Container not loaded yet?");
+          return;
+        }
+        let textScale = window.devicePixelRatio;
+        const scaleFactor = await (await getCurrentWindow()).scaleFactor();
+        textScale = textScale / scaleFactor;
+        const width = 800;
+
+        var offsetWidth = 0 + width * textScale;
+        var offsetHeight = 0 + container.clientHeight * textScale;
+        console.log("rect", { offsetWidth, offsetHeight });
+        getCurrentWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
+      } catch (err) {}
+    };
+
+    async function dstuff() {
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      resizeWindow();
+    }
+    dstuff();
+  }, []);
+
+  // Window resize listener + shortcut registration
+  useEffect(() => {
+    const registerf = async () => {
+      console.log("Registering shortcuts");
+    };
+    registerf();
+
+    const requiredAr = 600 / 800;
+    try {
+      const unlisten = getCurrentWindow().onResized(
+        async ({ payload: size }) => {
+          console.log("Window resized", size);
+          const requiredHeight = size.width * requiredAr;
+          const currentSize = await getCurrentWindow().outerSize();
+          console.log("currentSize", currentSize);
+          if (currentSize.height !== requiredHeight) {
+            // getCurrentWindow().setSize(new LogicalSize(size.width, requiredHeight));
+          }
+        },
+      );
+      return () => {
+        unlisten.then((a: () => void) => {
+          a();
+        });
+      };
+    } catch (err) {}
+  }, []);
+
+  return {
+    config,
+    setConfig,
+    keyBindings,
+    setKeyBindings,
+    version,
+    cVersion,
+    executablePath,
+    executableDirectory,
+    pathError,
+    setPathError,
+    saveConfig,
+    openSetGamePath,
+    initialize,
+  };
+}

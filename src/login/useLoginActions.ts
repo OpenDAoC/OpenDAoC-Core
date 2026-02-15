@@ -1,0 +1,279 @@
+import { useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { useNavigate } from "react-router-dom";
+import { Config } from "../models/config";
+import { CONFIG } from "../config";
+import { isTauri, httpGet, httpPost } from "../http/http";
+import { setAuthToken } from "../util";
+import { useClientStore } from "../store/clientStore";
+import { usePlayerInfo } from "../btui/components/PlayerInfoProvider";
+import { websocketService } from "../services/websocketService";
+import * as path from "@tauri-apps/api/path";
+
+export type LoginState =
+  | ""
+  | "missing game"
+  | "logged in"
+  | "ready to login"
+  | "patching"
+  | "settings"
+  | "patchingold"
+  | "keybindings";
+
+interface UseLoginActionsParams {
+  version: string;
+  config: Config;
+  saveConfig: (conf: Config) => void;
+  setConfig: (conf: Config) => void;
+  setState: (state: LoginState) => void;
+}
+
+export function useLoginActions({
+  version,
+  config,
+  saveConfig,
+  setConfig,
+  setState,
+}: UseLoginActionsParams) {
+  const [details, setDetails] = useState<{
+    username: string;
+    password: string;
+  }>({
+    username: "",
+    password: "",
+  });
+
+  const [error, setError] = useState<string>("");
+
+  const [autoLoginStatus, setAutoLoginStatus] = useState<
+    "checking" | "failed" | "succeeded"
+  >("checking");
+
+  const [pendingLaunch, setPendingLaunch] = useState<null | {
+    username: string;
+    otpOrPassword: string;
+    createdCharacter?: string;
+    createdCharacterRealm?: number;
+  }>(null);
+
+  const [hwid, setHWID] = useState<string>("");
+
+  const { setToken } = useClientStore();
+  const { refetch } = usePlayerInfo();
+  const navigate = useNavigate();
+
+  const shouldSuppressErrorMessage = (message: string) =>
+    message.trim().toLowerCase() === "invalid access token";
+
+  const setUsername = (username: string) => {
+    setDetails({
+      ...details,
+      username,
+    });
+    config.devOptions.localServer = username.includes("_dev");
+    saveConfig(config);
+    setConfig(config);
+  };
+
+  const setPassword = (password: string) => {
+    setDetails({
+      ...details,
+      password,
+    });
+  };
+
+  const getMemEdits = async () => {
+    const response = await httpGet(`char-select-mempatches`);
+    console.log("getMemEdits", response);
+    return {
+      charSelectCombos: response.charSelectCombos,
+      classButtons: response.classButtons,
+    };
+  };
+
+  const login = async (opts?: { accessToken?: string }) => {
+    const accessTokenParam = opts?.accessToken;
+    setError("");
+
+    if (!accessTokenParam) {
+      if (details.username?.includes("@")) {
+        setError("Enter username and password. No @ symbols allowed.");
+        return false;
+      }
+      if (details.username?.includes(" ")) {
+        setError("Enter username and password. No spaces allowed");
+        return false;
+      }
+      if (!details.username || !details.password) {
+        setError("Enter username and password");
+        return false;
+      }
+      localStorage.setItem("last_username", details.username);
+    }
+
+    console.log("login 2");
+    let lastMsg = "";
+    try {
+      lastMsg = "Logging into server";
+
+      const requestBody: any = { version };
+
+      if (accessTokenParam) {
+        requestBody.accessToken = accessTokenParam;
+      } else {
+        requestBody.username = details.username.replace("_dev", "");
+        requestBody.password = details.password;
+      }
+
+      const response = await httpPost(`login`, requestBody);
+      console.log("response", response);
+      let data = response;
+      console.log("data", data);
+
+      if (data.error) {
+        const errMsg =
+          typeof data.error === "string" ? data.error : String(data.error);
+        if (!shouldSuppressErrorMessage(errMsg)) {
+          setError(errMsg);
+        }
+        return false;
+      } else {
+        const token = data.token;
+        setToken(token);
+        console.debug(`got token ${token}`);
+
+        if (data.accessToken) {
+          localStorage.setItem("accessToken", data.accessToken);
+          console.log("Stored access token for auto-login");
+        }
+
+        lastMsg = "Setting token";
+        await setAuthToken(token);
+        await refetch();
+        lastMsg = "Got token";
+
+        if (true) {
+          lastMsg = "Connecting to websocket";
+          try {
+            await websocketService.connect(token);
+            lastMsg = "connected to websocket";
+          } catch (error) {
+            console.error("Failed to connect to websocket:", error);
+            setError(
+              "Failed to connect to game server. Run the launcher as administrator.",
+            );
+            return false;
+          }
+
+          setState("logged in");
+
+          setPendingLaunch({
+            username:
+              (accessTokenParam ? data.username : undefined) ||
+              details.username.replace("_dev", ""),
+            otpOrPassword: data.otp ? data.otp.toString() : details.password,
+            createdCharacter: data.createdCharacter,
+            createdCharacterRealm: data.createdCharacterRealm,
+          });
+          return true;
+        }
+      }
+    } catch (e: any) {
+      setError("The gameserver is currently closed for connections ");
+      console.error("ghmm login issue" + lastMsg, e);
+      return false;
+    }
+    return false;
+  };
+
+  const tryAutoLogin = async () => {
+    const storedAccessToken = localStorage.getItem("accessToken");
+    if (!storedAccessToken) {
+      setAutoLoginStatus("failed");
+      return;
+    }
+
+    console.log("Found stored access token, attempting auto-login...");
+    setAutoLoginStatus("checking");
+    const ok = await login({ accessToken: storedAccessToken });
+    if (ok) {
+      setAutoLoginStatus("succeeded");
+    } else {
+      console.error("Auto-login failed");
+      localStorage.removeItem("accessToken");
+      setAutoLoginStatus("failed");
+    }
+  };
+
+  const playNow = async () => {
+    setError("");
+    if (isTauri) {
+      if (!pendingLaunch) {
+        setError("Logged in, but missing launch info. Please log in again.");
+        return;
+      }
+      try {
+        const memEdits = await getMemEdits();
+        const gamePath = await path.join(config.gamePath, "game1127.dll");
+        const serverIp = CONFIG.SERVER_GAME_IP;
+        const args: string[] = [
+          gamePath,
+          serverIp,
+          pendingLaunch.username,
+          pendingLaunch.otpOrPassword,
+        ];
+        if (pendingLaunch.createdCharacter) {
+          args.push(pendingLaunch.createdCharacter);
+          args.push((pendingLaunch.createdCharacterRealm ?? 0).toString());
+        }
+        await invoke("run_command", {
+          command: `connect.exe`,
+          args,
+          charSelectCombos: memEdits.charSelectCombos,
+          classButtons: memEdits.classButtons,
+        });
+        setState("ready to login");
+      } catch (e: any) {
+        console.error("Can't run command", e);
+        setError(
+          "Failed to start the game. Run the launcher as administrator.",
+        );
+      }
+    } else {
+      const params = new URLSearchParams(window.location.search);
+      const redirectUrl = params.get("redirect");
+      if (redirectUrl) {
+        navigate(redirectUrl);
+      }
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      if (autoLoginStatus !== "checking") {
+        login().then((ok) => {
+          if (ok) setAutoLoginStatus("succeeded");
+        });
+      }
+    }
+  };
+
+  return {
+    details,
+    setDetails,
+    error,
+    setError,
+    autoLoginStatus,
+    setAutoLoginStatus,
+    pendingLaunch,
+    hwid,
+    setHWID,
+    setUsername,
+    setPassword,
+    login,
+    tryAutoLogin,
+    playNow,
+    handleKeyDown,
+    shouldSuppressErrorMessage,
+  };
+}

@@ -1,0 +1,105 @@
+import { MapZone } from "../../models/MapZone";
+import { MapMarker } from "../../models/Quest";
+import RealmOverviewMap from "./RealmOverviewMap";
+import SingleZoneMap from "./SingleZoneMap";
+
+interface MapRendererProps {
+  showRealmOverview: boolean;
+  showingFrontiers: boolean;
+  playerInfo: any;
+  currentMap: MapZone | undefined;
+  allZones: MapZone[];
+  mapMarkersToDraw: MapMarker[];
+  mapTransform: { x: number; y: number; scale: number };
+  isDragging: boolean;
+  onSelectMap: (map: MapZone) => void;
+  onSelectMarker: (marker: MapMarker) => void;
+  dragDistance: number;
+  handleMouseDown: (e: React.MouseEvent) => void;
+  handleMouseMove: (e: React.MouseEvent) => void;
+  handleMouseUp: () => void;
+  handleMouseLeave: () => void;
+  handleWheel: (e: React.WheelEvent) => void;
+  setMapTransform: React.Dispatch<
+    React.SetStateAction<{ x: number; y: number; scale: number }>
+  >;
+  showAreaRegions: boolean;
+  showAreaLabels: boolean;
+  quests: any;
+  selectedQuest: any;
+  questMapMarkers: MapMarker[];
+  connectedZones: {
+    north: MapZone[];
+    south: MapZone[];
+    west: MapZone[];
+    east: MapZone[];
+  };
+}
+
+const MapRenderer: React.FC<MapRendererProps> = ({
+  showRealmOverview,
+  showingFrontiers,
+  playerInfo,
+  currentMap,
+  allZones,
+  mapMarkersToDraw,
+  mapTransform,
+  isDragging,
+  onSelectMap,
+  onSelectMarker,
+  dragDistance,
+  handleMouseDown,
+  handleMouseMove,
+  handleMouseUp,
+  handleMouseLeave,
+  handleWheel,
+  setMapTransform,
+  showAreaRegions,
+  showAreaLabels,
+  quests,
+  selectedQuest,
+  questMapMarkers,
+  connectedZones,
+}) => {
+  if (showRealmOverview || showingFrontiers) {
+    return (
+      <RealmOverviewMap
+        showingFrontiers={showingFrontiers}
+        playerInfo={playerInfo}
+        allZones={allZones}
+        mapMarkersToDraw={mapMarkersToDraw}
+        currentMap={currentMap}
+        mapTransform={mapTransform}
+        isDragging={isDragging}
+        onSelectMap={onSelectMap}
+        onSelectMarker={onSelectMarker}
+        dragDistance={dragDistance}
+        handleMouseDown={handleMouseDown}
+        handleMouseMove={handleMouseMove}
+        handleMouseUp={handleMouseUp}
+        handleMouseLeave={handleMouseLeave}
+        handleWheel={handleWheel}
+        setMapTransform={setMapTransform}
+      />
+    );
+  }
+
+  return (
+    <SingleZoneMap
+      currentMap={currentMap}
+      showAreaRegions={showAreaRegions}
+      showAreaLabels={showAreaLabels}
+      mapMarkersToDraw={mapMarkersToDraw}
+      onSelectMarker={onSelectMarker}
+      quests={quests}
+      selectedQuest={selectedQuest}
+      questMapMarkers={questMapMarkers}
+      connectedZones={connectedZones}
+      onSelectMap={onSelectMap}
+      showRealmOverview={showRealmOverview}
+      showingFrontiers={showingFrontiers}
+    />
+  );
+};
+
+export default MapRenderer;
