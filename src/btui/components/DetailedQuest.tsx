@@ -91,6 +91,7 @@ export default function DetailedQuest({
   const onAbandonQuest = async () => {
     setShowAbandonDialog(false);
     await abandonQuest(quest!.id);
+    onClickBack();
     await refetchQuests();
   };
   const [showAbandonDialog, setShowAbandonDialog] = useState<boolean>(false);

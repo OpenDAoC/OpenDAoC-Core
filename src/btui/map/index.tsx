@@ -339,6 +339,7 @@ function Map() {
               )}
             {showQuestsPanel &&
               selectedQuestId >= 0 &&
+              selectedQuest &&
               !selectedMarker &&
               selectedQuest && (
                 <div className="w-[420px] border border border-black border-opacity-50 rounded-md mt-[35pfx] overflow-hidden flex flex-col justify-start items-start">

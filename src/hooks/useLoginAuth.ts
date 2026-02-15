@@ -11,6 +11,7 @@ import { useClientStore } from "../store/clientStore";
 import { usePlayerInfo } from "../btui/components/PlayerInfoProvider";
 import { useNavigate } from "react-router-dom";
 import { LoginState } from "../types/login";
+import { API_ERROR } from "../const/error";
 
 interface UseLoginAuthParams {
   config: Config;
@@ -95,9 +96,17 @@ export function useLoginAuth({
       if (data.error) {
         const errMsg =
           typeof data.error === "string" ? data.error : String(data.error);
+
+        // Suppress saved accessToken errrors
         if (!shouldSuppressErrorMessage(errMsg)) {
           setError(errMsg);
         }
+
+        // Cleanup expired/invalid saved accessToken
+        if (errMsg === API_ERROR.ACCESS_TOKEN) {
+          localStorage.removeItem("accessToken");
+        }
+
         return false;
       } else {
         const token = data.token;
