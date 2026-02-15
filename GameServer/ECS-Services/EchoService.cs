@@ -53,6 +53,10 @@ namespace DOL.GS
         // State
         private readonly Dictionary<ushort, List<EchoCamp>> _zoneCamps = new Dictionary<ushort, List<EchoCamp>>();
         private readonly Dictionary<ushort, List<EchoCamp>> _echoedCamps = new Dictionary<ushort, List<EchoCamp>>();
+
+        // Map markers for echoed camps (for UI / debugging)
+        private readonly object _echoCampMapMarkersLock = new();
+        private readonly List<BTUIMapMarker> _echoCampMapMarkers = new();
         private long _lastRotationTick = 0;
         private long _lastBroadcastTick = 0;
         private bool _initialized = false;
@@ -60,6 +64,17 @@ namespace DOL.GS
         // Public accessor for debug commands
         public Dictionary<ushort, List<EchoCamp>> EchoedCamps => _echoedCamps;
         public Dictionary<ushort, List<EchoCamp>> ZoneCamps => _zoneCamps;
+        public List<BTUIMapMarker> EchoCampMapMarkers
+        {
+            get
+            {
+                lock (_echoCampMapMarkersLock)
+                {
+                    // Snapshot so callers can enumerate safely and can't mutate internal list
+                    return _echoCampMapMarkers.ToList();
+                }
+            }
+        }
 
         static EchoService()
         {
@@ -269,6 +284,8 @@ namespace DOL.GS
                 _echoedCamps[zoneId].Remove(camp);
                 log.Info($"ExplorationManager: Removed inactive camp '{camp.Name}' from zone {zoneId}. {_echoedCamps[zoneId].Count} camps remaining in zone.");
             }
+
+            RemoveEchoCampMapMarker(zoneId, camp);
         }
 
         public void ScanForCamps()
@@ -400,6 +417,7 @@ namespace DOL.GS
                 foreach (var inactiveCamp in inactiveCamps)
                 {
                     _echoedCamps[zoneId].Remove(inactiveCamp);
+                    RemoveEchoCampMapMarker(zoneId, inactiveCamp);
                     log.Debug($"ExplorationManager: Cleaned up inactive camp '{inactiveCamp.Name}' from zone {zoneId} echoed list");
                 }
 
@@ -473,6 +491,7 @@ namespace DOL.GS
             foreach (var inactiveCamp in inactiveCamps)
             {
                 _echoedCamps[zoneId].Remove(inactiveCamp);
+                RemoveEchoCampMapMarker(zoneId, inactiveCamp);
                 log.Debug($"ExplorationManager: Cleaned up inactive camp '{inactiveCamp.Name}' from zone {zoneId} echoed list");
             }
 
@@ -569,6 +588,11 @@ namespace DOL.GS
         /// </summary>
         private void CreateEchoCamps(ushort zoneId, List<EchoCamp> newCamps)
         {
+            if (!_echoedCamps.ContainsKey(zoneId))
+            {
+                _echoedCamps[zoneId] = new List<EchoCamp>();
+            }
+
             foreach (var camp in newCamps)
             {
                 // Add null check for Members
@@ -650,6 +674,9 @@ namespace DOL.GS
 
                 // Add to echoed camps list
                 _echoedCamps[zoneId].Add(camp);
+
+                // Create/update map marker for this echoed camp
+                UpsertEchoCampMapMarker(zoneId, camp);
             }
 
             // Broadcast the newly created camps
@@ -910,6 +937,78 @@ namespace DOL.GS
         public bool IsEchoed(GameNPC mob)
         {
             return mob.EchoCamp != null;
+        }
+
+        private static GameNPC GetCampReferenceNpc(EchoCamp camp)
+        {
+            if (camp == null) return null;
+
+            // Prefer Lost Soul NPC position if active
+            if (camp.NPC != null && camp.NPC.ObjectState == GameObject.eObjectState.Active)
+                return camp.NPC;
+
+            // Fallback to an active mob member
+            if (camp.Members != null)
+            {
+                var member = camp.Members.FirstOrDefault(m => m != null && m.ObjectState == GameObject.eObjectState.Active);
+                if (member != null) return member;
+
+                // Last resort: first member even if inactive (coords still useful)
+                member = camp.Members.FirstOrDefault(m => m != null);
+                if (member != null) return member;
+            }
+
+            return null;
+        }
+
+        private void UpsertEchoCampMapMarker(ushort zoneId, EchoCamp camp)
+        {
+            var referenceNpc = GetCampReferenceNpc(camp);
+            if (referenceNpc == null) return;
+
+            var zone = referenceNpc.CurrentZone ?? WorldMgr.GetZone(zoneId);
+            if (zone == null) return;
+
+            string markerId = $"echocamp_{camp.Id}";
+            var marker = new BTUIMapMarker
+            {
+                id = markerId,
+                name = camp.Name,
+                type = EMapMarkerType.Dot.GetStringValue(),
+                x = referenceNpc.X - zone.XOffset,
+                y = referenceNpc.Y - zone.YOffset,
+                z = referenceNpc.Z,
+                zoneId = zone.ID,
+                objectId = camp.NPC?.InternalID,
+                metadata = new
+                {
+                    kind = "EchoCamp",
+                    campId = camp.Id,
+                    campType = camp.Type.ToString()
+                },
+                questId = 0,
+                questStepId = 0
+            };
+
+            lock (_echoCampMapMarkersLock)
+            {
+                int idx = _echoCampMapMarkers.FindIndex(m => string.Equals(m.id, markerId, StringComparison.Ordinal));
+                if (idx >= 0)
+                    _echoCampMapMarkers[idx] = marker;
+                else
+                    _echoCampMapMarkers.Add(marker);
+            }
+        }
+
+        private void RemoveEchoCampMapMarker(ushort zoneId, EchoCamp camp)
+        {
+            if (camp == null) return;
+
+            string markerId = $"echocamp_{camp.Id}";
+            lock (_echoCampMapMarkersLock)
+            {
+                _echoCampMapMarkers.RemoveAll(m => string.Equals(m.id, markerId, StringComparison.Ordinal));
+            }
         }
 
         public class EchoCamp
