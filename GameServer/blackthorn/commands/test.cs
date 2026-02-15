@@ -26,6 +26,7 @@ using DOL.GS.Effects;
 using DOL.GS.Friends;
 using DOL.GS.GameEvents;
 using DOL.GS.Housing;
+using DOL.GS.Keeps;
 using DOL.GS.Movement;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
@@ -68,6 +69,15 @@ namespace DOL.GS.Commands
                         UpdateItemPrices.StartScript(items);
                         break;
                     }*/
+                case "keepc":
+                    if (player.TargetObject is GameKeepGuard guard && guard.Component != null)
+                    {
+                        player.Out.SendMessage($"Guard {guard.Name} is in {guard.Component.Keep.Name}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    } else
+                    {
+                        player.Out.SendMessage($"No keepcomponent", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    }
+                    break;
                 case "disableautobolster":
                     player.TempProperties.SetProperty("DISABLE_AUTO_BOLSTER", true);
                     player.Out.SendMessage($"DISABLE_AUTO_BOLSTER", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
