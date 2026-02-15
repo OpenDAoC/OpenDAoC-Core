@@ -23,6 +23,11 @@ namespace DOL.GS.PropertyCalc
             if (living is GamePlayer player)
             {
                 int itemBonus = player.ItemBonus[property];
+                if (player.Bolstered)
+                {
+                    itemBonus = player.LevelToUse + 1;
+
+                }
                 int focusLevel = player.BaseBuffBonusCategory[property];
 
                 if (SkillBase.CheckPropertyType(property, ePropertyType.Focus) && player.CharacterClass.IsFocusCaster)
