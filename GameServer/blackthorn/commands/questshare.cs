@@ -92,6 +92,14 @@ namespace DOL.GS.Commands
                                 (p, response) =>
                                 {
                                     BTPlayer btp = p as BTPlayer;
+                                    var existingQuest = btp.QuestList.Keys.FirstOrDefault(a => a is DQRewardQ rq && rq.ID == quest.ID);
+                                    if (existingQuest != null)
+                                    {
+
+                                        btp.Out.SendMessage($"You already have that quest!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                        return;
+
+                                    }
                                     bool accepted = response == 0x01;
                                     if (accepted)
                                     {
