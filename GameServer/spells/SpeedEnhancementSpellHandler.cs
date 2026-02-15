@@ -27,51 +27,6 @@ namespace DOL.GS.Spells
 			return ECSGameEffectFactory.Create(initParams, static (in i) => new SpeedEnhancementECSEffect(i));
 		}
 
-		/// <summary>
-		/// All checks before any casting begins
-		/// </summary>
-		public override bool CheckBeginCast(GameLiving selectedTarget)
-		{
-			// Minstrels cannot cast Speed Enhancement songs while they have their own Charm running
-			// Check ActivePulseSpells directly to catch edge cases where the effect is being removed/added
-			if (Caster is GamePlayer casterPlayer && casterPlayer.CharacterClass.ID == (int)eCharacterClass.Minstrel && Spell.Pulse != 0)
-			{
-				if (Caster.ActivePulseSpells.ContainsKey(eSpellType.Charm))
-				{
-					MessageToCaster("You cannot cast Speed Enhancement songs while a Charm spell is active!", eChatType.CT_SpellResisted);
-					return false;
-				}
-
-				// Check if Charm ended within the last 10 seconds
-				long charmEndTime = casterPlayer.TempProperties.GetProperty<long>("Minstrel_Charm_EndTime", 0);
-				if (charmEndTime > 0)
-				{
-					long timeSinceStopped = GameLoop.GameLoopTime - charmEndTime;
-					if (timeSinceStopped < 10000) // 10 seconds in milliseconds
-					{
-						long timeRemaining = 10000 - timeSinceStopped;
-						MessageToCaster($"You must wait {timeRemaining / 1000} more seconds before casting Speed Enhancement!", eChatType.CT_SpellResisted);
-						return false;
-					}
-					else
-					{
-						// Cleanup old property
-						casterPlayer.TempProperties.RemoveProperty("Minstrel_Charm_EndTime");
-					}
-				}
-			}
-
-			return base.CheckBeginCast(selectedTarget);
-		}
-
-		/// <summary>
-		/// Performs checks after casting finishes and before power is deducted
-		/// </summary>
-		public override bool CheckEndCast(GameLiving selectedTarget)
-		{
-			return base.CheckEndCast(selectedTarget);
-		}
-
 		protected override int CalculateEffectDuration(GameLiving target)
 		{
 			double duration = Spell.Duration;

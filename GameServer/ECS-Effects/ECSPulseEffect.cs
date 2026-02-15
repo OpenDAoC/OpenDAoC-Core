@@ -35,19 +35,6 @@ namespace DOL.GS
             if (SpellHandler is CharmSpellHandler charmSpellHandler && spell.IsPulsing)
                 charmSpellHandler.DisableSpellAndSpellsOfSameGroup();
 
-            // Minstrel charm/speed cooldown: set property BEFORE removing from ActivePulseSpells
-            if (Owner is GamePlayer minstrelPlayer && minstrelPlayer.CharacterClass.ID == (int)eCharacterClass.Minstrel)
-            {
-                if (spell.SpellType == eSpellType.Charm && spell.IsPulsing)
-                {
-                    minstrelPlayer.TempProperties.SetProperty("Minstrel_Charm_EndTime", GameLoop.GameLoopTime);
-                }
-                else if (spell.SpellType == eSpellType.SpeedEnhancement && spell.IsPulsing)
-                {
-                    minstrelPlayer.TempProperties.SetProperty("Minstrel_Speed_EndTime", GameLoop.GameLoopTime);
-                }
-            }
-
             Owner.ActivePulseSpells.TryRemove(SpellHandler.Spell.SpellType, out _);
 
             if (!SpellHandler.Spell.IsFocus)
