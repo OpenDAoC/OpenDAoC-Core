@@ -358,33 +358,40 @@ namespace DOL.GS
 			return GetModified(eProperty.Strength);
 		}
 
-		/// <summary>
-		/// calculate item armor factor influenced by quality, con and duration
-		/// </summary>
-		/// <param name="slot"></param>
-		/// <returns></returns>
 		public virtual double GetArmorAF(eArmorSlot slot)
 		{
-			return Math.Max(0, GetModified(eProperty.ArmorFactor) / 6.0);
+			return Math.Max(0, GetModified(eProperty.ArmorFactor) / 5.0);
 		}
 
-		/// <summary>
-		/// Calculates armor absorb level
-		/// </summary>
 		public virtual double GetArmorAbsorb(eArmorSlot slot)
 		{
-			double baseAbsorb = 0;
-
-			if (this is NecromancerPet necromancerPet)
-				baseAbsorb = necromancerPet.Owner.LevelToUse * 0.0068; // 34% at owner level 50.
-			else
-				baseAbsorb = LevelToUse * 0.0054; // 27% at level 50.
-
-			double absorbBonus = GetModified(eProperty.ArmorAbsorption) / 100.0;
-			double absorptionFromConstitution = StatCalculator.CalculateBuffContributionToAbsorbOrResist(this, eProperty.Constitution) / 5.5;
-			double absorptionFromDexterity = StatCalculator.CalculateBuffContributionToAbsorbOrResist(this, eProperty.Dexterity) / 5.5;
-			double absorb = 1 - (1 - baseAbsorb) * (1 - absorbBonus) * (1 - absorptionFromConstitution) * (1 - absorptionFromDexterity);
+			// Combine base and stats using multiplicative stacking for diminishing returns.
+			// This doesn't apply to eProperty.ArmorAbsorption (normally used as debuffs).
+			// This method doesn't handle eProperty.PhysicalAbsorption (handled by AttackComponent),
+			// and thus doesn't reflect the final absorb.
+			double absorb = 1 - (1 - GetBaseAbsorb()) * (1 - GetStatContributionToArmorAbsorb());
+			absorb *= 1 + GetModified(eProperty.ArmorAbsorption) * 0.01;
 			return Math.Clamp(absorb, 0, 1);
+		}
+
+		private double GetBaseAbsorb()
+		{
+			const double NECRO_ABSORB_PER_LEVEL = 0.0068; // 34% at lvl 50
+			const double NPC_ABSORB_PER_LEVEL = 0.0054;   // 27% at lvl 50
+
+			// Use owner level for necromancer pets.
+			if (this is NecromancerPet necromancerPet)
+				return necromancerPet.Owner.LevelToUse * NECRO_ABSORB_PER_LEVEL;
+
+			return Level * NPC_ABSORB_PER_LEVEL;
+		}
+
+		private double GetStatContributionToArmorAbsorb()
+		{
+			const double DIVISOR = 5.5;
+			double conPart = StatCalculator.CalculateBuffContributionToAbsorbOrResist(this, eProperty.Constitution) / DIVISOR;
+			double dexPart = StatCalculator.CalculateBuffContributionToAbsorbOrResist(this, eProperty.Dexterity) / DIVISOR;
+			return 1 - (1 - conPart) * (1 - dexPart);
 		}
 
 		/// <summary>
@@ -1555,7 +1562,7 @@ namespace DOL.GS
 		/// <param name="ad">information about the attack</param>
 		public virtual void OnAttackedByEnemy(AttackData ad)
 		{
-			HandleControlledPetCombatMessage(ad);
+			HandleControlledPetCombatMessageOnAttacked(ad);
 
 			// Note that this function is called whenever an attack is received, regardless of whether that attack was successful.
 			// i.e. missed melee swings and resisted spells still trigger this.
@@ -1641,156 +1648,156 @@ namespace DOL.GS
 			}
 			else if (ad.IsSpellResisted && ad.Target is GameNPC npc)
 				npc.CancelReturnToSpawnPoint();
+		}
 
-			void HandleControlledPetCombatMessage(AttackData ad)
+		private void HandleControlledPetCombatMessageOnAttacked(AttackData ad)
+		{
+			if (ad.AttackType is eAttackType.Spell)
 			{
-				if (ad.AttackType is eAttackType.Spell)
+				if (ad.Damage > 0 && this is GameNPC npc && npc.Brain is IControlledBrain controlledBrain)
 				{
-					if (ad.Damage > 0 && this is GameNPC npc && npc.Brain is IControlledBrain controlledBrain)
+					GamePlayer player = controlledBrain.GetPlayerOwner();
+
+					if (player != null)
 					{
-						GamePlayer player = controlledBrain.GetPlayerOwner();
+						string modMessage = string.Empty;
 
-						if (player != null)
+						if (ad.Modifier > 0)
+							modMessage = $" (+{ad.Modifier})";
+						else if (ad.Modifier < 0)
+							modMessage = $" ({ad.Modifier})";
+
+						player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.HitsForDamage"), ad.Attacker.GetName(0, true), ad.Target.Name, ad.Damage, modMessage), eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
+
+						if (ad.CriticalDamage > 0)
+							player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.CriticallyHitsForDamage"), ad.Attacker.GetName(0, true), ad.Target.Name, ad.CriticalDamage), eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
+					}
+				}
+			}
+			else
+			{
+				if (ad.Attacker is GameNPC npc && npc.Brain is IControlledBrain brain)
+				{
+					GamePlayer player = brain.GetPlayerOwner();
+
+					if (player != null)
+					{
+						switch (ad.AttackResult)
 						{
-							string modMessage = string.Empty;
+							case eAttackResult.HitStyle:
+							case eAttackResult.HitUnstyled:
+							{
+								string modMessage;
 
-							if (ad.Modifier > 0)
-								modMessage = $" (+{ad.Modifier})";
-							else if (ad.Modifier < 0)
-								modMessage = $" ({ad.Modifier})";
+								if (ad.Modifier > 0)
+									modMessage = $" (+{ad.Modifier})";
+								else if (ad.Modifier < 0)
+									modMessage = $" ({ad.Modifier})";
+								else
+									modMessage = string.Empty;
 
-							player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.HitsForDamage"), ad.Attacker.GetName(0, true), ad.Target.Name, ad.Damage, modMessage), eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
+								string attackTypeMsg;
 
-							if (ad.CriticalDamage > 0)
-								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.CriticallyHitsForDamage"), ad.Attacker.GetName(0, true), ad.Target.Name, ad.CriticalDamage), eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
+								if (ad.AttackType is eAttackType.Ranged)
+									attackTypeMsg = "shoots";
+								else
+									attackTypeMsg = "attacks";
+
+								if (ad.AttackResult is eAttackResult.HitStyle)
+								{
+									string damageAmount = $" (+{ad.StyleDamage}, GR: {ad.Style.GrowthRate})";
+									string message = LanguageMgr.GetTranslation(player.Client.Account.Language, "StyleProcessor.ExecuteStyle.PerformPerfectly", ad.Style.Name, damageAmount);
+									player.Out.SendMessage(message, eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
+								}
+
+								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.YourHits"),
+									ad.Attacker.Name, attackTypeMsg, ad.Target.GetName(0, false), ad.Damage, modMessage),
+									eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
+
+								if (ad.CriticalDamage > 0)
+								{
+									player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.YourCriticallyHits"),
+										ad.Attacker.Name, ad.Target.GetName(0, false), ad.CriticalDamage) + $" ({ad.CriticalChance}%)",
+										eChatType.CT_YouHit,eChatLoc.CL_SystemWindow);
+								}
+
+								break;
+							}
+							case eAttackResult.Missed:
+							{
+								if (!string.IsNullOrEmpty(ad.BroadcastMessage))
+									player.Out.SendMessage($"{ad.BroadcastMessage} ({ad.MissChance:0.##}%)", eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
+
+								break;
+							}
+							default:
+							{
+								if (!string.IsNullOrEmpty(ad.BroadcastMessage))
+									player.Out.SendMessage(ad.BroadcastMessage, eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
+
+								break;
+							}
 						}
 					}
 				}
-				else
+
+				if (ad.Target is GameNPC npcTarget && npcTarget.Brain is IControlledBrain targetBrain)
 				{
-					if (ad.Attacker is GameNPC npc && npc.Brain is IControlledBrain brain)
+					GamePlayer player = targetBrain.GetPlayerOwner();
+
+					if (player != null)
 					{
-						GamePlayer player = brain.GetPlayerOwner();
-
-						if (player != null)
+						switch (ad.AttackResult)
 						{
-							switch (ad.AttackResult)
+							case eAttackResult.Blocked:
 							{
-								case eAttackResult.HitStyle:
-								case eAttackResult.HitUnstyled:
-								{
-									string modMessage;
-
-									if (ad.Modifier > 0)
-										modMessage = $" (+{ad.Modifier})";
-									else if (ad.Modifier < 0)
-										modMessage = $" ({ad.Modifier})";
-									else
-										modMessage = string.Empty;
-
-									string attackTypeMsg;
-
-									if (ad.AttackType is eAttackType.Ranged)
-										attackTypeMsg = "shoots";
-									else
-										attackTypeMsg = "attacks";
-
-									if (ad.AttackResult is eAttackResult.HitStyle)
-									{
-										string damageAmount = $" (+{ad.StyleDamage}, GR: {ad.Style.GrowthRate})";
-										string message = LanguageMgr.GetTranslation(player.Client.Account.Language, "StyleProcessor.ExecuteStyle.PerformPerfectly", ad.Style.Name, damageAmount);
-										player.Out.SendMessage(message, eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-									}
-
-									player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.YourHits"),
-										ad.Attacker.Name, attackTypeMsg, ad.Target.GetName(0, false), ad.Damage, modMessage),
-										eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-
-									if (ad.CriticalDamage > 0)
-									{
-										player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.YourCriticallyHits"),
-											ad.Attacker.Name, ad.Target.GetName(0, false), ad.CriticalDamage) + $" ({ad.CriticalChance}%)",
-											eChatType.CT_YouHit,eChatLoc.CL_SystemWindow);
-									}
-
-									break;
-								}
-								case eAttackResult.Missed:
-								{
-									if (!string.IsNullOrEmpty(ad.BroadcastMessage))
-										player.Out.SendMessage($"{ad.BroadcastMessage} ({ad.MissChance:0.##}%)", eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-
-									break;
-								}
-								default:
-								{
-									if (!string.IsNullOrEmpty(ad.BroadcastMessage))
-										player.Out.SendMessage(ad.BroadcastMessage, eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-
-									break;
-								}
+								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Blocked"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+								break;
 							}
-						}
-					}
-
-					if (ad.Target is GameNPC npcTarget && npcTarget.Brain is IControlledBrain targetBrain)
-					{
-						GamePlayer player = targetBrain.GetPlayerOwner();
-
-						if (player != null)
-						{
-							switch (ad.AttackResult)
+							case eAttackResult.Parried:
 							{
-								case eAttackResult.Blocked:
-								{
-									player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Blocked"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
-									break;
-								}
-								case eAttackResult.Parried:
-								{
-									player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Parried"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
-									break;
-								}
-								case eAttackResult.Evaded:
-								{
-									player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Evaded"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
-									break;
-								}
-								case eAttackResult.Fumbled:
-								{
-									player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Fumbled"), ad.Attacker.GetName(0, true)), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
-									break;
-								}
-								case eAttackResult.Missed:
-								{
-									if (ad.AttackType is eAttackType.Spell)
-										break;
-
-									player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Misses"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
-									break;
-								}
-								case eAttackResult.HitStyle:
-								case eAttackResult.HitUnstyled:
-								{
-									string modMessage;
-
-									if (ad.Modifier > 0)
-										modMessage = $" (+{ad.Modifier})";
-									else if (ad.Modifier < 0)
-										modMessage = $" ({ad.Modifier})";
-									else
-										modMessage = string.Empty;
-
-									player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.HitsForDamage"), ad.Attacker.GetName(0, true), ad.Target.Name, ad.Damage, modMessage), eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
-
-									if (ad.CriticalDamage > 0)
-										player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.CriticallyHitsForDamage"), ad.Attacker.GetName(0, true), ad.Target.Name, ad.CriticalDamage), eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
-
-									break;
-								}
-								default:
-									break;
+								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Parried"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+								break;
 							}
+							case eAttackResult.Evaded:
+							{
+								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Evaded"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+								break;
+							}
+							case eAttackResult.Fumbled:
+							{
+								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Fumbled"), ad.Attacker.GetName(0, true)), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+								break;
+							}
+							case eAttackResult.Missed:
+							{
+								if (ad.AttackType is eAttackType.Spell)
+									break;
+
+								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Misses"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+								break;
+							}
+							case eAttackResult.HitStyle:
+							case eAttackResult.HitUnstyled:
+							{
+								string modMessage;
+
+								if (ad.Modifier > 0)
+									modMessage = $" (+{ad.Modifier})";
+								else if (ad.Modifier < 0)
+									modMessage = $" ({ad.Modifier})";
+								else
+									modMessage = string.Empty;
+
+								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.HitsForDamage"), ad.Attacker.GetName(0, true), ad.Target.Name, ad.Damage, modMessage), eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
+
+								if (ad.CriticalDamage > 0)
+									player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.CriticallyHitsForDamage"), ad.Attacker.GetName(0, true), ad.Target.Name, ad.CriticalDamage), eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
+
+								break;
+							}
+							default:
+								break;
 						}
 					}
 				}
@@ -3723,21 +3730,22 @@ namespace DOL.GS
 			{
 				KeyValuePair<int, Type> key = new(skill.ID, skill.GetType());
 
-                if (duration > 0)
-                {
-                    var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-                    if (timestamp == 0)
-                    {
-                        timestamp = now;
-                    }
-					else if ((now - timestamp) / 60 >= Properties.RA_COOLDOWN_MAX) // skill was used more than RA_COOLDOWN_MAX minutes ago, don't disable it
-                    {
-                        m_disabledSkills.Remove(key);
-                        return;
-                    }
+				if (duration > 0)
+				{
+					// [BT] Stuff
+					// Why mixing system time and gameloop time? -bm01
+					var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
-                    m_disabledSkills[key] = new Tuple<long, Skill, long>(GameLoop.GameLoopTime + duration, skill, timestamp);
-                }
+					if (timestamp == 0)
+						timestamp = now;
+					else if ((now - timestamp) / 60 >= Properties.RA_COOLDOWN_MAX) // skill was used more than RA_COOLDOWN_MAX minutes ago, don't disable it
+					{
+						m_disabledSkills.Remove(key);
+						return;
+					}
+
+					m_disabledSkills[key] = new(GameLoop.GameLoopTime + duration, skill, timestamp);
+				}
 				else
 					m_disabledSkills.Remove(key);
 			}
@@ -3750,17 +3758,19 @@ namespace DOL.GS
 		/// <param name="duration">duration of disable in milliseconds</param>
 		public virtual void DisableSkills(ICollection<Tuple<Skill, int>> skills)
 		{
+			if (skills.Count == 0)
+				return;
+
 			lock (_disabledSkillsLock)
 			{
 				foreach (Tuple<Skill, int> tuple in skills)
 				{
 					Skill skill = tuple.Item1;
 					int duration = tuple.Item2;
-					
 					KeyValuePair<int, Type> key = new(skill.ID, skill.GetType());
 
 					if (duration > 0)
-						m_disabledSkills[key] = new Tuple<long, Skill, long>(GameLoop.GameLoopTime + duration, skill, 0); // no need to track timestamp here, this is used for disabling spells of the same group
+						m_disabledSkills[key] = new(GameLoop.GameLoopTime + duration, skill, 0); // no need to track timestamp here, this is used for disabling spells of the same group
 					else
 						m_disabledSkills.Remove(key);
 				}

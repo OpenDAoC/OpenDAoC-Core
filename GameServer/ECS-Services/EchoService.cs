@@ -32,8 +32,9 @@ namespace DOL.GS
 
         public static EchoService Instance { get; }
 
-        // Store event handler as static to prevent memory leaks
+        // Store event handlers as static to prevent memory leaks
         private static readonly DOLEventHandler _campMobDyingHandler;
+        private static readonly DOLEventHandler _campMobTakingDamageHandler;
 
         // Configuration
         private const int CAMP_RADIUS = 1800;
@@ -42,7 +43,12 @@ namespace DOL.GS
         private const int MAX_ECHOED_CAMPS_PER_ZONE = 3;
         private const int ROTATION_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes - check if camps need spawning
         private const int BROADCAST_INTERVAL_MS = 2 * 60 * 1000; // 2 minutes - periodic broadcast interval
-        public static readonly int BROADCAST_RADIUS = 60000; // Broadcast radius for camp messages
+        public static readonly int BROADCAST_RADIUS = 40000; // Broadcast radius for camp messages
+
+        // Distance thresholds for varied messages
+        private const int VERY_CLOSE_DISTANCE = 5000;   // Within 5000 units
+        private const int CLOSE_DISTANCE = 15000;        // Within 15000 units
+        private const int VERY_FAR_DISTANCE = 30000;     // Beyond 30000 units
 
         // Hybrid lifespan system
         private const int CAMP_BASE_LIFESPAN_MS = 30 * 60 * 1000; // 30 minutes base lifespan
@@ -79,8 +85,9 @@ namespace DOL.GS
         static EchoService()
         {
             Instance = new();
-            // Initialize static event handler
+            // Initialize static event handlers
             _campMobDyingHandler = new DOLEventHandler(Instance.OnCampMobDying);
+            _campMobTakingDamageHandler = new DOLEventHandler(Instance.OnCampMobTakingDamage);
         }
 
         public override void Tick()
@@ -268,6 +275,7 @@ namespace DOL.GS
                 {
                     mob.EchoCamp = null;
                     GameEventMgr.RemoveHandler(mob, GameLivingEvent.Dying, _campMobDyingHandler);
+                    GameEventMgr.RemoveHandler(mob, GameLivingEvent.TakeDamage, _campMobTakingDamageHandler);
                 }
             }
 
@@ -312,6 +320,7 @@ namespace DOL.GS
                     var validMobs = mobs.Where
                     (
                          m => m.Realm == eRealm.None &&
+                         m.Level <= 50 &&  // Cap camps at level 50
                          m is GameKeepGuard == false &&
                          m is GameGuard == false &&
                          m.IsNamed == false &&
@@ -523,14 +532,93 @@ namespace DOL.GS
                 return;
             }
 
-            // Select random camps from available ones, limited by what we rolled
-            int countToCreate = Math.Min(campsToSpawn, availableCamps.Count);
-            var newCamps = availableCamps.OrderBy(x => Util.RandomDouble()).Take(countToCreate).ToList();
+            // Select camps spread across level ranges
+            var newCamps = SelectCampsAcrossLevelRanges(availableCamps, activeEchoCamps, campsToSpawn);
 
             log.Info($"ExplorationManager: Creating {newCamps.Count} new echo camps in zone {zoneId}");
 
             // Create the camps (same logic as RotateEchoedCamps)
             CreateEchoCamps(zoneId, newCamps);
+        }
+
+        /// <summary>
+        /// Select camps that are spread across different level ranges to ensure level diversity
+        /// </summary>
+        private List<EchoCamp> SelectCampsAcrossLevelRanges(List<EchoCamp> availableCamps, List<EchoCamp> activeCamps, int count)
+        {
+            if (availableCamps.Count == 0 || count == 0)
+                return new List<EchoCamp>();
+
+            // Get camp levels from available camps
+            var campLevels = availableCamps
+                .Where(c => c.Members != null && c.Members.Count > 0)
+                .Select(c => c.Members[0].Level)
+                .ToList();
+
+            if (campLevels.Count == 0)
+                return availableCamps.OrderBy(x => Util.RandomDouble()).Take(count).ToList();
+
+            int minLevel = campLevels.Min();
+            int maxLevel = campLevels.Max();
+            int levelRange = maxLevel - minLevel;
+
+            // If level range is small (< 15 levels), just pick randomly
+            if (levelRange < 15)
+            {
+                return availableCamps.OrderBy(x => Util.RandomDouble()).Take(count).ToList();
+            }
+
+            // Zone has significant level disparity - spread camps across level ranges
+            // Divide the level range into brackets
+            int bracketSize = Math.Max(10, levelRange / Math.Max(count, 3)); // At least 10 level brackets
+
+            // Get currently active camp levels to avoid clustering
+            var activeLevels = activeCamps
+                .Where(c => c.Members != null && c.Members.Count > 0)
+                .Select(c => c.Members[0].Level)
+                .ToList();
+
+            // Group available camps by level brackets
+            var campsByBracket = availableCamps
+                .Where(c => c.Members != null && c.Members.Count > 0)
+                .GroupBy(c => (c.Members[0].Level - minLevel) / bracketSize)
+                .OrderBy(g => g.Key)
+                .ToList();
+
+            var selectedCamps = new List<EchoCamp>();
+
+            // Try to select one camp from each bracket, prioritizing brackets not already covered by active camps
+            foreach (var bracket in campsByBracket)
+            {
+                if (selectedCamps.Count >= count)
+                    break;
+
+                var bracketCamps = bracket.ToList();
+
+                // Check if this bracket is already represented in active camps
+                int bracketMinLevel = minLevel + (bracket.Key * bracketSize);
+                int bracketMaxLevel = bracketMinLevel + bracketSize;
+                bool hasActiveCampInBracket = activeLevels.Any(level => level >= bracketMinLevel && level < bracketMaxLevel);
+
+                // Prefer brackets without active camps, but still allow selection from all brackets
+                if (!hasActiveCampInBracket || selectedCamps.Count < count)
+                {
+                    // Pick a random camp from this bracket
+                    var selectedCamp = bracketCamps[Util.Random(0, bracketCamps.Count - 1)];
+                    selectedCamps.Add(selectedCamp);
+                }
+            }
+
+            // If we didn't get enough camps (fewer brackets than camps needed), fill remaining slots randomly
+            if (selectedCamps.Count < count)
+            {
+                var remainingCamps = availableCamps.Except(selectedCamps).ToList();
+                int needed = count - selectedCamps.Count;
+                var additional = remainingCamps.OrderBy(x => Util.RandomDouble()).Take(needed).ToList();
+                selectedCamps.AddRange(additional);
+            }
+
+            return selectedCamps;
         }
 
         /// <summary>
@@ -602,13 +690,14 @@ namespace DOL.GS
                     continue;
                 }
 
-                // Validate camp members are alive and use static event handler
+                // Validate camp members are alive and use static event handlers
                 foreach (var mob in camp.Members)
                 {
                     if (mob != null && mob.IsAlive && mob.ObjectState == GameObject.eObjectState.Active)
                     {
                         mob.EchoCamp = camp;
                         GameEventMgr.AddHandler(mob, GameLivingEvent.Dying, _campMobDyingHandler);
+                        GameEventMgr.AddHandler(mob, GameLivingEvent.TakeDamage, _campMobTakingDamageHandler);
                     }
                 }
 
@@ -685,11 +774,155 @@ namespace DOL.GS
             log.Info($"ExplorationManager: Zone {zoneId} now has {_echoedCamps[zoneId].Count} total echo camps ({newCamps.Count} newly created)");
         }
 
+        /// <summary>
+        /// Reward players who contributed to clearing the camp (and their group members) with exploration items based on camp size
+        /// </summary>
+        private void RewardExplorationItemsForCamp(EchoCamp camp)
+        {
+            if (camp?.NPC == null || camp.Members == null)
+                return;
+
+            // Determine number of items based on camp size
+            int campSize = camp.Members.Count;
+            int itemCount = 1; // Default: 1 item
+
+            if (campSize < 6)
+            {
+                itemCount = 1;
+            }
+            else if (campSize >= 6 && campSize < 12)
+            {
+                itemCount = 2;
+            }
+            else if (campSize >= 12)
+            {
+                itemCount = 3;
+            }
+
+            // Get all players who are eligible for rewards (contributors and their group members who are nearby)
+            var nearbyPlayers = camp.NPC.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE);
+
+            foreach (GamePlayer player in nearbyPlayers)
+            {
+                // Skip if player already received rewards for this camp
+                if (camp.RewardedPlayers.Contains(player.InternalID))
+                    continue;
+
+                // Check if player is eligible (either they contributed OR they're grouped with a contributor)
+                bool isEligible = false;
+
+                // Direct contributor
+                if (camp.Contributors.Contains(player.InternalID))
+                {
+                    isEligible = true;
+                }
+                // Check if player is in a group with a contributor
+                else if (player.Group != null)
+                {
+                    foreach (GamePlayer groupMember in player.Group.GetPlayersInTheGroup())
+                    {
+                        if (camp.Contributors.Contains(groupMember.InternalID))
+                        {
+                            isEligible = true;
+                            break;
+                        }
+                    }
+                }
+
+                // Skip players who didn't contribute and aren't grouped with contributors
+                if (!isEligible)
+                    continue;
+
+                // Mark player as rewarded
+                camp.RewardedPlayers.Add(player.InternalID);
+
+                // Create and give exploration items to the player
+                List<ExplorationKillItem> itemsGiven = new List<ExplorationKillItem>();
+                for (int i = 0; i < itemCount; i++)
+                {
+                    // Use a random mob from the camp to generate the exploration item
+                    GameNPC randomMob = camp.Members[Util.Random(0, camp.Members.Count - 1)];
+                    ExplorationKillItem explorationItem = ExplorationKillItem.CreateFromMob(randomMob);
+
+                    if (explorationItem?.Template != null)
+                    {
+                        if (player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, explorationItem))
+                        {
+                            itemsGiven.Add(explorationItem);
+                            InventoryLogging.LogInventoryAction(camp.NPC, player, eInventoryActionType.Loot, explorationItem.Template, explorationItem.Count);
+                        }
+                        else
+                        {
+                            // Inventory full - drop to ground
+                            player.CreateItemOnTheGround(explorationItem);
+                            player.Out.SendMessage($"Your inventory is full. {explorationItem.Name} has been placed on the ground.",
+                                eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            itemsGiven.Add(explorationItem);
+                        }
+                    }
+                }
+
+                // Notify player of rewards
+                if (itemsGiven.Count > 0)
+                {
+                    if (itemsGiven.Count == 1)
+                    {
+                        player.Out.SendMessage($"You've been rewarded {itemsGiven[0].Name} for clearing the curse!",
+                            eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                    }
+                    else
+                    {
+                        // Multiple items - show count and name of first item
+                        player.Out.SendMessage($"You've been rewarded {itemsGiven.Count} {itemsGiven[0].Name} for clearing the curse!",
+                            eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Track players who damage camp mobs as contributors
+        /// </summary>
+        public void OnCampMobTakingDamage(DOLEvent e, object sender, EventArgs args)
+        {
+            if (sender is GameNPC mob && mob.EchoCamp != null && args is TakeDamageEventArgs damageArgs)
+            {
+                // Extract the attacker
+                GameObject attacker = damageArgs.DamageSource;
+                if (attacker == null)
+                    return;
+
+                // Find the player contributor
+                GamePlayer contributingPlayer = null;
+                if (attacker is GamePlayer player)
+                {
+                    contributingPlayer = player;
+                }
+                else if (attacker is GameNPC npc && npc.Brain is IControlledBrain controlledBrain)
+                {
+                    contributingPlayer = controlledBrain.GetPlayerOwner();
+                }
+
+                // Add to contributors if we found a player
+                if (contributingPlayer != null)
+                {
+                    mob.EchoCamp.Contributors.Add(contributingPlayer.InternalID);
+                }
+            }
+        }
+
         public void OnCampMobDying(DOLEvent e, object sender, EventArgs args)
         {
             if (sender is GameNPC mob && mob.EchoCamp != null)
             {
-                mob.EchoCamp.RecordKill(mob);
+                // Extract the killer from the event args
+                GameObject killer = null;
+                if (args is DyingEventArgs dyingArgs)
+                {
+                    killer = dyingArgs.Killer;
+                }
+
+                mob.EchoCamp.RecordKill(mob, killer);
 
                 // Notify nearby players of progress
                 if (mob.EchoCamp.NPC != null)
@@ -719,7 +952,10 @@ namespace DOL.GS
                             }
                         }
 
-                        mob.EchoCamp.NPC.NotifyItsOver();
+                        // Reward nearby players with exploration items
+                        RewardExplorationItemsForCamp(mob.EchoCamp);
+
+                        mob.EchoCamp.NPC.NotifyItsOver(mob.EchoCamp.LastKiller);
                     }
                 }
             }
@@ -847,9 +1083,33 @@ namespace DOL.GS
                     if (distance > BROADCAST_RADIUS)
                         continue;
 
-                    // Player is close enough - send the message
+                    // Player is close enough - send the message based on distance
                     ushort heading = player.GetHeading(camp.NPC);
-                    string msg = $"You hear the cries of a lost soul from the {GetDirectionFromHeading(heading)}";
+                    string direction = GetDirectionFromHeading(heading);
+                    int campLevel = camp.NPC.Level;
+                    string msg;
+
+                    if (distance <= VERY_CLOSE_DISTANCE)
+                    {
+                        // Very close - more urgent and specific
+                        msg = $"The anguished cries of a Lost Soul [{campLevel}] pierce through from the {direction}!";
+                    }
+                    else if (distance <= CLOSE_DISTANCE)
+                    {
+                        // Close - clear and noticeable
+                        msg = $"You hear the desperate wails of a Lost Soul [{campLevel}] from the {direction}.";
+                    }
+                    else if (distance >= VERY_FAR_DISTANCE)
+                    {
+                        // Very far - faint and distant
+                        msg = $"A faint echo of a Lost Soul [{campLevel}] drifts from the {direction}...";
+                    }
+                    else
+                    {
+                        // Medium distance - original message
+                        msg = $"You hear the cries of a Lost Soul [{campLevel}] from the {direction}";
+                    }
+
                     player.Out.SendMessage(msg, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                     player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow);
                 }
@@ -889,7 +1149,8 @@ namespace DOL.GS
 
                 // Player is close enough - send the message
                 ushort heading = player.GetHeading(referenceNPC);
-                string msg = $"The cries from the {GetDirectionFromHeading(heading)} have been silenced...";
+                int campLevel = camp.NPC?.Level ?? referenceNPC.Level;
+                string msg = $"The cries of the Lost Soul [{campLevel}] from the {GetDirectionFromHeading(heading)} have been silenced...";
                 player.Out.SendMessage(msg, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow);
             }
@@ -928,7 +1189,8 @@ namespace DOL.GS
 
                 // Player is close enough - send the message
                 ushort heading = player.GetHeading(referenceNPC);
-                string msg = $"You hear the echoing cries from the {GetDirectionFromHeading(heading)} fade into silence...";
+                int campLevel = camp.NPC?.Level ?? referenceNPC.Level;
+                string msg = $"You hear the echoing cries of the Lost Soul [{campLevel}] from the {GetDirectionFromHeading(heading)} fade into silence...";
                 player.Out.SendMessage(msg, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow);
             }
@@ -1027,6 +1289,9 @@ namespace DOL.GS
             public bool CompletedAndAwaitingRemoval { get; set; } = false;
             public bool ClearedBroadcastSent { get; set; } = false;
             public long LastLoggedExtension { get; set; } = 0;
+            public GameObject LastKiller { get; set; } = null; // Track the player who got the last kill
+            public HashSet<string> RewardedPlayers { get; } = new HashSet<string>(); // Track players who received exploration item rewards
+            public HashSet<string> Contributors { get; } = new HashSet<string>(); // Track players who participated in killing camp mobs
             public EchoCamp(string name, List<GameNPC> members, EchoCampType type)
             {
                 Name = name;
@@ -1052,12 +1317,13 @@ namespace DOL.GS
                 return Members.Contains(mob);
             }
 
-            public void RecordKill(GameNPC mob)
+            public void RecordKill(GameNPC mob, GameObject killer)
             {
                 if (Members.Contains(mob))
                 {
                     KilledMobIds.Add(mob.InternalID);
                     LastActivityTime = GameLoop.GameLoopTime;
+                    LastKiller = killer; // Store the killer for the last kill (used for Lost Soul walking to player)
                 }
             }
 

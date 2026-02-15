@@ -394,8 +394,13 @@ namespace DOL.GS.Spells
                      */
 
                     // [BT] Tweaked resist chance for pulsing charms.
-                    double sweetSpot = Caster.LevelToUse * 0.66 + Caster.GetModifiedSpecLevel(m_spellLine.Spec) * 0.33 - target.LevelToUse;
+                    double levelDiff = Math.Max(0, target.LevelToUse - 50);
+                    double sweetSpot = Caster.LevelToUse * 0.66
+                                     + Caster.GetModifiedSpecLevel(m_spellLine.Spec) * 0.33
+                                     - target.LevelToUse
+                                     - levelDiff * 0.30;
                     //playerCaster.Out.SendMessage($"Hi sweetSpot {sweetSpot}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    //levelDiff adds an extra penalty for charming higher level pets, higher multiplier adds a higher penalty
 
                     if (sweetSpot >= 0)
                         resistChance = Math.Max(1, 10 - sweetSpot * 3);

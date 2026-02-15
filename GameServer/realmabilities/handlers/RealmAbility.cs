@@ -109,10 +109,10 @@ namespace DOL.GS.RealmAbilities
 			}
 			else
 			{
-				return (level + 1) * 5;
+				return 10;
 			}
 
-			
+
 		}
 
 		public override bool CheckRequirement(GamePlayer player)

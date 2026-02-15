@@ -19,9 +19,6 @@ namespace DOL.GS
 {
     public class AttackComponent : IServiceObject
     {
-        public const double INHERENT_WEAPON_SKILL = 15.0;
-        public const double INHERENT_ARMOR_FACTOR = 12.5;
-
         public GameLiving owner;
         public WeaponAction weaponAction; // This represents the current weapon action, which may become outdated when resolving ranged attacks.
         public AttackAction attackAction;
@@ -246,7 +243,6 @@ namespace DOL.GS
 
                 minimum = 1500;
                 double speed = 0;
-                bool bowWeapon = false;
 
                 // If leftWeapon is null even on a dual wield attack, use the mainWeapon instead.
                 switch (UsedHandOnLastDualWieldAttack)
@@ -278,7 +274,7 @@ namespace DOL.GS
                 if (speed == 0)
                     return 0;
 
-                bowWeapon = (eObjectType) mainWeapon.Object_Type is
+                bool bowWeapon = (eObjectType) mainWeapon.Object_Type is
                     eObjectType.Fired or
                     eObjectType.Longbow or
                     eObjectType.Crossbow or
@@ -385,71 +381,85 @@ namespace DOL.GS
             };
         }
 
-        public double AttackDamage(DbInventoryItem weapon, WeaponAction action, out double damageCap)
+        public double WeaponDamage(DbInventoryItem weapon, WeaponAction action, double effectiveness, out double damageCap)
         {
-            double damage;
+            double damage = owner is GamePlayer player ? CalculatePlayerDamage(player, weapon, action) : CalculateNpcDamage(weapon);
+            damage *= effectiveness;
+            damageCap = CalculateDamageCap(damage);
+            damage *= GetWeaponQualityConditionModifier(weapon); // Quality and condition don't affect damage cap.
+            return damage;
+        }
 
-            if (owner is GamePlayer player)
+        private double CalculatePlayerDamage(GamePlayer player, DbInventoryItem weapon, WeaponAction action)
+        {
+            if (weapon == null)
+                return 0;
+
+            double damage = player.WeaponDamageWithoutQualityAndCondition(weapon) * weapon.SPD_ABS * 0.1 * CalculateSlowWeaponDamageModifier(weapon);
+
+            if (weapon.Item_Type is Slot.RIGHTHAND or Slot.LEFTHAND or Slot.TWOHAND)
             {
-                if (weapon == null)
-                {
-                    damageCap = 0;
-                    return 0;
-                }
-
-                damage = player.WeaponDamageWithoutQualityAndCondition(weapon) * weapon.SPD_ABS * 0.1 * CalculateSlowWeaponDamageModifier(weapon);
-
                 if (player.ActiveLeftWeapon != null)
-                {
-                    if (weapon.Item_Type is Slot.RIGHTHAND or Slot.LEFTHAND or Slot.TWOHAND)
-                        damage *= CalculateLeftAxeModifier();
-                }
-                else if (weapon.Item_Type is Slot.RANGED)
-                {
-                    damage *= CalculateTwoHandedDamageModifier(weapon);
-                    DbInventoryItem ammo = GetAttackAmmo(action);
+                    damage *= CalculateLeftAxeModifier();
 
-                    if (ammo != null)
-                    {
-                        switch ((ammo.SPD_ABS) & 0x3)
-                        {
-                            case 0:
-                                damage *= 0.90; // [BT] Increased by 0.05.
-                                break; // Blunt (light) -10%.
-                            case 1:
-                                break; // Bodkin (medium) 0%.
-                            case 2:
-                                damage *= 1.20; // [BT] Increased by 0.05.
-                                break; // Doesn't exist on live.
-                            case 3:
-                                damage *= 1.35; // [BT] Increased by 0.1.
-                                break; // Broadhead (X-heavy) +35%.
-                        }
-                    }
-                }
-                else if (weapon.Item_Type is Slot.TWOHAND)
+                if (weapon.Item_Type is Slot.TWOHAND)
                     damage *= CalculateTwoHandedDamageModifier(weapon);
-
-                damage = GamePlayer.ApplyWeaponQualityAndConditionToDamage(weapon, damage);
-                damageCap = damage * 3;
             }
-            else
+            else if (weapon.Item_Type is Slot.RANGED)
             {
-                damage = (1.0 + owner.LevelToUse / Properties.PVE_MOB_DAMAGE_F1 + owner.LevelToUse * owner.LevelToUse / Properties.PVE_MOB_DAMAGE_F2) * NpcWeaponSpeed(weapon) * 0.1;
-                if (owner is GameNPC npc)
-                    damage *= npc.DamageFactor;
-
-                if (weapon?.SlotPosition is Slot.TWOHAND or Slot.RANGED)
-                    damage *= CalculateTwoHandedDamageModifier(weapon);
-
-                damageCap = damage * 3;
-
-                if (owner is GameEpicBoss)
-                    damageCap *= Properties.SET_EPIC_ENCOUNTER_WEAPON_DAMAGE_CAP;
+                damage *= CalculateTwoHandedDamageModifier(weapon);
+                damage *= GetAmmoModifier(action);
             }
 
-            // Relic bonus is applied to damage only and does not increase cap.
-            return damage * RelicMgr.GetRelicBonusModifier(owner, eRelicType.Strength);
+            return damage;
+        }
+
+        private double GetAmmoModifier(WeaponAction action)
+        {
+            DbInventoryItem ammo = GetAttackAmmo(action);
+
+            if (ammo == null)
+                return 1.0;
+
+            return (ammo.SPD_ABS & 0x3) switch
+            {
+                0 => 0.85,  // Blunt (light) -15%
+                1 => 1.0,   // Bodkin (medium) 0%
+                2 => 1.15,  // Doesn't exist on live
+                3 => 1.25,  // Broadhead (X-heavy) +25%
+                _ => 1.0
+            };
+        }
+
+        private double CalculateNpcDamage(DbInventoryItem weapon)
+        {
+            double damage = (1.0 + owner.LevelToUse / Properties.PVE_MOB_DAMAGE_F1 + owner.LevelToUse * owner.LevelToUse / Properties.PVE_MOB_DAMAGE_F2) * NpcWeaponSpeed(weapon) * 0.1;
+
+            if (owner is GameNPC npc)
+                damage *= npc.DamageFactor;
+
+            if (weapon?.SlotPosition is Slot.TWOHAND or Slot.RANGED)
+                damage *= CalculateTwoHandedDamageModifier(weapon);
+
+            return damage;
+        }
+
+        private double CalculateDamageCap(double damage)
+        {
+            double damageCap = damage * 3.0;
+
+            if (owner is GameEpicBoss)
+                damageCap *= Properties.SET_EPIC_ENCOUNTER_WEAPON_DAMAGE_CAP;
+
+            return damageCap;
+        }
+
+        public double GetWeaponQualityConditionModifier(DbInventoryItem weapon)
+        {
+            if (owner is not GamePlayer || weapon == null)
+                return 1.0;
+
+            return weapon.Quality * weapon.ConditionPercent * 0.0001;
         }
 
         public void RequestStartAttack(GameObject attackTarget = null)
@@ -1127,7 +1137,7 @@ namespace DOL.GS
                 case eAttackResult.HitUnstyled:
                 case eAttackResult.HitStyle:
                 {
-                    double damage = AttackDamage(weapon, action, out double baseDamageCap);
+                    double damage = WeaponDamage(weapon, action, effectiveness, out double baseDamageCap);
                     DbInventoryItem armor = null;
 
                     if (ad.Target.Inventory != null)
@@ -1135,33 +1145,29 @@ namespace DOL.GS
 
                     double weaponSkill = CalculateWeaponSkill(weapon, ad.Target, out int spec, out (double, double) varianceRange, out double specModifier, out double baseWeaponSkill);
                     double armorMod = CalculateTargetArmor(ad.Target, ad.ArmorHitLocation, out double armorFactor, out double absorb);
+
                     double damageMod = weaponSkill / armorMod;
+                    damageMod *= RelicMgr.GetRelicBonusModifier(owner, eRelicType.Strength);
 
                     // [BT] makes armor matter a bit less for under level 10
                     if (ad.Target.LevelToUse < 10)
-                    {
                         damageMod = Math.Min(1.4, weaponSkill / armorMod);
-                    }
 
-                    // Badge Of Valor Calculation 1+ absorb or 1- absorb
-                    // if (ad.Attacker.EffectList.GetOfType<BadgeOfValorEffect>() != null)
-                    //     damage *= 1.0 + Math.Min(0.85, ad.Target.GetArmorAbsorb(ad.ArmorHitLocation));
-                    // else
-                    //     damage *= 1.0 - Math.Min(0.85, ad.Target.GetArmorAbsorb(ad.ArmorHitLocation));
-
-                    if (ad.IsOffHand)
-                        damage *= 1 + owner.GetModified(eProperty.OffhandDamage) * 0.01;
 
                     // If the target is another player's pet, shouldn't 'PVP_MELEE_DAMAGE' be used?
                     if (owner is GamePlayer || (owner is GameNPC npcOwner && npcOwner.Brain is IControlledBrain && owner.Realm != 0))
                     {
                         if (target is GamePlayer)
-                            damage *= Properties.PVP_MELEE_DAMAGE;
+                            damageMod *= Properties.PVP_MELEE_DAMAGE;
                         else if (target is GameNPC)
-                            damage *= Properties.PVE_MELEE_DAMAGE;
+                            damageMod *= Properties.PVE_MELEE_DAMAGE;
                     }
 
                     damage *= damageMod;
+
+                    // The wiki applies resistance on the damage mod then eventually caps it at 3.
+                    // We apply the resistances later, and calculate the cap differently. But it should be mathematically equivalent.
+                    double resistMod = CalculateTargetResistanceFactor(ad.Target, ad.DamageType, armor);
 
                     // Melee damage and style damage ToA bonuses are pretty weird.
                     // * They're both calculated from base damage.
@@ -1170,44 +1176,38 @@ namespace DOL.GS
                     // * However, the first one will be added to base damage, and the second one to style damage. This is really just for display purposes.
                     // * They stack multiplicatively. Assuming a GR of 0, two 10% bonuses result in the attack doing 21% more damage.
                     // * The higher the GR, the lower their contribution to total damage is (since GR is actually ignored).
+                    double baseDamageSnapshot = damage;
 
-                    effectiveness *= CalculateEffectiveness(weapon, ad.Target); // Augment the passed effectiveness with the weapon's effectiveness (ToA bonuses, etc.).
-                    double preEffectivenessDamage = damage; // Damage snapshot before applying effectiveness, to be used to calculate style damage.
-                    double preEffectivenessBaseDamageCap = baseDamageCap; // Damage cap snapshot before applying effectiveness, to be used to calculate style damage.
-                    damage *= effectiveness;
-                    baseDamageCap *= effectiveness;
+                    // These bonuses don't increase the cap. This is correct for ToA melee bonus, but unknown for Savage/Cleric self-buff (they currently are of the same type).
+                    damage *= CalculateDamageTypeModifier(weapon);
 
-                    double conversionMod = CalculateTargetConversion(ad.Target);
-                    double primarySecondaryResistMod = CalculateTargetResistance(ad.Target, ad.DamageType, armor);
-                    double primarySecondaryResistConversionMod = primarySecondaryResistMod * conversionMod;
+                    // [BT] we should probably have something similar for downlevel
+                    if (owner is GamePlayer player && player.Bolstered && player.BolsterType == EBolsterType.Thidranki && target != null && target is GameNPC)
+                    {
+                        double mult =  1 + (1 - (((double)player.Level  - 10) / 25));
+                        damage *= mult;
+                    }
 
-                    // This makes capped unstyled hits have weird modifiers, and no longer match the actual damage reduction from resistances; for example 150 (-1432) against a naked target.
-                    // But inaccurate modifiers when the cap is hit appears to be live like.
-                    double preResistDamage = damage; // Pre resist damage snapshot in case we need to add style damage bonus.
-                    double modifier = Math.Min(baseDamageCap, preResistDamage * primarySecondaryResistConversionMod) - damage;
-                    damage += modifier;
-
-                    // Outside the style execution block because we need it for the detailed combat log.
-                    double styleDamageCap = 0;
+                    double styleDamage = 0.0;
+                    double styleDamageCap = 0.0;
+                    double resistModifier = 0.0;
 
                     if (style != null)
                     {
-                        if (StyleProcessor.ExecuteStyle(ad, preEffectivenessDamage, preEffectivenessBaseDamageCap, out double styleDamage, out styleDamageCap, out int animationId, successfulStyle))
+                        if (StyleProcessor.ExecuteStyle(ad, baseDamageSnapshot, baseDamageCap, out styleDamage, out styleDamageCap, out int animationId, successfulStyle))
                         {
-                            double styleDamageBonus = preResistDamage * owner.GetModified(eProperty.StyleDamage) * 0.01;
-                            styleDamage += styleDamageBonus;
-                            styleDamageCap += styleDamageBonus;
+                            // Apply style bonus, calculated on base damage.
+                            styleDamage += damage * owner.GetModified(eProperty.StyleDamage) * 0.01;
 
-                            double preResistStyleDamage = styleDamage;
-                            ad.StyleDamage = (int) preResistStyleDamage; // We show uncapped and unmodified by resistances style damage. This should only be used by the combat log.
-                            // We have to calculate damage reduction again because `ExecuteStyle` works with pre resist base damage. Static growth styles also don't use it.
-                            styleDamage = preResistStyleDamage * primarySecondaryResistConversionMod;
+                            // Save the raw unresisted style damage for the AttackData. To be used by the combat log only.
+                            ad.StyleDamage = (int) styleDamage;
 
-                            if (styleDamageCap > 0)
-                                styleDamage = Math.Min(styleDamageCap, styleDamage);
+                            // Apply resistances to style damage and update resist modifier.
+                            double postResistStyle = styleDamage * resistMod;
+                            resistModifier += postResistStyle - styleDamage;
 
-                            damage += styleDamage;
-                            modifier += styleDamage - preResistStyleDamage;
+                            // Update style damage tracking
+                            styleDamage = postResistStyle;
                             ad.AttackResult = eAttackResult.HitStyle;
                             
                             // Handle Shadow Run effect after successful style execution
@@ -1222,16 +1222,37 @@ namespace DOL.GS
                             }
                         }
 
-                        // Play the style animation even on imperfect execution.
                         ad.AnimationId = animationId;
                     }
 
-                    ad.Damage = (int) damage;
-                    ad.Modifier = (int) Math.Floor(modifier);
-                    ad.CriticalChance = CalculateCriticalChance(action);
-                    ad.CriticalDamage = CalculateCriticalDamage(ad);
-                    
-                    // Handle Shadow Run effect for unstyled attacks
+                    // Apply resistances to base damage and update resist modifier.
+                    double postResistDamage = damage * resistMod;
+                    resistModifier += postResistDamage - damage;
+                    damage = postResistDamage;
+
+                    // Apply conversion.
+                    double conversionMod = CalculateTargetConversionFactor(ad.Target);
+                    damage *= conversionMod;
+                    styleDamage *= conversionMod;
+
+                    // Apply base damage cap.
+                    damage = Math.Min(damage, baseDamageCap);
+
+                    // Snapshot base damage and base damage cap.
+                    // Currently used by damage adds and shields.
+                    ad.BaseDamage = damage;
+                    ad.BaseDamageCap = baseDamageCap;
+
+                    // Apply style damage.
+                    if (style != null && styleDamage > 0)
+                    {
+                        if (styleDamageCap > -1)
+                            styleDamage = Math.Min(styleDamage, styleDamageCap);
+
+                        damage += styleDamage;
+                    }
+
+                    // [BT] Handle Shadow Run effect for unstyled attacks
                     if (ad.AttackResult == eAttackResult.HitUnstyled && owner.effectListComponent.ContainsEffectForEffectType(eEffect.ShadowRun))
                     {
                         var shadowRunEffect = EffectListService.GetEffectOnTarget(owner, eEffect.ShadowRun) as AtlasOF_ShadowRunECSEffect;
@@ -1241,16 +1262,21 @@ namespace DOL.GS
                         }
                     }
 
+                    // Apply conversion regen. Unsure how this should interact with the damage cap.
                     if (conversionMod < 1)
                     {
                         double conversionAmount = conversionMod > 0 ? damage / conversionMod - damage : damage;
                         ApplyTargetConversionRegen(ad.Target, (int) conversionAmount);
                     }
 
-                    if (playerOwner != null  && playerOwner.UseDetailedCombatLog)
-                    {
-                        playerOwner.Out.SendMessage($"Hitting {ad.ArmorHitLocation}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
-                    }
+                    if (damage < 0)
+                        damage = 0;
+
+                    ad.Damage = (int) damage;
+                    ad.Modifier = (int) Math.Floor(resistModifier);
+                    ad.CriticalChance = CalculateCriticalChance(action);
+                    ad.CriticalDamage = CalculateCriticalDamage(ad);
+
                     if (playerOwner != null && playerOwner.UseDetailedCombatLog)
                         PrintDetailedCombatLog(playerOwner, armorFactor, absorb, armorMod, baseWeaponSkill, varianceRange, specModifier, weaponSkill, damageMod, baseDamageCap, styleDamageCap, ad.CriticalChance);
 
@@ -1306,31 +1332,15 @@ namespace DOL.GS
             return ad;
         }
 
-        public double CalculateEffectiveness(DbInventoryItem weapon, GameLiving target)
+        public double CalculateDamageTypeModifier(DbInventoryItem weapon)
         {
-            double effectiveness = 100;
-
             if (weapon == null || weapon.Item_Type is Slot.RIGHTHAND or Slot.LEFTHAND or Slot.TWOHAND)
-                effectiveness += owner.GetModified(eProperty.MeleeDamage);
-            else if (weapon.Item_Type is Slot.RANGED)
-            {
-                effectiveness += owner.GetModified(eProperty.RangedDamage);
+                return 1 + owner.GetModified(eProperty.MeleeDamage) * 0.01;
 
-                if ((eObjectType) weapon.Object_Type is eObjectType.Longbow or eObjectType.RecurveBow or eObjectType.CompositeBow)
-                {
-                    if (!Properties.ALLOW_OLD_ARCHERY)
-                        effectiveness += owner.GetModified(eProperty.SpellDamage);
-                }
-            }
+            if (weapon.Item_Type is Slot.RANGED && (eObjectType) weapon.Object_Type is eObjectType.Longbow or eObjectType.RecurveBow or eObjectType.CompositeBow)
+                return 1 + owner.GetModified(eProperty.RangedDamage) * 0.01;
 
-            // [BT] we should probably have something similar for downlevel
-            if (owner is GamePlayer player && player.Bolstered && player.BolsterType == EBolsterType.Thidranki && target != null && target is GameNPC)
-            {
-                double mult =  1 + (1 - (((double)player.Level  - 10) / 25));
-                effectiveness *= mult;
-            }
-
-            return effectiveness * 0.01;
+            return 1.0;
         }
 
         public double CalculateWeaponSkill(DbInventoryItem weapon, GameLiving target, out int spec, out (double, double) varianceRange, out double specModifier, out double baseWeaponSkill)
@@ -1342,7 +1352,7 @@ namespace DOL.GS
 
         public double CalculateWeaponSkill(DbInventoryItem weapon, double specModifier, out double baseWeaponSkill)
         {
-            baseWeaponSkill = owner.GetWeaponSkill(weapon) + INHERENT_WEAPON_SKILL;
+            baseWeaponSkill = owner.GetWeaponSkill(weapon);
             return baseWeaponSkill * specModifier;
         }
 
@@ -1386,38 +1396,17 @@ namespace DOL.GS
                 if (playerOwner.SpecLock > 0)
                     return (playerOwner.SpecLock, playerOwner.SpecLock);
 
-                // Characters below level 5 get a bonus to their spec to help with the very wide variance at this level range.
-                // Target level, lower bound at 2, lower bound at 1:
-                // 0 | 1      | 0.25
-                // 1 | 0.625  | 0.25
-                // 2 | 0.5    | 0.25
-                // 3 | 0.4375 | 0.25
-                // 4 | 0.4    | 0.25
-                // 5 | 0.375  | 0.25
-                // Absolute minimum spec is set to 1 to prevent an issue where the lower bound (with staffs for example) would slightly rise with the target's level.
-                // Also prevents negative values.
-                spec = Math.Max(owner.LevelToUse < 5 ? 2 : 1, spec);
-                double specVsTargetLevelMod = (spec - 1) / ((double) target.LevelToUse + 1);
-                varianceRange = (Math.Min(0.75 * specVsTargetLevelMod + 0.25, 1.0), Math.Min(Math.Max(1.25 + (3.0 * specVsTargetLevelMod - 2) * 0.25, 1.25), 1.5));
-
                 // [BT] Bolster - scale variance based on spec investment ratio
                 // A level 20 with 10 spec (50% investment) should have the same variance as a level 50 with 25 spec
                 if (playerOwner.Bolstered && playerOwner.Level < playerOwner.BolsterLevel)
                 {
-                    // Calculate the player's spec investment as a percentage of their actual level
-                    // Then project that to what their spec would be at bolster level
-                    double specRatio = (double)spec / playerOwner.Level;
-                    int scaledSpec = (int)(specRatio * playerOwner.BolsterLevel);
-                    scaledSpec = Math.Max(1, scaledSpec);
-
-                    // Recalculate variance using scaled spec vs target's bolstered level
-                    double scaledSpecVsTargetMod = (scaledSpec - 1) / ((double)target.LevelToUse + 1);
-                    varianceRange = (Math.Min(0.75 * scaledSpecVsTargetMod + 0.25, 1.0), Math.Min(Math.Max(1.25 + (3.0 * scaledSpecVsTargetMod - 2) * 0.25, 1.25), 1.5));
+                    int scaledSpec = (int) ((double) spec / playerOwner.Level * playerOwner.BolsterLevel);
+                    spec = Math.Max(1, scaledSpec);
                 }
 
-                // [BT] Extra info.
-                if (playerOwner != null && playerOwner.UseDetailedCombatLog)
-                    playerOwner.Out.SendMessage($"SpecMod: {varianceRange.lowerLimit} - {varianceRange.upperLimit}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+                double specRatio = Math.Min((spec - 1) / ((double) target.Level + 1), 1.0);
+                double minVariance = 0.75 + 0.5 * specRatio;
+                varianceRange = (minVariance, minVariance + 0.5);
             }
             else
                 varianceRange = (0.9, 1.1);
@@ -1434,29 +1423,45 @@ namespace DOL.GS
 
         public static double CalculateTargetArmor(GameLiving target, eArmorSlot armorSlot, out double armorFactor, out double absorb)
         {
-            armorFactor = target.GetArmorAF(armorSlot) + INHERENT_ARMOR_FACTOR;
+            // Give an extra 0.4–20 armor factor to players.
+            // This matches the formula on https://camelotherald.fandom.com/wiki/Melee_Damage.
+            // The formula seems to work when compared against a couple of old combat logs,
+            // but not on Live servers, hinting that it was either increased at some point,
+            // or that the variance min and max modifiers were lowered (while preserving the spread, since it still matches).
+            // On Phoenix, it was increased to 45 at level 50 (0.9 per level), which is still lower than what Live appears to be using (Jan 2026).
+            const double PLAYER_EXTRA_AF_PER_LEVEL = 0.4;
 
-            // Gives an extra 0.4~20 bonus AF to players. Ideally this should be done in `ArmorFactorCalculator`.
+            armorFactor = target.GetArmorAF(armorSlot);
+
             if (target is GamePlayer or GameTrainingDummy)
-                armorFactor += target.LevelToUse * 20 / 50.0;
+                armorFactor += target.LevelToUse * PLAYER_EXTRA_AF_PER_LEVEL;
 
-            absorb = target.GetArmorAbsorb(armorSlot);
-            return absorb >= 1 ? double.MaxValue : armorFactor / (1 - absorb);
+            double absorbFactor = CalculateTargetAbsorbFactor(target, armorSlot);
+            absorb = 1 - absorbFactor;
+            return absorb >= 1 ? double.MaxValue : Math.Max(1, armorFactor / absorbFactor);
         }
 
-        public static double CalculateTargetResistance(GameLiving target, eDamageType damageType, DbInventoryItem armor)
+        public static double CalculateTargetAbsorbFactor(GameLiving target, eArmorSlot armorSlot)
         {
-            double damageModifier = 1.0;
-            damageModifier *= 1.0 - (target.GetResist(damageType) + SkillBase.GetArmorResist(armor, damageType)) * 0.01;
-            return damageModifier;
+            double armorAbsorb = target.GetArmorAbsorb(armorSlot);
+            // Badge of Valor check should go here.
+            double physicalAbsorb = target.GetModified(eProperty.PhysicalAbsorption) * 0.01;
+            return (1 - armorAbsorb) * (1 - physicalAbsorb);
         }
 
-        public static double CalculateTargetConversion(GameLiving target)
+        public static double CalculateTargetResistanceFactor(GameLiving target, eDamageType damageType, DbInventoryItem armor)
+        {
+            int targetResist = target.GetResist(damageType);
+            int armorResist = SkillBase.GetArmorResist(armor, damageType);
+            return 1 - (targetResist + armorResist) * 0.01;
+        }
+
+        public static double CalculateTargetConversionFactor(GameLiving target)
         {
             if (target is not GamePlayer)
                 return 1.0;
 
-            double conversionMod = 1 - target.GetModified(eProperty.Conversion) / 100.0;
+            double conversionMod = 1 - target.GetModified(eProperty.Conversion) * 0.01;
             return Math.Min(1.0, conversionMod);
         }
 
@@ -1872,22 +1877,38 @@ namespace DOL.GS
 
                 bool penetrate = false;
 
-                if (stealthStyle)
-                    return eAttackResult.HitUnstyled; // Exit early for stealth to prevent breaking bubble but still register a hit.
+                /*
+                 * 1.39:
+                 * When an Assassin class (i.e. Infiltrator, Shadowblade, Nightshade) attacks from a hidden position
+                 * (i.e. when doing a critical strike backstab), the attack cannot be parried, evaded, blocked or bladeturned.
+                 * Please note that the attacker can simply miss, however, which leaves a bladeturn active.
+                 */
 
-                if (ad.Attacker.Level > bladeturn.SpellHandler.Caster.LevelToUse && !Util.Chance(bladeturn.SpellHandler.Caster.LevelToUse / (double) ad.Attacker.LevelToUse))
+                /*
+                 * 1.82:
+                 * Critical strike styles that require the attacker to be stealthed will now destroy any bladeturn spell.
+                 * The attack will hit the target unhindered. (Note: Before this change, the critical strike style would simply bypass the bladeturn,
+                 * and the bladeturn would still block the next style. With this change, the critical strike style will actually destroy the bladeturn,
+                 * preventing it from blocking the next style following the critical strike.)
+                 */
+
+                // What the 1.82 notes describe cannot be confirmed on any era accurate videos,
+                // where stealth openers appear to always penetrate and break the bladeturn.
+                // See https://uthgard.net/tracker/issue/4174/@/Bladeturn_destroyed_with_CS_styles for a couple of examples.
+
+                if (stealthStyle)
+                    penetrate = true;
+                else if (ad.Attacker.LevelToUse > bladeturn.SpellHandler.Caster.LevelToUse && !Util.Chance(bladeturn.SpellHandler.Caster.LevelToUse / (double) ad.Attacker.LevelToUse))
                     penetrate = true;
                 else if (ad.AttackType is AttackData.eAttackType.Ranged)
                 {
-                    double effectivenessAgainstBladeturn = CheckEffectivenessAgainstBladeturn(bladeturn);
+                    double effectivenessAgainstBladeturn = CheckEffectivenessAgainstBladeturn(ad.Attacker, action, bladeturn);
 
                     if (effectivenessAgainstBladeturn > 0)
                         penetrate = true;
 
                     effectiveness *= effectivenessAgainstBladeturn;
                 }
-                else if (ad.IsMeleeAttack && !Util.Chance(bladeturn.SpellHandler.Caster.LevelToUse / (double) ad.Attacker.LevelToUse))
-                    penetrate = true;
 
                 if (bladeturn.End())
                 {
@@ -1913,19 +1934,19 @@ namespace DOL.GS
                 playerOwner.IsOnHorse = false;
 
             return eAttackResult.HitUnstyled;
+        }
 
-            double CheckEffectivenessAgainstBladeturn(ECSGameEffect bladeturn)
-            {
-                // 1.62: Longshot and Volley always penetrate.
-                if (action.RangedAttackType is eRangedAttackType.Long or eRangedAttackType.Volley)
-                    return 1.0;
+        private double CheckEffectivenessAgainstBladeturn(GameLiving attacker, WeaponAction action, ECSGameEffect bladeturn)
+        {
+            // 1.62: Longshot and Volley always penetrate.
+            if (action.RangedAttackType is eRangedAttackType.Long or eRangedAttackType.Volley)
+                return 1.0;
 
-                // 1.62: Penetrating Arrow penetrates only if the caster != target.
-                if (owner == bladeturn.SpellHandler.Caster)
-                    return 0.0;
+            // 1.62: Penetrating Arrow penetrates only if the caster != target.
+            if (owner == bladeturn.SpellHandler.Caster)
+                return 0.0;
 
-                return 0.25 + ad.Attacker.GetAbilityLevel(Abilities.PenetratingArrow) * 0.25;
-            }
+            return 0.25 + attacker.GetAbilityLevel(Abilities.PenetratingArrow) * 0.25;
         }
 
         private static readonly IReadOnlyDictionary<eAttackResult, string> _simpleAttackMessageKeys = new Dictionary<eAttackResult, string>
@@ -2390,7 +2411,7 @@ namespace DOL.GS
 
             if (specLevel > 0)
             {
-                int bonus = owner.GetModified(eProperty.OffhandChance) + owner.GetModified(eProperty.OffhandDamageAndChance);
+                int bonus = owner.GetModified(eProperty.OffhandDamageAndChance);
                 return 25 + specLevel * 68 * 0.01 + bonus;
             }
 
@@ -2410,7 +2431,7 @@ namespace DOL.GS
             double doubleSwingChance = specLevel * 0.5; // specLevel >> 1
             double tripleSwingChance = specLevel >= 25 ? doubleSwingChance * 0.5 : 0; // specLevel >> 2
             double quadSwingChance = specLevel >= 40 ? tripleSwingChance * 0.25 : 0; // specLevel >> 4
-            int bonus = owner.GetModified(eProperty.OffhandChance) + owner.GetModified(eProperty.OffhandDamageAndChance);
+            int bonus = owner.GetModified(eProperty.OffhandDamageAndChance);
             doubleSwingChance += bonus; // It's apparently supposed to only affect double swing chance around 1.65, which puts it more in line with DW / CD.
             return (doubleSwingChance, tripleSwingChance, quadSwingChance);
         }
