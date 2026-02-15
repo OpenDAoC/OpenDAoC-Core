@@ -1334,13 +1334,22 @@ namespace DOL.GS.ServerRules
                 return;
 
             // Get all eligible players from XPGainers (same eligibility as loot/XP)
-            List<GamePlayer> potentialPlayers = GetPlayersThatMobIsPurpleTo(killedNpc); 
+            Dictionary<GamePlayer, ConColor> playerConMap = GetAttackersConColorToMob(killedNpc);
 
-            if (potentialPlayers.Count == 0)
+            bool anyPurple = false;
+            foreach (var kvp in playerConMap)
+            {
+                if (kvp.Value >= ConColor.PURPLE)
+                {
+                    anyPurple = true;
+                    break;
+                }
+            } 
+            if (!anyPurple)
                 return;
 
             // Filter to only players who haven't received a chest from this mob today
-            List<GamePlayer> eligiblePlayers = potentialPlayers
+            List<GamePlayer> eligiblePlayers = playerConMap.Keys
                 .Where(p => !ExplorationChest.HasPlayerReceivedRewardToday(p, killedNpc.Name))
                 .ToList();
 
@@ -1928,9 +1937,9 @@ namespace DOL.GS.ServerRules
         }
 
         //IsDeadMonsterPurpleToKillers
-        List<GamePlayer> GetPlayersThatMobIsPurpleTo(GameNPC mob)
+        Dictionary<GamePlayer, ConColor> GetAttackersConColorToMob(GameNPC mob)
         {
-            List<GamePlayer> players = new List<GamePlayer>();
+            Dictionary<GamePlayer, ConColor> players = new Dictionary<GamePlayer, ConColor>();
             lock (mob.XpGainersLock)
             {
                 foreach (var pair in mob.XPGainers)
@@ -1941,11 +1950,8 @@ namespace DOL.GS.ServerRules
                         player.Client.Account.PrivLevel == (uint)ePrivLevel.Player &&
                         player.IsWithinRadius(mob, WorldMgr.MAX_EXPFORKILL_DISTANCE))
                     {
-                        var color = ConLevels.GetConColor(player.GetCharacterConLevel(mob));
-                        if (color >= ConColor.PURPLE)
-                        {
-                            players.Add(player);
-                        }
+                        var color = ConLevels.GetConColor(player.GetCharacterConLevel(mob)); 
+                        players.Add(player, color);
                     }
                 }
             }
@@ -1961,9 +1967,20 @@ namespace DOL.GS.ServerRules
 
             // Only route equippables to chests if this mob spawns exploration chests
             bool shouldRouteToChests = killedNpc.ShouldSpawnExplorationChest;
+             
+            Dictionary<GamePlayer, ConColor> playerConMap = GetAttackersConColorToMob(killedNpc);
 
-            bool purple = GetPlayersThatMobIsPurpleTo(killedNpc).Count > 0;
-            if (shouldRouteToChests && !purple)
+            bool anyPurple = false;
+            foreach (var kvp in playerConMap)
+            {
+                if (kvp.Value >= ConColor.PURPLE)
+                {
+                    anyPurple = true;
+                    break;
+                }
+            }
+
+            if (shouldRouteToChests && !anyPurple)
             {
                 shouldRouteToChests = false;
             }
