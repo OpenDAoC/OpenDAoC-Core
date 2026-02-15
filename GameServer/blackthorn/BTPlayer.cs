@@ -621,10 +621,12 @@ namespace DOL.GS
                 }
             }
             List<GameNPC> trash = new List<GameNPC>();
-            /*
-            foreach (GameNPC npc in GetNPCsInRadius(60000))
+         
+         /*
+            foreach (GameNPC npc in NpcMgr.GetNPCOfZoneID(CurrentZone.ID))
             {
                 if (npc is GameKeepGuard || npc.Level > 200) continue;
+                if (!GameServer.ServerRules.IsAllowedToAttack(this, npc, false)) continue;
              //   if (npc.Name.Contains("Glasan")) //npc.IsNamed || (markers.Count < 10 && !trash.Exists(b => b.GetDistanceTo(npc) < 5000)))
                 if (npc.IsNamed)
                 {
@@ -634,7 +636,7 @@ namespace DOL.GS
 
                     } 
                     trash.Add(npc);
-
+                     
                     
                     markers.Add(new BTUIMapMarker()
                     {
@@ -647,8 +649,11 @@ namespace DOL.GS
                         zoneId = npc.CurrentZone.ID
                     });
                 }
-            }*/
-            markers.AddRange(FrontierPortalService.LocationMapMarkers);
+            } */
+            markers.Add*Range(FrontierPortalService.LocationMapMarkers);
+
+            // Echo camp markers (dynamic)
+            markers.AddRange(DOL.GS.EchoService.Instance.EchoCampMapMarkers);
          //   Console.WriteLine($"Marker at {markers[markers.Count - 1].x}, {markers[markers.Count - 1].y}, {markers[markers.Count - 1].z}");
             return markers;
         }
