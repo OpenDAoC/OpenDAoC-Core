@@ -103,9 +103,9 @@ namespace DOL.GS.Keeps
             {
                 if (Component != null && Component.Keep.Guild != null)
                 {
-                    return base.RespawnInterval * 2;
+                    return base.RespawnInterval * 3;
                 }
-                return base.RespawnInterval * 4;
+                return base.RespawnInterval * 6;
             }
             set { base.RespawnInterval = value; }
         }
