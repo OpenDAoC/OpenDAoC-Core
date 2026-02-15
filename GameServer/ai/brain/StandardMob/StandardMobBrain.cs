@@ -23,6 +23,8 @@ namespace DOL.AI.Brain
     {
         public const int MAX_AGGRO_DISTANCE = 3600;
         public const int MAX_AGGRO_LIST_DISTANCE = 6000;
+        public const int FORCE_RETURN_WHEN_NOT_DAMAGED_FOR = 60_000;
+        public const int FORCED_RETURN_IMMUNITY_DURATION = 30_000;
 
         // Effective aggro reduction is calculated using an exponential decay function, starting from the distance threshold. A reduction of 2/3rd is ensured at 1500.
         private const int EFFECTIVE_AGGRO_DISTANCE_THRESHOLD = 250; // Should be higher than players' melee range.
@@ -60,6 +62,7 @@ namespace DOL.AI.Brain
             if (!base.Stop())
                 return false;
 
+            EndForcedReturnToSpawn();
             ClearAggroList();
             return true;
         }
@@ -74,6 +77,7 @@ namespace DOL.AI.Brain
         long lastEchoEffectTime = 0;
         public override void Think()
         {
+            UpdateForcedReturnImmunity();
             FSM.Think();
             //empty, 24th September 2025. I'm signing this, because this is cheap code, yell at me. Slap me. Spit on me.
             if (!Body.AfterAddToWorldHook)
@@ -307,6 +311,11 @@ namespace DOL.AI.Brain
         protected List<OrderedAggroListElement> OrderedAggroList { get; private set; } = new();
         protected readonly Lock _orderedAggroListLock = new();
         public GameLiving LastHighestThreatInAttackRange { get; private set; }
+        private long _aggroStartTick;
+        private long _lastDamagedTick;
+        private long _forcedReturnImmunityEndTick;
+        private bool _isForcedReturningToSpawn;
+        private bool _didSetPeaceFlagForForcedReturn;
 
         public class AggroAmount
         {
@@ -346,6 +355,9 @@ namespace DOL.AI.Brain
 
         public void ForceAddToAggroList(GameLiving living, long aggroAmount = 0)
         {
+            if (IsUnderForcedReturnImmunity)
+                return;
+
             if (living is GamePlayer pl && pl.IsRiding && pl.Steed is GameTaxi)
                 return;
 
@@ -727,6 +739,9 @@ namespace DOL.AI.Brain
 
         public virtual bool CanAggroTarget(GameLiving target)
         {
+            if (IsUnderForcedReturnImmunity)
+                return false;
+
             if (!GameServer.ServerRules.IsAllowedToAttack(Body, target, true))
                 return false;
 
@@ -760,7 +775,79 @@ namespace DOL.AI.Brain
 
         public virtual void OnAttackedByEnemy(AttackData ad)
         {
+            if (ad != null && ad.IsHit && ad.Damage + ad.CriticalDamage > 0)
+                _lastDamagedTick = GameLoop.GameLoopTime;
+
+            if (IsUnderForcedReturnImmunity)
+                return;
+
             ConvertAttackToAggroAmount(ad);
+        }
+
+        public void OnAggroStateEntered()
+        {
+            _aggroStartTick = GameLoop.GameLoopTime;
+        }
+
+        public bool ShouldForceReturnToSpawnFromNoDamage()
+        {
+            if (!_isForcedReturningToSpawn || !IsUnderForcedReturnImmunity)
+                RemoveForcedReturnPeaceFlag();
+
+            if (!HasAggro || _isForcedReturningToSpawn)
+                return false;
+
+            long referenceTick = Math.Max(_aggroStartTick, _lastDamagedTick);
+            return referenceTick > 0 && GameLoop.GameLoopTime - referenceTick >= FORCE_RETURN_WHEN_NOT_DAMAGED_FOR;
+        }
+
+        public void BeginForcedReturnToSpawn()
+        {
+            _isForcedReturningToSpawn = true;
+            _forcedReturnImmunityEndTick = GameLoop.GameLoopTime + FORCED_RETURN_IMMUNITY_DURATION;
+            ApplyForcedReturnPeaceFlag();
+            Disengage();
+        }
+
+        public void EndForcedReturnToSpawn()
+        {
+            _isForcedReturningToSpawn = false;
+            _forcedReturnImmunityEndTick = 0;
+            RemoveForcedReturnPeaceFlag();
+        }
+
+        public bool IsUnderForcedReturnImmunity => _isForcedReturningToSpawn && (Body.IsNearSpawn || GameLoop.GameLoopTime < _forcedReturnImmunityEndTick);
+
+        private void UpdateForcedReturnImmunity()
+        {
+            if (!_isForcedReturningToSpawn)
+            {
+                RemoveForcedReturnPeaceFlag();
+                return;
+            }
+
+            if (IsUnderForcedReturnImmunity)
+                ApplyForcedReturnPeaceFlag();
+            else
+                RemoveForcedReturnPeaceFlag();
+        }
+
+        private void ApplyForcedReturnPeaceFlag()
+        {
+            if (_didSetPeaceFlagForForcedReturn || Body.Flags.HasFlag(GameNPC.eFlags.PEACE))
+                return;
+
+            Body.Flags |= GameNPC.eFlags.PEACE;
+            _didSetPeaceFlagForForcedReturn = true;
+        }
+
+        private void RemoveForcedReturnPeaceFlag()
+        {
+            if (!_didSetPeaceFlagForForcedReturn)
+                return;
+
+            Body.Flags &= ~GameNPC.eFlags.PEACE;
+            _didSetPeaceFlagForForcedReturn = false;
         }
 
         /// <summary>

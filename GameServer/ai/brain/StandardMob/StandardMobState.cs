@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using DOL.GS;
 using DOL.GS.ServerProperties;
 
@@ -113,6 +113,7 @@ namespace DOL.AI.Brain
         {
             _brain.Body.Flags &= ~GameNPC.eFlags.STEALTH;
             _aggroEndTime = GameLoop.GameLoopTime + LEAVE_WHEN_OUT_OF_COMBAT_FOR;
+            _brain.OnAggroStateEntered();
             base.Enter();
         }
 
@@ -131,6 +132,13 @@ namespace DOL.AI.Brain
 
         public override void Think()
         {
+            if (_brain.ShouldForceReturnToSpawnFromNoDamage())
+            {
+                _brain.BeginForcedReturnToSpawn();
+                _brain.FSM.SetCurrentState(eFSMStateType.RETURN_TO_SPAWN);
+                return;
+            }
+
             if (_brain.Body.IsCrowdControlled || EffectListService.GetEffectOnTarget(_brain.Body, eEffect.MovementSpeedDebuff)?.SpellHandler.Spell.Value == 99)
                 _aggroEndTime = GameLoop.GameLoopTime + LEAVE_WHEN_OUT_OF_COMBAT_FOR;
             else if (!_brain.Body.InCombatInLast(LEAVE_WHEN_OUT_OF_COMBAT_FOR) && GameServiceUtils.ShouldTick(_aggroEndTime))
@@ -227,6 +235,7 @@ namespace DOL.AI.Brain
         {
             if (_brain.Body.IsNearSpawn)
             {
+                _brain.EndForcedReturnToSpawn();
                 _brain.FSM.SetCurrentState(eFSMStateType.IDLE);
                 _brain.Body.TurnTo(_brain.Body.SpawnHeading);
                 return;
