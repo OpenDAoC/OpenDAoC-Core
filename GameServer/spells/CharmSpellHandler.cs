@@ -415,7 +415,7 @@ namespace DOL.GS.Spells
                         {
                             // Above level: Steep penalty curve
                             double levelPenalty = target.LevelToUse - Caster.LevelToUse;
-                            resistChance = 80 + (levelPenalty * 10) - (specBonus * 4.0);
+                            resistChance = 80 + (levelPenalty * 14) - (specBonus * 4.0);
                         }
 
                         resistChance = Math.Min(99, Math.Max(1, resistChance));
@@ -785,3 +785,4 @@ namespace DOL.GS.Spells
          */
     }
 }
+
