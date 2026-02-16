@@ -220,7 +220,7 @@ namespace DOL.GS.Spells
 			if (Caster.ObjectState != GameObject.eObjectState.Active)
 				return;
 
-			if (Caster.IsStunned || Caster.IsMezzed)
+			if (Caster.IsCrowdControlled)
 				return;
 
 			if (m_spell.InstrumentRequirement != 0 && !CheckInstrument())
@@ -3179,7 +3179,7 @@ namespace DOL.GS.Spells
 			finalDamage = ModifyDamageWithTargetResist(ad, finalDamage);
 
 			// Apply conversion.
-			double conversionMod = AttackComponent.CalculateTargetConversion(ad.Target);
+			double conversionMod = AttackComponent.CalculateTargetConversionFactor(ad.Target);
 			finalDamage *= conversionMod;
 
 			// Apply damage cap.
