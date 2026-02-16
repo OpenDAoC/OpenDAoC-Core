@@ -393,19 +393,47 @@ namespace DOL.GS.Spells
                      * The higher your spec level, the greater your chance of controlling.
                      */
 
-                    // [BT] Tweaked resist chance for pulsing charms.
-                    double levelDiff = Math.Max(0, target.LevelToUse - 50);
-                    double sweetSpot = Caster.LevelToUse * 0.66
-                                     + Caster.GetModifiedSpecLevel(m_spellLine.Spec) * 0.33
-                                     - target.LevelToUse
-                                     - levelDiff * 0.30;
-                    //playerCaster.Out.SendMessage($"Hi sweetSpot {sweetSpot}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    //levelDiff adds an extra penalty for charming higher level pets, higher multiplier adds a higher penalty
+                    // [BT] Minstrel-specific charm mechanics with spec-based scaling
+                    if (playerCaster.CharacterClass.ID == (int)eCharacterClass.Minstrel)
+                    {
+                        double specLevel = playerCaster.GetModifiedSpecLevel(m_spellLine.Spec);
+                        double specBonus;
 
-                    if (sweetSpot >= 0)
-                        resistChance = Math.Max(1, 10 - sweetSpot * 3);
+                        // Spec bonus scales at all levels
+                        if (specLevel <= 50)
+                            specBonus = (specLevel - 40) * 0.2;  // Gradual scaling for 40-50
+                        else
+                            specBonus = 2 + (specLevel - 50);    // Continue scaling for 50+
+
+                        if (target.LevelToUse <= Caster.LevelToUse)
+                        {
+                            // Same level or below: Gradual increase toward player level
+                            double levelDifference = Caster.LevelToUse - target.LevelToUse;
+                            resistChance = 25 - (levelDifference * 2) - (specBonus * 1.0);
+                        }
+                        else
+                        {
+                            // Above level: Steep penalty curve
+                            double levelPenalty = target.LevelToUse - Caster.LevelToUse;
+                            resistChance = 80 + (levelPenalty * 10) - (specBonus * 4.0);
+                        }
+
+                        resistChance = Math.Min(99, Math.Max(1, resistChance));
+                    }
                     else
-                        resistChance = Math.Min(99, 10 - sweetSpot * 3 + sweetSpot * (sweetSpot * 0.75));
+                    {
+                        // Original Mentalist/other charm formula
+                        double levelDiff = Math.Max(0, target.LevelToUse - 50);
+                        double sweetSpot = Caster.LevelToUse * 0.66
+                                         + Caster.GetModifiedSpecLevel(m_spellLine.Spec) * 0.33
+                                         - target.LevelToUse
+                                         - levelDiff * 0.30;
+
+                        if (sweetSpot >= 0)
+                            resistChance = Math.Max(1, 10 - sweetSpot * 3);
+                        else
+                            resistChance = Math.Min(99, 10 - sweetSpot * 3 + sweetSpot * (sweetSpot * 0.75));
+                    }
                 }
                 else
                     resistChance = 100 - CalculateToHitChance(target);
