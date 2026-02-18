@@ -650,7 +650,7 @@ namespace DOL.GS
                     });
                 }
             } */
-            markers.Add*Range(FrontierPortalService.LocationMapMarkers);
+            markers.AddRange(FrontierPortalService.LocationMapMarkers);
 
             // Echo camp markers (dynamic)
             markers.AddRange(DOL.GS.EchoService.Instance.EchoCampMapMarkers);
