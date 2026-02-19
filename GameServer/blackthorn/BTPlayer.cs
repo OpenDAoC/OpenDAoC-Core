@@ -12,6 +12,7 @@ using DOL.GS.PacketHandler;
 using DOL.GS.PropertyCalc;
 using DOL.GS.Quests;
 using DOL.GS.ServerProperties;
+using DOL.GS.Spells;
 using NLog.Targets;
 using System;
 using System.Collections.Generic;
@@ -2191,14 +2192,17 @@ namespace DOL.GS
             // Stop the removal timer if it's running
             _thidrankiRemovalTimer?.Stop();
             _thidrankiRemovalTimer = null;
-            
+
+            // Clear Speed Gem grace period tracking on logout to prevent carry-over between sessions
+            SpeedGemHandler.ClearGracePeriodTracking(this);
+
             // Check if player is level 36+ in Thidranki and update their position to bind point
             // We don't teleport them now to avoid interrupting the quit process
             if (CurrentZone != null && CurrentZone.ID == 299 && Level >= 36)
             {
                 Out.SendMessage("Your journey in Thidranki has come to an end, and new adventures await you in the frontiers. You will respawn at your bind point.", eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
                 log.Info($"Player {Name} (ID: {ObjectId}) is level {Level} in Thidranki on quit. Setting position to bind point.");
-                
+
                 // Update the player's stored position to their bind point without actually moving them
                 // This way when they log back in, they'll be at their bind point
                 DBCharacter.Xpos = BindXpos;
@@ -2207,7 +2211,7 @@ namespace DOL.GS
                 DBCharacter.Region = BindRegion;
                 DBCharacter.Direction = BindHeading;
             }
-            
+
             return base.Quit(forced);
         }
         
