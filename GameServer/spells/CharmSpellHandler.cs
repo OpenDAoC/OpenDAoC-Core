@@ -409,7 +409,7 @@ namespace DOL.GS.Spells
                         {
                             // Same level or below: Gradual increase toward player level
                             double levelDifference = Caster.LevelToUse - target.LevelToUse;
-                            resistChance = 25 - (levelDifference * 2) - (specBonus * 1.0);
+                            resistChance = 10 - (levelDifference * 2) - (specBonus * 1.0);
                         }
                         else
                         {
@@ -785,4 +785,5 @@ namespace DOL.GS.Spells
          */
     }
 }
+
 
