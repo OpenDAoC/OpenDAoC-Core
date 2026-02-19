@@ -16,7 +16,7 @@ namespace DOL.GS.Spells
 	{
 		private const ushort SECONDEFFECT = 2086;
 		private const int GROUP_AND_PET_RANGE = 1000;
-		private const int DEFAULT_SPEED_GEM_POST_COMBAT_GRACE = 10; // seconds
+		private const int DEFAULT_SPEED_GEM_POST_COMBAT_GRACE = 5; // seconds
 
 		// Thread-safe tracking using player name/realm as key (avoids keeping player object references)
 		// Stores combat exit timestamps for grace period enforcement
