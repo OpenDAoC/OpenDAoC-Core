@@ -1675,14 +1675,6 @@ namespace DOL.GS
                 return;
             }
 
-            // Block Minstrels from participating entirely
-            if (player.CharacterClass?.ID == (int)eCharacterClass.Minstrel)
-            {
-                player.Out.SendMessage("Minstrels are not permitted to participate in the hunt.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                log.Info($"[PREDATOR] Minstrel {player.Name} ({player.Realm}) attempted to join - blocked");
-                return;
-            }
-
             // Check if Taskmaster is active - can join queue anytime, but won't be active until Taskmaster arrives
             if (!TaskmasterService.IsTaskmasterActive || TaskmasterService.ActiveTaskmasterBt == null)
             {
