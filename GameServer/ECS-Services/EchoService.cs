@@ -1074,6 +1074,10 @@ namespace DOL.GS
 
                 foreach (var player in players)
                 {
+                    // Check if player has disabled Lost Souls broadcasts
+                    if (player.TempProperties.GetProperty<bool>("LostSoulsBroadcastDisabled", false))
+                        continue;
+
                     // Check if player is in the same zone
                     if (player.CurrentZone?.ID != zoneId)
                         continue;
@@ -1137,6 +1141,10 @@ namespace DOL.GS
 
             foreach (var player in players)
             {
+                // Check if player has disabled Lost Souls broadcasts
+                if (player.TempProperties.GetProperty<bool>("LostSoulsBroadcastDisabled", false))
+                    continue;
+
                 // Check if player is in the same zone
                 if (player.CurrentZone?.ID != zoneId)
                     continue;
@@ -1176,6 +1184,10 @@ namespace DOL.GS
 
             foreach (var player in players)
             {
+                // Check if player has disabled Lost Souls broadcasts
+                if (player.TempProperties.GetProperty<bool>("LostSoulsBroadcastDisabled", false))
+                    continue;
+
                 // Check if player is in the same zone
                 if (player.CurrentZone?.ID != zoneId)
                     continue;
