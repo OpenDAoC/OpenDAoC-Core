@@ -2193,9 +2193,6 @@ namespace DOL.GS
             _thidrankiRemovalTimer?.Stop();
             _thidrankiRemovalTimer = null;
 
-            // Clear Speed Gem grace period tracking on logout to prevent carry-over between sessions
-            SpeedGemHandler.ClearGracePeriodTracking(this);
-
             // Check if player is level 36+ in Thidranki and update their position to bind point
             // We don't teleport them now to avoid interrupting the quit process
             if (CurrentZone != null && CurrentZone.ID == 299 && Level >= 36)
