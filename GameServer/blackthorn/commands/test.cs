@@ -431,8 +431,8 @@ namespace DOL.GS.Commands
                     break;
                 case "path":
                     Vector3 playerPos = new(player.X, player.Y, player.Z);
-                    Vector3? roof = PathfindingMgr.Instance.GetRoofAbove(player.CurrentZone, playerPos, WorldMgr.VISIBILITY_DISTANCE);
-                    Vector3? floor = PathfindingMgr.Instance.GetFloorBeneath(player.CurrentZone, playerPos, WorldMgr.VISIBILITY_DISTANCE);
+                    Vector3? roof = PathfindingProvider.Instance.GetRoofAbove(player.CurrentZone, playerPos, WorldMgr.VISIBILITY_DISTANCE);
+                    Vector3? floor = PathfindingProvider.Instance.GetFloorBeneath(player.CurrentZone, playerPos, WorldMgr.VISIBILITY_DISTANCE);
 
                     List<string> parts = [];
 
