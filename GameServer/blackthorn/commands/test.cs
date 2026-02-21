@@ -431,8 +431,9 @@ namespace DOL.GS.Commands
                     break;
                 case "path":
                     Vector3 playerPos = new(player.X, player.Y, player.Z);
-                    Vector3? roof = PathfindingProvider.Instance.GetRoofAbove(player.CurrentZone, playerPos, WorldMgr.VISIBILITY_DISTANCE);
-                    Vector3? floor = PathfindingProvider.Instance.GetFloorBeneath(player.CurrentZone, playerPos, WorldMgr.VISIBILITY_DISTANCE);
+                    EDtPolyFlags[] filters = PathfindingProvider.Instance.DefaultFilters;
+                    Vector3? roof = PathfindingProvider.Instance.GetRoofAbove(player.CurrentZone, playerPos, WorldMgr.VISIBILITY_DISTANCE, filters);
+                    Vector3? floor = PathfindingProvider.Instance.GetFloorBeneath(player.CurrentZone, playerPos, WorldMgr.VISIBILITY_DISTANCE, filters);
 
                     List<string> parts = [];
 
@@ -450,10 +451,10 @@ namespace DOL.GS.Commands
                         RingQueue<WrappedPathfindingNode> WrappedPathfindingNodes = new(2);
 
                         if (roof != null)
-                            WrappedPathfindingNodes.Enqueue(new WrappedPathfindingNode(roof.Value, EDtPolyFlags.JUMP));
+                            WrappedPathfindingNodes.Enqueue(new WrappedPathfindingNode(roof.Value, EDtPolyFlags.Jump));
 
                         if (floor != null)
-                            WrappedPathfindingNodes.Enqueue(new WrappedPathfindingNode(floor.Value, EDtPolyFlags.WALK));
+                            WrappedPathfindingNodes.Enqueue(new WrappedPathfindingNode(floor.Value, EDtPolyFlags.Walk));
 
                         PathVisualization pathVisualization = new();
                         pathVisualization.Visualize(WrappedPathfindingNodes, player.CurrentRegion);
