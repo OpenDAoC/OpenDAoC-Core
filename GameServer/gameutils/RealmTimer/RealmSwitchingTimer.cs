@@ -165,6 +165,10 @@ namespace DOL.GS.Utils
                 }
                 return true;
             }
+            if (player.Client.Account.Realm_Timer_Realm == 0)
+            {
+                return true;
+            }
 
             // Check if player is in their main realm first
             bool isMainRealm = IsMainRealm(player);
