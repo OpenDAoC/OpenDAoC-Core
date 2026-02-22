@@ -9931,12 +9931,12 @@ namespace DOL.GS
             _statsSenderOnEquipmentChange ??= new(this, OnStatsSendCompletionAfterEquipmentChange);
         }
 
-        public int ActiveBuffCharges => effectListComponent.GetSpellEffects().Select(e => e).Count(e => StatBuffChargeIDs.Contains(e.SpellHandler.Spell.ID))
-                                        + (effectListComponent.GetSpellEffects().Select(e => e).Any(e => SubsistenceSpellIds.Contains(e.SpellHandler.Spell.ID)) ? 1 : 0); // Subsistence spells count as 1 
-        public int ActiveSpecBuffCharges => effectListComponent.GetSpellEffects().Select(e => e).Count(e => SpecStatBuffChargeIDs.Contains(e.SpellHandler.Spell.ID));
-        public int ActiveSecondaryBuffCharges => effectListComponent.GetSpellEffects().Select(e => e).Count(e => SecondaryBuffChargeIDs.Contains(((ECSGameSpellEffect)e).SpellHandler.Spell.ID));
+        public int ActiveBuffCharges => effectListComponent.GetSpellEffects().Count(e => StatBuffChargeIDs.Contains(e.SpellHandler.Spell.ID))
+                                        + (effectListComponent.GetSpellEffects().Any(e => SubsistenceSpellIds.Contains(e.SpellHandler.Spell.ID)) ? 1 : 0); // Subsistence spells count as 1 
+        public int ActiveSpecBuffCharges => effectListComponent.GetSpellEffects().Count(e => SpecStatBuffChargeIDs.Contains(e.SpellHandler.Spell.ID));
+        public int ActiveSecondaryBuffCharges => effectListComponent.GetSpellEffects().Count(e => SecondaryBuffChargeIDs.Contains(e.SpellHandler.Spell.ID));
 
-        public bool HasSubsistenceActive => (effectListComponent.GetSpellEffects().Select(e => e).Any(e => SubsistenceSpellIds.Contains(e.SpellHandler.Spell.ID)));
+        public bool HasSubsistenceActive => (effectListComponent.GetSpellEffects().Any(e => SubsistenceSpellIds.Contains(e.SpellHandler.Spell.ID)));
 
         private List<int> m_subsistenceSpellIds;
         
