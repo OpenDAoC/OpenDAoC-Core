@@ -23,7 +23,7 @@ namespace DOL.AI.Brain
     {
         public const int MAX_AGGRO_DISTANCE = 3600;
         public const int MAX_AGGRO_LIST_DISTANCE = 6000;
-        public const int FORCE_RETURN_WHEN_NOT_DAMAGED_FOR = 60_000;
+        public const int FORCE_RETURN_WHEN_NOT_DAMAGED_FOR = 30_000;
         public const int FORCED_RETURN_IMMUNITY_DURATION = 30_000;
 
         // Effective aggro reduction is calculated using an exponential decay function, starting from the distance threshold. A reduction of 2/3rd is ensured at 1500.
