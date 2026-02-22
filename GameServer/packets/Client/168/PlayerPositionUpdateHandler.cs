@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Text;
 using DOL.Database;
 using DOL.GS.Commands;
+using DOL.GS.ServerProperties;
 using DOL.GS.Utils;
 using DOL.Language;
 using DOL.Logging;
@@ -113,6 +114,17 @@ namespace DOL.GS.PacketHandler.Client.v168
                     //If the region changes -> make sure we don't take any falling damage
                     if (client.Player.LastPositionUpdateZone != null && newZone.ZoneRegion.ID != client.Player.LastPositionUpdateZone.ZoneRegion.ID)
                         client.Player.MaxLastZ = int.MinValue;
+
+                    //[BT]
+                    // Check if player is trying to enter an RvR zone with realm switching restrictions
+                    if (newZone.IsRvR && Properties.REALM_SWITCHING_ENABLED)
+                    {
+                        if (!RealmSwitchingTimer.CheckRvRZoneAccess(client.Player, newZone))
+                        {
+                            // Access denied, player has been moved to bind point by CheckRvRZoneAccess
+                            return;
+                        }
+                    }
 
                     /*
                      * "You have entered Burial Tomb."

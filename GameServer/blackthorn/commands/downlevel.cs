@@ -66,6 +66,11 @@ namespace DOL.GS.Commands
                 client.Player.Out.SendMessage($"You can't downlevel whilst casting!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
                 return;
             } 
+            if (client.Player.IsAlive == false) {                 
+                client.Player.Out.SendMessage($"You're dead!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+
+                return;
+            }
             /*
             if (client.Player.HCFlag)
             {

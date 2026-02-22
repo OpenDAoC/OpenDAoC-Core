@@ -7,6 +7,8 @@ using DOL.Database;
 using DOL.GS.Effects;
 using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
+using DOL.GS.Utils;
 
 namespace DOL.GS.Scripts
 {
@@ -244,6 +246,7 @@ namespace DOL.GS.Scripts
             {
                 GameLocation PortLocation = null;
                 DbInventoryItem medallion = player.Inventory.GetItem(eInventorySlot.Mythical);
+
 
                 switch (player.Realm)
                 {
@@ -628,6 +631,30 @@ namespace DOL.GS.Scripts
 
                 if (PortLocation != null)
                 {
+                    if (Properties.REALM_SWITCHING_ENABLED)
+                    {
+                        // Get the target zone
+                        Zone targetZone = WorldMgr.GetZone(PortLocation.RegionID);
+
+                        // Check if target is RvR zone and player cannot access it
+                        if (targetZone != null && targetZone.IsRvR && !RealmSwitchingTimer.CanAccessRvR(player))
+                        {
+                            double timeLeft = RealmSwitchingTimer.GetTimeLeftOnTimer(player);
+                            string message = string.Format(Properties.REALM_SWITCH_RVR_DENIED_MESSAGE, Math.Ceiling(timeLeft));
+
+                            player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            player.Out.SendMessage("You cannot enter this RvR zone due to realm switching restrictions.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+
+                            if (Properties.LOG_REALM_SWITCHING)
+                            {
+                                log.Info($"Player {player.Name} denied access to RvR zone via zonepoint due to realm switching timer");
+                            }
+
+                            return; // Don't teleport the player
+                        }
+                    }
+
                     player.Inventory.RemoveItem(medallion);
                     player.MoveTo(PortLocation);
                 }

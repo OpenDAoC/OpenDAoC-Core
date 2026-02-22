@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+﻿using DOL.GS.ServerProperties;
+using DOL.GS.Utils;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace DOL.GS.Commands
@@ -154,7 +156,22 @@ namespace DOL.GS.Commands
                 }
                 
                 if (c.Player.CurrentZone.IsOF && c.Account.PrivLevel == (uint)ePrivLevel.Player)
-                    frontiers++;
+                {
+                    // Check if realm switching is enabled and if player can access RvR
+                    if (Properties.REALM_SWITCHING_ENABLED)
+                    {
+                        if (RealmSwitchingTimer.CanAccessRvR(c.Player))
+                        {
+                            frontiers++;
+                        }
+                        // Players with active timers are not counted in frontiers at all
+                    }
+                    else
+                    {
+                        // If realm switching is disabled, count normally
+                        frontiers++;
+                    }
+                }
 
                 #endregion
 

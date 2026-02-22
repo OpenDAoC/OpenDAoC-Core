@@ -89,6 +89,31 @@ namespace DOL.GS.PacketHandler.Client.v168
             // Check realm timer and move player to bind if realm timer is not for this realm.
             RealmTimer.CheckRealmTimer(player);
 
+            //[BT]
+            // Check realm switching timer for RvR zone access
+            if (ServerProperties.Properties.REALM_SWITCHING_ENABLED)
+            {
+
+                // Check if player is logging into an RvR zone with active timer
+                if (player.CurrentZone?.IsRvR == true && !RealmSwitchingTimer.CanAccessRvR(player))
+                {
+                    double timeLeft = RealmSwitchingTimer.GetTimeLeftOnTimer(player);
+                    string message = string.Format(ServerProperties.Properties.REALM_SWITCH_RVR_DENIED_MESSAGE, Math.Ceiling(timeLeft));
+
+                    player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage("You have been moved to your bind point due to realm switching restrictions.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+                    if (ServerProperties.Properties.LOG_REALM_SWITCHING)
+                    {
+                        Log.Info($"Player {player.Name} ({player.Client.Account.Name}) attempted to login to RvR zone with active realm switching timer, moving to bind point");
+                    }
+
+                    // Set a temporary property to prevent duplicate messages during the move
+                    player.TempProperties.SetProperty("MOVED_BY_REALM_TIMER", true);
+                    player.MoveToBind();
+                }
+            }
+
             if (checkInstanceLogin)
             {
                 if (WorldMgr.Regions[player.CurrentRegionID] == null || player.CurrentRegion == null || player.CurrentRegion.IsInstance)

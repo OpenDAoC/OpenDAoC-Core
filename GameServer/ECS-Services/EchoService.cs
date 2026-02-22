@@ -1236,7 +1236,7 @@ namespace DOL.GS
             {
                 id = markerId,
                 name = camp.Name,
-                type = EMapMarkerType.Dot.GetStringValue(),
+                type = EMapMarkerType.EchoCamp.GetStringValue(),
                 x = referenceNpc.X - zone.XOffset,
                 y = referenceNpc.Y - zone.YOffset,
                 z = referenceNpc.Z,

@@ -3,6 +3,8 @@ using DOL.Database;
 using DOL.GS;
 using DOL.GS.API;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
+using DOL.GS.Utils;
 using DOL.Language;
 using System;
 using System.Collections.Generic;
@@ -66,6 +68,32 @@ namespace Blackthorn.GS
             }
             if (jumpToNPC != null)
             {
+                // Check if realm switching is enabled and if target zone is RvR
+                if (Properties.REALM_SWITCHING_ENABLED)
+                {
+                    // Get the target zone
+                    Zone targetZone = WorldMgr.GetZone(jumpToNPC.CurrentRegionID);
+
+                    // Check if target is RvR zone and player cannot access it
+                    if (targetZone != null && targetZone.IsRvR && !RealmSwitchingTimer.CanAccessRvR(player))
+                    {
+                        double timeLeft = RealmSwitchingTimer.GetTimeLeftOnTimer(player);
+                        string message = string.Format(Properties.REALM_SWITCH_RVR_DENIED_MESSAGE, Math.Ceiling(timeLeft));
+
+                        player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        player.Out.SendMessage("You cannot enter this RvR zone due to realm switching restrictions.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+                    
+                        if (Properties.LOG_REALM_SWITCHING)
+                        {
+                            log.Info($"Player {player.Name} denied access to RvR zone via zonepoint due to realm switching timer");
+                        }
+
+                        return; // Don't teleport the player
+                    }
+                }
+
+                // Proceed with normal teleportation
                 player.MoveTo(jumpToNPC.CurrentRegionID, jumpToNPC.X, jumpToNPC.Y, jumpToNPC.Z, jumpToNPC.Heading);
             } else
             {

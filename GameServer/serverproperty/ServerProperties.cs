@@ -3099,6 +3099,63 @@ namespace DOL.GS.ServerProperties
         #endregion
         //ENABLE_ITEM_PRICE_UPDATE_SCRIPT
 
+        #region REALM SWITCHING
+        /// <summary>
+        /// Enable realm switching system
+        /// </summary>
+        [ServerProperty("pvp", "realm_switching_enabled", "Enable the realm switching system that allows players to switch realms with restrictions", false)]
+        public static bool REALM_SWITCHING_ENABLED;
+
+        /// <summary>
+        /// Time in minutes before players can access RvR after switching realms
+        /// </summary>
+        [ServerProperty("pvp", "realm_switch_rvr_timer_minutes", "Time in minutes before players can access RvR zones after switching to a different realm", 60)]
+        public static int REALM_SWITCH_RVR_TIMER_MINUTES;
+
+        /// <summary>
+        /// Allow immediate return to original/main realm
+        /// </summary>
+        [ServerProperty("pvp", "allow_immediate_main_realm_return", "Allow players to immediately return to their original/main realm without timer restrictions", true)]
+        public static bool ALLOW_IMMEDIATE_MAIN_REALM_RETURN;
+
+        /// <summary>
+        /// Message displayed when trying to access RvR while on timer
+        /// </summary>
+        [ServerProperty("pvp", "realm_switch_rvr_denied_message", "Message displayed when players try to access RvR zones while on realm switching timer", "You must wait {0} more minutes before accessing RvR zones after switching realms.")]
+        public static string REALM_SWITCH_RVR_DENIED_MESSAGE;
+
+        /// <summary>
+        /// Allow access to PvE zones immediately after realm switch
+        /// </summary>
+        [ServerProperty("pvp", "realm_switch_pve_immediate_access", "Allow immediate access to PvE zones after switching realms", true)]
+        public static bool REALM_SWITCH_PVE_IMMEDIATE_ACCESS;
+
+        /// <summary>
+        /// Log realm switching activities
+        /// </summary>
+        [ServerProperty("pvp", "log_realm_switching", "Log realm switching activities for monitoring and debugging", true)]
+        public static bool LOG_REALM_SWITCHING;
+
+        /// <summary>
+        /// Reset timer when switching realms again
+        /// </summary>
+        [ServerProperty("pvp", "realm_switch_timer_reset_on_change", "Reset the RvR access timer when a player switches realms again", true)]
+        public static bool REALM_SWITCH_TIMER_RESET_ON_CHANGE;
+
+        /// <summary>
+        /// Minimum level required to use realm switching
+        /// </summary>
+        [ServerProperty("pvp", "realm_switch_minimum_level", "Minimum character level required to switch realms", 1)]
+        public static int REALM_SWITCH_MINIMUM_LEVEL;
+
+        /// <summary>
+        /// Cooldown between realm switches in minutes
+        /// </summary>
+        [ServerProperty("pvp", "realm_switch_cooldown_minutes", "Minimum time in minutes between realm switches for the same account", 1)]
+        public static int REALM_SWITCH_COOLDOWN_MINUTES;
+        #endregion
+
+
 
         [ServerProperty("blackthorn", "realm_task_reward_scout_area_mult", "realm_task_reward_scout_area_mult", 0.1)]
         public static double REALM_TASK_REWARD_SCOUT_AREA_MULT;

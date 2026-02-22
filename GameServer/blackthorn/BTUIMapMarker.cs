@@ -104,5 +104,8 @@ namespace Blackthorn.GS
 
         [StringValue("PortCamp")]
         PortCamp = 11,
+
+        [StringValue("EchoCamp")]
+        EchoCamp = 12,
     }
 }

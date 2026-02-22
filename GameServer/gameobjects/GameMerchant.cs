@@ -673,7 +673,7 @@ namespace DOL.GS
 					}
 				}
 
-                ShowBuybackWindow(player);
+                ShowBuybackWindow(player, false);
                 return;
 			}
 			else
@@ -770,14 +770,17 @@ namespace DOL.GS
 		/// <summary>
 		/// Shows the buyback window to a player
 		/// </summary>
-		protected virtual void ShowBuybackWindow(GamePlayer player)
+		protected virtual void ShowBuybackWindow(GamePlayer player, bool sendEmptyListOnZero = true)
 		{
 			var buybackList = GetBuybackList(player);
 			
 			if (buybackList == null || buybackList.Count == 0)
 			{
 				SayTo(player, "You haven't sold me anything that I can sell back to you.");
-				SendEmptyBuyBackMerchantWindow(player);
+				if (sendEmptyListOnZero)
+				{
+					SendEmptyBuyBackMerchantWindow(player);
+				}
 				return;
 			}
 			
@@ -802,7 +805,7 @@ namespace DOL.GS
             if (item_slot >= buybackList.Count)
             {
                 player.Out.SendMessage("This item is no longer available for buyback.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
-                ShowBuybackWindow(player);
+                ShowBuybackWindow(player, true);
                 return;
             }
 

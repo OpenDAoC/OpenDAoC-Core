@@ -12,6 +12,7 @@ using DOL.GS.PacketHandler;
 using DOL.GS.PropertyCalc;
 using DOL.GS.Quests;
 using DOL.GS.ServerProperties;
+using DOL.GS.Utils;
 using NLog.Targets;
 using System;
 using System.Collections.Generic;
@@ -172,7 +173,6 @@ namespace DOL.GS
             ThidParticipant = new ThidParticipant(this); 
             FrontierParticipant = new FrontierParticipant(this);
         }
-
         public bool InOldFrontiers
         {
             get
@@ -650,7 +650,7 @@ namespace DOL.GS
                     });
                 }
             } */
-            markers.Add*Range(FrontierPortalService.LocationMapMarkers);
+            markers.AddRange(FrontierPortalService.LocationMapMarkers);
 
             // Echo camp markers (dynamic)
             markers.AddRange(DOL.GS.EchoService.Instance.EchoCampMapMarkers);
@@ -663,6 +663,9 @@ namespace DOL.GS
             if (base.MoveTo(regionID, x, y, z, heading))
             {
                 OnDoAction(EPlayerAction.ChangeRegion, new MoveToEventArgs(regionID, x, y, z, heading));
+
+                // Check realm switching timer after successful move
+                CheckRealmSwitchingTimer();
                 return true;
             }
             return false;
@@ -1802,6 +1805,35 @@ namespace DOL.GS
             if (base.AddToWorld())
             {
                 LastTrackPositionChangeTime = GameLoop.GameLoopTime;
+
+                //[BT] realmtimer stuff
+                // Check realm switching timer immediately upon login
+                if (ServerProperties.Properties.REALM_SWITCHING_ENABLED &&
+                    CurrentZone?.IsRvR == true &&
+                    !RealmSwitchingTimer.CanAccessRvR(this))
+                {
+                    // Player is logging in to an RvR zone but has an active realm switching timer
+                    double timeLeft = RealmSwitchingTimer.GetTimeLeftOnTimer(this);
+                    string message = string.Format(ServerProperties.Properties.REALM_SWITCH_RVR_DENIED_MESSAGE, Math.Ceiling(timeLeft));
+
+                    Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    Out.SendMessage("You have been moved to your bind point due to realm switching restrictions.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+                    if (ServerProperties.Properties.LOG_REALM_SWITCHING)
+                    {
+                        log.Info($"Player {Name} ({Client.Account.Name}) attempted to log in to RvR zone with active realm switching timer, moving to bind point");
+                    }
+
+                    // Move to bind point
+                    MoveToBind();
+                    return true;
+                }
+
+                // Only call CheckRealmSwitchingTimer if we're not being moved due to timer restrictions
+                //RealmSwitchingTimer.CheckAndStartTimerOnLogin(this);
+
+
+
                 HandlePlayerPositionChange();
                 if (this.Name.Contains("FooWi") || this.Client.Account.DiscordID == "BlackthornSimulator")
                 {
@@ -2373,9 +2405,7 @@ namespace DOL.GS
             SpellMacros = new List<Spell>();
             foreach (var macro in Macros.OrderBy(a => a.CreationDate))
             {
-                int tooltipId = Client.LastMacroToolTipID++;
-                Console.WriteLine($"Adding macro id {macro.ObjectId} at {tooltipId}");
-                Console.WriteLine($"Command is {macro.Command}");
+                int tooltipId = Client.LastMacroToolTipID++; 
                 //MacroSpell spell = new MacroSpell(macro.Name, 100000 + tooltipId, (ushort)macro.Icon, 1 + SpellMacros.Count, tooltipId, eSpellType.Macro);
                 MacroSpell spell = new MacroSpell(macro.Name, 100000 + SpellMacros.Count, (ushort)macro.Icon, 1 + SpellMacros.Count, tooltipId, eSpellType.Macro);
                 spell.Macro = macro;
@@ -2431,6 +2461,64 @@ namespace DOL.GS
                 if (CurrentRegionID == 238 && newRegionId != 238)
                 {
                     StopAllEffects(true);
+                }
+            }
+
+            // Set realm switching timer when entering RvR regions
+            if (ServerProperties.Properties.REALM_SWITCHING_ENABLED && Client?.Account != null)
+            {
+                Region newRegion = WorldMgr.GetRegion(newRegionId);
+                if (newRegion?.IsRvR == true)
+                {
+                    DbAccount playerAccount = Client.Account;
+
+                    // Only set if no timer is currently active OR if timer expired
+                    if (playerAccount.Realm_Timer_Last_Combat == DateTime.MinValue ||
+                        playerAccount.Realm_Timer_Realm == 0 ||
+                        RealmSwitchingTimer.GetTimeLeftOnTimer(this) <= 0)
+                    {
+                        playerAccount.Realm_Timer_Last_Combat = DateTime.UtcNow;
+                        playerAccount.Realm_Timer_Realm = (int)this.Realm;
+                        GameServer.Database.SaveObject(playerAccount);
+
+                        if (ServerProperties.Properties.LOG_REALM_SWITCHING)
+                        {
+                            log.Info($"Player {Name} ({Client.Account.Name}) entered RvR region {newRegionId} in {Realm}, setting realm switching timer");
+                        }
+                    }
+                }
+            }
+
+            // Realm Switching Check
+            CheckRealmSwitchingTimer();
+        }
+
+        /// <summary>
+        /// Check if player can access RvR zones after realm switching
+        /// </summary>
+        public void CheckRealmSwitchingTimer()
+        {
+            if (!ServerProperties.Properties.REALM_SWITCHING_ENABLED)
+                return;
+
+            if (CurrentZone == null)
+                return;
+
+            // Only check when entering RvR zones - position update handler already handles this
+            // This method is primarily for setting timers when entering RvR zones
+            if (CurrentZone.IsRvR && Client?.Account != null)
+            {
+                DbAccount playerAccount = Client.Account;
+                 
+
+                // Log entry to RvR zone for debugging
+                if (ServerProperties.Properties.LOG_REALM_SWITCHING)
+                {
+                    double timeLeft = RealmSwitchingTimer.GetTimeLeftOnTimer(this);
+                    if (timeLeft > 0)
+                    {
+                        log.Debug($"Player {Name} in RvR zone {CurrentZone.Description}, time left on realm switching timer: {timeLeft:F1} minutes");
+                    }
                 }
             }
         }

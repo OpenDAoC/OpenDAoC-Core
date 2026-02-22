@@ -1,3 +1,5 @@
+using DOL.GS.ServerProperties;
+using DOL.GS.Utils;
 using System;
 using System.Collections;
 using System.Text;
@@ -343,8 +345,16 @@ namespace DOL.GS.Commands
 		private bool ApplyFilter(ArrayList filters, GamePlayer player)
 		{
 			if (filters == null)
-				return true;
-			foreach (IWhoFilter filter in filters)
+            {
+				//[BT]
+                // Apply realm timer filter to all general /who queries (no specific filter)
+                if (Properties.REALM_SWITCHING_ENABLED && player.CurrentZone?.IsRvR == true && !RealmSwitchingTimer.CanAccessRvR(player))
+                {
+                    return false; // Exclude players with active timers in RvR zones
+                }
+                return true;
+            }
+            foreach (IWhoFilter filter in filters)
 			{
 				if (!filter.ApplyFilter(player))
 					return false;
@@ -366,7 +376,13 @@ namespace DOL.GS.Commands
 
 			public bool ApplyFilter(GamePlayer player)
 			{
-				if (player.Name.ToLower().Contains(m_filterString))
+                //[BT]
+                // Apply realm timer filter for string-based searches
+                if (Properties.REALM_SWITCHING_ENABLED && player.CurrentZone?.IsRvR == true && !RealmSwitchingTimer.CanAccessRvR(player))
+                {
+                    return false; // Exclude players with active timers in RvR zones
+                }
+                if (player.Name.ToLower().Contains(m_filterString))
 					return true;
 				if (player.GuildName.ToLower().Contains(m_filterString))
 					return true;
@@ -393,7 +409,13 @@ namespace DOL.GS.Commands
 
 			public bool ApplyFilter(GamePlayer player)
 			{
-				if (player.Level >= m_minLevel && player.Level <= m_maxLevel)
+                //[bt]
+                // Apply realm timer filter for level-based searches
+                if (Properties.REALM_SWITCHING_ENABLED && player.CurrentZone?.IsRvR == true && !RealmSwitchingTimer.CanAccessRvR(player))
+                {
+                    return false; // Exclude players with active timers in RvR zones
+                }
+                if (player.Level >= m_minLevel && player.Level <= m_maxLevel)
 					return true;
 				return false;
 			}
@@ -410,7 +432,14 @@ namespace DOL.GS.Commands
 
 			public bool ApplyFilter(GamePlayer player)
 			{
-				return player.Level == m_level;
+                //[bt]
+                // Apply realm timer filter for specific level searches
+                if (Properties.REALM_SWITCHING_ENABLED && player.CurrentZone?.IsRvR == true && !RealmSwitchingTimer.CanAccessRvR(player))
+                {
+                    return false; // Exclude players with active timers in RvR zones
+                }
+
+                return player.Level == m_level;
 			}
 		}
 
@@ -467,8 +496,15 @@ namespace DOL.GS.Commands
 				if (player.Client.Account.PrivLevel == (uint)ePrivLevel.Admin && player.CurrentZone.IsRvR)
 					return false;
 				if (player.Client.Account.PrivLevel < (uint)ePrivLevel.Admin && player.CurrentZone.IsRvR && player.CurrentRegion.ID is 1 or 100 or 200)
-					return true;
-				return false;
+                {
+                    // Only show players in RvR who can actually access RvR (no active realm timer)
+                    if (Properties.REALM_SWITCHING_ENABLED && !RealmSwitchingTimer.CanAccessRvR(player))
+                    {
+                        return false; // Exclude players with active timers
+                    }
+                    return true;
+                }
+                return false;
 			}
 		}
 
@@ -504,7 +540,13 @@ namespace DOL.GS.Commands
 				{
 					return true;
 				}
-				return false;
+				//[BT]
+                // Apply realm timer filter for solo player searches
+                if (Properties.REALM_SWITCHING_ENABLED && player.CurrentZone?.IsRvR == true && !RealmSwitchingTimer.CanAccessRvR(player))
+                {
+                    return false; // Exclude players with active timers in RvR zones
+                }
+                return false;
 			}
 		}
 
