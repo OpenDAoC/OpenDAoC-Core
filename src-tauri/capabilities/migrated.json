@@ -104,7 +104,7 @@
           "url": "http://168.119.89.228:5000/*"
         },
         {
-          "url": "https://game.blackthorn-daoc.com/api/*"
+          "url": "https://*.blackthorn-daoc.com/*"
         },
         {
           "url": "https://blackthorn-daoc.com/api/*"

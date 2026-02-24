@@ -33,7 +33,9 @@ export function useCheckForUpdates({
   const checkForUpdates = async () => {
     if (!isTauri) return;
     try {
-      const response = await fetch("https://blackthorn-daoc.com/api/patcher");
+      const response = await fetch(
+        "https://patch.blackthorn-daoc.com/launcher.json",
+      );
       const data = await response.json();
       console.debug(`[Updater] got data: ${JSON.stringify(data)}`);
       const appVersion = await getVersion();
@@ -59,7 +61,7 @@ export function useCheckForUpdates({
         return;
       } else if (majorCurr < majorNew || minorCurr < minorNew) {
         const yes = await ask(
-          `Update to ${data.version} is available!\n\nRelease notes: ${data.patchNotes}`,
+          `Update to ${data.version} is available!\n\nRelease notes: ${data.notes}`,
           {
             title: "Update Available",
             kind: "info",
