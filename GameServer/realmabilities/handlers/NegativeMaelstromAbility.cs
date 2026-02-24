@@ -24,16 +24,16 @@ namespace DOL.GS.RealmAbilities
 				return;
 			}
 
-            if (caster.GroundTarget == null)
+            if (!caster.GroundTarget.IsValid)
             {
-                caster.Out.SendMessage("You must set a ground target to use this ability!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                caster.Out.SendMessage("You must set a ground target to use this ability!", eChatType.CT_System, eChatLoc.CL_SystemWindow );
                 return;
             }
-            
+
             if (!caster.IsWithinRadius(caster.GroundTarget, 1500))
             {
-				caster.Out.SendMessage("Your ground target is too far away to use this ability!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
+                caster.Out.SendMessage("Your ground target is too far away to use this ability!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
             }
 
             this.m_player = caster;

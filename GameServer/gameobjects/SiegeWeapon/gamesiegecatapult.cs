@@ -64,13 +64,18 @@ namespace DOL.GS
 			}
 			
 			Point3D newGroundTarget = null;
-			newGroundTarget = Owner.TargetObject != null ? Owner.TargetObject : Owner.GroundTarget;
+
+			if (Owner.TargetObject != null)
+				newGroundTarget = TargetObject;
+			else if (Owner.GroundTarget.IsValid)
+				newGroundTarget = Owner.GroundTarget;
+
 			if (newGroundTarget == null)
 			{
 				Owner.Out.SendMessage("You must have a target!", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
 				return;
-			} 
-			
+			}
+
 			//Range Checks
 			if (MinAttackRange != -1 && this.GetDistanceTo(newGroundTarget) < MinAttackRange)
 			{
