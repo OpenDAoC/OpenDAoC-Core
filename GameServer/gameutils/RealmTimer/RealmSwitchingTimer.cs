@@ -90,8 +90,10 @@ namespace DOL.GS.Utils
         {
             if (player?.Client?.Account == null)
                 return 0;
+            if (player.Client.Account.Realm_Timer_Realm == 0 || player.Client.Account.Realm_Timer_Last_Combat == null)
+                return 0;
 
-            return DateTime.UtcNow.AddMinutes(ServerProperties.Properties.REALM_SWITCH_RVR_TIMER_MINUTES).Subtract(player.Client.Account.Realm_Timer_Last_Combat).TotalMinutes; 
+            return player.Client.Account.Realm_Timer_Last_Combat.AddMinutes(ServerProperties.Properties.REALM_SWITCH_RVR_TIMER_MINUTES).Subtract(DateTime.UtcNow).TotalMinutes;
         }
 
         /// <summary>
