@@ -6,6 +6,7 @@ using System.Threading;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
 using DOL.GS.ServerProperties;
@@ -203,6 +204,19 @@ namespace DOL.GS
                 }
             }
 
+            // Groups that contain a downleveled player cannot keep XP off enabled.
+            if (GetPlayersInTheGroup().Any(groupMember => EffectListService.GetEffectOnTarget(groupMember, eEffect.DownLevel) != null))
+            {
+                foreach (GamePlayer groupMember in GetPlayersInTheGroup())
+                {
+                    if (!groupMember.GainXP)
+                    {
+                        groupMember.GainXP = true;
+                        groupMember.Out.SendMessage("XP gain has been enabled because a group member is using /downlevel.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                    }
+                }
+            }
+
             UpdateMember(living, true, true);
             UpdateGroupWindow();
             UpdateScoutingGroupSizeCache();
@@ -281,11 +295,8 @@ namespace DOL.GS
                         }
                         case eEffect.DownLevel:
                         {
-                            // Remove downlevel effect applied by PvE autogroups when leaving
-                            if (this is AutoGroup autogroup && autogroup.GroupType == eAutoGroupType.PvE)
-                            {
-                                _ = abilityEffect.End();
-                            }
+                            _ = abilityEffect.End();
+                            player.DownLevelTo = 0;
 
                             continue;
                         }
