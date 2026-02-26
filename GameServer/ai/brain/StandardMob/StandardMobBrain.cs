@@ -77,6 +77,10 @@ namespace DOL.AI.Brain
         long lastEchoEffectTime = 0;
         public override void Think()
         {
+            if (_wasMezzed && !Body.IsMezzed)
+                _lastDamagedTick = GameLoop.GameLoopTime;
+
+            _wasMezzed = Body.IsMezzed;
             UpdateForcedReturnImmunity();
             FSM.Think();
             //empty, 24th September 2025. I'm signing this, because this is cheap code, yell at me. Slap me. Spit on me.
@@ -315,7 +319,7 @@ namespace DOL.AI.Brain
         private long _lastDamagedTick;
         private long _forcedReturnImmunityEndTick;
         private bool _isForcedReturningToSpawn;
-        private bool _didSetPeaceFlagForForcedReturn;
+        private bool _wasMezzed;
 
         public class AggroAmount
         {
@@ -792,9 +796,9 @@ namespace DOL.AI.Brain
         public bool ShouldForceReturnToSpawnFromNoDamage()
         {
             if (!_isForcedReturningToSpawn || !IsUnderForcedReturnImmunity)
-                RemoveForcedReturnPeaceFlag();
+                RemoveForcedReturnWalkBackImmunityFlag();
 
-            if (!HasAggro || _isForcedReturningToSpawn)
+            if (!HasAggro || _isForcedReturningToSpawn || Body.IsMezzed)
                 return false;
 
             long referenceTick = Math.Max(_aggroStartTick, _lastDamagedTick);
@@ -805,7 +809,7 @@ namespace DOL.AI.Brain
         {
             _isForcedReturningToSpawn = true;
             _forcedReturnImmunityEndTick = GameLoop.GameLoopTime + FORCED_RETURN_IMMUNITY_DURATION;
-            ApplyForcedReturnPeaceFlag();
+            ApplyForcedReturnWalkBackImmunityFlag();
             Disengage();
         }
 
@@ -813,7 +817,7 @@ namespace DOL.AI.Brain
         {
             _isForcedReturningToSpawn = false;
             _forcedReturnImmunityEndTick = 0;
-            RemoveForcedReturnPeaceFlag();
+            RemoveForcedReturnWalkBackImmunityFlag();
         }
 
         public bool IsUnderForcedReturnImmunity => _isForcedReturningToSpawn && (Body.IsNearSpawn || GameLoop.GameLoopTime < _forcedReturnImmunityEndTick);
@@ -822,32 +826,24 @@ namespace DOL.AI.Brain
         {
             if (!_isForcedReturningToSpawn)
             {
-                RemoveForcedReturnPeaceFlag();
+                RemoveForcedReturnWalkBackImmunityFlag();
                 return;
             }
 
             if (IsUnderForcedReturnImmunity)
-                ApplyForcedReturnPeaceFlag();
+                ApplyForcedReturnWalkBackImmunityFlag();
             else
-                RemoveForcedReturnPeaceFlag();
+                RemoveForcedReturnWalkBackImmunityFlag();
         }
 
-        private void ApplyForcedReturnPeaceFlag()
+        private void ApplyForcedReturnWalkBackImmunityFlag()
         {
-            if (_didSetPeaceFlagForForcedReturn || Body.Flags.HasFlag(GameNPC.eFlags.PEACE))
-                return;
-
-            Body.Flags |= GameNPC.eFlags.PEACE;
-            _didSetPeaceFlagForForcedReturn = true;
+            Body.IsImmuneWalkingBack = true;
         }
 
-        private void RemoveForcedReturnPeaceFlag()
+        private void RemoveForcedReturnWalkBackImmunityFlag()
         {
-            if (!_didSetPeaceFlagForForcedReturn)
-                return;
-
-            Body.Flags &= ~GameNPC.eFlags.PEACE;
-            _didSetPeaceFlagForForcedReturn = false;
+            Body.IsImmuneWalkingBack = false;
         }
 
         /// <summary>

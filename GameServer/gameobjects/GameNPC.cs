@@ -817,6 +817,7 @@ namespace DOL.GS
 			set => movementComponent.CurrentWaypoint = value;
 		}
 		public bool IsReturningToSpawnPoint => movementComponent.IsReturningToSpawnPoint;
+		public bool IsImmuneWalkingBack { get; set; }
 		public int RoamingRange
 		{
 			get => movementComponent.RoamingRange;
