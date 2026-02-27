@@ -17,7 +17,7 @@ using System.Threading.Tasks;
 
 namespace Blackthorn.GS
 {
-    [QuestStep(typeof(Step_SpeakWithClassTrainerAboutSymbol), Order = 1)]
+    [QuestStep(typeof(Step_SpeakWithClassTrainerAboutSymbolII), Order = 1)]
     [QuestStep(typeof(Step_KillCirfansInCornwall), Order = 2)]
     [QuestStep(typeof(Step_ReturnHeartToClassTrainer), Order = 3)]
     [QuestStep(typeof(Step_KillKingsWightInBarrows), Order = 4)]
@@ -138,9 +138,9 @@ namespace Blackthorn.GS
         }
     }
 
-    public class Step_SpeakWithClassTrainerAboutSymbol : BlackthornQuestStep
+    public class Step_SpeakWithClassTrainerAboutSymbolII : BlackthornQuestStep
     {
-        public Step_SpeakWithClassTrainerAboutSymbol(BTPlayer player, BlackthornQuest quest) : base(player, quest)
+        public Step_SpeakWithClassTrainerAboutSymbolII(BTPlayer player, BlackthornQuest quest) : base(player, quest)
         {
             Target = 1;
         }
