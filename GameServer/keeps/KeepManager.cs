@@ -573,7 +573,7 @@ namespace DOL.GS.Keeps
 		/// </summary>
 		/// <param name="realm"></param>
 		/// <returns></returns>
-		public virtual int GetKeepCountByRealm(eRealm realm)
+		public virtual int GetKeepCountByRealm(eRealm realm, bool debug = false)
 		{
 			int index = 0;
 
@@ -591,13 +591,18 @@ namespace DOL.GS.Keeps
 
 				if (keep.Name.Contains("dagda", StringComparison.OrdinalIgnoreCase) ||
 					keep.Name.Contains("lamfotha", StringComparison.OrdinalIgnoreCase) ||
-					keep.Name.Contains("grallarhorn", StringComparison.OrdinalIgnoreCase) ||
+                    keep.Name.Contains("lamfhota", StringComparison.OrdinalIgnoreCase) ||
+                    keep.Name.Contains("grallarhorn", StringComparison.OrdinalIgnoreCase) ||
 					keep.Name.Contains("mjollner", StringComparison.OrdinalIgnoreCase) ||
 					keep.Name.Contains("myrddin", StringComparison.OrdinalIgnoreCase) ||
 					keep.Name.Contains("excalibur", StringComparison.OrdinalIgnoreCase) ||
 					keep.Name.Contains("portal", StringComparison.OrdinalIgnoreCase))
 				{
 					continue;
+				}
+				if (debug)
+				{
+					log.Info($"Counting {keep.Name} towards keepcount for {GlobalConstants.RealmToName(realm)}");
 				}
 
 				index++;

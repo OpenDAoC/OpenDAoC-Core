@@ -80,7 +80,7 @@ namespace DOL.GS
             {
                 returnSalvage = new TrashLootSalvageCalculator().GetSalvage(player, item);
             }
-            else if (true)//item.PackageID == "darknessfalls" 
+            else if (item.PackageID == "darknessfallsmerchants")
             {
                 returnSalvage = new DarknessFallsSalvageCalculator().GetSalvage(player, item);
             }

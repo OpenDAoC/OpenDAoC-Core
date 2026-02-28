@@ -31,7 +31,7 @@ namespace Blackthorn.GS
             CheckDFOwner();
             GameEventMgr.AddHandler(KeepEvent.KeepTaken, new DOLEventHandler(OnKeepTaken));
         }
-        private static void CheckDFOwner()
+        public static void CheckDFOwner()
         {
             int albcount = GameServer.KeepManager.GetKeepCountByRealm(eRealm.Albion);
             int midcount = GameServer.KeepManager.GetKeepCountByRealm(eRealm.Midgard);
@@ -216,11 +216,12 @@ namespace Blackthorn.GS
             if (refresh)
             {
                 BTCache.Remove(CacheKey);
+                NPCArea_ZonePoint_DF.CheckDFOwner();
             }
 
-            int alb = GameServer.KeepManager.GetKeepCountByRealm(eRealm.Albion);
-            int mid = GameServer.KeepManager.GetKeepCountByRealm(eRealm.Midgard);
-            int hib = GameServer.KeepManager.GetKeepCountByRealm(eRealm.Hibernia);                                                                                                                                                                                      
+            int alb = GameServer.KeepManager.GetKeepCountByRealm(eRealm.Albion, true);
+            int mid = GameServer.KeepManager.GetKeepCountByRealm(eRealm.Midgard, true);
+            int hib = GameServer.KeepManager.GetKeepCountByRealm(eRealm.Hibernia, true);                                                                                                                                                                                      
             eRealm computedOwner =
                 (alb > mid && alb > hib) ? eRealm.Albion :
                 (mid > alb && mid > hib) ? eRealm.Midgard :
@@ -268,7 +269,7 @@ namespace Blackthorn.GS
                 string keepType = keep.GetType().Name;
                 bool isPortalKeep = keep.IsPortalKeep;
 
-                lines.Add($"{tag}: [{realm}] {name} | type={keepType} | region={region} (currRegionId={currentRegionId}) | zone={zoneId} | IsPortalKeep={isPortalKeep}" +
+                lines.Add($"{tag}: [{realm}] {name} | type={keepType}"+
                           (reason == null ? "" : $" | reason={reason}"));
             }
 

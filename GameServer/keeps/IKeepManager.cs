@@ -47,7 +47,7 @@ namespace DOL.GS.Keeps
 		int GetTowerCountByRealm(eRealm realm);
 		Dictionary<eRealm, int> GetTowerCountAllRealm();
 		Dictionary<eRealm, int> GetTowerCountFromZones(List<int> zones);
-		int GetKeepCountByRealm(eRealm realm);
+		int GetKeepCountByRealm(eRealm realm, bool debug = false);
 		ICollection<AbstractGameKeep> GetAllKeeps();
 		bool IsEnemy(AbstractGameKeep keep, GamePlayer target, bool checkGroup);
 		bool IsEnemy(AbstractGameKeep keep, GamePlayer target);
