@@ -2176,6 +2176,26 @@ namespace DOL.GS
 			if (IsStealthed)
 				WasStealthed = true;
 
+			// [BT] Dirty temporary fix for NPC not spawning on the mesh.
+			// Exclude flying NPCs and pets.
+			if (!Flags.HasFlag(eFlags.FLYING) && this is not GameSummonedPet)
+			{
+				EDtPolyFlags[] filters = PathfindingProvider.Instance.DefaultFilters;
+				Vector3 pos = new(m_x, m_y, m_z);
+				Vector3? fixedPos = PathfindingProvider.Instance.GetFloorBeneath(CurrentZone, pos, 512f, filters);
+
+				if (!fixedPos.HasValue)
+					fixedPos = PathfindingProvider.Instance.GetRoofAbove(CurrentZone, pos, 512f, filters);
+
+				if (fixedPos.HasValue)
+				{
+					m_x = (int) fixedPos.Value.X;
+					m_y = (int) fixedPos.Value.Y;
+					m_z = (int) fixedPos.Value.Z;
+					movementComponent.ForceUpdatePosition();
+				}
+			}
+
 			ClientService.CreateObjectForPlayers(this);
 
             m_BTBodyTypes = GroupTaskQuestManager.GetCreatureTypeNames(this);
