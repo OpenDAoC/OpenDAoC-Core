@@ -74,11 +74,15 @@ namespace DOL.GS
             // if(salvageLevel > 9) salvageLevel = 9; // max 9
 
             var sCalc = new SalvageCalculator();
-
             var returnSalvage = sCalc.GetSalvage(player, item);
+
             if (item.PackageID == "trashloot")
             {
                 returnSalvage = new TrashLootSalvageCalculator().GetSalvage(player, item);
+            }
+            else if (true)//item.PackageID == "darknessfalls" 
+            {
+                returnSalvage = new DarknessFallsSalvageCalculator().GetSalvage(player, item);
             }
             salvageYield = new DbSalvageYield();
             salvageYield.Count = returnSalvage.Count;
