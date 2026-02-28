@@ -66,6 +66,7 @@ namespace DOL.GS
         private long _lastRotationTick = 0;
         private long _lastBroadcastTick = 0;
         private bool _initialized = false;
+        private List<(ushort zoneId, EchoCamp camp)> _campsToRemove = new();
 
         // Public accessor for debug commands
         public Dictionary<ushort, List<EchoCamp>> EchoedCamps => _echoedCamps;
@@ -129,7 +130,6 @@ namespace DOL.GS
         private void CheckInactiveCamps()
         {
             long currentTime = GameLoop.GameLoopTime;
-            var campsToRemove = new List<(ushort zoneId, EchoCamp camp)>();
 
             foreach (var kvp in _echoedCamps)
             {
@@ -154,7 +154,7 @@ namespace DOL.GS
                             if (timeSinceActivity >= CAMP_COMPLETED_GRACE_PERIOD_MS)
                             {
                                 log.Info($"ExplorationManager: Completed camp '{camp.Name}' in zone {zoneId} grace period expired (30s after last interaction). Despawning...");
-                                campsToRemove.Add((zoneId, camp));
+                                _campsToRemove.Add((zoneId, camp));
                             }
                         }
                         continue; // Don't apply lifespan checks to completed camps
@@ -196,7 +196,7 @@ namespace DOL.GS
                         {
                             long lifespanMinutes = timeSinceSpawn / 1000 / 60;
                             log.Info($"ExplorationManager: Camp '{camp.Name}' in zone {zoneId} has reached end of lifespan ({lifespanMinutes} minutes). Despawning...");
-                            campsToRemove.Add((zoneId, camp));
+                            _campsToRemove.Add((zoneId, camp));
                         }
                         else
                         {
@@ -208,12 +208,14 @@ namespace DOL.GS
                 }
             }
 
-            foreach (var (zoneId, camp) in campsToRemove)
+            foreach (var (zoneId, camp) in _campsToRemove)
             {
                 // Only broadcast fading message if the camp expired (not cleared)
                 bool isExpired = !camp.IsCleared();
                 DespawnCamp(zoneId, camp, isExpired);
             }
+
+            _campsToRemove.Clear();
         }
 
         private bool IsCampInActiveCombat(EchoCamp camp)
