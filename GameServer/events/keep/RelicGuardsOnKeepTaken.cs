@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using DOL.Events;
 using DOL.GS.Keeps;
+using DOL.GS.Movement;
 
 namespace DOL.GS.GameEvents
 {
@@ -55,40 +56,41 @@ namespace DOL.GS.GameEvents
         private static void CreateGuards()
         {
             log.Info("Creating Relic Guards...");
-            AddGuard(eRealm.Albion,   "Renaris Knight",     "Chevalier.de.Caer.Renaris",    239,   56,  (601963, 427836, 4528, 2012), null);
-            AddGuard(eRealm.Albion,   "Hurbury Knight",     "Chevalier.de.Caer.Hurbury",    239,   55,  null, (507160, 310067, 6832, 3531));
-            AddGuard(eRealm.Albion,   "Berkstaed Knight",  "Chevalier.de.Caer.Berkstead", 239,   51,  (601960, 428186, 4532, 2012), (507101, 309410, 6832, 3505));
-            AddGuard(eRealm.Albion,   "Sursbrooke Knight",  "Chevalier.de.Caer.Sursbrooke", 239,   54,  (601527, 428233, 4528, 2062), (506881, 309722, 6832, 3505));
-            AddGuard(eRealm.Albion,   "Boldiam Knight",     "Chevalier.de.Caer.Boldiam",    239,   53,  (601523, 427823, 4528, 2029), (507318, 309152, 6832, 3575));
-            AddGuard(eRealm.Albion,   "Erasleigh Knight",   "Chevalier.de.Caer.Erasleigh",  239,   52,  (601096, 428255, 4528, 2035), (506644, 310034, 6832, 3475));
-            AddGuard(eRealm.Albion,   "Benowyc Knight",     "Chevalier.de.Caer.Benowyc",    239,   50,  (601069, 427848, 4528, 2029), (507418, 309765, 6832, 3551));
-            AddGuard(eRealm.Midgard,  "Fensalir Jarl",      "Jarl.de.Fensalir.Faste",       240, 80,  null,(770822, 628226, 5904, 328)); 
-            AddGuard(eRealm.Midgard,  "Arvakr Jarl",        "Jarl.de.Arvakr.Faste",         240, 81,  (677557, 712557, 6496, 4093), null);//
-            AddGuard(eRealm.Midgard,  "Glenlock Jarl",      "Jarl.de.Glenlock.Faste",       240, 79,  (677208, 712601, 6496, 3977), (770494, 628152, 5904, 283));//
-            AddGuard(eRealm.Midgard,  "Blendrake Jarl",     "Jarl.de.Blendrake.Faste",      240, 78,  (677948, 712563, 6496, 12), (771191, 628440, 5904, 160));//
-            AddGuard(eRealm.Midgard,  "Hlidskialf Jarl",    "Jarl.de.Hlidskialf.Faste",     240, 77,  (677563, 712859, 6496, 40), (770379, 628391, 5904, 248));//
-            AddGuard(eRealm.Midgard,  "Nottmoor Jarl",      "Jarl.de.Nottmoor.Faste",       240, 76,  (677913, 712814, 6496, 3946), (770709, 628506, 5904, 230));//
-            AddGuard(eRealm.Midgard,  "Bledmeer Jarl",      "Jarl.de.Bledmeer.Faste",       240, 75,  (677206, 712824, 6496, 49), (771045, 628683, 5904, 227));
-            AddGuard(eRealm.Hibernia, "Ailinne Sentinel",   "Sentinelle.de.Dun.Ailinne",    241, 113, (347468, 370300, 3587, 1809), null);
-            AddGuard(eRealm.Hibernia, "Scathaig Sentinel",  "Sentinelle.de.Dun.Scathaig",   241, 112, null, (401452, 463081, 1749, 2170));
-            AddGuard(eRealm.Hibernia, "nGed Sentinel",      "Sentinelle.de.Dun.nGed",       241, 110, (347759, 370186, 3586, 1817), (401113, 462986, 1744, 2238));
-            AddGuard(eRealm.Hibernia, "Bolg Sentinel",      "Sentinelle.de.Dun.Bolg",       241, 109, (348034, 370087, 3584, 1829), (401792, 463128, 1751, 2180));
-            AddGuard(eRealm.Hibernia, "Behnn Sentinel",     "Sentinelle.de.Dun.Behnn",      241, 104, (348128, 370305, 3584, 1779), (401851, 462904, 1745, 2182));
-            AddGuard(eRealm.Hibernia, "Crimthain Sentinel", "Sentinelle.de.Dun.Crimthain",  241, 101, (347566, 370545, 3586, 1765), (401538, 462818, 1739, 2278));
-            AddGuard(eRealm.Hibernia, "Crauchon Sentinel",  "Sentinelle.de.Dun.Crauchon",   241, 100, (347855, 370431, 3574, 1820), (401187, 462709, 1735, 2237)); 
+            // pathId1 = near first relic keep (Excal/Gralla/Lamf), pathId2 = near second relic keep (Myrd/Mjol/Dagda)
+            AddGuard(eRealm.Albion, "Renaris Knight", "Chevalier.de.Caer.Renaris", 239, 56, (601963, 427836, 4528, 2012), null, "RKExcalRen", null);
+            AddGuard(eRealm.Albion, "Hurbury Knight", "Chevalier.de.Caer.Hurbury", 239, 55, null, (507160, 310067, 6832, 3531), null, "RKMyrdHurb");
+            AddGuard(eRealm.Albion, "Berkstaed Knight", "Chevalier.de.Caer.Berkstead", 239, 51, (601960, 428186, 4532, 2012), (507101, 309410, 6832, 3505), "RKExcalBerk", "RKMyrdBerk");
+            AddGuard(eRealm.Albion, "Sursbrooke Knight", "Chevalier.de.Caer.Sursbrooke", 239, 54, (601527, 428233, 4528, 2062), (506881, 309722, 6832, 3505), "RKExcalSurs", "RKMyrdSurs");
+            AddGuard(eRealm.Albion, "Boldiam Knight", "Chevalier.de.Caer.Boldiam", 239, 53, (601523, 427823, 4528, 2029), (507318, 309152, 6832, 3575), "RKExcalBold", "RKMyrdBold");
+            AddGuard(eRealm.Albion, "Erasleigh Knight", "Chevalier.de.Caer.Erasleigh", 239, 52, (601096, 428255, 4528, 2035), (506644, 310034, 6832, 3475), "RKExcalEras", "RKMyrdEras");
+            AddGuard(eRealm.Albion, "Benowyc Knight", "Chevalier.de.Caer.Benowyc", 239, 50, (601069, 427848, 4528, 2029), (507418, 309765, 6832, 3551), "RKExcalBeno", "RKMyrdBeno");
+            AddGuard(eRealm.Midgard, "Fensalir Jarl", "Jarl.de.Fensalir.Faste", 240, 80, null, (770822, 628226, 5904, 328), null, "RKMjolFens");
+            AddGuard(eRealm.Midgard, "Arvakr Jarl", "Jarl.de.Arvakr.Faste", 240, 81, (677557, 712557, 6496, 4093), null, "RKGrallaArv", null);
+            AddGuard(eRealm.Midgard, "Glenlock Jarl", "Jarl.de.Glenlock.Faste", 240, 79, (677208, 712601, 6496, 3977), (770494, 628152, 5904, 283), "RKGrallaGlen", "RKMjolGlen");
+            AddGuard(eRealm.Midgard, "Blendrake Jarl", "Jarl.de.Blendrake.Faste", 240, 78, (677948, 712563, 6496, 12), (771191, 628440, 5904, 160), "RKGrallaBlend", "RKMjolBlend");
+            AddGuard(eRealm.Midgard, "Hlidskialf Jarl", "Jarl.de.Hlidskialf.Faste", 240, 77, (677563, 712859, 6496, 40), (770379, 628391, 5904, 248), "RKGrallaHlid", "RKMjolHlid");
+            AddGuard(eRealm.Midgard, "Nottmoor Jarl", "Jarl.de.Nottmoor.Faste", 240, 76, (677913, 712814, 6496, 3946), (770709, 628506, 5904, 230), "RKGrallaNott", "RKMjolNott");
+            AddGuard(eRealm.Midgard, "Bledmeer Jarl", "Jarl.de.Bledmeer.Faste", 240, 75, (677206, 712824, 6496, 49), (771045, 628683, 5904, 227), "RKGrallaBled", "RKMjolBled");
+            AddGuard(eRealm.Hibernia, "Ailinne Sentinel", "Sentinelle.de.Dun.Ailinne", 241, 113, (347468, 370300, 3587, 1809), null, "RKLamfAilinne", null);
+            AddGuard(eRealm.Hibernia, "Scathaig Sentinel", "Sentinelle.de.Dun.Scathaig", 241, 112, null, (401452, 463081, 1749, 2170), null, "RKDagdaScath");
+            AddGuard(eRealm.Hibernia, "nGed Sentinel", "Sentinelle.de.Dun.nGed", 241, 110, (347759, 370186, 3586, 1817), (401113, 462986, 1744, 2238), "RKLamfNged", "RKDagdaNged");
+            AddGuard(eRealm.Hibernia, "Bolg Sentinel", "Sentinelle.de.Dun.Bolg", 241, 109, (348034, 370087, 3584, 1829), (401792, 463128, 1751, 2180), "RKLamfBolg", "RKDagdaBolg");
+            AddGuard(eRealm.Hibernia, "Behnn Sentinel", "Sentinelle.de.Dun.Behnn", 241, 104, (348128, 370305, 3584, 1779), (401851, 462904, 1745, 2182), "RKLamfBehnn", "RKDagdaBehnn");
+            AddGuard(eRealm.Hibernia, "Crimthain Sentinel", "Sentinelle.de.Dun.Crimthain", 241, 101, (347566, 370545, 3586, 1765), (401538, 462818, 1739, 2278), "RKLamfCrim", "RKDagdaCrim");
+            AddGuard(eRealm.Hibernia, "Crauchon Sentinel", "Sentinelle.de.Dun.Crauchon", 241, 100, (347855, 370431, 3574, 1820), (401187, 462709, 1735, 2237), "RKLamfCrauch", "RKDagdaCrauch");
             log.Info($"Created {_guards[eRealm.Albion].Count} Albion guards, {_guards[eRealm.Midgard].Count} Midgard guards, {_guards[eRealm.Hibernia].Count} Hibernia guards");
         }
 
-        private static void AddGuard(eRealm realm, string name, string translationId, ushort regionId, int keepId, (int x, int y, int z, ushort heading)? position1, (int x, int y, int z, ushort heading)? position2)
+        private static void AddGuard(eRealm realm, string name, string translationId, ushort regionId, int keepId, (int x, int y, int z, ushort heading)? position1, (int x, int y, int z, ushort heading)? position2, string? pathId1, string? pathId2)
         {
             // Get the keep reference directly using the keepId we already have
             AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(keepId);
 
-            GuardFighterRK guard1 = position1.HasValue ? CreateGuard(position1.Value, keep) : null;
-            GuardFighterRK guard2 = position2.HasValue ? CreateGuard(position2.Value, keep) : null;
+            GuardFighterRK guard1 = position1.HasValue ? CreateGuard(position1.Value, keep, pathId1) : null;
+            GuardFighterRK guard2 = position2.HasValue ? CreateGuard(position2.Value, keep, pathId2) : null;
             _guards[realm].Add(new(keepId, guard1, guard2, name));
 
-            GuardFighterRK CreateGuard(in (int x, int y, int z, ushort heading) position, AbstractGameKeep keep)
+            GuardFighterRK CreateGuard(in (int x, int y, int z, ushort heading) position, AbstractGameKeep keep, string? pathId)
             {
                 GuardFighterRK guard = new()
                 {
@@ -122,9 +124,11 @@ namespace DOL.GS.GameEvents
                     guard.Realm = keep.Realm;
                 }
 
-                // Set custom name and translation after template refresh to preserve them
+                // Set custom name, translation, and path after template refresh to preserve them
                 guard.Name = name;
                 guard.TranslationId = translationId;
+                if (pathId != null)
+                    guard.PathID = pathId;
 
                 // Ensure relic guard has proper realm and aggression
                 if (log.IsDebugEnabled)
@@ -339,9 +343,17 @@ namespace DOL.GS.GameEvents
 
                         count++;
 
-                        // Patrol paths will be set up manually via /path command in-game
-                        if (log.IsInfoEnabled)
-                            log.Info($"{name} spawned at keep {keep.Name} - ready for manual patrol path assignment");
+                        // Start patrol path if one exists in the database for this guard
+                        PathPoint path = MovementMgr.LoadPath(guard.PathID);
+                        if (path != null)
+                        {
+                            guard.CurrentWaypoint = path;
+                            guard.MoveOnPath(250);
+                            if (log.IsInfoEnabled)
+                                log.Info($"{name} started patrol path '{guard.PathID}'");
+                        }
+                        else if (log.IsInfoEnabled)
+                            log.Info($"{name} spawned at keep {keep.Name} - no patrol path '{guard.PathID}' found in database");
 
                         // Create squad guards if they don't exist (now that relic guard has valid position)
                         if (squad.Count == 0)
@@ -429,9 +441,17 @@ namespace DOL.GS.GameEvents
 
                             count++;
 
-                            // Patrol paths will be set up manually via /path command in-game
-                            if (log.IsInfoEnabled)
-                                log.Info($"{name} spawned at keep {keep.Name} - ready for manual patrol path assignment");
+                            // Start patrol path if one exists in the database for this guard
+                            PathPoint path = MovementMgr.LoadPath(guard.PathID);
+                            if (path != null)
+                            {
+                                guard.CurrentWaypoint = path;
+                                guard.MoveOnPath(250);
+                                if (log.IsInfoEnabled)
+                                    log.Info($"{name} started patrol path '{guard.PathID}'");
+                            }
+                            else if (log.IsInfoEnabled)
+                                log.Info($"{name} spawned at keep {keep.Name} - no patrol path '{guard.PathID}' found in database");
 
                             // Create squad guards if they don't exist (now that relic guard has valid position)
                             if (squad.Count == 0)
