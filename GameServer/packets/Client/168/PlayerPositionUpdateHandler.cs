@@ -85,7 +85,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                 packet.Skip(1); // Health.
                 // two trailing bytes, no data, +2 more for 1.127+.
 
-                if ((client.Player.IsMezzed || client.Player.IsStunned) && !client.Player.effectListComponent.ContainsEffectForEffectType(eEffect.SpeedOfSound))
+                if (client.Player.IsCrowdControlled && !client.Player.effectListComponent.ContainsEffectForEffectType(eEffect.SpeedOfSound))
                     client.Player.CurrentSpeed = 0;
                 else
                     client.Player.CurrentSpeed = (short) speed;
@@ -148,9 +148,6 @@ namespace DOL.GS.PacketHandler.Client.v168
                     client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "PlayerPositionUpdateHandler.Entered", description), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     client.Out.SendMessage(screenDescription, eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
                     client.Player.LastPositionUpdateZone = newZone;
-
-                    if (client.Player.GMStealthed)
-                        client.Player.Stealth(true);
                 }
 
                 client.Player.LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
@@ -282,7 +279,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                 if ((speedData & 0x200) != 0)
                     speed = -speed;
 
-                if ((client.Player.IsMezzed || client.Player.IsStunned) && !client.Player.effectListComponent.ContainsEffectForEffectType(eEffect.SpeedOfSound))
+                if (client.Player.IsCrowdControlled && !client.Player.effectListComponent.ContainsEffectForEffectType(eEffect.SpeedOfSound))
                     // Nidel: updating client.Player.CurrentSpeed instead of speed
                     client.Player.CurrentSpeed = 0;
                 else
@@ -363,9 +360,6 @@ namespace DOL.GS.PacketHandler.Client.v168
                     client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "PlayerPositionUpdateHandler.Entered", description), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     client.Out.SendMessage(screenDescription, eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
                     client.Player.LastPositionUpdateZone = newZone;
-
-                    if (client.Player.GMStealthed)
-                        client.Player.Stealth(true);
                 }
 
                 client.Player.LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
@@ -585,120 +579,27 @@ namespace DOL.GS.PacketHandler.Client.v168
                     {
                         if (otherPlayer.Client.Version >= GameClient.eClientVersion.Version1127)
                         {
-                            outPak1127 ??= CreateOutPak1127();
+                            outPak1127 ??= CreateOutPak1127(client, player, stateFlags, steedSeatPosition, heading, actionFlags, healthByte);
                             otherPlayer.Out.SendUDP(outPak1127);
                         }
                         else if (otherPlayer.Client.Version >= GameClient.eClientVersion.Version1124)
                         {
-                            outPak1124 ??= CreateOutPak1124();
+                            outPak1124 ??= CreateOutPak1124(client, player, stateFlags, steedSeatPosition, heading, actionFlags, healthByte);
                             otherPlayer.Out.SendUDP(outPak1124);
                         }
                         else if (otherPlayer.Client.Version >= GameClient.eClientVersion.Version1112)
                         {
-                            outPak1112 ??= CreateOutPak1112();
+                            outPak1112 ??= CreateOutPak1112(client, player, steedSeatPosition, heading, actionFlags, healthByte);
                             otherPlayer.Out.SendUDP(outPak1112);
                         }
                         else
                         {
-                            outPak190 ??= CreateOutPak190();
+                            outPak190 ??= CreateOutPak190(client, player, steedSeatPosition, heading, actionFlags, healthByte);
                             otherPlayer.Out.SendUDP(outPak190);
                         }
                     }
                     else
                         otherPlayer.Out.SendObjectDelete(player); // Remove the stealthed player from view.
-                }
-
-                GSUDPPacketOut CreateOutPak1127()
-                {
-                    var outPak = PooledObjectFactory.GetForTick<GSUDPPacketOut>().Init(AbstractPacketLib.GetPacketCode(eServerPackets.PlayerPosition));
-                    outPak.WriteFloatLowEndian(player.X);
-                    outPak.WriteFloatLowEndian(player.Y);
-                    outPak.WriteFloatLowEndian(player.Z);
-                    outPak.WriteFloatLowEndian(player.CurrentSpeed);
-                    outPak.WriteFloatLowEndian(player.FallSpeed);
-                    outPak.WriteShort(client.SessionID);
-                    outPak.WriteShort(player.ObjectID);
-                    outPak.WriteShort(player.CurrentZone.ID);
-                    outPak.WriteByte((byte) stateFlags);
-                    outPak.WriteByte(0);
-                    outPak.WriteShort(steedSeatPosition); // Fall damage flag coming in, steed seat position going out.
-                    outPak.WriteShort(heading);
-                    outPak.WriteByte((byte) actionFlags);
-                    outPak.WriteByte((byte) (player.RPFlag ? 1 : 0));
-                    outPak.WriteByte(0);
-                    outPak.WriteByte(healthByte);
-                    outPak.WriteByte(player.ManaPercent);
-                    outPak.WriteByte(player.EndurancePercent);
-                    outPak.WriteShort(0);
-                    return outPak;
-                }
-
-                GSUDPPacketOut CreateOutPak1124()
-                {
-                    var outPak = PooledObjectFactory.GetForTick<GSUDPPacketOut>().Init(AbstractPacketLib.GetPacketCode(eServerPackets.PlayerPosition));
-                    outPak.WriteFloatLowEndian(player.X);
-                    outPak.WriteFloatLowEndian(player.Y);
-                    outPak.WriteFloatLowEndian(player.Z);
-                    outPak.WriteFloatLowEndian(player.CurrentSpeed);
-                    outPak.WriteFloatLowEndian(player.FallSpeed);
-                    outPak.WriteShort(client.SessionID);
-                    outPak.WriteShort(player.CurrentZone.ID);
-                    outPak.WriteByte((byte) stateFlags);
-                    outPak.WriteByte(0);
-                    outPak.WriteShort(steedSeatPosition); // Fall damage flag coming in, steed seat position going out.
-                    outPak.WriteShort(heading);
-                    outPak.WriteByte((byte) actionFlags);
-                    outPak.WriteByte((byte) (player.RPFlag ? 1 : 0));
-                    outPak.WriteByte(0);
-                    outPak.WriteByte(healthByte);
-                    outPak.WriteByte(player.ManaPercent);
-                    outPak.WriteByte(player.EndurancePercent);
-                    return outPak;
-                }
-
-                GSUDPPacketOut CreateOutPak1112()
-                {
-                    var outPak = PooledObjectFactory.GetForTick<GSUDPPacketOut>().Init(AbstractPacketLib.GetPacketCode(eServerPackets.PlayerPosition));
-                    outPak.WriteShort(client.SessionID);
-                    outPak.WriteShort((ushort) (player.CurrentSpeed & 0x1FF));
-                    outPak.WriteShort((ushort) player.Z);
-                    ushort xOffset = (ushort) (player.X - (player.CurrentZone?.XOffset ?? 0));
-                    outPak.WriteShort(xOffset);
-                    ushort yOffset = (ushort) (player.Y - (player.CurrentZone?.YOffset ?? 0));
-                    outPak.WriteShort(yOffset);
-                    outPak.WriteShort(player.CurrentZone.ID);
-                    outPak.WriteShort(heading);
-                    outPak.WriteShort(steedSeatPosition);
-                    outPak.WriteByte((byte) actionFlags);
-                    outPak.WriteByte(healthByte);
-                    outPak.WriteByte(player.ManaPercent);
-                    outPak.WriteByte(player.EndurancePercent);
-                    outPak.WriteByte((byte) (player.RPFlag ? 1 : 0));
-                    outPak.WriteByte(0);
-                    return outPak;
-                }
-
-                GSUDPPacketOut CreateOutPak190()
-                {
-                    var outPak = PooledObjectFactory.GetForTick<GSUDPPacketOut>().Init(AbstractPacketLib.GetPacketCode(eServerPackets.PlayerPosition));
-                    outPak.WriteShort(client.SessionID);
-                    outPak.WriteShort((ushort) (player.CurrentSpeed & 0x1FF));
-                    outPak.WriteShort((ushort) player.Z);
-                    ushort xOffset = (ushort) (player.X - (player.CurrentZone?.XOffset ?? 0));
-                    outPak.WriteShort(xOffset);
-                    ushort yOffset = (ushort) (player.Y - (player.CurrentZone?.YOffset ?? 0));
-                    outPak.WriteShort(yOffset);
-                    outPak.WriteShort(player.CurrentZone.ID);
-                    outPak.WriteShort(heading);
-                    outPak.WriteShort(steedSeatPosition);
-                    outPak.WriteByte((byte) actionFlags);
-                    outPak.WriteByte(healthByte);
-                    outPak.WriteByte(player.ManaPercent);
-                    outPak.WriteByte(player.EndurancePercent);
-                    outPak.FillString(player.CharacterClass.Name, 32);
-                    outPak.WriteByte((byte) (player.RPFlag ? 1 : 0));
-                    outPak.WriteByte(0);
-                    return outPak;
                 }
             }
 
@@ -924,6 +825,99 @@ namespace DOL.GS.PacketHandler.Client.v168
                 actionFlags &= ~ActionFlags.PET_IN_VIEW_IN__DIVING_OUT;
 
             return actionFlags;
+        }
+
+        private static GSUDPPacketOut CreateOutPak1127(GameClient client, GamePlayer player, StateFlags stateFlags, ushort steedSeatPosition, ushort heading, ActionFlags actionFlags, byte healthByte)
+        {
+            var outPak = PooledObjectFactory.GetForTick<GSUDPPacketOut>().Init(AbstractPacketLib.GetPacketCode(eServerPackets.PlayerPosition));
+            outPak.WriteFloatLowEndian(player.X);
+            outPak.WriteFloatLowEndian(player.Y);
+            outPak.WriteFloatLowEndian(player.Z);
+            outPak.WriteFloatLowEndian(player.CurrentSpeed);
+            outPak.WriteFloatLowEndian(player.FallSpeed);
+            outPak.WriteShort(client.SessionID);
+            outPak.WriteShort(player.ObjectID);
+            outPak.WriteShort(player.CurrentZone.ID);
+            outPak.WriteByte((byte) stateFlags);
+            outPak.WriteByte(0);
+            outPak.WriteShort(steedSeatPosition); // Fall damage flag coming in, steed seat position going out.
+            outPak.WriteShort(heading);
+            outPak.WriteByte((byte) actionFlags);
+            outPak.WriteByte((byte) (player.RPFlag ? 1 : 0));
+            outPak.WriteByte(0);
+            outPak.WriteByte(healthByte);
+            outPak.WriteByte(player.ManaPercent);
+            outPak.WriteByte(player.EndurancePercent);
+            outPak.WriteShort(0);
+            return outPak;
+        }
+
+        private static GSUDPPacketOut CreateOutPak1124(GameClient client, GamePlayer player, StateFlags stateFlags, ushort steedSeatPosition, ushort heading, ActionFlags actionFlags, byte healthByte)
+        {
+            var outPak = PooledObjectFactory.GetForTick<GSUDPPacketOut>().Init(AbstractPacketLib.GetPacketCode(eServerPackets.PlayerPosition));
+            outPak.WriteFloatLowEndian(player.X);
+            outPak.WriteFloatLowEndian(player.Y);
+            outPak.WriteFloatLowEndian(player.Z);
+            outPak.WriteFloatLowEndian(player.CurrentSpeed);
+            outPak.WriteFloatLowEndian(player.FallSpeed);
+            outPak.WriteShort(client.SessionID);
+            outPak.WriteShort(player.CurrentZone.ID);
+            outPak.WriteByte((byte) stateFlags);
+            outPak.WriteByte(0);
+            outPak.WriteShort(steedSeatPosition); // Fall damage flag coming in, steed seat position going out.
+            outPak.WriteShort(heading);
+            outPak.WriteByte((byte) actionFlags);
+            outPak.WriteByte((byte) (player.RPFlag ? 1 : 0));
+            outPak.WriteByte(0);
+            outPak.WriteByte(healthByte);
+            outPak.WriteByte(player.ManaPercent);
+            outPak.WriteByte(player.EndurancePercent);
+            return outPak;
+        }
+
+        private static GSUDPPacketOut CreateOutPak1112(GameClient client, GamePlayer player, ushort steedSeatPosition, ushort heading, ActionFlags actionFlags, byte healthByte)
+        {
+            var outPak = PooledObjectFactory.GetForTick<GSUDPPacketOut>().Init(AbstractPacketLib.GetPacketCode(eServerPackets.PlayerPosition));
+            outPak.WriteShort(client.SessionID);
+            outPak.WriteShort((ushort) (player.CurrentSpeed & 0x1FF));
+            outPak.WriteShort((ushort) player.Z);
+            ushort xOffset = (ushort) (player.X - (player.CurrentZone?.XOffset ?? 0));
+            outPak.WriteShort(xOffset);
+            ushort yOffset = (ushort) (player.Y - (player.CurrentZone?.YOffset ?? 0));
+            outPak.WriteShort(yOffset);
+            outPak.WriteShort(player.CurrentZone.ID);
+            outPak.WriteShort(heading);
+            outPak.WriteShort(steedSeatPosition);
+            outPak.WriteByte((byte) actionFlags);
+            outPak.WriteByte(healthByte);
+            outPak.WriteByte(player.ManaPercent);
+            outPak.WriteByte(player.EndurancePercent);
+            outPak.WriteByte((byte) (player.RPFlag ? 1 : 0));
+            outPak.WriteByte(0);
+            return outPak;
+        }
+
+        private static GSUDPPacketOut CreateOutPak190(GameClient client, GamePlayer player, ushort steedSeatPosition, ushort heading, ActionFlags actionFlags, byte healthByte)
+        {
+            var outPak = PooledObjectFactory.GetForTick<GSUDPPacketOut>().Init(AbstractPacketLib.GetPacketCode(eServerPackets.PlayerPosition));
+            outPak.WriteShort(client.SessionID);
+            outPak.WriteShort((ushort) (player.CurrentSpeed & 0x1FF));
+            outPak.WriteShort((ushort) player.Z);
+            ushort xOffset = (ushort) (player.X - (player.CurrentZone?.XOffset ?? 0));
+            outPak.WriteShort(xOffset);
+            ushort yOffset = (ushort) (player.Y - (player.CurrentZone?.YOffset ?? 0));
+            outPak.WriteShort(yOffset);
+            outPak.WriteShort(player.CurrentZone.ID);
+            outPak.WriteShort(heading);
+            outPak.WriteShort(steedSeatPosition);
+            outPak.WriteByte((byte) actionFlags);
+            outPak.WriteByte(healthByte);
+            outPak.WriteByte(player.ManaPercent);
+            outPak.WriteByte(player.EndurancePercent);
+            outPak.FillString(player.CharacterClass.Name, 32);
+            outPak.WriteByte((byte) (player.RPFlag ? 1 : 0));
+            outPak.WriteByte(0);
+            return outPak;
         }
 
         [Flags]

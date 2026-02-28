@@ -6,6 +6,7 @@ using DOL.Events;
 using DOL.GS;
 using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
+using DOL.GS.PlayerClass;
 
 namespace DOL.GS.Spells
 {
@@ -299,7 +300,7 @@ namespace DOL.GS.Spells
 			if ((effect.Owner is GamePlayer))
 			{
 				GamePlayer casterPlayer = effect.Owner as GamePlayer;
-				if (casterPlayer.GroundTarget != null && casterPlayer.GroundTargetInView)
+				if (casterPlayer.GroundTarget.IsValid && casterPlayer.GroundTargetInView)
 				{
 					GameEventMgr.AddHandler(casterPlayer, GamePlayerEvent.Moving, new DOLEventHandler(PlayerMoves));
 					GameEventMgr.AddHandler(warder, GameLivingEvent.Dying, new DOLEventHandler(BattleWarderDie));
@@ -366,7 +367,7 @@ namespace DOL.GS.Spells
 		public override bool CheckBeginCast(GameLiving selectedTarget)
 		{
 			if (!base.CheckBeginCast(selectedTarget)) return false;
-			if (!(m_caster.GroundTarget != null && m_caster.GroundTargetInView))
+			if (!(m_caster.GroundTarget.IsValid && m_caster.GroundTargetInView))
 			{
 				MessageToCaster("Your area target is out of range.  Set a closer ground position.", eChatType.CT_SpellResisted);
 				return false;
@@ -556,8 +557,8 @@ namespace DOL.GS.Spells
 
 			// Add byNefa 04.02.2011 13:35
 			// Check if Necro try to use ML9 Convoker at own Pet
-			if  (m_player != null && m_player.CharacterClass.ID == (int)eCharacterClass.Necromancer)
-			{ // Caster is a Necro
+			if  (m_player != null && m_player.CharacterClass is ClassDisciple)
+			{
 				NecromancerPet necroPet = target as NecromancerPet;
 				if (necroPet == null || necroPet.Owner == m_player)
 				{ // Caster is a Nekro and his Target is his Own Pet
@@ -690,25 +691,21 @@ namespace DOL.GS.Spells
 			z = Caster.Z;
 			if (Spell.Target == eSpellTarget.AREA)
 			{
-				if (Caster.GroundTargetInView && Caster.GroundTarget != null)
+				if (!Caster.GroundTarget.IsValid)
 				{
-					x = Caster.GroundTarget.X;
-					y = Caster.GroundTarget.Y;
-					z = Caster.GroundTarget.Z;
+					MessageToCaster("You must set a groundtarget!", eChatType.CT_SpellResisted);
+					return false;
 				}
-				else
+
+				if (!Caster.GroundTargetInView)
 				{
-					if (Caster.GroundTarget == null)
-					{
-						MessageToCaster("You must set a groundtarget!", eChatType.CT_SpellResisted);
-						return false;
-					}
-					else
-					{
-						MessageToCaster("Your area target is not in view.", eChatType.CT_SpellResisted);
-						return false;
-					}
+					MessageToCaster("Your area target is not in view.", eChatType.CT_SpellResisted);
+					return false;
 				}
+
+				x = Caster.GroundTarget.X;
+				y = Caster.GroundTarget.Y;
+				z = Caster.GroundTarget.Z;
 			}
 			return true;
 		}
