@@ -347,7 +347,7 @@ namespace DOL.GS.GameEvents
                         PathPoint path = MovementMgr.LoadPath(guard.PathID);
                         if (path != null)
                         {
-                            guard.CurrentWaypoint = path;
+                            guard.CurrentPathPoint = path;
                             guard.MoveOnPath(250);
                             if (log.IsInfoEnabled)
                                 log.Info($"{name} started patrol path '{guard.PathID}'");
@@ -445,7 +445,7 @@ namespace DOL.GS.GameEvents
                             PathPoint path = MovementMgr.LoadPath(guard.PathID);
                             if (path != null)
                             {
-                                guard.CurrentWaypoint = path;
+                                guard.CurrentPathPoint = path;
                                 guard.MoveOnPath(250);
                                 if (log.IsInfoEnabled)
                                     log.Info($"{name} started patrol path '{guard.PathID}'");
