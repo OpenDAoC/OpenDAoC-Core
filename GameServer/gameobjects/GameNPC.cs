@@ -2177,8 +2177,8 @@ namespace DOL.GS
 				WasStealthed = true;
 
 			// [BT] Dirty temporary fix for NPC not spawning on the mesh.
-			// Exclude flying NPCs and pets.
-			if (!Flags.HasFlag(eFlags.FLYING) && this is not GameSummonedPet)
+			// Exclude flying NPCs, pets and consignment merchant (they're not on a walkable surface).
+			if (!Flags.HasFlag(eFlags.FLYING) && this is not GameSummonedPet && this is not GameConsignmentMerchant)
 			{
 				EDtPolyFlags[] filters = PathfindingProvider.Instance.DefaultFilters;
 				Vector3 pos = new(m_x, m_y, m_z);
