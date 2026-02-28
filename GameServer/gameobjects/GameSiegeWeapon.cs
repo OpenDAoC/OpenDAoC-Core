@@ -210,7 +210,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Gets the cached fire target location. Returns the cached location if set, otherwise falls back to current GroundTarget.
 		/// </summary>
-		public Point3D FireTarget => m_cachedFireTarget ?? GroundTarget;
+		public Point3D FireTarget => m_cachedFireTarget ?? (GroundTarget.IsValid ? GroundTarget : null);
 
 		#endregion
 		#region public methode
@@ -335,7 +335,7 @@ namespace DOL.GS
 				return;
 			}
 			if (Owner == null) return;
-			if (Owner.GroundTarget == null)
+			if (!Owner.GroundTarget.IsValid)
 			{
 				Owner.Out.SendMessage("You must set a ground target first!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
@@ -548,7 +548,7 @@ namespace DOL.GS
         /// <returns></returns>
         public int GetActionDelay(SiegeTimer.eAction action)
 		{
-			if (action == SiegeTimer.eAction.Fire && GroundTarget != null)
+			if (action == SiegeTimer.eAction.Fire && GroundTarget.IsValid)
                 return (int)( ActionDelay[(int)action] + this.GetDistanceTo( GroundTarget ) );
 			
 			int delay = ActionDelay[(int)action];
@@ -568,7 +568,7 @@ namespace DOL.GS
 			if (Owner == null)
 				return false;
 			Owner.Stealth(false);
-			if (!Owner.IsAlive || Owner.IsMezzed || Owner.IsStunned)
+			if (Owner.IsIncapacitated)
 			{
 				this.Owner.Out.SendMessage("You can't use this siegeweapon now!", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
 				return false;
