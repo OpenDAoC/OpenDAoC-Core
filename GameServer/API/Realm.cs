@@ -1,8 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using Blackthorn.GS;
 using DOL.GS.Keeps;
 using DOL.GS.ServerRules;
 using Microsoft.Extensions.Caching.Memory;
+using System;
+using System.Collections.Generic;
 
 namespace DOL.GS.API;
 
@@ -17,7 +18,7 @@ public class Realm
 
     public string GetDFOwner()
     {
-        return GlobalConstants.RealmToName(DFEnterJumpPoint.DarknessFallOwner);
+        return GlobalConstants.RealmToName(NPCArea_ZonePoint_DF.DarknessFallOwner);
     }
 
     private static string RealmIDtoString(int realm)
