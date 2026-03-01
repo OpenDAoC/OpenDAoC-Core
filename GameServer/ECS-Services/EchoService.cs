@@ -91,6 +91,8 @@ namespace DOL.GS
             _campMobTakingDamageHandler = new DOLEventHandler(Instance.OnCampMobTakingDamage);
         }
 
+        private static long _lastTick = 0;
+        private const int INTERVAL_MS = 60000;
         public override void Tick()
         {
             // Initialize on first tick
@@ -107,22 +109,28 @@ namespace DOL.GS
                 log.Info("ExplorationManager: Initialized.");
                 return;
             }
+            long currentTime = GameLoop.GameLoopTime;
 
-            // Check for inactive camps that need cleanup
-            CheckInactiveCamps();
-
-            // Check if it's time for periodic broadcasts
-            if (_lastBroadcastTick + BROADCAST_INTERVAL_MS <= GameLoop.GameLoopTime)
+            // tick every 60 seconds instead of every tick
+            if (currentTime - _lastTick >= INTERVAL_MS)
             {
-                BroadcastAllActiveCamps();
-                _lastBroadcastTick = GameLoop.GameLoopTime;
-            }
+                // Check for inactive camps that need cleanup
+                CheckInactiveCamps();
 
-            // Check if it's time to spawn new camps
-            if (_lastRotationTick + ROTATION_INTERVAL_MS <= GameLoop.GameLoopTime)
-            {
-                RotateEchoedCamps();
-                _lastRotationTick = GameLoop.GameLoopTime;
+                // Check if it's time for periodic broadcasts
+                if (_lastBroadcastTick + BROADCAST_INTERVAL_MS <= GameLoop.GameLoopTime)
+                {
+                    BroadcastAllActiveCamps();
+                    _lastBroadcastTick = GameLoop.GameLoopTime;
+                }
+
+                // Check if it's time to spawn new camps
+                if (_lastRotationTick + ROTATION_INTERVAL_MS <= GameLoop.GameLoopTime)
+                {
+                    RotateEchoedCamps();
+                    _lastRotationTick = GameLoop.GameLoopTime;
+                }
+                _lastTick = currentTime;
             }
         }
 
