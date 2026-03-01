@@ -69,6 +69,19 @@ namespace DOL.GS.Commands
                         UpdateItemPrices.StartScript(items);
                         break;
                     }*/
+                case "nukeexcept":
+                    if (player.TargetObject == null)
+                    {
+                        return;
+                    }
+                    foreach (GameNPC npc in player.GetNPCsInRadius(2000))
+                    {
+                        if (player.TargetObject.ObjectID != npc.ObjectID)
+                        {
+                            npc.Die(player);
+                        }
+                    }
+                    break;
                 case "keepc":
                     if (player.TargetObject is GameKeepGuard guard && guard.Component != null)
                     {

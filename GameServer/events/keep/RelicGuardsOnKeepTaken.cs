@@ -98,7 +98,7 @@ namespace DOL.GS.GameEvents
                     Y = position.y,
                     Z = position.z,
                     Heading = position.heading,
-                    CurrentRegionID = regionId
+                    CurrentRegionID = regionId,
                 };
 
                 // Assign the guard to this keep directly
@@ -117,7 +117,12 @@ namespace DOL.GS.GameEvents
 
                 // Refresh template sets up stats, model, level, etc. but will overwrite name
                 GuardTemplateMgr.RefreshTemplate(guard);
-
+                if (guard.Spells == null)
+                {
+                    guard.Spells = new List<Spell>();
+                }
+                guard.Spells.Add(SkillBase.GetSpellByID(9031));
+                guard.SortSpells();
                 // Explicitly ensure realm is set from the keep (should be set by RefreshTemplate, but being explicit)
                 if (keep != null)
                 {
