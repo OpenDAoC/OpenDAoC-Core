@@ -798,6 +798,11 @@ namespace DOL.AI.Brain
 
         public bool ShouldForceReturnToSpawnFromNoDamage()
         {
+            //Npcs which have been damaged are exempt from this mechanic
+            if (Body.Health < Body.MaxHealth)
+            {
+                return false;
+            }
             if (!_isForcedReturningToSpawn || !IsUnderForcedReturnImmunity)
                 RemoveForcedReturnWalkBackImmunityFlag();
 
