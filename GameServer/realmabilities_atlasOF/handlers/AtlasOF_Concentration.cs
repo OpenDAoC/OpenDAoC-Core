@@ -20,12 +20,7 @@ namespace DOL.GS.RealmAbilities
         {
             return 10;
         }
-
-        public override bool CheckRequirement(GamePlayer player)
-        {
-            return AtlasRAHelpers.GetAugAcuityLevel(player) >= 3;
-        }
-
+        
         public override void Execute(GameLiving living)
         {
             if (CheckPreconditions(living, DEAD | SITTING | MEZZED | STUNNED))
