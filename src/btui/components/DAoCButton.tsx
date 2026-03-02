@@ -16,9 +16,9 @@ export default function DAoCButton({
 }: Props) {
   const getClasses = () => {
     if (type === "ingame") {
-      return "daocbutton-normal  ";
+      return `daocbutton-normal ${disabled ? "opacity-50" : ""} `;
     }
-    return "px-4 py-2  charCreationButton font-bold";
+    return `px-4 py-2  charCreationButton font-bold ${disabled ? "opacity-50" : ""} `;
   };
   return (
     <button

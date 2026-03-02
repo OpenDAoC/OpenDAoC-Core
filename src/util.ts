@@ -82,6 +82,7 @@ export enum WindowType {
   ItemDatabase,
   Badges,
   TemplateBuilder,
+  CharacterCustomiser,
 }
 export enum AppConfigFlag {
   DebugCraft = "DebugCraft",

@@ -10,6 +10,17 @@ export interface EntityInfluence {
   tierValue: number;
 }
 
+export interface PlayerBaseStats {
+  strength: number;
+  constitution: number;
+  dexterity: number;
+  quickness: number;
+  intelligence: number;
+  piety: number;
+  empathy: number;
+  charisma: number;
+}
+
 export class PlayerInfo {
   level!: number;
   realm!: number;
@@ -46,6 +57,8 @@ export class PlayerInfo {
     classId: number;
     realm: number;
   }[] = [];
+  baseStats?: PlayerBaseStats;
+  startingStats?: PlayerBaseStats;
 }
 export class ZoneEchoMob {
   mobName!: string;
@@ -69,6 +82,9 @@ export const getPlayerInfo = async (): Promise<PlayerInfo> => {
   console.log("hhhhhhhhhh");
   //console.debug(`[API Plyr]: ${JSON.stringify(data)}`);
   return data;
+};
+export const updatePlayerBaseStats = async (baseStats: PlayerBaseStats) => {
+  return await httpPost(`player/base-stats`, baseStats);
 };
 export const changeCraftSkill = async (skill: eCraftingSkill) => {
   return await httpPost(`choose-craft-skill`, {
