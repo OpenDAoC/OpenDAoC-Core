@@ -3315,7 +3315,7 @@ namespace DOL.GS.ServerProperties
         /// How many minutes a player's recent group size is remembered after leaving a group.
         /// Cleared immediately on zone change, logout, or death+release.
         /// </summary>
-        [ServerProperty("blackthorn", "group_size_cache_duration", "Minutes a player's recent group size is remembered after leaving a group. Cleared instantly on zone change, logout, or release.", 10)]
+        [ServerProperty("blackthorn", "group_size_cache_duration", "Minutes a player's recent group size is remembered after leaving a group. Cleared instantly on zone change, logout, or release.", 5)]
         public static int GROUP_SIZE_CACHE_DURATION;
 
         // Predator System - Disqualification & Cooldowns
@@ -3760,3 +3760,4 @@ namespace DOL.GS.ServerProperties
 		}
 	}
 }
+
