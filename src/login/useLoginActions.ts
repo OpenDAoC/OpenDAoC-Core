@@ -61,6 +61,9 @@ export function useLoginActions({
   const { setToken } = useClientStore();
   const { refetch } = usePlayerInfo();
   const navigate = useNavigate();
+  const redirectUrl = new URLSearchParams(window.location.search).get(
+    "redirect",
+  );
 
   const shouldSuppressErrorMessage = (message: string) =>
     message.trim().toLowerCase() === "invalid access token";
@@ -167,6 +170,10 @@ export function useLoginActions({
 
           setState("logged in");
 
+          if (redirectUrl) {
+            navigate(redirectUrl);
+          }
+
           setPendingLaunch({
             username:
               (accessTokenParam ? data.username : undefined) ||
@@ -240,8 +247,6 @@ export function useLoginActions({
         );
       }
     } else {
-      const params = new URLSearchParams(window.location.search);
-      const redirectUrl = params.get("redirect");
       if (redirectUrl) {
         navigate(redirectUrl);
       }
