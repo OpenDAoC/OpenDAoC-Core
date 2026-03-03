@@ -1696,7 +1696,7 @@ namespace DOL.GS
             // requirement is not allowed. Cache clears on zone change, logout, or release.
             if (player is BTPlayer btPredatorJoiner && GroupSizeCache.IsRecentGroupMember(btPredatorJoiner))
             {
-                player.Out.SendMessage($"You recently left a group. The hunt requires a clear mind,wait {Properties.GROUP_SIZE_CACHE_DURATION} minute(s).",
+                player.Out.SendMessage($"You recently left a group. The hunt requires a clear mind, wait {Properties.GROUP_SIZE_CACHE_DURATION} minute(s).",
                     eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return;
             }
