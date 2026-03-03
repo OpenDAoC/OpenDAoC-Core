@@ -321,6 +321,7 @@ namespace DOL.GS
         {
             // Cancel buff barrels and item charge buffs when bolster ends
             OwnerPlayer.CancelBolsterSensitiveBuffs();
+            OwnerPlayer.BolsterSpellMap = new ConcurrentDictionary<int, Spell>(); ;
 
             // Release any active pets when bolster ends to prevent exploits
             if (OwnerPlayer?.ControlledBrain != null)
