@@ -167,6 +167,13 @@ namespace DOL.GS
         public int HighestRecentGroupSize { get; set; } = 1;
         public DateTime HighestGroupSizeTime { get; set; } = DateTime.MinValue;
 
+        /// <summary>
+        /// Immediately clears the group size memory back to the player's current
+        /// (or solo) size. Called on zone change, logout, and death+release.
+        /// See <see cref="GroupSizeCache"/> for full documentation.
+        /// </summary>
+        public void ResetGroupSizeCache() => GroupSizeCache.Reset(this);
+
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         public BTPlayer(GameClient client, DbCoreCharacter dbChar) : base(client, dbChar)
         {
@@ -758,6 +765,9 @@ namespace DOL.GS
 
         public override void OnZoneChanged(Zone oldZone, Zone newZone)
         {
+            // Zone transition (loading screen) clears group size memory immediately.
+            ResetGroupSizeCache();
+
             base.OnZoneChanged(oldZone, newZone);
 
             if (newZone?.ZoneRegion.ID == 238)
@@ -829,26 +839,11 @@ namespace DOL.GS
             PlayerObjectCache.Clear();
         }
 
-        public int GetScoutingEffectiveGroupSize()
-        {
-            const int CACHE_DURATION_MINUTES = 10;
-            int currentGroupSize = Group?.MemberCount ?? 1;
-
-            if (currentGroupSize > HighestRecentGroupSize)
-            {
-                HighestRecentGroupSize = currentGroupSize;
-                HighestGroupSizeTime = DateTime.Now;
-            }
-
-            if (HighestGroupSizeTime != DateTime.MinValue &&
-                DateTime.Now - HighestGroupSizeTime > TimeSpan.FromMinutes(CACHE_DURATION_MINUTES))
-            {
-                HighestRecentGroupSize = currentGroupSize;
-                HighestGroupSizeTime = DateTime.Now;
-            }
-
-            return HighestRecentGroupSize;
-        }
+        /// <summary>
+        /// Returns the effective group size for intel and gate checks.
+        /// See <see cref="GroupSizeCache.GetEffectiveSize"/> for full documentation.
+        /// </summary>
+        public int GetScoutingEffectiveGroupSize() => GroupSizeCache.GetEffectiveSize(this);
 
         private Zone _lastZone;
 
@@ -2221,6 +2216,9 @@ namespace DOL.GS
         
         public override bool Quit(bool forced)
         {
+            // Logout clears group size memory immediately.
+            ResetGroupSizeCache();
+
             // Stop the removal timer if it's running
             _thidrankiRemovalTimer?.Stop();
             _thidrankiRemovalTimer = null;
@@ -2246,6 +2244,9 @@ namespace DOL.GS
         
         public override void Release(eReleaseType releaseCommand, bool forced)
         {
+            // Death + release clears group size memory immediately.
+            ResetGroupSizeCache();
+
             base.Release(releaseCommand, forced);
             if (Bolstered)
             {
