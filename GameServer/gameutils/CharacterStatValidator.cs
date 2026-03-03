@@ -27,7 +27,8 @@ namespace DOL.GS
             return Validate(character, stats, out distributedPoints);
         }
 
-        public static bool Validate(DbCoreCharacter character, Dictionary<eStat, int> stats, out int distributedPoints)
+        public static bool Validate(DbCoreCharacter character, Dictionary<eStat, int> stats, out int distributedPoints,
+            bool onlyValidateBaseStats = false)
         {
             ICharacterClass charClass = ScriptMgr.FindCharacterClass(character.Class);
             Dictionary<eStat, int> raceStats = GlobalConstants.STARTING_STATS_DICT[(eRace) character.Race];
@@ -39,7 +40,8 @@ namespace DOL.GS
                 charClass.SecondaryStat,
                 charClass.TertiaryStat,
                 character.Level,
-                out distributedPoints);
+                out distributedPoints,
+                onlyValidateBaseStats);
         }
 
         public static bool Validate(
@@ -49,7 +51,8 @@ namespace DOL.GS
             eStat secondaryStat,
             eStat tertiaryStat,
             int currentLevel,
-            out int distributedPoints)
+            out int distributedPoints,
+            bool onlyValidateBaseStats = false)
         {
             ArgumentNullException.ThrowIfNull(characterStats);
             ArgumentNullException.ThrowIfNull(raceStats);
@@ -62,33 +65,37 @@ namespace DOL.GS
                 int raceAmount = entry.Value;
 
                 if (!characterStats.TryGetValue(stat, out int statAmount))
-                    return false;
-
-                int levelAmount = 0;
-
-                for (int lvl = currentLevel; lvl > 5; lvl--)
                 {
-                    if (primaryStat == stat)
-                        levelAmount++;
-
-                    if (secondaryStat == stat && (lvl - 6) % 2 == 0)
-                        levelAmount++;
-
-                    if (tertiaryStat == stat && (lvl - 6) % 3 == 0)
-                        levelAmount++;
+                    return false;
                 }
 
+                int levelAmount = 0;
+                if (!onlyValidateBaseStats)
+                {
+                    for (int lvl = currentLevel; lvl > 5; lvl--)
+                    {
+                        if (primaryStat == stat)
+                            levelAmount++;
+
+                        if (secondaryStat == stat && (lvl - 6) % 2 == 0)
+                            levelAmount++;
+
+                        if (tertiaryStat == stat && (lvl - 6) % 3 == 0)
+                            levelAmount++;
+                    }
+                }
                 int minimumRequired = raceAmount + levelAmount;
                 int above = statAmount - minimumRequired;
 
                 if (above < 0)
+                {
                     return false;
+                }
 
                 distributedPoints += above;
                 distributedPoints += Math.Max(0, above - CostThreshold1);
                 distributedPoints += Math.Max(0, above - CostThreshold2);
             }
-
             return distributedPoints == PointDistributionBudget;
         }
     }

@@ -428,6 +428,19 @@ namespace DOL.GS
                     isLeader = Group?.Leader == m
                 }).ToList()
             }; 
+
+            eRace race = (eRace)(DBCharacter?.Race ?? (int)Race);
+            GlobalConstants.STARTING_STATS_DICT.TryGetValue(race, out Dictionary<eStat, int> startingStatsByRace);
+            int GetStartingStat(eStat stat, int fallbackValue)
+            {
+                if (startingStatsByRace != null && startingStatsByRace.TryGetValue(stat, out int value))
+                {
+                    return value;
+                }
+
+                return fallbackValue;
+            }
+
             return new
             {
                 isValid = true,
@@ -458,7 +471,29 @@ namespace DOL.GS
                 exploreZones = ExploreZones,
                 frontierMonsterSlayingPoints = Settings.FrontierMonsterSlayingPoints,
                 allCharactersInfo = allCharactersInfo,
-                group = groupInfo
+                group = groupInfo,
+                startingStats = new
+                {
+                    strength = GetStartingStat(eStat.STR, DBCharacter?.Strength ?? GetBaseStat(eStat.STR)),
+                    constitution = GetStartingStat(eStat.CON, DBCharacter?.Constitution ?? GetBaseStat(eStat.CON)),
+                    dexterity = GetStartingStat(eStat.DEX, DBCharacter?.Dexterity ?? GetBaseStat(eStat.DEX)),
+                    quickness = GetStartingStat(eStat.QUI, DBCharacter?.Quickness ?? GetBaseStat(eStat.QUI)),
+                    intelligence = GetStartingStat(eStat.INT, DBCharacter?.Intelligence ?? GetBaseStat(eStat.INT)),
+                    piety = GetStartingStat(eStat.PIE, DBCharacter?.Piety ?? GetBaseStat(eStat.PIE)),
+                    empathy = GetStartingStat(eStat.EMP, DBCharacter?.Empathy ?? GetBaseStat(eStat.EMP)),
+                    charisma = GetStartingStat(eStat.CHR, DBCharacter?.Charisma ?? GetBaseStat(eStat.CHR))
+                },
+                baseStats = new
+                {
+                    strength = DBCharacter?.Strength ?? GetBaseStat(eStat.STR),
+                    constitution = DBCharacter?.Constitution ?? GetBaseStat(eStat.CON),
+                    dexterity = DBCharacter?.Dexterity ?? GetBaseStat(eStat.DEX),
+                    quickness = DBCharacter?.Quickness ?? GetBaseStat(eStat.QUI),
+                    intelligence = DBCharacter?.Intelligence ?? GetBaseStat(eStat.INT),
+                    piety = DBCharacter?.Piety ?? GetBaseStat(eStat.PIE),
+                    empathy = DBCharacter?.Empathy ?? GetBaseStat(eStat.EMP),
+                    charisma = DBCharacter?.Charisma ?? GetBaseStat(eStat.CHR)
+                }
             };
         }
 

@@ -69,6 +69,9 @@ namespace DOL.GS.Commands
                         UpdateItemPrices.StartScript(items);
                         break;
                     }*/
+                case "jump":
+                    player.MoveTo(player.TargetObject.CurrentRegionID, player.TargetObject.X, player.TargetObject.Y, player.TargetObject.Z, player.TargetObject.Heading);
+                    break;
                 case "nukeexcept":
                     if (player.TargetObject == null)
                     {
