@@ -199,6 +199,16 @@ Scripts.Players.Region.Message:				[Region] {0}: {1}
 Scripts.Players.LFG.Message:				[LFG] {0}: {1}
 Scripts.Players.Trade.Message:				[Trade] {0}: {1}
 
+# /Buff
+PLCommands.Buff.Err.NotAllowed:						Dieser Befehl kann hier nicht verwendet werden. Ihr müsst Euch in einer Hauptstadt, an einem Grenzlager oder in einem Heimatgebiet befinden.
+PLCommands.Buff.Err.NotInGroup:						Ihr müsst in einer Gruppe sein, um nach Klasse zu zielen.
+PLCommands.Buff.Err.ClassNotFound:					Euer Ziel befindet sich nicht in der Gruppe.
+PLCommands.Buff.Err.TooFarAway:						{0} ist zu weit entfernt!
+PLCommands.Buff.Err.NoTarget:						Ihr braucht ein Ziel!
+PLCommands.Buff.Err.CantSeeTarget:					Euer Ziel ist nicht sichtbar!
+PLCommands.Buff.Err.InvalidShortcut:				"{0}" ist keine gültige Abkürzung.
+PLCommands.Buff.Err.NoBuffAvailable:				"{0}" passt auf keinen Buff, den Ihr wirken könnt.
+
 # /Cancelstyle
 Scripts.Players.Cancelstyle.Set:			Kampfstil-Abbruch {0}geschaltet.
 Scripts.Players.Cancelstyle.On:				an

@@ -5,6 +5,7 @@ using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.GS.Spells;
+using DOL.Language;
 
 namespace DOL.GS.Commands
 {
@@ -22,6 +23,27 @@ namespace DOL.GS.Commands
 
         private static IReadOnlyDictionary<string, eSpellType> _buffLookupTable;
         private static string[] _allBuffKeys;
+        private static readonly HashSet<string> _allowedFrontierAreas = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "Castle Sauvage",
+            "Snowdonia Fortress",
+            "Svasud Faste",
+            "Vindsaul Faste",
+            "Druim Ligen",
+            "Druim Cain",
+            "Hibernia's Hadrian's Wall Outpost",
+            "Hibernia's Odin's Gate Outpost",
+            "Albion's Odin's Gate Outpost",
+            "Albion's Emain Macha Outpost",
+            "Midgard's Emain Macha Outpost",
+            "Midgard's Hadrian's Wall Outpost"
+        };
+        private static readonly HashSet<string> _allowedDfAreas = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "Darkness Falls Albion Entrance",
+            "Darkness Falls Midgard Entrance",
+            "Darkness Falls Hibernia Entrance"
+        };
 
         static BuffCommandHandler()
         {
@@ -80,7 +102,7 @@ namespace DOL.GS.Commands
             {
                 if (args.Length >= 2)
                 {
-                    var helpKeys = string.Join(", ", _buffLookupTable.Keys);
+                    string helpKeys = string.Join(", ", _buffLookupTable.Keys);
                     ChatUtil.SendSystemMessage(client, $"Available buffs: {helpKeys}");
                     ChatUtil.SendSystemMessage(client,
                         "Usage: /buff target <buffs>  or  /buff self <buffs>  or  /buff <class> <buffs> (group only)\n" +
@@ -104,7 +126,7 @@ namespace DOL.GS.Commands
 
             if (!IsInAllowedArea())
             {
-                ChatUtil.SendSystemMessage(client.Player, "PLCommands.Buff.Err.NotAllowed");
+                ChatUtil.SendSystemMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Err.NotAllowed"));
                 return;
             }
 
@@ -123,7 +145,7 @@ namespace DOL.GS.Commands
                 // Class targeting only works in a group
                 if (client.Player.Group == null)
                 {
-                    ChatUtil.SendSystemMessage(client.Player, "PLCommands.Buff.Err.NotInGroup");
+                    ChatUtil.SendSystemMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Err.NotInGroup"));
                     return;
                 }
 
@@ -135,10 +157,10 @@ namespace DOL.GS.Commands
 
                 if (targets.Count == 0)
                 {
-                    string formattedClassName = targetArg.Length > 0 
+                    string formattedClassName = !string.IsNullOrEmpty(targetArg)
                         ? char.ToUpper(targetArg[0]) + targetArg[1..].ToLower()
                         : targetArg;
-                    ChatUtil.SendResistMessage(client.Player, "PLCommands.Buff.Err.ClassNotFound", formattedClassName);
+                    ChatUtil.SendResistMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Err.ClassNotFound", formattedClassName));
                     return;
                 }
 
@@ -160,12 +182,11 @@ namespace DOL.GS.Commands
                 // All targets are out of range; report which players couldn't be reached
                 if (validTargets.Count == 0)
                 {
-                    ChatUtil.SendResistMessage(client.Player, "PLCommands.Buff.Err.TooFarAway", string.Join(", ", outOfRangeNames));
+                    ChatUtil.SendResistMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Err.TooFarAway", string.Join(", ", outOfRangeNames)));
                     return;
                 }
 
                 targets = validTargets;
-                
                 primaryTarget = targets[0];
             }
             else if (targetArg.Equals("self", StringComparison.OrdinalIgnoreCase))
@@ -182,19 +203,19 @@ namespace DOL.GS.Commands
 
                 if (currentTarget == null)
                 {
-                    ChatUtil.SendResistMessage(client.Player, "PLCommands.Buff.Err.NoTarget");
+                    ChatUtil.SendResistMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Err.NoTarget"));
                     return;
                 }
 
                 if (!client.Player.TargetInView)
                 {
-                    ChatUtil.SendResistMessage(client.Player, "PLCommands.Buff.Err.CantSeeTarget");
+                    ChatUtil.SendResistMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Err.CantSeeTarget"));
                     return;
                 }
 
                 if (!client.Player.IsWithinRadius(currentTarget, RANGE))
                 {
-                    ChatUtil.SendResistMessage(client.Player, "PLCommands.Buff.Err.TooFarAway", currentTarget.GetName(0, true));
+                    ChatUtil.SendResistMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Err.TooFarAway", currentTarget.GetName(0, true)));
                     return;
                 }
 
@@ -230,7 +251,7 @@ namespace DOL.GS.Commands
 
                 if (!_buffLookupTable.TryGetValue(buffKey, out eSpellType buffType))
                 {
-                    ChatUtil.SendSystemMessage(client.Player, "PLCommands.Buff.Err.InvalidShortcut", rawBuffKey);
+                    ChatUtil.SendSystemMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Err.InvalidShortcut", rawBuffKey));
                     continue;
                 }
 
@@ -255,7 +276,7 @@ namespace DOL.GS.Commands
                 if (validSpells.Count == 0)
                 {
                     if (!isCastingEveryBuff)
-                        ChatUtil.SendSystemMessage(client.Player, "PLCommands.Buff.Err.NoBuffAvailable", rawBuffKey);
+                        ChatUtil.SendSystemMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Err.NoBuffAvailable", rawBuffKey));
 
                     continue;
                 }
@@ -293,30 +314,13 @@ namespace DOL.GS.Commands
                 // Old frontiers
                 if (client.Player.CurrentZone.IsOF)
                 {
-                    if (CheckBorderKeep())
-                        return true;
+                    return CheckBorderKeep() || client.Player.CurrentAreas.OfType<AbstractArea>().Any(area => _allowedFrontierAreas.Contains(area.Description));
+                }
 
-                    foreach (AbstractArea area in client.Player.CurrentAreas.OfType<AbstractArea>())
-                    {
-                        switch (area.Description)
-                        {
-                            case "Castle Sauvage":
-                            case "Snowdonia Fortress":
-                            case "Svasud Faste":
-                            case "Vindsaul Faste":
-                            case "Druim Ligen":
-                            case "Druim Cain":
-                            case "Hibernia's Hadrian's Wall Outpost":
-                            case "Hibernia's Odin's Gate Outpost":
-                            case "Albion's Odin's Gate Outpost":
-                            case "Albion's Emain Macha Outpost":
-                            case "Midgard's Emain Macha Outpost":
-                            case "Midgard's Hadrian's Wall Outpost":
-                                return true;
-                        }
-                    }
-
-                    return false;
+                // DF
+                if (client.Player.CurrentZone.ID == 249)
+                {
+                    return client.Player.CurrentAreas.OfType<AbstractArea>().Any(area => _allowedDfAreas.Contains(area.Description));
                 }
 
                 // Thid
@@ -391,7 +395,7 @@ namespace DOL.GS.Commands
                     Range = RANGE
                 };
 
-                return new BuffCommandSpell(dbSpell, 0, spellsToCast, intendedTargets);
+                return new BuffCommandSpell(dbSpell, 0, spellsToCast, intendedTargets, isClassTarget);
             }
         }
     }
@@ -400,11 +404,13 @@ namespace DOL.GS.Commands
     {
         public List<(Spell, SpellLine)> BuffsToCast { get; }
         public List<GameLiving> IntendedTargets { get; }
+        public bool IsClassMode { get; }
 
-        public BuffCommandSpell(DbSpell dbspell, int requiredLevel, List<(Spell, SpellLine)> buffsToCast, List<GameLiving> intendedTargets) : base(dbspell, requiredLevel)
+        public BuffCommandSpell(DbSpell dbspell, int requiredLevel, List<(Spell, SpellLine)> buffsToCast, List<GameLiving> intendedTargets, bool isClassMode = false) : base(dbspell, requiredLevel)
         {
             BuffsToCast = buffsToCast;
             IntendedTargets = intendedTargets;
+            IsClassMode = isClassMode;
         }
     }
 
@@ -427,6 +433,10 @@ namespace DOL.GS.Commands
                     if (spell is null)
                         continue;
 
+                    // SAFETY: SELF spells can only apply to the caster, never to other targets
+                    if (spell.Target == eSpellTarget.SELF && Caster != resolvedTarget)
+                        continue;
+
                     if (spell.Clone() is not Spell clonedSpell)
                         continue;
 
@@ -435,7 +445,10 @@ namespace DOL.GS.Commands
                     if (ScriptMgr.CreateSpellHandler(Caster, clonedSpell, spellLine) is not SpellHandler spellHandler)
                         continue;
 
-                    spellHandler.ApplyEffectOnTarget(resolvedTarget);
+                    spellHandler.Target = resolvedTarget;
+                    if (buffCommandSpell.IsClassMode)
+                        spellHandler.HasLos = true;
+                    spellHandler.Tick();
                 }
             }
         }
