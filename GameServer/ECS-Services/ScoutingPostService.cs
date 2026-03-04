@@ -281,7 +281,7 @@ namespace DOL.GS
 				return reports;
 
 			int observerGroupSize = player is BTPlayer btPlayer
-				? btPlayer.GetScoutingEffectiveGroupSize()
+				? GroupSizeCache.GetEffectiveSize(btPlayer)
 				: (player.Group?.MemberCount ?? 1);
 
 			// First, collect all unique enemies from all posts to avoid duplicates
@@ -344,21 +344,22 @@ namespace DOL.GS
 				}
 			}
 
-			// Process solo enemies - assign each to the closest post (only if observer is solo)
-			if (observerGroupSize == 1)
+			// Process solo/disbanded enemies.
+			// Always report solo enemies as size 1 — the anti-exploit is purely on the
+			// observer side (observerGroupSize is cached, so a disbanded observer cannot
+			// lower their threshold to see smaller enemies).
+			foreach (var solo in soloEnemies)
 			{
-				foreach (var solo in soloEnemies)
-				{
-					// Find the closest friendly post to this solo player
-					var closestPost = friendlyPosts
-						.OrderBy(p => p.GetDistanceTo(solo))
-						.FirstOrDefault();
+				if (1 < observerGroupSize) continue;
 
-					if (closestPost != null)
-					{
-						var sighting = CreateSighting(closestPost, solo, 1);
-						sightingsByPost[closestPost].Add(sighting);
-					}
+				var closestPost = friendlyPosts
+					.OrderBy(p => p.GetDistanceTo(solo))
+					.FirstOrDefault();
+
+				if (closestPost != null)
+				{
+					var sighting = CreateSighting(closestPost, solo, 1);
+					sightingsByPost[closestPost].Add(sighting);
 				}
 			}
 

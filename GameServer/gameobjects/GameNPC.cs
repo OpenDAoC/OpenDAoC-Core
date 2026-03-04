@@ -2378,11 +2378,8 @@ namespace DOL.GS
 				}
 			}
 
-		if (Brain != null)
-			Brain.Stop();
-		StopFollowing();
-		TempProperties.RemoveProperty(CHARMED_TICK_PROP);
-		base.Delete();
+			TempProperties.RemoveProperty(CHARMED_TICK_PROP);
+			base.Delete();
 		}
 
 		#endregion

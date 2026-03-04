@@ -113,6 +113,12 @@ namespace DOL.GS
                 return false;
             }
 
+            if (living is GamePlayer predatorCandidate && (PredatorService.PlayerIsActive(predatorCandidate) || PredatorService.IsPlayerQueued(predatorCandidate)))
+            {
+                predatorCandidate.Out.SendMessage("You cannot join a group while you are active or queued in the hunt. Leave the hunt first.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
             // // Hardcore check: HC players can only group with other HC players
             // if (living is GamePlayer HCplayer)
             // {
@@ -152,7 +158,17 @@ namespace DOL.GS
                 living.GroupIndex = (byte) (memberCount - 1);
             }
 
+            // Update the group size cache first so the listed size is accurate for the messages below.
+            // If the joining player carries a higher cached size from a previous group, all current
+            // members are raised to that size. The timer from the original group is preserved.
+            UpdateScoutingGroupSizeCache();
+            int listedSize = living is BTPlayer btJoiner ? btJoiner.HighestRecentGroupSize : memberCount;
+
             SendMessageToGroupMembers($"{living.Name} has joined the group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            if (listedSize > memberCount && memberCount > 1)
+                SendMessageToGroupMembers($"Your group size is currently {memberCount}. This group is currently listed as a group of {listedSize}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            else
+                SendMessageToGroupMembers($"Your group size is currently {memberCount}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
             if (living is GamePlayer player)
             {
@@ -219,7 +235,6 @@ namespace DOL.GS
 
             UpdateMember(living, true, true);
             UpdateGroupWindow();
-            UpdateScoutingGroupSizeCache();
             GameEventMgr.Notify(GroupEvent.MemberJoined, this, new MemberJoinedEventArgs(living));
 
             // Handle group task quest creation/updating
@@ -248,6 +263,11 @@ namespace DOL.GS
             }
 
             SendMessageToGroupMembers($"{living.Name} has left the group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            // Start the group size memory countdown from the exact moment the player leaves.
+            if (living is BTPlayer leavingBtPlayer)
+                GroupSizeCache.StartCountdown(leavingBtPlayer);
+
             UpdateScoutingGroupSizeCache();
 
             // Update Player.
@@ -414,19 +434,15 @@ namespace DOL.GS
             }
         }
 
+        /// <summary>
+        /// Propagates the highest cached group size to all members.
+        /// See <see cref="GroupSizeCache.PropagateToGroup"/> for full documentation.
+        /// </summary>
         private void UpdateScoutingGroupSizeCache()
         {
             lock (_groupMembersLock)
             {
-                int currentSize = _groupMembers.Count;
-                foreach (GameLiving member in _groupMembers)
-                {
-                    if (member is BTPlayer btPlayer && currentSize > btPlayer.HighestRecentGroupSize)
-                    {
-                        btPlayer.HighestRecentGroupSize = currentSize;
-                        btPlayer.HighestGroupSizeTime = DateTime.Now;
-                    }
-                }
+                GroupSizeCache.PropagateToGroup(_groupMembers);
             }
         }
 
