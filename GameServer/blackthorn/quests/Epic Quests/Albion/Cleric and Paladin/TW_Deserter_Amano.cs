@@ -103,7 +103,7 @@ namespace Blackthorn.GS
             var wArgs = args.Source as BTPlayer;
             if (wArgs == null) return;
 
-            if (args.Target is not GameTrainer trainer)
+            if (args.Target is not GameTrainer trainer || trainer.TrainedClass != (eCharacterClass)wArgs.CharacterClass.ID)
                 return;
 
             trainer.SayTo(wArgs, $"Ah, {wArgs.Name}! The Church has need of your skills. A former brother in faith has [abandoned] " +
@@ -115,7 +115,7 @@ namespace Blackthorn.GS
             var wArgs = args.Source as BTPlayer;
             if (wArgs == null) return;
 
-            if (args.Target is not GameTrainer trainer)
+            if (args.Target is not GameTrainer trainer || trainer.TrainedClass != (eCharacterClass)wArgs.CharacterClass.ID)
                 return;
 
             var currentQuest = wArgs.IsDoingQuest(typeof(Quest_TW_DeserterAmano)) as Quest_TW_DeserterAmano;

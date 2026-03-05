@@ -111,7 +111,7 @@ namespace Blackthorn.GS
             var wArgs = args.Source as BTPlayer;
             if (wArgs == null) return;
 
-            if (args.Target is not GameTrainer trainer)
+            if (args.Target is not GameTrainer trainer || trainer.TrainedClass != (eCharacterClass)wArgs.CharacterClass.ID)
                 return;
 
             trainer.SayTo(wArgs, $"Ah, {wArgs.Name}! The Church faces a dire crisis. A dark [curse] has fallen upon the " +
@@ -123,7 +123,7 @@ namespace Blackthorn.GS
             var wArgs = args.Source as BTPlayer;
             if (wArgs == null) return;
 
-            if (args.Target is not GameTrainer trainer)
+            if (args.Target is not GameTrainer trainer || trainer.TrainedClass != (eCharacterClass)wArgs.CharacterClass.ID)
                 return;
 
             var currentQuest = wArgs.IsDoingQuest(typeof(Quest_TW_AbolishmentOfSacrifice)) as Quest_TW_AbolishmentOfSacrifice;
@@ -625,7 +625,7 @@ namespace Blackthorn.GS
 
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
         {
-            return target is GameTrainer;
+            return target is GameTrainer trainer && trainer.TrainedClass == (eCharacterClass)player.CharacterClass.ID;
         }
     }
 }
