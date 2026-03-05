@@ -360,15 +360,13 @@ namespace DOL.GS.Commands
                 return;
 
             // Pre-check: fail fast if the player can't afford the total cost right now.
+            // Each spell is counted once regardless of how many targets receive it.
             int expectedManaCost = 0;
 
-            foreach (GameLiving t in targets)
+            foreach ((Spell spell, SpellLine line) in buffsToCast)
             {
-                foreach ((Spell spell, SpellLine line) in buffsToCast)
-                {
-                    if (spell is not null && ScriptMgr.CreateSpellHandler(client.Player, spell, line) is SpellHandler h)
-                        expectedManaCost += h.PowerCost(t);
-                }
+                if (spell is not null && ScriptMgr.CreateSpellHandler(client.Player, spell, line) is SpellHandler h)
+                    expectedManaCost += h.PowerCost(targets[0]);
             }
 
             if (client.Player.Mana < expectedManaCost)
@@ -537,18 +535,16 @@ namespace DOL.GS.Commands
         {
             if (Spell is BuffCommandSpell buffCommandSpell)
             {
+                // Each spell is counted once regardless of how many targets receive it.
                 int totalCost = 0;
 
-                foreach (GameLiving resolvedTarget in buffCommandSpell.IntendedTargets)
+                foreach ((Spell spell, SpellLine spellLine) in buffCommandSpell.BuffsToCast)
                 {
-                    foreach ((Spell spell, SpellLine spellLine) in buffCommandSpell.BuffsToCast)
-                    {
-                        if (spell is null)
-                            continue;
+                    if (spell is null)
+                        continue;
 
-                        if (ScriptMgr.CreateSpellHandler(Caster, spell, spellLine) is SpellHandler handler)
-                            totalCost += handler.PowerCost(resolvedTarget);
-                    }
+                    if (ScriptMgr.CreateSpellHandler(Caster, spell, spellLine) is SpellHandler handler)
+                        totalCost += handler.PowerCost(buffCommandSpell.IntendedTargets[0]);
                 }
 
                 if (Caster.Mana < totalCost)
