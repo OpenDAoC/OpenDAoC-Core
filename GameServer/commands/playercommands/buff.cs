@@ -5,13 +5,13 @@ using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.GS.Spells;
+using DOL.Language;
 
 namespace DOL.GS.Commands
 {
-    [CmdAttribute("&buff", ePrivLevel.Player, "Buff the target or all group members of a class",
-        "/buff target <buffs>  -  Buffs your current target",
-        "/buff self <buffs>  -  Buffs yourself",
-        "/buff <class> <buffs>  -  Buffs all group members of that class (must be grouped)",
+    [CmdAttribute("&buff", ePrivLevel.Player, "Buff Command",
+        "/buff <self|target|class> <buffs|all> Buffs the specified target with the specified buffs (see below)",
+        "/buff pet Buffs your pet with highest available pet buffs",
         "Example: /buff target dex,con,saf",
         "Example: /buff shaman dex,con  (buffs every shaman in your group)",
         "Prefix a buff with 'low' to use the 2nd highest tier (e.g. lowdq, lowsc, lowstr)",
@@ -22,6 +22,7 @@ namespace DOL.GS.Commands
 
         private static IReadOnlyDictionary<string, eSpellType> _buffLookupTable;
         private static string[] _allBuffKeys;
+        private static string _helpKeysDisplay;
 
         static BuffCommandHandler()
         {
@@ -68,7 +69,12 @@ namespace DOL.GS.Commands
                 {"piercing", eSpellType.PiercingMagic}
             };
 
-            _allBuffKeys = _buffLookupTable.Keys.ToArray();
+            _allBuffKeys = _buffLookupTable
+                .GroupBy(kv => kv.Value)
+                .Select(g => g.First().Key)
+                .ToArray();
+
+            _helpKeysDisplay = string.Join(", ", _buffLookupTable.Keys);
         }
 
         public void OnCommand(GameClient client, string[] args)
@@ -80,13 +86,14 @@ namespace DOL.GS.Commands
             {
                 if (args.Length >= 2)
                 {
-                    var helpKeys = string.Join(", ", _buffLookupTable.Keys);
-                    ChatUtil.SendSystemMessage(client, $"Available buffs: {helpKeys}");
+                    ChatUtil.SendSystemMessage(client, $"Available shortcuts: {_helpKeysDisplay}");
                     ChatUtil.SendSystemMessage(client,
-                        "Usage: /buff target <buffs>  or  /buff self <buffs>  or  /buff <class> <buffs> (group only)\n" +
-                        "Main shortcuts: dq, sc, acu, dex, con, str, af, saf, haste, da, ds, abs, reg, end, pom, piercing\n" +
-                        "Prefix any buff with 'low' to use the 2nd highest tier (e.g. lowdq, lowsc).\n" +
-                        "Separate multiple buffs with a comma. Use 'all' to cast everything you can.");
+                        "/buff <self|target|class> <buffs|all> Buffs the specified target with the specified buffs\n" +
+                        "/buff pet Buffs your pet with highest available pet buffs\n" +
+                        "Example target/self: /buff target dex,con,saf\n" +
+                        "Example class: /buff shaman dex,con  (buffs every shaman in your group)\n" +
+                        "Prefix a buff with 'low' to use the 2nd highest tier (e.g. lowdq, lowsc, lowstr)\n" +
+                        "Use 'all' to cast everything you can.");
                 }
                 else
                 {
@@ -96,7 +103,12 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            if (args.Length < 3)
+            string targetArg = args[1];
+
+            // /buff pet needs no buff-key argument; all other modes require one.
+            bool isPetTarget = targetArg.Equals("pet", StringComparison.OrdinalIgnoreCase);
+
+            if (args.Length < 3 && !isPetTarget)
             {
                 DisplaySyntax(client);
                 return;
@@ -104,13 +116,13 @@ namespace DOL.GS.Commands
 
             if (!IsInAllowedArea())
             {
-                ChatUtil.SendSystemMessage(client.Player, "PLCommands.Buff.Err.NotAllowed");
+                ChatUtil.SendSystemMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Err.NotAllowed"));
                 return;
             }
 
-            string targetArg = args[1];
             bool isClassTarget = !targetArg.Equals("target", StringComparison.OrdinalIgnoreCase) &&
-                                 !targetArg.Equals("self", StringComparison.OrdinalIgnoreCase);
+                                 !targetArg.Equals("self", StringComparison.OrdinalIgnoreCase) &&
+                                 !isPetTarget;
 
             // Resolve targets.
             // All three modes (target, self, class) lock targets at command time.
@@ -123,7 +135,7 @@ namespace DOL.GS.Commands
                 // Class targeting only works in a group
                 if (client.Player.Group == null)
                 {
-                    ChatUtil.SendSystemMessage(client.Player, "PLCommands.Buff.Err.NotInGroup");
+                    ChatUtil.SendSystemMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Err.NotInGroup"));
                     return;
                 }
 
@@ -138,7 +150,7 @@ namespace DOL.GS.Commands
                     string formattedClassName = targetArg.Length > 0 
                         ? char.ToUpper(targetArg[0]) + targetArg[1..].ToLower()
                         : targetArg;
-                    ChatUtil.SendResistMessage(client.Player, "PLCommands.Buff.Err.ClassNotFound", formattedClassName);
+                    ChatUtil.SendResistMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Err.ClassNotFound", formattedClassName));
                     return;
                 }
 
@@ -160,12 +172,15 @@ namespace DOL.GS.Commands
                 // All targets are out of range; report which players couldn't be reached
                 if (validTargets.Count == 0)
                 {
-                    ChatUtil.SendResistMessage(client.Player, "PLCommands.Buff.Err.TooFarAway", string.Join(", ", outOfRangeNames));
+                    ChatUtil.SendResistMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Err.TooFarAway", string.Join(", ", outOfRangeNames)));
                     return;
                 }
 
                 targets = validTargets;
-                
+
+                if (outOfRangeNames.Count > 0)
+                    ChatUtil.SendSystemMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Warn.SomeOutOfRange", string.Join(", ", outOfRangeNames)));
+
                 primaryTarget = targets[0];
             }
             else if (targetArg.Equals("self", StringComparison.OrdinalIgnoreCase))
@@ -173,6 +188,26 @@ namespace DOL.GS.Commands
                 // Self: always lock to caster.
                 targets.Add(client.Player);
                 primaryTarget = client.Player;
+            }
+            else if (isPetTarget)
+            {
+                // Pet: always targets the player's own controlled pet (no target selection needed).
+                GameNPC pet = client.Player.ControlledBrain?.Body;
+
+                if (pet == null)
+                {
+                    ChatUtil.SendResistMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Err.NoPet"));
+                    return;
+                }
+
+                if (!client.Player.IsWithinRadius(pet, RANGE))
+                {
+                    ChatUtil.SendResistMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Err.TooFarAway", pet.GetName(0, true)));
+                    return;
+                }
+
+                targets.Add(pet);
+                primaryTarget = pet;
             }
             else
             {
@@ -182,19 +217,19 @@ namespace DOL.GS.Commands
 
                 if (currentTarget == null)
                 {
-                    ChatUtil.SendResistMessage(client.Player, "PLCommands.Buff.Err.NoTarget");
+                    ChatUtil.SendResistMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Err.NoTarget"));
                     return;
                 }
 
                 if (!client.Player.TargetInView)
                 {
-                    ChatUtil.SendResistMessage(client.Player, "PLCommands.Buff.Err.CantSeeTarget");
+                    ChatUtil.SendResistMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Err.CantSeeTarget"));
                     return;
                 }
 
                 if (!client.Player.IsWithinRadius(currentTarget, RANGE))
                 {
-                    ChatUtil.SendResistMessage(client.Player, "PLCommands.Buff.Err.TooFarAway", currentTarget.GetName(0, true));
+                    ChatUtil.SendResistMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Err.TooFarAway", currentTarget.GetName(0, true)));
                     return;
                 }
 
@@ -210,69 +245,137 @@ namespace DOL.GS.Commands
             // Pets have no group, so GROUP spells are intentionally not allowed on them.
             bool sameGroup = isClassTarget || (client.Player.Group == null ? client.Player == primaryTarget : client.Player.Group == primaryTarget.Group);
 
-            // Buff keys are comma-separated in args[2] (spaces around commas are ignored)
-            string[] buffKeys = args[2].Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            bool isCastingEveryBuff = buffKeys.Length > 0 && buffKeys[0].Equals("all", StringComparison.OrdinalIgnoreCase);
-
-            if (isCastingEveryBuff)
-                buffKeys = _allBuffKeys;
-
-            List<(Spell, SpellLine)> buffsToCast = new(buffKeys.Length);
+            List<(Spell, SpellLine)> buffsToCast = new();
             List<(Skill, Skill)> useableSkills = client.Player.GetAllUsableSkills();
             List<(SpellLine, List<Skill>)> useableLists = client.Player.GetAllUsableListSpells();
-            List<(Spell spell, SpellLine spellLine)> validSpells = new();
 
-            foreach (string rawBuffKey in buffKeys)
+            if (isPetTarget)
             {
-                // Support 'low' prefix to select the 2nd highest tier (e.g. lowdq, lowsc)
-                bool isLow = rawBuffKey.StartsWith("low", StringComparison.OrdinalIgnoreCase) && rawBuffKey.Length > 3;
-                string buffKey = isLow ? rawBuffKey[3..] : rawBuffKey;
-
-                if (!_buffLookupTable.TryGetValue(buffKey, out eSpellType buffType))
-                {
-                    ChatUtil.SendSystemMessage(client.Player, "PLCommands.Buff.Err.InvalidShortcut", rawBuffKey);
-                    continue;
-                }
-
-                // Collect all valid spells for this buff type so we can select by rank
-                validSpells.Clear();
+                // Auto-collect all usable PET-targeted spells, excluding heals.
+                // Keep the strongest (highest value, then damage) per spell type.
+                Dictionary<eSpellType, (Spell spell, SpellLine spellLine)> bestPerType = new();
 
                 foreach ((Skill skill, Skill line) in useableSkills)
                 {
-                    if (skill is Spell useableSpell && line is SpellLine useableLine && IsValidSpell(useableSpell, buffType))
-                        validSpells.Add((useableSpell, useableLine));
+                    if (skill is Spell s && line is SpellLine sl && IsCandidatePetSpell(s))
+                        TryAddBest(bestPerType, s, sl);
                 }
 
                 foreach ((SpellLine line, List<Skill> spells) in useableLists)
                 {
                     foreach (Skill skill in spells)
                     {
-                        if (skill is Spell useableSpell && IsValidSpell(useableSpell, buffType))
-                            validSpells.Add((useableSpell, line));
+                        if (skill is Spell s && IsCandidatePetSpell(s))
+                            TryAddBest(bestPerType, s, line);
                     }
                 }
 
-                if (validSpells.Count == 0)
-                {
-                    if (!isCastingEveryBuff)
-                        ChatUtil.SendSystemMessage(client.Player, "PLCommands.Buff.Err.NoBuffAvailable", rawBuffKey);
+                buffsToCast.AddRange(bestPerType.Values);
 
-                    continue;
+                static bool IsCandidatePetSpell(Spell spell) =>
+                    spell.Target == eSpellTarget.PET &&
+                    !spell.IsPulsing &&
+                    spell.RecastDelay == 0 &&
+                    (spell.IsConcentration || spell.Duration > 300000) &&
+                    spell.SpellType is not (
+                        eSpellType.Heal or eSpellType.HealOverTime or eSpellType.HealthRegenBuff or
+                        eSpellType.CombatHeal or eSpellType.MercHeal or eSpellType.OmniHeal or
+                        eSpellType.PBAoEHeal or eSpellType.PBAEHeal or eSpellType.SickHeal or
+                        eSpellType.SpreadHeal or eSpellType.EnduranceHeal or eSpellType.PowerHeal or
+                        eSpellType.SavageEnduranceHeal or eSpellType.EfficientHealing or eSpellType.HealFlask);
+
+                static void TryAddBest(Dictionary<eSpellType, (Spell spell, SpellLine spellLine)> dict, Spell spell, SpellLine line)
+                {
+                    if (!dict.TryGetValue(spell.SpellType, out var cur) ||
+                        spell.Value > cur.spell.Value ||
+                        (spell.Value == cur.spell.Value && spell.Damage > cur.spell.Damage))
+                        dict[spell.SpellType] = (spell, line);
                 }
+            }
+            else
+            {
+                // Buff keys are comma-separated in args[2] (spaces around commas are ignored)
+                string[] buffKeys = args[2].Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+                bool isCastingEveryBuff = buffKeys.Length > 0 && buffKeys[0].Equals("all", StringComparison.OrdinalIgnoreCase);
 
-                // Sort descending by value then damage so index 0 = strongest, 1 = 2nd strongest
-                validSpells.Sort(static (a, b) =>
+                if (isCastingEveryBuff)
+                    buffKeys = _allBuffKeys;
+
+                List<(Spell spell, SpellLine spellLine)> validSpells = new();
+                HashSet<eSpellType> addedTypes = new(buffKeys.Length);
+
+                foreach (string rawBuffKey in buffKeys)
                 {
-                    int cmp = b.spell.Value.CompareTo(a.spell.Value);
-                    return cmp != 0 ? cmp : b.spell.Damage.CompareTo(a.spell.Damage);
-                });
+                    // Support 'low' prefix to select the 2nd highest tier (e.g. lowdq, lowsc)
+                    bool isLow = rawBuffKey.StartsWith("low", StringComparison.OrdinalIgnoreCase) && rawBuffKey.Length > 3;
+                    string buffKey = isLow ? rawBuffKey[3..] : rawBuffKey;
 
-                int spellIndex = isLow && validSpells.Count > 1 ? 1 : 0;
-                buffsToCast.Add(validSpells[spellIndex]);
+                    if (!_buffLookupTable.TryGetValue(buffKey, out eSpellType buffType))
+                    {
+                        ChatUtil.SendSystemMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Err.InvalidShortcut", rawBuffKey));
+                        continue;
+                    }
+
+                    // Collect all valid spells for this buff type so we can select by rank
+                    validSpells.Clear();
+
+                    foreach ((Skill skill, Skill line) in useableSkills)
+                    {
+                        if (skill is Spell useableSpell && line is SpellLine useableLine && IsValidSpell(useableSpell, buffType))
+                            validSpells.Add((useableSpell, useableLine));
+                    }
+
+                    foreach ((SpellLine line, List<Skill> spells) in useableLists)
+                    {
+                        foreach (Skill skill in spells)
+                        {
+                            if (skill is Spell useableSpell && IsValidSpell(useableSpell, buffType))
+                                validSpells.Add((useableSpell, line));
+                        }
+                    }
+
+                    if (validSpells.Count == 0)
+                    {
+                        if (!isCastingEveryBuff)
+                            ChatUtil.SendSystemMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Err.NoBuffAvailable", rawBuffKey));
+
+                        continue;
+                    }
+
+                    // Sort descending by value then damage so index 0 = strongest, 1 = 2nd strongest
+                    validSpells.Sort(static (a, b) =>
+                    {
+                        int cmp = b.spell.Value.CompareTo(a.spell.Value);
+                        return cmp != 0 ? cmp : b.spell.Damage.CompareTo(a.spell.Damage);
+                    });
+
+                    int spellIndex = isLow && validSpells.Count > 1 ? 1 : 0;
+
+                    if (addedTypes.Add(validSpells[spellIndex].spell.SpellType))
+                        buffsToCast.Add(validSpells[spellIndex]);
+                }
             }
 
             if (buffsToCast.Count == 0)
                 return;
+
+            // Pre-check: fail fast if the player can't afford the total cost right now.
+            int expectedManaCost = 0;
+
+            foreach (GameLiving t in targets)
+            {
+                foreach ((Spell spell, SpellLine line) in buffsToCast)
+                {
+                    if (spell is not null && ScriptMgr.CreateSpellHandler(client.Player, spell, line) is SpellHandler h)
+                        expectedManaCost += h.PowerCost(t);
+                }
+            }
+
+            if (client.Player.Mana < expectedManaCost)
+            {
+                ChatUtil.SendSystemMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Err.NotEnoughPower"));
+                return;
+            }
 
             BuffCommandSpell buffCommandSpell = CreateBuffCommandSpell(buffsToCast, targets);
             SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Reserved_Spells);
@@ -317,6 +420,21 @@ namespace DOL.GS.Commands
                     }
 
                     return false;
+                }
+
+                // Darkness Falls
+                if (client.Player.CurrentRegion.ID == 249)
+                {
+                    foreach (AbstractArea area in client.Player.CurrentAreas.OfType<AbstractArea>())
+                    {
+                        switch (area.Description)
+                        {
+                            case "Darkness Falls Albion Entrance":
+                            case "Darkness Falls Midgard Entrance":
+                            case "Darkness Falls Hibernia Entrance":
+                                return true;
+                        }
+                    }
                 }
 
                 // Thid
@@ -414,6 +532,38 @@ namespace DOL.GS.Commands
         public BuffCommandSpellHandler(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) { }
 
         public override eProperty Property1 => eProperty.Undefined;
+
+        public override void FinishSpellCast(GameLiving target)
+        {
+            if (Spell is BuffCommandSpell buffCommandSpell)
+            {
+                int totalCost = 0;
+
+                foreach (GameLiving resolvedTarget in buffCommandSpell.IntendedTargets)
+                {
+                    foreach ((Spell spell, SpellLine spellLine) in buffCommandSpell.BuffsToCast)
+                    {
+                        if (spell is null)
+                            continue;
+
+                        if (ScriptMgr.CreateSpellHandler(Caster, spell, spellLine) is SpellHandler handler)
+                            totalCost += handler.PowerCost(resolvedTarget);
+                    }
+                }
+
+                if (Caster.Mana < totalCost)
+                {
+                    if (Caster is GamePlayer p)
+                        ChatUtil.SendResistMessage(p, LanguageMgr.GetTranslation(p.Client.Account.Language, "PLCommands.Buff.Err.NotEnoughPower"));
+
+                    return;
+                }
+
+                Caster.Mana -= totalCost;
+            }
+
+            base.FinishSpellCast(target);
+        }
 
         public override void OnDirectEffect(GameLiving target)
         {

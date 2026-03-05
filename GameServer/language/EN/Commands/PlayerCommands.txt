@@ -168,6 +168,9 @@ PLCommands.Buff.Err.NoTarget:						You need a target!
 PLCommands.Buff.Err.CantSeeTarget:					Your target is not in view!
 PLCommands.Buff.Err.InvalidShortcut:				"{0}" is not a valid shortcut.
 PLCommands.Buff.Err.NoBuffAvailable:				"{0}" doesn't match any buff you can cast.
+PLCommands.Buff.Err.NoPet:							You don't have a pet.
+PLCommands.Buff.Warn.SomeOutOfRange:				Could not reach (too far away): {0}
+PLCommands.Buff.Err.NotEnoughPower:					You don't have enough power to cast that!
 
 ## /bind
 GamePlayer.Bind.Bound:						        You are now bound to this location.
