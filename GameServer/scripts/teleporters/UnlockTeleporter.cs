@@ -315,16 +315,37 @@ namespace DOL.GS.Scripts
             // Separate non-Housing unlocked entries from Housing
             var nonHousingUnlocked = unlockedLocations.Where(l => l != "Housing").ToList();
             bool housingUnlocked   = unlockedLocations.Contains("Housing");
+
+            // Priority locations shown numbered at the top for this realm
+            List<string> priorityLocations = Realm switch
+            {
+                eRealm.Albion   => new List<string> { "Castle Sauvage", "Snowdonia Fortress", "Camelot", "Cotswold" },
+                eRealm.Midgard  => new List<string> { "Svasud Faste", "Vindsaul Faste", "Jordheim", "Mularn" },
+                eRealm.Hibernia => new List<string> { "Druim Ligen", "Druim Cain", "Tir na Nog", "Mag Mell" },
+                _               => new List<string>()
+            };
+
+            var priorityUnlocked  = priorityLocations.Where(nonHousingUnlocked.Contains).ToList();
+            var secondaryUnlocked = nonHousingUnlocked.Where(l => !priorityLocations.Contains(l)).ToList();
+
             // Build popup message
             var sb = new StringBuilder();
 
             if (nonHousingUnlocked.Count > 0)
             {
                 sb.AppendLine("Available Destinations:\n");
-                sb.Append(string.Join("\n", nonHousingUnlocked.Select(loc =>
-                    GetLocationDescription(loc, btplayer))));
+
+                var lines = new List<string>();
+                foreach (var loc in priorityUnlocked)
+                    lines.Add(GetLocationDescription(loc, btplayer));
+
+                foreach (var loc in secondaryUnlocked)
+                    lines.Add(GetLocationDescription(loc, btplayer));
+
                 if (housingUnlocked)
-                    sb.Append("\n[Housing]");
+                    lines.Add("[Housing]");
+
+                sb.Append(string.Join("\n", lines));
             }
             else
             {
