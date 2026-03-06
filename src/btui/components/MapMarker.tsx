@@ -23,6 +23,7 @@ export enum MapMarkerType {
   PortCamp = "PortCamp",
   LootRecommendation = "LootRecommendation",
   Boss = "Boss",
+  EchoCamp = "EchoCamp",
 }
 export default function UIMapMarker({
   currentMap,
@@ -339,10 +340,38 @@ export default function UIMapMarker({
           {marker.name}
         </div>
       );
+    case MapMarkerType.EchoCamp:
+      return (
+        <div
+          key={marker.id}
+          onClick={() => setSelectedMarker(marker)}
+          className="port-camp-marker-container"
+          style={{
+            position: "absolute",
+            left: `${drawCoords.x - 0}px`,
+            top: `${drawCoords.y - 0}px`,
+            transform: "translateX(-50%) translateY(-50%)",
+            width: `${width}px`, // Town markers are larger than regular markers
+            height: "auto",
+            filter:
+              "drop-shadow(0 0 1px rgba(255, 255, 255, 0.7)) drop-shadow(0 0 3px rgba(255, 215, 255, 0.5))",
+            borderRadius: "10px",
+            overflow: "hidden",
+            transition: "all 0.3s ease",
+            zIndex: 1,
+          }}
+        >
+          <img
+            src={`/client/maps/objects/lostsouls.png`}
+            alt="Port Camp"
+            style={{
+              width: "100%",
+              height: "auto",
+              display: "block",
+            }}
+          />
+        </div>
+      );
   }
-  return (
-    <div className="bg-red-500 text-white" key={marker.id}>
-      not set {marker.type}
-    </div>
-  );
+  return <div className="bg-red-500 text-white" key={marker.id}></div>;
 }

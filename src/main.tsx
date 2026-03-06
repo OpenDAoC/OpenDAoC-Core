@@ -31,6 +31,7 @@ import PlayerDashboard from "./btui/dashboard";
 import WSTestContainer from "./btui/wstest/container";
 import TemplateBuilderContainer from "./btui/templatebuilder/container";
 import ItemDatabaseWindow from "./btui/itemdatabase";
+import CharacterCustomiser from "./btui/charactercustomiser";
 
 export const getBTToken = async (): Promise<string | undefined> => {
   const defaultToken =
@@ -147,6 +148,11 @@ const router = createBrowserRouter([
   {
     path: "/btui/template",
     element: <TemplateBuilderContainer />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/charactercustomiser",
+    element: <CharacterCustomiser />,
     errorElement: <RouterErrorBoundary />,
   },
 ]);

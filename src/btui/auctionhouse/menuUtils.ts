@@ -18,7 +18,11 @@ function createMenuFromParent(parent: ParentCategory): Menu {
   };
 
   if (parent.name === "Jewelry") {
-    menu.children = [...JEWELRY_ITEMS];
+    menu.children = JEWELRY_ITEMS.map((item) => ({
+      ...item,
+      // Keep jewelry child keys in the same hierarchical format as other categories.
+      key: `${menu.key}.${item.value}`,
+    }));
     return menu;
   }
 

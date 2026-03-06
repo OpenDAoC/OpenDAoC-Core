@@ -115,6 +115,28 @@ export default function SelectedMapMarker({ mapMarker, getInfluence }: Props) {
           */}
         </div>
       );
+
+    case MapMarkerType.EchoCamp:
+      return (
+        <div className="">
+          <img
+            src={`/client/maps/objects/lostsouls.png`}
+            alt="Port Camp"
+            style={{
+              width: "100%",
+              height: "auto",
+              display: "block",
+            }}
+          />
+          <div>
+            Echo Camps awaken where ancient battles once raged. Spectral
+            warriors rise, trapped in endless conflict. Clear every echo and
+            leave none standing, and the restless spirits fall silent. In their
+            final whisper, they grant you an Echoed Blessing, a surge of power
+            forged from forgotten war and hard won victory.
+          </div>
+        </div>
+      );
   }
 
   return <div className="">Unsupported {mapMarker.type}</div>;

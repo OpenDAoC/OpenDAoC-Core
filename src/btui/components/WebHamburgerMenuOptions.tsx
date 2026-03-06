@@ -62,6 +62,24 @@ export default function WebHamburgerMenuOptions({}: Props) {
             >
               Market Explorer
             </button>
+            <button
+              onClick={() => {
+                navigate("/btui/template");
+                setShowMenu(false);
+              }}
+              className="w-full text-left px-4 py-2 text-white hover:bg-gray-700 rounded transition-colors"
+            >
+              Template Builder
+            </button>
+            <button
+              onClick={() => {
+                navigate("/btui/charactercustomiser");
+                setShowMenu(false);
+              }}
+              className="w-full text-left px-4 py-2 text-white hover:bg-gray-700 rounded transition-colors"
+            >
+              Character Customiser
+            </button>
           </nav>
         </div>
       </div>

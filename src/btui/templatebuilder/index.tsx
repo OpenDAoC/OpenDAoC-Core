@@ -892,7 +892,13 @@ function TemplateBuilder() {
   }, [items]);
 
   // Get bonus value for a specific property
-  const getBonus = (property: eProperty) => bonuses[property] || 0;
+  const getBonus = (property: eProperty) => {
+    let val = bonuses[property] || 0;
+    if (property === eProperty.Piety) {
+      val += bonuses[eProperty.Acuity] || 0;
+    }
+    return val;
+  };
 
   const handleOpenSearch = (slot: eInventorySlot) => {
     setSelectedSlot(slot);

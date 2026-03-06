@@ -9,7 +9,8 @@
     "bug",
     "journal",
     "enhance",
-    "template"
+    "template",
+    "customise"
   ],
   "permissions": [
     "http:default",
