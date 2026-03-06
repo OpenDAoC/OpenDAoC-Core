@@ -19,6 +19,7 @@ import {
   PatchingOldView,
   SettingsPanel,
 } from "./login/LoginViews";
+import { PatchData } from "./types/login";
 
 const isdev = true;
 
@@ -28,11 +29,7 @@ function Login() {
   );
   const [scale] = useState<number>(1);
   const [currentFile] = useState<string>("");
-  const [patchData] = useState<{
-    currentFile: string;
-    total: number;
-    current: number;
-  }>({
+  const [patchData, setPatchData] = useState<PatchData>({
     currentFile: "",
     total: 0,
     current: 0,
@@ -79,8 +76,12 @@ function Login() {
   });
 
   // --- Updates hook ---
-  const { checkForUpdates, checkForLauncherUpdatesMessage, updateProgress } =
-    useCheckForUpdates({ executableDirectory });
+  const {
+    checkForUpdates,
+    checkForLauncherUpdatesMessage,
+    updateProgress,
+    checkForClientUpdates,
+  } = useCheckForUpdates({ executableDirectory });
 
   // Listen for client state updates from websocket
   useListen("clientstateupdate", (wspayload: any) => {
@@ -124,10 +125,16 @@ function Login() {
     initialize().then((result) => {
       setDetails({ username: result.lastUsername, password: "" });
       setHWID(result.hwid);
-      if (result.dllGood) {
+      if (result.dllGood && result.clientGood) {
         setState("ready to login");
       } else {
-        setPathError("Please select a valid Blackthorn directory");
+        if (!result.clientGood) {
+          setState("patching");
+          checkForClientUpdates(setPatchData);
+          //setPathError("Please select a valid Blackthorn directory");
+        } else {
+          setPathError("Please select a valid Blackthorn directory");
+        }
       }
     });
     checkForUpdates();

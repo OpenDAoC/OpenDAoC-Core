@@ -5,13 +5,14 @@ use anyhow::{anyhow, Result};
 use futures::future::join_all;
 use proto::crypto::rustls::QuicClientConfig;
 use rustls::RootCertStore;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, ToSocketAddrs};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use tauri::ipc::Channel;
 use tauri::State;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 #[derive(Deserialize, Debug, Clone)]
@@ -19,6 +20,28 @@ struct FileHashInfo {
     path: String,
     hash: String,
     size: u64,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    tag = "event",
+    content = "data"
+)]
+pub enum ClientFileDownloadEvent {
+    Started {
+        file: String,
+        file_number: usize,
+        total: usize,
+        content_length: u64,
+    },
+    Progress {
+        downloaded: u64,
+    },
+    Finished {
+        success: bool,
+    },
 }
 
 const MAX_RETRIES: u8 = 3;
@@ -29,6 +52,9 @@ async fn receive_and_verify_file(
     stream: (quinn::SendStream, quinn::RecvStream),
     server_files_map: Arc<HashMap<String, FileHashInfo>>,
     sync_dir: String,
+    file_number: usize,
+    total: usize,
+    on_event: Channel<ClientFileDownloadEvent>,
 ) -> Result<(String, bool)> {
     let (mut send, mut recv) = stream;
 
@@ -44,7 +70,12 @@ async fn receive_and_verify_file(
     let size = u64::from_be_bytes(len_buf);
 
     log::info!("Receiving file: {} ({} bytes)", path, size);
-
+    on_event.send(ClientFileDownloadEvent::Started {
+        file: path.clone(),
+        file_number: file_number,
+        total: total,
+        content_length: size,
+    });
     let local_path = PathBuf::from(sync_dir).join(&path);
     if let Some(parent) = local_path.parent() {
         fs::create_dir_all(parent)?;
@@ -58,6 +89,9 @@ async fn receive_and_verify_file(
             .ok_or_else(|| anyhow!("stream closed before all data was received for {}", path))?;
         file.write_all(&chunk.bytes)?;
         downloaded_bytes += chunk.bytes.len() as u64;
+        on_event.send(ClientFileDownloadEvent::Progress {
+            downloaded: downloaded_bytes,
+        });
     }
 
     let local_hash = hash_file(&local_path)?;
@@ -67,23 +101,28 @@ async fn receive_and_verify_file(
         log::info!("Successfully verified hash for '{}'", path);
         send.write_all(&[1]).await?; // ACK
         send.finish()?;
+        on_event.send(ClientFileDownloadEvent::Finished { success: true });
         Ok((path, true))
     } else {
         log::warn!("Hash mismatch for '{}'. Deleting corrupt file.", path);
         fs::remove_file(&local_path)?;
         send.write_all(&[0]).await?; // NACK
         send.finish()?;
+        on_event.send(ClientFileDownloadEvent::Finished { success: false });
         Ok((path, false))
     }
 }
 
-pub async fn start_client_update(state: State<'_, ConfigState>) -> Result<()> {
+pub async fn start_client_update(
+    state: State<'_, ConfigState>,
+    on_event: Channel<ClientFileDownloadEvent>,
+) -> Result<()> {
     rustls::crypto::ring::default_provider()
         .install_default()
         .expect("Failed to install rustls crypto provider");
 
-    let domain = "patch.blackthorn-daoc.com/client"; // Replace with your domain
-    let http_url = format!("https://{}/hashes", domain);
+    let domain = "patch.blackthorn-daoc.com"; // Replace with your domain
+    let http_url = format!("https://{}/btclient.json", domain);
 
     log::info!("Fetching file hash list from {}", http_url);
     let response = reqwest::get(&http_url).await?;
@@ -108,6 +147,7 @@ pub async fn start_client_update(state: State<'_, ConfigState>) -> Result<()> {
 
     fs::create_dir_all(conf.game_path.clone())?;
     let mut downloads_needed: Vec<FileHashInfo> = Vec::new();
+    let mut file_count = 0;
     for (path_str, info) in server_files_map.iter() {
         let local_path = PathBuf::from(conf.game_path.clone()).join(path_str);
         if local_path.exists() {
@@ -119,6 +159,7 @@ pub async fn start_client_update(state: State<'_, ConfigState>) -> Result<()> {
                         path_str
                     );
                     downloads_needed.push(info.clone());
+                    file_count + 1;
                 }
             }
         } else {
@@ -157,10 +198,14 @@ pub async fn start_client_update(state: State<'_, ConfigState>) -> Result<()> {
 
         let mut endpoint = quinn::Endpoint::client("[::]:0".parse()?)?;
         endpoint.set_default_client_config(client_config);
-        let mut sockAddy = "bt.gitgaming.network:5001".to_socket_addrs().unwrap();
+        let mut sockAddy = "patch.blackthorn-daoc.com:8443".to_socket_addrs().unwrap();
         let remote_addr = sockAddy.next().unwrap();
         let connection = endpoint.connect(remote_addr, domain)?.await?;
-        log::info!("QUIC connection established to {}", remote_addr);
+        log::info!(
+            "QUIC connection established to {} via {} ",
+            domain,
+            remote_addr,
+        );
 
         // let mut download_futures = Vec::new();
         // for (path, size) in downloads_needed {
@@ -201,14 +246,24 @@ pub async fn start_client_update(state: State<'_, ConfigState>) -> Result<()> {
 
         let mut download_futures = Vec::new();
 
-        for _ in 0..paths_to_request.len() {
+        for file_number in 0..paths_to_request.len() {
             let dir = conf.game_path.clone();
             let connection_clone = connection.clone();
+            let total_clone = paths_to_request.len().clone();
+            let on_event_clone = on_event.clone();
             let server_files_map_clone = server_files_map.clone();
             let future = tokio::spawn(async move {
                 let stream = connection_clone.accept_bi().await?;
 
-                receive_and_verify_file(stream, server_files_map_clone, dir).await
+                receive_and_verify_file(
+                    stream,
+                    server_files_map_clone,
+                    dir,
+                    file_number + 1,
+                    total_clone,
+                    on_event_clone,
+                )
+                .await
             });
             download_futures.push(future);
         }

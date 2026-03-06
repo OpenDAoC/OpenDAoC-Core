@@ -1,3 +1,4 @@
+use ::serde::Serialize;
 use pathdiff::diff_paths;
 use serde_json::json;
 use std::{
@@ -19,7 +20,7 @@ use tauri::{
     WebviewWindowBuilder, Wry,
 };
 
-use crate::updater::start_client_update;
+use crate::updater::{start_client_update, ClientFileDownloadEvent};
 use inputbot::KeybdKey::*;
 use sysinfo::System;
 use tokio;
@@ -40,9 +41,9 @@ const DWMWA_TRANSITIONS_FORCEDISABLED: u32 = 3;
 
 use crate::{
     constants::{
-        BUG_WINDOW_NAME, CRAFTING_WINDOW_NAME, HIDE_ALL_NAME, JOURNAL_WINDOW_NAME,
-        LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME, TEMPLATE_WINDOW_NAME,
-        CHARACTER_CUSTOMISER_WINDOW_NAME,
+        BUG_WINDOW_NAME, CHARACTER_CUSTOMISER_WINDOW_NAME, CRAFTING_WINDOW_NAME, HIDE_ALL_NAME,
+        JOURNAL_WINDOW_NAME, LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
+        TEMPLATE_WINDOW_NAME,
     },
     tray::hide_show,
     ActiveBTUIWindows, AppState, ChatBoxUsed, Config, ConfigState, CurrentWindow, DAOCProcessId,
@@ -1284,9 +1285,17 @@ pub fn disable_window_animations(app: tauri::AppHandle, label: String) -> Result
         Ok(())
     }
 }
+
+/*
+Client updater code start
+*/
+
 #[tauri::command]
-pub async fn start_client_file_update(window: WebviewWindow) {
+pub async fn start_client_file_update(
+    window: WebviewWindow,
+    on_event: Channel<ClientFileDownloadEvent>,
+) {
     let app = window.app_handle();
     let state = app.state::<ConfigState>();
-    start_client_update(state).await;
+    let _ = start_client_update(state, on_event).await;
 }

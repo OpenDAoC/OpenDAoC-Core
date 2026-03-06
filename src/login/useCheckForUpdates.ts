@@ -2,17 +2,41 @@ import { useRef, useState } from "react";
 import { download } from "@tauri-apps/plugin-upload";
 import { message } from "@tauri-apps/plugin-dialog";
 import { fetch } from "@tauri-apps/plugin-http";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, Channel } from "@tauri-apps/api/core";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { platform } from "@tauri-apps/plugin-os";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isTauri } from "../http/http";
 import { useListen } from "../hooks/useListen";
+import { PatchData } from "../types/login";
 
 interface UseCheckForUpdatesParams {
   executableDirectory: React.MutableRefObject<string>;
 }
+
+type ClientFileDownloadEvent =
+  | {
+      event: "started";
+      data: {
+        file: string;
+        fileNumber: number;
+        total: number;
+        contentLength: number;
+      };
+    }
+  | {
+      event: "progress";
+      data: {
+        downloaded: number;
+      };
+    }
+  | {
+      event: "finished";
+      data: {
+        success: boolean;
+      };
+    };
 
 export function useCheckForUpdates({
   executableDirectory,
@@ -118,8 +142,44 @@ export function useCheckForUpdates({
     console.log("update-status", wspayload);
   });
 
+  const checkForClientUpdates = async (
+    patchData: React.Dispatch<React.SetStateAction<PatchData>>,
+  ) => {
+    try {
+      console.debug("attempting to update client");
+      const onEvent = new Channel<ClientFileDownloadEvent>();
+      onEvent.onmessage = (message) => {
+        console.log(`got download event ${message.event}, ${message.data}`);
+        switch (message.event) {
+          case "started":
+            let patchDataUpdate: PatchData = {
+              currentFile: message.data.file,
+              total: message.data.total,
+              current: message.data.fileNumber,
+            };
+            patchData(patchDataUpdate);
+            break;
+          case "progress":
+            console.debug(
+              `[Client update progress]: file progress of ${message.data.downloaded}  downloaded`,
+            );
+            break;
+          case "finished":
+            console.debug(
+              `[Client update progress]: file download was a ${message.data.success ? "Success" : "Fail"}`,
+            );
+            break;
+        }
+      };
+      await invoke("start_client_file_update", { onEvent: onEvent });
+    } catch (ex2) {
+      console.error(ex2);
+    }
+  };
+
   return {
     checkForUpdates,
+    checkForClientUpdates,
     checkForLauncherUpdatesMessage,
     updateProgress,
   };

@@ -36,6 +36,7 @@ export interface InitResult {
   config: Config;
   hwid: string;
   lastUsername: string;
+  clientGood: boolean;
 }
 
 export function useLoginConfig() {
@@ -154,6 +155,7 @@ export function useLoginConfig() {
         config: DEFAULT_CONFIG,
         hwid: "",
         lastUsername: "",
+        clientGood: false,
       };
     }
 
@@ -192,7 +194,7 @@ export function useLoginConfig() {
     console.log("[Login] reading config", contents);
     const conf: Config = JSON.parse(contents);
     const dllGood = await getExeExists(await path.join(conf.gamePath));
-    await getClientVersion(conf.gamePath);
+    const clientGood = await getClientVersion(conf.gamePath);
     console.debug(`[Login] checked exe path and dllGood is ${dllGood}`);
 
     const hwid: string = await invoke("get_hwid", {
@@ -212,7 +214,7 @@ export function useLoginConfig() {
       setKeyBindings(conf.keyBindings);
     }
 
-    return { dllGood, config: conf, hwid, lastUsername };
+    return { dllGood, config: conf, hwid, lastUsername, clientGood };
   };
 
   // Window resize on mount
