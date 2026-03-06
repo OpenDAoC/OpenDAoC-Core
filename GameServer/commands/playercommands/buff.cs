@@ -139,25 +139,27 @@ namespace DOL.GS.Commands
                     return;
                 }
 
+                if (!Enum.TryParse<eCharacterClass>(targetArg, true, out var classEnum))
+                {
+                    ChatUtil.SendResistMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Err.ClassNotFound", targetArg));
+                    return;
+                }
+
                 foreach (GamePlayer member in client.Player.Group.GetPlayersInTheGroup())
                 {
-                    if (member.CharacterClass.Name.Equals(targetArg, StringComparison.OrdinalIgnoreCase))
+                    if (member.CharacterClass.ID == (int)classEnum)
                         targets.Add(member);
                 }
 
                 if (targets.Count == 0)
                 {
-                    string formattedClassName = targetArg.Length > 0 
-                        ? char.ToUpper(targetArg[0]) + targetArg[1..].ToLower()
-                        : targetArg;
-                    ChatUtil.SendResistMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Err.ClassNotFound", formattedClassName));
+                    ChatUtil.SendResistMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Err.ClassNotFound", targetArg));
                     return;
                 }
 
-                // Validate all targets are within range, filter out invalid ones
+                // Validate all targets are within range and in LOS, filter out invalid ones
                 List<GameLiving> validTargets = new();
                 List<string> outOfRangeNames = new();
-                
                 foreach (GameLiving target in targets)
                 {
                     if (!client.Player.IsWithinRadius(target, RANGE))
@@ -165,23 +167,17 @@ namespace DOL.GS.Commands
                         outOfRangeNames.Add(target.GetName(0, true));
                         continue;
                     }
-
                     validTargets.Add(target);
                 }
-
-                // All targets are out of range; report which players couldn't be reached
                 if (validTargets.Count == 0)
                 {
                     ChatUtil.SendResistMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Err.TooFarAway", string.Join(", ", outOfRangeNames)));
                     return;
                 }
-
                 targets = validTargets;
-
                 if (outOfRangeNames.Count > 0)
-                    ChatUtil.SendSystemMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Warn.SomeOutOfRange", string.Join(", ", outOfRangeNames)));
-
-                primaryTarget = targets[0];
+                    ChatUtil.SendResistMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Warn.SomeOutOfRange", string.Join(", ", outOfRangeNames)));
+                primaryTarget = client.Player;  // For class targeting, spell eligibility checks use the caster as the reference target
             }
             else if (targetArg.Equals("self", StringComparison.OrdinalIgnoreCase))
             {
@@ -237,9 +233,6 @@ namespace DOL.GS.Commands
                 targets.Add(currentTarget);
                 primaryTarget = currentTarget;
             }
-
-            // isControlledPet: true if the target is any player-controlled pet.
-            bool isControlledPet = !isClassTarget && primaryTarget is GameNPC petNpc && petNpc.Brain is ControlledMobBrain;
 
             // Class-targeted spells are always in-group; for single targets compute normally.
             // Pets have no group, so GROUP spells are intentionally not allowed on them.
@@ -376,14 +369,9 @@ namespace DOL.GS.Commands
             }
 
             BuffCommandSpell buffCommandSpell = CreateBuffCommandSpell(buffsToCast, targets);
+            buffCommandSpell.CastTarget = isClassTarget ? client.Player : targets[0];
             SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Reserved_Spells);
 
-            // The spell system validates TargetObject before casting. Set it to the first intended target
-            // so validation passes.
-            // For class targeting this may differ from the player's visible target, but IntendedTargets
-            // ensures all buffs land on the correct targets regardless of what TargetObject is at cast end.
-            // For group/class-based buffs, set target to self to avoid LoS validation issues with group members.
-            client.Player.TargetObject = isClassTarget ? client.Player : targets[0];
             client.Player.CastSpell(buffCommandSpell, spellLine);
 
             bool IsInAllowedArea()
@@ -466,9 +454,9 @@ namespace DOL.GS.Commands
                 {
                     case eSpellTarget.SELF:
                     {
+                        // Only allow SELF spells if the caster is the target
                         if (client.Player != primaryTarget)
                             return false;
-
                         break;
                     }
                     case eSpellTarget.GROUP:
@@ -480,9 +468,9 @@ namespace DOL.GS.Commands
                     }
                     case eSpellTarget.PET:
                     {
-                        if (!isControlledPet)
+                        // Only allow PET buffs on the player's own pet
+                        if (!(primaryTarget is GameNPC pet && pet.Brain is ControlledMobBrain && client.Player.ControlledBrain?.Body == pet))
                             return false;
-
                         break;
                     }
                     case eSpellTarget.REALM:
@@ -504,7 +492,7 @@ namespace DOL.GS.Commands
                     Target = eSpellTarget.REALM.ToString(),
                     Type = eSpellType.BuffCommand.ToString(),
                     CastTime = 3,
-                    Range = RANGE
+                    Range = 0  // Range is validated in OnCommand; 0 prevents CheckEndCast from requiring a TargetObject
                 };
 
                 return new BuffCommandSpell(dbSpell, 0, spellsToCast, intendedTargets);
@@ -516,11 +504,13 @@ namespace DOL.GS.Commands
     {
         public List<(Spell, SpellLine)> BuffsToCast { get; }
         public List<GameLiving> IntendedTargets { get; }
+        public GameLiving CastTarget { get; set; }
 
         public BuffCommandSpell(DbSpell dbspell, int requiredLevel, List<(Spell, SpellLine)> buffsToCast, List<GameLiving> intendedTargets) : base(dbspell, requiredLevel)
         {
             BuffsToCast = buffsToCast;
             IntendedTargets = intendedTargets;
+            CastTarget = null;
         }
     }
 
@@ -530,6 +520,26 @@ namespace DOL.GS.Commands
         public BuffCommandSpellHandler(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) { }
 
         public override eProperty Property1 => eProperty.Undefined;
+        
+        public override bool CheckBeginCast(GameLiving selectedTarget)
+        {
+            return CheckBeginCast(selectedTarget, false);
+        }
+        
+        public override bool CheckBeginCast(GameLiving selectedTarget, bool quiet)
+        {
+            if (Spell is BuffCommandSpell buffSpell)
+            {
+                // For pet buffs, skip target validation since we've already validated in OnCommand
+                if (buffSpell.IntendedTargets.All(t => t is GameNPC npc && npc.Brain is ControlledMobBrain))
+                    return true;
+                
+                // Use the stored CastTarget instead of relying on TargetObject to avoid desync issues
+                if (buffSpell.CastTarget != null)
+                    return base.CheckBeginCast(buffSpell.CastTarget, quiet);
+            }
+            return base.CheckBeginCast(selectedTarget, quiet);
+        }
 
         public override void FinishSpellCast(GameLiving target)
         {
@@ -556,6 +566,10 @@ namespace DOL.GS.Commands
                 }
 
                 Caster.Mana -= totalCost;
+
+                // Pass CastTarget so StartSpell/SelectTargets receives the correct target (e.g. pet when player has nothing selected).
+                base.FinishSpellCast(buffCommandSpell.CastTarget ?? target);
+                return;
             }
 
             base.FinishSpellCast(target);
@@ -571,6 +585,10 @@ namespace DOL.GS.Commands
                 foreach ((Spell spell, SpellLine spellLine) in buffCommandSpell.BuffsToCast)
                 {
                     if (spell is null)
+                        continue;
+
+                    // SELF spells only apply to the caster, never to other group members
+                    if (spell.Target == eSpellTarget.SELF && resolvedTarget != Caster)
                         continue;
 
                     if (spell.Clone() is not Spell clonedSpell)
