@@ -159,6 +159,19 @@ Scripts.Players.Battlegroup.BattlegroupTreasurerIsYou:	You have been made treasu
 Scripts.Players.Battlegroup.BattlegroupTreasurerOff:	The battlegroup does not currently  have a treasurer.
 Scripts.Players.Battlegroup.BattlegroupTreasurerOn:	You have changed the treasurer of the Battlegroup to: {0}.
 
+## /buff
+PLCommands.Buff.Err.NotAllowed:						This command cannot be used here. You must be within a main city, border keep, or homeland area.
+PLCommands.Buff.Err.NotInGroup:						You must be in a group to target by class.
+PLCommands.Buff.Err.ClassNotFound:					Your target is not in group.
+PLCommands.Buff.Err.TooFarAway:						{0} is too far away!
+PLCommands.Buff.Err.NoTarget:						You need a target!
+PLCommands.Buff.Err.CantSeeTarget:					Your target is not in view!
+PLCommands.Buff.Err.InvalidShortcut:				"{0}" is not a valid shortcut.
+PLCommands.Buff.Err.NoBuffAvailable:				"{0}" doesn't match any buff you can cast.
+PLCommands.Buff.Err.NoPet:							You don't have a pet.
+PLCommands.Buff.Warn.SomeOutOfRange:				Could not reach (too far away): {0}
+PLCommands.Buff.Err.NotEnoughPower:					You don't have enough power to cast that!
+
 ## /bind
 GamePlayer.Bind.Bound:						        You are now bound to this location.
 GamePlayer.Bind.CantBindDead:				        You cannot bind while dead!

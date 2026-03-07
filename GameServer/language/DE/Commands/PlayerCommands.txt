@@ -135,6 +135,18 @@ Scripts.Players.Battlegroup.Public:			Dies ist nun eine öffentliche Kampfgruppe
 Scripts.Players.Battlegroup.Usage:			Verwendet: /bc <text>
 Scripts.Players.Battlegroup.UsageInvite:		Verwendet: /bg invite <playername>
 
+## /buff
+PLCommands.Buff.Err.NotAllowed:				Dieser Befehl kann hier nicht verwendet werden. Ihr müsst Euch in einer Hauptstadt, einem Grenzfort oder einem Heimatgebiet befinden.
+PLCommands.Buff.Err.NotInGroup:				Ihr müsst in einer Gruppe sein, um nach Klasse zu zielen.
+PLCommands.Buff.Err.ClassNotFound:			Euer Ziel ist nicht in der Gruppe.
+PLCommands.Buff.Err.TooFarAway:				{0} ist zu weit entfernt!
+PLCommands.Buff.Err.NoTarget:				Ihr braucht ein Ziel!
+PLCommands.Buff.Err.CantSeeTarget:			Euer Ziel ist nicht in Sichtweite!
+PLCommands.Buff.Err.InvalidShortcut:		"{0}" ist kein gültiges Kürzel.
+PLCommands.Buff.Err.NoBuffAvailable:		"{0}" stimmt mit keinem Buff überein, den Ihr zaubern könnt.
+PLCommands.Buff.Err.NoPet:					Ihr habt kein Haustier.
+PLCommands.Buff.Warn.SomeOutOfRange:		Nicht erreichbar (zu weit entfernt): {0}
+PLCommands.Buff.Err.NotEnoughPower:			Ihr habt nicht genug Mana, um diesen Zauber zu wirken.
 # Boats
 Scripts.Player.Boat.AlreadyOnBoat:			Dieser Spieler ist bereits in einem Boot!
 Scripts.Player.Boat.BoardingDenied:			Eure Bitte an Bord des {0} kommen zu dürfen wurde abgelehnt.
