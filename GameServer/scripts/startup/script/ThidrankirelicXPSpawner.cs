@@ -1,0 +1,55 @@
+using System;
+using DOL.Events;
+using DOL.GS;
+using DOL.Logging;
+
+namespace DOL.GS.Scripts
+{
+    /// <summary>
+    /// Initializes and spawns the Thidranki XP Relic
+    /// </summary>
+    public static class ThidrankirelicXPSpawner
+    {
+        private static readonly Logger log = LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod()?.DeclaringType);
+
+        private const ushort THIDRANKI_REGION = 252;
+        private const int RELIC_X = 32214;
+        private const int RELIC_Y = 38270;
+        private const int RELIC_Z = 4592;
+        private const ushort RELIC_HEADING = 0;
+
+        [GameServerStartedEvent]
+        public static void OnServerStart(DOLEvent e, object sender, EventArgs args)
+        {
+            try
+            {
+                // Get the Thidranki region
+                Region region = WorldMgr.GetRegion(THIDRANKI_REGION);
+                if (region == null)
+                {
+                    log.Error($"Could not find region {THIDRANKI_REGION} for Thidranki XP Relic");
+                    return;
+                }
+
+                // Create the relic instance
+                ThidrankirelicXP relic = new()
+                {
+                    CurrentRegionID = THIDRANKI_REGION,
+                    X = RELIC_X,
+                    Y = RELIC_Y,
+                    Z = RELIC_Z,
+                    Heading = RELIC_HEADING
+                };
+
+                // Add the relic to the world
+                relic.AddToWorld();
+
+                log.Info($"Thidranki XP Relic spawned at Region {THIDRANKI_REGION} ({RELIC_X}, {RELIC_Y}, {RELIC_Z})");
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error spawning Thidranki XP Relic: {ex.Message}", ex);
+            }
+        }
+    }
+}
