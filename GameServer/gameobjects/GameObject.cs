@@ -1322,7 +1322,7 @@ namespace DOL.GS
 
 		static GameObject()
 		{
-			//FillDataQuestCache();
+			FillDataQuestCache();
 		}
 
 		/// <summary>
