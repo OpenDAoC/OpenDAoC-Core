@@ -733,6 +733,7 @@ namespace DOL.GS
         /// </summary>
         public static void FillDataQuestCache()
 		{
+			log.Info($"FillDataQuestCache called");
 			Dictionary<string, List<DBRewardQuest>> newCache = new();
 			int count = 0;
 			_dataQuestCache = new List<DQRewardQ>();
@@ -740,6 +741,7 @@ namespace DOL.GS
 			Stopwatch watch = new Stopwatch();
 			watch.Start();
             m_dqRewardQStepsCache = GameServer.Database.SelectAllObjects<DBRewardQuestStep>().ToList();
+            log.Info($"FillDataQuestCache loaded {m_dqRewardQStepsCache.Count} steps");
             m_questRewardCache = GameServer.Database.SelectAllObjects<DBRewardQuestReward>().ToList();
             foreach (DBRewardQuest quest in GameServer.Database.SelectAllObjects<DBRewardQuest>())
 			{
@@ -1320,7 +1322,7 @@ namespace DOL.GS
 
 		static GameObject()
 		{
-			FillDataQuestCache();
+			//FillDataQuestCache();
 		}
 
 		/// <summary>
