@@ -76,9 +76,9 @@ namespace DOL.GS
 
 		private void DoTeleport(Point3D platform, int x, int y, int z, int heading)
 		{
-			foreach (GamePlayer player in GetPlayersInRadius(100))
+			foreach (GamePlayer player in WorldMgr.GetPlayersCloseToSpot(CurrentRegionID, platform, 70))
 			{
-				if (player.IsAlive && player.IsWithinRadius(platform, 70) && CanTeleportPlayer(player))
+				if (player.IsAlive && CanTeleportPlayer(player))
 				{
 					player.MoveTo(CurrentRegionID, x, y, z, (ushort)heading);
 					_playerTeleportCooldowns[player.InternalID] = DateTime.UtcNow;
