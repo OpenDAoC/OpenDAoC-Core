@@ -154,8 +154,6 @@ namespace DOL.GS
                 if (GroupHasRelic(player))
                     chance += ThidrankirelicXP.ORB_CHANCE_MOB;
 
-                player.Out.SendMessage(chance.ToString(), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
                 if (!Util.Chance(chance))
                     return loot;
 

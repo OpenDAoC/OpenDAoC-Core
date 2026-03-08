@@ -24,7 +24,7 @@ namespace DOL.GS
         private const int    BAR_TICK_MS             = 1000;   // tick interval for bar update
         private const int    BAR_MAX                 = (int)MinotaurRelicManager.MAX_RELIC_EXP; // 3750 is the value where the minotaur relic bar is full
         public  const ushort BUFF_ICON               = 3977;
-
+        private const int    BEAM                    = 0;   // 0 = no beam, 159 = red, 160 = white, 161 = gold
         // ── Runtime state ────────────────────────────────────────────────────────
         private GamePlayer   _currentCarrier;
         private ECSGameTimer _tickTimer;
@@ -85,7 +85,7 @@ namespace DOL.GS
 
             SyncGroupBonuses();
 
-            player.Out.SendMinotaurRelicWindow(player, 0, true);
+            player.Out.SendMinotaurRelicWindow(player, BEAM, true);
             player.Out.SendMinotaurRelicBarUpdate(player, GetBarValue());
 
             NotifyPickup(player);
@@ -127,7 +127,7 @@ namespace DOL.GS
             {
                 ReleaseCarrier(carrier);
                 RemoveMapUpdate(carrier);
-                carrier.Out?.SendMinotaurRelicWindow(carrier, 0, false);
+                carrier.Out?.SendMinotaurRelicWindow(carrier, BEAM, false);
             }
 
             ClearAllBonuses();
@@ -184,7 +184,7 @@ namespace DOL.GS
             ClearAllBonuses();
 
             carrier?.Out.SendMessage($"The {RELIC_DISPLAY_NAME} bonus has expired and returned to spawn.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            carrier?.Out.SendMinotaurRelicWindow(carrier, 0, false);
+            carrier?.Out.SendMinotaurRelicWindow(carrier, BEAM, false);
 
             ReturnToSpawn();
         }
@@ -244,7 +244,7 @@ namespace DOL.GS
 
             // Guard: carrier may have disconnected.
             if (carrier.Out != null)
-                carrier.Out.SendMinotaurRelicWindow(carrier, 0, false);
+                carrier.Out.SendMinotaurRelicWindow(carrier, BEAM, false);
 
             // Place relic back in the world at carrier's position.
             if (ObjectState == eObjectState.Active)
@@ -508,10 +508,10 @@ namespace DOL.GS
         {
             get
             {
-                return $"{ThidrankirelicXP.RELIC_DISPLAY_NAME}";
+                return $"{ThidrankirelicXP.RELIC_DISPLAY_NAME}"; // We cannot use this as a tooltip window really, max length is 255, and client doenst allow displaying so much
             }
         }
-        public override bool HasPositiveEffect { get { return false; } }
+        public override bool HasPositiveEffect { get { return false; } } // so cannot be removed with shift + right click
 
         public ThidrankirelicXPEffect(in ECSGameEffectInitParams initParams) : base(initParams)
         {
@@ -538,9 +538,9 @@ namespace DOL.GS
 
         public override List<string> DelveInfo() =>
         [
-            $"You gain {ThidrankirelicXP.XP_BONUS_PERCENT}% more experience and realm points.",
-            $"+{ThidrankirelicXP.ORB_CHANCE_MOB}% increased chance for a Rare Ethereal Orb on mob kills.",
-            $"{ThidrankirelicXP.ORB_CHANCE_PLAYER}% chance for a Rare Ethereal Orb on enemy player kills.",
+            $"{ThidrankirelicXP.RELIC_DISPLAY_NAME}",
+            $"",
+            $"You gain {ThidrankirelicXP.XP_BONUS_PERCENT}% more experience and realm points. In addition the drop chance for Rare Ethereal Orbs is increased by +{ThidrankirelicXP.ORB_CHANCE_MOB}% on mob kills and +{ThidrankirelicXP.ORB_CHANCE_PLAYER}% on enemy player kills.",
         ];
     }
 }
