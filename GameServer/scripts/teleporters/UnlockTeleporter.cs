@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Text;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -13,21 +14,21 @@ namespace DOL.GS.Scripts
 {
     public class UnlockTeleporter : GameNPC
     {
-        private List<string> hibLocationsToCheck = new List<string>
+        private static readonly List<string> hibLocationsToCheck = new List<string>
         {
             "Druim Ligen", "Druim Cain", "Tir na Nog", "Mag Mell", "Connla", "Howth", "Ardee",
             "Shannon Estuary", "Basar", "Tir na mBeo", "Mardagh", "Ardagh", "Brynach", "Innis Carthaig", "Culraid", "Tir Urphost",
             "Cursed Forest Encampment", "Siopa", "Housing"
         };
 
-        private List<string> albLocationsToCheck = new List<string>
+        private static readonly List<string> albLocationsToCheck = new List<string>
         {
             "Castle Sauvage", "Snowdonia Fortress", "Camelot", "Avalon Marsh", "Cotswold Village", "Ludlow Village",
             "Humberton", "Prydwen Keep", "West Downs", "Caer Ulfwych", "Campacorentin Station", "Adribard's Retreat", "Caer Witrin",
             "Cornwall Station", "Swanton Keep", "Yarley's Farm", "Llyn Barfog Encampment", "Housing"
         };
 
-        private List<string> midLocationsToCheck = new List<string>
+        private static readonly List<string> midLocationsToCheck = new List<string>
         {
             "Svasud Faste", "Vindsaul Faste", "Jordheim", "Nalliten", "Mularn", "Haggerfel", "Vasudheim", "Fort Veldon",
             "Audliten", "Huginfell", "Fort Atla", "Galplen", "Gna Faste", "Raumarik Encampment", "West Skona", "Vanern Swamp Encampment", "Housing"
@@ -40,7 +41,7 @@ namespace DOL.GS.Scripts
         /// The type of teleporter; this is used in order to be able to handle
         /// identical TeleportIDs differently, depending on the actual teleporter.
         /// </summary>
-        protected virtual String Type
+        protected virtual string Type
         {
             get { return string.Empty; }
         }
@@ -98,11 +99,11 @@ namespace DOL.GS.Scripts
 
 
             unLock.AddOrUpdate(
-                this.GuildName,
-                _ => new HashSet<UnlockTeleporter> { this as UnlockTeleporter },
-                (key, existingSet) =>
+                GuildName,
+                _ => new HashSet<UnlockTeleporter> { this },
+                (_, existingSet) =>
                 {
-                    existingSet.Add(this as UnlockTeleporter);
+                    lock (existingSet) { existingSet.Add(this); }
                     return existingSet;
                 }
             );
@@ -113,6 +114,20 @@ namespace DOL.GS.Scripts
             Flags |= GameNPC.eFlags.PEACE;
 
             return base.AddToWorld();
+        }
+
+        public override bool RemoveFromWorld()
+        {
+            if (unLock.TryGetValue(GuildName, out var set))
+            {
+                lock (set)
+                {
+                    set.Remove(this);
+                    if (set.Count == 0)
+                        unLock.TryRemove(GuildName, out _);
+                }
+            }
+            return base.RemoveFromWorld();
         }
 
         /// <summary>
@@ -147,345 +162,206 @@ namespace DOL.GS.Scripts
             }
         }
 
-        string GetLocationDescription(string location, BTPlayer btplayer, eRealm realm)
+        string GetLocationDescription(string location, BTPlayer btplayer)
         {
-            var housingUnlocked = false;
-            var tnnUnlocked = false;
-            var camelotUnlocked = false;
-            var jordUnlocked = false;
-
-            if (!ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER)
-            {
-                // Force all unlocks to true if the feature is disabled
-                housingUnlocked = tnnUnlocked = camelotUnlocked = jordUnlocked = true;
-            }
-            else
-            {
-                housingUnlocked = unLock.TryGetValue("Housing", out var housingTeleporter)
-                                  && housingTeleporter.Any(npc => btplayer.ExploreList.Contains(npc.InternalID));
-                tnnUnlocked = unLock.TryGetValue("Tir na Nog", out var tnnTeleporter)
-                              && tnnTeleporter.Any(npc => btplayer.ExploreList.Contains(npc.InternalID));
-                camelotUnlocked = unLock.TryGetValue("Camelot", out var camelotTeleporter)
-                                  && camelotTeleporter.Any(npc => btplayer.ExploreList.Contains(npc.InternalID));
-                jordUnlocked = unLock.TryGetValue("Jordheim", out var jordTeleporter)
-                               && jordTeleporter.Any(npc => btplayer.ExploreList.Contains(npc.InternalID));
-            }
-            
             return location switch
             {
-                // Albion (Alb)
-                "Housing" when realm == eRealm.Albion => camelotUnlocked
-                    ? "\n[Housing]\n"
-                    : "\nThe Camelot teleport location is currently locked. Would you like to port to [Camelot] to activate this location?",
-
-                // Midgard (Mid)
-                "Housing" when realm == eRealm.Midgard => jordUnlocked
-                    ? "\n[Housing]\n"
-                    : "\nThe Jordheim teleport location is currently locked. Would you like to port to [Jordheim] to activate this location?",
-
-                // Hibernia (Hib)
-                "Housing" when realm == eRealm.Hibernia => tnnUnlocked
-                    ? "\n[Housing]\n"
-                    : "\nThe Tir na Nog teleport location is currently locked. Would you like to port to [Tir na Nog] to activate this location?",
+                // Housing entries — just the clickable link, no nag text (handled in WhisperReceive)
+                "Housing" => "[Housing]",
 
                 //alb
-                "Castle Sauvage" => $"\n[Castle Sauvage] in Camelot Hills ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Snowdonia Fortress" => $"[Snowdonia Fortress] in Black Mtns. North ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Camelot" => housingUnlocked
-                    ? $"\n[Camelot] our glorious capital ({GetFormattedCost(btplayer, location)})"
-                    : $"\n[Camelot] our glorious capital ({GetFormattedCost(btplayer, location)}),\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
-                "Cotswold Village" => $"\n[Cotswold Village] in Camelot Hills ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Prydwen Keep" => $"[Prydwen Keep] in Camelot Hills ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Ludlow Village" => $"[Ludlow Village] in Black Mountains South ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Humberton" => $"[Humberton] in Black Mountains South ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Adribard's Retreat" => $"[Adribard's Retreat] in Avalon Marsh ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Campacorentin Station" => $"[Campacorentin Station] in Campacorentin Forest ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Swanton Keep" => $"\n[Swanton Keep] in Black Mountains North ({GetSilverCostForLocation(btplayer, location)}s)",
-                "West Downs" => $"[West Downs] in Salisbury Plains ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Caer Ulfwych" => $"[Caer Ulfwych] in Campacorentin Forest ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Avalon Marsh" => $"[Avalon Marsh] wharf ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Caer Witrin" => $"[Caer Witrin] in Avalon Marsh ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Cornwall Station" => $"[Cornwall Station] in Cornwall ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Yarley's Farm" => $"[Yarley's Farm] in Cornwall ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Llyn Barfog Encampment" => $"[Llyn Barfog Encampment] in Llyn Barfog ({GetSilverCostForLocation(btplayer, location)}s)",
-                
+                "Castle Sauvage"           => $"[Castle Sauvage] in Camelot Hills ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Snowdonia Fortress"       => $"[Snowdonia Fortress] in Black Mtns. North ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Camelot"                  => $"[Camelot] our glorious capital ({GetFormattedCost(btplayer, location)})",
+                "Cotswold Village"         => $"[Cotswold Village] in Camelot Hills ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Prydwen Keep"             => $"[Prydwen Keep] in Camelot Hills ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Ludlow Village"           => $"[Ludlow Village] in Black Mountains South ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Humberton"                => $"[Humberton] in Black Mountains South ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Adribard's Retreat"       => $"[Adribard's Retreat] in Avalon Marsh ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Campacorentin Station"    => $"[Campacorentin Station] in Campacorentin Forest ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Swanton Keep"             => $"[Swanton Keep] in Black Mountains North ({GetSilverCostForLocation(btplayer, location)}s)",
+                "West Downs"               => $"[West Downs] in Salisbury Plains ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Caer Ulfwych"             => $"[Caer Ulfwych] in Campacorentin Forest ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Avalon Marsh"             => $"[Avalon Marsh] wharf ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Caer Witrin"              => $"[Caer Witrin] in Avalon Marsh ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Cornwall Station"         => $"[Cornwall Station] in Cornwall ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Yarley's Farm"            => $"[Yarley's Farm] in Cornwall ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Llyn Barfog Encampment"   => $"[Llyn Barfog Encampment] in Llyn Barfog ({GetSilverCostForLocation(btplayer, location)}s)",
+
                 //mid
-                "Svasud Faste" => $"\n[Svasud Faste] in Vale of Mularn ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Vindsaul Faste" => $"[Vindsaul Faste] in West Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Jordheim" => housingUnlocked
-                    ? $"\n[Jordheim] our glorious city ({GetFormattedCost(btplayer, location)})"
-                    : $"\n[Jordheim] our glorious city ({GetFormattedCost(btplayer, location)}),\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
-                "Mularn" => $"\n[Mularn] in Vale of Mularn ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Vasudheim" => $"[Vasudheim] in East Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Fort Atla" => $"[Fort Atla] in Gotar ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Galplen" => $"[Galplen] in Myrkwood Forest ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Haggerfel" => $"\n[Haggerfel] in Vale of Mularn ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Fort Veldon" => $"[Fort Veldon] in Vale of Mularn ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Audliten" => $"[Audliten] in East Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Raumarik Encampment" => $"[Raumarik Encampment] in West Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Huginfell" => $"[Huginfell] in West Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Nalliten" => $"[Nalliten] in Gotar ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Gna Faste" => $"[Gna Faste] in Myrkwood Forest ({GetSilverCostForLocation(btplayer, location)}s)",
-                "West Skona" => $"[West Skona] in Skona Ravine ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Vanern Swamp Encampment" => $"[Vanern Swamp Encampment] in Vanern Swamp ({GetSilverCostForLocation(btplayer, location)}s)",
-                
+                "Svasud Faste"             => $"[Svasud Faste] in Vale of Mularn ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Vindsaul Faste"           => $"[Vindsaul Faste] in West Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Jordheim"                 => $"[Jordheim] our glorious city ({GetFormattedCost(btplayer, location)})",
+                "Mularn"                   => $"[Mularn] in Vale of Mularn ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Vasudheim"                => $"[Vasudheim] in East Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Fort Atla"                => $"[Fort Atla] in Gotar ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Galplen"                  => $"[Galplen] in Myrkwood Forest ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Haggerfel"                => $"[Haggerfel] in Vale of Mularn ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Fort Veldon"              => $"[Fort Veldon] in Vale of Mularn ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Audliten"                 => $"[Audliten] in East Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Raumarik Encampment"      => $"[Raumarik Encampment] in West Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Huginfell"                => $"[Huginfell] in West Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Nalliten"                 => $"[Nalliten] in Gotar ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Gna Faste"                => $"[Gna Faste] in Myrkwood Forest ({GetSilverCostForLocation(btplayer, location)}s)",
+                "West Skona"               => $"[West Skona] in Skona Ravine ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Vanern Swamp Encampment"  => $"[Vanern Swamp Encampment] in Vanern Swamp ({GetSilverCostForLocation(btplayer, location)}s)",
+
                 //hib
-                "Druim Ligen" => $"\n[Druim Ligen] in Connacht ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Druim Cain" => $"[Druim Cain] in Valley of Bri Leith ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Tir na Nog" => housingUnlocked
-                    ? $"\n[Tir na Nog] our glorious capital ({GetFormattedCost(btplayer, location)})"
-                    : $"\n[Tir na Nog] our glorious capital ({GetFormattedCost(btplayer, location)}),\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
-                "Mag Mell" => $"\n[Mag Mell] in Lough Derg ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Ardee" => $"[Ardee] in Connacht ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Howth" => $"[Howth] in Silvermine Mountains ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Connla" => $"[Connla] in Shannon Estuary ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Shannon Estuary" => $"\n[Shannon Estuary] watchtower ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Basar" => $"[Basar] in Connacht ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Tir Urphost" => $"[Tir Urphost] in Cliffs of Moher ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Tir na mBeo" => $"[Tir na mBeo] in Lough Derg ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Mardagh" => $"[Mardagh] in Lough Derg ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Ardagh" => $"[Ardagh] in Silvermine Mountains ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Brynach" => $"[Brynach] in Valley of Bri Leith ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Druim Ligen"              => $"[Druim Ligen] in Connacht ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Druim Cain"               => $"[Druim Cain] in Valley of Bri Leith ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Tir na Nog"               => $"[Tir na Nog] our glorious capital ({GetFormattedCost(btplayer, location)})",
+                "Mag Mell"                 => $"[Mag Mell] in Lough Derg ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Ardee"                    => $"[Ardee] in Connacht ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Howth"                    => $"[Howth] in Silvermine Mountains ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Connla"                   => $"[Connla] in Shannon Estuary ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Shannon Estuary"          => $"[Shannon Estuary] watchtower ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Basar"                    => $"[Basar] in Connacht ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Tir Urphost"              => $"[Tir Urphost] in Cliffs of Moher ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Tir na mBeo"              => $"[Tir na mBeo] in Lough Derg ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Mardagh"                  => $"[Mardagh] in Lough Derg ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Ardagh"                   => $"[Ardagh] in Silvermine Mountains ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Brynach"                  => $"[Brynach] in Valley of Bri Leith ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Cursed Forest Encampment" => $"[Cursed Forest Encampment] in Valley of Bri Leith ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Innis Carthaig" => $"[Innis Carthaig] in Lough Gur ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Culraid" => $"[Culraid] in Lough Gur ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Siopa" => $"[Siopa] in Bog of Cullen ({GetSilverCostForLocation(btplayer, location)}s)",
-                
-                _ => location
+                "Innis Carthaig"           => $"[Innis Carthaig] in Lough Gur ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Culraid"                  => $"[Culraid] in Lough Gur ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Siopa"                    => $"[Siopa] in Bog of Cullen ({GetSilverCostForLocation(btplayer, location)}s)",
+
+                _ => $"[{location}]"
             };
         }
         public override bool Interact(GamePlayer player)
         {
-            BTPlayer btplayer = player as BTPlayer;
+            if (player is not BTPlayer btplayer) return false;
             if (!base.Interact(btplayer) || GameRelic.IsPlayerCarryingRelic(btplayer)) return false;
-            if (btplayer == null)
-                return false;
-            if (btplayer.Realm != this.Realm && btplayer.Client.Account.PrivLevel == 1) return false;
-            
+            if (btplayer.Realm != Realm && btplayer.Client.Account.PrivLevel == 1) return false;
+
             TurnTo(btplayer, 10000);
-            
-            var unlockedLocations = new List<string>();
-            var lockedLocations = new List<string>();
-            var finalMessage = string.Empty;
-            var message = string.Empty;
-            var mess = string.Empty;
-            var unlockMessage = string.Empty;
-            
-            message = "Greetings, " + btplayer.Name +
-                      " I am able to channel energy to transport you to distant lands.";
-            
+
             dbAddTeleportLocation(btplayer, this);
-            
+
             bool unlockSystemEnabled = ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER;
-            
+
+            // Apply level-gated auto-unlocks for capital and frontier NPCs
             switch (this.Realm)
             {
                 case eRealm.Albion:
                     if (unlockSystemEnabled)
                     {
                         if (btplayer.Level >= 1 && !btplayer.ExploreList.Contains("Camelot") && unLock.TryGetValue("Camelot", out var camelotNPC))
-                        {
-                            foreach (var npc in camelotNPC)
-                            {
-                                dbAddTeleportLocation(btplayer, npc);
-                            }
-                        }
-                        else
-                        {
-                            //unlockMessage += "\nTo unlock the teleport location to Camelot, you need to reach level 5.";
-                        }
+                            foreach (var npc in camelotNPC) dbAddTeleportLocation(btplayer, npc);
                         if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Castle Sauvage") && unLock.TryGetValue("Castle Sauvage", out var castleSauvNPC))
-                        {
-                            foreach (var npc in castleSauvNPC)
-                            {
-                                dbAddTeleportLocation(btplayer, npc);
-                            }
-                        }
+                            foreach (var npc in castleSauvNPC) dbAddTeleportLocation(btplayer, npc);
                         else if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Snowdonia Fortress") && unLock.TryGetValue("Snowdonia Fortress", out var snowFortNPC))
-                        {
-                            foreach (var npc in snowFortNPC)
-                            {
-                                dbAddTeleportLocation(btplayer, npc);
-                            }
-                        }
-                        else
-                        {
-                            //unlockMessage += "\nTo unlock the teleport location to Castle Sauvage and Snowdonia Fortress, you need to reach level 10.";
-                        }
-                        
-                        if (btplayer.ExploreList.Count >= 1)
-                        {
-                            foreach (string location in albLocationsToCheck)
-                            {
-                                if (!unLock.TryGetValue(location, out var npcs)) continue;
-                                if(npcs.Any((npc => btplayer.ExploreList.Contains(npc.InternalID))))
-                                {
-                                    unlockedLocations.Add(location);
-                                }
-                                else
-                                {
-                                    lockedLocations.Add(location);
-                                }
-
-                            }
-
-                            mess += "\nUnlocked Teleport Locations: \n\n";
-                                
-                        }
-                        mess += string.Join(",\n", unlockedLocations.Select(loc => GetLocationDescription(loc, btplayer, btplayer.Realm))) + "\n";
-                    }
-                    else
-                    {
-                        unlockedLocations.AddRange(albLocationsToCheck);
-                        mess += string.Join(",\n", unlockedLocations.Select(loc => GetLocationDescription(loc, btplayer, btplayer.Realm))) + "\n";
+                            foreach (var npc in snowFortNPC) dbAddTeleportLocation(btplayer, npc);
                     }
                     break;
                 case eRealm.Midgard:
                     if (unlockSystemEnabled)
                     {
-                        if (btplayer.Level >= 1 && !btplayer.ExploreList.Contains("Jordheim") &&
-                            unLock.TryGetValue("Jordheim", out var jordheimNPC))
-                        {
-                            foreach (var npc in jordheimNPC)
-                            {
-                                dbAddTeleportLocation(btplayer, npc);
-                            }
-                        }
-                        else
-                        {
-                            //unlockMessage += "\nTo unlock the teleport location to Jordheim, you need to reach level 5.";
-                        }
-
-                        if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Svasud Faste") &&
-                            unLock.TryGetValue("Svasud Faste", out var svasudNPC))
-                        {
-                            foreach (var npc in svasudNPC)
-                            {
-                                dbAddTeleportLocation(btplayer, npc);
-                            }
-                        }
-                        else if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Vindsaul Faste") &&
-                                 unLock.TryGetValue("Vindsaul Faste", out var vindsaulNPC))
-                        {
-                            foreach (var npc in vindsaulNPC)
-                            {
-                                dbAddTeleportLocation(btplayer, npc);
-                            }
-                        }
-                        else
-                        {
-                            //unlockMessage += "\nTo unlock the teleport location to Svasud Faste and Vindsaul Faste, you need to reach level 10.";
-                        }
-
-                        if (btplayer.ExploreList.Count >= 1)
-                        {
-                            foreach (string location in midLocationsToCheck)
-                            {
-                                if (!unLock.TryGetValue(location, out var npcs)) continue;
-                                if (npcs.Any((npc => btplayer.ExploreList.Contains(npc.InternalID))))
-                                {
-                                    unlockedLocations.Add(location);
-                                }
-                                else
-                                {
-                                    lockedLocations.Add(location);
-                                }
-
-                            }
-
-                            mess += "\nUnlocked Teleport Locations: \n\n";
-
-                        }
-                        mess += string.Join(",\n", unlockedLocations.Select(loc => GetLocationDescription(loc, btplayer, btplayer.Realm))) + "\n";
+                        if (btplayer.Level >= 1 && !btplayer.ExploreList.Contains("Jordheim") && unLock.TryGetValue("Jordheim", out var jordheimNPC))
+                            foreach (var npc in jordheimNPC) dbAddTeleportLocation(btplayer, npc);
+                        if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Svasud Faste") && unLock.TryGetValue("Svasud Faste", out var svasudNPC))
+                            foreach (var npc in svasudNPC) dbAddTeleportLocation(btplayer, npc);
+                        else if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Vindsaul Faste") && unLock.TryGetValue("Vindsaul Faste", out var vindsaulNPC))
+                            foreach (var npc in vindsaulNPC) dbAddTeleportLocation(btplayer, npc);
                     }
-                    else
-                    {
-                        unlockedLocations.AddRange(midLocationsToCheck);
-                        mess += string.Join(",\n", unlockedLocations.Select(loc => GetLocationDescription(loc, btplayer, btplayer.Realm))) + "\n";
-                    }     
                     break;
                 case eRealm.Hibernia:
                     if (unlockSystemEnabled)
                     {
-                        if (btplayer.Level >= 1 && !btplayer.ExploreList.Contains("Tir na Nog") &&
-                            unLock.TryGetValue("Tir na Nog", out var tirNaNogNPC))
-                        {
-                            foreach (var npc in tirNaNogNPC)
-                            {
-                                dbAddTeleportLocation(btplayer, npc);
-                            }
-                        }
-                        else
-                        {
-                            //unlockMessage += "\nTo unlock the teleport location to Tir na Nog, you need to reach level 5.";
-                        }
-
-                        if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Druim Ligen") &&
-                            unLock.TryGetValue("Druim Ligen", out var druimLigenNPC))
-                        {
-                            foreach (var npc in druimLigenNPC)
-                            {
-                                dbAddTeleportLocation(btplayer, npc);
-                            }
-                        }
-                        else if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Druim Cain") &&
-                                 unLock.TryGetValue("Druim Cain", out var druimCainNPC))
-                        {
-                            foreach (var npc in druimCainNPC)
-                            {
-                                dbAddTeleportLocation(btplayer, npc);
-                            }
-                        }
-                        else
-                        {
-                            //unlockMessage += "\nTo unlock the teleport location to Druim Ligen and Druim Cain, you need to reach level 10.";
-                        }
-
-
-                        if (btplayer.ExploreList.Count >= 1)
-                        {
-                            foreach (string location in hibLocationsToCheck)
-                            {
-                                if (!unLock.TryGetValue(location, out var npcs)) continue;
-                                if (npcs.Any((npc => btplayer.ExploreList.Contains(npc.InternalID))))
-                                {
-                                    unlockedLocations.Add(location);
-                                }
-                                else
-                                {
-                                    lockedLocations.Add(location);
-                                }
-
-                            }
-
-                            mess += "\nUnlocked Teleport Locations: \n\n";
-
-                        }
-                        mess += string.Join(",\n", unlockedLocations.Select(loc => GetLocationDescription(loc, btplayer, btplayer.Realm))) + "\n";
+                        if (btplayer.Level >= 1 && !btplayer.ExploreList.Contains("Tir na Nog") && unLock.TryGetValue("Tir na Nog", out var tirNaNogNPC))
+                            foreach (var npc in tirNaNogNPC) dbAddTeleportLocation(btplayer, npc);
+                        if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Druim Ligen") && unLock.TryGetValue("Druim Ligen", out var druimLigenNPC))
+                            foreach (var npc in druimLigenNPC) dbAddTeleportLocation(btplayer, npc);
+                        else if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Druim Cain") && unLock.TryGetValue("Druim Cain", out var druimCainNPC))
+                            foreach (var npc in druimCainNPC) dbAddTeleportLocation(btplayer, npc);
                     }
-                    else
-                    {
-                        unlockedLocations.AddRange(hibLocationsToCheck);
-                        mess += string.Join(",\n", unlockedLocations.Select(loc => GetLocationDescription(loc, btplayer, btplayer.Realm))) + "\n";
-                    }
-                    break;
-                case eRealm._First:
-                    break;
-                case eRealm.Door:
-                    break;
-                default:
-                    mess += "\n\nThis Teleporter has no Realm set.";
                     break;
             }
-            
-            if (unlockSystemEnabled && lockedLocations.Count >= 1)
+
+            // Determine the full location list for this realm
+            List<string> locationsToCheck = this.Realm switch
             {
-                mess += "\n\nLocked locations:\n" + string.Join(",\n", lockedLocations);
+                eRealm.Albion   => albLocationsToCheck,
+                eRealm.Midgard  => midLocationsToCheck,
+                eRealm.Hibernia => hibLocationsToCheck,
+                _               => new List<string>()
+            };
+
+            // Categorize every location into unlocked or locked
+            var unlockedLocations = new List<string>();
+            var lockedLocations = new List<string>();
+
+            if (unlockSystemEnabled)
+            {
+                foreach (string location in locationsToCheck)
+                {
+                    if (!unLock.TryGetValue(location, out var npcs)) continue;
+                    if (npcs.Any(npc => btplayer.ExploreList.Contains(npc.InternalID)))
+                        unlockedLocations.Add(location);
+                    else
+                        lockedLocations.Add(location);
+                }
             }
-            
-            finalMessage = mess + unlockMessage;
-            SayTo(player, message);
-            btplayer.Out.SendMessage(finalMessage, eChatType.CT_System, eChatLoc.CL_PopupWindow);
+            else
+            {
+                unlockedLocations.AddRange(locationsToCheck);
+            }
+
+            // Sort both lists alphabetically for a clean, consistent display
+            unlockedLocations.Sort(StringComparer.OrdinalIgnoreCase);
+            lockedLocations.Sort(StringComparer.OrdinalIgnoreCase);
+
+            // Separate non-Housing unlocked entries from Housing
+            var nonHousingUnlocked = unlockedLocations.Where(l => l != "Housing").ToList();
+            bool housingUnlocked   = unlockedLocations.Contains("Housing");
+
+            // Priority locations shown numbered at the top for this realm
+            List<string> priorityLocations = Realm switch
+            {
+                eRealm.Albion   => new List<string> { "Castle Sauvage", "Snowdonia Fortress", "Camelot", "Cotswold" },
+                eRealm.Midgard  => new List<string> { "Svasud Faste", "Vindsaul Faste", "Jordheim", "Mularn" },
+                eRealm.Hibernia => new List<string> { "Druim Ligen", "Druim Cain", "Tir na Nog", "Mag Mell" },
+                _               => new List<string>()
+            };
+
+            var priorityUnlocked  = priorityLocations.Where(nonHousingUnlocked.Contains).ToList();
+            var secondaryUnlocked = nonHousingUnlocked.Where(l => !priorityLocations.Contains(l)).ToList();
+
+            // Build popup message
+            var sb = new StringBuilder();
+
+            if (nonHousingUnlocked.Count > 0)
+            {
+                sb.AppendLine("Available Destinations:\n");
+
+                var lines = new List<string>();
+                foreach (var loc in priorityUnlocked)
+                    lines.Add(GetLocationDescription(loc, btplayer));
+
+                foreach (var loc in secondaryUnlocked)
+                    lines.Add(GetLocationDescription(loc, btplayer));
+
+                if (housingUnlocked)
+                    lines.Add("[Housing]");
+
+                sb.Append(string.Join("\n", lines));
+            }
+            else
+            {
+                // Nothing unlocked yet — show the full list as a preview so the player knows what to explore
+                sb.AppendLine("Explore the world to unlock teleport destinations!\n");
+                sb.Append(string.Join("\n", lockedLocations));
+            }
+
+            if (unlockSystemEnabled && nonHousingUnlocked.Count > 0 && lockedLocations.Count > 0)
+            {
+                sb.AppendLine("\n\nLocked destinations:");
+                sb.Append(string.Join("\n", lockedLocations));
+            }
+
+            SayTo(player, "Greetings, " + btplayer.Name + "! I am able to channel energy to transport you to distant lands.");
+            btplayer.Out.SendMessage(sb.ToString(), eChatType.CT_System, eChatLoc.CL_PopupWindow);
 
             return true;
         }
@@ -1070,7 +946,7 @@ namespace DOL.GS.Scripts
                     throw new ArgumentOutOfRangeException();
             }
 
-            DbTeleport port = WorldMgr.GetTeleportLocation(DestinationRealm, String.Format("{0}:{1}", Type, text));
+            DbTeleport port = WorldMgr.GetTeleportLocation(DestinationRealm, $"{Type}:{text}");
             if (port != null && IsTeleporterUnlocked(port, btPlayer))
             {
                 if (port.RegionID == 0 && port.X == 0 && port.Y == 0 && port.Z == 0)
@@ -1225,7 +1101,7 @@ namespace DOL.GS.Scripts
         
         private static bool IsMainTown(string location)
         {
-            return location.Equals("Cotswold") || location.Equals("Mag Mell") || location.Equals("Mularn");
+            return location.Equals("Cotswold Village") || location.Equals("Mag Mell") || location.Equals("Mularn");
         }
 
         /// <summary>
@@ -1247,7 +1123,6 @@ namespace DOL.GS.Scripts
         protected virtual void OnTeleportSpell(GamePlayer player, DbTeleport destination)
         {
             SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells);
-            List<Spell> spellList = SkillBase.GetSpellList(GlobalSpellsLines.Mob_Spells);
             Spell spell = SkillBase.GetSpellByID(5999); // UniPortal spell.
 
             if (spell != null)
