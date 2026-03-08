@@ -45,10 +45,8 @@ namespace Blackthorn.GS
         {
             if (questGiver is RoamingQuestNPC)
             {
-                return new Type[]
-                {
-                    typeof(QuestGen_Roaming)
-                };
+                // Roaming quest NPCs use InFieldQuestGen on AddToWorld.
+                return Array.Empty<Type>();
             }
             /*
             if (questGiver.ClassType == typeof(GameCraftedItemsMerchant).FullName)

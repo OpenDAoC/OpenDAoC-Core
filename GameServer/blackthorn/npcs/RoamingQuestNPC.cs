@@ -3,13 +3,53 @@ using DOL.Database;
 using DOL.GS;
 using DOL.GS.Quests;
 using System;
+using System.Reflection;
+using System.Threading.Tasks;
 
 namespace Blackthorn.GS
 {
     public class RoamingQuestNPC : GameNPC
     {
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(MethodBase.GetCurrentMethod()?.DeclaringType);
+        private bool _questGenerationRequested;
+
         public RoamingQuestNPC() : base()
         {
+        }
+
+        public override bool AddToWorld()
+        {
+            bool added = base.AddToWorld();
+            log.Info($"Roaming add to world");
+            log.Info($"Roaming add to world");
+            log.Info($"Roaming add to world");
+/*
+            if (added && !_questGenerationRequested)
+            {
+                _questGenerationRequested = true;
+                _ = GenerateQuestOnAddToWorld();
+                log.Info($"Roaming add to world generatiung quest...");
+            }*/
+            
+            return added;
+        }
+
+        private async Task GenerateQuestOnAddToWorld()
+        {
+            try
+            {
+                bool generated = await InFieldQuestGen.Instance.GenerateQuestForNPC(this);
+                if (!generated)
+                {
+                    log.Warn($"Roaming quest NPC {Name} was added to world but no valid quest could be generated.");
+                    _questGenerationRequested = false;
+                }
+            }
+            catch (Exception ex)
+            {
+                _questGenerationRequested = false;
+                log.Error($"Failed generating quest for roaming NPC {Name}: {ex.Message}", ex);
+            }
         }
 
         public override bool Interact(GamePlayer player)

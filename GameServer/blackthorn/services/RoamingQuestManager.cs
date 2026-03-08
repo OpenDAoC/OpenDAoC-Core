@@ -64,6 +64,8 @@ namespace Blackthorn.GS
 
         private void CheckPopulation()
         {
+            return;
+
             foreach (var zone in WorldMgr.Zones.Values)
             {
                 if (zone.IsDungeon || zone.IsRvR || zone.ID == 0 || !zone.InGame) continue;
@@ -96,7 +98,7 @@ namespace Blackthorn.GS
             }
         }
 
-        private async void SpawnNPCInZone(Zone zone)
+        private void SpawnNPCInZone(Zone zone)
         {
             // Pick random location in zone 
             int x = zone.XOffset + Util.Random(0, 50000);
@@ -117,9 +119,6 @@ namespace Blackthorn.GS
             npc.AddToWorld();
 
             log.Info($"Spawned RoamingQuestNPC {npc.Name} in {zone.Description} at {x}, {y}");
-
-            // Generate quest for this NPC
-            await QuestGen_Roaming.Instance.GenerateQuestForNPC(npc);
         }
     }
 }
