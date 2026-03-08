@@ -164,6 +164,9 @@ namespace DOL.GS.PacketHandler.Client.v168
 
             static void CheckNearbyKeepAndMoveIfUnsafe(GamePlayer player)
             {
+                if (player.Client.Account.PrivLevel > 1)
+                    return;
+                
                 AbstractGameKeep keep = GameServer.KeepManager.GetClosestKeepToSpot(player.CurrentRegionID, player, WorldMgr.VISIBILITY_DISTANCE);
 
                 if (keep == null)

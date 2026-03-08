@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using DOL.Database;
 using DOL.Events;
 using DOL.GS.PacketHandler;
 
@@ -16,6 +17,8 @@ namespace DOL.GS
         public  const string RELIC_CARRIER_PROPERTY  = "CustomRelic_Thidranki";
         public  const string RELIC_DISPLAY_NAME      = "Thidranki Relic";
         public  const int    XP_BONUS_PERCENT        = 25;
+        public  const int    ORB_CHANCE_MOB          = 5;    // % chance per mob kill
+        public  const int    ORB_CHANCE_PLAYER       = 25;   // % chance per player kill
         private const int    RELIC_DURATION_MS       = 900000; // 15 min
         private const int    RELIC_DURATION_MINUTES  = RELIC_DURATION_MS / 60000;
         private const int    BAR_TICK_MS             = 1000;   // tick interval for bar update
@@ -53,6 +56,12 @@ namespace DOL.GS
             if (!base.Interact(player))
                 return false;
 
+            if (!IsWithinRadius(player, WorldMgr.INTERACT_DISTANCE))
+            {
+                player.Out.SendMessage("You are too far away to pick up the relic!", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+        
             if (!player.IsAlive)
             {
                 player.Out.SendMessage("You cannot pick up the relic while dead!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -318,7 +327,7 @@ namespace DOL.GS
                 (in ECSGameEffectInitParams p) => new ThidrankirelicXPEffect(p));
         }
 
-        private static void RemoveBonusFrom(GamePlayer player)
+        private void RemoveBonusFrom(GamePlayer player)
         {
             EffectListService.GetEffectOnTarget(player, eEffect.ThidrankirelicXPBuff)?.End();
         }
@@ -490,13 +499,19 @@ namespace DOL.GS
     // ── Ability Effect ────────────────────────────────────────────────────────────
     /// <summary>
     /// ECS ability effect applied to each buffed player.
-    /// Applies the XP item bonus on start and removes it cleanly on stop.
+    /// Pure stat buff — applies the XP/RP item bonus on start and removes it cleanly on stop.
     /// </summary>
     public class ThidrankirelicXPEffect : ECSGameAbilityEffect
     {
         public override ushort Icon { get { return ThidrankirelicXP.BUFF_ICON; } }
-        public override string Name { get { return $"{ThidrankirelicXP.RELIC_DISPLAY_NAME}\n\nYou gain {ThidrankirelicXP.XP_BONUS_PERCENT}% more experience and realm points.\n"; } }
-        public override bool HasPositiveEffect { get { return true; } }
+        public override string Name
+        {
+            get
+            {
+                return $"{ThidrankirelicXP.RELIC_DISPLAY_NAME}";
+            }
+        }
+        public override bool HasPositiveEffect { get { return false; } }
 
         public ThidrankirelicXPEffect(in ECSGameEffectInitParams initParams) : base(initParams)
         {
@@ -524,6 +539,8 @@ namespace DOL.GS
         public override List<string> DelveInfo() =>
         [
             $"You gain {ThidrankirelicXP.XP_BONUS_PERCENT}% more experience and realm points.",
+            $"+{ThidrankirelicXP.ORB_CHANCE_MOB}% increased chance for a Rare Ethereal Orb on mob kills.",
+            $"{ThidrankirelicXP.ORB_CHANCE_PLAYER}% chance for a Rare Ethereal Orb on enemy player kills.",
         ];
     }
 }
