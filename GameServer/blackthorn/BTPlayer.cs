@@ -2012,6 +2012,7 @@ namespace DOL.GS
                     {
                         Out.SendMessage(gathering, eChatType.CT_LFG, eChatLoc.CL_ChatWindow);
                     }
+                    Out.SendMessage($"Use '/group list' to see all scheduled groups and '/group apply <code>' to join!", eChatType.CT_LFG, eChatLoc.CL_ChatWindow);
                 }
                 return true;
             }

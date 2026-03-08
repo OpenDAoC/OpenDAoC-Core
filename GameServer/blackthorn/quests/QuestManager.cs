@@ -22,6 +22,7 @@ namespace Blackthorn.GS
         private static readonly Type[] QuestGeneratorTypes = new Type[]
         {
              typeof(QuestGen_KillMobs),
+            // typeof(QuestGen_Roaming),
           //   typeof(QuestGen_PlayerBasedKill),
             //typeof(QuestGen_LootItemAndDeliver),
         //    typeof(QuestGen_CraftedItemsMerchantTask),
@@ -42,6 +43,13 @@ namespace Blackthorn.GS
 
         public static Type[] ValidQuestGeneratorsForQuestGiver(GameNPC questGiver)
         {
+            if (questGiver is RoamingQuestNPC)
+            {
+                return new Type[]
+                {
+                    typeof(QuestGen_Roaming)
+                };
+            }
             /*
             if (questGiver.ClassType == typeof(GameCraftedItemsMerchant).FullName)
             {

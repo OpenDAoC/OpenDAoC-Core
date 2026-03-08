@@ -217,6 +217,16 @@ namespace DOL.GS
             OwnerPlayer.Out.SendCharResistsUpdate();
         }
 
+        public static bool IsSpeccedSpellFreeForBolster(Spell spell)
+        {
+            switch (spell.SpellType)
+            {
+                case eSpellType.SummonAnimistFnF:
+                case eSpellType.SummonAnimistPet:
+                    return false;
+            }
+            return spell.SpellType.ToString().Contains("Summon");
+        }
         public override void OnStartEffect()
         { 
             givenAbilityBonuses.Clear();
@@ -254,7 +264,8 @@ namespace DOL.GS
                     //OwnerPlayer.Out.SendMessage($"{spellLine.Name} maxSpellLevel: {maxSpellLevel}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
 
 
-                    List<Spell> allSpells = SkillBase.GetSpellList(spellLine.KeyName).Where(a => a.SpellType.ToString().Contains("Summon") == false).ToList();
+                    //summon spells are given to players  via GetLinesSpellsForLiving in Specialization.cs
+                    List<Spell> allSpells = SkillBase.GetSpellList(spellLine.KeyName).Where(a => IsSpeccedSpellFreeForBolster(a) == false).ToList();
                     List<Spell> availableSpells = allSpells.Where(a => a.Level <= Math.Floor(maxSpellLevel)).ToList();
                     List<Spell> currentSpells = allSpells.Where(a => a.Level <= spellLine.Level).ToList();
 

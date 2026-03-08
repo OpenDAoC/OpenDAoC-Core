@@ -832,7 +832,8 @@ namespace Blackthorn.GS
                     GiverName = QuestGiver.Name,
                     GiverZone = questGiverZone.Name,
                 },
-                FinishInternalIDs = $"{QuestGiver.InternalID}"
+                FinishInternalIDs = $"{QuestGiver.InternalID}",
+              
             };
             log.Info($"QuestGen - Generated quest with giver {QuestGiver.Name} - realm {QuestGiver.Realm}");
 
@@ -929,6 +930,10 @@ namespace Blackthorn.GS
                     DBRewardQuestStep newDbStep = insertedSteps.FirstOrDefault(a => a.Description == step.DBStep.Description);
                     dbTriggerXResults.Trigger.OwnerID = newDbStep.ID.ToString();
                     dbTriggerXResults.Trigger.CustomActionPredicate = dbTriggerXResults.Trigger.CustomActionPredicate.Replace("{stepid}", newDbStep.ID.ToString());
+                    if (dbTriggerXResults.Trigger.Target == null)
+                    {
+                        dbTriggerXResults.Trigger.Target = "";
+                    }
 
                     GameServer.Database.AddObject(dbTriggerXResults.Trigger);
 

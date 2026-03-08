@@ -24,7 +24,7 @@ namespace DOL.Database
     /// <summary>
     /// Holds the reward item templates for reward quests
     /// </summary>
-    [DataTable(TableName = "rewardquestreward")]
+    [DataTable(TableName = "rewardquestreward", PreCache =true)]
     public class DBRewardQuestReward : DataObject
     {
         private int m_questID;

@@ -929,6 +929,43 @@ namespace DOL.GS
                                 );
                             }
                             break;
+                        case ETriggerResult.RemoveMoney:
+                            if (player == null)
+                            {
+                                log.Info($"Trigger - {requiresPlayerMessage}");
+                                return false;
+                            }
+                            try
+                            {
+                                if (string.IsNullOrEmpty(triggerResult.DBTriggerResult.Data))
+                                {
+                                    log.Error($"[Trigger] {DBTrigger.ObjectId} trigger has no money amount in Data");
+                                    continue;
+                                }
+
+                                long amount = 0;
+                                if (long.TryParse(triggerResult.DBTriggerResult.Data, out amount))
+                                {
+                                    if (player.GetCurrentMoney() >= amount)
+                                    {
+                                        player.RemoveMoney(amount);
+                                        player.Out.SendMessage($"You give {Money.GetString(amount)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    }
+                                    else
+                                    {
+                                        log.Error($"[Trigger] {DBTrigger.ObjectId} player {player.Name} does not have enough money to remove {amount}");
+                                    }
+                                }
+                                else
+                                {
+                                    log.Error($"[Trigger] {DBTrigger.ObjectId} has invalid money amount in Data: {triggerResult.DBTriggerResult.Data}");
+                                }
+                            }
+                            catch (Exception e)
+                            {
+                                WebhookMessage.LogError($"Something went wrong with RemoveMoney trigger {triggerResult.DBTriggerResult.Data}: {e.Message}");
+                            }
+                            break;
                         default:
                             log.Error($"Unsupported resulttype {triggerResult.ResultType} {triggerResult.DBTriggerResult.ObjectId}");
                             player.Debug($"Unsupported triggerType {triggerResult.ResultType}");
@@ -1045,5 +1082,8 @@ namespace DOL.GS
 
         [StringValue("SendMessage")]
         SendMessage = 16,
+
+        [StringValue("RemoveMoney")]
+        RemoveMoney = 17,
     }
 }

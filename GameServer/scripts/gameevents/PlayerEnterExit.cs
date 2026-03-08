@@ -1,6 +1,7 @@
 using System;
 using DOL.Events;
 using DOL.GS.PacketHandler;
+using DOL.GS.Services;
 using DOL.Language;
 
 namespace DOL.GS.GameEvents
@@ -46,6 +47,7 @@ namespace DOL.GS.GameEvents
 
 			// RvR Queue: Check if player has pending queue entry
 			RvrQueueService.Instance.OnPlayerLogin(player);
+			BugCommentNotificationService.DeliverPendingForPlayer(player);
 
 			if (!ServerProperties.Properties.SHOW_LOGINS || player.IsAnonymous)
 				return;

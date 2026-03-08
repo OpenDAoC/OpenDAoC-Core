@@ -620,7 +620,14 @@ namespace DOL.GS.Quests
             {
                 //m_endTime = DateTime.UtcNow.AddHours(8);
                 int hoursToAdd = 7 * 24;
-                m_endTime = DateTime.UtcNow.AddHours(hoursToAdd); //for beta release, lets do a week
+                
+                // [BT] Roaming quests have a shorter duration set by the NPC
+                if (m_dataQuest != null && m_dataQuest.Creator == "RoamingGenerator")
+                {
+                    hoursToAdd = 1;
+                }
+
+                m_endTime = DateTime.UtcNow.AddHours(hoursToAdd); 
                 if (m_dataQuest != null)
                 {
                     m_dataQuest.EndTime = m_endTime;

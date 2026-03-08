@@ -29,6 +29,7 @@ namespace DOL.Database
 		private bool m_hasRefreshed;
 		private string m_groupMemberIds;
 		private string m_PromoteMessage;
+		private string m_ExternalCode;
 
         /// <summary>
         /// Create a new LFG posting
@@ -39,6 +40,13 @@ namespace DOL.Database
 			m_autosplitCoins = true;
 			m_autosplitLoot = true;
 			m_hasRefreshed = false;
+			m_ExternalCode = GenerateExternalCode();
+		}
+
+		private string GenerateExternalCode()
+		{
+			var random = new Random();
+			return random.Next(10000, 99999).ToString();
 		}
 		 
 		/// <summary>
@@ -49,6 +57,13 @@ namespace DOL.Database
 		{
 			get { return m_creatorCharacterId; }
 			set { Dirty = true; m_creatorCharacterId = value; }
+		}
+
+		[DataElement(AllowDbNull = false, Index = true, Varchar = 5)]
+		public string ExternalCode
+		{
+			get { return m_ExternalCode; }
+			set { Dirty = true; m_ExternalCode = value; }
 		}
 
 		/// <summary>

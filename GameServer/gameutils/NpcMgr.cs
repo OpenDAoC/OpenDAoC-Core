@@ -45,7 +45,7 @@ namespace DOL.GS
 
 		public static List<GameNPC> GetNPCs() => m_npcs;
         public static List<GameNPC> GetFrontiersNPCs() => m_frontiersNPCs;
-        public static List<GameNPC> GetNPCOfZoneID(ushort zoneId) => zoneXNPCs[zoneId];
+        public static List<GameNPC> GetNPCOfZoneID(ushort zoneId) => zoneXNPCs.ContainsKey(zoneId) ? zoneXNPCs[zoneId] : new List<GameNPC>();
 
         // Dirty is currently only set for LastKillTime, NOTHING else - 2nd August 2025
         public static int SaveNPCs()

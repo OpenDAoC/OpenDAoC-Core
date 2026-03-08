@@ -50,26 +50,43 @@ namespace DOL.GS
                     return;
                 }
 
-                Console.WriteLine($"commenting on ticket 2");
                 string ticketId = routeValues["ticketId"].ToString();
                 log.Info($"Adding comment to ticket with ID: {ticketId}");
 
+                string ownerId = "";
+                string ownerName = "";
+                string ownerType = "";
+
                 // Authenticate the request
                 string btToken = c.Request.Headers["BT"];
-                if (string.IsNullOrEmpty(btToken))
+                string btApiKey = c.Request.Headers["BTAPI_KEY"];
+
+                if (!string.IsNullOrEmpty(btToken))
                 {
-                    await c.Response.WriteAsJsonAsync(new { success = false, error = "no auth" });
-                    return;
+                    BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
+                    if (player != null)
+                    {
+                        // Check if the player is a GM
+                        bool isGM = player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM;
+                        ownerId = isGM ? $"developer-{player.InternalID}" : player.InternalID;
+                        ownerName = player.Name;
+                        ownerType = "game";
+                    }
                 }
 
-                BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
-                if (player == null)
+                // If no player found, try API Key authentication
+                if (string.IsNullOrEmpty(ownerId))
                 {
-                    log.Info($"Player tried to comment on ticket whilst out of game");
-                    await c.Response.WriteAsJsonAsync(
-                        new { success = false, error = "no player found" }
-                    );
-                    return;
+                    if (string.IsNullOrEmpty(btApiKey) || btApiKey != ServerProperties.Properties.BTAPI_KEY)
+                    {
+                        await c.Response.WriteAsJsonAsync(new { success = false, error = "no auth" });
+                        return;
+                    }
+
+                    // For API Key, we use "Developer" as the name if not provided
+                    ownerId = c.Request.Headers["OwnerID"].ToString() ?? "developer-editor";
+                    ownerName = c.Request.Headers["OwnerName"].ToString() ?? "Developer";
+                    ownerType = "editor";
                 }
 
                 // Verify the ticket exists
@@ -103,16 +120,13 @@ namespace DOL.GS
                     return;
                 }
 
-                // Check if the player is a GM
-                bool isGM = player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM;
-
                 // Create and save the comment to the database
                 var comment = new DBTicketComment
                 {
                     TicketID = ticketId,
-                    OwnerID = isGM ? $"developer-{player.InternalID}" : player.InternalID,
-                    OwnerName = player.Name,
-                    OwnerType = "game",
+                    OwnerID = ownerId,
+                    OwnerName = ownerName,
+                    OwnerType = ownerType,
                     Text = commentRequest.Text,
                     CreatedAt = DateTime.UtcNow
                 };
@@ -125,8 +139,8 @@ namespace DOL.GS
                     { "id", comment.ObjectId },
                     { "ticket_id", comment.TicketID },
                     { "owner_id", comment.OwnerID },
-                    { "owner_name", player.Name },
-                    { "owner_type", "game" },
+                    { "owner_name", ownerName },
+                    { "owner_type", ownerType },
                     { "text", comment.Text },
                     { "created_at", ((DateTimeOffset)comment.CreatedAt).ToUnixTimeSeconds() }
                 };
@@ -140,7 +154,7 @@ namespace DOL.GS
                 {
                     try
                     {
-                        string formattedMessage = $"**{player.Name}** commented:\n{comment.Text}";
+                        string formattedMessage = $"**{ownerName}** commented:\n{comment.Text}";
                         await DiscordService.SendMessageToThread(
                             ticket.DiscordThreadID,
                             formattedMessage
@@ -158,6 +172,8 @@ namespace DOL.GS
                     log.Info($"Ticket doesn't have a valid discord thread id");
                 }
 
+                BugCommentNotificationService.NotifyTicketOwner(ticket, comment);
+
                 // Return success response
                 await c.Response.WriteAsJsonAsync(
                     new { 
@@ -167,7 +183,7 @@ namespace DOL.GS
                             id = comment.ObjectId,
                             ticketId = comment.TicketID,
                             ownerId = comment.OwnerID,
-                            ownerName = player.Name,
+                            ownerName = ownerName,
                             text = comment.Text,
                             createdAt = ((DateTimeOffset)comment.CreatedAt).ToUnixTimeSeconds()
                         }

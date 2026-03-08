@@ -99,7 +99,8 @@ namespace DOL.GS
         Speed = 5,
         Bomb = 6,
         AoE = 7,
-        Stealth = 8
+        Stealth = 8,
+        DPS = 9
     }
 
     /// <summary>

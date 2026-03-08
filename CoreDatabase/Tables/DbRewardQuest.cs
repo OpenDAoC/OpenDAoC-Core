@@ -25,7 +25,7 @@ namespace DOL.Database
     /// <summary>
     /// Holds all the DQRewardquest types for DataQuests available
     /// </summary>
-    [DataTable(TableName = "RewardQuest")]
+    [DataTable(TableName = "RewardQuest", PreCache =true)]
 
     public class DBRewardQuest : DataObject
     {

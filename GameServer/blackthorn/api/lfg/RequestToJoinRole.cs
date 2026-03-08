@@ -281,6 +281,10 @@ namespace DOL.GS
                                 });
                         }*/
                         postingRole.JoinRequests.Add(request);
+
+                        // Notify the leader
+                        NotifyLeaderOfJoinRequest(posting, character, postingRole);
+
                         // Send success response
                         await context.Response.WriteAsJsonAsync(new
                         {
@@ -316,6 +320,53 @@ namespace DOL.GS
             }, (context: c, Player, AccountName, taskCompletionSource, dto));
 
             await taskCompletionSource.Task;
+        }
+
+        static void NotifyLeaderOfJoinRequest(LFGPosting posting, DbCoreCharacter requestor, LFGPostingRoleDto role)
+        {
+            try
+            {
+                var leaderCharacter = GameServer.Database.FindObjectByKey<DbCoreCharacter>(posting.DBPosting.CreatorCharacterId);
+                if (leaderCharacter == null) return;
+
+                string message = $"[LFG] {requestor.Name} (L{requestor.Level}) has requested to join your group for the {role.DBRole.Role} role.";
+
+                // 1) In-game message
+                var leaderPlayer = ClientService.Instance.GetClientFromAccountName(leaderCharacter.AccountName)?.Player;
+
+                if (leaderPlayer != null)
+                {
+                    leaderPlayer.Out.SendMessage(message, PacketHandler.eChatType.CT_System, PacketHandler.eChatLoc.CL_SystemWindow);
+                }
+                else
+                {
+                    // Queue offline message
+                    var notification = new DBPendingIngameMessage
+                    {
+                        ObjectId = Guid.NewGuid().ToString(),
+                        OwnerID = leaderCharacter.ObjectId,
+                        Category = "lfg_request",
+                        Message = message,
+                        CreatedAt = DateTime.UtcNow,
+                        Dirty = true
+                    };
+                    GameServer.Database.AddObject(notification);
+                }
+
+                // 2) Discord DM
+                var accountSettings = GameServer.Database.FindObjectByKey<DBAccountSettings>(leaderCharacter.AccountName);
+                if (accountSettings != null && !string.IsNullOrEmpty(accountSettings.DiscordID))
+                {
+                    _ = Task.Run(async () =>
+                    {
+                        await DiscordGatewayService.SendDirectMessage(accountSettings.DiscordID, message);
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error notifying leader of join request: {ex.Message}", ex);
+            }
         }
     }
 
