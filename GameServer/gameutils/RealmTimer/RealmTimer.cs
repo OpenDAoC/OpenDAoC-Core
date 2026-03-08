@@ -8,6 +8,12 @@ namespace DOL.GS.Utils;
 //Utility class for checking realmtimer of a character/account and acting accordingly 
 public class RealmTimer
 {
+    /// <summary>
+    /// TempProperty key set when this system forces a MoveToBind(). Cleared only once
+    /// the player's CurrentZone is confirmed to be non-RvR, meaning they have genuinely
+    /// arrived at their destination regardless of how long the load took.
+    /// </summary>
+    private const string ENFORCE_IN_PROGRESS_PROPERTY = "RealmTimerEnforcing";
 
     public static bool CanPvP(GamePlayer player)
     {
@@ -34,9 +40,23 @@ public class RealmTimer
 
     public static void CheckRealmTimer(GamePlayer player)
     {
-        if(player == null || player.CurrentZone == null)
+        if (player == null || player.CurrentZone == null)
             return;
-            
+
+        // Guard against the feedback loop: MoveToBind() triggers position/init packets that
+        // re-enter this method before the client has fully loaded in. While the flag is set,
+        // suppress enforcement and check whether the player has genuinely arrived outside RvR.
+        // CurrentZone is computed from CurrentRegion + X/Y, so once MoveTo() updates the region
+        // it reflects the destination regardless of lingering stale position packets.
+        if (player.TempProperties.GetProperty<bool>(ENFORCE_IN_PROGRESS_PROPERTY))
+        {
+            // Definitive safe conditions: player is outside RvR, or the timer has since expired.
+            if (player.CurrentZone?.IsRvR != true || CanPvP(player))
+                player.TempProperties.RemoveProperty(ENFORCE_IN_PROGRESS_PROPERTY);
+
+            return;
+        }
+
         bool playerInRVRZone = false;
         if (player.CurrentZone.IsRvR)
         {
@@ -82,6 +102,10 @@ public class RealmTimer
         //If player is in RvRZone and can't PvP due to timer, move to bind.
         if(playerInRVRZone && !CanPvP(player))
         {
+            // Set the flag BEFORE calling MoveToBind so that any re-entrant calls triggered
+            // by the position/init packets the teleport generates are suppressed immediately.
+            player.TempProperties.SetProperty(ENFORCE_IN_PROGRESS_PROPERTY, true);
+
             player.Out.SendMessage(
 							"Your realm timer is set for another realm. You are unable to PvP for this realm until it expires! Please use /realmtimer to check the current realm timer status",
 							eChatType.CT_System, eChatLoc.CL_SystemWindow);
