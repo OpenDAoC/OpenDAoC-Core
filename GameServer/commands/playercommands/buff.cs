@@ -287,8 +287,9 @@ namespace DOL.GS.Commands
             }
             else
             {
-                // Buff keys are comma-separated in args[2] (spaces around commas are ignored)
-                string[] buffKeys = args[2].Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+                // Buff keys are comma-separated; join all remaining args so spaces around commas are handled correctly.
+                // e.g. "/buff target af, str , con" splits args into ["af,", "str", ",", "con"] — concat fixes that.
+                string[] buffKeys = string.Concat(args.Skip(2)).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
                 bool isCastingEveryBuff = buffKeys.Length > 0 && buffKeys[0].Equals("all", StringComparison.OrdinalIgnoreCase);
 
                 if (isCastingEveryBuff)
@@ -421,6 +422,7 @@ namespace DOL.GS.Commands
                                 return true;
                         }
                     }
+                    return false;
                 }
 
                 // Thid
