@@ -7,7 +7,7 @@ namespace DOL.GS
 {
 	public class RockyGolem : GameNPC
 	{
-		private readonly Dictionary<string, DateTime> _playerTeleportCooldowns = new Dictionary<string, DateTime>();
+		private static readonly Dictionary<string, DateTime> _playerTeleportCooldowns = new Dictionary<string, DateTime>();
 		private const int TeleportCooldownSeconds = 5;
 		private static readonly TimeSpan TeleportCooldown = TimeSpan.FromSeconds(TeleportCooldownSeconds);
 
@@ -48,7 +48,6 @@ namespace DOL.GS
 			SetOwnBrain(new RockyGolemBrain());
 			LoadedFromScript = false;//load from database
 			SaveIntoDatabase();
-			_playerTeleportCooldowns.Clear();
 			return base.AddToWorld();
 		}
 
