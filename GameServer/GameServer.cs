@@ -585,6 +585,7 @@ namespace DOL.GS
                 // Send server startup notification via Discord Webhook (independent of bot)
                 if (DiscordClientManager.TryGetClient(WebhookType.Default, out var discordClient))
                 {
+                    log.Info($"Trying to send GameServer.Start discord message");
                     var message = new DiscordMessage(
                         "",
                         username: "Game Server",
@@ -594,8 +595,7 @@ namespace DOL.GS
                         {
                             new DiscordMessageEmbed(
                                 color: 3066993,
-                                description: "Server open for connections!",
-                                thumbnail: new DiscordMessageEmbedThumbnail("")
+                                description: "Server open for connections!"
                             )
                         }
                     );
@@ -631,8 +631,9 @@ namespace DOL.GS
 
 
                 if (Properties.ATLAS_API)
-				{
-					WebServer = new DOL.GS.API.ApiHost();
+                {
+					log.Info($"Trying to start WebServer");
+                    WebServer = new DOL.GS.API.ApiHost();
 					log.Info("Game WebAPI open for connections.");
 				}
 
