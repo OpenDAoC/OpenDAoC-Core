@@ -160,7 +160,7 @@ Scripts.Players.Battlegroup.BattlegroupTreasurerOff:	The battlegroup does not cu
 Scripts.Players.Battlegroup.BattlegroupTreasurerOn:	You have changed the treasurer of the Battlegroup to: {0}.
 
 ## /buff
-PLCommands.Buff.Err.NotAllowed:						This command can only be used in your homeland, border keeps or dungeon entrances.
+PLCommands.Buff.Err.NotAllowed:						This command can only be used in your homeland, border/portal keeps or dungeon entrances.
 PLCommands.Buff.Err.NotInGroup:						You must be in a group to target by class.
 PLCommands.Buff.Err.ClassNotFound:					Your target is not in group.
 PLCommands.Buff.Err.TooFarAway:						{0} is too far away!
