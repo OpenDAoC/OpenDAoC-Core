@@ -16,6 +16,10 @@ namespace DOL.GS.PacketHandler.Client.v168
     {
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
+        // Zone IDs that contain a border keep. Used as a cheap pre-filter before calling GetAreasOfSpot.
+        private static readonly HashSet<ushort> BorderKeepZoneIDs = new() { 11, 12, 102, 111, 206, 207 };
+        private const string BORDER_KEEP_KICK_IN_PROGRESS = "BorderKeepKickInProgress";
+
         protected override void HandlePacketInternal(GameClient client, GSPacketIn packet)
         {
             //Tiv: in very rare cases client send 0xA9 packet before sending S<=C 0xE8 player world initialize
@@ -108,6 +112,16 @@ namespace DOL.GS.PacketHandler.Client.v168
                 }
 
                 bool zoneChange = newZone != client.Player.LastPositionUpdateZone;
+                bool inBorderKeepSafeArea = BorderKeepZoneIDs.Contains(newZone.ID) && newZone.ID switch
+                {
+                    11  => y >= 475678,  // Castle Sauvage     – Albion   zone OffY=51 → abs 475678
+                    12  => y >= 357463,  // Snowdonia Fortress – Albion   zone OffY=37 → abs 357463
+                    111 => y >= 668203,  // Svasud Faste       – Midgard  zone OffY=74 → abs 668203
+                    102 => y >= 737403,  // Vindsaul Faste     – Midgard  zone OffY=90 → abs 737403
+                    207 => y >= 418648,  // Druim Ligen        – Hibernia zone OffY=51 → abs 418648
+                    206 => y >= 484138,  // Druim Cain         – Hibernia zone OffY=59 → abs 484138
+                    _   => false
+                };
 
                 if (zoneChange)
                 {
@@ -115,9 +129,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                     if (client.Player.LastPositionUpdateZone != null && newZone.ZoneRegion.ID != client.Player.LastPositionUpdateZone.ZoneRegion.ID)
                         client.Player.MaxLastZ = int.MinValue;
 
-                    //[BT]
-                    // Check if player is trying to enter an RvR zone with realm switching restrictions
-                    if (newZone.IsRvR && Properties.REALM_SWITCHING_ENABLED)
+                    if (newZone.IsRvR && Properties.REALM_SWITCHING_ENABLED && !inBorderKeepSafeArea)
                     {
                         if (!RealmSwitchingTimer.CheckRvRZoneAccess(client.Player, newZone))
                         {
@@ -148,6 +160,22 @@ namespace DOL.GS.PacketHandler.Client.v168
                     client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "PlayerPositionUpdateHandler.Entered", description), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     client.Out.SendMessage(screenDescription, eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
                     client.Player.LastPositionUpdateZone = newZone;
+                }
+                else if (newZone.IsRvR && Properties.REALM_SWITCHING_ENABLED && BorderKeepZoneIDs.Contains(newZone.ID))
+                {
+                    // Player is already in a border keep zone (no zone change). Enforce the safe area boundary.
+                    if (inBorderKeepSafeArea)
+                        client.Player.TempProperties.RemoveProperty(BORDER_KEEP_KICK_IN_PROGRESS);
+                    else if (!client.Player.TempProperties.GetProperty<bool>(BORDER_KEEP_KICK_IN_PROGRESS))
+                    {
+                        if (!RealmSwitchingTimer.CheckRvRZoneAccess(client.Player, newZone))
+                        {
+                            client.Player.TempProperties.SetProperty(BORDER_KEEP_KICK_IN_PROGRESS, true);
+                            return;
+                        }
+                    }
+                    else
+                        return; // kick already in progress, discard position packet until teleport completes
                 }
 
                 client.Player.LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
