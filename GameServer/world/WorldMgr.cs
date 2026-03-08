@@ -230,7 +230,6 @@ namespace DOL.GS
 		/// <param name="regionsData">The loaded regions data</param>
 		public static bool EarlyInit(out RegionData[] regionsData)
         {
-            GameObject.FillDataQuestCache();
             log.Debug(GC.GetTotalMemory(true) / 1024 / 1024 + "MB - World Manager: EarlyInit");
 
 			m_regions.Clear();
@@ -377,7 +376,10 @@ namespace DOL.GS
 				log.DebugFormat("{0}MB - Zones Loaded for All Regions", GC.GetTotalMemory(true) / 1024 / 1024);
 
 			regionsData = regions.ToArray();
-			return true;
+
+
+            GameObject.FillDataQuestCache();
+            return true;
 		}
 
 
