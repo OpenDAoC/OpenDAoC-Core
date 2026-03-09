@@ -443,5 +443,7 @@ namespace DOL.GS
         SpeedGem,
         SimpleUseItem,
         WrathOfChampion, // [BT] Wrath of Champion with no distance falloff
+
+        ThidrankiRelicXPBuff, // [BT] Thidranki Relic XP Buff
     }
 }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.PacketHandler;
+using DOL.GS.Spells;
 
 namespace DOL.GS
 {
@@ -23,8 +24,9 @@ namespace DOL.GS
         private const int    RELIC_DURATION_MINUTES  = RELIC_DURATION_MS / 60000;
         private const int    BAR_TICK_MS             = 1000;   // tick interval for bar update
         private const int    BAR_MAX                 = (int)MinotaurRelicManager.MAX_RELIC_EXP; // 3750 is the value where the minotaur relic bar is full
-        public  const ushort BUFF_ICON               = 3977;
+        public  const ushort BUFF_ICON               = 10737;
         private const int    BEAM                    = 0;   // 0 = no beam, 159 = red, 160 = white, 161 = gold
+        private const int    RELIC_BUFF_RANGE         = 10000; // covers the entire Thidranki battleground zone
         // ── Runtime state ────────────────────────────────────────────────────────
         private GamePlayer   _currentCarrier;
         private ECSGameTimer _tickTimer;
@@ -40,6 +42,23 @@ namespace DOL.GS
         // Pre-allocated reusable buffers – avoids per-tick heap allocations in SyncGroupBonuses.
         private readonly HashSet<GamePlayer> _desiredBuffer = new();
         private readonly List<GamePlayer>    _removeBuffer  = new();
+
+        // Cached immutable spell objects – allocated once, reused for every ApplyBonusTo call.
+        private static readonly Spell _relicSpell = new Spell(new DbSpell
+        {
+            Name         = RELIC_DISPLAY_NAME,
+            Description  = $"You gain {XP_BONUS_PERCENT}% more experience and realm points. In addition the drop chance for Rare Ethereal Orbs is increased by +{ORB_CHANCE_MOB}% on mob kills and +{ORB_CHANCE_PLAYER}% on enemy player kills.",
+            ClientEffect = 0,
+            Icon         = BUFF_ICON,
+            Target       = eSpellTarget.GROUP.ToString(), // Cast on carrier; spell handler distributes to the full group
+            Range        = RELIC_BUFF_RANGE,
+            Power        = 0,
+            CastTime     = 0,
+            Type         = eSpellType.ThidrankiRelicXPBuff.ToString(),
+            Duration     = RELIC_DURATION_MS / 1000, // 900 seconds = 15 minutes; Spell.Duration = Duration * 1000 ms
+            Value        = XP_BONUS_PERCENT
+        }, 1);
+        private static readonly SpellLine _relicSpellLine = new SpellLine("RelicSpell", "Relic Spell", "none", false);
 
         // ── Constructor ──────────────────────────────────────────────────────────
         public ThidrankirelicXP() : base()
@@ -78,8 +97,12 @@ namespace DOL.GS
 
             if (_tickTimer == null)
             {
-                _pickupTime = GameLoop.GameLoopTime;
-                _tickTimer?.Stop();
+                // _pickupTime is only set when the cycle is truly fresh (0 means never started
+                // or explicitly cleared after natural expiry). This ensures a drop + re-pickup
+                // never resets the clock — only natural expiry followed by a spawn-pickup does.
+                if (_pickupTime <= 0)
+                    _pickupTime = GameLoop.GameLoopTime;
+
                 _tickTimer = new ECSGameTimer(this, OnTick, BAR_TICK_MS);
             }
 
@@ -88,7 +111,6 @@ namespace DOL.GS
             player.Out.SendMinotaurRelicWindow(player, BEAM, true);
             player.Out.SendMinotaurRelicBarUpdate(player, GetBarValue());
 
-            NotifyPickup(player);
             HideFloorQuestIndicator();
             BroadcastMapUpdate();
             RemoveFromWorld();
@@ -294,13 +316,26 @@ namespace DOL.GS
                 _buffedPlayers.Remove(player);
             }
 
-            // Apply to players who just joined.
+            // If any desired player doesn't yet have the buff, cast the GROUP spell on the
+            // carrier once. The spell handler applies it to the entire group in a single pass;
+            // the ECS system deduplicates existing effects (RenewedActive) without re-firing
+            // OnStartEffect, so ItemBonus is never double-applied.
+            bool hasNew = false;
             foreach (GamePlayer player in _desiredBuffer)
             {
                 if (!_buffedPlayers.Contains(player))
                 {
-                    ApplyBonusTo(player);
-                    _buffedPlayers.Add(player);
+                    hasNew = true;
+                    break;
+                }
+            }
+
+            if (hasNew)
+            {
+                if (ApplyBonusTo(_currentCarrier))
+                {
+                    foreach (GamePlayer player in _desiredBuffer)
+                        _buffedPlayers.Add(player);
                 }
             }
 
@@ -316,20 +351,34 @@ namespace DOL.GS
             _buffedPlayers.Clear();
         }
 
-        private void ApplyBonusTo(GamePlayer player)
+        private bool ApplyBonusTo(GamePlayer carrier)
         {
-            // Guard: don't stack if the effect is already present (e.g. re-pickup mid-cycle).
-            if (EffectListService.GetEffectOnTarget(player, eEffect.ThidrankirelicXPBuff) != null)
-                return;
+            if (carrier == null)
+                return false;
 
-            ECSGameEffectFactory.Create(
-                new ECSGameEffectInitParams(player, GetRemainingDurationMsInt(), 1),
-                (in ECSGameEffectInitParams p) => new ThidrankirelicXPEffect(p));
+            ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(carrier, _relicSpell, _relicSpellLine);
+
+            if (spellHandler == null)
+                return false;
+
+            // Inject the actual remaining relic time so the ECS effect expires together with
+            // the relic cycle, not at the full 15 min from now.
+            if (spellHandler is ThidrankiRelicXPBuffSpellHandler relicHandler)
+                relicHandler.RemainingDurationMs = GetTimeRemainingMs();
+
+            // GROUP target: the spell handler selects all current group members and
+            // applies/refreshes the effect for each in a single StartSpell call.
+            spellHandler.StartSpell(carrier);
+            return true;
         }
 
         private void RemoveBonusFrom(GamePlayer player)
         {
-            EffectListService.GetEffectOnTarget(player, eEffect.ThidrankirelicXPBuff)?.End();
+            if (player == null)
+                return;
+
+            var effect = EffectListService.GetEffectOnTarget(player, eEffect.ThidrankirelicXPBuff);
+            effect?.End();
         }
 
         // ── Time / bar helpers ───────────────────────────────────────────────────
@@ -340,9 +389,6 @@ namespace DOL.GS
 
             return Math.Max(0, RELIC_DURATION_MS - (GameLoop.GameLoopTime - _pickupTime));
         }
-
-        private int GetRemainingDurationMsInt()
-            => (int)Math.Min(int.MaxValue, GetTimeRemainingMs());
 
         private int GetBarValue() => GetBarValue(GetTimeRemainingMs());
 
@@ -369,28 +415,6 @@ namespace DOL.GS
             Heading = _spawnHeading;
 
             AddToWorld();
-        }
-
-        private void NotifyPickup(GamePlayer carrier)
-        {
-            if (carrier?.Out == null)
-                return;
-
-            carrier.Out.SendMessage(
-                $"You picked up the {Name}! Your group gains {XP_BONUS_PERCENT}% XP and realm point bonus for {RELIC_DURATION_MINUTES} minutes.",
-                eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-            if (carrier.Group == null)
-                return;
-
-            foreach (GamePlayer member in carrier.Group.GetPlayersInTheGroup())
-            {
-                // Guard: group members can be null or the carrier themselves.
-                if (member != null && member != carrier && member.Out != null)
-                    member.Out.SendMessage(
-                        $"{carrier.Name} picked up the {RELIC_DISPLAY_NAME}! Your group gains {XP_BONUS_PERCENT}% XP and realm point bonus for {RELIC_DURATION_MINUTES} minutes.",
-                        eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            }
         }
 
         // ── Warmap broadcasting ──────────────────────────────────────────────────────
@@ -496,35 +520,54 @@ namespace DOL.GS
         public override eQuestIndicator GetQuestIndicator(GamePlayer player) => eQuestIndicator.Available;
     }
 
-    // ── Ability Effect ────────────────────────────────────────────────────────────
+    // ── Spell Handler ────────────────────────────────────────────────────────────
     /// <summary>
-    /// ECS ability effect applied to each buffed player.
-    /// Pure stat buff — applies the XP/RP item bonus on start and removes it cleanly on stop.
+    /// Registered spell handler for <see cref="eSpellType.ThidrankiRelicXPBuff"/>.
+    /// Discovered by <see cref="ScriptMgr"/> via reflection so the relic's
+    /// <c>ApplyBonusTo</c> call to <c>ScriptMgr.CreateSpellHandler</c> succeeds.
     /// </summary>
-    public class ThidrankirelicXPEffect : ECSGameAbilityEffect
+    [SpellHandlerAttribute(eSpellType.ThidrankiRelicXPBuff)]
+    public class ThidrankiRelicXPBuffSpellHandler : SpellHandler
     {
-        public override ushort Icon { get { return ThidrankirelicXP.BUFF_ICON; } }
-        public override string Name
-        {
-            get
-            {
-                return $"{ThidrankirelicXP.RELIC_DISPLAY_NAME}"; // We cannot use this as a tooltip window really, max length is 255, and client doenst allow displaying so much
-            }
-        }
-        public override bool HasPositiveEffect { get { return false; } } // so cannot be removed with shift + right click
+        public override bool HasPositiveEffect => true; // positive = no resist chance; player cancellation blocked in the effect class
 
-        public ThidrankirelicXPEffect(in ECSGameEffectInitParams initParams) : base(initParams)
-        {
-            EffectType = eEffect.ThidrankirelicXPBuff;
-        }
+        /// <summary>Set by the relic before <see cref="StartSpell"/> to reflect actual remaining cycle time.</summary>
+        public long RemainingDurationMs { get; set; }
+
+        public ThidrankiRelicXPBuffSpellHandler(GameLiving caster, Spell spell, SpellLine line)
+            : base(caster, spell, line) { }
+
+        // Use the injected remaining time so the effect expires with the relic cycle.
+        // Skip all caster modifiers — the relic timer is the authoritative source.
+        protected override int CalculateEffectDuration(GameLiving target)
+            => RemainingDurationMs > 0 ? (int)RemainingDurationMs : (int)Spell.Duration;
+
+        public override ECSGameSpellEffect CreateECSEffect(in ECSGameEffectInitParams initParams)
+            => ECSGameEffectFactory.Create(initParams, static (in i) => new ThidrankirelicXPEffect(i));
+    }
+
+    // ── Buff Effect ──────────────────────────────────────────────────────────────
+    /// <summary>
+    /// ECS spell effect that applies the XP/RP <see cref="GameLiving.ItemBonus"/> on start
+    /// and cleans it up on stop. <see cref="eEffect.ThidrankirelicXPBuff"/> is mapped in
+    /// <see cref="EffectHelper.GetEffectFromSpell"/> so the effect is findable via
+    /// <see cref="EffectListService.GetEffectOnTarget"/>.
+    /// </summary>
+    public class ThidrankirelicXPEffect : ECSGameSpellEffect
+    {
+        // HasPositiveEffect = false blocks player shift+right-click removal via End(playerCanceled: true).
+        // Resist chance is determined by the handler's HasPositiveEffect (= true), not this value.
+        public override bool HasPositiveEffect => false;
+
+        public ThidrankirelicXPEffect(in ECSGameEffectInitParams initParams) : base(initParams) { }
 
         public override void OnStartEffect()
         {
             if (OwnerPlayer == null)
                 return;
 
-            OwnerPlayer.ItemBonus[eProperty.XpPoints] = ThidrankirelicXP.XP_BONUS_PERCENT;
-            OwnerPlayer.ItemBonus[eProperty.RealmPoints] = ThidrankirelicXP.XP_BONUS_PERCENT;
+            OwnerPlayer.ItemBonus[eProperty.XpPoints]     = (int)SpellHandler.Spell.Value;
+            OwnerPlayer.ItemBonus[eProperty.RealmPoints]  = (int)SpellHandler.Spell.Value;
         }
 
         public override void OnStopEffect()
@@ -532,15 +575,18 @@ namespace DOL.GS
             if (OwnerPlayer == null)
                 return;
 
-            OwnerPlayer.ItemBonus[eProperty.XpPoints] = 0;
+            OwnerPlayer.ItemBonus[eProperty.XpPoints]    = 0;
             OwnerPlayer.ItemBonus[eProperty.RealmPoints] = 0;
         }
 
-        public override List<string> DelveInfo() =>
-        [
-            $"{ThidrankirelicXP.RELIC_DISPLAY_NAME}",
-            $"",
-            $"You gain {ThidrankirelicXP.XP_BONUS_PERCENT}% more experience and realm points. In addition the drop chance for Rare Ethereal Orbs is increased by +{ThidrankirelicXP.ORB_CHANCE_MOB}% on mob kills and +{ThidrankirelicXP.ORB_CHANCE_PLAYER}% on enemy player kills.",
-        ];
+        public override List<string> DelveInfo()
+        {
+            return
+            [
+                ThidrankirelicXP.RELIC_DISPLAY_NAME,
+                "",
+                $"You gain {ThidrankirelicXP.XP_BONUS_PERCENT}% more experience and realm points. In addition the drop chance for Rare Ethereal Orbs is increased by +{ThidrankirelicXP.ORB_CHANCE_MOB}% on mob kills and +{ThidrankirelicXP.ORB_CHANCE_PLAYER}% on enemy player kills.",
+            ];
+        }
     }
 }
