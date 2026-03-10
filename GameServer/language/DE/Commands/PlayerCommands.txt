@@ -396,7 +396,7 @@ Scripts.Player.Guild.Help.GuildCancel:			/gc cancel <option> [value] - alle vorh
 Scripts.Player.Guild.Help.GuildClaim:			/gc claim - eine Festung für die Gilde in Anspruch nehmen
 Scripts.Player.Guild.Help.GuildDecline:			/gc decline - eine Einladung für eine Gilde ausschlagen	
 Scripts.Player.Guild.Help.GuildDemote:			/gc demote <rank#> [name] - einen Spieler degradieren (gültige Ränge: 0-10)	
-Scripts.Player.Guild.Help.GuildDeposit:			/gc deposit <amount> - Geld auf das Gildenkonto einzahlen	
+Scripts.Player.Guild.Help.GuildDeposit:			/gc deposit <copp|silv|gold|plat> <amount> - Geld auf das Gildenkonto einzahlen	
 Scripts.Player.Guild.Help.GuildDues:			/gc dues <amount> - Gildenabgaben verlangen {0}-{1}%	
 Scripts.Player.Guild.Help.GuildEdit:			/gc edit - zeige eine Liste der für /gc edit verfügbaren Optionen an	
 Scripts.Player.Guild.Help.GuildEditACHear:		/gc edit <ranknum> achear <y/n> - bestimmt ob der Rang den Allianz-Chat hören kann oder nicht
