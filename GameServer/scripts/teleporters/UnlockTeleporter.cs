@@ -292,7 +292,7 @@ namespace DOL.GS.Scripts
             var unlockedLocations = new List<string>();
             var lockedLocations = new List<string>();
 
-            if (unlockSystemEnabled)
+            if (unlockSystemEnabled && btplayer.Client.Account.PrivLevel == 1)
             {
                 foreach (string location in locationsToCheck)
                 {
@@ -319,7 +319,7 @@ namespace DOL.GS.Scripts
             // Priority locations shown numbered at the top for this realm
             List<string> priorityLocations = Realm switch
             {
-                eRealm.Albion   => new List<string> { "Castle Sauvage", "Snowdonia Fortress", "Camelot", "Cotswold" },
+                eRealm.Albion   => new List<string> { "Castle Sauvage", "Snowdonia Fortress", "Camelot", "Cotswold Village" },
                 eRealm.Midgard  => new List<string> { "Svasud Faste", "Vindsaul Faste", "Jordheim", "Mularn" },
                 eRealm.Hibernia => new List<string> { "Druim Ligen", "Druim Cain", "Tir na Nog", "Mag Mell" },
                 _               => new List<string>()
@@ -390,9 +390,9 @@ namespace DOL.GS.Scripts
             var camelotUnlocked = false;
             var jordUnlocked = false;
 
-            if (!ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER)
+            if (!ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER || btPlayer.Client.Account.PrivLevel > 1)
             {
-                // Force all unlocks to true if the feature is disabled
+                // Force all unlocks to true if the feature is disabled or the player is a GM/Admin
                 housingUnlocked = tnnUnlocked = camelotUnlocked = jordUnlocked = true;
             }
             else
@@ -976,7 +976,7 @@ namespace DOL.GS.Scripts
                                && jordTeleporter.Any(npc => player.ExploreList.Contains(npc.InternalID));
             var coreLocationsUnlocked = tnnUnlocked || camelotUnlocked || jordUnlocked;
             
-            if (!ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER)
+            if (!ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER || player.Client.Account.PrivLevel > 1)
             {
                 return true;
             }
@@ -1057,6 +1057,9 @@ namespace DOL.GS.Scripts
         
         private bool CheckMoney(BTPlayer player, DbTeleport destination)
         {
+            if (player.Client.Account.PrivLevel > 1)
+                return true;
+
             var teleportPrice = GetSilverCostForLocation(player, destination.TeleportID);
             
             if (player.GetCurrentMoney() < teleportPrice*100)
@@ -1131,7 +1134,11 @@ namespace DOL.GS.Scripts
                 portalHandler.StartSpell(player);
                 if (player is BTPlayer btp)
                 {
-                    if (IsMainCity(destination.TeleportID))
+                    if (btp.Client.Account.PrivLevel > 1)
+                    {
+                        // Admins are never charged for teleports
+                    }
+                    else if (IsMainCity(destination.TeleportID))
                     {
                         // Check if this is the first time teleporting to this main city
                         if (!HasUsedFirstFreeTeleport(btp, destination.TeleportID))
