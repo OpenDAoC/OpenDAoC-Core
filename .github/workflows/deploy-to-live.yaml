@@ -32,8 +32,8 @@ jobs:
 
       - name: Deploy to Host
         run: |
-          rsync -avz --delete -e "ssh -o StrictHostKeyChecking=no" ./publish/ deploy@blackthorn-prod-game.bt.internal:/opt/blackthorn/published/
+          rsync -avz --delete -e "ssh -o StrictHostKeyChecking=no" ./publish/ admin@blackthorn-prod-game.bt.internal:/opt/blackthorn/published/
 
       - name: Restart Service
         run: |
-          ssh -o StrictHostKeyChecking=no deploy@blackthorn-prod-game.bt.internal "sudo systemctl restart blackthorn-srv"
+          ssh -o StrictHostKeyChecking=no admin@blackthorn-prod-game.bt.internal "sudo systemctl restart blackthorn-srv"
