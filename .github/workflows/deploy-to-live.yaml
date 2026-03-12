@@ -26,16 +26,14 @@ jobs:
       - name: Tailscale
         uses: tailscale/github-action@v3
         with:
-          authkey: ${{ secrets.TS_AUTHKEY }}
+          authkey: ${{ secrets.HEADSCALE_AUTHKEY }}
           tags: tag:ci
           args: --login-server=https://hs.blackthorn-daoc.com
 
       - name: Deploy to Host
         run: |
-          # Use rsync to sync the published files to the host via Tailscale SSH.
           rsync -avz --delete -e "ssh -o StrictHostKeyChecking=no" ./publish/ deploy@blackthorn-prod-game.bt.internal:/opt/blackthorn/published/
 
       - name: Restart Service
         run: |
-          # Restart the systemd service via Tailscale SSH.
           ssh -o StrictHostKeyChecking=no deploy@blackthorn-prod-game.bt.internal "sudo systemctl restart blackthorn-srv"
