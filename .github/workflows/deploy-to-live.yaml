@@ -1,0 +1,39 @@
+name: Deploy to Live
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v3
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Create dummy config for build
+        run: |
+          mkdir -p ./CoreServer/config
+          echo "<root></root>" > ./CoreServer/config/serverconfig.xml
+
+      - name: Publish
+        run: dotnet publish CoreServer/CoreServer.csproj -c Release -o ./publish
+
+      - name: Tailscale
+        uses: tailscale/github-action@v3
+        with:
+          authkey: ${{ secrets.TS_AUTHKEY }}
+
+      - name: Deploy to Host
+        run: |
+          # Use rsync to sync the published files to the host via Tailscale SSH.
+          rsync -avz --delete -e "ssh -o StrictHostKeyChecking=no" ./publish/ deploy@blackthorn-prod-game.bt.internal:/opt/blackthorn/published/
+
+      - name: Restart Service
+        run: |
+          # Restart the systemd service via Tailscale SSH.
+          ssh -o StrictHostKeyChecking=no deploy@blackthorn-prod-game.bt.internal "sudo systemctl restart blackthorn-srv"
