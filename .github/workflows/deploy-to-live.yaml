@@ -27,6 +27,8 @@ jobs:
         uses: tailscale/github-action@v3
         with:
           authkey: ${{ secrets.TS_AUTHKEY }}
+          tags: tag:ci
+          args: --login-server=https://hs.blackthorn-daoc.com
 
       - name: Deploy to Host
         run: |
