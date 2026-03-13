@@ -1308,18 +1308,18 @@ namespace DOL.GS
                 case EBolsterType.Thidranki:
                     {
                         ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
-                        if (bolsterEffect != null)
-                            bolsterEffect.End();
-
-                        IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
-                        if (handler != null)
+                        if (bolsterEffect is Blackthorn_BGBolsterECSEffect btBolster)
                         {
-                            handler.Execute(null, this);
+                            // Recalculate in-place — same pattern as OF bolster, no destroy/recreate cycle
+                            btBolster.RecalculateBonuses();
+                        }
+                        else
+                        {
+                            IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
+                            handler?.Execute(null, this);
                         }
                         if (refreshNpcs)
-                        {
                             PlayerObjectCache.Clear();
-                        }
                     }
                     break;
                 case EBolsterType.OldFrontiers:
