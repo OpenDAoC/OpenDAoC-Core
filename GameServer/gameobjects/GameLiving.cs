@@ -1946,6 +1946,14 @@ namespace DOL.GS
 					if (ShouldBeCancelled(attackData, effect))
 						effect.End();
 				}
+
+				// Also cancel Speed of Sound on the owner if the pet attacks.
+				if (npcBrain.Owner.effectListComponent.ContainsEffectForEffectType(eEffect.SpeedOfSound))
+				{
+					var sosEffect = npcBrain.Owner.effectListComponent.GetAbilityEffects(eEffect.SpeedOfSound);
+					foreach (var sos in sosEffect)
+						sos.End();
+				}
 			}
 
 			static bool ShouldBeCancelled(AttackData attackData, ECSGameSpellEffect effect)
