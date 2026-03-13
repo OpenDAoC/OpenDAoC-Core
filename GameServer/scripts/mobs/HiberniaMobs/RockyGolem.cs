@@ -7,7 +7,7 @@ namespace DOL.GS
 {
 	public class RockyGolem : GameNPC
 	{
-		private readonly Dictionary<string, DateTime> _playerTeleportCooldowns = new Dictionary<string, DateTime>();
+		private static readonly Dictionary<string, DateTime> _playerTeleportCooldowns = new Dictionary<string, DateTime>();
 		private const int TeleportCooldownSeconds = 5;
 		private static readonly TimeSpan TeleportCooldown = TimeSpan.FromSeconds(TeleportCooldownSeconds);
 
@@ -48,7 +48,6 @@ namespace DOL.GS
 			SetOwnBrain(new RockyGolemBrain());
 			LoadedFromScript = false;//load from database
 			SaveIntoDatabase();
-			_playerTeleportCooldowns.Clear();
 			return base.AddToWorld();
 		}
 
@@ -77,9 +76,9 @@ namespace DOL.GS
 
 		private void DoTeleport(Point3D platform, int x, int y, int z, int heading)
 		{
-			foreach (GamePlayer player in GetPlayersInRadius(100))
+			foreach (GamePlayer player in WorldMgr.GetPlayersCloseToSpot(CurrentRegionID, platform, 70))
 			{
-				if (player.IsAlive && player.IsWithinRadius(platform, 70) && CanTeleportPlayer(player))
+				if (player.IsAlive && CanTeleportPlayer(player))
 				{
 					player.MoveTo(CurrentRegionID, x, y, z, (ushort)heading);
 					_playerTeleportCooldowns[player.InternalID] = DateTime.UtcNow;

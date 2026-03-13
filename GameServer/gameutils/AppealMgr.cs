@@ -371,8 +371,8 @@ namespace DOL.GS.Appeal
             }
 
             int offlineCount = Math.Max(0, _appealCache.Count - onlineAppeals.Count);
-            string offlineMsg = offlineCount > 0 ? $", {offlineCount} Offline" : string.Empty;
-            string detailMsg = $"Appeals Pending: {onlineAppeals.Count} Online (Crit:{crit}, High:{high}, Med:{med}, Low:{low}){offlineMsg} [use /gmappeal]";
+            string offlineMsg = offlineCount > 0 ? $"{offlineCount} Offline" : string.Empty;
+            string detailMsg = $"Appeals Pending: {onlineAppeals.Count} Online, {offlineMsg}\n(Crit:{crit}, High:{high}, Med:{med}, Low:{low}) [use /gmappeal]";
             MessageToAllStaff(detailMsg);
         }
 

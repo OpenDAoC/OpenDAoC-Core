@@ -642,9 +642,9 @@ namespace DOL.GS
                 }
             }
 
-            // Search inventory for a matching instrument
+            // Search backpack for a matching instrument.
             DbInventoryItem matchingInstrument = null;
-            foreach (var item in player.Inventory.AllItems)
+            foreach (var item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
             {
                 if (item == null || item.Object_Type != (int)eObjectType.Instrument)
                     continue;

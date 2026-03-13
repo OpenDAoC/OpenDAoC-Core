@@ -2311,14 +2311,28 @@ namespace DOL.GS.Commands
 							return;
 						}
 
-						if (args.Length == 2)
+						if (args.Length < 4)
 						{
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildDeposit"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							return;
 						}
 
-						if (long.TryParse(args[2], out long result))
-							client.Player.Guild.DepositToBank(client.Player, result);
+						long multiplier;
+						switch (args[2].ToLower())
+						{
+							case "copp": multiplier = 1; break;
+							case "silv": multiplier = 100; break;
+							case "gold": multiplier = 10000; break;
+							case "plat": multiplier = 10000000; break;
+							default:
+								client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildDeposit"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+								return;
+						}
+
+						if (long.TryParse(args[3], out long depositAmount) && depositAmount > 0)
+							client.Player.Guild.DepositToBank(client.Player, depositAmount * multiplier);
+						else
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildDeposit"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
 						break;
 					}

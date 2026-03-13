@@ -30,6 +30,14 @@ namespace DOL.GS
 		/// <param name="number">Number to be bought</param>
 		public override void OnPlayerBuy(GamePlayer player, int item_slot, int number)
 		{
+			// Check if player is in buyback mode - must be handled before normal purchase logic
+			bool inBuybackMode = player.TempProperties.GetProperty<string>(BUYBACK_MODE_PROPERTY, "") == InternalID;
+			if (inBuybackMode)
+			{
+				OnPlayerBuyback(player, item_slot, number);
+				return;
+			}
+
 			//Get the template
 			int pagenumber = item_slot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
 			int slotnumber = item_slot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
