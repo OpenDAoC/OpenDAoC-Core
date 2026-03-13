@@ -8592,6 +8592,50 @@ namespace DOL.GS
                         // Handle different reward types
                         switch (loginReward.Type.ToLower())
                         {
+                            case "gold":
+                            case "money":
+                            case "bug_reward_gold":
+                                if (long.TryParse(loginReward.Data, out long moneyReward))
+                                {
+                                    AddMoney(EMoneySource.Mail, moneyReward);
+                                    Out.SendMessage(loginReward.Message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                    handled = true;
+                                }
+                                else
+                                {
+                                    try
+                                    {
+                                        using var doc = JsonDocument.Parse(loginReward.Data);
+                                        if (doc.RootElement.TryGetProperty("moneyReward", out var moneyProp) &&
+                                            moneyProp.ValueKind == JsonValueKind.Number &&
+                                            moneyProp.TryGetInt64(out moneyReward))
+                                        {
+                                            AddMoney(EMoneySource.Mail, moneyReward);
+                                            Out.SendMessage(loginReward.Message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                            handled = true;
+                                            break;
+                                        }
+
+                                        if (doc.RootElement.TryGetProperty("copperReward", out var copperProp) &&
+                                            copperProp.ValueKind == JsonValueKind.Number &&
+                                            copperProp.TryGetInt64(out moneyReward))
+                                        {
+                                            AddMoney(EMoneySource.Mail, moneyReward);
+                                            Out.SendMessage(loginReward.Message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                            handled = true;
+                                            break;
+                                        }
+
+                                        if (log.IsWarnEnabled)
+                                            log.Warn($"Missing or invalid money reward in login reward JSON: {loginReward.Data} {Name}");
+                                    }
+                                    catch (JsonException)
+                                    {
+                                        if (log.IsWarnEnabled)
+                                            log.Warn($"Invalid money reward data for login reward: {loginReward.Data} {Name}");
+                                    }
+                                }
+                                break;
                             case "rp":
                                 if (int.TryParse(loginReward.Data, out int realmPoints))
                                 {

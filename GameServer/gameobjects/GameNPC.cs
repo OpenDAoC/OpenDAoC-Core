@@ -3412,6 +3412,7 @@ namespace DOL.GS
 		{
 			get
 			{
+				if (CurrentZone == null) return 0;
 				if (m_respawnInterval < 0) return m_respawnInterval;
 
 				if (EchoCamp != null)

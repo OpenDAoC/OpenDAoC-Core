@@ -24,11 +24,11 @@ namespace Blackthorn.GS
         {
         }
 
-        public Task<bool> GenerateQuestForNPC(RoamingQuestNPC npc)
+        public async Task<bool> GenerateQuestForNPC(RoamingQuestNPC npc)
         {
             if (npc == null || npc.CurrentRegion == null || npc.CurrentZone == null)
             {
-                return Task.FromResult(false);
+                return false;
             }
             log.Info($"GenerateQuestForNPC");
 
@@ -51,6 +51,8 @@ namespace Blackthorn.GS
                         continue;
                     }
 
+                    await PopulateQuestNarrative(npc, draft);
+
                     if (PersistQuest(npc, draft, out int questId))
                     {
                         bool refreshed = GameObject.RefreshQuest(questId);
@@ -61,7 +63,7 @@ namespace Blackthorn.GS
 
                         npc.LoadDataQuests(null);
                         log.Info($"InFieldQuestGen created quest {questId} ({draft.Name}) for {npc.Name} using {generator.Name}");
-                        return Task.FromResult(true);
+                        return true;
                     }
                 }
                 catch (Exception ex)
@@ -71,7 +73,7 @@ namespace Blackthorn.GS
             }
 
             log.Warn($"InFieldQuestGen found no valid quest for roaming NPC {npc.Name}");
-            return Task.FromResult(false);
+            return false;
         }
 
         private QuestDraft BuildCollectFromCave(RoamingQuestNPC npc)
@@ -82,11 +84,15 @@ namespace Blackthorn.GS
                 log.Info($"Zero dungeon netrances around");
                 return null;
             }
-            log.Info($"got dungeon entrances");
+            log.Info($"got dungeon entrances, {dungeonEntrances.Count} dungeonEntrances");
 
             DungeonEntranceCandidate selectedEntrance = dungeonEntrances[Util.Random(0, dungeonEntrances.Count - 1)];
             Zone dungeonZone = selectedEntrance.DungeonZones[Util.Random(0, selectedEntrance.DungeonZones.Count - 1)];
 
+            foreach (var zone in selectedEntrance.DungeonZones)
+            {
+                log.Info($"{zone.Description} has {NpcMgr.GetNPCOfZoneID(zone.ID).Count} mobs");
+            }
             var dungeonNPCs = selectedEntrance.DungeonZones
                 .SelectMany(z => NpcMgr.GetNPCOfZoneID(z.ID))
                 .Where(m => IsValidQuestTarget(m) && m.Realm == 0 && Math.Abs(m.Level - npc.Level) <= 6)
@@ -100,16 +106,42 @@ namespace Blackthorn.GS
             }
 
             GameNPC targetMob = dungeonNPCs[Util.Random(0, dungeonNPCs.Count - 1)];
-            DbItemTemplate relic = BTUtils.CreateQuestItem(480, "Ancient Ceremonial Sword");
+            bool useGemstoneObjective = Util.Chance(50);
+            DbItemTemplate itemToCollect = null;
+            int requiredCount = 1;
+            string objectiveDescription;
+
+            if (useGemstoneObjective)
+            {
+                requiredCount = Util.Random(5, 10);
+                itemToCollect = BTUtils.CreateQuestItem(35, "Uncut Cave Gemstone");
+                objectiveDescription = $"Enter {dungeonZone.Description} and gather {requiredCount} {itemToCollect.Name} from {targetMob.Name}s in the cave.";
+            }
+            else
+            {
+                itemToCollect = GetLootItemFromMob(targetMob);
+                if (itemToCollect == null)
+                {
+                    // Fallback to gemstone collection if no suitable loot template item exists.
+                    requiredCount = Util.Random(5, 10);
+                    itemToCollect = BTUtils.CreateQuestItem(35, "Uncut Cave Gemstone");
+                    objectiveDescription = $"Enter {dungeonZone.Description} and gather {requiredCount} {itemToCollect.Name} from {targetMob.Name}s in the cave.";
+                }
+                else
+                {
+                    requiredCount = 1;
+                    objectiveDescription = $"Enter {dungeonZone.Description}, hunt {targetMob.Name}, and recover the {itemToCollect.Name}.";
+                }
+            }
 
             var steps = new List<StepDraft>
             {
                 BuildStep(
-                    description: $"Enter {dungeonZone.Description} and recover the {relic.Name} from {targetMob.Name}.",
+                    description: objectiveDescription,
                     stepType: DQRQuestGoal.GoalType.Kill,
-                    repeatNo: 1,
+                    repeatNo: (ushort)requiredCount,
                     target: targetMob,
-                    collectItemTemplate: relic.Id_nb,
+                    collectItemTemplate: itemToCollect.Id_nb,
                     triggers: new List<TriggerDraft>
                     {
                         new TriggerDraft
@@ -125,23 +157,27 @@ namespace Blackthorn.GS
                             Results = new List<DBTriggerResult>
                             {
                                 new DBTriggerResult { Type = ETriggerResult.AdvanceQuestStep.GetStringValue() },
-                                new DBTriggerResult { Type = ETriggerResult.GiveItem.GetStringValue(), Data = relic.Id_nb },
+                                new DBTriggerResult { Type = ETriggerResult.GiveItem.GetStringValue(), Data = itemToCollect.Id_nb },
                             }
                         }
-                    })
+                    }),
+                BuildTurnInItemsStep(npc, itemToCollect, requiredCount),
             };
 
             steps.Add(BuildFinishStep(npc));
 
             return new QuestDraft
             {
-                Name = BuildName("Relic in the Depths"),
-                Story = $"A dangerous relic lies within {dungeonZone.Description}. Bring me the {relic.Name} before it falls into the wrong hands.",
+                Name = BuildName("Echoes Below"),
+                Story = $"The caves beneath {dungeonZone.Description} hide what we need. Bring back {requiredCount} {itemToCollect.Name} and place them in my hands.",
                 Steps = steps,
                 FirstTarget = targetMob,
                 QuestLevel = targetMob.Level,
                 RewardXpMultiplier = 1.5,
                 RewardMoneyMultiplier = 1.2,
+                PromptQuestType = "collect",
+                PromptTargetName = itemToCollect.Name,
+                PromptCount = requiredCount,
             };
         }
 
@@ -204,6 +240,8 @@ namespace Blackthorn.GS
 
         private QuestDraft BuildBuyAndReturn(RoamingQuestNPC npc)
         {
+            if (Util.Chance(90)) return null;
+
             var merchants = NpcMgr.GetNPCOfZoneID(npc.CurrentZone.ID)
                 .OfType<GameMerchant>()
                 .Cast<GameNPC>()
@@ -266,11 +304,15 @@ namespace Blackthorn.GS
                 QuestLevel = Math.Max(npc.Level, merchant.Level),
                 RewardXpMultiplier = 1.0,
                 RewardMoneyMultiplier = 1.0,
+                PromptQuestType = "deliver",
+                PromptTargetName = itemToBuy.Name,
+                PromptCount = 1,
             };
         }
 
         private QuestDraft BuildKillNamedAndReturn(RoamingQuestNPC npc)
         {
+            if (Util.Chance(30)) return  null;
             var namedMobs = npc.GetNPCsInRadius(5000)
                 .Where(m => IsValidQuestTarget(m) && m.IsNamed && m.Realm == 0 && Math.Abs(m.Level - npc.Level) <= 8)
                 .ToList();
@@ -323,11 +365,15 @@ namespace Blackthorn.GS
                 QuestLevel = named.Level,
                 RewardXpMultiplier = 2.0,
                 RewardMoneyMultiplier = 1.5,
+                PromptQuestType = "kill",
+                PromptTargetName = named.Name,
+                PromptCount = 1,
             };
         }
 
         private QuestDraft BuildKillDirectional(RoamingQuestNPC npc)
         {
+            if (Util.Chance(40)) return null;
             var nearbyMobs = npc.GetNPCsInRadius(15000)
                 .Where(m => IsValidQuestTarget(m) && m.Realm == 0 && Math.Abs(m.Level - npc.Level) <= 5)
                 .ToList();
@@ -351,6 +397,7 @@ namespace Blackthorn.GS
 
             if (camps.Count == 0)
             {
+                log.Info($"BuildKill - 0 camps");
                 return null;
             }
 
@@ -397,11 +444,15 @@ namespace Blackthorn.GS
                 QuestLevel = target.Level,
                 RewardXpMultiplier = 1.0,
                 RewardMoneyMultiplier = 1.0,
+                PromptQuestType = "kill",
+                PromptTargetName = target.Name,
+                PromptCount = count,
             };
         }
 
         private QuestDraft BuildGoldForXP(RoamingQuestNPC npc)
         {
+            if (Util.Chance(80)) return null;
             long goldAmount = npc.Level * 1000;
 
             var step = BuildStep(
@@ -438,7 +489,115 @@ namespace Blackthorn.GS
                 QuestLevel = npc.Level,
                 RewardXpMultiplier = 5.0,
                 RewardMoneyMultiplier = 0.0,
+                PromptQuestType = "deliver",
+                PromptTargetName = $"{goldAmount / 100} gold coins",
+                PromptCount = 1,
             };
+        }
+
+        private static DbItemTemplate GetLootItemFromMob(GameNPC mob)
+        {
+            if (mob == null)
+            {
+                return null;
+            }
+
+            string lootListId = !string.IsNullOrEmpty(mob.LootListID) ? mob.LootListID : mob.Name;
+            var lootTemplates = LootGeneratorTemplateSets.GetLootTemplatesForName(lootListId.ToLower());
+            if (lootTemplates == null || lootTemplates.Count == 0)
+            {
+                return null;
+            }
+
+            var possibleItems = lootTemplates.Values
+                .Select(template => GameServer.Database.FindObjectByKey<DbItemTemplate>(template.ItemTemplateID))
+                .Where(item =>
+                    item != null &&
+                    !string.IsNullOrWhiteSpace(item.Id_nb) &&
+                    !string.IsNullOrWhiteSpace(item.Name) &&
+                    Math.Abs(item.Level - mob.Level) <= 10)
+                .Distinct()
+                .ToList();
+
+            if (possibleItems.Count == 0)
+            {
+                return null;
+            }
+
+            return possibleItems[Util.Random(0, possibleItems.Count - 1)];
+        }
+
+        private static StepDraft BuildTurnInItemsStep(RoamingQuestNPC npc, DbItemTemplate itemTemplate, int count)
+        {
+            return BuildStep(
+                description: $"Return to {npc.Name} and hand over {count} {itemTemplate.Name}.",
+                stepType: DQRQuestGoal.GoalType.Interact,
+                repeatNo: (ushort)count,
+                target: npc,
+                triggers: new List<TriggerDraft>
+                {
+                    new TriggerDraft
+                    {
+                        Trigger = new DBTrigger
+                        {
+                            OwnerType = "quest_step",
+                            Type = EPlayerAction.GiveItemToNPC.GetStringValue(),
+                            Target = npc.Name,
+                            CustomActionPredicate = $"args => args.Target.Name == \"{npc.Name}\" && args.Item.Id_nb == \"{itemTemplate.Id_nb}\"",
+                            AllowAdd = true,
+                        },
+                        Results = new List<DBTriggerResult>
+                        {
+                            new DBTriggerResult { Type = ETriggerResult.AdvanceQuestStep.GetStringValue() },
+                            new DBTriggerResult { Type = ETriggerResult.DestroyItem.GetStringValue(), Data = itemTemplate.Id_nb },
+                        }
+                    }
+                });
+        }
+
+        private static async Task PopulateQuestNarrative(RoamingQuestNPC npc, QuestDraft draft)
+        {
+            if (npc == null || draft == null)
+            {
+                return;
+            }
+
+            string zoneName = npc.CurrentZone?.Description ?? "the frontier";
+            string raceName = ((eRace)npc.Race).ToString();
+
+            QuestInfo questInfo = await QuestGenBase.GenerateQuestInfo(
+                npc.Name,
+                zoneName,
+                raceName,
+                draft.PromptTargetName ?? draft.FirstTarget?.Name ?? "the objective",
+                Math.Max(1, draft.PromptCount),
+                draft.PromptQuestType ?? "kill",
+                draft.FirstTarget);
+
+            if (questInfo == null)
+            {
+                return;
+            }
+
+            if (!string.IsNullOrWhiteSpace(questInfo.name))
+            {
+                draft.Name = Truncate(questInfo.name.Trim(), 30);
+            }
+
+            if (!string.IsNullOrWhiteSpace(questInfo.story))
+            {
+                draft.Story = Truncate(questInfo.story.Trim(), 400);
+            }
+        }
+
+        private static string Truncate(string value, int maxLength)
+        {
+            if (string.IsNullOrEmpty(value))
+            {
+                return value;
+            }
+
+            return value.Length <= maxLength ? value : value.Substring(0, maxLength);
         }
 
         private bool PersistQuest(RoamingQuestNPC questGiver, QuestDraft draft, out int questId)
@@ -643,6 +802,9 @@ namespace Blackthorn.GS
             public int QuestLevel { get; set; }
             public double RewardXpMultiplier { get; set; } = 1.0;
             public double RewardMoneyMultiplier { get; set; } = 1.0;
+            public string PromptQuestType { get; set; }
+            public string PromptTargetName { get; set; }
+            public int PromptCount { get; set; } = 1;
         }
 
         private class StepDraft

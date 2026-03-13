@@ -3160,6 +3160,11 @@ namespace DOL.GS.ServerProperties
 
 
 
+        [ServerProperty("blackthorn", "launcher_error", "launcher_error", "Your launcher is outdated, please download the latest version from https://blackthorn-daoc.com/launcher")]
+        public static string LAUNCHER_ERROR;
+        [ServerProperty("blackthorn", "game_ip", "game_ip", "178.104.43.161")]
+        public static string GAME_IP;
+
         [ServerProperty("blackthorn", "realm_task_reward_scout_area_mult", "realm_task_reward_scout_area_mult", 0.1)]
         public static double REALM_TASK_REWARD_SCOUT_AREA_MULT;
 

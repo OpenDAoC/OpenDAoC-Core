@@ -30,6 +30,16 @@ namespace DOL.GS.API.Routes
         {
             try
             {
+                
+                if (!string.IsNullOrEmpty(ServerProperties.Properties.LAUNCHER_ERROR))
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = ServerProperties.Properties.LAUNCHER_ERROR
+                    });
+                    return;
+                }
                 string ipAddress = c.Request.Headers["X-Forwarded-For"].FirstOrDefault()?.Split(',').FirstOrDefault()?.Trim()
                     ?? c.Request.Headers["X-Real-IP"].FirstOrDefault()
                     ?? c.Connection.RemoteIpAddress?.ToString()
@@ -218,11 +228,13 @@ namespace DOL.GS.API.Routes
                     });
                     return;
                 }
+                DbAccount playerAccount = GameServer.Database.FindObjectByKey<DbAccount>(username);
                 var token = JwtBuilder.Create()
                      .WithAlgorithm(ApiHost.algorithm)
                      .AddClaim("exp", DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds())
                      .AddClaim("account", username)
                      .AddClaim("version", version)
+                     .AddClaim("privLevel", playerAccount != null ? playerAccount.PrivLevel : 1)
                      .Encode();
 
                 Launcher.UpdateAccountVersion(username, numberVersion);
@@ -264,7 +276,6 @@ namespace DOL.GS.API.Routes
                 number = rand.Next(1000, 9999);
 
                 BTCache.Set($"{username.ToLower()}_otp", () => number.ToString(), 180);
-                DbAccount playerAccount = GameServer.Database.FindObjectByKey<DbAccount>(username);
                 if (Properties.STAFF_LOGIN && (playerAccount == null || (playerAccount.PrivLevel == 1 && playerAccount.DiscordID != "BlackthornSimulator")))
                 {
                     await c.Response.WriteAsJsonAsync(new
@@ -430,7 +441,9 @@ namespace DOL.GS.API.Routes
                     accessToken = existingAccessToken,
                     createdCharacter = charCreationCharacter?.Name,
                     createdCharacterRealm = charCreationCharacter?.Realm,
-                    otp = number
+                    otp = number,
+                    privLevel = playerAccount.PrivLevel,
+                    ip = ServerProperties.Properties.GAME_IP
                 });
             }
             catch (Exception ex)

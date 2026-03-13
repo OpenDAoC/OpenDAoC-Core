@@ -177,6 +177,7 @@ namespace Blackthorn.GS
 
             }
 
+            log.Info($"TriggerManager returning true");
 
             return true;
 

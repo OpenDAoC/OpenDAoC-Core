@@ -139,7 +139,9 @@ namespace DOL.GS
                     try
                     {
                         // TemplateName (typically the mob name), DbItemTemplateID, Chance
-                        dbLootTemplates = GameServer.Database.SelectObjects<DbLootTemplate>(DB.Column("System").IsEqualTo("sets").Or(DB.Column("System").IsEqualTo(""))).ToList();
+
+                        //Chance -999 = disabled
+                        dbLootTemplates = GameServer.Database.SelectObjects<DbLootTemplate>(DB.Column("System").IsEqualTo("sets").Or(DB.Column("System").IsEqualTo(""))).ToList().Where(a => a.Chance != -999).ToList();
                         Console.WriteLine($"dbLootTemplates {dbLootTemplates.Count}");
                         itemtemplates = GameServer.Database.SelectAllObjects<DbItemTemplate>()
                             .ToDictionary(k => k.Id_nb.ToLower());

@@ -8,6 +8,8 @@ using System.Threading.Tasks;
 
 namespace Blackthorn.GS
 {
-    public class QuestGen_Roaming 
+    public class QuestGen_Roaming
     {
+    }
+
 }
