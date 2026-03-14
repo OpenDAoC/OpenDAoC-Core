@@ -143,13 +143,9 @@ namespace DOL.GS
                              * delays) than against fast piercing/thrusting weapon wielders.
                              */
 
-                            AttackData lastAttackData = living.attackComponent.attackAction.LastAttackData;
-                            bool isSwinging = lastAttackData != null &&
-                                lastAttackData.IsMeleeAttack &&
-                                lastAttackData.StartTime + lastAttackData.Interval > GameLoop.GameLoopTime;
-
-                            // [BT] Not speed check.
-                            if (isSwinging || living.effectListComponent.ContainsEffectForEffectType(eEffect.Mez))
+                             // [BT] No speed check.
+                            if (!living.attackComponent.attackAction.IsAttackRoundFinished ||
+                                living.effectListComponent.ContainsEffectForEffectType(eEffect.Mez))
                             {
                                 playerOwner.Out.SendMessage(LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "GamePlayer.Attack.CantCritical"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                 RangedAttackType = eRangedAttackType.Normal;
