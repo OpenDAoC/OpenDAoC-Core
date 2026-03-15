@@ -578,7 +578,8 @@ namespace DOL.GS.GameEvents
                     classId = ra.CharClass,
                     delve = delve,
                     costs = costs,
-                    values = values
+                    values = values, 
+                    isActive = instance is TimedRealmAbility
                 };
                 output.Add(obj);
 
