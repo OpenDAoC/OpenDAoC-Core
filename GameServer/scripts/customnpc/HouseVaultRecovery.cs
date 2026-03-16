@@ -23,11 +23,16 @@ namespace DOL.GS.Scripts
         private const int GUILD_PAGE_OFFSET = 100;             // guild vault pages start at 100
         private const int GUILD_CM_PAGE     = GUILD_PAGE_OFFSET + MAX_VAULTS;  // guild consignment
         private const string PAGE_PROP  = "HouseVaultRecovery_Page";
-        private const string ITEMS_PROP = "HouseVaultRecovery_Items";
 
         protected readonly Dictionary<string, GamePlayer> _observers = [];
         private readonly Lock _lock = new();
         public Lock Lock => _lock;
+        private readonly PlayerItemCache _itemCache;
+
+        public HouseVaultRecovery()
+        {
+            _itemCache = new PlayerItemCache(this);
+        }
 
         public virtual eInventorySlot FirstClientSlot => eInventorySlot.HousingInventory_First;
         public virtual eInventorySlot LastClientSlot  => eInventorySlot.HousingInventory_Last;
@@ -44,8 +49,7 @@ namespace DOL.GS.Scripts
             player.ActiveInventoryObject?.RemoveObserver(player);
             TurnTo(player, 500);
 
-            List<DbInventoryItem> allItems = GetDbItems(player).ToList();
-            player.TempProperties.SetProperty(ITEMS_PROP, allItems);
+            List<DbInventoryItem> allItems = _itemCache.GetItems(player);
             HashSet<string> guildIDs = GetGuildIDs(player);
             Dictionary<int, List<DbInventoryItem>> byPage = GroupByPage(allItems, guildIDs);
 
@@ -84,8 +88,7 @@ namespace DOL.GS.Scripts
             if (requestedPage < 0)
                 return false;
 
-            List<DbInventoryItem> allItems = player.TempProperties.GetProperty<List<DbInventoryItem>>(ITEMS_PROP, null)
-                ?? GetDbItems(player).ToList();
+            List<DbInventoryItem> allItems = _itemCache.GetItems(player);
             HashSet<string> guildIDs = GetGuildIDs(player);
             Dictionary<int, List<DbInventoryItem>> byPage = GroupByPage(allItems, guildIDs);
 
@@ -153,8 +156,7 @@ namespace DOL.GS.Scripts
         public virtual Dictionary<int, DbInventoryItem> GetClientInventory(GamePlayer player)
         {
             int page = player.TempProperties.GetProperty(PAGE_PROP, 0);
-            List<DbInventoryItem> allItems = player.TempProperties.GetProperty<List<DbInventoryItem>>(ITEMS_PROP, null)
-                ?? GetDbItems(player).ToList();
+            List<DbInventoryItem> allItems = _itemCache.GetItems(player);
             return BuildDisplayForPage(allItems, page, GetGuildIDs(player));
         }
 
@@ -190,8 +192,7 @@ namespace DOL.GS.Scripts
 
                     // Re-fetch under both locks to prevent item duplication from rapid clicks.
                     int page = player.TempProperties.GetProperty(PAGE_PROP, 0);
-                    List<DbInventoryItem> freshItems = GetDbItems(player).ToList();
-                    player.TempProperties.SetProperty(ITEMS_PROP, freshItems);
+                    List<DbInventoryItem> freshItems = _itemCache.Refresh(player);
                     Dictionary<int, DbInventoryItem> realInventory = BuildRealInventoryForPage(freshItems, page, GetGuildIDs(player));
 
                     if (!realInventory.TryGetValue((int) fromClientSlot, out DbInventoryItem sourceItem))
@@ -485,6 +486,74 @@ namespace DOL.GS.Scripts
         /// <summary>Returns the set of OwnerIDs that represent the player's guild (empty if not a guild leader).</summary>
         private static HashSet<string> GetGuildIDs(GamePlayer player)
             => IsGuildLeader(player) ? [player.Guild.GuildID] : [];
+
+        /// <summary>
+        /// Per-player item cache with a 30-second expiry timer, mirroring GameVault.ItemCache.
+        /// Each player gets their own cached list; it is refreshed on first access after expiry
+        /// and force-refreshed (Refresh) after a MoveItem to keep the display consistent.
+        /// </summary>
+        private sealed class PlayerItemCache
+        {
+            private const int EXPIRES_AFTER = 30_000; // 30 s — same as GameVault.ItemCache
+
+            private readonly HouseVaultRecovery _npc;
+            private readonly Dictionary<string, List<DbInventoryItem>> _items = [];
+            private readonly Dictionary<string, ECSGameTimer> _timers = [];
+
+            public PlayerItemCache(HouseVaultRecovery npc) { _npc = npc; }
+
+            /// <summary>Returns cached items, fetching from DB only when the cache is cold.</summary>
+            public List<DbInventoryItem> GetItems(GamePlayer player)
+            {
+                lock (_npc.Lock)
+                {
+                    if (_items.TryGetValue(player.InternalID, out var cached))
+                    {
+                        _timers[player.InternalID].Start(EXPIRES_AFTER); // extend expiry
+                        return cached;
+                    }
+
+                    return FetchAndStore(player);
+                }
+            }
+
+            /// <summary>Forces a DB re-fetch and updates the cache — used after MoveItem.</summary>
+            public List<DbInventoryItem> Refresh(GamePlayer player)
+            {
+                lock (_npc.Lock)
+                    return FetchAndStore(player);
+            }
+
+            private List<DbInventoryItem> FetchAndStore(GamePlayer player)
+            {
+                // Must be called under _npc.Lock.
+                string id = player.InternalID;
+                var fetched = _npc.GetDbItems(player).ToList();
+                _items[id] = fetched;
+
+                if (!_timers.TryGetValue(id, out var timer))
+                {
+                    timer = new ECSGameTimer(_npc);
+                    timer.Callback = _ =>
+                    {
+                        lock (_npc.Lock) { Evict(id); }
+                        return 0;
+                    };
+                    _timers[id] = timer;
+                }
+
+                timer.Start(EXPIRES_AFTER);
+                return fetched;
+            }
+
+            private void Evict(string id)
+            {
+                // Must be called under _npc.Lock.
+                _items.Remove(id);
+                if (_timers.Remove(id, out var t))
+                    t.Stop();
+            }
+        }
 
         /// <summary>
         /// Proxy that exposes the correct vault index to the packet layer so the client
