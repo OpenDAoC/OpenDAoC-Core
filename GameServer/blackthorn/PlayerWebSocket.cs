@@ -191,6 +191,36 @@ namespace DOL.GS
                 }
             });
         }
+
+        public void SendSpecSwap(string characterName, int previousSpecSwapId, int newSpecSwapId)
+        {
+            Task.Run(() =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (token == null) return;
+
+                    dynamic msg = new
+                    {
+                        Type = BTWebSocketMessageType.SpecSwap,
+                        Data = new
+                        {
+                            characterName,
+                            previousSpecSwapId,
+                            newSpecSwapId
+                        }
+                    };
+                    string str = JsonConvert.SerializeObject(msg);
+                    _ = BTWebSocketServer.SendTo(token, str);
+                }
+                catch (Exception ex)
+                {
+                    log.Error("WebSocket spec swap update failed", ex);
+                }
+            });
+        }
+
         public void SendPlayerInfo()
         {
             var data = player.GetBTPlayerInfo();
@@ -298,12 +328,15 @@ namespace DOL.GS
                 try
                 {
                     string token = BlackthornWebSocket.GetPlayerToken(player);
+                    quest.RefreshActiveGoals();
+                    var activeStepIds = quest.GetActiveGoalIds();
 
                     var steps = quest.Goals.Select(a => new
                     {
                         stepId = a.ID,
                         current = a.Current,
                         max = a.Target,
+                        isActive = a.IsActive,
 
                     }).ToList();
                     dynamic msg = new
@@ -313,6 +346,7 @@ namespace DOL.GS
                         {
                             questId = quest.ID,
                             currentStepId = quest.CurrentGoal.ID,
+                            activeStepIds,
                             isComplete = quest.CheckGoalsCompleted(),
                             steps
                         }

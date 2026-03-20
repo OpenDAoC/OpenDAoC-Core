@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -14,7 +14,7 @@ namespace DOL.GS.Commands
         ePrivLevel.Player,
         "Spec command",
         "/spec list | show | info - shows all specs and your active one last.",
-        "/spec swap - swap to your other spec"
+        "/spec swap <id> - swap to a specific spec/swap id (1-5)"
     )]
     public class spec : AbstractCommandHandler, ICommandHandler
     {
@@ -50,7 +50,13 @@ namespace DOL.GS.Commands
                     ShowSpecs(player);
                     break;
                 case "swap":
-                    SwapSpec(player);
+                    if (args.Length < 3 || int.TryParse(args[2], out var targetSpecId) == false)
+                    {
+                        DisplayMessage(player, "Usage: /spec swap <id> (id must be between 1 and 5)");
+                        return;
+                    }
+
+                    SwapSpec(player, targetSpecId);
                     break;
                 default:
                     DisplaySyntax(client);
@@ -81,20 +87,37 @@ namespace DOL.GS.Commands
         }
 
         /// <summary>
-        /// Swap to the other spec that is not currently active
+        /// Swap to a specific target spec id.
         /// </summary>
         /// <param name="player">The BTPlayer who sent the command</param>
-        private void SwapSpec(BTPlayer player)
+        /// <param name="targetSpecId">The requested target spec id (1-5)</param>
+        private void SwapSpec(BTPlayer player, int targetSpecId)
         {
-            var otherSpec = player.Specs.FirstOrDefault(s => !s.Active);
-            if (otherSpec == null)
+            if (targetSpecId < 1 || targetSpecId > 5)
             {
-                DisplayMessage(player, "You don't have another spec to swap to.");
+                DisplayMessage(player, "Spec id must be between 1 and 5.");
                 return;
             }
 
-            Wrapper wrapper = new(player, otherSpec.SpecId);
+            int currentSpecSwapId = NormalizeSpecSwapId(player.DBCharacter.SpecSwapId);
+            if (targetSpecId == currentSpecSwapId)
+            {
+                DisplayMessage(player, $"You are already on spec swap id #{targetSpecId}.");
+                return;
+            }
+
+            Wrapper wrapper = new(player, targetSpecId);
             player.Client.Out.SendCustomDialog("WARNING: This will bring you back to Character Screen. Are you sure you want to change your specialization?", new CustomDialogResponse(wrapper.OnActivateSpec));
+        }
+
+        private static int NormalizeSpecSwapId(byte specSwapId)
+        {
+            if (specSwapId < 1 || specSwapId > 5)
+            {
+                return 1;
+            }
+
+            return specSwapId;
         }
 
         /// <summary>
@@ -132,13 +155,19 @@ namespace DOL.GS.Commands
         /// </summary>
         private class Wrapper
         {
-            private BTPlayer _player;
-            private int _newSpecId;
+            private readonly BTPlayer _player;
+            private readonly int _newSpecId;
+            private readonly byte _previousActiveSpecId;
+            private int _previousSpecSwapId;
+            private readonly int _newSpecSwapId;
+            private bool _swapCommitted;
 
             public Wrapper(BTPlayer player, int newSpecId)
             {
                 _player = player;
                 _newSpecId = newSpecId;
+                _previousActiveSpecId = player.Client.Account.ActiveSpecId;
+                _newSpecSwapId = newSpecId;
             }
 
             /// <summary>
@@ -158,9 +187,15 @@ namespace DOL.GS.Commands
                     // we need to know what the specId is before they quit, because the save will happen after the specs happen
                     var unused = btPlayer.SpecIdBeforeSwitching;
                 }
+
+                _previousSpecSwapId = spec.NormalizeSpecSwapId(_player.DBCharacter.SpecSwapId);
+
                 _player.GamePlayerQuit += OnPlayerQuit;
                 _player.GamePlayerQuitCancelled += OnPlayerQuitCancelled;
+                _player.DBCharacter.SpecSwapId = (byte)_newSpecSwapId;
                 _player.Client.Account.ActiveSpecId = (byte)_newSpecId;
+                _player.WebSocket?.SendSpecSwap(_player.Name, _previousSpecSwapId, _newSpecSwapId);
+                Console.WriteLine($"SpecSwap from {_previousActiveSpecId} > {_newSpecSwapId}");
 
                 if (player.CurrentRegion.IsCapitalCity)
                 {
@@ -184,6 +219,7 @@ namespace DOL.GS.Commands
                 }
 
                 _player.GamePlayerQuit -= OnPlayerQuit;
+                _player.GamePlayerQuitCancelled -= OnPlayerQuitCancelled;
                
                 DBSpec currentActiveSpec = _player.Specs.FirstOrDefault(s => s.Active);
                 DBSpec newSpec = _player.Specs.FirstOrDefault(s => s.SpecId == _newSpecId);
@@ -204,6 +240,10 @@ namespace DOL.GS.Commands
                     _player.StopAllEffects(true);
                     _player.CancelAllConcentrationEffects();
                 }
+
+                // Even if a DBSpec row for this target id does not exist, the spec swap
+                // id and account active id were intentionally updated before quit.
+                _swapCommitted = true;
             }
 
             /// <summary>
@@ -215,7 +255,17 @@ namespace DOL.GS.Commands
             private void OnPlayerQuitCancelled(object sender, EventArgs e)
             {
                 _player.GamePlayerQuit -= OnPlayerQuit;
+                _player.GamePlayerQuitCancelled -= OnPlayerQuitCancelled;
+
+                if (_swapCommitted)
+                {
+                    return;
+                }
+
+                _player.Client.Account.ActiveSpecId = _previousActiveSpecId;
+                _player.DBCharacter.SpecSwapId = (byte)_previousSpecSwapId;
             }
+
         }
     }
 }
