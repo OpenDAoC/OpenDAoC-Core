@@ -69,6 +69,12 @@ namespace DOL.GS.Commands
                         UpdateItemPrices.StartScript(items);
                         break;
                     }*/
+                case "zonelevels":
+                    foreach (var clump in player.CurrentZone.GetNPCsOfZone(eRealm.None).GroupBy(a => (a.Level / 5) * 5).OrderBy(a => a.Key))
+                    {
+                        player.Out.SendMessage($"{player.CurrentZone.Description} has {clump.ToList().Count} monsters level {clump.Key}-{clump.Key + 4}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    }
+                    break;
                 case "questlist":
                     {
                         player.Out.SendMessage($"THere are {GameObject.DataQuestCache.Count} quests", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);

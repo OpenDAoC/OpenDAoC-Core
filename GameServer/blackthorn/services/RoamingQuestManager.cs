@@ -63,7 +63,7 @@ namespace Blackthorn.GS
                 questsByZone = new ConcurrentDictionary<ushort, List<DQRewardQ>>();
                 foreach (var quest in GameObject.DataQuestCache)
                 {
-                    if (quest.Category != "infield_roaming") continue;
+                    if (!quest.IsInFieldQuest) continue;
                     foreach (var giver in quest.Givers)
                     {
                         if (giver.CurrentZone == null) continue;
@@ -85,6 +85,17 @@ namespace Blackthorn.GS
         public static void InitialSpawn()
         {
             CheckPopulation();
+        }
+        static int GetMaxQuestsForZone(Zone zone)
+        {
+            switch (zone.ID)
+            {
+                case 0: //camelot hills
+                case 100: //mularn
+                case 200: //lough derg
+                    return 12;
+            }
+            return 6;
         }
 
         public static async Task CheckPopulation()
@@ -114,7 +125,10 @@ namespace Blackthorn.GS
                 }
 
                 int activeQuestGiverCount = GetActiveQuestCountForZone(zone.ID);
-                if (activeQuestGiverCount >= NPCS_PER_ZONE)
+
+                int maxQuestsPerZone = GetMaxQuestsForZone(zone);
+
+                if (activeQuestGiverCount >= maxQuestsPerZone)
                 {
                     continue;
                 }
@@ -134,14 +148,14 @@ namespace Blackthorn.GS
                     }*/
                   //  log.Info($"Lets go");
 
-                    if (availableCandidates.Count < NPCS_PER_ZONE)
+                    if (availableCandidates.Count < maxQuestsPerZone)
                     {
                         // We never need more than the per-zone cap worth of candidates.
                         availableCandidates.Add(npc);
                     }
                 }
 
-                int needed = NPCS_PER_ZONE - activeQuestGiverCount;
+                int needed = maxQuestsPerZone - activeQuestGiverCount;
                 if (needed > 0 && availableCandidates.Count < needed)
                 {
                     int spawnNeeded = needed - availableCandidates.Count;
@@ -482,12 +496,7 @@ namespace Blackthorn.GS
                 if (quest == null)
                 {
                     continue;
-                }
-
-                if (!string.Equals(quest.Category, "infield_roaming", StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
+                } 
 
                 if (quest.EndTime.Year > 1 && quest.EndTime <= activeQuestCutoff)
                 {

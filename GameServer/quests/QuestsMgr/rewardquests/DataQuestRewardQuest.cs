@@ -113,7 +113,7 @@ namespace DOL.GS.Quests
         {
             get
             {
-                return Category == "infield_roaming";
+                return DBDataQuest?.Creator == "InFieldQuestGen"; 
             }
         }
 
@@ -1805,13 +1805,12 @@ namespace DOL.GS.Quests
                 return;
             }
 
-            bool inFieldParallel = string.Equals(Category, "infield_roaming", StringComparison.OrdinalIgnoreCase);
             foreach (var goal in Goals)
             {
                 goal.IsActive = false;
             }
 
-            if (inFieldParallel)
+            if (IsInFieldQuest)
             {
                 foreach (var goal in Goals.Where(g => !g.IsAchieved && g.Type != DQRQuestGoal.GoalType.InteractFinish))
                 {
@@ -2072,7 +2071,7 @@ namespace DOL.GS.Quests
                 return;
             }
 
-            if (!string.Equals(Category, "infield_roaming", StringComparison.OrdinalIgnoreCase))
+            if (!IsInFieldQuest)
             {
                 return;
             }

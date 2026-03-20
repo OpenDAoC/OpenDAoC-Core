@@ -1286,7 +1286,7 @@ namespace Blackthorn.GS
                 NumberOfOptionalRewards = 0,
                 Creator = "InFieldQuestGen",
                 FinishInternalIDs = questGiver.InternalID,
-                Category = "infield_roaming",
+                Category = "",
                 ClassType = "",
                 CustomDesign = "",
             };
@@ -1453,7 +1453,7 @@ namespace Blackthorn.GS
                     continue;
                 }
 
-                if (!quest.IsActive || !string.Equals(quest.Category, "infield_roaming", StringComparison.OrdinalIgnoreCase))
+                if (!quest.IsActive || !quest.IsInFieldQuest)
                 {
                     continue;
                 }
