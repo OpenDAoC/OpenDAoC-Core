@@ -13,6 +13,7 @@ export class NewBugTicket {
   title!: string;
   description!: string;
   category?: TicketCategory;
+  screenshots?: string[];
 }
 
 export class DBBug {
@@ -20,6 +21,7 @@ export class DBBug {
   title!: string;
   description!: string;
   category?: TicketCategory;
+  screenshots?: string[];
   similarity?: number;
   votes?: number;
   hasVoted?: boolean;
@@ -27,6 +29,7 @@ export class DBBug {
   comments?: BugComment[];
   ownerId?: string;
   isOwner?: boolean;
+  limit?: number;
 }
 
 export class BugComment {
@@ -65,6 +68,7 @@ export const reportBug = async (
     title: bug.title,
     description: bug.description,
     category: bug.category,
+    screenshots: bug.screenshots ?? [],
   });
   return data;
 };
@@ -79,6 +83,7 @@ export const findRelatedBugs = async (
     title: bug.title,
     description: bug.description,
     category: bug.category,
+    limit: bug.limit,
   });
   return data;
 };

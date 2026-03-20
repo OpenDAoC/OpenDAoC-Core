@@ -494,8 +494,28 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
         return "AoE";
       case eLFGClassRole.Stealth:
         return "Stealth";
+      case eLFGClassRole.DPS:
+        return "DPS";
     }
     return "Unknown";
+  };
+
+  const formatStartTimeInUserLocale = (dateTime: string) => {
+    const parsedDate = new Date(dateTime);
+    if (Number.isNaN(parsedDate.getTime())) {
+      return dateTime;
+    }
+
+    return parsedDate
+      .toLocaleString(undefined, {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+      })
+      .replace(",", " on");
   };
 
   const pendingRequests = selectedPosting?.neededRoles?.flatMap((role) =>
@@ -706,16 +726,9 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                           }
                         >
                           <span>
-                            {new Date(selectedPosting.startTime)
-                              .toLocaleString("en-GB", {
-                                hour: "2-digit",
-                                minute: "2-digit",
-                                hour12: false,
-                                weekday: "long",
-                                month: "long",
-                                day: "numeric",
-                              })
-                              .replace(",", " on")}
+                            {formatStartTimeInUserLocale(
+                              selectedPosting.startTime,
+                            )}
                           </span>
                         </Tooltip>
                       </div>

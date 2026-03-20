@@ -46,6 +46,15 @@ export default function WebHamburgerMenuOptions({}: Props) {
             </button>
             <button
               onClick={() => {
+                navigate("/btui/feedback");
+                setShowMenu(false);
+              }}
+              className="w-full text-left px-4 py-2 text-white hover:bg-gray-700 rounded transition-colors"
+            >
+              Feedback
+            </button>
+            <button
+              onClick={() => {
                 navigate("/btui/itemdatabase");
                 setShowMenu(false);
               }}

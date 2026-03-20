@@ -52,6 +52,7 @@ export function useLoginActions({
   const [pendingLaunch, setPendingLaunch] = useState<null | {
     username: string;
     otpOrPassword: string;
+    serverAddress?: string;
     createdCharacter?: string;
     createdCharacterRealm?: number;
   }>(null);
@@ -179,6 +180,7 @@ export function useLoginActions({
               (accessTokenParam ? data.username : undefined) ||
               details.username.replace("_dev", ""),
             otpOrPassword: data.otp ? data.otp.toString() : details.password,
+            serverAddress: data.ip || CONFIG.SERVER_GAME_IP,
             createdCharacter: data.createdCharacter,
             createdCharacterRealm: data.createdCharacterRealm,
           });
@@ -222,7 +224,11 @@ export function useLoginActions({
       try {
         const memEdits = await getMemEdits();
         const gamePath = await path.join(config.gamePath, "game1127.dll");
-        const serverIp = CONFIG.SERVER_GAME_IP;
+        const serverHostOrIp =
+          pendingLaunch.serverAddress || CONFIG.SERVER_GAME_IP;
+        const serverIp = await invoke<string>("resolve_hostname_to_ipv4", {
+          host: serverHostOrIp,
+        });
         const args: string[] = [
           gamePath,
           serverIp,

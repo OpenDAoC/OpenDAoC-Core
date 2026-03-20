@@ -153,7 +153,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                     {quest.name}{" "}
                     {category.name !== "Introduction" ? (
                       <span className={`${quest.nameColor}`}>
-                        ({quest.minLevel}-{quest.maxLevel})
+                        (Lvl. {quest.recommendedLevel})
                       </span>
                     ) : null}
                   </div>

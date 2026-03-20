@@ -4,7 +4,7 @@ import "./../components/tooltip.css";
 import "react-toastify/dist/ReactToastify.css";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import BTUIWindow from "../components/BTUIWindow";
-import { useState, useEffect } from "react";
+import { useState, useEffect, ChangeEvent } from "react";
 import { MessageType } from "../../websockets/MessageType";
 import { WindowType } from "../../util";
 import DAoCButton from "../components/DAoCButton";
@@ -20,11 +20,50 @@ import {
 import { toast, ToastContainer } from "react-toastify";
 import BugDetails from "../components/BugDetails";
 import BTInput from "../components/BTInput";
+import DAoCGold from "../components/DAoCGold";
+
+const BUG_FIX_REWARD_PRICE = 10_000;
+const MAX_SCREENSHOTS = 4;
+const MAX_SCREENSHOT_SIZE_BYTES = 5 * 1024 * 1024;
+
+const formatBugDescription = (
+  detailedDescription: string,
+  steps: string[],
+  intendedBehavior: string,
+  sourceData: string,
+): string => {
+  const sections: string[] = [];
+
+  if (detailedDescription.trim().length > 0) {
+    sections.push(`Detailed Description:\n${detailedDescription.trim()}`);
+  }
+
+  if (steps.length > 0) {
+    const formattedSteps = steps
+      .map((step, index) => `${index + 1}. ${step}`)
+      .join("\n");
+    sections.push(`Reproduction Steps:\n${formattedSteps}`);
+  }
+
+  if (intendedBehavior.trim().length > 0) {
+    sections.push(`Correct / Intended Behavior:\n${intendedBehavior.trim()}`);
+  }
+
+  if (sourceData.trim().length > 0) {
+    sections.push(`Source / Data:\n${sourceData.trim()}`);
+  }
+
+  return sections.join("\n\n");
+};
 
 function Bugs() {
   // State for the bug creation form
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [replicationSteps, setReplicationSteps] = useState<string[]>([""]);
+  const [intendedBehavior, setIntendedBehavior] = useState("");
+  const [sourceData, setSourceData] = useState("");
+  const [screenshots, setScreenshots] = useState<string[]>([]);
   const [category, setCategory] = useState<TicketCategory>(
     TicketCategory.Class,
   );
@@ -89,8 +128,19 @@ function Bugs() {
   };
 
   const handleCreateBug = async () => {
-    if (!title.trim() || !description.trim()) {
-      toast.error("Please fill in both title and description");
+    const cleanedSteps = replicationSteps
+      .map((step) => step.trim())
+      .filter((step) => step.length > 0);
+
+    if (!title.trim() || !description.trim() || !intendedBehavior.trim()) {
+      toast.error(
+        "Please fill in title, detailed description, and intended behavior",
+      );
+      return;
+    }
+
+    if (cleanedSteps.length === 0) {
+      toast.error("Please add at least one replication step");
       return;
     }
 
@@ -100,15 +150,21 @@ function Bugs() {
       const bug: DBBug = {
         id: "",
         title,
-        description,
+        description: formatBugDescription(
+          description,
+          cleanedSteps,
+          intendedBehavior,
+          sourceData,
+        ),
         category,
+        screenshots,
+        limit: 8,
       };
 
       const relatedResponse = await findRelatedBugs(bug);
 
-      // Check if any bugs have similarity > 0.6
       const similarBugs = relatedResponse.results
-        .filter((result) => (result as any).similarity >= 0.4)
+        .filter((result) => (result as any).similarity >= 0.3)
         .map((result) => ({
           id: result.id, // Add required id property
           title: result.title,
@@ -133,13 +189,28 @@ function Bugs() {
   };
 
   const handleSubmitAnyway = async () => {
+    const cleanedSteps = replicationSteps
+      .map((step) => step.trim())
+      .filter((step) => step.length > 0);
+
+    if (cleanedSteps.length === 0) {
+      toast.error("Please add at least one replication step");
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const bug: DBBug = {
         id: "",
         title,
-        description,
+        description: formatBugDescription(
+          description,
+          cleanedSteps,
+          intendedBehavior,
+          sourceData,
+        ),
         category,
+        screenshots,
       };
       await reportBug(bug);
       setSubmissionComplete(true);
@@ -155,11 +226,81 @@ function Bugs() {
   const resetForm = () => {
     setTitle("");
     setDescription("");
+    setReplicationSteps([""]);
+    setIntendedBehavior("");
+    setSourceData("");
+    setScreenshots([]);
     setCategory(TicketCategory.Launcher);
     setSubmissionComplete(false);
     setShowRelatedBugs(false);
     setRelatedBugs([]);
     setSelectedBugId(null);
+  };
+
+  const handleReplicationStepChange = (index: number, value: string) => {
+    setReplicationSteps((prev) =>
+      prev.map((step, stepIndex) => (stepIndex === index ? value : step)),
+    );
+  };
+
+  const addReplicationStep = () => {
+    setReplicationSteps((prev) => [...prev, ""]);
+  };
+
+  const removeReplicationStep = (index: number) => {
+    setReplicationSteps((prev) => {
+      if (prev.length === 1) {
+        return [""];
+      }
+
+      return prev.filter((_, stepIndex) => stepIndex !== index);
+    });
+  };
+
+  const readFileAsDataUrl = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error("Failed to read file"));
+      reader.readAsDataURL(file);
+    });
+
+  const handleScreenshotUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) {
+      return;
+    }
+
+    const remainingSlots = MAX_SCREENSHOTS - screenshots.length;
+    if (remainingSlots <= 0) {
+      toast.error(`You can upload up to ${MAX_SCREENSHOTS} screenshots.`);
+      e.target.value = "";
+      return;
+    }
+
+    const filesToProcess = files.slice(0, remainingSlots);
+    const oversized = filesToProcess.find(
+      (file) => file.size > MAX_SCREENSHOT_SIZE_BYTES,
+    );
+    if (oversized) {
+      toast.error("Each screenshot must be 5MB or less.");
+      e.target.value = "";
+      return;
+    }
+
+    try {
+      const loaded = await Promise.all(filesToProcess.map(readFileAsDataUrl));
+      setScreenshots((prev) => [...prev, ...loaded].slice(0, MAX_SCREENSHOTS));
+    } catch (error) {
+      console.error("Failed to upload screenshot:", error);
+      toast.error("Failed to read one or more screenshots.");
+    } finally {
+      e.target.value = "";
+    }
+  };
+
+  const removeScreenshot = (index: number) => {
+    setScreenshots((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleViewBugDetails = (bugId: string) => {
@@ -176,6 +317,10 @@ function Bugs() {
     setSubmissionComplete(false);
     setShowRelatedBugs(false);
   };
+
+  const hasReplicationSteps = replicationSteps.some(
+    (step) => step.trim().length > 0,
+  );
 
   return (
     <BTUIWindow
@@ -238,6 +383,32 @@ function Bugs() {
                   !showRelatedBugs &&
                   selectedBugId === null && (
                     <div className="flex flex-col gap-4 w-full bg-neutral-900/50 p-4 rounded-md border border-neutral-700 shadow-md">
+                      <div className="bg-blue-900/20 border border-blue-700/50 rounded-md p-3 text-sm text-blue-100">
+                        <div className="font-semibold text-blue-200 mb-1">
+                          Better bug reports = faster fixes
+                        </div>
+                        <ul className="list-disc pl-5 space-y-1 text-blue-100/90">
+                          <li>
+                            Include clear reproduction steps and expected
+                            behavior.
+                          </li>
+                          <li>
+                            Add logs, screenshots, clips, item IDs, or
+                            character/context data when relevant.
+                          </li>
+                        </ul>
+                      </div>
+
+                      <div className="bg-amber-900/20 border border-amber-700/50 rounded-md p-3 text-sm text-amber-100">
+                        <div className="font-semibold text-amber-200 mb-1">
+                          Closed bug reward
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span>Closed bugs are rewarded with</span>
+                          <DAoCGold price={BUG_FIX_REWARD_PRICE} />
+                        </div>
+                      </div>
+
                       <div className="flex flex-col gap-2">
                         <label className="text-amber-100 font-semibold">
                           Title
@@ -259,14 +430,132 @@ function Bugs() {
 
                       <div className="flex flex-col gap-2">
                         <label className="text-amber-100 font-semibold">
-                          Description
+                          Detailed Description
                         </label>
                         <textarea
                           value={description}
                           onChange={(e) => setDescription(e.target.value)}
                           className="bg-neutral-700/70 border border-neutral-600 rounded-md p-2 text-amber-50 w-full h-32 resize-none placeholder-amber-200/30"
-                          placeholder="Describe the bug in detail"
+                          placeholder="What happened? Include context and what you were doing before the issue occurred."
                         />
+                      </div>
+
+                      <div className="flex flex-col gap-2">
+                        <label className="text-amber-100 font-semibold">
+                          Reproduction Steps
+                        </label>
+                        <div className="flex flex-col gap-2">
+                          {replicationSteps.map((step, index) => (
+                            <div
+                              key={index}
+                              className="flex gap-2 items-center"
+                            >
+                              <span className="text-amber-200/80 text-sm w-6">
+                                {index + 1}.
+                              </span>
+                              <textarea
+                                value={step}
+                                onChange={(e) =>
+                                  handleReplicationStepChange(
+                                    index,
+                                    e.target.value,
+                                  )
+                                }
+                                className="bg-neutral-700/70 border border-neutral-600 rounded-md p-2 text-amber-50 w-full h-20 resize-none placeholder-amber-200/30"
+                                placeholder={`Step ${index + 1}`}
+                              />
+                              <button
+                                onClick={() => removeReplicationStep(index)}
+                                className="text-amber-400 hover:text-amber-300 p-1 transition-colors"
+                                disabled={replicationSteps.length === 1}
+                                title="Remove step"
+                              >
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  className="h-5 w-5"
+                                  viewBox="0 0 20 20"
+                                  fill="currentColor"
+                                >
+                                  <path
+                                    fillRule="evenodd"
+                                    d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                                    clipRule="evenodd"
+                                  />
+                                </svg>
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                        <div>
+                          <DAoCButton
+                            onClick={addReplicationStep}
+                            className="px-3 py-1 text-sm"
+                          >
+                            + Add Step
+                          </DAoCButton>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col gap-2">
+                        <label className="text-amber-100 font-semibold">
+                          Correct / Intended Behavior
+                        </label>
+                        <textarea
+                          value={intendedBehavior}
+                          onChange={(e) => setIntendedBehavior(e.target.value)}
+                          className="bg-neutral-700/70 border border-neutral-600 rounded-md p-2 text-amber-50 w-full h-24 resize-none placeholder-amber-200/30"
+                          placeholder="What should have happened instead?"
+                        />
+                      </div>
+
+                      <div className="flex flex-col gap-2">
+                        <label className="text-amber-100 font-semibold">
+                          Source / Data (optional)
+                        </label>
+                        <textarea
+                          value={sourceData}
+                          onChange={(e) => setSourceData(e.target.value)}
+                          className="bg-neutral-700/70 border border-neutral-600 rounded-md p-2 text-amber-50 w-full h-24 resize-none placeholder-amber-200/30"
+                          placeholder="Links, screenshots, logs, item IDs, mob names, map location, etc."
+                        />
+                      </div>
+
+                      <div className="flex flex-col gap-2">
+                        <label className="text-amber-100 font-semibold">
+                          Screenshots (optional)
+                        </label>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          onChange={handleScreenshotUpload}
+                          className="bg-neutral-700/70 border border-neutral-600 rounded-md p-2 text-amber-50 w-full file:mr-3 file:py-1 file:px-2 file:border-0 file:bg-amber-700 file:text-amber-50 file:rounded"
+                        />
+                        <p className="text-xs text-amber-200/70">
+                          Up to {MAX_SCREENSHOTS} screenshots, max 5MB each.
+                        </p>
+                        {screenshots.length > 0 && (
+                          <div className="grid grid-cols-2 gap-2">
+                            {screenshots.map((imageSrc, index) => (
+                              <div
+                                key={`screenshot-${index}`}
+                                className="relative border border-neutral-600 rounded-md overflow-hidden"
+                              >
+                                <img
+                                  src={imageSrc}
+                                  alt={`Bug screenshot ${index + 1}`}
+                                  className="w-full h-24 object-cover"
+                                />
+                                <button
+                                  onClick={() => removeScreenshot(index)}
+                                  className="absolute top-1 right-1 text-xs px-2 py-1 bg-black/70 text-amber-100 rounded hover:bg-black"
+                                >
+                                  Remove
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
 
                       <div className="flex flex-col gap-2">
@@ -340,7 +629,11 @@ function Bugs() {
                           onClick={handleCreateBug}
                           className="w-40 py-3"
                           disabled={
-                            isSubmitting || !title.trim() || !description.trim()
+                            isSubmitting ||
+                            !title.trim() ||
+                            !description.trim() ||
+                            !intendedBehavior.trim() ||
+                            !hasReplicationSteps
                           }
                         >
                           {isSubmitting ? "Processing..." : "Create Bug"}
@@ -352,6 +645,16 @@ function Bugs() {
                 {/* Bugs Hub View */}
                 {!showBugForm && !selectedBugId && (
                   <div className="flex flex-col gap-4 w-full">
+                    <div className="bg-amber-900/20 border border-amber-700/50 rounded-md p-3 text-sm text-amber-100">
+                      <div className="font-semibold text-amber-200 mb-1">
+                        Bug bounty reward
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span>Closed bug reports are rewarded with</span>
+                        <DAoCGold price={BUG_FIX_REWARD_PRICE} />
+                      </div>
+                    </div>
+
                     <div className="flex justify-between items-center mb-4">
                       <div className="flex gap-4">
                         <button
@@ -492,7 +795,8 @@ function Bugs() {
                                 findRelatedBugs({
                                   id: "",
                                   title: searchQuery,
-                                  description: "",
+                                  description: searchQuery,
+                                  limit: 20,
                                 })
                                   .then((response) => {
                                     const results = response.results.map(
@@ -526,7 +830,8 @@ function Bugs() {
                                 const response = await findRelatedBugs({
                                   id: "",
                                   title: searchQuery,
-                                  description: "",
+                                  description: searchQuery,
+                                  limit: 20,
                                 });
 
                                 const results = response.results.map(
@@ -713,6 +1018,10 @@ function Bugs() {
                       </p>
                       <p className="text-sm text-amber-200/70">
                         Our team will review your report and work on a solution.
+                      </p>
+                      <p className="text-sm text-amber-200/70 flex items-center justify-center gap-2 mt-2">
+                        Closed bug reports are rewarded with
+                        <DAoCGold price={BUG_FIX_REWARD_PRICE} />
                       </p>
                     </div>
 

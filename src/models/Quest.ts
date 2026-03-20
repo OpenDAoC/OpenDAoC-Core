@@ -21,6 +21,7 @@ export class Quest {
   position?: number;
   minLevel?: number;
   maxLevel?: number;
+  recommendedLevel?: number;
   customDesign?: string;
 
   nameColor?: string;

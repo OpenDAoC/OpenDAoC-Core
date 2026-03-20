@@ -30,6 +30,7 @@ export const eLFGClassRole = {
   Bomb: "Bomb",
   AoE: "AoE",
   Stealth: "Stealth",
+  DPS: "DPS",
 };
 
 export interface NeededRole {
@@ -81,6 +82,8 @@ const getRoleLabel = (role: keyof typeof eLFGClassRole) => {
       return "AoE";
     case eLFGClassRole.Stealth:
       return "Stealth";
+    case eLFGClassRole.DPS:
+      return "DPS";
   }
   return "Unknown";
 };
@@ -205,6 +208,7 @@ function LFGForm({
               { value: eLFGClassRole.Stealth },
               { value: eLFGClassRole.Speed },
               { value: eLFGClassRole.Bomb },
+              { value: eLFGClassRole.DPS },
             ].map((role) => (
               <button
                 key={role.value}

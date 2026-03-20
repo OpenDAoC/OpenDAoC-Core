@@ -4,6 +4,7 @@ use std::{
     env::{self},
     fs::{create_dir_all, File},
     io::Write,
+    net::{Ipv4Addr, ToSocketAddrs},
     ops::Deref,
     path::PathBuf,
     process::Command,
@@ -12,7 +13,7 @@ use std::{
         Mutex,
     },
     thread,
-    time::Duration,
+    time::{Duration, SystemTime},
 };
 use tauri::{ipc::Channel, menu::Menu, AppHandle, Emitter, Manager, State, WebviewWindow, Wry, WebviewWindowBuilder};
 
@@ -80,6 +81,31 @@ pub async fn run_updater(window: WebviewWindow) {
         Command::new("BTLauncherUpdater.exe").spawn().unwrap();
         window.close().unwrap();
     }
+}
+
+#[tauri::command]
+pub async fn resolve_hostname_to_ipv4(host: String) -> Result<String, String> {
+    let host = host.trim();
+    if host.is_empty() {
+        return Err("host is empty".to_string());
+    }
+
+    if host.parse::<Ipv4Addr>().is_ok() {
+        return Ok(host.to_string());
+    }
+
+    let mut resolved = (host, 0)
+        .to_socket_addrs()
+        .map_err(|err| format!("failed to resolve host `{host}`: {err}"))?;
+
+    if let Some(ipv4) = resolved.find_map(|addr| match addr.ip() {
+        std::net::IpAddr::V4(ip) => Some(ip),
+        std::net::IpAddr::V6(_) => None,
+    }) {
+        return Ok(ipv4.to_string());
+    }
+
+    Err(format!("no IPv4 address found for host `{host}`"))
 }
 
 #[tauri::command]
@@ -1128,82 +1154,235 @@ pub fn get_hwid(key: String) -> String {
 }
 
 
+fn wait_for_stable_file(path: &PathBuf, max_checks: usize, wait_ms: u64) -> Result<(), String> {
+    let mut previous_len: u64 = 0;
+    let mut previous_modified: SystemTime = SystemTime::UNIX_EPOCH;
+    let mut stable_checks = 0usize;
+
+    for _ in 0..max_checks {
+        if let Ok(metadata) = std::fs::metadata(path) {
+            if metadata.is_file() {
+                let current_len = metadata.len();
+                let current_modified = metadata.modified().unwrap_or(SystemTime::UNIX_EPOCH);
+
+                if current_len == previous_len && current_modified == previous_modified {
+                    stable_checks += 1;
+                    if stable_checks >= 2 {
+                        return Ok(());
+                    }
+                } else {
+                    stable_checks = 0;
+                    previous_len = current_len;
+                    previous_modified = current_modified;
+                }
+            }
+        }
+
+        thread::sleep(Duration::from_millis(wait_ms));
+    }
+
+    Err(format!(
+        "Timed out waiting for INI write to stabilize: {}",
+        path.display()
+    ))
+}
+
 #[tauri::command]
-pub fn copy_ini_5_to_6() -> Result<String, String> {
-    // Get APPDATA environment variable
+pub fn handle_spec_swap_ini(
+    character_name: String,
+    previous_spec_swap_id: u8,
+    new_spec_swap_id: u8,
+) -> Result<serde_json::Value, String> {
+    log::info!(
+        "[SpecSwapINI] Starting INI handling for character={} previousSpecSwapId={} newSpecSwapId={}",
+        character_name,
+        previous_spec_swap_id,
+        new_spec_swap_id
+    );
+
+    if !(1..=5).contains(&previous_spec_swap_id) {
+        log::error!(
+            "[SpecSwapINI] Invalid previous_spec_swap_id={} for character={}",
+            previous_spec_swap_id,
+            character_name
+        );
+        return Err(format!(
+            "Invalid previous_spec_swap_id {}; expected 1-5",
+            previous_spec_swap_id
+        ));
+    }
+    if !(1..=5).contains(&new_spec_swap_id) {
+        log::error!(
+            "[SpecSwapINI] Invalid new_spec_swap_id={} for character={}",
+            new_spec_swap_id,
+            character_name
+        );
+        return Err(format!(
+            "Invalid new_spec_swap_id {}; expected 1-5",
+            new_spec_swap_id
+        ));
+    }
+
     let appdata = std::env::var("APPDATA")
         .map_err(|_| "Failed to get APPDATA environment variable".to_string())?;
-    
-    // Construct path to Blackthorn folder
     let blackthorn_path = PathBuf::from(&appdata)
         .join("Electronic Arts")
         .join("Dark Age of Camelot")
         .join("Blackthorn");
-    
-    // Check if directory exists
+    log::info!(
+        "[SpecSwapINI] Using Blackthorn directory: {}",
+        blackthorn_path.display()
+    );
+
     if !blackthorn_path.exists() {
-        return Err(format!("Blackthorn directory does not exist: {:?}", blackthorn_path));
+        log::error!(
+            "[SpecSwapINI] Blackthorn directory does not exist: {}",
+            blackthorn_path.display()
+        );
+        return Err(format!(
+            "Blackthorn directory does not exist: {}",
+            blackthorn_path.display()
+        ));
     }
-    
-    let mut copied_count = 0;
-    let mut errors: Vec<String> = Vec::new();
-    
-    // Read directory entries
-    let entries = std::fs::read_dir(&blackthorn_path)
-        .map_err(|e| format!("Failed to read directory: {}", e))?;
-    
-    for entry in entries {
-        let entry = match entry {
-            Ok(e) => e,
-            Err(e) => {
-                errors.push(format!("Failed to read entry: {}", e));
-                continue;
-            }
-        };
-        
-        let path = entry.path();
-        
-        // Skip if not a file
-        if !path.is_file() {
-            continue;
-        }
-        
-        // Get filename as string
-        let filename = match path.file_name().and_then(|n| n.to_str()) {
-            Some(name) => name.to_string(),
-            None => continue,
-        };
-        
-        // Check if file ends with -5.ini
-        if filename.ends_with("-5.ini") {
-            // Create new filename with -6.ini
-            let new_filename = filename.replace("-5.ini", "-6.ini");
-            let new_path = blackthorn_path.join(&new_filename);
-            
-            // Only copy if the -6 file doesn't already exist
-            if new_path.exists() {
-                log::info!("[Commands] Skipping {} - {} already exists", filename, new_filename);
-                continue;
-            }
-            
-            // Copy the file
-            match std::fs::copy(&path, &new_path) {
-                Ok(_) => {
-                    log::info!("[Commands] Copied {} to {}", filename, new_filename);
-                    copied_count += 1;
-                }
-                Err(e) => {
-                    errors.push(format!("Failed to copy {} to {}: {}", filename, new_filename, e));
-                }
-            }
-        }
+
+    let current_ini = blackthorn_path.join(format!("{character_name}-5.ini"));
+    log::info!(
+        "[SpecSwapINI] Waiting for current INI to stabilize: {}",
+        current_ini.display()
+    );
+    wait_for_stable_file(&current_ini, 80, 250)?;
+    log::info!(
+        "[SpecSwapINI] Current INI stabilized: {}",
+        current_ini.display()
+    );
+
+    let previous_slot_ini =
+        blackthorn_path.join(format!("{character_name}-5-{previous_spec_swap_id}.ini"));
+    let new_slot_ini = blackthorn_path.join(format!("{character_name}-5-{new_spec_swap_id}.ini"));
+    let default_slot_ini = blackthorn_path.join(format!("{character_name}-5-1.ini"));
+    log::info!(
+        "[SpecSwapINI] Paths resolved current={} previousSlot={} newSlot={} defaultSlot={}",
+        current_ini.display(),
+        previous_slot_ini.display(),
+        new_slot_ini.display(),
+        default_slot_ini.display()
+    );
+
+    // First-time swap: no existing target slot file, so initialize slot 1 from current.
+    if !new_slot_ini.exists() {
+        log::info!(
+            "[SpecSwapINI] First-time path detected (new slot file missing): {}",
+            new_slot_ini.display()
+        );
+        std::fs::copy(&current_ini, &default_slot_ini).map_err(|e| {
+            log::error!(
+                "[SpecSwapINI] Failed first-time copy from {} to {}: {}",
+                current_ini.display(),
+                default_slot_ini.display(),
+                e
+            );
+            format!(
+                "Failed to create first-time slot file {} from {}: {}",
+                default_slot_ini.display(),
+                current_ini.display(),
+                e
+            )
+        })?;
+        log::info!(
+            "[SpecSwapINI] First-time copy succeeded from {} to {}",
+            current_ini.display(),
+            default_slot_ini.display()
+        );
+
+        return Ok(json!({
+            "ok": true,
+            "firstTime": true,
+            "characterName": character_name,
+            "previousSpecSwapId": previous_spec_swap_id,
+            "newSpecSwapId": new_spec_swap_id,
+            "currentIni": current_ini.display().to_string(),
+            "createdSlotIni": default_slot_ini.display().to_string()
+        }));
     }
-    
-    if errors.is_empty() {
-        Ok(format!("Successfully copied {} file(s)", copied_count))
-    } else {
-        Ok(format!("Copied {} file(s) with {} error(s): {:?}", copied_count, errors.len(), errors))
+
+    log::info!(
+        "[SpecSwapINI] Returning-user path detected. Saving current INI into previous slot and restoring new slot."
+    );
+    if previous_slot_ini.exists() {
+        log::info!(
+            "[SpecSwapINI] Removing existing previous slot INI before rename: {}",
+            previous_slot_ini.display()
+        );
+        std::fs::remove_file(&previous_slot_ini).map_err(|e| {
+            log::error!(
+                "[SpecSwapINI] Failed removing previous slot INI {}: {}",
+                previous_slot_ini.display(),
+                e
+            );
+            format!(
+                "Failed to remove existing previous slot file {}: {}",
+                previous_slot_ini.display(),
+                e
+            )
+        })?;
     }
+
+    std::fs::rename(&current_ini, &previous_slot_ini).map_err(|e| {
+        log::error!(
+            "[SpecSwapINI] Failed renaming {} to {}: {}",
+            current_ini.display(),
+            previous_slot_ini.display(),
+            e
+        );
+        format!(
+            "Failed to rename {} to {}: {}",
+            current_ini.display(),
+            previous_slot_ini.display(),
+            e
+        )
+    })?;
+    log::info!(
+        "[SpecSwapINI] Renamed current INI {} -> {}",
+        current_ini.display(),
+        previous_slot_ini.display()
+    );
+
+    std::fs::copy(&new_slot_ini, &current_ini).map_err(|e| {
+        log::error!(
+            "[SpecSwapINI] Failed copying new slot INI {} to current {}: {}",
+            new_slot_ini.display(),
+            current_ini.display(),
+            e
+        );
+        format!(
+            "Failed to copy {} to {}: {}",
+            new_slot_ini.display(),
+            current_ini.display(),
+            e
+        )
+    })?;
+    log::info!(
+        "[SpecSwapINI] Restored current INI from new slot {} -> {}",
+        new_slot_ini.display(),
+        current_ini.display()
+    );
+
+    log::info!(
+        "[SpecSwapINI] Completed successfully for character={} previousSpecSwapId={} newSpecSwapId={}",
+        character_name,
+        previous_spec_swap_id,
+        new_spec_swap_id
+    );
+    Ok(json!({
+        "ok": true,
+        "firstTime": false,
+        "characterName": character_name,
+        "previousSpecSwapId": previous_spec_swap_id,
+        "newSpecSwapId": new_spec_swap_id,
+        "currentIni": current_ini.display().to_string(),
+        "previousSlotIni": previous_slot_ini.display().to_string(),
+        "newSlotIni": new_slot_ini.display().to_string()
+    }))
 }
 
 #[tauri::command]

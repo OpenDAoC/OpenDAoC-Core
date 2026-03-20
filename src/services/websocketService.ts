@@ -1,6 +1,6 @@
 import TauriWebSocket from "@tauri-apps/plugin-websocket";
 import { emit as tauriEmit, listen } from "@tauri-apps/api/event";
-//import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "@tauri-apps/api/core";
 import { MessageType } from "../websockets/MessageType";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 import { CONFIG } from "../config";
@@ -335,6 +335,27 @@ export class WebSocketService {
 
           emit(`clientstateupdate`, { payload: message.Data.state });
 
+          break;
+        case MessageType.SpecSwap:
+          if (!isTauri) {
+            console.warn(
+              "[WS Svc] SpecSwap received outside Tauri; skipping INI sync.",
+            );
+            break;
+          }
+
+          invoke("handle_spec_swap_ini", {
+            characterName: message.Data.characterName,
+            previousSpecSwapId: message.Data.previousSpecSwapId,
+            newSpecSwapId: message.Data.newSpecSwapId,
+          })
+            .then((result) => {
+              console.log("[WS Svc] SpecSwap INI handling result:", result);
+              emit("specswapiniupdated", { payload: result });
+            })
+            .catch((error) => {
+              console.error("[WS Svc] SpecSwap INI handling failed:", error);
+            });
           break;
         default:
           console.log(`[WS Svc] Unknown message type: ${message.Type}`);

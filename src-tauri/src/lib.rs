@@ -436,6 +436,7 @@ pub fn run() {
             get_exe_path,
             run_command,
             run_command_async,
+            resolve_hostname_to_ipv4,
             get_current_window_name,
             get_mouse_enabled,
             set_mouse_enabled,
@@ -448,7 +449,7 @@ pub fn run() {
             get_hwid,
             run_updater,
             disable_window_animations,
-            copy_ini_5_to_6,
+            handle_spec_swap_ini,
         ]);
     builder
         .build(tauri::generate_context!())
