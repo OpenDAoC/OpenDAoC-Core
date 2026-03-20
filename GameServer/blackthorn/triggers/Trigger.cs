@@ -66,6 +66,27 @@ namespace DOL.GS
         }
 
         /// <summary>
+        /// Creates a static predicate for Target.BTBodyTypes.Contains("value") check
+        /// </summary>
+        private static Func<EventArgs, bool> CreateTargetBodyTypeContainsPredicate(Trigger trigger, string expectedValue)
+        {
+            return args =>
+            {
+                var target = GetTargetFromEventArgs(args);
+                if (target == null)
+                {
+                    log.Error($"Failed to find target from eventargs for BTBodyTypes.Contains({expectedValue}) - {trigger.DBTrigger.ObjectId}");
+                    return false;
+                }
+
+                if (target is not GameNPC npc)
+                    return false;
+
+                return npc.BTBodyTypes?.Contains(expectedValue) == true;
+            };
+        }
+
+        /// <summary>
         /// Creates a static predicate for Source.Name equality check
         /// </summary>
         private static Func<EventArgs, bool> CreateSourceNamePredicate(Trigger trigger, string expectedName)
@@ -158,6 +179,14 @@ namespace DOL.GS
                 string expectedName = targetNameMatch.Groups[1].Value;
                 //og.Debug($"Using static predicate for Target.Name == \"{expectedName}\"");
                 return CreateTargetNamePredicate(this, expectedName);
+            }
+
+            // Check for Target.BTBodyTypes.Contains("value") pattern (allowing whitespace around operators)
+            var targetBodyTypeContainsMatch = System.Text.RegularExpressions.Regex.Match(predicate, @"args\s*=>\s*args\.Target\.BTBodyTypes\.Contains\(\s*""([^""]*)""\s*\)");
+            if (targetBodyTypeContainsMatch.Success)
+            {
+                string expectedValue = targetBodyTypeContainsMatch.Groups[1].Value;
+                return CreateTargetBodyTypeContainsPredicate(this, expectedValue);
             }
 
             // Check for Source.Name == "value" pattern (allowing whitespace around operators)
@@ -657,12 +686,22 @@ namespace DOL.GS
                                     .ToList();
                                 foreach (DQRewardQ quest in quests)
                                 {
+                                    bool advanced = false;
                                     if (quest.CurrentGoal?.ID == questStepID)
                                     {
-                                        quest.AdvanceQuestStep(null);
+                                        advanced = quest.AdvanceQuestStep(null);
                                         /*log.Info(
                                             $"Trigger {DBTrigger.ObjectId} advanced quest step for {player.Name}"
                                         );*/
+                                    }
+                                    else if (quest.Category == "infield_roaming")
+                                    {
+                                        advanced = quest.AdvanceQuestStepById(questStepID, null);
+                                    }
+
+                                    if (advanced && quest.Category == "infield_roaming")
+                                    {
+                                        AutoShareInFieldQuestStepToGroup(player, quest, questStepID);
                                     }
                                 }
                             }
@@ -985,6 +1024,50 @@ namespace DOL.GS
             }
             return false;
         }
+
+        private static void AutoShareInFieldQuestStepToGroup(BTPlayer sourcePlayer, DQRewardQ sourceQuest, int completedStepId)
+        {
+            if (sourcePlayer?.Group == null || sourceQuest == null || completedStepId <= 0)
+            {
+                return;
+            }
+
+            List<BTPlayer> groupMembers = sourcePlayer.Group.GetPlayersInTheGroup()
+                .OfType<BTPlayer>()
+                .Where(member => member != null && member != sourcePlayer)
+                .ToList();
+
+            foreach (BTPlayer member in groupMembers)
+            {
+                try
+                {
+                    DQRewardQ memberQuest = member.QuestList.Keys
+                        .OfType<DQRewardQ>()
+                        .FirstOrDefault(q => q.ID == sourceQuest.ID);
+
+                    if (memberQuest == null)
+                    {
+                        if (member.HasCompletedDQuest(sourceQuest.ID) || !sourceQuest.CheckQuestQualification(null, member))
+                        {
+                            continue;
+                        }
+
+                        // Silent auto-share when a grouped in-field quest step advances.
+                        member.GiveQuest(sourceQuest.ID, isSilent: true, isRepeatable: false);
+                        memberQuest = member.QuestList.Keys
+                            .OfType<DQRewardQ>()
+                            .FirstOrDefault(q => q.ID == sourceQuest.ID);
+                    }
+
+                    memberQuest?.AdvanceQuestStepById(completedStepId, null);
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"Failed auto-sharing infield quest {sourceQuest.ID} step {completedStepId} from {sourcePlayer.Name} to {member?.Name}", ex);
+                }
+            }
+        }
+
         public static GameNPC NPCFromEventArgs(EventArgs eventArgs)
         {
             if (eventArgs is WhisperEventArgs whisperArgs)

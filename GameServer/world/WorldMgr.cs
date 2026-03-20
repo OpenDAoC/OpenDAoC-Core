@@ -426,6 +426,7 @@ namespace DOL.GS
 			try
 			{
 				LootMgr.Init();
+				GameNPC.InitializeEntityTagCache(GameServer.Database.SelectAllObjects<DbEntityTagMob>());
 
 				long mobs = 0;
 				long merchants = 0;

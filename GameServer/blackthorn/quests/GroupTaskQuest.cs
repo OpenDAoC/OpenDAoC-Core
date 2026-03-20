@@ -196,7 +196,7 @@ namespace Blackthorn.GS
 
                 // Add to cache
                 var questInstance = new GroupTaskQuest(dbQuest);
-                GameObject.DataQuestCache.Add(questInstance);
+                GameObject.AddDataQuestToCache(questInstance);
 
                 log.Info("GroupTaskQuest initialized in database");
             }

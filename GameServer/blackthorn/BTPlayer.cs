@@ -1014,9 +1014,10 @@ namespace DOL.GS
             {
                 if (bq is DQRewardQ quest)
                 {
+                    quest.RefreshActiveGoals();
                     foreach (var goal in quest.Goals)
                     {
-                        if ((quest.CurrentGoal != null && quest.CurrentGoal.ID == goal.ID))
+                        if (goal.IsActive || (quest.CurrentGoal != null && quest.CurrentGoal.ID == goal.ID))
                         {
                             foreach (var trigger in goal.Triggers)
                             {

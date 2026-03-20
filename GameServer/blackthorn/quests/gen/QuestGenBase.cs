@@ -468,7 +468,7 @@ namespace Blackthorn.GS
             }
         }
 
-        public static async Task<QuestInfo> GenerateQuestInfo(string startnpc, string zone, string race, string target, int count, string questType, GameNPC firstStepTarget)
+        public static async Task<QuestInfo> GenerateQuestInfo(string startnpc, string zone, string race, string target, int count, string questType, GameNPC firstStepTarget, int maxStoryChars = 240)
         {
             string apiKey = DOL.GS.ServerProperties.Properties.OPENAI_API_KEY ?? "";
             if (string.IsNullOrEmpty(apiKey) || apiKey == "fallback")
@@ -479,7 +479,7 @@ namespace Blackthorn.GS
 
             try
             {
-                string prompt = BuildPrompt(startnpc, zone, race, target, count, questType, firstStepTarget);
+                string prompt = BuildPrompt(startnpc, zone, race, target, count, questType, firstStepTarget, maxStoryChars);
                 if (!Directory.Exists($"questdump"))
                 {
                     Directory.CreateDirectory("questdump");
@@ -495,7 +495,7 @@ namespace Blackthorn.GS
             }
         }
 
-        private static string BuildPrompt(string startnpc, string zone, string race, string target, int count, string questType, GameNPC targetNPC)
+        private static string BuildPrompt(string startnpc, string zone, string race, string target, int count, string questType, GameNPC targetNPC, int maxStoryChars)
         {
             var prompt = new StringBuilder();
 
@@ -512,7 +512,7 @@ namespace Blackthorn.GS
 
             prompt.AppendLine("Create immersive MMORPG quest text for Dark Age of Camelot.");
             prompt.AppendLine("Return ONLY compact JSON: {\"name\":\"...\",\"story\":\"...\"}");
-            prompt.AppendLine("Hard limits: name <= 30 chars, story <= 240 chars.");
+            prompt.AppendLine($"Hard limits: name <= 30 chars, story <= {Math.Max(60, maxStoryChars)} chars.");
             prompt.AppendLine("Use natural in-world language (no modern slang, no memes).");
             prompt.AppendLine("Emotion to emphasize:");
             prompt.AppendLine($"- {emotionalAngle}");

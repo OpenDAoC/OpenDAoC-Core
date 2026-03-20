@@ -4,12 +4,21 @@ using DOL.GS.Quests;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 
 namespace Blackthorn.GS
 {
+    public class QuestGenerationOutcome
+    {
+        public string error
+        {
+            get;
+            set;
+        } 
+    }
     /// <summary>
     /// Standalone in-field quest generator for roaming quest NPCs.
     /// This intentionally does not depend on QuestGen/QuestGenBase.
@@ -19,42 +28,64 @@ namespace Blackthorn.GS
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(MethodBase.GetCurrentMethod()?.DeclaringType);
         private static InFieldQuestGen _instance;
         public static InFieldQuestGen Instance => _instance ??= new InFieldQuestGen();
+        private static readonly object s_recentQuestLock = new object();
+        private static readonly Dictionary<string, Queue<string>> s_recentQuestSignaturesByGiver = new();
+        private static readonly Dictionary<string, Dictionary<string, DateTime>> s_recentMonsterTargetsByGiver = new();
+        private const int RecentQuestSignatureLimit = 6;
+        private static readonly TimeSpan MonsterTargetReuseCooldown = TimeSpan.FromMinutes(30);
+        private const int DungeonLowTargetLevelTolerance = 10;
+        private const int MinRecommendedLevelGap = 2;
 
         private InFieldQuestGen()
         {
         }
 
-        public async Task<bool> GenerateQuestForNPC(RoamingQuestNPC npc)
+        public async Task<DQRewardQ> GenerateQuestForNPC(GameNPC npc)
         {
             if (npc == null || npc.CurrentRegion == null || npc.CurrentZone == null)
             {
-                return false;
-            }
-            log.Info($"GenerateQuestForNPC");
+                return null;
+            } 
 
-            var generators = new List<(string Name, Func<RoamingQuestNPC, QuestDraft> Build)>
-            {
-                ("collect_from_cave", BuildCollectFromCave),
-                ("buy_and_return", BuildBuyAndReturn),
-                ("kill_named", BuildKillNamedAndReturn),
-                ("kill_directional", BuildKillDirectional),
-                ("gold_for_xp", BuildGoldForXP),
-            };
+            QuestContext context = BuildQuestContext(npc);
+            var candidates = BuildGeneratorCandidates();
+            log.Info($"GenerateQuestForNPC for {npc.Name} - {candidates.Count} candidates");
 
-            foreach (var generator in generators)
+            QuestDraft repeatFallbackDraft = null;
+            string repeatFallbackName = null;
+
+            while (candidates.Count > 0)
             {
+                GeneratorCandidate candidate = PickWeightedCandidate(candidates, context);
+                candidates.Remove(candidate);
+                    
                 try
                 {
-                    var draft = generator.Build(npc);
+                    Stopwatch watch = Stopwatch.StartNew();
+                    QuestDraft draft = candidate.Build(context); 
+                    watch.Stop();
+             //       log.Info($"{npc.Name} trying to build for {candidate.Name}, took {watch.ElapsedMilliseconds}ms");
                     if (draft == null)
                     {
+                        log.Info($"Draft null");
                         continue;
                     }
 
+                    if (IsRecentlyUsedSignature(npc, draft.Signature))
+                    {
+                        log.Info($"Recently used signature for {npc.Name} - skip");
+                        repeatFallbackDraft ??= draft;
+                        repeatFallbackName ??= candidate.Name;
+                        continue;
+                    }
+
+                    log.Info($"populating narrative");
                     await PopulateQuestNarrative(npc, draft);
 
                     if (PersistQuest(npc, draft, out int questId))
                     {
+                        RememberSignature(npc, draft.Signature);
+                        RememberMonsterTargets(npc, draft);
                         bool refreshed = GameObject.RefreshQuest(questId);
                         if (!refreshed)
                         {
@@ -62,42 +93,445 @@ namespace Blackthorn.GS
                         }
 
                         npc.LoadDataQuests(null);
-                        log.Info($"InFieldQuestGen created quest {questId} ({draft.Name}) for {npc.Name} using {generator.Name}");
-                        return true;
+                        log.Info($"InFieldQuestGen created quest {questId} ({draft.Name}) for {npc.Name} using {candidate.Name}");
+                        return npc.DQRewardQList.FirstOrDefault(a => a.ID == questId);;
+                    } else
+                    {
+                        log.Info($"Failed to persist quest for {npc.Name}");
                     }
                 }
                 catch (Exception ex)
                 {
-                    log.Error($"InFieldQuestGen failed for {npc.Name} using {generator.Name}: {ex.Message}", ex);
+                    log.Error($"InFieldQuestGen failed for {npc.Name} using {candidate.Name}: {ex.Message}", ex);
+                }
+            }
+
+            if (repeatFallbackDraft != null)
+            {
+                try
+                {
+                    await PopulateQuestNarrative(npc, repeatFallbackDraft);
+
+                    if (PersistQuest(npc, repeatFallbackDraft, out int questId))
+                    {
+                        RememberSignature(npc, repeatFallbackDraft.Signature);
+                        RememberMonsterTargets(npc, repeatFallbackDraft);
+                        bool refreshed = GameObject.RefreshQuest(questId);
+                        if (!refreshed)
+                        {
+                            log.Warn($"InFieldQuestGen generated repeated quest {questId} for {npc.Name}, but refresh failed.");
+                        }
+
+                        npc.LoadDataQuests(null);
+                        log.Info($"InFieldQuestGen created fallback repeated quest {questId} ({repeatFallbackDraft.Name}) for {npc.Name} using {repeatFallbackName}");
+                        return npc.DQRewardQList.FirstOrDefault(a => a.ID == questId); ;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"InFieldQuestGen fallback generation failed for {npc.Name} using {repeatFallbackName}: {ex.Message}", ex);
                 }
             }
 
             log.Warn($"InFieldQuestGen found no valid quest for roaming NPC {npc.Name}");
-            return false;
+            return null;
         }
 
-        private QuestDraft BuildCollectFromCave(RoamingQuestNPC npc)
+        private QuestContext BuildQuestContext(GameNPC npc)
         {
-            var dungeonEntrances = FindNearbyDungeonEntrances(npc, 25000);
-            if (dungeonEntrances.Count == 0)
+          //  bool doGiverConCheck = npc.HasTag(EntityTags.QUESTGIVER);
+
+            bool isNpcInDungeon = npc.CurrentRegion?.IsDungeon == true || npc.CurrentZone?.IsDungeon == true;
+            var nearMobs = npc.GetNPCsInRadius(npc.Level > 10 ? 15000 : 10000)
+                .Where(m => IsValidQuestTarget(m) && m.Realm == 0 && IsBlueToRedConForNpc(m, npc))
+                .ToList();
+
+            var wideMobs = npc.GetNPCsInRadius(npc.Level > 10 ? 30000 : 20000)
+                .Where(m => IsValidQuestTarget(m) && m.Realm == 0 && IsBlueToRedConForNpc(m, npc))
+                .ToList();
+
+            List<GameNPC> allMobs = nearMobs.Concat(wideMobs).Distinct().ToList();
+            List<IGrouping<string, GameNPC>> campGroups = allMobs
+                .GroupBy(m => m.Name)
+                .Where(g => g.Count() >= 5)
+                .ToList();
+
+            List<GameNPC> namedMobs = allMobs.Where(m => m.IsNamed).ToList();
+            List<GameNPC> merchants = npc.GetNPCsInRadius(12000)
+                .OfType<GameMerchant>()
+                .Cast<GameNPC>()
+                .Where(IsValidQuestTarget)
+                .ToList();
+            List<DungeonEntranceCandidate> dungeonEntrances = FindNearbyDungeonEntrances(npc, 25000);
+
+            return new QuestContext
             {
-                log.Info($"Zero dungeon netrances around");
+                Npc = npc,
+                IsNpcInDungeon = isNpcInDungeon,
+                IsNearDungeon = isNpcInDungeon || dungeonEntrances.Count > 0,
+                NearMobs = nearMobs,
+                WideMobs = wideMobs,
+                CampGroups = campGroups,
+                NamedMobs = namedMobs,
+                Merchants = merchants,
+                DungeonEntrances = dungeonEntrances
+            };
+        }
+
+        private List<GeneratorCandidate> BuildGeneratorCandidates()
+        {
+            return new List<GeneratorCandidate>
+            {
+                new GeneratorCandidate
+                {
+                    Name = "collect_from_cave",
+                    GetWeight = c =>
+                    {
+                        if (c.IsNpcInDungeon) return 220;
+                        if (c.IsNearDungeon) return 120;
+                        return c.DungeonEntrances.Count > 0 ? 28 : 0;
+                    },
+                    Build = BuildCollectFromCave
+                },
+                /*
+                new GeneratorCandidate
+                {
+                    Name = "buy_supplies",
+                    GetWeight = c =>
+                    {
+                        if (c.IsNpcInDungeon) return 0;
+                        return c.IsNearDungeon ? (c.Merchants.Count > 0 ? 2 : 0) : (c.Merchants.Count > 0 ? 10 : 0);
+                    },
+                    Build = BuildBuyAndReturn
+                },*/
+                new GeneratorCandidate
+                {
+                    Name = "assassinate_leader",
+                    GetWeight = c =>
+                    {
+                        if (c.IsNpcInDungeon) return 0;
+                        return c.IsNearDungeon ? (c.NamedMobs.Count > 0 ? 5 : 0) : (c.NamedMobs.Count > 0 ? 20 : 0);
+                    },
+                    Build = BuildKillNamedAndReturn
+                },
+                new GeneratorCandidate
+                {
+                    Name = "kill_mobs",
+                    GetWeight = c =>
+                    {
+                        if (c.IsNpcInDungeon) return 0;
+                        return c.IsNearDungeon ? (c.CampGroups.Count > 0 ? 8 : 2) : (c.CampGroups.Count > 0 ? 32 : 8);
+                    },
+                    Build = BuildKillDirectional
+                },/*
+                new GeneratorCandidate
+                {
+                    Name = "camp_sweep",
+                    GetWeight = c =>
+                    {
+                        if (c.IsNpcInDungeon) return 0;
+                        return c.IsNearDungeon ? (c.CampGroups.Count >= 2 ? 4 : 0) : (c.CampGroups.Count >= 2 ? 26 : 0);
+                    },
+                    Build = BuildCampSweep
+                },*/
+                new GeneratorCandidate
+                {
+                    Name = "named_pair_hunt",
+                    GetWeight = c =>
+                    {
+                        if (c.IsNpcInDungeon) return 0;
+                        return c.IsNearDungeon ? (c.NamedMobs.Count >= 2 ? 3 : 0) : (c.NamedMobs.Count >= 2 ? 16 : 0);
+                    },
+                    Build = BuildNamedPairHunt
+                },/*
+                new GeneratorCandidate
+                {
+                    Name = "gold_for_xp",
+                    GetWeight = c => c.IsNpcInDungeon ? 0 : (c.IsNearDungeon ? 1 : 8),
+                    Build = BuildGoldForXP
+                }*/
+            };
+        }
+
+        private static GeneratorCandidate   PickWeightedCandidate(List<GeneratorCandidate> candidates, QuestContext context)
+        {
+            List<(GeneratorCandidate Candidate, int Weight)> weighted = candidates
+                .Select(c => (Candidate: c, Weight: Math.Max(0, c.GetWeight(context))))
+                .ToList();
+
+            int totalWeight = weighted.Sum(w => w.Weight);
+            if (totalWeight <= 0)
+            {
+                return candidates[Util.Random(0, candidates.Count - 1)];
+            }
+
+            int roll = Util.Random(0, totalWeight - 1);
+            int cumulative = 0;
+            foreach (var item in weighted)
+            {
+                cumulative += item.Weight;
+                if (roll < cumulative)
+                {
+                    return item.Candidate;
+                }
+            }
+
+            return weighted.Last().Candidate;
+        }
+
+        private static bool IsRecentlyUsedSignature(GameNPC npc, string signature)
+        {
+            if (npc == null || string.IsNullOrWhiteSpace(signature))
+            {
+                return false;
+            }
+            string giverKey = GetGiverKey(npc);
+            if (string.IsNullOrEmpty(giverKey))
+            {
+                return false;
+            }
+
+            lock (s_recentQuestLock)
+            {
+                if (!s_recentQuestSignaturesByGiver.TryGetValue(giverKey, out Queue<string> recent))
+                {
+                    return false;
+                }
+
+                return recent.Contains(signature);
+            }
+        }
+
+        private static void RememberSignature(GameNPC npc, string signature)
+        {
+            if (npc == null || string.IsNullOrWhiteSpace(signature))
+            {
+                return;
+            }
+            string giverKey = GetGiverKey(npc);
+            if (string.IsNullOrEmpty(giverKey))
+            {
+                return;
+            }
+
+            lock (s_recentQuestLock)
+            {
+                if (!s_recentQuestSignaturesByGiver.TryGetValue(giverKey, out Queue<string> recent))
+                {
+                    recent = new Queue<string>();
+                    s_recentQuestSignaturesByGiver[giverKey] = recent;
+                }
+
+                if (recent.Contains(signature))
+                {
+                    return;
+                }
+
+                recent.Enqueue(signature);
+                while (recent.Count > RecentQuestSignatureLimit)
+                {
+                    recent.Dequeue();
+                }
+            }
+        }
+
+        private static string GetGiverKey(GameNPC npc)
+        {
+            if (npc == null)
+            {
                 return null;
             }
-            log.Info($"got dungeon entrances, {dungeonEntrances.Count} dungeonEntrances");
 
-            DungeonEntranceCandidate selectedEntrance = dungeonEntrances[Util.Random(0, dungeonEntrances.Count - 1)];
-            Zone dungeonZone = selectedEntrance.DungeonZones[Util.Random(0, selectedEntrance.DungeonZones.Count - 1)];
+            if (!string.IsNullOrWhiteSpace(npc.InternalID))
+            {
+                return npc.InternalID;
+            }
 
-            foreach (var zone in selectedEntrance.DungeonZones)
+            return $"oid_{npc.ObjectID}";
+        }
+
+        private static bool IsMonsterTargetRecentlyUsed(GameNPC npc, string targetName)
+        {
+            if (npc == null || string.IsNullOrWhiteSpace(targetName))
+            {
+                return false;
+            }
+
+            string giverKey = GetGiverKey(npc);
+            if (string.IsNullOrEmpty(giverKey))
+            {
+                return false;
+            }
+
+            string normalizedTarget = targetName.Trim();
+            DateTime now = DateTime.UtcNow;
+
+            lock (s_recentQuestLock)
+            {
+                if (!s_recentMonsterTargetsByGiver.TryGetValue(giverKey, out Dictionary<string, DateTime> recentTargets))
+                {
+                    return false;
+                }
+
+                PruneExpiredMonsterTargets(recentTargets, now);
+                if (recentTargets.Count == 0)
+                {
+                    s_recentMonsterTargetsByGiver.Remove(giverKey);
+                    return false;
+                }
+
+                return recentTargets.TryGetValue(normalizedTarget, out DateTime expiresAt) && expiresAt > now;
+            }
+        }
+
+        private static List<GameNPC> PreferOffCooldownTargets(GameNPC npc, IEnumerable<GameNPC> candidates)
+        {
+            var candidateList = candidates?.Where(c => c != null).ToList() ?? new List<GameNPC>();
+            if (candidateList.Count == 0)
+            {
+                return candidateList;
+            }
+
+            List<GameNPC> preferred = candidateList
+                .Where(c => !IsMonsterTargetRecentlyUsed(npc, c.Name))
+                .ToList();
+
+            return preferred.Count > 0 ? preferred : candidateList;
+        }
+
+        private static void RememberMonsterTargets(GameNPC npc, QuestDraft draft)
+        {
+            if (npc == null || draft?.Steps == null || draft.Steps.Count == 0)
+            {
+                return;
+            }
+
+            var targetNames = draft.Steps
+                .Where(s => s?.Step != null && s.Step.StepType == (byte)DQRQuestGoal.GoalType.Kill)
+                .Select(s => s.TargetName?.Trim())
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            foreach (string targetName in targetNames)
+            {
+                RememberMonsterTarget(npc, targetName);
+            }
+        }
+
+        private static void RememberMonsterTarget(GameNPC npc, string targetName)
+        {
+            if (npc == null || string.IsNullOrWhiteSpace(targetName))
+            {
+                return;
+            }
+
+            string giverKey = GetGiverKey(npc);
+            if (string.IsNullOrEmpty(giverKey))
+            {
+                return;
+            }
+
+            DateTime now = DateTime.UtcNow;
+            string normalizedTarget = targetName.Trim();
+
+            lock (s_recentQuestLock)
+            {
+                if (!s_recentMonsterTargetsByGiver.TryGetValue(giverKey, out Dictionary<string, DateTime> recentTargets))
+                {
+                    recentTargets = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+                    s_recentMonsterTargetsByGiver[giverKey] = recentTargets;
+                }
+
+                PruneExpiredMonsterTargets(recentTargets, now);
+                recentTargets[normalizedTarget] = now + MonsterTargetReuseCooldown;
+            }
+        }
+
+        private static void PruneExpiredMonsterTargets(Dictionary<string, DateTime> recentTargets, DateTime now)
+        {
+            if (recentTargets == null || recentTargets.Count == 0)
+            {
+                return;
+            }
+
+            var expired = recentTargets
+                .Where(entry => entry.Value <= now)
+                .Select(entry => entry.Key)
+                .ToList();
+
+            foreach (string key in expired)
+            {
+                recentTargets.Remove(key);
+            }
+        }
+
+        private QuestDraft BuildCollectFromCave(QuestContext context)
+        {
+            GameNPC npc = context.Npc;
+            List<Zone> sourceDungeonZones;
+            string dungeonLabel;
+
+            if (context.IsNpcInDungeon)
+            {
+                sourceDungeonZones = WorldMgr.Zones.Values
+                    .Where(z => z.ZoneRegion?.ID == npc.CurrentRegionID && z.IsDungeon)
+                    .ToList();
+                if (sourceDungeonZones.Count == 0 && npc.CurrentZone?.IsDungeon == true)
+                {
+                    sourceDungeonZones = new List<Zone> { npc.CurrentZone };
+                }
+                dungeonLabel = npc.CurrentZone?.Description ?? "the nearby dungeon";
+            }
+            else
+            {
+                var dungeonEntrances = context.DungeonEntrances;
+                if (dungeonEntrances.Count == 0)
+                {
+                    log.Info($"Zero dungeon netrances around");
+                    return null;
+                }
+
+                DungeonEntranceCandidate selectedEntrance = dungeonEntrances[Util.Random(0, dungeonEntrances.Count - 1)];
+                sourceDungeonZones = selectedEntrance.DungeonZones;
+                dungeonLabel = selectedEntrance.DungeonZones[Util.Random(0, selectedEntrance.DungeonZones.Count - 1)].Description;
+            }
+
+            foreach (var zone in sourceDungeonZones)
             {
                 log.Info($"{zone.Description} has {NpcMgr.GetNPCOfZoneID(zone.ID).Count} mobs");
             }
-            var dungeonNPCs = selectedEntrance.DungeonZones
+
+            var dungeonNPCs = sourceDungeonZones
                 .SelectMany(z => NpcMgr.GetNPCOfZoneID(z.ID))
                 .Where(m => IsValidQuestTarget(m) && m.Realm == 0 && Math.Abs(m.Level - npc.Level) <= 6)
                 .Distinct()
                 .ToList();
+
+            if (sourceDungeonZones.Count > 0)
+            {
+                List<GameNPC> allDungeonMonsters = sourceDungeonZones
+                    .SelectMany(z => NpcMgr.GetNPCOfZoneID(z.ID))
+                    .Where(m => IsValidQuestTarget(m) && m.Realm == 0)
+                    .Distinct()
+                    .ToList();
+
+                if (allDungeonMonsters.Count > 0)
+                {
+                    double averageDungeonLevel = allDungeonMonsters.Average(GetNpcEffectiveLevel);
+                    int minAllowedTargetLevel = Math.Max(1, (int)Math.Round(averageDungeonLevel) - DungeonLowTargetLevelTolerance);
+                    int preFilterCount = dungeonNPCs.Count;
+
+                    dungeonNPCs = dungeonNPCs
+                        .Where(m => GetNpcEffectiveLevel(m) >= minAllowedTargetLevel)
+                        .ToList();
+
+                    if (preFilterCount != dungeonNPCs.Count)
+                    {
+                        log.Info($"Dungeon target filter kept {dungeonNPCs.Count}/{preFilterCount} mobs in {dungeonLabel}. Avg level {averageDungeonLevel:F1}, minimum allowed {minAllowedTargetLevel}.");
+                    }
+                }
+            }
 
             if (dungeonNPCs.Count == 0)
             {
@@ -105,35 +539,21 @@ namespace Blackthorn.GS
                 return null;
             }
 
-            GameNPC targetMob = dungeonNPCs[Util.Random(0, dungeonNPCs.Count - 1)];
-            bool useGemstoneObjective = Util.Chance(50);
-            DbItemTemplate itemToCollect = null;
-            int requiredCount = 1;
-            string objectiveDescription;
-
-            if (useGemstoneObjective)
-            {
-                requiredCount = Util.Random(5, 10);
-                itemToCollect = BTUtils.CreateQuestItem(35, "Uncut Cave Gemstone");
-                objectiveDescription = $"Enter {dungeonZone.Description} and gather {requiredCount} {itemToCollect.Name} from {targetMob.Name}s in the cave.";
-            }
-            else
-            {
-                itemToCollect = GetLootItemFromMob(targetMob);
-                if (itemToCollect == null)
-                {
-                    // Fallback to gemstone collection if no suitable loot template item exists.
-                    requiredCount = Util.Random(5, 10);
-                    itemToCollect = BTUtils.CreateQuestItem(35, "Uncut Cave Gemstone");
-                    objectiveDescription = $"Enter {dungeonZone.Description} and gather {requiredCount} {itemToCollect.Name} from {targetMob.Name}s in the cave.";
-                }
-                else
-                {
-                    requiredCount = 1;
-                    objectiveDescription = $"Enter {dungeonZone.Description}, hunt {targetMob.Name}, and recover the {itemToCollect.Name}.";
-                }
-            }
-
+            List<GameNPC> preferredDungeonTargets = PreferOffCooldownTargets(npc, dungeonNPCs);
+            List<GameNPC> levelSpacedDungeonTargets = PreferTargetsWithLevelSpacing(npc, preferredDungeonTargets);
+            GameNPC targetMob = levelSpacedDungeonTargets[Util.Random(0, levelSpacedDungeonTargets.Count - 1)];
+            var creatureTypes = GroupTaskQuestManager.GetCreatureTypeNames(targetMob)
+                .Where(a => !string.IsNullOrWhiteSpace(a))
+                .Select(a => a.Trim().ToLower())
+                .Distinct()
+                .ToList();
+            string selectedCreatureType = creatureTypes.Count > 0
+                ? creatureTypes[Util.Random(0, creatureTypes.Count - 1)]
+                : targetMob.Name.ToLower();
+            string escapedCreatureType = EscapePredicateString(selectedCreatureType);
+            string creatureTypeDisplay = $"{selectedCreatureType}s";
+            int requiredCount = GetSingleCampKillCount(npc);
+            string objectiveDescription = $"Enter {dungeonLabel} and slay {requiredCount} {creatureTypeDisplay}.";
             var steps = new List<StepDraft>
             {
                 BuildStep(
@@ -141,7 +561,6 @@ namespace Blackthorn.GS
                     stepType: DQRQuestGoal.GoalType.Kill,
                     repeatNo: (ushort)requiredCount,
                     target: targetMob,
-                    collectItemTemplate: itemToCollect.Id_nb,
                     triggers: new List<TriggerDraft>
                     {
                         new TriggerDraft
@@ -151,37 +570,34 @@ namespace Blackthorn.GS
                                 OwnerType = "quest_step",
                                 Type = EPlayerAction.KillMob.GetStringValue(),
                                 Target = targetMob.Name,
-                                CustomActionPredicate = $"args => args.Target.Name == \"{targetMob.Name}\"",
+                                CustomActionPredicate = $"args => args.Target.BTBodyTypes.Contains(\"{escapedCreatureType}\")",
                                 AllowAdd = true,
                             },
                             Results = new List<DBTriggerResult>
                             {
-                                new DBTriggerResult { Type = ETriggerResult.AdvanceQuestStep.GetStringValue() },
-                                new DBTriggerResult { Type = ETriggerResult.GiveItem.GetStringValue(), Data = itemToCollect.Id_nb },
+                                new DBTriggerResult { Type = ETriggerResult.AdvanceQuestStep.GetStringValue() }
                             }
                         }
-                    }),
-                BuildTurnInItemsStep(npc, itemToCollect, requiredCount),
+                    })
             };
-
-            steps.Add(BuildFinishStep(npc));
 
             return new QuestDraft
             {
                 Name = BuildName("Echoes Below"),
-                Story = $"The caves beneath {dungeonZone.Description} hide what we need. Bring back {requiredCount} {itemToCollect.Name} and place them in my hands.",
+                Story = $"The caves beneath {dungeonLabel} are overrun. Slay {requiredCount} {creatureTypeDisplay} to break their hold.",
                 Steps = steps,
+                Signature = $"collect_cave:{npc.CurrentRegionID}:{selectedCreatureType}:{requiredCount}",
                 FirstTarget = targetMob,
                 QuestLevel = targetMob.Level,
-                RewardXpMultiplier = 1.5,
+                RewardXpMultiplier = 3,
                 RewardMoneyMultiplier = 1.2,
-                PromptQuestType = "collect",
-                PromptTargetName = itemToCollect.Name,
+                PromptQuestType = "kill",
+                PromptTargetName = creatureTypeDisplay,
                 PromptCount = requiredCount,
             };
         }
 
-        private List<DungeonEntranceCandidate> FindNearbyDungeonEntrances(RoamingQuestNPC npc, int maxEntranceDistance)
+        private List<DungeonEntranceCandidate> FindNearbyDungeonEntrances(GameNPC npc, int maxEntranceDistance)
         {
             List<NPCArea_ZonePoint> zonePointsFromRegion = NPCArea_ZonePoint.AllZonePoints.Where(a => a.CurrentRegionID == npc.CurrentRegionID && a.jumpToNPCs != null).ToList();
             //var zonePointsFromRegion = NPCArea_ZonePoint.AllZonePoints.Where(a => a.
@@ -189,21 +605,21 @@ namespace Blackthorn.GS
             var npcPosition = new Point3D(npc.X, npc.Y, npc.Z);
             var candidates = new List<DungeonEntranceCandidate>();
 
-            log.Info($"ZonePoint got {zonePointsFromRegion.Count}");
+//log.Info($"ZonePoint got {zonePointsFromRegion.Count}");
             foreach (var zonePoint in zonePointsFromRegion)
             {
                 if (zonePoint.Realm != 0 && zonePoint.Realm !=  npc.Realm)
                 {
                     continue;
                 }
-                log.Info($"ZonePoint passed check check");
+               // log.Info($"ZonePoint passed check check");
 
                 double distanceToEntrance = npcPosition.GetDistanceTo(new Point3D(zonePoint.X, zonePoint.Y, zonePoint.Z));
                 if (distanceToEntrance > maxEntranceDistance)
                 {
                     continue;
                 }
-                log.Info($"ZonePoint passed distance check");
+              //  log.Info($"ZonePoint passed distance check");
                 foreach (var zonePointTarget in zonePoint.jumpToNPCs)
                 {
                     Region targetRegion = WorldMgr.GetRegion(zonePointTarget.CurrentRegionID);
@@ -212,7 +628,7 @@ namespace Blackthorn.GS
                         continue;
                     }
 
-                    log.Info($"ZonePoint passed region  check");
+                   // log.Info($"ZonePoint passed region  check");
                     var dungeonZones = WorldMgr.Zones.Values
                         .Where(z => z.ZoneRegion?.ID == zonePointTarget.CurrentRegionID && z.IsDungeon)
                         .ToList();
@@ -238,15 +654,12 @@ namespace Blackthorn.GS
                 .ToList();
         }
 
-        private QuestDraft BuildBuyAndReturn(RoamingQuestNPC npc)
+        private QuestDraft BuildBuyAndReturn(QuestContext context)
         {
+            GameNPC npc = context.Npc;
             if (Util.Chance(90)) return null;
 
-            var merchants = NpcMgr.GetNPCOfZoneID(npc.CurrentZone.ID)
-                .OfType<GameMerchant>()
-                .Cast<GameNPC>()
-                .Where(IsValidQuestTarget)
-                .ToList();
+            var merchants = context.Merchants.ToList();
 
             if (merchants.Count == 0)
             {
@@ -293,13 +706,12 @@ namespace Blackthorn.GS
                     })
             };
 
-            steps.Add(BuildFinishStep(npc));
-
             return new QuestDraft
             {
                 Name = BuildName("Supplies Run"),
-                Story = $"{merchant.Name} has what I need. Bring back {itemToBuy.Name} so we can continue our plans here.",
+                Story = $"{merchant.Name} has what I need. Obtain {itemToBuy.Name} and keep moving.",
                 Steps = steps,
+                Signature = $"buy_supplies:{merchant.Name}",
                 FirstTarget = merchant,
                 QuestLevel = Math.Max(npc.Level, merchant.Level),
                 RewardXpMultiplier = 1.0,
@@ -310,29 +722,28 @@ namespace Blackthorn.GS
             };
         }
 
-        private QuestDraft BuildKillNamedAndReturn(RoamingQuestNPC npc)
+        private QuestDraft BuildKillNamedAndReturn(QuestContext context)
         {
+            GameNPC npc = context.Npc;
             if (Util.Chance(30)) return  null;
-            var namedMobs = npc.GetNPCsInRadius(5000)
-                .Where(m => IsValidQuestTarget(m) && m.IsNamed && m.Realm == 0 && Math.Abs(m.Level - npc.Level) <= 8)
-                .ToList();
+            var namedMobs = context.NamedMobs.Where(m => npc.GetDistanceTo(m) <= 5000).ToList();
 
             if (namedMobs.Count == 0)
             {
                 return null;
             }
 
-            GameNPC named = namedMobs[Util.Random(0, namedMobs.Count - 1)];
-            DbItemTemplate skull = BTUtils.CreateQuestItem(100, $"{named.Name}'s Skull");
+            List<GameNPC> preferredNamedTargets = PreferOffCooldownTargets(npc, namedMobs);
+            List<GameNPC> levelSpacedNamedTargets = PreferTargetsWithLevelSpacing(npc, preferredNamedTargets);
+            GameNPC named = levelSpacedNamedTargets[Util.Random(0, levelSpacedNamedTargets.Count - 1)];
 
             var steps = new List<StepDraft>
             {
                 BuildStep(
-                    description: $"Slay {named.Name} and bring back proof of the kill.",
+                    description: $"Slay {named.Name}.",
                     stepType: DQRQuestGoal.GoalType.Kill,
                     repeatNo: 1,
                     target: named,
-                    collectItemTemplate: skull.Id_nb,
                     triggers: new List<TriggerDraft>
                     {
                         new TriggerDraft
@@ -348,51 +759,36 @@ namespace Blackthorn.GS
                             Results = new List<DBTriggerResult>
                             {
                                 new DBTriggerResult { Type = ETriggerResult.AdvanceQuestStep.GetStringValue() },
-                                new DBTriggerResult { Type = ETriggerResult.GiveItem.GetStringValue(), Data = skull.Id_nb },
                             }
                         }
                     })
             };
 
-            steps.Add(BuildFinishStep(npc));
-
             return new QuestDraft
             {
                 Name = BuildName("Trophy for the Hunt"),
-                Story = $"{named.Name} has become too dangerous to ignore. End this threat and return with proof.",
+                Story = $"{named.Name} has become too dangerous to ignore. End this threat.",
                 Steps = steps,
+                Signature = $"assassinate:{named.Name}",
                 FirstTarget = named,
                 QuestLevel = named.Level,
-                RewardXpMultiplier = 2.0,
-                RewardMoneyMultiplier = 1.5,
+                RewardXpMultiplier = 7.0,
+                RewardMoneyMultiplier = 3,
                 PromptQuestType = "kill",
                 PromptTargetName = named.Name,
                 PromptCount = 1,
             };
         }
 
-        private QuestDraft BuildKillDirectional(RoamingQuestNPC npc)
+        private QuestDraft BuildKillDirectional(QuestContext context)
         {
-            if (Util.Chance(40)) return null;
-            var nearbyMobs = npc.GetNPCsInRadius(15000)
-                .Where(m => IsValidQuestTarget(m) && m.Realm == 0 && Math.Abs(m.Level - npc.Level) <= 5)
-                .ToList();
-
-            var camps = nearbyMobs
-                .GroupBy(m => m.Name)
-                .Where(g => g.Count() >= 5)
-                .ToList();
+            GameNPC npc = context.Npc;
+            if (Util.Chance(30)) return null;
+            var camps = context.CampGroups;
 
             if (camps.Count == 0)
             {
-                nearbyMobs = npc.GetNPCsInRadius(30000)
-                    .Where(m => IsValidQuestTarget(m) && m.Realm == 0 && Math.Abs(m.Level - npc.Level) <= 5)
-                    .ToList();
-
-                camps = nearbyMobs
-                    .GroupBy(m => m.Name)
-                    .Where(g => g.Count() >= 5)
-                    .ToList();
+                camps = context.CampGroups;
             }
 
             if (camps.Count == 0)
@@ -401,9 +797,17 @@ namespace Blackthorn.GS
                 return null;
             }
 
-            var selectedCamp = camps[Util.Random(0, camps.Count - 1)];
+            var preferredCamps = camps
+                .Where(g => !IsMonsterTargetRecentlyUsed(npc, g.Key))
+                .ToList();
+            var campPool = preferredCamps.Count > 0 ? preferredCamps : camps;
+            var levelSpacedCamps = campPool
+                .Where(group => group != null && group.Any() && IsProjectedRecommendedLevelAllowedForZone(npc, group.First()))
+                .ToList();
+            var selectedCampPool = levelSpacedCamps.Count > 0 ? levelSpacedCamps : campPool;
+            var selectedCamp = selectedCampPool[Util.Random(0, selectedCampPool.Count - 1)];
             GameNPC target = selectedCamp.First();
-            int count = Util.Random(5, 10);
+            int count = GetSingleCampKillCount(npc);
             string direction = BTUtils.GetDirectionFromHeading(npc.GetHeading(target));
 
             var steps = new List<StepDraft>
@@ -433,16 +837,15 @@ namespace Blackthorn.GS
                     })
             };
 
-            steps.Add(BuildFinishStep(npc));
-
             return new QuestDraft
             {
                 Name = BuildName("Camp Clearing"),
-                Story = $"A nearby camp of {target.Name}s is threatening local travelers. Thin their numbers and report back.",
+                Story = $"A nearby camp of {target.Name}s is threatening local travelers. Thin their numbers.",
                 Steps = steps,
+                Signature = $"camp_clear:{target.Name}:{count}",
                 FirstTarget = target,
                 QuestLevel = target.Level,
-                RewardXpMultiplier = 1.0,
+                RewardXpMultiplier = 2.0,
                 RewardMoneyMultiplier = 1.0,
                 PromptQuestType = "kill",
                 PromptTargetName = target.Name,
@@ -450,8 +853,10 @@ namespace Blackthorn.GS
             };
         }
 
-        private QuestDraft BuildGoldForXP(RoamingQuestNPC npc)
+        private QuestDraft BuildGoldForXP(QuestContext context)
         {
+            return null;
+            GameNPC npc = context.Npc;
             if (Util.Chance(80)) return null;
             long goldAmount = npc.Level * 1000;
 
@@ -485,6 +890,7 @@ namespace Blackthorn.GS
                 Name = BuildName("A Fair Trade"),
                 Story = $"I can share what I have learned in these lands. Bring me {goldAmount / 100} gold and I will pass that knowledge on to you.",
                 Steps = new List<StepDraft> { step },
+                Signature = $"gold_for_xp:{npc.Level}",
                 FirstTarget = npc,
                 QuestLevel = npc.Level,
                 RewardXpMultiplier = 5.0,
@@ -492,6 +898,238 @@ namespace Blackthorn.GS
                 PromptQuestType = "deliver",
                 PromptTargetName = $"{goldAmount / 100} gold coins",
                 PromptCount = 1,
+            };
+        }
+
+        private QuestDraft BuildCampSweep(QuestContext context)
+        {
+            GameNPC npc = context.Npc;
+            if (context.CampGroups.Count < 2)
+            {
+                return null;
+            }
+
+            var closestCamps = context.CampGroups
+                .OrderBy(g => npc.GetDistanceTo(g.First()))
+                .Take(6)
+                .ToList();
+
+            if (closestCamps.Count < 2)
+            {
+                return null;
+            }
+
+            var preferredClosestCamps = closestCamps
+                .Where(g => !IsMonsterTargetRecentlyUsed(npc, g.Key))
+                .ToList();
+            var campPool = preferredClosestCamps.Count >= 2 ? preferredClosestCamps : closestCamps;
+
+            var validPairs = campPool
+                .SelectMany(primary => campPool
+                    .Where(secondary => secondary.Key != primary.Key)
+                    .Select(secondary => (Primary: primary, Secondary: secondary)))
+                .Where(pair => AreQuestStepTargetsLevelCompatible(pair.Primary.First(), pair.Secondary.First()))
+                .ToList();
+
+            if (validPairs.Count == 0)
+            {
+                return null;
+            }
+
+            var selectedPair = validPairs[Util.Random(0, validPairs.Count - 1)];
+            var primary = selectedPair.Primary;
+            var secondary = selectedPair.Secondary;
+            GameNPC firstTarget = primary.First();
+            GameNPC secondTarget = secondary.First();
+
+            int firstCount = GetSweepStepKillCount(npc);
+            int secondCount = GetSweepStepKillCount(npc);
+            string firstDir = BTUtils.GetDirectionFromHeading(npc.GetHeading(firstTarget));
+            string secondDir = BTUtils.GetDirectionFromHeading(npc.GetHeading(secondTarget));
+
+            var steps = new List<StepDraft>
+            {
+                BuildStep(
+                    description: $"Clear {firstCount} {firstTarget.Name}s to the {firstDir}.",
+                    stepType: DQRQuestGoal.GoalType.Kill,
+                    repeatNo: (ushort)firstCount,
+                    target: firstTarget,
+                    triggers: new List<TriggerDraft>
+                    {
+                        new TriggerDraft
+                        {
+                            Trigger = new DBTrigger
+                            {
+                                OwnerType = "quest_step",
+                                Type = EPlayerAction.KillMob.GetStringValue(),
+                                Target = firstTarget.Name,
+                                CustomActionPredicate = $"args => args.Target.Name == \"{firstTarget.Name}\"",
+                                AllowAdd = true,
+                            },
+                            Results = new List<DBTriggerResult>
+                            {
+                                new DBTriggerResult { Type = ETriggerResult.AdvanceQuestStep.GetStringValue() }
+                            }
+                        }
+                    }),
+                BuildStep(
+                    description: $"Then clear {secondCount} {secondTarget.Name}s to the {secondDir}.",
+                    stepType: DQRQuestGoal.GoalType.Kill,
+                    repeatNo: (ushort)secondCount,
+                    target: secondTarget,
+                    triggers: new List<TriggerDraft>
+                    {
+                        new TriggerDraft
+                        {
+                            Trigger = new DBTrigger
+                            {
+                                OwnerType = "quest_step",
+                                Type = EPlayerAction.KillMob.GetStringValue(),
+                                Target = secondTarget.Name,
+                                CustomActionPredicate = $"args => args.Target.Name == \"{secondTarget.Name}\"",
+                                AllowAdd = true,
+                            },
+                            Results = new List<DBTriggerResult>
+                            {
+                                new DBTriggerResult { Type = ETriggerResult.AdvanceQuestStep.GetStringValue() }
+                            }
+                        }
+                    })
+            };
+
+            return new QuestDraft
+            {
+                Name = BuildName("Frontline Sweep"),
+                Story = $"Two hostile camps are closing in. Break the {firstTarget.Name}s first, then push into the {secondTarget.Name}s.",
+                Steps = steps,
+                Signature = $"camp_sweep:{firstTarget.Name}:{secondTarget.Name}",
+                FirstTarget = firstTarget,
+                QuestLevel = Math.Max(firstTarget.Level, secondTarget.Level),
+                RewardXpMultiplier = 1.8,
+                RewardMoneyMultiplier = 1.4,
+                PromptQuestType = "kill",
+                PromptTargetName = $"{firstTarget.Name} and {secondTarget.Name}",
+                PromptCount = firstCount + secondCount
+            };
+        }
+
+        private QuestDraft BuildNamedPairHunt(QuestContext context)
+        {
+            if (context.NamedMobs.Count < 2)
+            {
+                return null;
+            }
+
+            GameNPC npc = context.Npc;
+            var distinctNamed = context.NamedMobs
+                .GroupBy(m => m.Name)
+                .Select(g => g.First())
+                .OrderBy(m => npc.GetDistanceTo(m))
+                .Take(8)
+                .ToList();
+
+            if (distinctNamed.Count < 2)
+            {
+                return null;
+            }
+
+            List<GameNPC> preferredNamedPairTargets = PreferOffCooldownTargets(npc, distinctNamed);
+            List<(GameNPC First, GameNPC Second)> preferredPairs = preferredNamedPairTargets
+                .SelectMany(first => preferredNamedPairTargets
+                    .Where(second => second != null && second.Name != first.Name && AreQuestStepTargetsLevelCompatible(first, second))
+                    .Select(second => (First: first, Second: second)))
+                .ToList();
+            List<(GameNPC First, GameNPC Second)> allPairs = distinctNamed
+                .SelectMany(first => distinctNamed
+                    .Where(second => second != null && second.Name != first.Name && AreQuestStepTargetsLevelCompatible(first, second))
+                    .Select(second => (First: first, Second: second)))
+                .ToList();
+
+            var levelSpacedPairs = preferredPairs
+                .Where(pair => IsProjectedRecommendedLevelAllowedForZone(npc, pair.First, pair.Second))
+                .ToList();
+            if (levelSpacedPairs.Count == 0)
+            {
+                levelSpacedPairs = allPairs
+                    .Where(pair => IsProjectedRecommendedLevelAllowedForZone(npc, pair.First, pair.Second))
+                    .ToList();
+            }
+
+            var selectedPairPool = levelSpacedPairs.Count > 0
+                ? levelSpacedPairs
+                : (preferredPairs.Count > 0 ? preferredPairs : allPairs);
+            if (selectedPairPool.Count == 0)
+            {
+                return null;
+            }
+
+            var selectedPair = selectedPairPool[Util.Random(0, selectedPairPool.Count - 1)];
+            GameNPC firstNamed = selectedPair.First;
+            GameNPC secondNamed = selectedPair.Second;
+
+            var steps = new List<StepDraft>
+            {
+                BuildStep(
+                    description: $"Eliminate {firstNamed.Name}.",
+                    stepType: DQRQuestGoal.GoalType.Kill,
+                    repeatNo: 1,
+                    target: firstNamed,
+                    triggers: new List<TriggerDraft>
+                    {
+                        new TriggerDraft
+                        {
+                            Trigger = new DBTrigger
+                            {
+                                OwnerType = "quest_step",
+                                Type = EPlayerAction.KillMob.GetStringValue(),
+                                Target = firstNamed.Name,
+                                CustomActionPredicate = $"args => args.Target.Name == \"{firstNamed.Name}\"",
+                                AllowAdd = true,
+                            },
+                            Results = new List<DBTriggerResult>
+                            {
+                                new DBTriggerResult { Type = ETriggerResult.AdvanceQuestStep.GetStringValue() }
+                            }
+                        }
+                    }),
+                BuildStep(
+                    description: $"Then eliminate {secondNamed.Name}.",
+                    stepType: DQRQuestGoal.GoalType.Kill,
+                    repeatNo: 1,
+                    target: secondNamed,
+                    triggers: new List<TriggerDraft>
+                    {
+                        new TriggerDraft
+                        {
+                            Trigger = new DBTrigger
+                            {
+                                OwnerType = "quest_step",
+                                Type = EPlayerAction.KillMob.GetStringValue(),
+                                Target = secondNamed.Name,
+                                CustomActionPredicate = $"args => args.Target.Name == \"{secondNamed.Name}\"",
+                                AllowAdd = true,
+                            },
+                            Results = new List<DBTriggerResult>
+                            {
+                                new DBTriggerResult { Type = ETriggerResult.AdvanceQuestStep.GetStringValue() }
+                            }
+                        }
+                    })
+            };
+
+            return new QuestDraft
+            {
+                Name = BuildName("Heads of the Wild"),
+                Story = $"Two dangerous leaders are moving near these lands: {firstNamed.Name} and {secondNamed.Name}. Bring both down.",
+                Steps = steps,
+                Signature = $"named_pair:{firstNamed.Name}:{secondNamed.Name}",
+                FirstTarget = firstNamed,
+                QuestLevel = Math.Max(firstNamed.Level, secondNamed.Level),
+                RewardXpMultiplier = 7,
+                RewardMoneyMultiplier = 3,
+                PromptQuestType = "kill",
+                PromptTargetName = $"{firstNamed.Name} and {secondNamed.Name}",
+                PromptCount = 2
             };
         }
 
@@ -527,35 +1165,24 @@ namespace Blackthorn.GS
             return possibleItems[Util.Random(0, possibleItems.Count - 1)];
         }
 
-        private static StepDraft BuildTurnInItemsStep(RoamingQuestNPC npc, DbItemTemplate itemTemplate, int count)
+        public static bool MatchesCreatureTypeForQuest(GameNPC mob, string creatureType)
         {
-            return BuildStep(
-                description: $"Return to {npc.Name} and hand over {count} {itemTemplate.Name}.",
-                stepType: DQRQuestGoal.GoalType.Interact,
-                repeatNo: (ushort)count,
-                target: npc,
-                triggers: new List<TriggerDraft>
-                {
-                    new TriggerDraft
-                    {
-                        Trigger = new DBTrigger
-                        {
-                            OwnerType = "quest_step",
-                            Type = EPlayerAction.GiveItemToNPC.GetStringValue(),
-                            Target = npc.Name,
-                            CustomActionPredicate = $"args => args.Target.Name == \"{npc.Name}\" && args.Item.Id_nb == \"{itemTemplate.Id_nb}\"",
-                            AllowAdd = true,
-                        },
-                        Results = new List<DBTriggerResult>
-                        {
-                            new DBTriggerResult { Type = ETriggerResult.AdvanceQuestStep.GetStringValue() },
-                            new DBTriggerResult { Type = ETriggerResult.DestroyItem.GetStringValue(), Data = itemTemplate.Id_nb },
-                        }
-                    }
-                });
+            if (mob == null || string.IsNullOrWhiteSpace(creatureType))
+            {
+                return false;
+            }
+
+            string targetType = creatureType.Trim().ToLower();
+            return GroupTaskQuestManager.GetCreatureTypeNames(mob)
+                .Any(name => string.Equals(name?.Trim(), targetType, StringComparison.OrdinalIgnoreCase));
         }
 
-        private static async Task PopulateQuestNarrative(RoamingQuestNPC npc, QuestDraft draft)
+        private static string EscapePredicateString(string value)
+        {
+            return (value ?? string.Empty).Replace("\\", "\\\\").Replace("\"", "\\\"");
+        }
+
+        private static async Task PopulateQuestNarrative(GameNPC npc, QuestDraft draft)
         {
             if (npc == null || draft == null)
             {
@@ -572,7 +1199,8 @@ namespace Blackthorn.GS
                 draft.PromptTargetName ?? draft.FirstTarget?.Name ?? "the objective",
                 Math.Max(1, draft.PromptCount),
                 draft.PromptQuestType ?? "kill",
-                draft.FirstTarget);
+                draft.FirstTarget,
+                maxStoryChars: 140);
 
             if (questInfo == null)
             {
@@ -600,26 +1228,41 @@ namespace Blackthorn.GS
             return value.Length <= maxLength ? value : value.Substring(0, maxLength);
         }
 
-        private bool PersistQuest(RoamingQuestNPC questGiver, QuestDraft draft, out int questId)
+        private bool PersistQuest(GameNPC questGiver, QuestDraft draft, out int questId)
         {
             questId = 0;
 
-            byte minLevel = (byte)Math.Max(1, questGiver.Level - 2);
-            byte maxLevel = (byte)Math.Min(50, questGiver.Level + 2);
+            //byte minLevel = (byte)Math.Max(1, questGiver.Level - 2);
+            //byte maxLevel = (byte)Math.Min(50, questGiver.Level + 2);
             int questLevel = Math.Max(1, draft.QuestLevel > 0 ? draft.QuestLevel : questGiver.Level);
+            var stepLevels = draft.Steps
+                .Select(s => Math.Max(1, s?.TargetLevel > 0 ? s.TargetLevel : questGiver.Level))
+                .ToList();
+            int effectiveXpLevel = stepLevels.Count > 0 ? (int)Math.Round(stepLevels.Average()) : questLevel;
+            long baseStepXp = stepLevels.Sum(level => GameServer.ServerRules.GetExperienceForLiving(level));
 
-            long livingXp = GameServer.ServerRules.GetExperienceForLiving(questLevel);
-            long rewardXp = (long)(livingXp * draft.Steps.Count * draft.RewardXpMultiplier);
+            double questXpMult = 1;
+            foreach (var step in draft.Steps)
+            {
+                questXpMult += step.Step.RepeatNo;
+            }
+            double xpTuningMultiplier = GetInFieldXpTuningMultiplier(effectiveXpLevel);
+            log.Info($"PersistQuest with effectiveLevel: {effectiveXpLevel}. StepLevels: {string.Join(',', draft.Steps.Select(a => a.TargetLevel))}. giverLevel: {questGiver.Level}, questXpMult: {questXpMult}");
+            long rewardXp = (long)(baseStepXp * draft.RewardXpMultiplier * xpTuningMultiplier * questXpMult);
             long rewardMoney = CalculateRewardMoney(questLevel, draft.RewardMoneyMultiplier);
+
+            ushort questZoneId = draft.FirstTarget?.CurrentZone?.ID ?? questGiver.CurrentZone.ID;
 
             var metadata = new QuestMetadata
             {
-                ZoneID = draft.FirstTarget?.CurrentZone?.ID ?? questGiver.CurrentZone.ID,
+                ZoneID = questZoneId,
                 Realm = (byte)questGiver.Realm,
                 GiverName = questGiver.Name,
                 GiverZone = questGiver.CurrentZone.Description
             };
-
+            DateTime createdAt = DateTime.UtcNow;
+           // DateTime expiresAt = createdAt.AddHours(1);
+           
             var dbQuest = new DBRewardQuest
             {
                 Name = draft.Name,
@@ -628,14 +1271,16 @@ namespace Blackthorn.GS
                 StoryText = draft.Story,
                 AcceptText = "",
                 MaxCount = 1,
-                MinLevel = minLevel,
-                MaxLevel = maxLevel,
+                MinLevel = (byte)Math.Max(1, effectiveXpLevel - 2),
+                MaxLevel = (byte)(effectiveXpLevel + 2),
+                RecommendedLevel = (byte)(effectiveXpLevel + 1),
                 RewardMoney = rewardMoney,
                 RewardXP = rewardXp,
                 FinishType = (int)eQuestFinishType.Button,
                 Type = (int)EQuestType.DynamicTimed,
-                StartTime = DateTime.UtcNow,
-                LastTimeRowUpdated = DateTime.UtcNow,
+                StartTime = createdAt,
+               // EndTime = null,
+                LastTimeRowUpdated = createdAt,
                 Metadata = JsonConvert.SerializeObject(metadata),
                 UUID = Guid.NewGuid().ToString("N"),
                 NumberOfOptionalRewards = 0,
@@ -650,6 +1295,29 @@ namespace Blackthorn.GS
             if (dbQuest.ID <= 0)
             {
                 return false;
+            }
+
+            List<DbItemTemplate> optionalItemRewards = BuildOptionalItemRewards(questGiver, draft);
+            if (optionalItemRewards.Count > 0)
+            {
+                dbQuest.NumberOfOptionalRewards = 1;
+                GameServer.Database.SaveObject(dbQuest);
+
+                foreach (DbItemTemplate item in optionalItemRewards)
+                {
+                    if (item == null || string.IsNullOrWhiteSpace(item.Id_nb))
+                    {
+                        continue;
+                    }
+
+                    var reward = new DBRewardQuestReward
+                    {
+                        QuestID = dbQuest.ID,
+                        ItemTemplateID = item.Id_nb,
+                        IsOptional = true
+                    };
+                    GameServer.Database.AddObject(reward);
+                }
             }
 
             foreach (var stepDraft in draft.Steps.Select((step, idx) => new { step, idx }))
@@ -693,7 +1361,7 @@ namespace Blackthorn.GS
             }
 
             questId = dbQuest.ID;
-            log.Info($"Quest generateed level {minLevel}-{maxLevel}");
+            log.Info($"Quest generateed level {dbQuest.RecommendedLevel}");
             return true;
         }
 
@@ -709,7 +1377,165 @@ namespace Blackthorn.GS
             long moneyCount = minLoot + Util.Random(minLoot >> 1);
             moneyCount = (long)(moneyCount * DOL.GS.ServerProperties.Properties.MONEY_DROP);
             moneyCount = (long)(moneyCount * moneyMultiplier);
+            moneyCount *= 2;
             return moneyCount;
+        }
+
+        private static List<DbItemTemplate> BuildOptionalItemRewards(GameNPC questGiver, QuestDraft draft)
+        {
+            if (questGiver == null || draft == null || draft.FirstTarget == null)
+            {
+                return new List<DbItemTemplate>();
+            }
+
+            // Mirror old QuestGen behavior: item rewards are generated for kill-oriented quests.
+            if (!string.Equals(draft.PromptQuestType, "kill", StringComparison.OrdinalIgnoreCase))
+            {
+                return new List<DbItemTemplate>();
+            }
+
+            List<GameNPC> potentialStepEnemies = draft.FirstTarget.GetNPCsInRadius(60000)
+                .Where(IsValidQuestTarget)
+                .ToList();
+
+            List<string> alchemyIngredientIds = new()
+            {
+                "Ancient_Troll_Blood",
+                "Ancient_Giant_Blood",
+                "ancient_crushed_focus_stone",
+                "ancient_mirror",
+                "ancient_pure_mercury"
+            };
+
+            List<DbItemTemplate> alchemyIngredients = alchemyIngredientIds
+                .Select(id => GameServer.Database.FindObjectByKey<DbItemTemplate>(id))
+                .Where(item => item != null)
+                .ToList();
+
+            List<DbItemTemplate> rewards = QuestGenBase.GetQuestRewards(draft.FirstTarget, potentialStepEnemies, alchemyIngredients);
+            return rewards
+                .Where(item => item != null && !string.IsNullOrWhiteSpace(item.Id_nb))
+                .GroupBy(item => item.Id_nb)
+                .Select(group => group.First())
+                .ToList();
+        }
+
+        private static double GetInFieldXpTuningMultiplier(int questLevel)
+        {
+            return questLevel < 10 ? 1.60 : 1.30;
+        }
+
+        private static bool IsRecommendedLevelAllowed(int candidateLevel, HashSet<int> usedLevels)
+        {
+            foreach (int used in usedLevels)
+            {
+                if (Math.Abs(candidateLevel - used) < MinRecommendedLevelGap)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static HashSet<int> GetActiveRecommendedLevelsForZone(ushort zoneId)
+        {
+            HashSet<int> levels = new();
+            if (zoneId == 0)
+            {
+                return levels;
+            }
+
+            foreach (DQRewardQ quest in GameObject.DataQuestCache)
+            {
+                if (quest == null)
+                {
+                    continue;
+                }
+
+                if (!quest.IsActive || !string.Equals(quest.Category, "infield_roaming", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                bool inSameZone = quest.Givers != null && quest.Givers.Any(giver => giver?.CurrentZone?.ID == zoneId);
+                if (!inSameZone)
+                {
+                    continue;
+                }
+
+                if (quest.DBDataQuest.RecommendedLevel > 0)
+                {
+                    levels.Add(quest.DBDataQuest.RecommendedLevel);
+                }
+            }
+
+            return levels;
+        }
+
+        private static bool IsProjectedRecommendedLevelAllowedForZone(GameNPC questGiver, params GameNPC[] targets)
+        {
+            if (questGiver?.CurrentZone == null)
+            {
+                return true;
+            }
+
+            int projectedRecommendedLevel = GetProjectedRecommendedLevel(targets);
+            HashSet<int> usedLevels = GetActiveRecommendedLevelsForZone(questGiver.CurrentZone.ID);
+            if (usedLevels.Count == 0)
+            {
+                return true;
+            }
+
+            return IsRecommendedLevelAllowed(projectedRecommendedLevel, usedLevels);
+        }
+
+        private static int GetProjectedRecommendedLevel(params GameNPC[] targets)
+        {
+            if (targets == null || targets.Length == 0)
+            {
+                return 1;
+            }
+
+            var levels = targets
+                .Where(target => target != null)
+                .Select(GetNpcEffectiveLevel)
+                .Where(level => level > 0)
+                .ToList();
+
+            if (levels.Count == 0)
+            {
+                return 1;
+            }
+
+            int projectedEffectiveLevel = (int)Math.Round(levels.Average());
+            return Math.Max(1, projectedEffectiveLevel + 1);
+        }
+
+        private static List<GameNPC> PreferTargetsWithLevelSpacing(GameNPC questGiver, IEnumerable<GameNPC> candidates)
+        {
+            var candidateList = candidates?.Where(candidate => candidate != null).ToList() ?? new List<GameNPC>();
+            if (candidateList.Count == 0)
+            {
+                return candidateList;
+            }
+
+            if (questGiver?.CurrentZone == null)
+            {
+                return candidateList;
+            }
+
+            HashSet<int> usedLevels = GetActiveRecommendedLevelsForZone(questGiver.CurrentZone.ID);
+            if (usedLevels.Count == 0)
+            {
+                return candidateList;
+            }
+
+            List<GameNPC> spaced = candidateList
+                .Where(candidate => IsRecommendedLevelAllowed(GetProjectedRecommendedLevel(candidate), usedLevels))
+                .ToList();
+
+            return spaced.Count > 0 ? spaced : candidateList;
         }
 
         private static StepDraft BuildStep(string description, DQRQuestGoal.GoalType stepType, ushort repeatNo, GameNPC target, List<TriggerDraft> triggers, string collectItemTemplate = "")
@@ -733,38 +1559,55 @@ namespace Blackthorn.GS
                     TargetRegionID = targetRegionId,
                     CollectItemTemplate = collectItemTemplate ?? ""
                 },
+                TargetName = target?.Name,
+                TargetLevel = target?.LevelToUse ?? target?.Level ?? 0,
                 Triggers = triggers ?? new List<TriggerDraft>()
-            };
-        }
-
-        private static StepDraft BuildFinishStep(RoamingQuestNPC npc)
-        {
-            string locationDescription = npc.CurrentZone?.Description ?? "nearby";
-            if (npc.LocalTownController != null)
-            {
-                locationDescription = npc.LocalTownController.Name;
-            }
-
-            return new StepDraft
-            {
-                Step = new DBRewardQuestStep
-                {
-                    Description = $"Talk to {npc.Name} in {locationDescription} to finish this quest.",
-                    StepType = (byte)DQRQuestGoal.GoalType.InteractFinish,
-                    RepeatNo = 1,
-                    XOffset = 0,
-                    YOffset = 0,
-                    ZoneID = 0,
-                    TargetRegionID = npc.CurrentRegionID,
-                    InteractInternalIDs = npc.InternalID
-                },
-                Triggers = new List<TriggerDraft>()
             };
         }
 
         private static string BuildName(string baseName)
         {
             return $"{baseName} {Guid.NewGuid():N}".Substring(0, Math.Min(30, baseName.Length + 5));
+        }
+
+        private static bool AreQuestStepTargetsLevelCompatible(GameNPC firstTarget, GameNPC secondTarget)
+        {
+            if (firstTarget == null || secondTarget == null)
+            {
+                return false;
+            }
+
+            int firstLevel = firstTarget.LevelToUse > 0 ? firstTarget.LevelToUse : firstTarget.Level;
+            int secondLevel = secondTarget.LevelToUse > 0 ? secondTarget.LevelToUse : secondTarget.Level;
+            int levelGap = Math.Abs(firstLevel - secondLevel);
+            int maxAllowedGap = Math.Min(firstLevel, secondLevel) < 25 ? 2 : 3;
+            return levelGap <= maxAllowedGap;
+        }
+
+        private static bool IsBlueToRedConForNpc(GameNPC npc, GameNPC target)
+        {
+            int conLevel = ConLevels.GetCharacterConLevel(npc.LevelToUse, target.LevelToUse);
+            return conLevel >= (int)ConColor.BLUE && conLevel < (int)ConColor.PURPLE;
+        }
+
+        private static int GetSingleCampKillCount(GameNPC npc)
+        {
+            return npc.LevelToUse < 10 ? Util.Random(2, 4) : Util.Random(5, 10);
+        }
+
+        private static int GetSweepStepKillCount(GameNPC npc)
+        {
+            return npc.LevelToUse < 10 ? Util.Random(2, 3) : Util.Random(3, 6);
+        }
+
+        private static int GetNpcEffectiveLevel(GameNPC npc)
+        {
+            if (npc == null)
+            {
+                return 1;
+            }
+
+            return npc.LevelToUse > 0 ? npc.LevelToUse : npc.Level;
         }
 
         private static bool IsValidQuestTarget(GameNPC npc)
@@ -798,6 +1641,7 @@ namespace Blackthorn.GS
             public string Name { get; set; }
             public string Story { get; set; }
             public List<StepDraft> Steps { get; set; } = new();
+            public string Signature { get; set; }
             public GameNPC FirstTarget { get; set; }
             public int QuestLevel { get; set; }
             public double RewardXpMultiplier { get; set; } = 1.0;
@@ -807,9 +1651,31 @@ namespace Blackthorn.GS
             public int PromptCount { get; set; } = 1;
         }
 
+        private class QuestContext
+        {
+            public GameNPC Npc { get; set; }
+            public bool IsNpcInDungeon { get; set; }
+            public bool IsNearDungeon { get; set; }
+            public List<GameNPC> NearMobs { get; set; } = new();
+            public List<GameNPC> WideMobs { get; set; } = new();
+            public List<IGrouping<string, GameNPC>> CampGroups { get; set; } = new();
+            public List<GameNPC> NamedMobs { get; set; } = new();
+            public List<GameNPC> Merchants { get; set; } = new();
+            public List<DungeonEntranceCandidate> DungeonEntrances { get; set; } = new();
+        }
+
+        private class GeneratorCandidate
+        {
+            public string Name { get; set; }
+            public Func<QuestContext, int> GetWeight { get; set; }
+            public Func<QuestContext, QuestDraft> Build { get; set; }
+        }
+
         private class StepDraft
         {
             public DBRewardQuestStep Step { get; set; }
+            public string TargetName { get; set; }
+            public int TargetLevel { get; set; }
             public List<TriggerDraft> Triggers { get; set; } = new();
         }
 

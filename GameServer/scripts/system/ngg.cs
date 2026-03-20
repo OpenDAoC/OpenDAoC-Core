@@ -87,7 +87,8 @@ namespace DOL.GS.Commands
         public static void OnScriptCompiled(DOLEvent e, object sender, EventArgs args)
         {
             IList<DbItemTemplate> temp; 
-            int[] ot = { 32, 33, 34, 35, 38, 36 };
+            int[] ot = { (int)eObjectType.Cloth, (int)eObjectType.Leather, (int)eObjectType.Studded, (int)eObjectType.Chain, (int)eObjectType.Scale, (int)eObjectType.Plate };
+    
             int x;
 
             for (int a = 0; a < 6; a++)
@@ -124,7 +125,7 @@ namespace DOL.GS.Commands
                     equip[a][x++] = (ushort)(item as DbItemTemplate).Model;
                 }
             }
-        }
+        } 
         public static GameNpcInventoryTemplate GetRandomGameNpcInventoryTemplate()
         {
             GameNpcInventoryTemplate template = new GameNpcInventoryTemplate();
@@ -161,6 +162,15 @@ namespace DOL.GS.Commands
             for (int i = 0; i < 6; i++)
             {
                 template.AddNPCEquipment((eInventorySlot)slots[i], armor[armorType][i][Util.Random(armor[armorType][i].Length - 1)], Util.Random(86), 0); 
+            }
+            return template;
+        }
+        public static GameNpcInventoryTemplate GetRandomGameNpcInventoryTemplate(int armorType, int color)
+        {
+            GameNpcInventoryTemplate template = new GameNpcInventoryTemplate();
+            for (int i = 0; i < 6; i++)
+            {
+                template.AddNPCEquipment((eInventorySlot)slots[i], armor[armorType][i][Util.Random(armor[armorType][i].Length - 1)], color, 0);
             }
             return template;
         }

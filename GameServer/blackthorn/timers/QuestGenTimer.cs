@@ -231,7 +231,7 @@ namespace Blackthorn.GS
         {
             // Set the flag to indicate TryGenerate is running
             isTryGenerateRunning = true;
-            
+            return new List<DQRewardQ>();
             try
             {
                 if (allDbZones == null)

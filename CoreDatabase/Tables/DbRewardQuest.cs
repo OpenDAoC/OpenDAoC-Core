@@ -38,6 +38,7 @@ namespace DOL.Database
         private ushort m_maxCount;
         private byte m_minLevel;
         private byte m_maxLevel;
+        private byte m_recommendedLevel;
         private long m_rewardMoney;
         private long m_rewardXP;
         private long m_rewardCLXP;
@@ -163,6 +164,14 @@ namespace DOL.Database
             get { return m_maxLevel; }
             set { m_maxLevel = value; Dirty = true; }
         }
+
+        [DataElement(AllowDbNull = false)]
+        public byte RecommendedLevel
+        {
+            get { return m_recommendedLevel; }
+            set { m_recommendedLevel = value; Dirty = true; }
+        }
+
 
         /// <summary>
         /// Reward Money to give at quest completion, 0 for none		

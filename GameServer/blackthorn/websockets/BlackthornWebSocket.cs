@@ -379,7 +379,8 @@ namespace BlackthornLauncher
         PlayerInfo = 13,
         Dialog = 14,
         ItemDelve = 15,
-        CurrentCraftQueue = 16
+        CurrentCraftQueue = 16,
+        SpecSwap = 17
     }
     public class WebSocketBaseMessage
     {

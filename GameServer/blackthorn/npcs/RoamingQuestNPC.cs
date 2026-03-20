@@ -23,23 +23,22 @@ namespace Blackthorn.GS
             log.Info($"Roaming add to world");
             log.Info($"Roaming add to world");
             log.Info($"Roaming add to world");
-            /*
+           /*
             if (added && !_questGenerationRequested)
             {
                 _questGenerationRequested = true;
                 _ = GenerateQuestOnAddToWorld();
                 log.Info($"Roaming add to world generatiung quest...");
-            }
-            */
+            } 
+              */
             return added;
-        }
-
+        } 
         private async Task GenerateQuestOnAddToWorld()
         {
             try
             {
-                bool generated = await InFieldQuestGen.Instance.GenerateQuestForNPC(this);
-                if (!generated)
+                DQRewardQ generated = await InFieldQuestGen.Instance.GenerateQuestForNPC(this);
+                if (generated == null)
                 {
                     log.Warn($"Roaming quest NPC {Name} was added to world but no valid quest could be generated.");
                     _questGenerationRequested = false;
@@ -63,21 +62,21 @@ namespace Blackthorn.GS
 
         public void OnQuestAccepted(GamePlayer player, DOL.GS.Quests.DQRewardQ quest)
         {
-            // Set expiration to 1 hour
+            // Keep the original generation-based expiry. Only set fallback if missing.
             if (quest.DBDataQuest != null)
             {
-                quest.DBDataQuest.EndTime = DateTime.UtcNow.AddHours(1);
-                GameServer.Database.SaveObject(quest.DBDataQuest);
-                
-                // Also update the in-memory quest object if it's currently active for the player
-                quest.DBDataQuest.EndTime = DateTime.UtcNow.AddHours(1);
+                if (quest.DBDataQuest.EndTime.Year <= 1)
+                {
+                    quest.DBDataQuest.EndTime = DateTime.UtcNow.AddHours(1);
+                    GameServer.Database.SaveObject(quest.DBDataQuest);
+                }
             }
 
             // NPC disappears
             this.Delete();
 
             // Notify manager to spawn a replacement
-            RoamingQuestManager.Instance.OnNPCRemoved(this.CurrentZone.ID);
+            RoamingQuestManager.OnNPCRemoved(this.CurrentZone.ID);
         }
     }
 
