@@ -242,7 +242,7 @@ namespace DOL.GS.Scripts
 
         private void NecklaceTeleport()
         {
-            foreach (GamePlayer player in GetPlayersInRadius(500))
+            foreach (GamePlayer player in GetPlayersInRadius(400)) // 400 = same size of platform, when npc in middle
             {
                 GameLocation PortLocation = null;
                 DbInventoryItem medallion = player.Inventory.GetItem(eInventorySlot.Mythical);

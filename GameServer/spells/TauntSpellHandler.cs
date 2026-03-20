@@ -25,10 +25,6 @@ namespace DOL.GS.Spells
             AttackData ad = CalculateDamageToTarget(target);
             DamageTarget(ad, false);
 
-            // [BT] Taunt spells should instantly break speed for both caster and target (1.65 authentic behavior)
-            Caster.TryCancelMovementSpeedBuffs(ad, true);
-            target.TryCancelMovementSpeedBuffs(ad, false);
-
             // No idea what spells the cone exclusion affects.
             if (Spell.Target is not eSpellTarget.CONE)
                 target.StartInterruptTimer(target.SpellInterruptDuration, ad.AttackType, Caster);

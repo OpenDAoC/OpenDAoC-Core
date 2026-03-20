@@ -110,6 +110,19 @@ namespace DOL.GS
             if (!_npcOwner.IsAttacking)
                 return false;
 
+            // Controlled pets (non-Hunter) cannot land attacks on stealthed targets.
+            if (_npcOwner.Brain is IControlledBrain controlledBrain && _target is GamePlayer stealthedPlayer && stealthedPlayer.IsStealthed)
+            {
+                GamePlayer petOwner = controlledBrain.GetPlayerOwner();
+
+                if (petOwner == null || petOwner.CharacterClass.ID != (int)eCharacterClass.Hunter)
+                {
+                    (_npcOwner.Brain as StandardMobBrain)?.RemoveFromAggroList(stealthedPlayer);
+                    _npcOwner.StopAttack();
+                    return false;
+                }
+            }
+
             int meleeAttackRange = _npcOwner.MeleeAttackRange;
             int maxSpeed = _npcOwner.MaxSpeed;
 

@@ -9,20 +9,20 @@ using DOL.Language;
 
 namespace DOL.GS.Commands
 {
-    [CmdAttribute("&buff", ePrivLevel.Player, "Buff Command",
+    [CmdAttribute("&buff", ePrivLevel.Player, "Buff Command, automatically buff up targets",
         "/buff <self|target|class> <buffs|all> Buffs the specified target with the specified buffs (see below)",
         "/buff pet Buffs your pet with highest available pet buffs",
         "Example: /buff target dex,con,saf",
-        "Example: /buff shaman dex,con  (buffs every shaman in your group)",
+        "Example: /buff shaman dex,con (buffs every shaman in your group)",
         "Prefix a buff with 'low' to use the 2nd highest tier (e.g. lowdq, lowsc, lowstr)",
-        "Use 'all' to cast everything you can. Use '/buff help' for a list of shortcuts.")]
+        "Use 'all' to cast everything you can.",
+        "Available shortcuts: str, con, dex, sc, dq, acu, af, saf, paf, abs, cel, has, haste, da, ds, dam, hreg, reg, hot, preg, pom, pot, ereg, end, fat, mez, bt, dproc, oproc, hcm, cold, matt, heat, bse, body, spir, ener, piercing")]
     public class BuffCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         private const int RANGE = 1500;
 
         private static IReadOnlyDictionary<string, eSpellType> _buffLookupTable;
         private static string[] _allBuffKeys;
-        private static string _helpKeysDisplay;
 
         static BuffCommandHandler()
         {
@@ -74,7 +74,6 @@ namespace DOL.GS.Commands
                 .Select(g => g.First().Key)
                 .ToArray();
 
-            _helpKeysDisplay = string.Join(", ", _buffLookupTable.Keys);
         }
 
         public void OnCommand(GameClient client, string[] args)
@@ -82,24 +81,70 @@ namespace DOL.GS.Commands
             if (IsSpammingCommand(client.Player, "buff"))
                 return;
 
-            if (args.Length < 2 || args[1].Equals("help", StringComparison.OrdinalIgnoreCase))
+            if (args.Length < 2)
             {
-                if (args.Length >= 2)
-                {
-                    ChatUtil.SendSystemMessage(client, $"Available shortcuts: {_helpKeysDisplay}");
-                    ChatUtil.SendSystemMessage(client,
-                        "/buff <self|target|class> <buffs|all> Buffs the specified target with the specified buffs\n" +
-                        "/buff pet Buffs your pet with highest available pet buffs\n" +
-                        "Example target/self: /buff target dex,con,saf\n" +
-                        "Example class: /buff shaman dex,con  (buffs every shaman in your group)\n" +
-                        "Prefix a buff with 'low' to use the 2nd highest tier (e.g. lowdq, lowsc, lowstr)\n" +
-                        "Use 'all' to cast everything you can.");
-                }
-                else
-                {
-                    DisplaySyntax(client);
-                }
+                DisplaySyntax(client);
+                return;
+            }
 
+            if (args[1].Equals("help", StringComparison.OrdinalIgnoreCase))
+            {
+                client.Out.SendCustomTextWindow("Buff Command Help", new[]
+                {
+                    "Automatically cast the best available buffs on yourself, your target, group members of a given class, or your pet.",
+                    "",
+                    "Buff yourself:",
+                    "/buff self <buffs|all>",
+                    "",
+                    "Buff your current target:",
+                    "/buff target <buffs|all>",
+                    "",
+                    "Buff all group members of that class:",
+                    "/buff <class> <buffs|all>",
+                    "",
+                    "Buff your pet with pet buffs:",
+                    "/buff pet",
+                    "",
+                    "Prefix a buff with 'low' to use the 2nd highest tier (e.g. lowdq, lowsc, lowstr)",
+                    "Use 'all' to cast everything you can.",
+                    "",
+                    "",
+                    "Available shortcuts:",
+                    "str          = Strength Buff",
+                    "con          = Constitution Buff",
+                    "dex          = Dexterity Buff",
+                    "sc           = Strength/Constitution Buff",
+                    "dq           = Dexterity/Quickness Buff",
+                    "acu          = Acuity Buff",
+                    "af           = Base Armor Factor Buff",
+                    "saf          = Spec Armor Factor Buff",
+                    "paf          = Paladin Armor Factor Buff",
+                    "abs          = Armor Absorption Buff",
+                    "cel          = Celerity Buff",
+                    "has, haste   = Haste (Combat Speed Buff)",
+                    "da           = Damage Add",
+                    "ds           = Damage Shield",
+                    "dam          = Melee Damage Buff",
+                    "hreg, reg    = Health Regen Buff",
+                    "hot          = Heal Over Time",
+                    "preg, pom    = Power Regen Buff",
+                    "pot          = Power Over Time",
+                    "ereg, end    = Endurance Regen Buff",
+                    "fat          = Fatigue Consumption Buff",
+                    "mez          = Mez Duration Buff",
+                    "bt           = Bladeturn",
+                    "dproc        = Defensive Proc",
+                    "oproc        = Offensive Proc",
+                    "hcm          = Heat/Cold/Matter Resist Buff",
+                    "cold         = Cold Resist Buff",
+                    "matt         = Matter Resist Buff",
+                    "heat         = Heat Resist Buff",
+                    "bse          = Body/Spirit/Energy Resist Buff",
+                    "body         = Body Resist Buff",
+                    "spir         = Spirit Resist Buff",
+                    "ener         = Energy Resist Buff",
+                    "piercing     = Piercing Magic",
+                });
                 return;
             }
 

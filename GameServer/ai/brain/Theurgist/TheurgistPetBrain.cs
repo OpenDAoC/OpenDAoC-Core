@@ -21,6 +21,16 @@ namespace DOL.AI.Brain
                 return;
             }
 
+            // Theurg pets must cease action and lose their target when the target stealths, same as other non-hunter pets.
+            if (_target is GamePlayer p && p.IsStealthed)
+            {
+                if (Body.IsCasting)
+                    Body.StopCurrentSpellcast();
+
+                Body.TargetObject = null;
+                return;
+            }
+
             if (CheckSpells(eCheckSpellType.Offensive))
                 Body.StopAttack();
             else

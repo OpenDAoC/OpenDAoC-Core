@@ -91,6 +91,9 @@ namespace DOL.AI.Brain
             if (_brain.Body.IsAttacking)
                 _brain.Body.StopAttack();
 
+            if (_brain.Body.IsCasting)
+                _brain.Body.StopCurrentSpellcast();
+
             _brain.Body.TargetObject = null;
         }
 
@@ -119,8 +122,9 @@ namespace DOL.AI.Brain
             // this was added in 1.88 : https://camelotherald.fandom.com/wiki/Patch_Notes:_Version_1.88
 
             // Stop hunting player entering in stealth
-            // Hunter pets are exempt from this and will continue chasing
-            if (brain.Body.TargetObject is GamePlayer p && brain.Body.IsAttacking && p.IsStealthed && (brain.Owner is not GamePlayer pl || pl.CharacterClass.ID != (int)eCharacterClass.Hunter))
+            // Hunter pets are exempt from this and will continue chasing.
+            // Caster pets (IsCasting) are included: they must also cease action and lose their target.
+            if (brain.Body.TargetObject is GamePlayer p && (brain.Body.IsAttacking || brain.Body.IsCasting) && p.IsStealthed && (brain.Owner is not GamePlayer pl || pl.CharacterClass.ID != (int)eCharacterClass.Hunter))
             {
                 brain.OrderedAttackTarget = null;
                 brain.FSM.SetCurrentState(eFSMStateType.IDLE);

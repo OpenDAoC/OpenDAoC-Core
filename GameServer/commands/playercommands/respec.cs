@@ -169,7 +169,8 @@ namespace DOL.GS.Commands
                         }
 
                         string lineName = string.Join(" ", args, 1, args.Length - 1);
-                        Specialization specLine = client.Player.GetSpecializationByName(lineName);
+                        Specialization specLine = client.Player.GetSpecializationByName(lineName)
+                            ?? client.Player.GetSpecializationByName(lineName + "s");
 
                         if (specLine == null)
                         {
