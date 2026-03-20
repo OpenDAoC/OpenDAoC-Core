@@ -11,6 +11,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using DOL.GS.Services;
+using System.Text.RegularExpressions;
 
 
 
@@ -51,19 +52,10 @@ namespace DOL.GS
                     return;
                 }
 
-                // Create search query based on title and description
-                string searchQuery;
-                
-                // If both title and description are provided, use both to improve search relevance
-                if (!string.IsNullOrEmpty(query.title) && !string.IsNullOrEmpty(query.description))
-                {
-                    searchQuery = query.title + " " + query.description;
-                }
-                else
-                {
-                    // Otherwise use whichever one is available
-                    searchQuery = !string.IsNullOrEmpty(query.title) ? query.title : query.description;
-                }
+                string titleQuery = (query.title ?? string.Empty).Trim();
+                string descriptionQuery = (query.description ?? string.Empty).Trim();
+                string searchQuery = string.Join(" ", new[] { titleQuery, descriptionQuery })
+                    .Trim();
                 
                 // Create semantic search query using direct HTTP API
                 // This bypasses the client library limitations
@@ -75,11 +67,11 @@ namespace DOL.GS
                         {
                             collection = "bugreports",
                             q = searchQuery,
-                            query_by = "description,embedding",
-                           // vector_query = $"embedding:([{searchQuery}])", // This tells Typesense to convert query to vector
+                            query_by = "title,description,embedding",
+                            query_by_weights = "8,4,2",
                             prefix = false,
                             page = 1,
-                            per_page = 250,
+                            per_page = Math.Clamp(query.limit * 8, 20, 80),
                             include_fields = "*",
                             exclude_fields = "embedding",
                         }
@@ -107,8 +99,6 @@ namespace DOL.GS
                     // Execute the request
                     var response = await httpClient.PostAsync(url, content);
                     var responseBody = await response.Content.ReadAsStringAsync();
-                    var coll = await TypesenseService.typesenseClient.RetrieveCollection("bugreports");    
-                    
                     if (response.IsSuccessStatusCode)
                     {
                         log.Info("Successfully executed semantic search via direct API");
@@ -131,11 +121,9 @@ namespace DOL.GS
                 }
 
                 // Extract and format the results
-                var results = new List<object>();
+                var results = new List<RelatedSearchResult>();
                 
-                // Define minimum similarity threshold (0.0 to 1.0) - extremely low for maximum results
-                double minSimilarityThreshold = 0.01; // Set very low to include almost everything
-                double baselineScore = 0.005; // Extremely low baseline to allow more results
+                const double minSimilarityThreshold = 0.3;
                 
                 // Check if we have search results
                 if (searchResponse?.Hits == null || !searchResponse.Hits.Any())
@@ -146,30 +134,6 @@ namespace DOL.GS
                     return;
                 }
                 
-                // Debug log the raw text match scores
-                log.Info($"Raw text match scores: {string.Join(", ", searchResponse.Hits.Select(h => h.TextMatch))}");
-                // Find the maximum and minimum text match scores for normalization
-                double maxTextMatch = 0;
-                double minTextMatch = double.MaxValue;
-                
-                if (searchResponse.Hits.Any())
-                {
-                    maxTextMatch = searchResponse.Hits.Max(h => h.TextMatch);
-                    minTextMatch = searchResponse.Hits.Min(h => h.TextMatch);
-                    log.Info($"Max text match: {maxTextMatch}, Min text match: {minTextMatch}");
-                }
-                log.Info($"Got {searchResponse.Hits.Count} hits .. {query.limit}");
-                
-                // Since Typesense is returning large identical scores, we need to use different factors
-                // to calculate meaningful similarity scores 
-                
-                // Create a random number generator with a fixed seed for consistent results
-                Random random = new Random(query.GetHashCode());
-                
-                // Track the order of results for ranking-based similarity
-                int resultIndex = 0;
-                int totalResults = searchResponse.Hits.Count;
-                
                 foreach (var hit in searchResponse.Hits)
                 {
                     var document = hit.Document;
@@ -177,110 +141,51 @@ namespace DOL.GS
                     string hitTitle = document.GetValueOrDefault("title", "")?.ToString() ?? "";
                     string hitDescription = document.GetValueOrDefault("description", "")?.ToString() ?? "";
                     
-                    // Calculate similarity based on multiple factors
-                    double normalizedSimilarity;
-                    
-                    // 1. Calculate text overlap between query and result
-                    string queryLower = searchQuery.ToLowerInvariant();
-                    string titleLower = hitTitle.ToLowerInvariant();
-                    string descriptionLower = hitDescription.ToLowerInvariant();
-                    
-                    // Split query into words for matching
-                    string[] queryWords = queryLower.Split(new[] { ' ', ',', '.', '!', '?', ':', ';', '-', '\n', '\r', '\t' }, 
-                                                           StringSplitOptions.RemoveEmptyEntries);
-                    
-                    // Track matching words and give more weight to description matches
-                    int titleMatchingWords = 0;
-                    int descriptionMatchingWords = 0;
-                    int totalValidWords = 0;
-                    
-                    foreach (string word in queryWords)
+                    if (string.IsNullOrWhiteSpace(hitTitle) && string.IsNullOrWhiteSpace(hitDescription))
                     {
-                        if (word.Length >= 1) // Consider all words, even single characters
-                        {
-                            totalValidWords++;
-                            
-                            // Check for word in title (exact word match)
-                            if (titleLower.Contains(" " + word + " ") || 
-                                titleLower.StartsWith(word + " ") || 
-                                titleLower.EndsWith(" " + word) || 
-                                titleLower.Equals(word))
-                            {
-                                titleMatchingWords++;
-                            }
-                            
-                            // Check for word in description (more lenient matching)
-                            if (descriptionLower.Contains(word))
-                            {
-                                descriptionMatchingWords++;
-                            }
-                        }
+                        continue;
                     }
-                    
-                    // Log matching details for debugging
-                    //log.Info($"Match details - Title: {titleMatchingWords}/{totalValidWords}, Description: {descriptionMatchingWords}/{totalValidWords}");
-                    
-                    // Calculate weighted word overlap score
-                    // Title matches get 1.5x weight, description matches get 1.0x weight
-                    double wordOverlapScore = 0;
-                    if (totalValidWords > 0)
+
+                    double similarity = CalculateSimilarityScore(
+                        titleQuery,
+                        descriptionQuery,
+                        hitTitle,
+                        hitDescription
+                    );
+
+                    if (similarity < minSimilarityThreshold)
                     {
-                        double titleScore = (double)titleMatchingWords / totalValidWords * 1.5;
-                        double descriptionScore = (double)descriptionMatchingWords / totalValidWords;
-                        
-                        // Take the better of the two scores to avoid penalizing matches that are only in one field
-                        wordOverlapScore = Math.Max(titleScore, descriptionScore);
-                        
-                        // Cap at 1.0
-                        wordOverlapScore = Math.Min(wordOverlapScore, 1.0);
+                        continue;
                     }
-                    
-                    // 2. Factor in the position in results (earlier = more relevant)
-                    double positionScore = totalResults > 1 ? 
-                        1.0 - ((double)resultIndex / (totalResults - 1)) * 0.3 : 1.0; // Position affects up to 30%
-                    
-                    // 3. Add a small random factor to break ties (up to 10%)
-                    double randomFactor = random.NextDouble() * 0.1;
-                    
-                    // Combine all factors with weights that favor word overlap more
-                    normalizedSimilarity = (wordOverlapScore * 0.8) + (positionScore * 0.15) + (randomFactor * 0.05);
-                    
-                    // Ensure similarity is in the 0.05 to 0.95 range (lowered minimum)
-                    normalizedSimilarity = 0.05 + (normalizedSimilarity * 0.9);
-                    
-                    // Increment result index for next iteration
-                    resultIndex++;
-                    
-                    // Only include results above the threshold
-                    if (normalizedSimilarity >= minSimilarityThreshold)
+
+                    results.Add(new RelatedSearchResult
                     {
-                        // Apply a much smaller penalty for very short matches
-                        if (hitTitle.Length < 10 && hitDescription.Length < 20)
-                        {
-                            normalizedSimilarity *= 0.95; // Only 5% penalty for very short content
-                        }
-                        
-                        // Only include if still above threshold after adjustments
-                        if (normalizedSimilarity >= minSimilarityThreshold)
-                        {
-                            results.Add(new
-                            {
-                                id = hitId,
-                                title = hitTitle,
-                                description = hitDescription,
-                                timestamp = document.GetValueOrDefault("timestamp", 0),
-                                similarity = Math.Round(normalizedSimilarity, 2) // Round to 2 decimal places
-                            });
-                        }
-                    }
+                        Id = hitId,
+                        Title = hitTitle,
+                        Description = hitDescription,
+                        Timestamp = document.GetValueOrDefault("timestamp", 0),
+                        Similarity = Math.Round(similarity, 2)
+                    });
                 }
 
-                log.Info($"Found {results.Count} related bug reports for query: {searchQuery}");
+                var orderedResults = results
+                    .OrderByDescending(r => r.Similarity)
+                    .Take(Math.Clamp(query.limit, 1, 20))
+                    .ToList();
+
+                log.Info($"Found {orderedResults.Count} related bug reports for query: {searchQuery}");
 
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = true,
-                    results = results
+                    results = orderedResults.Select(r => new
+                    {
+                        id = r.Id,
+                        title = r.Title,
+                        description = r.Description,
+                        timestamp = r.Timestamp,
+                        similarity = r.Similarity
+                    })
                 });
             }
             catch (Exception ex)
@@ -293,6 +198,91 @@ namespace DOL.GS
                 });
             }
         }
+
+        private static double CalculateSimilarityScore(
+            string queryTitle,
+            string queryDescription,
+            string candidateTitle,
+            string candidateDescription
+        )
+        {
+            var queryTitleTokens = Tokenize(queryTitle);
+            var queryDescriptionTokens = Tokenize(queryDescription);
+            var queryAllTokens = Tokenize($"{queryTitle} {queryDescription}");
+
+            var candidateTitleTokens = Tokenize(candidateTitle);
+            var candidateDescriptionTokens = Tokenize(candidateDescription);
+            var candidateAllTokens = Tokenize($"{candidateTitle} {candidateDescription}");
+
+            double titleScore = Jaccard(queryTitleTokens, candidateTitleTokens);
+            double descriptionScore = Jaccard(queryDescriptionTokens, candidateDescriptionTokens);
+            double overallScore = Jaccard(queryAllTokens, candidateAllTokens);
+
+            string normalizedQueryTitle = NormalizeText(queryTitle);
+            string normalizedCandidateTitle = NormalizeText(candidateTitle);
+            bool titlePhraseMatch = normalizedQueryTitle.Length >= 6 &&
+                normalizedCandidateTitle.Contains(normalizedQueryTitle, StringComparison.Ordinal);
+            double titlePhraseBoost = titlePhraseMatch ? 0.15 : 0.0;
+
+            double weightedScore =
+                (titleScore * 0.45) +
+                (descriptionScore * 0.30) +
+                (overallScore * 0.25) +
+                titlePhraseBoost;
+
+            return Math.Clamp(weightedScore, 0.0, 1.0);
+        }
+
+        private static HashSet<string> Tokenize(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return new HashSet<string>();
+            }
+
+            var normalized = NormalizeText(value);
+            var parts = normalized.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return parts
+                .Where(p => p.Length >= 2)
+                .ToHashSet(StringComparer.Ordinal);
+        }
+
+        private static string NormalizeText(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return string.Empty;
+            }
+
+            string lower = value.ToLowerInvariant();
+            return Regex.Replace(lower, "[^a-z0-9]+", " ").Trim();
+        }
+
+        private static double Jaccard(HashSet<string> left, HashSet<string> right)
+        {
+            if (left.Count == 0 || right.Count == 0)
+            {
+                return 0.0;
+            }
+
+            int intersection = left.Intersect(right).Count();
+            int union = left.Union(right).Count();
+            if (union == 0)
+            {
+                return 0.0;
+            }
+
+            return (double)intersection / union;
+        }
+    }
+
+    public class RelatedSearchResult
+    {
+        public string Id { get; set; }
+        public string Title { get; set; }
+        public string Description { get; set; }
+        public object Timestamp { get; set; }
+        public double Similarity { get; set; }
     }
 
     public class FindRelatedDto
