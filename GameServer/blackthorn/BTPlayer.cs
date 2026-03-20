@@ -1943,7 +1943,7 @@ namespace DOL.GS
                 {
                     receivedEntryMessage = true;
 
-                    string message = $"Welcome to the Blackthorn Beta!\n[15th January Patch]: Fixed an issue causing bolstered players to have far less AF/HP than they should. Introduced a new /items command.";
+                    string message = $"Welcome to the Blackthorn Beta!\n[20th March Patch]: Implemented a new quest system, please test it out and give us feedback!";
                     foreach (string msg in message.Split('\n'))
                     {
                         Out.SendMessage(msg, eChatType.CT_BattleGroup, eChatLoc.CL_ChatWindow);
