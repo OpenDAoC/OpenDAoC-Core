@@ -635,14 +635,11 @@ namespace DOL.GS
               //  if (DynamicRecipeCache.TryGetValue(productId, out cached))
                  //   return cached;
 
-                log.Info($"GetOrBuild 4"); 
-                log.Info($"GetOrBuild 5");
 
                 DbItemTemplate product = GameServer.Database.FindObjectByKey<DbItemTemplate>(productId);
                 if (product == null)
                     return null; 
 
-                log.Info($"GetOrBuild 6 for {product.Name}... {(eObjectType)product.Object_Type} ... {product.Id_nb}");
                 List<Ingredient> ingredients = new();
 
                 Recipe recipe = new(product, ingredients, (eCraftingSkill)CraftingMgr.GetCraftingSkill(product.Object_Type), 1, true);
