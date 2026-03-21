@@ -75,6 +75,9 @@ namespace DOL.GS
                 return false;
             }
 
+            // Recipe materialization should always be a single craft and must not inherit /craft queue state.
+            ClearCraftQueueState(player);
+
             // Store reference to this recipe for destruction after successful craft
             player.TempProperties.SetProperty(RecipeTempProperty, this);
 
@@ -195,6 +198,18 @@ namespace DOL.GS
         public static bool IsMaterializationContext(GamePlayer player)
         {
             return player?.TempProperties.GetProperty<CraftRecipe>(RecipeTempProperty) != null;
+        }
+
+        private static void ClearCraftQueueState(GamePlayer player)
+        {
+            if (player == null)
+                return;
+
+            player.TempProperties.RemoveProperty(CraftAction.CRAFT_QUEUE);
+            player.TempProperties.RemoveProperty(CraftAction.CRAFT_QUEUE_LENGTH_PROPERTY);
+            player.TempProperties.RemoveProperty(CraftAction.CRAFT_QUEUE_REMAINING_PROPERTY);
+            player.TempProperties.RemoveProperty(CraftAction.CRAFT_QUEUE_AUTO_RETRY);
+            player.TempProperties.RemoveProperty(CraftAction.CRAFT_QUEUE_DB_ITEMS);
         }
 
         public static bool CanPlayerMaterialize(GamePlayer player, Recipe recipe, out string failReason)
@@ -328,6 +343,7 @@ namespace DOL.GS
             List<(Recipe recipe, int score)> scored = new();
             foreach (DbItemTemplate materializedItem in recipeMaterialisedItems)
             {
+                if (materializedItem.Level >= 49) continue;
 
                 Recipe recipe = GetOrBuildRecipeForProduct(materializedItem.Id_nb);
                 if (recipe?.Product == null)
