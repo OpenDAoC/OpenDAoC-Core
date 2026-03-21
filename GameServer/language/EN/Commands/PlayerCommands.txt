@@ -396,6 +396,7 @@ Scripts.Player.Guild.Help.GuildGMRemovePlayer:		'/gc removeplayer <player> from 
 Scripts.Player.Guild.Help.GuildGMRename:		'/gc rename <OldName> to <NewName' Rename guild from OldName to NewName	
 Scripts.Player.Guild.Help.GuildInfo:			'/gc info' to show information on the guild	
 Scripts.Player.Guild.Help.GuildInvite:			'/gc invite [name]' to invite targeted player to join the guild	
+Scripts.Player.Guild.Help.GuildSelfInvite:      '/gc selfinvite [name]' to invite yourself using one of your own guild characters.
 Scripts.Player.Guild.Help.GuildLeader:			'/gc leader [name]' to set leader successor	
 Scripts.Player.Guild.Help.GuildList:			'/gc list' to show all guild in your realm	
 Scripts.Player.Guild.Help.GuildMotd:			'/gc motd <text>' to set the message of the day of the guild	
@@ -497,7 +498,12 @@ Scripts.Player.Guild.InviteNoSelected:			You must select a player.
 Scripts.Player.Guild.InviteNoSelf:			You can't invite your self.	
 Scripts.Player.Guild.InviteNotThis:			You cannot invite this member.	
 Scripts.Player.Guild.InviteRecieved:			{0} has invited you to join their guild.	
-Scripts.Player.Guild.InviteSent:			You have invited {0} to join your guild.	
+Scripts.Player.Guild.InviteSent:			You have invited {0} to join your guild.
+Scripts.Player.Guild.SelfInviteNotYourAccount:		That character does not belong to your account.
+Scripts.Player.Guild.SelfInviteNotInGuild:		{0} is not in a guild.
+Scripts.Player.Guild.SelfInviteGuildNotFound:		Could not find the guild for that character.
+Scripts.Player.Guild.SelfInviteNoPermission:		{0} does not have permission to invite players to the guild.
+Scripts.Player.Guild.SelfInviteConfirm:			Do you want to join the guild '{0}' using your character {1}?	
 Scripts.Player.Guild.Keep:				Your Guild has currently Claimed {0}.	
 Scripts.Player.Guild.LevelUp:				[Guild] Your guild has advanced to level {0}!	
 Scripts.Player.Guild.LoginsOff:				You will no longer be notified of guild members logging in, type /gc logins to start receiving notifications.	

@@ -9,7 +9,7 @@ using DOL.Language;
 
 namespace DOL.GS
 {
-    public abstract class ECSGameEffect : IServiceObject, IPooledList<ECSGameEffect>
+    public abstract class ECSGameEffect : IShardedServiceObject, IPooledList<ECSGameEffect>
     {
         private State _state;
         private TransitionalState _transitionalState;
@@ -34,7 +34,6 @@ namespace DOL.GS
         public bool TriggersImmunity { get; set; }
         public int ImmunityDuration { get; protected set; } = 60000;
         public bool IsBeingReplaced { get; set; } // Used externally to force an effect to be silent (no message, no immunity) when being refreshed.
-        public ServiceObjectId ServiceObjectId { get; } = new(ServiceObjectType.Effect);
 
         // State properties.
         public bool IsActive => _state is State.Active;
@@ -54,6 +53,12 @@ namespace DOL.GS
         public bool CanBeEnabled => IsDisabled && CanChangeState;
         public bool CanBeEnded => (IsActive || IsDisabled) && CanChangeState;
 
+        // IServiceObject implementation.
+        private readonly ShardedServiceObjectId _serviceObjectId = new(ServiceObjectType.Effect);
+        public ServiceObjectId ServiceObjectId => _serviceObjectId;
+        SchedulableServiceObjectId ISchedulableServiceObject.ServiceObjectId => _serviceObjectId;
+        ShardedServiceObjectId IShardedServiceObject.ServiceObjectId => _serviceObjectId;
+
         public ECSGameEffect(in ECSGameEffectInitParams initParams)
         {
             Owner = initParams.Target;
@@ -65,6 +70,11 @@ namespace DOL.GS
             StartTick = GameLoop.GameLoopTime;
             SpellHandler = initParams.SpellHandler;
             ImmunityDuration = 60000;
+        }
+
+        public virtual long GetNextTick()
+        {
+            return ExpireTick;
         }
 
         public bool Start()
@@ -171,8 +181,19 @@ namespace DOL.GS
 
         public virtual bool IsBetterThan(ECSGameEffect effect)
         {
-            return SpellHandler.Spell.Value * Effectiveness >= effect.SpellHandler.Spell.Value * effect.Effectiveness &&
-                SpellHandler.Spell.Damage * Effectiveness >= effect.SpellHandler.Spell.Damage * effect.Effectiveness;
+            // Compare spell values first if non 0. This handles DD+snare and DD+debuff spells correctly.
+            // This wouldn't handle ablative effects correctly, but those are pre-handled by EffectListComponent.
+
+            double thisSpellValue = SpellHandler.Spell.Value;
+            double otherSpellValue = effect.SpellHandler.Spell.Value;
+
+            if (thisSpellValue > 0 && otherSpellValue > 0)
+                return thisSpellValue * Effectiveness >= otherSpellValue* effect.Effectiveness;
+
+            double thisSpellDamage = SpellHandler.Spell.Damage;
+            double otherSpellDamage = effect.SpellHandler.Spell.Damage;
+
+            return thisSpellDamage * Effectiveness >= otherSpellDamage * effect.Effectiveness;
         }
 
         public virtual bool IsConcentrationEffect() { return false; }

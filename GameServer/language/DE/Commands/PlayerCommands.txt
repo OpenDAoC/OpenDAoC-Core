@@ -429,6 +429,7 @@ Scripts.Player.Guild.Help.GuildGMRemovePlayer:		/gc removeplayer <player> from <
 Scripts.Player.Guild.Help.GuildGMRename:		/gc rename <OldName> to <NewName - benennt eine Gilde um
 Scripts.Player.Guild.Help.GuildInfo:			/gc info - Anzeige der Gildeninformationen
 Scripts.Player.Guild.Help.GuildInvite:			/gc invite [name] -  Spieler in die Gilde einladen, ohne Namensangabe wird anvisierter Spieler eingeladen
+Scripts.Player.Guild.Help.GuildSelfInvite:      /gc selfinvite [name] Lade dich selber von einem anderen Charakter in seine Guilde ein.
 Scripts.Player.Guild.Help.GuildLeader:			/gc leader [name] - einen neuen Gildenanführer ernennen
 Scripts.Player.Guild.Help.GuildList:			/gc list - Anzeige aller Gilden im Reich
 Scripts.Player.Guild.Help.GuildMotd:			/gc motd <text> - Die "Nachricht des Tages" für die Gilde erstellen
@@ -460,7 +461,12 @@ Scripts.Player.Guild.InviteNoSelected:			Ihr müsst erst einen Spieler auswähle
 Scripts.Player.Guild.InviteNoSelf:			Ihr könnt Euch nicht selbst einladen.
 Scripts.Player.Guild.InviteNotThis:			Dieses Mitglied könnt Ihr nicht einladen.
 Scripts.Player.Guild.InviteRecieved:			{0} hat Euch eingeladen seiner Gilde beizutreten.	
-Scripts.Player.Guild.InviteSent:			Ihr habt {0} in Eure Gilde eingeladen.	
+Scripts.Player.Guild.InviteSent:			Ihr habt {0} in Eure Gilde eingeladen.
+Scripts.Player.Guild.SelfInviteNotYourAccount:		Dieser Charakter gehört nicht zu Eurem Konto.
+Scripts.Player.Guild.SelfInviteNotInGuild:		{0} gehört keiner Gilde an.
+Scripts.Player.Guild.SelfInviteGuildNotFound:		Die Gilde dieses Charakters konnte nicht gefunden werden.
+Scripts.Player.Guild.SelfInviteNoPermission:		{0} hat keine Berechtigung, Spieler in die Gilde einzuladen.
+Scripts.Player.Guild.SelfInviteConfirm:			Möchtet Ihr der Gilde '{0}' mithilfe Eures Charakters {1} beitreten?	
 Scripts.Player.Guild.Keep:				Eure Gilde hat auf {0} Anspruch erhoben.	
 Scripts.Player.Guild.LevelUp:				[Guilde] Eure Gilde hat Stufe {0} erreicht!	
 Scripts.Player.Guild.LoginsOff:				Ihr werdet nicht länger über die Anmeldung eines Gildenmitgliedes informiert, gebt "/gc logins" ein, um wieder eine Mitteilung zu bekommen.
