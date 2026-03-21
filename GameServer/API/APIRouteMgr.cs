@@ -143,8 +143,15 @@ namespace DOL.GS.API
                 catch (Exception ex)
                 {
                     log.Error($"Error handling API request to {routeInfo.Method} {routeInfo.Route}", ex);
-                    context.Response.StatusCode = 500;
-                    await context.Response.WriteAsJsonAsync(new { error = "Internal server error" });
+                    try
+                    {
+                        context.Response.StatusCode = 500;
+                        await context.Response.WriteAsJsonAsync(new { error = "Internal server error" });
+                    }
+                    catch (Exception e)
+                    {
+
+                    }
                 }
             };
 

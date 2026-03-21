@@ -69,6 +69,9 @@ namespace DOL.GS.Commands
                         UpdateItemPrices.StartScript(items);
                         break;
                     }*/
+                case "genquest":
+                    RoamingQuestManager.TryGenerateQuestForNpc(player.TargetObject as GameNPC);
+                    break;
                 case "zonelevels":
                     foreach (var clump in player.CurrentZone.GetNPCsOfZone(eRealm.None).GroupBy(a => (a.Level / 5) * 5).OrderBy(a => a.Key))
                     {

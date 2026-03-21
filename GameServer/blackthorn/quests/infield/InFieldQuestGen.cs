@@ -33,8 +33,7 @@ namespace Blackthorn.GS
         private static readonly Dictionary<string, Dictionary<string, DateTime>> s_recentMonsterTargetsByGiver = new();
         private const int RecentQuestSignatureLimit = 6;
         private static readonly TimeSpan MonsterTargetReuseCooldown = TimeSpan.FromMinutes(30);
-        private const int DungeonLowTargetLevelTolerance = 10;
-        private const int MinRecommendedLevelGap = 2;
+        private const int DungeonLowTargetLevelTolerance = 10; 
 
         private InFieldQuestGen()
         {
@@ -42,14 +41,16 @@ namespace Blackthorn.GS
 
         public async Task<DQRewardQ> GenerateQuestForNPC(GameNPC npc)
         {
+            string logContext = $"GenerateQuestForNPC";
             if (npc == null || npc.CurrentRegion == null || npc.CurrentZone == null)
             {
+                log.Error($"{logContext} - No NPC");
                 return null;
             } 
 
             QuestContext context = BuildQuestContext(npc);
             var candidates = BuildGeneratorCandidates();
-            log.Info($"GenerateQuestForNPC for {npc.Name} - {candidates.Count} candidates");
+            log.Info($"{logContext} for {npc.Name} - {candidates.Count} candidates");
 
             QuestDraft repeatFallbackDraft = null;
             string repeatFallbackName = null;
@@ -496,12 +497,7 @@ namespace Blackthorn.GS
                 sourceDungeonZones = selectedEntrance.DungeonZones;
                 dungeonLabel = selectedEntrance.DungeonZones[Util.Random(0, selectedEntrance.DungeonZones.Count - 1)].Description;
             }
-
-            foreach (var zone in sourceDungeonZones)
-            {
-                log.Info($"{zone.Description} has {NpcMgr.GetNPCOfZoneID(zone.ID).Count} mobs");
-            }
-
+             
             var dungeonNPCs = sourceDungeonZones
                 .SelectMany(z => NpcMgr.GetNPCOfZoneID(z.ID))
                 .Where(m => IsValidQuestTarget(m) && m.Realm == 0 && Math.Abs(m.Level - npc.Level) <= 6)
@@ -541,6 +537,10 @@ namespace Blackthorn.GS
 
             List<GameNPC> preferredDungeonTargets = PreferOffCooldownTargets(npc, dungeonNPCs);
             List<GameNPC> levelSpacedDungeonTargets = PreferTargetsWithLevelSpacing(npc, preferredDungeonTargets);
+            if (levelSpacedDungeonTargets.Count == 0)
+            {
+                return null;
+            }
             GameNPC targetMob = levelSpacedDungeonTargets[Util.Random(0, levelSpacedDungeonTargets.Count - 1)];
             var creatureTypes = GroupTaskQuestManager.GetCreatureTypeNames(targetMob)
                 .Where(a => !string.IsNullOrWhiteSpace(a))
@@ -570,7 +570,7 @@ namespace Blackthorn.GS
                                 OwnerType = "quest_step",
                                 Type = EPlayerAction.KillMob.GetStringValue(),
                                 Target = targetMob.Name,
-                                CustomActionPredicate = $"args => args.Target.BTBodyTypes.Contains(\"{escapedCreatureType}\")",
+                                CustomActionPredicate = $"args => args.Target.BTBodyTypes.Contains(\"{escapedCreatureType}\") && args.Target.CurrentRegionID == {targetMob.CurrentRegionID}",
                                 AllowAdd = true,
                             },
                             Results = new List<DBTriggerResult>
@@ -735,6 +735,10 @@ namespace Blackthorn.GS
 
             List<GameNPC> preferredNamedTargets = PreferOffCooldownTargets(npc, namedMobs);
             List<GameNPC> levelSpacedNamedTargets = PreferTargetsWithLevelSpacing(npc, preferredNamedTargets);
+            if (levelSpacedNamedTargets.Count == 0)
+            {
+                return null;
+            }
             GameNPC named = levelSpacedNamedTargets[Util.Random(0, levelSpacedNamedTargets.Count - 1)];
 
             var steps = new List<StepDraft>
@@ -784,6 +788,7 @@ namespace Blackthorn.GS
         {
             GameNPC npc = context.Npc;
             if (Util.Chance(30)) return null;
+            log.Info($"Attempting BuildKillDirectional for {npc.Name}");
             var camps = context.CampGroups;
 
             if (camps.Count == 0)
@@ -804,12 +809,22 @@ namespace Blackthorn.GS
             var levelSpacedCamps = campPool
                 .Where(group => group != null && group.Any() && IsProjectedRecommendedLevelAllowedForZone(npc, group.First()))
                 .ToList();
-            var selectedCampPool = levelSpacedCamps.Count > 0 ? levelSpacedCamps : campPool;
+            if (levelSpacedCamps.Count == 0)
+            {
+                //log.Info($"BuildKillDirectional 0 levelSpacedCamps for {npc.Name}");
+                var activeLevels = GetActiveRecommendedLevelsForZone(npc.CurrentZone.ID);
+                //ActiveLevels in Silvermine Mts.: 15,6,3,20,18,23,13
+                //log.Info($"ActiveLevels in {npc.CurrentZone.Description}: {string.Join(',', activeLevels)}");
+             
+                return null;
+            }
+            var selectedCampPool = levelSpacedCamps;
             var selectedCamp = selectedCampPool[Util.Random(0, selectedCampPool.Count - 1)];
             GameNPC target = selectedCamp.First();
             int count = GetSingleCampKillCount(npc);
             string direction = BTUtils.GetDirectionFromHeading(npc.GetHeading(target));
 
+            //log.Info($"BuildKillDirectional has {levelSpacedCamps.Count} levelspaced camps for {npc.Name}");
             var steps = new List<StepDraft>
             {
                 BuildStep(
@@ -1055,9 +1070,11 @@ namespace Blackthorn.GS
                     .ToList();
             }
 
-            var selectedPairPool = levelSpacedPairs.Count > 0
-                ? levelSpacedPairs
-                : (preferredPairs.Count > 0 ? preferredPairs : allPairs);
+            if (levelSpacedPairs.Count == 0)
+            {
+                return null;
+            }
+            var selectedPairPool = levelSpacedPairs;
             if (selectedPairPool.Count == 0)
             {
                 return null;
@@ -1427,9 +1444,10 @@ namespace Blackthorn.GS
 
         private static bool IsRecommendedLevelAllowed(int candidateLevel, HashSet<int> usedLevels)
         {
+            int minGap = candidateLevel < 10 ? 1 : 2;
             foreach (int used in usedLevels)
             {
-                if (Math.Abs(candidateLevel - used) < MinRecommendedLevelGap)
+                if (Math.Abs(candidateLevel - used) < minGap)
                 {
                     return false;
                 }
@@ -1458,7 +1476,7 @@ namespace Blackthorn.GS
                     continue;
                 }
 
-                bool inSameZone = quest.Givers != null && quest.Givers.Any(giver => giver?.CurrentZone?.ID == zoneId);
+                bool inSameZone = IsQuestInZone(quest, zoneId);
                 if (!inSameZone)
                 {
                     continue;
@@ -1471,6 +1489,56 @@ namespace Blackthorn.GS
             }
 
             return levels;
+        }
+
+        private static bool IsQuestInZone(DQRewardQ quest, ushort zoneId)
+        {
+            if (quest == null || zoneId == 0)
+            {
+                return false;
+            }
+
+            if (quest.Zone?.ID == zoneId)
+            {
+                return true;
+            }
+
+            if (quest.Givers != null && quest.Givers.Any(giver => giver?.CurrentZone?.ID == zoneId))
+            {
+                return true;
+            }
+
+            if (TryGetQuestZoneIdFromMetadata(quest, out ushort metadataZoneId) && metadataZoneId == zoneId)
+            {
+                return true;
+            }
+
+            return false;
+        }
+
+        private static bool TryGetQuestZoneIdFromMetadata(DQRewardQ quest, out ushort zoneId)
+        {
+            zoneId = 0;
+            if (quest?.DBDataQuest == null || string.IsNullOrWhiteSpace(quest.DBDataQuest.Metadata.ToString()))
+            {
+                return false;
+            }
+
+            try
+            {
+                QuestMetadata metadata = JsonConvert.DeserializeObject<QuestMetadata>(quest.DBDataQuest.Metadata.ToString());
+                if (metadata?.ZoneID > 0)
+                {
+                    zoneId = (ushort)metadata.ZoneID;
+                    return true;
+                }
+            }
+            catch
+            {
+                // Ignore malformed metadata and fall back to other zone checks.
+            }
+
+            return false;
         }
 
         private static bool IsProjectedRecommendedLevelAllowedForZone(GameNPC questGiver, params GameNPC[] targets)
@@ -1535,7 +1603,7 @@ namespace Blackthorn.GS
                 .Where(candidate => IsRecommendedLevelAllowed(GetProjectedRecommendedLevel(candidate), usedLevels))
                 .ToList();
 
-            return spaced.Count > 0 ? spaced : candidateList;
+            return spaced;
         }
 
         private static StepDraft BuildStep(string description, DQRQuestGoal.GoalType stepType, ushort repeatNo, GameNPC target, List<TriggerDraft> triggers, string collectItemTemplate = "")

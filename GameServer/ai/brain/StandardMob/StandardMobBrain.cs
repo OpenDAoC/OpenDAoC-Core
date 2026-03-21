@@ -4,6 +4,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using Blackthorn.GS;
 using DOL.Database;
 using DOL.GS;
 using DOL.GS.PacketHandler;
@@ -180,7 +181,7 @@ namespace DOL.AI.Brain
                 if (!CanAggroTarget(npc))
                     continue;
 
-                if (npc is GameTaxi or GameTrainingDummy)
+                if (npc is GameTaxi or GameTrainingDummy or RoamingQuestNPC)
                     continue;
 
                 if (npc.Brain is ControlledMobBrain controlledBrain && controlledBrain.GetPlayerOwner() is GamePlayer owner && 

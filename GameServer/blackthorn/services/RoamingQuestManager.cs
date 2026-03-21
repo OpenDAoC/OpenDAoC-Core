@@ -17,7 +17,7 @@ namespace Blackthorn.GS
     {
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
-        private const int NPCS_PER_ZONE = 6;
+        private const int NPCS_PER_ZONE = 9;
         private const long CHECK_INTERVAL_MS = 15000;
         private const int QUEST_EXPIRY_BUFFER_MINUTES = 2;
         private static readonly ConcurrentDictionary<string, long> _generationInFlightByNpc = new();
@@ -93,9 +93,9 @@ namespace Blackthorn.GS
                 case 0: //camelot hills
                 case 100: //mularn
                 case 200: //lough derg
-                    return 12;
+                    return 15;
             }
-            return 6;
+            return 9;
         }
 
         public static async Task CheckPopulation()
@@ -111,6 +111,7 @@ namespace Blackthorn.GS
                 if (zone.IsDungeon || zone.IsRvR || zone.ID == 0 || !zone.InGame || zone.ZoneRegion.IsHousing || zone.ZoneRegion.IsCapitalCity) continue;
                 if (!BTUtils.IsRegionInGame(zone.ZoneRegion.ID)) continue;
 
+               // if (zone.ZoneRegion.ID != 241) continue;
                 if (!DOL.GS.ServerProperties.Properties.ENABLE_DYNAMIC_QUEST_GEN)
                 {
                     log.Info($"CheckPopulation - In field quest gen is currently disabled");
@@ -132,7 +133,7 @@ namespace Blackthorn.GS
                 {
                     continue;
                 }
-                List<GameNPC> availableCandidates = new(NPCS_PER_ZONE);
+                List<GameNPC> availableCandidates = new(maxQuestsPerZone);
                 for (int i = 0; i < zoneNpcs.Count; i++)
                 {
                     GameNPC npc = zoneNpcs[i];
@@ -178,7 +179,8 @@ namespace Blackthorn.GS
                     continue;
                 }
 
-                for (int i = 0; i < needed && availableCandidates.Count > 0; i++)
+                //for (int i = 0; i < needed && availableCandidates.Count > 0; i++)
+                for (int i = 0; i < 1; i++)
                 {
                     int pickIndex = Util.Random(0, availableCandidates.Count - 1);
                     GameNPC npc = availableCandidates[pickIndex];
@@ -235,7 +237,7 @@ namespace Blackthorn.GS
 
         public static GameNPC SpawnNPCInZone(Zone zone)
         {
-            var zoneNpcs = NpcMgr.GetNPCOfZoneID(zone.ID);
+            var zoneNpcs = NpcMgr.GetNPCOfZoneID(zone.ID).Where(a => a.Realm == eRealm.None).ToList(); //heavy..
             if (zoneNpcs.Count == 0)
             {
                 log.Warn($"RoamingQuestManager: no NPC anchors found in zone {zone.Description} ({zone.ID}), skipping spawn.");
@@ -373,7 +375,10 @@ namespace Blackthorn.GS
                 default:
                     break;
             }
-            npc.SetOwnBrain(new RoamingQuestBrain());
+            var bb = new RoamingQuestBrain();
+            bb.AggroLevel = 100;
+            bb.AggroRange = 2000;
+            npc.SetOwnBrain(bb);
             npc.AddToWorld();
 
             string inventoryId = $"{npc.Name}_{Guid.NewGuid().ToString()}";

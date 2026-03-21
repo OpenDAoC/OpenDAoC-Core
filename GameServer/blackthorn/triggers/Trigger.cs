@@ -87,6 +87,27 @@ namespace DOL.GS
         }
 
         /// <summary>
+        /// Creates a static predicate for Target.BTBodyTypes.Contains("value") && Target.CurrentRegionID == regionId
+        /// </summary>
+        private static Func<EventArgs, bool> CreateTargetBodyTypeContainsInRegionPredicate(Trigger trigger, string expectedValue, ushort expectedRegionId)
+        {
+            return args =>
+            {
+                var target = GetTargetFromEventArgs(args);
+                if (target == null)
+                {
+                    log.Error($"Failed to find target from eventargs for BTBodyTypes.Contains({expectedValue}) && CurrentRegionID == {expectedRegionId} - {trigger.DBTrigger.ObjectId}");
+                    return false;
+                }
+
+                if (target is not GameNPC npc)
+                    return false;
+
+                return npc.CurrentRegionID == expectedRegionId && npc.BTBodyTypes?.Contains(expectedValue) == true;
+            };
+        }
+
+        /// <summary>
         /// Creates a static predicate for Source.Name equality check
         /// </summary>
         private static Func<EventArgs, bool> CreateSourceNamePredicate(Trigger trigger, string expectedName)
@@ -179,6 +200,33 @@ namespace DOL.GS
                 string expectedName = targetNameMatch.Groups[1].Value;
                 //og.Debug($"Using static predicate for Target.Name == \"{expectedName}\"");
                 return CreateTargetNamePredicate(this, expectedName);
+            }
+
+            // Check for Target.BTBodyTypes.Contains("value") && Target.CurrentRegionID == 123 (order-independent)
+            var targetBodyTypeContainsRegionMatch = System.Text.RegularExpressions.Regex.Match(
+                predicate,
+                @"args\s*=>\s*args\.Target\.BTBodyTypes\.Contains\(\s*""([^""]*)""\s*\)\s*&&\s*args\.Target\.CurrentRegionID\s*==\s*(\d+)"
+            );
+            if (targetBodyTypeContainsRegionMatch.Success)
+            {
+                string expectedValue = targetBodyTypeContainsRegionMatch.Groups[1].Value;
+                if (ushort.TryParse(targetBodyTypeContainsRegionMatch.Groups[2].Value, out ushort expectedRegionId))
+                {
+                    return CreateTargetBodyTypeContainsInRegionPredicate(this, expectedValue, expectedRegionId);
+                }
+            }
+
+            var targetRegionBodyTypeContainsMatch = System.Text.RegularExpressions.Regex.Match(
+                predicate,
+                @"args\s*=>\s*args\.Target\.CurrentRegionID\s*==\s*(\d+)\s*&&\s*args\.Target\.BTBodyTypes\.Contains\(\s*""([^""]*)""\s*\)"
+            );
+            if (targetRegionBodyTypeContainsMatch.Success)
+            {
+                if (ushort.TryParse(targetRegionBodyTypeContainsMatch.Groups[1].Value, out ushort expectedRegionId))
+                {
+                    string expectedValue = targetRegionBodyTypeContainsMatch.Groups[2].Value;
+                    return CreateTargetBodyTypeContainsInRegionPredicate(this, expectedValue, expectedRegionId);
+                }
             }
 
             // Check for Target.BTBodyTypes.Contains("value") pattern (allowing whitespace around operators)
