@@ -413,7 +413,7 @@ namespace DOL.GS
 				BeginWorkList(player, itemList);
 			}
 
-			return 1;
+			return 0;
 		}
 		
 		#endregion
