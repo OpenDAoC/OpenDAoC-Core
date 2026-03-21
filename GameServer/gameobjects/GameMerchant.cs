@@ -124,7 +124,9 @@ namespace DOL.GS
 			// Clear buyback mode when player interacts normally
 			player.TempProperties.RemoveProperty(BUYBACK_MODE_PROPERTY);
 
-			SayTo(player, $"Do you wish to [buy back] items you have sold me?");
+			var buybackList = GetBuybackList(player);
+			if (buybackList != null && buybackList.Count > 0)
+				SayTo(player, $"Do you wish to [buy back] items you have sold me?");
 			
 			TurnTo(player, 10000);
 			SendMerchantWindow(player);
