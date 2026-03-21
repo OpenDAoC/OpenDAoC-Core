@@ -1,4 +1,3 @@
-ID,Name,baseIconId,borderId,up left,up,up right,right,down right,down,left,spell
 322,,0,1,2,3,4,5,6,7,8,9
 ID,Name,baseIconId,borderId,up left,up,up right,right,down right,down,left,spell
 0,Question Mark,0,-1,-1,-1,-1,-1,-1,-1,-1,-1
@@ -4578,4 +4577,3 @@ ID,Name,baseIconId,borderId,up left,up,up right,right,down right,down,left,spell
 4575,Improved Barrel of Hardening,110,1,-1,-1,-1,-1,-1,-1,-1,-1
 4576,Weak Subsistence Buff,203,0,-1,-1,-1,-1,-1,-1,-1,-1
 4577,Subsistence Buff,203,3,-1,-1,-1,-1,-1,-1,-1,-1
-4578,iconname,91,-1,-1,-1,-1,-1,-1,-1,-1,114
