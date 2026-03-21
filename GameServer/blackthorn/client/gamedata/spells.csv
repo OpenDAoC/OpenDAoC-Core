@@ -1,4 +1,3 @@
-Spell,Spell (level),Spell,Caster,Caster,Caster,Caster,Caster,Caster,Caster,Projectile,Target,Buildup,Pulse,Sound,Radius,Resist,Projectile,Play,Focus,Remove
 ID,Name,Icon,Anim1,Anim2,Anim3,Effect1A,Effect1B,Effect2,Effect3,Effect,Effect,Effect,Effect,Set,Effect,Effect,Lag,Anims,CasterFX,Effect on Cast
 ;,,,,,,,,,,,,,,,,,,,,
 ;,,,,,,,,,,,,,,,,,,,,
@@ -6833,3 +6832,4 @@ ID,Name,Icon,Anim1,Anim2,Anim3,Effect1A,Effect1B,Effect2,Effect3,Effect,Effect,E
 15249,Improved Barrel of Hardening,4575,38,39,40,1,2,0,0,0,186,278,0,8,0,332,,,,
 15250,Weak Subsistence Buff,4576,32,33,34,160,161,0,0,0,283,0,0,9,0,332,,,,
 15251,Subsistence Buff,4577,32,33,34,160,161,0,0,0,283,0,0,9,0,332,,,,
+15252,Sheet of Lava Clone,4578,35,36,37,124,125,0,0,0,264,81,0,6,0,332,,,,
