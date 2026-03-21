@@ -113,6 +113,12 @@ namespace DOL.GS.Commands
                         break;
                     }
                 case "recipe":
+                    if (player.TargetObject == null)
+                    {
+
+                        player.Out.SendMessage($"need target", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        return;
+                    }
                     Recipe selection = CraftRecipe.SelectRecipeForPlayer(player, player.TargetObject.Level);
                     if (selection == null || selection.Product == null)
                     {
