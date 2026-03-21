@@ -2,6 +2,7 @@ using System;
 using System.Text;
 using DOL.Events;
 using DOL.GS;
+using static DOL.Database.DbArtifactBonus;
 
 namespace DOL.AI
 {
@@ -39,8 +40,11 @@ namespace DOL.AI
 
         public bool Schedule(long nextThinkTick)
         {
+            if (!ServiceObjectStore.Schedule(this, nextThinkTick))
+                return false;
+
             NextThinkTick = nextThinkTick;
-            return ServiceObjectStore.Schedule(this, NextThinkTick);
+            return true;
         }
 
         /// <summary>
@@ -49,6 +53,9 @@ namespace DOL.AI
         /// <returns>true if started</returns>
         public virtual bool Start()
         {
+            if (_serviceObjectId.IsRegistered)
+                return false;
+
             // Offset the first think tick by a random amount so that not too many are grouped in one server tick.
             // We also delay the first think tick a bit because clients tend to send positive LoS checks when they shouldn't.
             return Schedule(GameLoop.GameLoopTime + ThinkOffsetOnStart);
@@ -60,8 +67,8 @@ namespace DOL.AI
         /// <returns>true if stopped</returns>
         public virtual bool Stop()
         {
-            if (_serviceObjectId.PeekAction() is ServiceObjectId.PendingAction.Remove)
-                return false; // Prevents overrides from doing any redundant work. Maybe counter intuitive.
+            if (!ServiceObjectStore.Remove(this))
+                return false;
 
             // Without `IsActive` check, charming a NPC that's returning to spawn would teleport it.
             if (!Body.IsNearSpawn && !IsActive)
@@ -69,7 +76,7 @@ namespace DOL.AI
 
             Body.ClearObjectsInRadiusCache();
             FSM?.SetCurrentState(eFSMStateType.WAKING_UP);
-            return ServiceObjectStore.Remove(this);
+            return true;
         }
 
         /// <summary>

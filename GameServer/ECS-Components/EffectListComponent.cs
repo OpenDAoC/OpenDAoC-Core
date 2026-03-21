@@ -481,7 +481,7 @@ namespace DOL.GS
                             if (start)
                                 effect.OnStartEffect();
 
-                            if (effect.Duration > 0)
+                            if (effect.Duration > 0 || effect.PulseFreq > 0)
                                 ServiceObjectStore.Schedule(effect, effect.GetNextTick());
 
                             effect.Owner.effectListComponent.RequestPlayerUpdate(EffectHelper.GetPlayerUpdateFromEffect(effect.EffectType));
@@ -675,7 +675,7 @@ namespace DOL.GS
                         ServiceObjectStore.Remove(existingEffect);
                         existingEffect.IsBeingReplaced = true; // Will be checked by the parent pulse effect so that it doesn't call `Stop` on it.
 
-                        if (effect.Duration > 0)
+                        if (effect.Duration > 0 || effect.PulseFreq > 0)
                             ServiceObjectStore.Schedule(effect, effect.GetNextTick());
 
                         existingEffects[i] = effect;

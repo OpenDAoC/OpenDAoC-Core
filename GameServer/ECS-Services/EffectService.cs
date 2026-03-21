@@ -51,6 +51,9 @@ namespace DOL.GS
                 if (Diagnostics.CheckServiceObjectCount)
                     Interlocked.Increment(ref Instance.EntityCount);
 
+                if (!GameServiceUtils.ShouldTick(effect.GetNextTick()))
+                    return;
+
                 long startTick = MonotonicTime.NowMs;
                 TickEffect(effect);
                 long stopTick = MonotonicTime.NowMs;
@@ -71,8 +74,10 @@ namespace DOL.GS
             else if (effect is ECSGameSpellEffect spellEffect)
                 TickSpellEffect(spellEffect);
 
-            if (effect.Duration > 0 && !effect.IsEnded)
+            if ((effect.Duration > 0 || effect.PulseFreq > 0) && !effect.IsEnded && !effect.IsEnding)
                 ServiceObjectStore.Schedule(effect, effect.GetNextTick());
+            else
+                ServiceObjectStore.Remove(effect);
         }
 
         static void TickAbilityEffect(ECSGameAbilityEffect abilityEffect)

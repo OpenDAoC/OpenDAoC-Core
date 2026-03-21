@@ -114,8 +114,11 @@ namespace DOL.GS
             Interval = interval;
             NextTick = GameLoop.GameLoopTime + interval;
 
-            if (ServiceObjectStore.Schedule(this, NextTick))
-                IsAlive = true;
+            if (_serviceObjectId.IsRegistered)
+                return;
+
+            IsAlive = true;
+            ServiceObjectStore.Schedule(this, NextTick);
         }
 
         public void Stop()
