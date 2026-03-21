@@ -1,5 +1,4 @@
 #include "DetourInterface.hpp"
-#include <algorithm>
 #include <cfloat>
 #include <cstdint>
 #include <cstdio>
@@ -11,6 +10,7 @@
 #include <DetourStatus.h>
 #include <functional>
 #include <random>
+#include <vector>
 
 // RAII helper
 struct RAII
@@ -109,47 +109,8 @@ DLLEXPORT bool FreeNavMeshQuery(dtNavMeshQuery *queryPtr)
 	return true;
 }
 
-static inline bool IsMidPointOnPath(float const* A, float const* B, float const* C)
-{
-	float vectAC[3];
-	dtVsub(vectAC, C, A);
-	dtVnormalize(vectAC);
-	float vectAB[3];
-	dtVsub(vectAB, B, A);
-	float cross[3];
-	dtVcross(cross, vectAB, vectAC);
-	float len = dtVlen(cross);
-	return len <= 1;
-}
-
-void PathOptimize(dtNavMeshQuery *query, int *pointCount, float *pointBuffer, dtPolyRef *refs)
-{
-	for (int i = 0; i < *pointCount - 2; ++i)
-	{
-		unsigned short flags[2];
-		query->getAttachedNavMesh()->getPolyFlags(refs[i + 0], flags + 0);
-		query->getAttachedNavMesh()->getPolyFlags(refs[i + 1], flags + 1);
-		if (flags[0] != flags[1]) // we can't merge 2 different points
-			continue;
-
-		// we take 3 points: first --- mid --- last and check if mid is on the line, in this case, we remove mid
-		float const *A = &(pointBuffer[(i + 0) * 3]);
-		float const *B = &(pointBuffer[(i + 1) * 3]); // mid, point to remove
-		float const *C = &(pointBuffer[(i + 2) * 3]);
-
-		if (IsMidPointOnPath(A, B, C))
-		{
-			std::copy(pointBuffer + (i + 2) * 3, pointBuffer + (*pointCount) * 3, pointBuffer + (i + 1) * 3);
-			std::copy(refs + i + 2, refs + *pointCount, refs + i + 1);
-			*pointCount -= 1;
-			--i; // we redo this loop
-		}
-	}
-}
-
 DLLEXPORT dtStatus PathStraight(dtNavMeshQuery *query, float start[], float end[], float polyPickExt[], dtPolyFlags queryFilter[], dtStraightPathOptions pathOptions, int *pointCount, float *pointBuffer, dtPolyFlags *pointFlags)
 {
-	dtStatus status;
 	*pointCount = 0;
 
 	dtPolyRef startRef;
@@ -157,38 +118,78 @@ DLLEXPORT dtStatus PathStraight(dtNavMeshQuery *query, float start[], float end[
 	dtQueryFilter filter;
 	filter.setIncludeFlags(queryFilter[0]);
 	filter.setExcludeFlags(queryFilter[1]);
-	if (dtStatusSucceed(status = query->findNearestPoly(start, polyPickExt, &filter, &startRef, nullptr)) && dtStatusSucceed(status = query->findNearestPoly(end, polyPickExt, &filter, &endRef, nullptr)))
+
+	dtStatus status;
+
+	if (dtStatusSucceed(status = query->findNearestPoly(start, polyPickExt, &filter, &startRef, nullptr)) &&
+		dtStatusSucceed(status = query->findNearestPoly(end, polyPickExt, &filter, &endRef, nullptr)))
 	{
 		int npolys = 0;
 		dtPolyRef polys[MAX_POLY];
-		if (dtStatusSucceed(status = query->findPath(startRef, endRef, start, end, &filter, polys, &npolys, MAX_POLY)))
+		dtStatus pathStatus = query->findPath(startRef, endRef, start, end, &filter, polys, &npolys, MAX_POLY);
+
+		if (npolys <= 0)
+			return pathStatus;
+
+		if (dtStatusSucceed(pathStatus))
 		{
-			float epos[3];
-			epos[0] = end[0];
-			epos[1] = end[1];
-			epos[2] = end[2];
-			if ((polys[npolys + -1] == endRef) || dtStatusSucceed(status = query->closestPointOnPoly(polys[npolys + -1], end, epos, nullptr)))
+			// Partial if findPath said so, OR if the last polygon found is not the target endRef.
+			bool isPartialPath = (pathStatus & DT_PARTIAL_RESULT) != 0;
+			if (polys[npolys - 1] != endRef)
+				isPartialPath = true;
+
+			dtPolyRef straightPathPolys[MAX_POLY];
+			unsigned char straightPathFlags[MAX_POLY];
+			status = query->findStraightPath(start, end, polys, npolys, pointBuffer, straightPathFlags, straightPathPolys, pointCount, MAX_POLY, pathOptions);
+
+			if (dtStatusSucceed(status) && (*pointCount > 0))
 			{
-				dtPolyRef straightPathPolys[MAX_POLY];
-				unsigned char straightPathFlags[MAX_POLY];
-				auto straightPathRefs = &straightPathPolys[0];
-				if (dtStatusSucceed(status = query->findStraightPath(start, epos, polys, npolys, pointBuffer, straightPathFlags, straightPathRefs, pointCount, MAX_POLY, pathOptions)) && (0 < *pointCount))
+				for (int i = 0; i < *pointCount; ++i)
 				{
-					// Temporarily disabled since it's too aggressive.
-					// PathOptimize(query, pointCount, pointBuffer, straightPathRefs);
-					int pointIdx = 0;
-					while (*pointCount != pointIdx && pointIdx <= *pointCount)
-					{
-						auto ref = *straightPathRefs;
-						pointIdx = pointIdx + 1;
-						straightPathRefs = straightPathRefs + 1;
-						query->getAttachedNavMesh()->getPolyFlags(ref, (unsigned short *)pointFlags);
-						pointFlags = pointFlags + 1;
-					}
+					dtPolyRef ref = straightPathPolys[i];
+
+					// Fall back to closest known corridor poly if ref is null.
+					if (ref == 0)
+						ref = (i == 0) ? polys[0] : (i >= npolys ? polys[npolys - 1] : polys[i]);
+
+					unsigned short flags = 0;
+					if (ref != 0)
+						query->getAttachedNavMesh()->getPolyFlags(ref, &flags);
+
+					pointFlags[i] = (dtPolyFlags) flags;
 				}
+
+				return isPartialPath ? (DT_SUCCESS | DT_PARTIAL_RESULT) : DT_SUCCESS;
 			}
 		}
+		else
+			status = pathStatus;
 	}
+
+	return status;
+}
+
+DLLEXPORT dtStatus MoveAlongSurface(dtNavMeshQuery* query, float start[], float end[], float polyPickExt[], dtPolyFlags queryFilter[], float* outputVector)
+{
+	dtQueryFilter filter;
+	filter.setIncludeFlags(queryFilter[0]);
+	filter.setExcludeFlags(queryFilter[1]);
+
+	dtPolyRef startRef;
+	dtStatus status = query->findNearestPoly(start, polyPickExt, &filter, &startRef, nullptr);
+
+	if (dtStatusFailed(status))
+		return status;
+
+	float resultPos[3];
+	dtPolyRef visited[16];
+	int nvisited = 0;
+
+	status = query->moveAlongSurface(startRef, start, end, &filter, resultPos, visited, &nvisited, 16);
+
+	if (dtStatusSucceed(status))
+		dtVcopy(outputVector, resultPos);
+
 	return status;
 }
 
@@ -229,15 +230,20 @@ DLLEXPORT dtStatus FindClosestPoint(dtNavMeshQuery *query, float center[], float
 
 DLLEXPORT dtStatus FindClosestPointInBox(dtNavMeshQuery *query, float boxCenter[], float boxExtents[], float referencePos[], dtPolyFlags queryFilter[], float *outputVector)
 {
+	const int MAX_POLYS = 32; // This limit can easily be reached, but this function shouldn't be used for large boxes.
+
 	dtQueryFilter filter;
 	filter.setIncludeFlags(queryFilter[0]);
 	filter.setExcludeFlags(queryFilter[1]);
 
-	dtPolyRef polys[32];
+	dtPolyRef polys[MAX_POLYS];
 	int polyCount = 0;
 
 	// Find all polygons overlapping the box.
-	dtStatus status = query->queryPolygons(boxCenter, boxExtents, &filter, polys, &polyCount, 32);
+	dtStatus status = query->queryPolygons(boxCenter, boxExtents, &filter, polys, &polyCount, MAX_POLYS);
+
+	// Preserve detail flags from the query status.
+	dtStatus detailFlags = status & DT_STATUS_DETAIL_MASK;
 
 	if (dtStatusSucceed(status) && polyCount > 0)
 	{
@@ -287,29 +293,87 @@ DLLEXPORT dtStatus FindClosestPointInBox(dtNavMeshQuery *query, float boxCenter[
 		}
 
 		if (found)
-			return DT_SUCCESS;
+			return DT_SUCCESS | detailFlags;
 	}
 
-	return DT_FAILURE;
+	return DT_FAILURE | detailFlags;
 }
 
-DLLEXPORT dtStatus GetPolyAt(dtNavMeshQuery *query, float *center, float *extents, unsigned short *queryFilter, dtPolyRef *polyRef, float *point)
+DLLEXPORT dtStatus HasLineOfSight(dtNavMeshQuery* query, float start[], float end[], float polyPickExt[], dtPolyFlags queryFilter[], bool *hasLos, float *outputVector)
 {
 	dtQueryFilter filter;
 	filter.setIncludeFlags(queryFilter[0]);
 	filter.setExcludeFlags(queryFilter[1]);
-	return query->findNearestPoly(center, extents, &filter, polyRef, point);
+
+	dtPolyRef startRef;
+	dtStatus status = query->findNearestPoly(start, polyPickExt, &filter, &startRef, nullptr);
+
+	if (dtStatusFailed(status))
+		return status;
+
+	dtRaycastHit raycastHit{};
+	status = query->raycast(startRef, start, end, &filter, 0, &raycastHit, 0);
+
+	if (dtStatusSucceed(status))
+	{
+		outputVector[0] = start[0] + (end[0] - start[0]) * raycastHit.t;
+		outputVector[1] = start[1] + (end[1] - start[1]) * raycastHit.t;
+		outputVector[2] = start[2] + (end[2] - start[2]) * raycastHit.t;
+		*hasLos = raycastHit.t > 1.0f - 1e-4f;
+	}
+
+	return status;
 }
 
-DLLEXPORT dtStatus SetPolyFlags(dtNavMesh *navMesh, dtPolyRef ref, unsigned short flags)
+DLLEXPORT dtStatus UpdateFlags(dtNavMesh* navMesh, dtPolyRef polyRefs[], int polyCount, unsigned short flagsToRemove, unsigned short flagsToAdd)
 {
-	return navMesh->setPolyFlags(ref, flags);
+	if (polyCount <= 0)
+		return DT_SUCCESS;
+
+	dtStatus status;
+	std::vector<unsigned short> originalFlags;
+	originalFlags.reserve(polyCount);
+
+	for (int i = 0; i < polyCount; ++i)
+	{
+		unsigned short flags;
+		status = navMesh->getPolyFlags(polyRefs[i], &flags);
+
+		if (dtStatusFailed(status))
+			return status;
+
+		originalFlags.push_back(flags);
+	}
+
+	for (int i = 0; i < polyCount; ++i)
+	{
+		status = navMesh->setPolyFlags(polyRefs[i], (originalFlags[i] & ~flagsToRemove) | flagsToAdd);
+
+		if (dtStatusFailed(status))
+		{
+			// Best-effort rollback.
+			for (int j = 0; j < i; ++j)
+				navMesh->setPolyFlags(polyRefs[j], originalFlags[j]);
+
+			return status;
+		}
+	}
+
+	return status;
 }
 
-DLLEXPORT dtStatus QueryPolygons(dtNavMeshQuery *query, float *center, float *polyPickExtents, unsigned short *queryFilter, dtPolyRef *polys, int *polyCount, int maxPolys)
+DLLEXPORT dtStatus GetPolyAt(dtNavMeshQuery *query, float center[], float polyPickExt[], dtPolyFlags queryFilter[], dtPolyRef polyRef[], float *point)
 {
 	dtQueryFilter filter;
 	filter.setIncludeFlags(queryFilter[0]);
 	filter.setExcludeFlags(queryFilter[1]);
-	return query->queryPolygons(center, polyPickExtents, &filter, polys, polyCount, maxPolys);
+	return query->findNearestPoly(center, polyPickExt, &filter, polyRef, point);
+}
+
+DLLEXPORT dtStatus GetPolysInBox(dtNavMeshQuery *query, float center[], float polyPickExt[], dtPolyFlags queryFilter[], dtPolyRef polyRefs[], int *polyCount, int maxPolys)
+{
+	dtQueryFilter filter;
+	filter.setIncludeFlags(queryFilter[0]);
+	filter.setExcludeFlags(queryFilter[1]);
+	return query->queryPolygons(center, polyPickExt, &filter, polyRefs, polyCount, maxPolys);
 }

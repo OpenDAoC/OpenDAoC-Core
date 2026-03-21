@@ -26,7 +26,7 @@ namespace DOL.GS.Commands
                                 eChatLoc.CL_SystemWindow);
                         return;
                     }
-                    DFEnterJumpPoint.SetDFOwner(player, (eRealm)newRealm);
+                    //DFEnterJumpPoint.SetDFOwner(player, (eRealm)newRealm);
 
                 }
 

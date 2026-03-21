@@ -17,13 +17,14 @@
  *
  */
 
+using Blackthorn.GS;
+using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerRules;
+using DOL.Language;
+using System;
 using System.Collections;
 using System.Collections.Generic;
-using DOL.Language;
-using DOL.GS.Keeps;
-using DOL.GS.ServerRules;
-using System;
 
 namespace DOL.GS.Commands
 {
@@ -164,7 +165,8 @@ namespace DOL.GS.Commands
             }
             else
             {
-                realmInfo.Add(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Realm.DarknessFalls") + ": " + GlobalConstants.RealmToName(DFEnterJumpPoint.DarknessFallOwner));
+                realmInfo.Add(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Realm.DarknessFalls") + ": " + GlobalConstants.RealmToName(NPCArea_ZonePoint_DF.DarknessFallOwner));
+                /* needs to be adapted for the npcarea stuff
                 if (DFEnterJumpPoint.LastRealmSwapTick + DFEnterJumpPoint.GracePeriod >= GameLoop.GameLoopTime)
                 {
                     var pve = DFEnterJumpPoint.LastRealmSwapTick + DFEnterJumpPoint.GracePeriod - GameLoop.GameLoopTime;
@@ -179,7 +181,7 @@ namespace DOL.GS.Commands
                         realmName = "Midgard";
                     if (realmName != string.Empty)
                         realmInfo.Add(realmName + " can enter Darkness Falls for another " + TimeSpan.FromMilliseconds(pve).Minutes + "m " + TimeSpan.FromMilliseconds(pve).Seconds + "s");
-                }
+                }*/
             }
 
             if (FrontierPortalService.NextTick > GameLoop.GameLoopTime)

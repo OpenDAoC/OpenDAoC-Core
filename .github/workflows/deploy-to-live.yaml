@@ -1,0 +1,39 @@
+name: Deploy to Live
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v3
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Create dummy config for build
+        run: |
+          mkdir -p ./CoreServer/config
+          echo "<root></root>" > ./CoreServer/config/serverconfig.xml
+
+      - name: Publish
+        run: dotnet publish CoreServer/CoreServer.csproj -c Release -o ./publish
+
+      - name: Tailscale
+        uses: tailscale/github-action@v3
+        with:
+          authkey: ${{ secrets.HEADSCALE_AUTHKEY }}
+          tags: tag:ci
+          args: --login-server=https://hs.blackthorn-daoc.com
+
+      - name: Deploy to Host
+        run: |
+          rsync -avz --delete -e "ssh -o StrictHostKeyChecking=no" ./publish/ admin@blackthorn-prod-game.bt.internal:/opt/blackthorn/published/
+
+      - name: Restart Service
+        run: |
+          ssh -o StrictHostKeyChecking=no admin@blackthorn-prod-game.bt.internal "sudo systemctl restart blackthorn-srv"

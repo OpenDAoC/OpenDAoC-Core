@@ -349,14 +349,27 @@ namespace DOL.GS.Commands
 						{
 							obj = ClientService.Instance.GetPlayerByExactName(args[2]);
 						}
+
 						if (obj == null)
 						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.InviteNoSelected"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							// Don't let slip whether a player from another realm is online.
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.InviteNotThis"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							return;
 						}
 						if (obj == client.Player)
 						{
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.InviteNoSelf"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						if (!GameServer.ServerRules.IsAllowedToGroup(client.Player, obj, true))
+						{
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.InviteNotThis"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+						if (!GameServer.ServerRules.IsAllowedToJoinGuild(obj, client.Player.Guild))
+						{
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.InviteNotThis"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							return;
 						}
 
@@ -370,16 +383,7 @@ namespace DOL.GS.Commands
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.InviteDead"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							return;
 						}
-						if (!GameServer.ServerRules.IsAllowedToGroup(client.Player, obj, true))
-						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.InviteNotThis"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							return;
-						}
-						if (!GameServer.ServerRules.IsAllowedToJoinGuild(obj, client.Player.Guild))
-						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.InviteNotThis"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							return;
-						}
+
 						obj.Out.SendGuildInviteCommand(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.InviteRecieved", client.Player.Name, client.Player.Guild.Name));
 						client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.InviteSent", obj.Name, client.Player.Guild.Name), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 						break;
@@ -1613,10 +1617,10 @@ namespace DOL.GS.Commands
 						{
 							if (client.Player.TargetObject is not EmblemNPC)
 							{
-								client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.EmblemAlready"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+								client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.EmblemAlready", Money.GetString(GuildMgr.COST_RE_EMBLEM)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 								return;
 							}
-							client.Out.SendCustomDialog(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.EmblemRedo"), new CustomDialogResponse(EmblemChange));
+							client.Out.SendCustomDialog(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.EmblemRedo", Money.GetString(GuildMgr.COST_RE_EMBLEM)), new CustomDialogResponse(EmblemChange));
 							return;
 						}
 						if (client.Player.TargetObject is not EmblemNPC)
@@ -2307,14 +2311,28 @@ namespace DOL.GS.Commands
 							return;
 						}
 
-						if (args.Length == 2)
+						if (args.Length < 4)
 						{
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildDeposit"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							return;
 						}
 
-						if (long.TryParse(args[2], out long result))
-							client.Player.Guild.DepositToBank(client.Player, result);
+						long multiplier;
+						switch (args[2].ToLower())
+						{
+							case "copp": multiplier = 1; break;
+							case "silv": multiplier = 100; break;
+							case "gold": multiplier = 10000; break;
+							case "plat": multiplier = 10000000; break;
+							default:
+								client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildDeposit"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+								return;
+						}
+
+						if (long.TryParse(args[3], out long depositAmount) && depositAmount > 0)
+							client.Player.Guild.DepositToBank(client.Player, depositAmount * multiplier);
+						else
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildDeposit"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
 						break;
 					}
@@ -2355,6 +2373,75 @@ namespace DOL.GS.Commands
 						{
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.LoginsOff"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 						}
+
+						break;
+					}
+					case "selfinvite":
+					{
+						if (args.Length < 3)
+						{
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildSelfInvite"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						if (client.Player.Guild != null)
+						{
+							client.Out.SendMessage("You are already a member of a guild.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						string sourceName = args[2];
+
+						DbCoreCharacter sourceChar = client.Account.Characters?.FirstOrDefault(c => c.Name.Equals(sourceName, StringComparison.OrdinalIgnoreCase));
+						if (sourceChar == null)
+						{
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.SelfInviteNotYourAccount"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						if (string.IsNullOrEmpty(sourceChar.GuildID))
+						{
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.SelfInviteNotInGuild", sourceName), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						Guild sourceGuild = GuildMgr.GetGuildByGuildID(sourceChar.GuildID);
+						if (sourceGuild == null)
+						{
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.SelfInviteGuildNotFound"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						DbGuildRank sourceRank = sourceGuild.GetRankByID(sourceChar.GuildRank);
+						if (sourceRank == null || !sourceRank.Invite)
+						{
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.SelfInviteNoPermission", sourceName), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						if (!GameServer.ServerRules.IsAllowedToJoinGuild(client.Player, sourceGuild))
+						{
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.InviteNotThis"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							return;
+						}
+
+						// Use a custom confirmation dialog so the player consciously accepts.
+						Guild guildToJoin = sourceGuild;
+						client.Out.SendCustomDialog(
+							LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.SelfInviteConfirm", guildToJoin.Name, sourceName),
+							(player, response) =>
+							{
+								if (response != 0x01)
+									return;
+
+								if (player.Guild != null)
+								{
+									player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Player.Guild.AlreadyInGuild"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+									return;
+								}
+
+								guildToJoin.AddPlayer(player);
+							});
 
 						break;
 					}
@@ -2491,7 +2578,7 @@ namespace DOL.GS.Commands
 			}
 			if (player.GetCurrentMoney() < GuildMgr.COST_RE_EMBLEM) //200 gold to re-emblem
 			{
-				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Player.Guild.EmblemNeedGold"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Player.Guild.EmblemNeedGold", Money.GetString(GuildMgr.COST_RE_EMBLEM)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
 			player.Out.SendEmblemDialogue();
@@ -2528,6 +2615,7 @@ namespace DOL.GS.Commands
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildLeader"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildAccept"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildInvite"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildSelfInvite"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildWho"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildList"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildAlli"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);

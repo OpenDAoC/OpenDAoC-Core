@@ -1,4 +1,4 @@
-﻿using Blackthorn.GS;
+using Blackthorn.GS;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
@@ -84,6 +84,11 @@ namespace DOL.GS.Quests
             get;
             set;
         } = new List<string>();
+        public bool IsActive
+        {
+            get;
+            set;
+        } = false;
         public enum GoalType : byte
         {
             Search = 2,				// Search in a specified location to advance the goal.
@@ -199,6 +204,7 @@ namespace DOL.GS.Quests
             m_yOffset = sourceGoal.m_yOffset;
             MessageOnAdvance = sourceGoal.MessageOnAdvance;
             InteractInternalIDs = sourceGoal.InteractInternalIDs;
+            IsActive = sourceGoal.IsActive;
 
             // Copy collections
             Triggers = new List<Trigger>(sourceGoal.Triggers);

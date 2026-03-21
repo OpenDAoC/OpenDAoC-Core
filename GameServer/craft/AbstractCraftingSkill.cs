@@ -174,6 +174,15 @@ namespace DOL.GS
                 return false;
 			}
 
+			if (CraftRecipe.IsMaterializationContext(player))
+			{
+				if (!CraftRecipe.CanPlayerMaterialize(player, recipe, out string failReason))
+				{
+					player.Out.SendMessage(failReason, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					return false;
+				}
+			}
+
             if (!CheckRawMaterials(player, recipe))
             {
                 return false;
@@ -271,6 +280,13 @@ namespace DOL.GS
 		public virtual bool CheckRawMaterials(GamePlayer player, Recipe recipe)
         {
 			if (player.IsSimulatedPlayer) return true;
+
+			if (CraftRecipe.IsMaterializationContext(player))
+			{
+				// Materializing a recipe only requires the recipe item itself.
+				return true;
+			}
+
 			ArrayList missingMaterials = null;
 
 			long totalPrice = 0;
@@ -339,6 +355,11 @@ namespace DOL.GS
 
 		public virtual void GainCraftingSkillPoints(GamePlayer player, Recipe recipe)
 		{
+			GainSecondaryCraftingSkillPoints(player, recipe);
+		}
+
+		public virtual void GainSecondaryCraftingSkillPoints(GamePlayer player, Recipe recipe)
+		{
 			foreach (var ingredient in recipe.Ingredients)
 			{
 				DbItemTemplate template = ingredient.Material;
@@ -393,6 +414,12 @@ namespace DOL.GS
 		{
 			if (player.IsSimulatedPlayer) return true;
 			if (player.Client.Account.PrivLevel >= (uint)ePrivLevel.Admin) return true;
+
+			if (CraftRecipe.IsMaterializationContext(player))
+			{
+				// Recipe materialization has no material cost.
+				return true;
+			}
 
 			Dictionary<int, int?> dataSlots = new Dictionary<int, int?>(10);
 
@@ -710,6 +737,13 @@ namespace DOL.GS
 		/// </summary>
 		public virtual int CalculateChanceToGainPoint(GamePlayer player, int recipeLevel)
 		{
+			if (CraftRecipe.IsMaterializationContext(player))
+			{
+				var recipe = player.TempProperties.GetProperty<Recipe>(CraftAction.RECIPE_TO_CRAFT_PROPERTY);
+				if (recipe != null && CraftRecipe.IsRecipeTooLowForSkillGain(player, recipe))
+					return 0;
+			}
+
 			var con = GetItemCon(player.GetCraftingSkillValue(m_eskill), recipeLevel);
 			int chance;
 

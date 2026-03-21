@@ -196,9 +196,6 @@ namespace DOL.GS
         /// </summary>
         private ArrayList m_mlSteps = new ArrayList();
 
-        private bool m_gmStealthed = false;
-        public bool GMStealthed { get { return m_gmStealthed; } set { m_gmStealthed = value; } }
-
         /// <summary>
         /// Can this living accept any item regardless of tradable or droppable?
         /// </summary>
@@ -256,17 +253,12 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Holds the ground target visibility flag
-        /// </summary>
-        protected bool m_groundtargetInView;
-
-        /// <summary>
         /// Gets or sets the GroundTargetObject's visibility
         /// </summary>
         public override bool GroundTargetInView
         {
-            get { return m_groundtargetInView; }
-            set { m_groundtargetInView = value; }
+            get => GroundTarget.InView;
+            set => GroundTarget.InView = value;
         }
 
         protected int m_OutOfClassROGPercent = 0;
@@ -964,7 +956,7 @@ namespace DOL.GS
 
             private void Quit()
             {
-                if ((eCharacterClass) _owner.CharacterClass.ID is eCharacterClass.Necromancer && _owner.HasShadeModel)
+                if (_owner.CharacterClass is ClassDisciple && _owner.HasShadeModel)
                     _owner.Shade(false);
 
                 _owner.Out.SendPlayerQuit(false);
@@ -5349,7 +5341,7 @@ namespace DOL.GS
 
             if (effectListComponent.ContainsEffectForEffectType(eEffect.Volley))
             {
-                AtlasOF_VolleyECSEffect volley = (AtlasOF_VolleyECSEffect) EffectListService.GetEffectOnTarget(this, eEffect.Volley);
+                AtlasOF_VolleyECSEffect volley = EffectListService.GetEffectOnTarget(this, eEffect.Volley) as AtlasOF_VolleyECSEffect;
                 volley?.OnPlayerSwitchedWeapon();
             }
 
@@ -5373,59 +5365,60 @@ namespace DOL.GS
                 }
             }
 
-            DbInventoryItem[] oldActiveSlots = new DbInventoryItem[4];
-            DbInventoryItem[] newActiveSlots = new DbInventoryItem[4];
-            DbInventoryItem rightHandSlot = Inventory.GetItem(eInventorySlot.RightHandWeapon);
-            DbInventoryItem leftHandSlot = Inventory.GetItem(eInventorySlot.LeftHandWeapon);
-            DbInventoryItem twoHandSlot = Inventory.GetItem(eInventorySlot.TwoHandWeapon);
-            DbInventoryItem distanceSlot = Inventory.GetItem(eInventorySlot.DistanceWeapon);
+            DbInventoryItem rightHandItem = Inventory.GetItem(eInventorySlot.RightHandWeapon);
+            DbInventoryItem leftHandItem = Inventory.GetItem(eInventorySlot.LeftHandWeapon);
+            DbInventoryItem twoHandItem = Inventory.GetItem(eInventorySlot.TwoHandWeapon);
+            DbInventoryItem distanceItem = Inventory.GetItem(eInventorySlot.DistanceWeapon);
 
-            // save old active weapons
-            // simple active slot logic:
-            // 0=right hand, 1=left hand, 2=two-hand, 3=range, F=none
-            switch (VisibleActiveWeaponSlots & 0x0F)
-            {
-                case 0: oldActiveSlots[0] = rightHandSlot; break;
-                case 2: oldActiveSlots[2] = twoHandSlot; break;
-                case 3: oldActiveSlots[3] = distanceSlot; break;
-            }
-
-            if ((VisibleActiveWeaponSlots & 0xF0) == 0x10)
-                oldActiveSlots[1] = leftHandSlot;
+            int mask = VisibleActiveWeaponSlots;
+            bool wasRightActive = (mask & 0x0F) == 0;
+            bool wasLeftActive  = (mask & 0xF0) == 0x10;
+            bool wasTwoHandActive = (mask & 0x0F) == 2;
+            bool wasDistanceActive = (mask & 0x0F) == 3;
 
             base.SwitchWeapon(slot);
 
-            // save new active slots
-            switch (VisibleActiveWeaponSlots & 0x0F)
+            mask = VisibleActiveWeaponSlots;
+            bool isRightActive = (mask & 0x0F) == 0;
+            bool isLeftActive  = (mask & 0xF0) == 0x10;
+            bool isTwoHandActive = (mask & 0x0F) == 2;
+            bool isDistanceActive = (mask & 0x0F) == 3;
+
+            if (rightHandItem != null)
             {
-                case 0: newActiveSlots[0] = rightHandSlot; break;
-                case 2: newActiveSlots[2] = twoHandSlot; break;
-                case 3: newActiveSlots[3] = distanceSlot; break;
+                if (wasRightActive && !isRightActive)
+                    OnItemUnequipped(rightHandItem, (eInventorySlot) rightHandItem.SlotPosition);
+                else if (!wasRightActive && isRightActive)
+                    OnItemEquipped(rightHandItem, (eInventorySlot) rightHandItem.SlotPosition);
             }
 
-            if ((VisibleActiveWeaponSlots & 0xF0) == 0x10)
-                newActiveSlots[1] = leftHandSlot;
-
-            // unequip changed items
-            for (int i = 0; i < 4; i++)
+            if (leftHandItem != null)
             {
-                if (oldActiveSlots[i] != null && newActiveSlots[i] == null)
-                    OnItemUnequipped(oldActiveSlots[i], (eInventorySlot) oldActiveSlots[i].SlotPosition);
+                if (wasLeftActive && !isLeftActive)
+                    OnItemUnequipped(leftHandItem, (eInventorySlot) leftHandItem.SlotPosition);
+                else if (!wasLeftActive && isLeftActive)
+                    OnItemEquipped(leftHandItem, (eInventorySlot) leftHandItem.SlotPosition);
             }
 
-            // equip new active items
-            for (int i = 0; i < 4; i++)
+            if (twoHandItem != null)
             {
-                if (newActiveSlots[i] != null && oldActiveSlots[i] == null)
-                    OnItemEquipped(newActiveSlots[i], (eInventorySlot) newActiveSlots[i].SlotPosition);
+                if (wasTwoHandActive && !isTwoHandActive)
+                    OnItemUnequipped(twoHandItem, (eInventorySlot) twoHandItem.SlotPosition);
+                else if (!wasTwoHandActive && isTwoHandActive)
+                    OnItemEquipped(twoHandItem, (eInventorySlot )twoHandItem.SlotPosition);
             }
 
-            if (ObjectState == eObjectState.Active)
+            if (distanceItem != null)
             {
-                //Send new wield info, no items updated
+                if (wasDistanceActive && !isDistanceActive)
+                    OnItemUnequipped(distanceItem, (eInventorySlot) distanceItem.SlotPosition);
+                else if (!wasDistanceActive && isDistanceActive)
+                    OnItemEquipped(distanceItem, (eInventorySlot) distanceItem.SlotPosition);
+            }
+
+            if (ObjectState is eObjectState.Active)
+            {
                 Out.SendInventorySlotsUpdate(null);
-                // Update active weapon appearence (has to be done with all
-                // equipment in the packet else player is naked)
                 UpdateEquipmentAppearance();
             }
         }
@@ -6633,6 +6626,9 @@ namespace DOL.GS
         /// <param name="duration">duration of disable in milliseconds</param>
         public override void DisableSkill(Skill skill, int duration, long timestamp = 0)
         {
+            if ((ePrivLevel) Client.Account.PrivLevel >= ePrivLevel.GM)
+                return;
+
             base.DisableSkill(skill, duration, timestamp);
             Out.SendDisableSkill([new(skill, duration)]);
         }
@@ -6644,6 +6640,9 @@ namespace DOL.GS
         /// <param name="duration">duration of disable in milliseconds</param>
         public override void DisableSkills(ICollection<Tuple<Skill, int>> skills)
         {
+            if ((ePrivLevel) Client.Account.PrivLevel >= ePrivLevel.GM)
+                return;
+
             if (skills.Count == 0)
                 return;
 
@@ -8593,6 +8592,50 @@ namespace DOL.GS
                         // Handle different reward types
                         switch (loginReward.Type.ToLower())
                         {
+                            case "gold":
+                            case "money":
+                            case "bug_reward_gold":
+                                if (long.TryParse(loginReward.Data, out long moneyReward))
+                                {
+                                    AddMoney(EMoneySource.Mail, moneyReward);
+                                    Out.SendMessage(loginReward.Message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                    handled = true;
+                                }
+                                else
+                                {
+                                    try
+                                    {
+                                        using var doc = JsonDocument.Parse(loginReward.Data);
+                                        if (doc.RootElement.TryGetProperty("moneyReward", out var moneyProp) &&
+                                            moneyProp.ValueKind == JsonValueKind.Number &&
+                                            moneyProp.TryGetInt64(out moneyReward))
+                                        {
+                                            AddMoney(EMoneySource.Mail, moneyReward);
+                                            Out.SendMessage(loginReward.Message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                            handled = true;
+                                            break;
+                                        }
+
+                                        if (doc.RootElement.TryGetProperty("copperReward", out var copperProp) &&
+                                            copperProp.ValueKind == JsonValueKind.Number &&
+                                            copperProp.TryGetInt64(out moneyReward))
+                                        {
+                                            AddMoney(EMoneySource.Mail, moneyReward);
+                                            Out.SendMessage(loginReward.Message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                            handled = true;
+                                            break;
+                                        }
+
+                                        if (log.IsWarnEnabled)
+                                            log.Warn($"Missing or invalid money reward in login reward JSON: {loginReward.Data} {Name}");
+                                    }
+                                    catch (JsonException)
+                                    {
+                                        if (log.IsWarnEnabled)
+                                            log.Warn($"Invalid money reward data for login reward: {loginReward.Data} {Name}");
+                                    }
+                                }
+                                break;
                             case "rp":
                                 if (int.TryParse(loginReward.Data, out int realmPoints))
                                 {
@@ -9619,25 +9662,22 @@ namespace DOL.GS
             UpdatePlayerStatus();
         }
 
-        /// <summary>
-        /// Sets the Living's ground-target Coordinates inside the current Region
-        /// </summary>
-        public override void SetGroundTarget(int groundX, int groundY, int groundZ)
+        protected override bool CanSetGroundTarget()
         {
-            ECSGameEffect volley = EffectListService.GetEffectOnTarget(this, eEffect.Volley);//volley check for gt
+            ECSGameEffect volley = EffectListService.GetEffectOnTarget(this, eEffect.Volley);
+
             if (volley != null)
             {
                 Out.SendMessage("You can't change ground target under volley effect!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return;
+                return false;
             }
-            else
-            {
-                base.SetGroundTarget(groundX, groundY, groundZ);
 
-                Out.SendMessage(String.Format("You ground-target {0},{1},{2}", groundX, groundY, groundZ), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                if (SiegeWeapon != null)
-                    SiegeWeapon.SetGroundTarget(groundX, groundY, groundZ);
-            }
+            return true;
+        }
+
+        protected override void OnGroundTargetSet()
+        {
+            SiegeWeapon?.SetGroundTarget(GroundTarget.X, GroundTarget.Y, GroundTarget.Z);
         }
 
         /// <summary>
@@ -9806,24 +9846,23 @@ namespace DOL.GS
                 return;
             }
 
-            if (!item.IsMagical)
-                return;
-
             // Check if item is purple con to the player - if so, don't apply bonuses
             ConColor itemConLevel = ItemConColorGrid.GetItemConColor(Level, item.Level);
 
             if (item.Template != null && item.CanBeRefundedForPoints)
             {
-                Out.SendMessage($"[Blackthorn Team]: {item.Name} no longer grants you stats, this item was given out by a Keep Lord in error, you can hand it in to a Keep Lord in exchange for 5 FSM points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                if (item.IsMagical)
+                    Out.SendMessage($"[Blackthorn Team]: {item.Name} no longer grants you stats, this item was given out by a Keep Lord in error, you can hand it in to a Keep Lord in exchange for 5 FSM points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
             else if (itemConLevel >= ConColor.PURPLE && Level < 36)
-            { 
-                Out.SendMessage("This item is too powerful for you to benefit from its magical properties!", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+            {
+                if (item.IsMagical)
+                    Out.SendMessage("This item is too powerful for you to benefit from its magical properties!", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
             }
             else
             {
-
-                Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Magic", item.GetName(0, false))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                if (item.IsMagical)
+                    Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Magic", item.GetName(0, false))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
 
                 if (item.Bonus1 != 0)
                 {
@@ -10232,13 +10271,11 @@ namespace DOL.GS
             if (item.SpellID > 0 && StatBuffChargeIDs.Contains(item.SpellID) && Inventory.EquippedItems.Where(x => x.SpellID == item.SpellID).Count() <= 1)
                 CancelChargeBuff(item.SpellID);
 
-            if (!item.IsMagical)
-                return;
-
             ConColor itemConLevel = ItemConColorGrid.GetItemConColor(Level, item.Level);
             if (item.Template != null && item.CanBeRefundedForPoints)
             {
-                Out.SendMessage($"[Blackthorn Team]: {item.Name} no longer grants you stats, this item was given out by a Keep Lord in error, you can hand it in to a Keep Lord in exchange for 5 FSM points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                if (item.IsMagical)
+                    Out.SendMessage($"[Blackthorn Team]: {item.Name} no longer grants you stats, this item was given out by a Keep Lord in error, you can hand it in to a Keep Lord in exchange for 5 FSM points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
             else if (itemConLevel < ConColor.PURPLE || Level >= 36)
             {
@@ -10369,7 +10406,7 @@ namespace DOL.GS
                 Owner.Out.SendUpdateWeaponAndArmorStats();
                 Owner.Out.SendUpdateMaxSpeed();
                 Owner.Out.SendUpdatePlayerSkills(false);
-                Owner.UpdateEncumbrance();
+                Owner.UpdateEncumbrance(); // Currently also sent by GamePlayerInventory.UpdateChangedSlots, but too early.
                 Owner.UpdatePlayerStatus();
 
                 if (!IsAlive)
@@ -12136,9 +12173,7 @@ namespace DOL.GS
                     MoneyForRealm.Mithril = Mithril;
                     GameServer.Database.SaveObject(MoneyForRealm);
                 }
-
-                //Save realmtimer
-                RealmTimer.SaveRealmTimer(this);
+                 
 
                 SaveSkillsToCharacter();
                 DBCharacter.PlayedTime = PlayedTime;  //We have to set the PlayedTime on the character before setting the LastPlayed
@@ -13909,7 +13944,7 @@ namespace DOL.GS
                 // Aredhel: Bit fishy, necro in caster from could use
                 // Traitor's Dagger... FIXME!
 
-                if (CharacterClass.ID == (int)eCharacterClass.Necromancer|| CharacterClass.ID == (int)eCharacterClass.Disciple)
+                if (CharacterClass is ClassDisciple)
                     return 822;
 
                 switch (Race)

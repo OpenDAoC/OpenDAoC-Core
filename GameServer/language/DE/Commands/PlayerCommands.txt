@@ -135,6 +135,18 @@ Scripts.Players.Battlegroup.Public:			Dies ist nun eine öffentliche Kampfgruppe
 Scripts.Players.Battlegroup.Usage:			Verwendet: /bc <text>
 Scripts.Players.Battlegroup.UsageInvite:		Verwendet: /bg invite <playername>
 
+## /buff
+PLCommands.Buff.Err.NotAllowed:				Dieser Befehl kann hier nicht verwendet werden. Ihr müsst Euch in einer Hauptstadt, einem Grenzfort oder einem Heimatgebiet befinden.
+PLCommands.Buff.Err.NotInGroup:				Ihr müsst in einer Gruppe sein, um nach Klasse zu zielen.
+PLCommands.Buff.Err.ClassNotFound:			Euer Ziel ist nicht in der Gruppe.
+PLCommands.Buff.Err.TooFarAway:				{0} ist zu weit entfernt!
+PLCommands.Buff.Err.NoTarget:				Ihr braucht ein Ziel!
+PLCommands.Buff.Err.CantSeeTarget:			Euer Ziel ist nicht in Sichtweite!
+PLCommands.Buff.Err.InvalidShortcut:		"{0}" ist kein gültiges Kürzel.
+PLCommands.Buff.Err.NoBuffAvailable:		"{0}" stimmt mit keinem Buff überein, den Ihr zaubern könnt.
+PLCommands.Buff.Err.NoPet:					Ihr habt kein Haustier.
+PLCommands.Buff.Warn.SomeOutOfRange:		Nicht erreichbar (zu weit entfernt): {0}
+PLCommands.Buff.Err.NotEnoughPower:			Ihr habt nicht genug Mana, um diesen Zauber zu wirken.
 # Boats
 Scripts.Player.Boat.AlreadyOnBoat:			Dieser Spieler ist bereits in einem Boot!
 Scripts.Player.Boat.BoardingDenied:			Eure Bitte an Bord des {0} kommen zu dürfen wurde abgelehnt.
@@ -352,11 +364,11 @@ Scripts.Player.Guild.DepositTooMuch:			Ihr habt dafür nicht genug Geld!
 Scripts.Player.Guild.DuesOff:				Es werden zur Zeit keine Gildenabgaben gefordert.
 Scripts.Player.Guild.DuesOn:				Die Gildenabgaben belaufen sich zur Zeit auf {0} Prozent.
 Scripts.Player.Guild.EmailSet:				Ihr habt die E-Mail-Adresse für die Gilde auf {0} geändert.
-Scripts.Player.Guild.EmblemAlready:			Eure Gilde hat bereits ein Abzeichen, aber Ihr könnt es für einen stattlichen Betrag von 100 Gold ändern. Wenn Ihr das dennoch zu tun wünscht, sprecht noch einmal mit dem Siegelmacher.	
-Scripts.Player.Guild.EmblemNeedGold:			Ihr benötigt 200 Gold für ein neues Gildenabzeichen.
+Scripts.Player.Guild.EmblemAlready:			Eure Gilde hat bereits ein Abzeichen, aber Ihr könnt es für einen stattlichen Betrag von {0} ändern. Wenn Ihr das dennoch zu tun wünscht, sprecht noch einmal mit dem Siegelmacher.	
+Scripts.Player.Guild.EmblemNeedGold:			Ihr benötigt {0} für ein neues Gildenabzeichen.
 Scripts.Player.Guild.EmblemNeedNPC:			Ihr müßt mit dem Siegelmacher sprechen.
 Scripts.Player.Guild.EmblemNPCNotSelected:		Ihr müßt mit dem Siegelmacher sprechen.	
-Scripts.Player.Guild.EmblemRedo:			Wollt Ihr ein neues Gildenabzeichen für 100 Gold erwerben?
+Scripts.Player.Guild.EmblemRedo:			Wollt Ihr ein neues Gildenabzeichen für {0} erwerben?
 Scripts.Player.Guild.FormNoGroup:			Ihr müßt einer Gruppe angehören um eine Gilde zu gründen.
 Scripts.Player.Guild.FormNoMembers:			Ihr benötigt {0} Spieler in Eurer Gruppe, um eine Gilde zu gründen.
 Scripts.Player.Guild.GuildCreated:			Die Gilde "{0}" wurde gegründet mit {1} als Anführer.
@@ -384,7 +396,7 @@ Scripts.Player.Guild.Help.GuildCancel:			/gc cancel <option> [value] - alle vorh
 Scripts.Player.Guild.Help.GuildClaim:			/gc claim - eine Festung für die Gilde in Anspruch nehmen
 Scripts.Player.Guild.Help.GuildDecline:			/gc decline - eine Einladung für eine Gilde ausschlagen	
 Scripts.Player.Guild.Help.GuildDemote:			/gc demote <rank#> [name] - einen Spieler degradieren (gültige Ränge: 0-10)	
-Scripts.Player.Guild.Help.GuildDeposit:			/gc deposit <amount> - Geld auf das Gildenkonto einzahlen	
+Scripts.Player.Guild.Help.GuildDeposit:			/gc deposit <copp|silv|gold|plat> <amount> - Geld auf das Gildenkonto einzahlen	
 Scripts.Player.Guild.Help.GuildDues:			/gc dues <amount> - Gildenabgaben verlangen {0}-{1}%	
 Scripts.Player.Guild.Help.GuildEdit:			/gc edit - zeige eine Liste der für /gc edit verfügbaren Optionen an	
 Scripts.Player.Guild.Help.GuildEditACHear:		/gc edit <ranknum> achear <y/n> - bestimmt ob der Rang den Allianz-Chat hören kann oder nicht
@@ -417,6 +429,7 @@ Scripts.Player.Guild.Help.GuildGMRemovePlayer:		/gc removeplayer <player> from <
 Scripts.Player.Guild.Help.GuildGMRename:		/gc rename <OldName> to <NewName - benennt eine Gilde um
 Scripts.Player.Guild.Help.GuildInfo:			/gc info - Anzeige der Gildeninformationen
 Scripts.Player.Guild.Help.GuildInvite:			/gc invite [name] -  Spieler in die Gilde einladen, ohne Namensangabe wird anvisierter Spieler eingeladen
+Scripts.Player.Guild.Help.GuildSelfInvite:      /gc selfinvite [name] Lade dich selber von einem anderen Charakter in seine Guilde ein.
 Scripts.Player.Guild.Help.GuildLeader:			/gc leader [name] - einen neuen Gildenanführer ernennen
 Scripts.Player.Guild.Help.GuildList:			/gc list - Anzeige aller Gilden im Reich
 Scripts.Player.Guild.Help.GuildMotd:			/gc motd <text> - Die "Nachricht des Tages" für die Gilde erstellen
@@ -448,7 +461,12 @@ Scripts.Player.Guild.InviteNoSelected:			Ihr müsst erst einen Spieler auswähle
 Scripts.Player.Guild.InviteNoSelf:			Ihr könnt Euch nicht selbst einladen.
 Scripts.Player.Guild.InviteNotThis:			Dieses Mitglied könnt Ihr nicht einladen.
 Scripts.Player.Guild.InviteRecieved:			{0} hat Euch eingeladen seiner Gilde beizutreten.	
-Scripts.Player.Guild.InviteSent:			Ihr habt {0} in Eure Gilde eingeladen.	
+Scripts.Player.Guild.InviteSent:			Ihr habt {0} in Eure Gilde eingeladen.
+Scripts.Player.Guild.SelfInviteNotYourAccount:		Dieser Charakter gehört nicht zu Eurem Konto.
+Scripts.Player.Guild.SelfInviteNotInGuild:		{0} gehört keiner Gilde an.
+Scripts.Player.Guild.SelfInviteGuildNotFound:		Die Gilde dieses Charakters konnte nicht gefunden werden.
+Scripts.Player.Guild.SelfInviteNoPermission:		{0} hat keine Berechtigung, Spieler in die Gilde einzuladen.
+Scripts.Player.Guild.SelfInviteConfirm:			Möchtet Ihr der Gilde '{0}' mithilfe Eures Charakters {1} beitreten?	
 Scripts.Player.Guild.Keep:				Eure Gilde hat auf {0} Anspruch erhoben.	
 Scripts.Player.Guild.LevelUp:				[Guilde] Eure Gilde hat Stufe {0} erreicht!	
 Scripts.Player.Guild.LoginsOff:				Ihr werdet nicht länger über die Anmeldung eines Gildenmitgliedes informiert, gebt "/gc logins" ein, um wieder eine Mitteilung zu bekommen.

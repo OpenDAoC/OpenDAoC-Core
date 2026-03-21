@@ -1692,6 +1692,15 @@ namespace DOL.GS
                 return;
             }
 
+            // Block players who recently left a group — disbanding to bypass the solo
+            // requirement is not allowed. Cache clears on zone change, logout, or release.
+            if (player is BTPlayer btPredatorJoiner && GroupSizeCache.IsRecentGroupMember(btPredatorJoiner))
+            {
+                player.Out.SendMessage($"You recently left a group. The hunt requires a clear mind, wait {Properties.GROUP_SIZE_CACHE_DURATION} minute(s).",
+                    eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
             if (PlayersOnCooldown.ContainsKey(player.InternalID))
             {
                 if (PlayersOnCooldown[player.InternalID] + Properties.PREDATOR_DISQUALIFICATION_COOLDOWN * 60000 >=

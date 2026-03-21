@@ -33,20 +33,27 @@ namespace DOL.AI.Brain
 			AggroRange = 0;
 			ThinkInterval = 1000;
 		}
-		ushort oldModel;
-		GameNPC.eFlags oldFlags;
 		bool changed;
+		bool initialized;
+		ushort originalModel;
+		GameNPC.eFlags originalFlags;
 		public override void Think()
 		{
+			if (!initialized)
+			{
+				originalFlags = Body.Flags;
+				originalModel = Body.Model;
+				initialized = true;
+			}
 			uint hour = WorldMgr.GetCurrentGameTime() / 1000 / 60 / 60;
 			//uint minute = WorldMgr.GetCurrentGameTime() / 1000 / 60 % 60;
 			//log.Warn("Current time: " + hour + ":" + minute);
-			if (hour >= 8 && hour < 12)
+			if (hour >= 8 && hour < 12) // 8am to 12am
 			{
 				if (changed)
 				{
-					Body.Flags = oldFlags;
-					Body.Model = oldModel;
+					Body.Flags = originalFlags;
+					Body.Model = originalModel;
 					changed = false;
 				}
 			}
@@ -54,14 +61,9 @@ namespace DOL.AI.Brain
 			{
 				if (changed == false)
 				{
-					oldFlags = Body.Flags;
 					Body.Flags ^= GameNPC.eFlags.CANTTARGET;
 					Body.Flags ^= GameNPC.eFlags.DONTSHOWNAME;
 					Body.Flags ^= GameNPC.eFlags.PEACE;
-
-					if (oldModel == 0)
-						oldModel = Body.Model;
-
 					Body.Model = 1;
 					changed = true;
 				}

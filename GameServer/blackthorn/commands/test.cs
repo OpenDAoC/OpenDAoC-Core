@@ -69,6 +69,75 @@ namespace DOL.GS.Commands
                         UpdateItemPrices.StartScript(items);
                         break;
                     }*/
+                case "genquest":
+                    RoamingQuestManager.TryGenerateQuestForNpc(player.TargetObject as GameNPC);
+                    break;
+                case "zonelevels":
+                    foreach (var clump in player.CurrentZone.GetNPCsOfZone(eRealm.None).GroupBy(a => (a.Level / 5) * 5).OrderBy(a => a.Key))
+                    {
+                        player.Out.SendMessage($"{player.CurrentZone.Description} has {clump.ToList().Count} monsters level {clump.Key}-{clump.Key + 4}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    }
+                    break;
+                case "questlist":
+                    {
+                        player.Out.SendMessage($"THere are {GameObject.DataQuestCache.Count} quests", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        foreach (var quest in GameObject.DataQuestCache.Where(a => (int)Math.Abs(player.Level - a.Level) <= 3))
+                        {
+                            player.Out.SendMessage($"{quest.Name} is {quest.Level}-{quest.MaxLevel}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        }
+                        break;
+                    }
+                case "roamingnuke":
+                    {
+                        var roamingNPCs = NpcMgr.GetNPCOfZoneID(player.CurrentZone.ID).OfType<RoamingQuestNPC>().ToList();
+                        foreach (GameNPC nn in roamingNPCs)
+                        {
+                            nn.Delete();
+                            nn.DeleteFromDatabase();
+                            NpcMgr.RemoveNPC(nn);
+                            log.Info($"removed");
+                        }
+                        break;
+                    }
+                case "roamingjump":
+                    {
+
+                        var roamingNPCs = NpcMgr.GetNPCOfZoneID(player.CurrentZone.ID).OfType<RoamingQuestNPC>().ToList();
+                        if (roamingNPCs.Count == 0)
+                        {
+                            player.Out.SendMessage($"No roaming npcs in this zone", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                            return;
+                        }
+                        var randomNpc = roamingNPCs[Util.Random(0, roamingNPCs.Count - 1)];
+                        player.MoveTo(randomNpc.CurrentRegionID, randomNpc.X, randomNpc.Y, randomNpc.Z, 100);
+                        break;
+                    }
+                case "recipe":
+                    Recipe selection = CraftRecipe.SelectRecipeForPlayer(player, player.TargetObject.Level);
+                    if (selection == null || selection.Product == null)
+                    {
+                        player.Out.SendMessage($"no recipe to give", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        return;
+                    }
+
+                    CraftRecipe.GiveRecipeToPlayer(player, selection);
+                    break;
+                case "jump":
+                    player.MoveTo(player.TargetObject.CurrentRegionID, player.TargetObject.X, player.TargetObject.Y, player.TargetObject.Z, player.TargetObject.Heading);
+                    break;
+                case "nukeexcept":
+                    if (player.TargetObject == null)
+                    {
+                        return;
+                    }
+                    foreach (GameNPC npc in player.GetNPCsInRadius(2000))
+                    {
+                        if (player.TargetObject.ObjectID != npc.ObjectID)
+                        {
+                            npc.Die(player);
+                        }
+                    }
+                    break;
                 case "keepc":
                     if (player.TargetObject is GameKeepGuard guard && guard.Component != null)
                     {
@@ -441,8 +510,9 @@ namespace DOL.GS.Commands
                     break;
                 case "path":
                     Vector3 playerPos = new(player.X, player.Y, player.Z);
-                    Vector3? roof = PathingMgr.Instance.GetRoofAbove(player.CurrentZone, playerPos, WorldMgr.VISIBILITY_DISTANCE);
-                    Vector3? floor = PathingMgr.Instance.GetFloorBeneath(player.CurrentZone, playerPos, WorldMgr.VISIBILITY_DISTANCE);
+                    EDtPolyFlags[] filters = PathfindingProvider.Instance.DefaultFilters;
+                    Vector3? roof = PathfindingProvider.Instance.GetRoofAbove(player.CurrentZone, playerPos, WorldMgr.VISIBILITY_DISTANCE, filters);
+                    Vector3? floor = PathfindingProvider.Instance.GetFloorBeneath(player.CurrentZone, playerPos, WorldMgr.VISIBILITY_DISTANCE, filters);
 
                     List<string> parts = [];
 
@@ -457,16 +527,16 @@ namespace DOL.GS.Commands
                     if (message.Length > 0)
                     {
                         player.Out.SendMessage(message, eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                        Queue<WrappedPathPoint> wrappedPathPoints = new(2);
+                        RingQueue<WrappedPathfindingNode> WrappedPathfindingNodes = new(2);
 
                         if (roof != null)
-                            wrappedPathPoints.Enqueue(new WrappedPathPoint(roof.Value, EDtPolyFlags.JUMP));
+                            WrappedPathfindingNodes.Enqueue(new WrappedPathfindingNode(roof.Value, EDtPolyFlags.Jump));
 
                         if (floor != null)
-                            wrappedPathPoints.Enqueue(new WrappedPathPoint(floor.Value, EDtPolyFlags.WALK));
+                            WrappedPathfindingNodes.Enqueue(new WrappedPathfindingNode(floor.Value, EDtPolyFlags.Walk));
 
                         PathVisualization pathVisualization = new();
-                        pathVisualization.Visualize(wrappedPathPoints, player.CurrentRegion);
+                        pathVisualization.Visualize(WrappedPathfindingNodes, player.CurrentRegion);
                         pathVisualization.StartCleanupTimer(10000);
                     }
                     else

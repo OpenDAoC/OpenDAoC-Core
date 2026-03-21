@@ -765,7 +765,7 @@ namespace DOL.Database
 		public IList<TObject> SelectObjects<TObject>(WhereClause whereClause)
 			where TObject : DataObject
 		{
-			return MultipleSelectObjects<TObject>(new[] { whereClause }).First();
+			return MultipleSelectObjects<TObject>(new[] { whereClause }).FirstOrDefault();
 		}
 
 		public List<TObject> SelectObjectsRaw<TObject>(string where)

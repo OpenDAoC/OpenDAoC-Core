@@ -11,6 +11,7 @@ namespace DOL.Database
 	{
 		private string m_accountName;
 		private int m_accountSlot;
+		private byte m_specSwapId;
 
 		private DateTime m_creationDate;
 		private DateTime m_lastPlayed;
@@ -219,6 +220,7 @@ namespace DOL.Database
             m_autoloot = true;
             m_lastLevelUp = DateTime.Now;
             m_castsequenceautoupgrade = true;
+            m_specSwapId = 1;
         }
 
 		/// <summary>
@@ -558,6 +560,24 @@ namespace DOL.Database
 			{
 				Dirty = true;
 				m_accountName = value;
+			}
+		}
+
+		[DataElement(AllowDbNull = false)]
+		public byte SpecSwapId
+		{
+			get
+			{
+				if (m_specSwapId < 1 || m_specSwapId > 5)
+					return 1;
+
+				return m_specSwapId;
+			}
+			set
+			{
+				byte normalized = value < 1 ? (byte)1 : (value > 5 ? (byte)5 : value);
+				Dirty = true;
+				m_specSwapId = normalized;
 			}
 		}
 

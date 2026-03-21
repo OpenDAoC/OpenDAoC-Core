@@ -152,13 +152,13 @@ namespace DOL.GS.Effects
         {
             List<GameLiving> potentialTargets = GameLoop.GetListForTick<GameLiving>();
 
-            foreach (GamePlayer playerTarget in WorldMgr.GetPlayersCloseToSpot(OwnerPlayer.CurrentRegionID, OwnerPlayer.GroundTarget.X, OwnerPlayer.GroundTarget.Y, OwnerPlayer.GroundTarget.Z, EFFECT_RADIUS))
+            foreach (GamePlayer playerTarget in WorldMgr.GetPlayersCloseToSpot(OwnerPlayer.CurrentRegionID, OwnerPlayer.GroundTarget, EFFECT_RADIUS))
             {
                 if (IsValidTarget(OwnerPlayer, playerTarget))
                     potentialTargets.Add(playerTarget);
             }
 
-            foreach (GameNPC npcTarget in WorldMgr.GetNPCsCloseToSpot(OwnerPlayer.CurrentRegionID, OwnerPlayer.GroundTarget.X, OwnerPlayer.GroundTarget.Y, OwnerPlayer.GroundTarget.Z, EFFECT_RADIUS))
+            foreach (GameNPC npcTarget in WorldMgr.GetNPCsCloseToSpot(OwnerPlayer.CurrentRegionID, OwnerPlayer.GroundTarget, EFFECT_RADIUS))
             {
                 if (npcTarget is GameSiegeWeapon)
                     continue;
@@ -180,8 +180,13 @@ namespace DOL.GS.Effects
                 if (!GameServer.ServerRules.IsAllowedToAttack(attacker, target, true))
                     return false;
 
-                if (Properties.VOLLEY_ROOF_CHECK && PathingMgr.Instance.GetRoofAbove(target.CurrentZone, new(target.X, target.Y, target.Z), ROOF_SEARCH_MAX_HEIGHT).HasValue)
-                    return false;
+                if (Properties.VOLLEY_ROOF_CHECK)
+                {
+                    EDtPolyFlags[] filters = PathfindingProvider.Instance.DefaultFilters;
+
+                    if (PathfindingProvider.Instance.GetRoofAbove(target.CurrentZone, new(target.X, target.Y, target.Z), ROOF_SEARCH_MAX_HEIGHT, filters).HasValue)
+                        return false;
+                }
 
                 return true;
             }
@@ -226,7 +231,7 @@ namespace DOL.GS.Effects
                 return;
             }
 
-            if (player.GroundTarget == null)
+            if (!player.GroundTarget.IsValid)
             {
                 player.Out.SendMessage("You must have a ground target to use Volley!", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                 return;

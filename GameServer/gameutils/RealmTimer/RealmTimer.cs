@@ -8,7 +8,6 @@ namespace DOL.GS.Utils;
 //Utility class for checking realmtimer of a character/account and acting accordingly 
 public class RealmTimer
 {
-
     public static bool CanPvP(GamePlayer player)
     {
         if (ServerProperties.Properties.PVP_REALM_TIMER_MINUTES == 0) return true;
@@ -34,9 +33,10 @@ public class RealmTimer
 
     public static void CheckRealmTimer(GamePlayer player)
     {
-        if(player == null || player.CurrentZone == null)
+        if (player == null || player.CurrentZone == null)
             return;
-            
+
+
         bool playerInRVRZone = false;
         if (player.CurrentZone.IsRvR)
         {
@@ -89,30 +89,7 @@ public class RealmTimer
         }
 
     }
-
-    public static void SaveRealmTimer(GamePlayer player)
-    {
-        //Don't save realmtimer during duels
-        if (player.DuelPartner != null)
-            return;
-
-        DbAccount playerAccount = player.Client.Account;
-        DateTime LastCombatTickPvPDateTime = DateTime.Now.AddMilliseconds(-(GameLoop.GameLoopTime - player.LastCombatTickPvP));
-
-        //Don't update realmtimer it is still in effect and players realm is not the realm_timer_realm
-        eRealm current_realm_timer_realm = (eRealm)CurrentRealm(player);
-        if(current_realm_timer_realm != eRealm.None && player.Realm != current_realm_timer_realm)
-            return;
-        //Save realm timer if LastCombatTickPvPDateTime is more recent than what is saved in DB
-        else if(player.LastCombatTickPvP > 0 && LastCombatTickPvPDateTime > playerAccount.Realm_Timer_Last_Combat)
-        {
-            playerAccount.Realm_Timer_Last_Combat = LastCombatTickPvPDateTime;
-            playerAccount.Realm_Timer_Realm = (int)player.Realm;
-       //     GameServer.Database.SaveObject(playerAccount);
-        }
-
-        
-    }
+     
 
     public static int CurrentRealm(GamePlayer player)
     {

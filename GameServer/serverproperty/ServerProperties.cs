@@ -2732,6 +2732,9 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("classes", "volley_roof_check", "Enables roof obstruction checks for Volley", false)]
 		public static bool VOLLEY_ROOF_CHECK;
 
+		[ServerProperty("classes", "ground_target_snap_max_distance", "Max snap distance for ground-targets onto a walkable surface. Failed checks invalidate the ground target. (0 = disabled)", 32f)]
+		public static float GROUND_TARGET_SNAP_MAX_DISTANCE;
+
 		#endregion
 
 		#region SPELLS
@@ -3157,6 +3160,11 @@ namespace DOL.GS.ServerProperties
 
 
 
+        [ServerProperty("blackthorn", "launcher_error", "launcher_error", "Your launcher is outdated, please download the latest version from https://blackthorn-daoc.com/launcher")]
+        public static string LAUNCHER_ERROR;
+        [ServerProperty("blackthorn", "game_ip", "game_ip", "178.104.43.161")]
+        public static string GAME_IP;
+
         [ServerProperty("blackthorn", "realm_task_reward_scout_area_mult", "realm_task_reward_scout_area_mult", 0.1)]
         public static double REALM_TASK_REWARD_SCOUT_AREA_MULT;
 
@@ -3307,6 +3315,13 @@ namespace DOL.GS.ServerProperties
         
         [ServerProperty("blackthorn", "group_size_xp_bonus", "Group bonus values for different member counts (1,2,3,4,5,6,7,8)", "0.5,0.35,0.20,0.10,0.05,0.025,0.01,0.01")]
         public static string GROUP_SIZE_XP_BONUS;
+
+        /// <summary>
+        /// How many minutes a player's recent group size is remembered after leaving a group.
+        /// Cleared immediately on zone change, logout, or death+release.
+        /// </summary>
+        [ServerProperty("blackthorn", "group_size_cache_duration", "Minutes a player's recent group size is remembered after leaving a group. Cleared instantly on zone change, logout, or release.", 5)]
+        public static int GROUP_SIZE_CACHE_DURATION;
 
         // Predator System - Disqualification & Cooldowns
         [ServerProperty("predator", "predator_disqualification_cooldown", "How long in minutes before a disqualified player can rejoin the hunt", 5)]
@@ -3750,3 +3765,4 @@ namespace DOL.GS.ServerProperties
 		}
 	}
 }
+

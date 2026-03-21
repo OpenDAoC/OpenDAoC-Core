@@ -195,7 +195,7 @@ namespace DOL.GS.PacketHandler
         PositionUpdate = 0xA9,               // 0x01 ^ 168
         SellRequest = 0x79,                  // 0xD1 ^ 168
         SetMarketPrice = 0x1A,               // 0xB2 ^ 168
-        TrainHandlerOld = 0x7C,              // 0xD4 ^ 168
+        ChampionTrainHandler = 0x7C,         // 0xD4 ^ 168
         TrainHandler = 0x53,                 // 0xFB ^ 168
         TrainWindowHandler = 0x7B,           // 0xD3 ^ 168
         WithDrawMerchantMoney = 0x1C,        // 0xB4 ^ 168
@@ -717,7 +717,7 @@ namespace DOL.GS.PacketHandler
         void SendConcentrationList();
         void SendUpdateCraftingSkills();
         void SendChangeTarget(GameObject newTarget);
-        void SendChangeGroundTarget(Point3D newTarget);
+        void SendChangeGroundTarget(int x, int y, int z);
         void SendPetWindow(GameLiving pet, ePetWindowAction windowAction, eAggressionState aggroState, eWalkState walkState);
         void SendPlaySound(eSoundType soundType, ushort soundID);
         void SendNPCsQuestEffect(GameNPC npc, eQuestIndicator indicator);

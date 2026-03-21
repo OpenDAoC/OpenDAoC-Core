@@ -33,6 +33,8 @@ namespace DOL.GS.Quests
     public class DQRewardQ : AbstractQuest
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private const string FinishCommandHintTempKeyPrefix = "QUEST_FINISH_HINT_SENT_";
+        private const int InFieldQuestMaxBubblePercent = 50;
 
         protected int m_step = 1;
         protected DBRewardQuest m_dataQuest = null;
@@ -106,6 +108,15 @@ namespace DOL.GS.Quests
 
             }
         }
+
+        public bool IsInFieldQuest
+        {
+            get
+            {
+                return DBDataQuest?.Creator == "InFieldQuestGen"; 
+            }
+        }
+
         public Dictionary<string, object> StartCriteria
         {
             get;
@@ -322,6 +333,7 @@ namespace DOL.GS.Quests
             {
                 CurrentGoal = Goals[0];
             }
+            RefreshActiveGoals();
             if (dataQuest.Metadata != null)
             {
                 QuestMetadata metadata = JsonConvert.DeserializeObject<QuestMetadata>(dataQuest.Metadata.ToString());
@@ -445,6 +457,7 @@ namespace DOL.GS.Quests
                     CurrentGoal.Load();
 
                 }
+                RefreshActiveGoals();
 
                 // QuestFinishers = Givers.ToList();
                 /*bool customFinishSystem = Goals.SelectMany(a => a.Triggers).ToList().Exists(A => A.PlayerAction == EPlayerAction.InteractWithNPC && A.TriggerResults.Exists(b => b.ResultType == ETriggerResult.FinishQuestAtNPC));
@@ -620,7 +633,14 @@ namespace DOL.GS.Quests
             {
                 //m_endTime = DateTime.UtcNow.AddHours(8);
                 int hoursToAdd = 7 * 24;
-                m_endTime = DateTime.UtcNow.AddHours(hoursToAdd); //for beta release, lets do a week
+                
+                // [BT] Roaming quests have a shorter duration set by the NPC
+                if (m_dataQuest != null && m_dataQuest.Creator == "RoamingGenerator")
+                {
+                    hoursToAdd = 1;
+                }
+
+                m_endTime = DateTime.UtcNow.AddHours(hoursToAdd); 
                 if (m_dataQuest != null)
                 {
                     m_dataQuest.EndTime = m_endTime;
@@ -757,7 +777,7 @@ namespace DOL.GS.Quests
 
                 // Get all optional rewards for this quest from the DBRewardQuestReward table
 
-                var optionalRewards = GameObject.QuestRewardCache.Where(a => a.QuestID == m_questID && a.IsOptional).ToList();
+                var optionalRewards = GameObject.QuestRewardCache.Where(a => a != null && a.QuestID == m_questID && a.IsOptional).ToList();
                 if (optionalRewards != null && optionalRewards.Count > 0)
                 {
                     string playerClass = player?.CharacterClass?.Name?.ToLower();
@@ -792,7 +812,7 @@ namespace DOL.GS.Quests
                 // Get all final rewards for this quest from the DBRewardQuestReward table
               //  var finalRewards = GameServer.Database.SelectObjects<DBRewardQuestReward>("QuestID = ? AND IsOptional = '0'", m_questID);
                // var finalRewards = GameServer.Database.SelectObjects<DBRewardQuestReward>(DB.Column("QuestID").IsEqualTo(m_questID).And(DB.Column("IsOptional").IsEqualTo(0)));
-                var finalRewards = GameObject.QuestRewardCache.Where(a => a.QuestID == m_questID && a.IsOptional == false).ToList();
+                var finalRewards = GameObject.QuestRewardCache.Where(a => a != null && a.QuestID == m_questID && a.IsOptional == false).ToList();
                 if (finalRewards != null && finalRewards.Count > 0)
                 {
                     foreach (var reward in finalRewards)
@@ -900,6 +920,7 @@ namespace DOL.GS.Quests
                         CurrentGoal = goal;
                     }
                 }
+                RefreshActiveGoals();
                 m_questPlayer.Out.SendQuestListUpdate();
 
                 if (m_questPlayer is BTPlayer btp)
@@ -1260,7 +1281,7 @@ namespace DOL.GS.Quests
         /// <returns></returns>
         public override bool CheckQuestQualification(GameObject giver, GamePlayer player)
         {
-            if (player.LevelToUse < m_minLevel || player.LevelToUse > m_maxLevel)
+            if (!IsInFieldQuest && (player.LevelToUse < m_minLevel || player.LevelToUse > m_maxLevel))
             {
                 return false;
             }
@@ -1381,13 +1402,51 @@ namespace DOL.GS.Quests
             get { return m_rewardMoney; }
         }
 
-
         /// <summary>
         /// Xp reward for completing quest
         /// </summary>
         public virtual long RewardXP
         {
             get { return m_rewardXP; }
+        }
+
+        public virtual long EffectiveRewardXP(GamePlayer player)
+        {
+            if (player == null)
+            {
+                return RewardXP;
+            }
+
+            return EffectiveRewardXPForLevel(player.Level);
+        }
+
+        public virtual long EffectiveRewardXPForLevel(int playerLevel)
+        {
+            long baseRewardXp = RewardXP;
+            if (!IsInFieldQuest)
+            {
+                return baseRewardXp;
+            }
+
+            long levelSpanXp = GetExperienceSpanForLevel(playerLevel);
+            if (levelSpanXp <= 0)
+            {
+                return 0;
+            }
+
+            long inFieldXpCap = (long)(levelSpanXp * (InFieldQuestMaxBubblePercent / 100.0));
+            return Math.Min(baseRewardXp, inFieldXpCap);
+        }
+
+        private static long GetExperienceSpanForLevel(int playerLevel)
+        {
+            if (playerLevel < 1 || playerLevel >= GamePlayer.MAX_LEVEL)
+            {
+                return 0;
+            }
+
+            return GamePlayer.GetExperienceAmountForLevel(playerLevel + 1) -
+                GamePlayer.GetExperienceAmountForLevel(playerLevel);
         }
 
         /// <summary>
@@ -1434,27 +1493,40 @@ namespace DOL.GS.Quests
         /// </summary>		
         public int ExperiencePercent(GamePlayer player)
         {
-            int currentLevel = player.Level;
-            if (currentLevel > GamePlayer.MAX_LEVEL)
+            if (player == null)
             {
                 return 0;
             }
-            long experienceToLevel = player.GetExperienceNeededForLevel(currentLevel + 1) -
-                player.GetExperienceNeededForLevel(currentLevel);
 
-            return (int)((RewardXP * 100) / experienceToLevel);
+            int currentLevel = player.Level;
+            if (currentLevel >= GamePlayer.MAX_LEVEL)
+            {
+                return 0;
+            }
+
+            long experienceToLevel = GetExperienceSpanForLevel(currentLevel);
+            if (experienceToLevel <= 0)
+            {
+                return 0;
+            }
+
+            return (int)((EffectiveRewardXP(player) * 100) / experienceToLevel);
         }
         public int ExperiencePercent(int playerLevel)
         {
             int currentLevel = playerLevel;
-            if (currentLevel > 50)
+            if (currentLevel >= GamePlayer.MAX_LEVEL)
             {
                 return 0;
             }
-            long experienceToLevel = GamePlayer.GetExperienceAmountForLevel(currentLevel + 1) -
-                GamePlayer.GetExperienceAmountForLevel(currentLevel);
 
-            return (int)((RewardXP * 100) / experienceToLevel);
+            long experienceToLevel = GetExperienceSpanForLevel(currentLevel);
+            if (experienceToLevel <= 0)
+            {
+                return 0;
+            }
+
+            return (int)((EffectiveRewardXPForLevel(currentLevel) * 100) / experienceToLevel);
         }
 
 
@@ -1549,6 +1621,7 @@ namespace DOL.GS.Quests
                         break;
                     }
                 }
+                RefreshActiveGoals();
                 if (m_questPlayer is BTPlayer btp)
                 {
                     btp.OnQuestsChanged();
@@ -1578,6 +1651,7 @@ namespace DOL.GS.Quests
                 {
 
                     CurrentGoal.Advance();
+                    TrySendInFieldFinishCommandHint();
                     //_questPlayer.Out.SendQuestListUpdate(); //TODO check which is better, this call, or the one in the questgoal.advance
 
 
@@ -1610,6 +1684,7 @@ namespace DOL.GS.Quests
                                 break;
                             }
                         }
+                        RefreshActiveGoals();
                         m_questPlayer.Out.SendQuestListUpdate();
 
                     }
@@ -1633,6 +1708,121 @@ namespace DOL.GS.Quests
             }
 
             return false;
+        }
+
+        public virtual bool AdvanceQuestStepById(int questStepId, GameObject obj = null)
+        {
+            try
+            {
+                bool advance = false;
+                if (ExecuteCustomQuestStep(QuestPlayer, Step, eGoalTypeCheck.Step))
+                {
+                    advance = true;
+                }
+
+                if (!advance)
+                {
+                    return false;
+                }
+
+                DQRQuestGoal goalToAdvance = Goals.FirstOrDefault(g => g.ID == questStepId);
+                if (goalToAdvance == null || goalToAdvance.Current >= goalToAdvance.Target)
+                {
+                    return false;
+                }
+
+                int previousCurrentGoalId = CurrentGoal?.ID ?? 0;
+                goalToAdvance.Advance();
+                TrySendInFieldFinishCommandHint();
+
+                if (GoalsCompleted() && goalToAdvance.Type == DQRQuestGoal.GoalType.InteractFinish)
+                {
+                    if (obj as GameNPC != null && FinishName == obj.Name)
+                    {
+                        m_questPlayer.Out.SendQuestRewardWindow(obj as GameNPC, m_questPlayer, this);
+                        return true;
+                    }
+                }
+
+                if (goalToAdvance.Current >= goalToAdvance.Target && m_questPlayer is BTPlayer btp2)
+                {
+                    btp2.OnDoAction(EPlayerAction.QuestStepFininshed, new QuestStepFininshedEventArgs(this.ID, goalToAdvance.ID));
+                }
+
+                DQRQuestGoal nextGoal = Goals.OrderBy(a => a.GoalIndex).FirstOrDefault(g => g.Current < g.Target);
+                if (nextGoal != null)
+                {
+                    CurrentGoal = nextGoal;
+                    if (previousCurrentGoalId != nextGoal.ID)
+                    {
+                        CurrentGoal.OnAdvanceToStep(m_questPlayer as BTPlayer);
+                        string receiveStepMessage = CurrentGoal.ReceiveStepMessage;
+                        if (!string.IsNullOrEmpty(receiveStepMessage))
+                        {
+                            m_questPlayer.Out.SendMessage(receiveStepMessage, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                        }
+                    }
+                }
+                RefreshActiveGoals();
+
+                m_questPlayer.Out.SendQuestListUpdate();
+                m_questPlayer.OnProgressQuestStep(this, goalToAdvance);
+
+                if (m_questPlayer is BTPlayer btp)
+                {
+                    btp.OnQuestsChanged();
+                }
+
+                foreach (GameNPC npc in m_questPlayer.GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                {
+                    UpdateQuestIndicator(npc, m_questPlayer);
+                }
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                log.Error("DataQuest [" + ID + "] AdvanceQuestStepById error when advancing step " + questStepId, ex);
+                if (QuestPlayer != null)
+                {
+                    ChatUtil.SendDebugMessage(QuestPlayer, "[DEBUG] AdvanceQuestStepById error when advancing step " + questStepId + ": " + ex.Message);
+                }
+            }
+
+            return false;
+        }
+
+        public List<int> GetActiveGoalIds()
+        {
+            RefreshActiveGoals();
+            return Goals.Where(g => g.IsActive).Select(g => g.ID).ToList();
+        }
+
+        public void RefreshActiveGoals()
+        {
+            if (Goals == null || Goals.Count == 0)
+            {
+                return;
+            }
+
+            foreach (var goal in Goals)
+            {
+                goal.IsActive = false;
+            }
+
+            if (IsInFieldQuest)
+            {
+                foreach (var goal in Goals.Where(g => !g.IsAchieved && g.Type != DQRQuestGoal.GoalType.InteractFinish))
+                {
+                    goal.IsActive = true;
+                }
+                return;
+            }
+
+            if (CurrentGoal != null && CurrentGoal.Current < CurrentGoal.Target)
+            {
+                CurrentGoal.IsActive = true;
+            }
         }
 
 
@@ -1784,10 +1974,12 @@ namespace DOL.GS.Quests
                     if (rewardArgs == null)
                         return;
 
-                    if (WorldMgr.GetObjectByIDFromRegion(player.CurrentRegionID, (ushort)rewardArgs.QuestGiverID) is not GameLiving giver)
-                        return;
-
                     DQRewardQ questFromArgs = player.TempProperties.GetProperty<DQRewardQ>(DQRewardQ.QUEST_ID_PROPERTY_KEY);
+                    GameLiving giver = WorldMgr.GetObjectByIDFromRegion(player.CurrentRegionID, (ushort)rewardArgs.QuestGiverID) as GameLiving;
+                    if (giver == null)
+                    {
+                        giver = questFromArgs?.Givers.FirstOrDefault() as GameNPC;
+                    }
                   //  int questIndex = rewardArgs.QuestID;
                     
                     if (questFromArgs == null)
@@ -1870,6 +2062,53 @@ namespace DOL.GS.Quests
             player.OnQuestsChanged();
             return true;
 
+        }
+
+        private void TrySendInFieldFinishCommandHint()
+        {
+            if (m_questPlayer == null || CurrentGoal == null)
+            {
+                return;
+            }
+
+            if (!IsInFieldQuest)
+            {
+                return;
+            }
+
+            if (!AreInFieldObjectivesComplete())
+            {
+                return;
+            }
+
+            string hintKey = $"{FinishCommandHintTempKeyPrefix}{ID}";
+            if (m_questPlayer.TempProperties.GetProperty<bool>(hintKey))
+            {
+                return;
+            }
+
+            m_questPlayer.TempProperties.SetProperty(hintKey, true);
+            m_questPlayer.Out.SendMessage("Quest complete! Type /finish to claim your reward.", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+        }
+
+        private bool AreInFieldObjectivesComplete()
+        {
+            bool hasNonFinishObjectives = false;
+            foreach (var goal in Goals)
+            {
+                if (goal.Type == DQRQuestGoal.GoalType.InteractFinish)
+                {
+                    continue;
+                }
+
+                hasNonFinishObjectives = true;
+                if (!goal.IsAchieved)
+                {
+                    return false;
+                }
+            }
+
+            return hasNonFinishObjectives;
         }
         public virtual bool CanFinishQuestAtNPC(GameNPC npc, GamePlayer player)
         {
@@ -1982,7 +2221,8 @@ namespace DOL.GS.Quests
                     const string xpError = "Your XP is turned off, you must turn it on to complete this quest!";
                     const string rpError = "Your RP is turned off, you must turn it on to complete this quest!";
 
-                    if (RewardXP > 0)
+                    long effectiveRewardXP = EffectiveRewardXP(m_questPlayer);
+                    if (effectiveRewardXP > 0)
                     {
                         if (!m_questPlayer.GainXP) // deny finishing quest if xp or rp is turned off for player
                         {
@@ -1995,7 +2235,7 @@ namespace DOL.GS.Quests
                             return false;
                         }
 
-                        m_questPlayer.GainExperience(eXPSource.Quest, RewardXP);
+                        m_questPlayer.GainExperience(eXPSource.Quest, effectiveRewardXP);
                     }
 
                     if (RewardRP > 0)

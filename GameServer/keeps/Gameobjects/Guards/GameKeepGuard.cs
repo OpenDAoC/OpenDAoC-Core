@@ -434,21 +434,21 @@ namespace DOL.GS.Keeps
             {
                 bool foundGuard = false;
 
-                foreach (GameKeepGuard guard in PatrolGroup.PatrolGuards)
-                {
-                    if (guard.IsAlive && guard.CurrentWaypoint != null)
-                    {
-                        CurrentWaypoint = guard.CurrentWaypoint;
-                        m_changingPositions = true;
-                        MoveTo(guard.CurrentRegionID, guard.X - Util.Random(200, 350), guard.Y - Util.Random(200, 350), guard.Z, guard.Heading);
-                        m_changingPositions = false;
-                        foundGuard = true;
-                        break;
-                    }
-                }
+				foreach (GameKeepGuard guard in PatrolGroup.PatrolGuards)
+				{
+					if (guard.IsAlive && guard.CurrentPathPoint != null)
+					{
+						CurrentPathPoint = guard.CurrentPathPoint;
+						m_changingPositions = true;
+						MoveTo(guard.CurrentRegionID, guard.X, guard.Y, guard.Z, guard.Heading);
+						m_changingPositions = false;
+						foundGuard = true;
+						break;
+					}
+				}
 
-                if (!foundGuard)
-                    CurrentWaypoint = PatrolGroup.PatrolPath;
+				if (!foundGuard)
+					CurrentPathPoint = PatrolGroup.PatrolPath;
 
                 MoveOnPath(Patrol.PATROL_SPEED);
             }

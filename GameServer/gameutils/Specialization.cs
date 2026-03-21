@@ -253,7 +253,7 @@ namespace DOL.GS
 
 				dict.Add(sl, SkillBase.GetSpellList(sl.KeyName)
 						 .Where(item => { 
-							 if (living is GamePlayer player && player.Bolstered && item.SpellType.ToString().Contains("Summon"))
+							 if (living is GamePlayer player && player.Bolstered && Blackthorn_BGBolsterECSEffect.IsSpeccedSpellFreeForBolster(item))
                              {
                                  int maxLvl = player.BolsterLevel;
                                  if (sl.IsBaseLine)

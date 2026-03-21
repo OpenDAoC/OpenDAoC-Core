@@ -1,4 +1,5 @@
 using DOL.GS.PacketHandler;
+using DOL.GS.Effects;
 
 namespace DOL.GS.Commands
 {
@@ -9,6 +10,20 @@ namespace DOL.GS.Commands
 		"/xp <on/off>")]
 	public class XPCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
+		private static bool GroupHasActiveDownLevel(GamePlayer player)
+		{
+			if (player?.Group == null)
+				return false;
+
+			foreach (GamePlayer groupMember in player.Group.GetPlayersInTheGroup())
+			{
+				if (EffectListService.GetEffectOnTarget(groupMember, eEffect.DownLevel) != null)
+					return true;
+			}
+
+			return false;
+		}
+
 		public void OnCommand(GameClient client, string[] args)
 		{
 			if (args.Length < 2)
@@ -27,6 +42,13 @@ namespace DOL.GS.Commands
 			}
 			else if (args[1].ToLower().Equals("off"))
 			{
+				if (GroupHasActiveDownLevel(client.Player))
+				{
+					client.Player.GainXP = true;
+					client.Out.SendMessage("You cannot use '/xp off' while someone in your group is using /downlevel.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+					return;
+				}
+
 				client.Player.GainXP = false;
 				client.Out.SendMessage("Your xp flag is OFF. You will no longer gain experience points. Use '/xp on' to start gaining experience points again.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 			}

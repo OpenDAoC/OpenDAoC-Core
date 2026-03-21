@@ -109,6 +109,8 @@ namespace DOL.GS.Commands
 	     "'/mob trigger <type> <chance> <emote> <text>' adds a trigger to targeted mob class.  Use '/mob trigger help' for more info.",
 	     "'/mob trigger info' Give trigger informations.",
 	     "'/mob trigger remove <id>' Remove a trigger.",
+	     "'/mob tag add <key>' validates key in entitytag and adds to targeted mob.",
+	     "'/mob tag remove <key>' validates key in entitytag and removes from targeted mob.",
 	     "'/mob ownerid <id>' Sets and saves the OwnerID for this mob."
 		)]
 	public class MobCommandHandler : AbstractCommandHandler, ICommandHandler
@@ -243,6 +245,7 @@ namespace DOL.GS.Commands
 						case "reload": reload(client, targetMob, args); break;
 						case "findname": findname(client, args); break;
 						case "trigger": trigger(client, targetMob, args); break;
+						case "tag": tag(client, targetMob, args); break;
 					case "respawnarea": respawnarea(client, targetMob, args); break;
                     default:
 						DisplaySyntax(client);
@@ -1130,6 +1133,7 @@ namespace DOL.GS.Commands
 
 		private void remove(GameClient client, GameNPC targetMob, string[] args)
 		{
+			if (targetMob == null) return;
 			string mobName = targetMob.Name;
 
 			targetMob.StopAttack();
@@ -3247,6 +3251,96 @@ namespace DOL.GS.Commands
 			catch (Exception)
 			{
 				DisplaySyntax(client, args[1]);
+			}
+		}
+
+		private void tag(GameClient client, GameNPC targetMob, string[] args)
+		{
+			if (targetMob == null)
+			{
+				DisplayMessage(client, "You must target a mob first.");
+				return;
+			}
+
+			if (args.Length < 4)
+			{
+				DisplayMessage(client, "Usage: /mob tag <add|remove> <key>");
+				return;
+			}
+
+			string action = args[2].ToLowerInvariant();
+			string key = args[3];
+
+			if (string.IsNullOrWhiteSpace(key))
+			{
+				DisplayMessage(client, "Tag key cannot be empty.");
+				return;
+            }
+
+			DbEntityTag validTag =  GameServer.Database.SelectObject<DbEntityTag>(DB.Column("TagKey").IsEqualTo(key));
+
+            if (validTag == null)
+            {
+                DisplayMessage(client, $"Invalid tag key {key}. Add it to entitytag first.");
+				return;
+			}
+
+			string mobId = targetMob.InternalID;
+            if (string.IsNullOrWhiteSpace(mobId))
+			{
+				DisplayMessage(client, "This mob has no database ObjectId.");
+				return;
+			}
+			key = validTag.TagKey;
+
+			switch (action)
+			{
+				case "add":
+                    {
+                        DbEntityTagMob existing = GameServer.Database.SelectObject<DbEntityTagMob>(
+						DB.Column(nameof(DbEntityTagMob.MobID)).IsEqualTo(mobId)
+							.And(DB.Column(nameof(DbEntityTagMob.TagID)).IsEqualTo(key)));
+
+					string value = existing?.Value ?? string.Empty;
+					if (existing == null)
+					{
+						GameServer.Database.AddObject(new DbEntityTagMob
+						{
+							MobID = mobId,
+							TagID = key,
+							Value = value
+						});
+					}
+
+					targetMob.AddOrUpdateEntityTag(key, value);
+						DisplayMessage(client, $"Added tag {key} to mob {targetMob.Name}.");
+					return;
+				}
+
+                case "remove":
+				{
+					IList<DbEntityTagMob> existingRows = GameServer.Database.SelectObjects<DbEntityTagMob>(
+						DB.Column(nameof(DbEntityTagMob.MobID)).IsEqualTo(mobId)
+							.And(DB.Column(nameof(DbEntityTagMob.TagID)).IsEqualTo(key)));
+
+					if (existingRows == null || existingRows.Count == 0)
+					{
+						DisplayMessage(client, $"Mob {targetMob.Name} does not have tag {key}.");
+						return;
+					}
+
+					foreach (DbEntityTagMob row in existingRows)
+						GameServer.Database.DeleteObject(row);
+
+					targetMob.RemoveEntityTag(key);
+					DisplayMessage(client, $"Removed tag {key} from mob {targetMob.Name}.");
+					return;
+				}
+				default:
+				{
+					DisplayMessage(client, "Usage: /mob tag <add|remove> <key>");
+					return;
+				}
 			}
 		}
 

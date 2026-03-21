@@ -578,7 +578,12 @@ namespace DOL.GS
                 var task = GetPlayerTask(p);
                 if (task != null && task.CurrentTaskPoints < TaskmasterQuest.MAX_TASK_POINTS)
                 {
-                    int killerGroupSize = killer.Group?.MemberCount ?? 1;
+                    // Use effective size for the killer so recently-disbanded players
+                    // cannot farm solo enemies they could not have targeted while grouped.
+                    // Victim always shows real current size — enemies are never inflated.
+                    int killerGroupSize = killer is BTPlayer btKiller
+                        ? GroupSizeCache.GetEffectiveSize(btKiller)
+                        : (killer.Group?.MemberCount ?? 1);
                     int victimGroupSize = victim.Group?.MemberCount ?? 1;
                     if(killerGroupSize > victimGroupSize) continue;
                     

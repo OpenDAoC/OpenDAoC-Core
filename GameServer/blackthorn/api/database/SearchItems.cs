@@ -143,7 +143,7 @@ namespace DOL.GS
                     if (zone.ZoneRegion.IsHousing) continue;
 
                     eRealm zoneRealm = zone.Realm;
-                    if (zone.ZoneRegion.ID == 249)
+                    if (zone.ZoneRegion.ID >= 245 && zone.ZoneRegion.ID <= 249)
                     {
                         zoneRealm = eRealm.None;
                     }

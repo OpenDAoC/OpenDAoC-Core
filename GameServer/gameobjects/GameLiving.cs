@@ -1016,7 +1016,7 @@ namespace DOL.GS
 			}
 		}
 
-		public virtual double TryEvade(AttackData ad, AttackData lastAD)
+		public virtual double TryEvade(AttackData ad, AttackData lastAD, int attackerCount)
 		{
 			// 1. A: It isn't possible to give a simple answer. The formula includes such elements
 			// as your level, your target's level, your level of evade, your QUI, your DEX, your
@@ -1053,6 +1053,15 @@ namespace DOL.GS
 				// Kelgor's Claw 15% evade.
 				if (lastAD != null && lastAD.Style != null && lastAD.Style.ID == 380)
 					evadeChance += 15 * 0.01;
+
+				// Evade chance is reduced by the number of attackers.
+				// The reduction amount is believed to be relatively small compared to parry.
+				// We use the same formula, but each additional attacker beyond the first contributes 1/3.
+				if (attackerCount > 0)
+				{
+					double effectiveAttackers = 1 + (attackerCount - 1) / 3.0;
+					evadeChance /= effectiveAttackers;
+				}
 
 				// Reduce chance by attacker's defense penetration.
 				evadeChance *= 1 - ad.DefensePenetration;
@@ -1139,7 +1148,7 @@ namespace DOL.GS
 				{
 					parryChance *= 0.001;
 
-					// Parry chance is divided by the number of attackers.
+					// Parry chance is reduced by the number of attackers.
 					// The penalty was reduced in 1.87.
 					if (attackerCount > 0)
 						parryChance /= attackerCount;
@@ -1946,13 +1955,21 @@ namespace DOL.GS
 					if (ShouldBeCancelled(attackData, effect))
 						effect.End();
 				}
+
+				// Also cancel Speed of Sound on the owner if the pet attacks.
+				if (npcBrain.Owner.effectListComponent.ContainsEffectForEffectType(eEffect.SpeedOfSound))
+				{
+					var sosEffect = npcBrain.Owner.effectListComponent.GetAbilityEffects(eEffect.SpeedOfSound);
+					foreach (var sos in sosEffect)
+						sos.End();
+				}
 			}
 
 			static bool ShouldBeCancelled(AttackData attackData, ECSGameSpellEffect effect)
 			{
-				// Cancel most movement speed buffs if the attack did any damage.
-				// Otherwise, only cancel non-pulsing ones.
-				return attackData.Damage > 0 || !effect.SpellHandler.Spell.IsPulsing;
+				// Cancel movement speed buffs if the attack did any damage or is a taunt spell.
+				// Non-pulsing movement speed buffs are always canceled.
+				return attackData.Damage > 0 || !effect.SpellHandler.Spell.IsPulsing || attackData.SpellHandler?.Spell.SpellType is eSpellType.Taunt;
 			}
 		}
 
@@ -2731,7 +2748,7 @@ namespace DOL.GS
 		{
 			int maxMana = MaxMana;
 
-			if (IsVampiirOrMauler())
+			if (IsVampiirOrMauler(this))
 			{
 				double onePercMana = Math.Ceiling(maxMana * 0.01);
 
@@ -2762,9 +2779,9 @@ namespace DOL.GS
 
 			return totalRegenPeriod;
 
-			bool IsVampiirOrMauler()
+			static bool IsVampiirOrMauler(GameLiving living)
 			{
-				if (this is not GamePlayer player)
+				if (living is not GamePlayer player)
 					return false;
 
 				eCharacterClass characterClass = (eCharacterClass) player.CharacterClass.ID;
@@ -2926,7 +2943,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Holds the Living's Coordinate inside the current Region
 		/// </summary>
-		protected Point3D m_groundTarget;
+		public GroundTarget GroundTarget { get; } = new();
 
 		/// <summary>
 		/// Gets or sets the target of this living
@@ -2938,23 +2955,22 @@ namespace DOL.GS
 			get { return false; }
 			set { }
 		}
-		/// <summary>
-		/// Gets the Living's ground-target Coordinate inside the current Region
-		/// </summary>
-		public virtual Point3D GroundTarget
+
+		public void SetGroundTarget(int x, int y, int z)
 		{
-			get { return m_groundTarget; }
+			if (!CanSetGroundTarget())
+				return;
+
+			GroundTarget.Set(x, y, z);
+			OnGroundTargetSet();
 		}
 
-		/// <summary>
-		/// Sets the Living's ground-target Coordinates inside the current Region
-		/// </summary>
-		public virtual void SetGroundTarget(int groundX, int groundY, int groundZ)
+		protected virtual bool CanSetGroundTarget()
 		{
-			m_groundTarget.X = groundX;
-			m_groundTarget.Y = groundY;
-			m_groundTarget.Z = groundZ;
+			return true;
 		}
+
+		protected virtual void OnGroundTargetSet() { }
 
 		/// <summary>
 		/// Gets or Sets the current level of the Object
@@ -4110,7 +4126,6 @@ namespace DOL.GS
 			movementComponent = MovementComponent.Create(this);
 
 			m_guildName = string.Empty;
-			m_groundTarget = new Point3D(0, 0, 0);
 
 			//Set all combat properties
 			m_activeWeaponSlot = eActiveWeaponSlot.Standard;

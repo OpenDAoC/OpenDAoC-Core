@@ -394,6 +394,17 @@ namespace DOL.GS.ServerRules
                 if ((attacker as GameNPC).Brain is IControlledBrain)
                     playerAttacker = ((attacker as GameNPC).Brain as IControlledBrain).GetPlayerOwner();
 
+            if (defender is GameNPC defenderNpc && defenderNpc.IsImmuneWalkingBack)
+            {
+                if (quiet == false)
+                    MessageToLiving(attacker, $"{defender.Name} is immune while walking back!");
+
+                foreach (GamePlayer player in defenderNpc.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                    player.Out.SendSpellEffectAnimation(defenderNpc, defenderNpc, 11306, 0, false, 1);
+
+                return false;
+            }
+
             if (playerDefender != null && (playerDefender.Client.ClientState == GameClient.eClientState.WorldEnter || playerDefender.IsInvulnerableToAttack))
             {
                 if (!quiet)
@@ -2021,6 +2032,9 @@ namespace DOL.GS.ServerRules
 
             // Check for enemy frontier ROG loot generation
             TryGenerateEnemyFrontierROG(killedNpc, killer, itemOwners, playersInRadius);
+
+            // Blackthorn craft recipes are awarded directly to player inventory.
+            CraftRecipe.TryGenerateForKill(killedNpc, killer);
 
             performance?.End($"DropLoot 2");
 

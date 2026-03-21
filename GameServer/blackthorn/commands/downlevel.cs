@@ -1,4 +1,4 @@
-﻿/*
+/*
  * DAWN OF LIGHT - The first free open source DAoC server emulator
  * 
  * This program is free software; you can redistribute it and/or
@@ -50,97 +50,109 @@ namespace DOL.GS.Commands
         public void OnCommand(GameClient client, string[] args)
         {
             BTPlayer player = client.Player as BTPlayer;
-            if (args.Length < 2)
-            {
-                client.Player.Out.SendMessage($"/downlevel <level>\n/downlevel stop", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+            if (player == null)
                 return;
-            }
+
             if (client.Player.CurrentRegionID == 238)
             {
-
-                client.Player.Out.SendMessage($"This command is disabled in Thidranki", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                client.Player.Out.SendMessage("This command is disabled in Thidranki", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 return;
             }
-            if ( client.Player.IsCasting)
-            {
-                client.Player.Out.SendMessage($"You can't downlevel whilst casting!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
-                return;
-            } 
-            if (client.Player.IsAlive == false) {                 
-                client.Player.Out.SendMessage($"You're dead!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
 
+            if (client.Player.IsCasting)
+            {
+                client.Player.Out.SendMessage("You can't downlevel whilst casting!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
                 return;
             }
-            /*
-            if (client.Player.HCFlag)
+
+            if (!client.Player.IsAlive)
             {
-                client.Player.Out.SendMessage($"You can't downlevel whilst using hardcore!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                client.Player.Out.SendMessage("You're dead!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
                 return;
-
-            }*/
-            switch (args[1])
-            {
-                case "stop":
-                    {
-                        ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(player, eEffect.DownLevel);
-                        if (bolsterEffect != null)
-                            bolsterEffect.End();
-
-                        client.Player.Out.SendMessage($"Effect stopped", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                        break;
-                    }
-                default:
-                    {
-                        byte level = 0;
-                        if (!byte.TryParse(args[1], out level))
-                        {
-                            client.Player.Out.SendMessage($"Enter a level\nFor example: /downlevel 10", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                            return;
-                        }
-                        if (level >= client.Player.Level || level <= 0)
-                        {
-                            client.Player.Out.SendMessage($"Enter a level below your current level", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                            return;
-                        }
-                        if (level < 10)
-                        {
-                            client.Player.Out.SendMessage($"You can't downlevel to a level under 10", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                            return;
-                        }
-
-                        if (player.InCombatInLast(1000 * 60 * 2))
-                        {
-                            client.Player.Out.SendMessage($"You can not use this command whilst in combat.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                            return;
-
-                        }
-                        player.EffectList.CancelAll();
-                        if (player.ControlledBrain != null)
-                        {
-                            player.CommandNpcRelease(true);
-                        } 
-
-                        ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(player, eEffect.DownLevel);
-                        if (bolsterEffect != null)
-                            bolsterEffect.End();
-
-                        foreach (GameNPC npc in player.GetNPCsInRadius(50000))
-                        {
-                            if (npc.Brain is ControlledMobBrain brain && brain.GetPlayerOwner() == player)
-                            {
-                                npc.Die(npc);
-                            }
-                        }
-
-                        player.DownLevelTo = level;
-                        player.StartDownLevelEffect();
-                        client.Player.Out.SendMessage($"Effect started", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                        break;
-                    }
             }
 
+            if (client.Player.Group == null)
+            {
+                client.Player.Out.SendMessage("You must be in a group to use /downlevel.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                return;
+            }
 
+            if (args.Length >= 2 && args[1].Equals("stop", StringComparison.OrdinalIgnoreCase))
+            {
+                ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(player, eEffect.DownLevel);
+                if (bolsterEffect != null)
+                    bolsterEffect.End();
 
+                player.DownLevelTo = 0;
+                client.Player.Out.SendMessage("Effect stopped", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                return;
+            }
+
+            GamePlayer targetPlayer = player.TargetObject as GamePlayer;
+            if (targetPlayer == null)
+            {
+                client.Player.Out.SendMessage("You must target a group member to use /downlevel.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                return;
+            }
+
+            if (targetPlayer == player)
+            {
+                client.Player.Out.SendMessage("Target another group member to match their level.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                return;
+            }
+
+            if (targetPlayer.Group != player.Group)
+            {
+                client.Player.Out.SendMessage("Your target must be in your group.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                return;
+            }
+
+            byte level = targetPlayer.Level;
+            if (level >= client.Player.Level || level <= 0)
+            {
+                client.Player.Out.SendMessage("Your target must be a lower level than you.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                return;
+            }
+
+            if (level < 10)
+            {
+                client.Player.Out.SendMessage("You can't downlevel to a level under 10", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                return;
+            }
+
+            if (player.InCombatInLast(1000 * 60 * 2))
+            {
+                client.Player.Out.SendMessage("You can not use this command whilst in combat.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                return;
+            }
+
+            player.EffectList.CancelAll();
+            if (player.ControlledBrain != null)
+                player.CommandNpcRelease(true);
+
+            ECSGameEffect existingEffect = EffectListService.GetEffectOnTarget(player, eEffect.DownLevel);
+            if (existingEffect != null)
+                existingEffect.End();
+
+            foreach (GameNPC npc in player.GetNPCsInRadius(50000))
+            {
+                if (npc.Brain is ControlledMobBrain brain && brain.GetPlayerOwner() == player)
+                    npc.Die(npc);
+            }
+
+            player.DownLevelTo = level;
+            player.StartDownLevelEffect();
+
+            foreach (GamePlayer groupMember in player.Group.GetPlayersInTheGroup())
+            {
+                if (!groupMember.GainXP)
+                {
+                    groupMember.GainXP = true;
+                    groupMember.Out.SendMessage("XP gain has been enabled because a group member is using /downlevel.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                }
+            }
+
+            client.Player.Out.SendMessage($"Effect started. You are now downleveled to {level} (matching {targetPlayer.Name}).", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
         }
     }
 }

@@ -66,6 +66,48 @@ namespace DOL.GS
         }
 
         /// <summary>
+        /// Creates a static predicate for Target.BTBodyTypes.Contains("value") check
+        /// </summary>
+        private static Func<EventArgs, bool> CreateTargetBodyTypeContainsPredicate(Trigger trigger, string expectedValue)
+        {
+            return args =>
+            {
+                var target = GetTargetFromEventArgs(args);
+                if (target == null)
+                {
+                    log.Error($"Failed to find target from eventargs for BTBodyTypes.Contains({expectedValue}) - {trigger.DBTrigger.ObjectId}");
+                    return false;
+                }
+
+                if (target is not GameNPC npc)
+                    return false;
+
+                return npc.BTBodyTypes?.Contains(expectedValue) == true;
+            };
+        }
+
+        /// <summary>
+        /// Creates a static predicate for Target.BTBodyTypes.Contains("value") && Target.CurrentRegionID == regionId
+        /// </summary>
+        private static Func<EventArgs, bool> CreateTargetBodyTypeContainsInRegionPredicate(Trigger trigger, string expectedValue, ushort expectedRegionId)
+        {
+            return args =>
+            {
+                var target = GetTargetFromEventArgs(args);
+                if (target == null)
+                {
+                    log.Error($"Failed to find target from eventargs for BTBodyTypes.Contains({expectedValue}) && CurrentRegionID == {expectedRegionId} - {trigger.DBTrigger.ObjectId}");
+                    return false;
+                }
+
+                if (target is not GameNPC npc)
+                    return false;
+
+                return npc.CurrentRegionID == expectedRegionId && npc.BTBodyTypes?.Contains(expectedValue) == true;
+            };
+        }
+
+        /// <summary>
         /// Creates a static predicate for Source.Name equality check
         /// </summary>
         private static Func<EventArgs, bool> CreateSourceNamePredicate(Trigger trigger, string expectedName)
@@ -158,6 +200,41 @@ namespace DOL.GS
                 string expectedName = targetNameMatch.Groups[1].Value;
                 //og.Debug($"Using static predicate for Target.Name == \"{expectedName}\"");
                 return CreateTargetNamePredicate(this, expectedName);
+            }
+
+            // Check for Target.BTBodyTypes.Contains("value") && Target.CurrentRegionID == 123 (order-independent)
+            var targetBodyTypeContainsRegionMatch = System.Text.RegularExpressions.Regex.Match(
+                predicate,
+                @"args\s*=>\s*args\.Target\.BTBodyTypes\.Contains\(\s*""([^""]*)""\s*\)\s*&&\s*args\.Target\.CurrentRegionID\s*==\s*(\d+)"
+            );
+            if (targetBodyTypeContainsRegionMatch.Success)
+            {
+                string expectedValue = targetBodyTypeContainsRegionMatch.Groups[1].Value;
+                if (ushort.TryParse(targetBodyTypeContainsRegionMatch.Groups[2].Value, out ushort expectedRegionId))
+                {
+                    return CreateTargetBodyTypeContainsInRegionPredicate(this, expectedValue, expectedRegionId);
+                }
+            }
+
+            var targetRegionBodyTypeContainsMatch = System.Text.RegularExpressions.Regex.Match(
+                predicate,
+                @"args\s*=>\s*args\.Target\.CurrentRegionID\s*==\s*(\d+)\s*&&\s*args\.Target\.BTBodyTypes\.Contains\(\s*""([^""]*)""\s*\)"
+            );
+            if (targetRegionBodyTypeContainsMatch.Success)
+            {
+                if (ushort.TryParse(targetRegionBodyTypeContainsMatch.Groups[1].Value, out ushort expectedRegionId))
+                {
+                    string expectedValue = targetRegionBodyTypeContainsMatch.Groups[2].Value;
+                    return CreateTargetBodyTypeContainsInRegionPredicate(this, expectedValue, expectedRegionId);
+                }
+            }
+
+            // Check for Target.BTBodyTypes.Contains("value") pattern (allowing whitespace around operators)
+            var targetBodyTypeContainsMatch = System.Text.RegularExpressions.Regex.Match(predicate, @"args\s*=>\s*args\.Target\.BTBodyTypes\.Contains\(\s*""([^""]*)""\s*\)");
+            if (targetBodyTypeContainsMatch.Success)
+            {
+                string expectedValue = targetBodyTypeContainsMatch.Groups[1].Value;
+                return CreateTargetBodyTypeContainsPredicate(this, expectedValue);
             }
 
             // Check for Source.Name == "value" pattern (allowing whitespace around operators)
@@ -657,12 +734,22 @@ namespace DOL.GS
                                     .ToList();
                                 foreach (DQRewardQ quest in quests)
                                 {
+                                    bool advanced = false;
                                     if (quest.CurrentGoal?.ID == questStepID)
                                     {
-                                        quest.AdvanceQuestStep(null);
+                                        advanced = quest.AdvanceQuestStep(null);
                                         /*log.Info(
                                             $"Trigger {DBTrigger.ObjectId} advanced quest step for {player.Name}"
                                         );*/
+                                    }
+                                    else if (quest.Category == "infield_roaming")
+                                    {
+                                        advanced = quest.AdvanceQuestStepById(questStepID, null);
+                                    }
+
+                                    if (advanced && quest.Category == "infield_roaming")
+                                    {
+                                        AutoShareInFieldQuestStepToGroup(player, quest, questStepID);
                                     }
                                 }
                             }
@@ -929,6 +1016,43 @@ namespace DOL.GS
                                 );
                             }
                             break;
+                        case ETriggerResult.RemoveMoney:
+                            if (player == null)
+                            {
+                                log.Info($"Trigger - {requiresPlayerMessage}");
+                                return false;
+                            }
+                            try
+                            {
+                                if (string.IsNullOrEmpty(triggerResult.DBTriggerResult.Data))
+                                {
+                                    log.Error($"[Trigger] {DBTrigger.ObjectId} trigger has no money amount in Data");
+                                    continue;
+                                }
+
+                                long amount = 0;
+                                if (long.TryParse(triggerResult.DBTriggerResult.Data, out amount))
+                                {
+                                    if (player.GetCurrentMoney() >= amount)
+                                    {
+                                        player.RemoveMoney(amount);
+                                        player.Out.SendMessage($"You give {Money.GetString(amount)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    }
+                                    else
+                                    {
+                                        log.Error($"[Trigger] {DBTrigger.ObjectId} player {player.Name} does not have enough money to remove {amount}");
+                                    }
+                                }
+                                else
+                                {
+                                    log.Error($"[Trigger] {DBTrigger.ObjectId} has invalid money amount in Data: {triggerResult.DBTriggerResult.Data}");
+                                }
+                            }
+                            catch (Exception e)
+                            {
+                                WebhookMessage.LogError($"Something went wrong with RemoveMoney trigger {triggerResult.DBTriggerResult.Data}: {e.Message}");
+                            }
+                            break;
                         default:
                             log.Error($"Unsupported resulttype {triggerResult.ResultType} {triggerResult.DBTriggerResult.ObjectId}");
                             player.Debug($"Unsupported triggerType {triggerResult.ResultType}");
@@ -948,6 +1072,50 @@ namespace DOL.GS
             }
             return false;
         }
+
+        private static void AutoShareInFieldQuestStepToGroup(BTPlayer sourcePlayer, DQRewardQ sourceQuest, int completedStepId)
+        {
+            if (sourcePlayer?.Group == null || sourceQuest == null || completedStepId <= 0)
+            {
+                return;
+            }
+
+            List<BTPlayer> groupMembers = sourcePlayer.Group.GetPlayersInTheGroup()
+                .OfType<BTPlayer>()
+                .Where(member => member != null && member != sourcePlayer)
+                .ToList();
+
+            foreach (BTPlayer member in groupMembers)
+            {
+                try
+                {
+                    DQRewardQ memberQuest = member.QuestList.Keys
+                        .OfType<DQRewardQ>()
+                        .FirstOrDefault(q => q.ID == sourceQuest.ID);
+
+                    if (memberQuest == null)
+                    {
+                        if (member.HasCompletedDQuest(sourceQuest.ID) || !sourceQuest.CheckQuestQualification(null, member))
+                        {
+                            continue;
+                        }
+
+                        // Silent auto-share when a grouped in-field quest step advances.
+                        member.GiveQuest(sourceQuest.ID, isSilent: true, isRepeatable: false);
+                        memberQuest = member.QuestList.Keys
+                            .OfType<DQRewardQ>()
+                            .FirstOrDefault(q => q.ID == sourceQuest.ID);
+                    }
+
+                    memberQuest?.AdvanceQuestStepById(completedStepId, null);
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"Failed auto-sharing infield quest {sourceQuest.ID} step {completedStepId} from {sourcePlayer.Name} to {member?.Name}", ex);
+                }
+            }
+        }
+
         public static GameNPC NPCFromEventArgs(EventArgs eventArgs)
         {
             if (eventArgs is WhisperEventArgs whisperArgs)
@@ -1045,5 +1213,8 @@ namespace DOL.GS
 
         [StringValue("SendMessage")]
         SendMessage = 16,
+
+        [StringValue("RemoveMoney")]
+        RemoveMoney = 17,
     }
 }

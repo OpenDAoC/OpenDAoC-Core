@@ -193,6 +193,7 @@ namespace DOL.GS.API
             api.MapPost("/bugs/find-related", async c => await FindRelated.Handle(c)); 
             api.MapPost("/bugs/{ticketId}/vote", async c => await VoteOnTicket.Handle(c));
             api.MapPost("/bugs/{bugId}/edit", async c => await EditBug.Handle(c));
+            api.MapPost("/feedback/report", async c => await ReportFeedback.Handle(c));
             
             // Discord webhook endpoint for thread messages
             // Discord webhook endpoint removed - now using Discord Gateway API instead

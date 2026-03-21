@@ -304,7 +304,7 @@ namespace Blackthorn.GS
 
                 // Add to cache
                 var questInstance = new RealmWideTask(dbQuest);
-                GameObject.DataQuestCache.Add(questInstance);
+                GameObject.AddDataQuestToCache(questInstance);
 
                 log.Info("RealmWideTask initialized in database");
             }

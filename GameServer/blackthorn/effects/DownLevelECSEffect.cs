@@ -1,4 +1,4 @@
-﻿using DOL.Database;
+using DOL.Database;
 using DOL.GS.PacketHandler;
 using DOL.Language;
 using log4net.Core;
@@ -298,6 +298,8 @@ namespace DOL.GS
         */
         public override void OnStopEffect()
         {
+            OwnerPlayer.DownLevelTo = 0;
+
             // Cancel buff barrels and item charge buffs when downlevel ends
             OwnerPlayer.CancelBolsterSensitiveBuffs();
 

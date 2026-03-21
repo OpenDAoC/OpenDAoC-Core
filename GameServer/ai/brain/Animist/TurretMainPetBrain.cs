@@ -92,16 +92,21 @@ public class TurretMainPetBrain : TurretBrain
 
     public override void Goto(GameObject target)
     {
-        if (!Awakened) Awaken();
-        
-        var targetPosition = target ?? Owner.GroundTarget;
+        if (!Awakened)
+            Awaken();
+
+        Point3D targetPosition = target != null ? target : (Owner.GroundTarget.IsValid ? Owner.GroundTarget : null);
+
+        if (targetPosition == null)
+            return;
+
         m_tempX = targetPosition.X;
         m_tempY = targetPosition.Y;
         m_tempZ = targetPosition.Z;
-        
+
         WalkState = eWalkState.GoTarget;
         Body.StopFollowing();
-        Body.PathTo(new Point3D(m_tempX,m_tempY, m_tempZ), Body.MaxSpeed);
+        Body.PathTo(new Point3D(m_tempX, m_tempY, m_tempZ), Body.MaxSpeed);
     }
 
     public override void ComeHere()

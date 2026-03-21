@@ -1761,7 +1761,18 @@ namespace DOL.GS
                 if (lastAttackData != null && lastAttackData.AttackResult is not eAttackResult.HitStyle)
                     lastAttackData = null;
 
-                double evadeChance = owner.TryEvade(ad, lastAttackData);
+                // For evade and parry chance reduction.
+                // This includes enemies attacking from both the front and the back, which was confirmed to be correct for parry and evade on live (Jan 2026) when fighting NPCs.
+                int attackerCount = AttackerTracker.MeleeCount;
+
+                // https://web.archive.org/web/20040113134640/http://www.camelotherald.com/more/664.shtml.
+                // https://www.darkageofcamelot.com/2020/10/23/friday-grab-bag-10232020/
+                // The following statement was not confirmed:
+                /* In RvR combat...
+                 * Multiple attackers do not penalize a target’s chance to parry OR evade so long as the attackers are in the frontal arc for parry and standard evades.
+                 * The caveat to this with evade is that dual-wield attackers will halve their chance to be evaded (not the chance for other attackers).*/
+
+                double evadeChance = owner.TryEvade(ad, lastAttackData, attackerCount);
                 ad.EvadeChance = evadeChance * 100;
                 double evadeRoll = owner.GetPseudoDouble(RandomDeckEvent.Evade);
 
@@ -1895,6 +1906,8 @@ namespace DOL.GS
                 // What the 1.82 notes describe cannot be confirmed on any era accurate videos,
                 // where stealth openers appear to always penetrate and break the bladeturn.
                 // See https://uthgard.net/tracker/issue/4174/@/Bladeturn_destroyed_with_CS_styles for a couple of examples.
+
+                // Extra comments https://archives.jeuxonline.info/fils/153358.html
 
                 if (stealthStyle)
                     penetrate = true;
@@ -2561,8 +2574,9 @@ namespace DOL.GS
                 }
 
                 // Decrement the count after a duration equal to the attack interval.
-                // We need to make sure it ticks before the attacker's next attack. We can't use `AttackData.Interval` only because `AttackAction.NextTick` is adjusted by `ServiceUtil.ShouldTickAdjust`.
-                new BlockRoundCountDecrementTimer(_owner, Relinquish).Start((int) (attackData.Attacker.attackComponent.attackAction.NextTick - GameLoop.GameLoopTime + attackData.Interval));
+                // We need to make sure it ticks before the attacker's next attack.
+                // We can't do GameLoop.GameLoopTime + AttackData.Interval to calculate when the attack round ends, because AttackAction catches up on lost time caused by the game loop's resolution.
+                new BlockRoundCountDecrementTimer(_owner, Relinquish).Start((int) (attackData.Attacker.attackComponent.attackAction.AttackRoundEndTime - GameLoop.GameLoopTime));
                 return true;
             }
 

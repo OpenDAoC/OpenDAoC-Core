@@ -39,6 +39,25 @@ namespace DOL.GS.Scripts
             ItemDatabaseSearch.Initialize(Items);
             GenStaticData.Initialize(Items);
             TestSalvaging.StartScript(Items);
+
+            HashSet<string> recipeIds = new HashSet<string>();
+            List<DbItemTemplate> materialisedRecipeItems = new List<DbItemTemplate>();
+            foreach (var item in Items)
+            {
+                if (item.ClassType == typeof(CraftRecipe).FullName)
+                {
+                    recipeIds.Add(item.Id_nb);
+                }
+            }
+            foreach (var item in Items)
+            {
+                if (recipeIds.Contains(item.Id_nb + "_recipe"))
+                {
+                    materialisedRecipeItems.Add(item);
+                }
+            }
+
+            CraftRecipe.SetCache(materialisedRecipeItems);
             //BrokenItemsGen.StartScript(Items);
         }
     }

@@ -174,7 +174,7 @@ namespace DOL.GS
             {
                 int stage = 0;
                 try
-                {
+                { 
                     if (quest is GroupTaskQuest) continue;
                     if (quest is RealmWideTask) continue;
                     if (quest.Type == EQuestType.DynamicTimed && quest.EndTime.Year > 1 && DateTime.UtcNow.AddMinutes(2) > quest.EndTime)
@@ -200,7 +200,7 @@ namespace DOL.GS
                             log.Error($"Quest {quest.Name} has null giver?");
                             continue;
                         }
-                    stage = 4;
+                        stage = 4;
                         if (giver.CurrentZone == null) continue;
                         availableQuest.Markers.Add(new BTUIMapMarker()
                         {
@@ -343,9 +343,9 @@ namespace DOL.GS
             //player level 21
 
 
-            List<BTUIQuest> availableQuests = BTCache.GetOrUpdate<List<BTUIQuest>>($"AVAILABLE_QUESTSss_{player.Realm}_{player.Level}", () => GetAvailableQuests(player.Realm, player.Level), 60);
-           // availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && player.Level <= a.MaxLevel && (int)Math.Abs(a.MaxLevel - player.Level) <= 5).ToList();
-            availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && !finishedPlayerQuestIds.Contains(a.ID) && player.Level <= a.MaxLevel && player.Level >= a.MinLevel).ToList();
+            List<BTUIQuest> availableQuests = BTCache.GetOrUpdate<List<BTUIQuest>>($"AVAILABLE_QUESTS_{player.Realm}_{player.Level}", () => GetAvailableQuests(player.Realm, player.Level), 60);
+            // availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && player.Level <= a.MaxLevel && (int)Math.Abs(a.MaxLevel - player.Level) <= 5).ToList();
+            availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && !finishedPlayerQuestIds.Contains(a.ID)).ToList();// && player.Level <= a.MaxLevel && player.Level >= a.MinLevel).ToList();
       
 
             List<BTUIQuest> newQuestsList = btQuests.ToList();
@@ -402,13 +402,15 @@ namespace DOL.GS
 
         }
         public BTUIQuest(DQRewardQ quest, int playerLevel) {
+            quest.RefreshActiveGoals();
             ID = quest.ID;
             Name = quest.Name;
             Description = quest.Story;
             Steps = new List<BTUIQuestStep>();
             CurrentStepId = quest.CurrentGoal == null ? -1 :  quest.CurrentGoal.ID;
+            ActiveStepIds = quest.GetActiveGoalIds();
             IsLocked = quest.IsLocked; 
-            ExpReward = quest.ExperiencePercent(playerLevel - 1);
+            ExpReward = quest.ExperiencePercent(playerLevel);
             MoneyReward = quest.RewardMoney;
             RewardBP = quest.DBDataQuest.RewardBP;
             RewardRP = quest.DBDataQuest.RewardRP;
@@ -421,6 +423,7 @@ namespace DOL.GS
             Position = quest.Position;
             MinLevel = quest.Level;
             MaxLevel = quest.MaxLevel;
+            RecommendedLevel = quest.DBDataQuest.RecommendedLevel;
             CustomDesign = quest.CustomDesign; 
 
             Zone = quest.Zone?.Description;
@@ -440,7 +443,8 @@ namespace DOL.GS
                     Description = btuiDescription ?? goal.Description ?? goal.BaseDescription ?? "",
                     Current = goal.Current,
                     Max = goal.Target,
-                    isComplete = goal.Type == DQRQuestGoal.GoalType.InteractFinish ? true : goal.Current >= goal.Target
+                    isComplete = goal.Type == DQRQuestGoal.GoalType.InteractFinish ? true : goal.Current >= goal.Target,
+                    isActive = goal.IsActive
                 };
                 step.TownInfluenceRewards = goal.Triggers.SelectMany(a => a.TriggerResults.Where(b => b.ResultType == ETriggerResult.GiveInfluence)).Select(a =>
                 {
@@ -481,10 +485,14 @@ namespace DOL.GS
                 }
             }
             Markers = quest.Markers.ToList();
-            if (quest.CurrentGoal?.MapMarkers != null)
+            var activeMarkers = quest.Goals.Where(g => g.IsActive).SelectMany(g => g.MapMarkers ?? new List<BTUIMapMarker>()).ToList();
+            if (activeMarkers.Count > 0)
+            {
+                Markers.AddRange(activeMarkers);
+            }
+            else if (quest.CurrentGoal?.MapMarkers != null)
             {
                 Markers.AddRange(quest.CurrentGoal.MapMarkers);
-
             }
 
         }
@@ -498,6 +506,11 @@ namespace DOL.GS
             get;
             set;
         }
+        public List<int> ActiveStepIds
+        {
+            get;
+            set;
+        } = new();
         public string Name
         {
             get;
@@ -592,6 +605,11 @@ namespace DOL.GS
             get;
             set;
         }
+        public int RecommendedLevel
+        {
+            get;
+            set;
+        }
         public string CustomDesign
         {
             get;
@@ -641,6 +659,11 @@ namespace DOL.GS
             set;
         }
         public bool isComplete
+        {
+            get;
+            set;
+        }
+        public bool isActive
         {
             get;
             set;

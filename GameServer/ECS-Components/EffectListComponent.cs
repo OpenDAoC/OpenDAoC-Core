@@ -473,6 +473,7 @@ namespace DOL.GS
                 try
                 {
                     bool start = effect.FinalizeState(result);
+
                     component._pendingEffects.Enqueue(new(effect, static (effect, start) =>
                     {
                         try
@@ -480,8 +481,8 @@ namespace DOL.GS
                             if (start)
                                 effect.OnStartEffect();
 
-                            effect.Owner.effectListComponent.RequestPlayerUpdate(EffectHelper.GetPlayerUpdateFromEffect(effect.EffectType));
                             ServiceObjectStore.Add(effect);
+                            effect.Owner.effectListComponent.RequestPlayerUpdate(EffectHelper.GetPlayerUpdateFromEffect(effect.EffectType));
 
                             // Animations must be sent after calling `OnStartEffect` to prevent interrupts from interfering with them.
                             if (effect is ECSGameSpellEffect spellEffect and not ECSImmunityEffect)
@@ -713,8 +714,10 @@ namespace DOL.GS
                         ISpellHandler existingSpellHandler = existingEffect.SpellHandler;
                         Spell existingSpell = existingSpellHandler.Spell;
 
-                        // 'Damage' represents the absorption% per hit.
-                        if (newSpell.Value * AblativeArmorSpellHandler.ValidateSpellDamage((int) newSpell.Damage) <= existingEffect.RemainingValue * AblativeArmorSpellHandler.ValidateSpellDamage((int) existingSpell.Damage))
+                        // Damage represents the absorption% per hit. This check means 50@100% == 100@50% for example.
+                        // RemainingValue is already modified by effectiveness.
+                        if (newSpell.Value * effect.Effectiveness * AblativeArmorSpellHandler.ValidateSpellDamage((int) newSpell.Damage) <=
+                            existingEffect.RemainingValue * AblativeArmorSpellHandler.ValidateSpellDamage((int) existingSpell.Damage))
                             continue;
 
                         existingEffect.End();

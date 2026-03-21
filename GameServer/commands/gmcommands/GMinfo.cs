@@ -243,14 +243,6 @@ namespace DOL.GS.Commands
 					info.Add("LastCombatPVP: " + target.LastCombatTickPvP);
 					info.Add("AttackAction: " + target.attackComponent.attackAction);
 					info.Add("WeaponAction: " + target.attackComponent.weaponAction);
-
-					if (target.InCombat || target.attackComponent.AttackState)
-					{
-						info.Add("RegionTick: " + GameLoop.GameLoopTime);
-						info.Add("AttackAction NextTick " + target.attackComponent.attackAction.NextTick);
-						info.Add("AttackAction TimeUntilStart " + (target.attackComponent.attackAction.NextTick - GameLoop.GameLoopTime));
-					}
-
 					info.Add("");
 
 					if (target.TargetObject != null)
@@ -758,7 +750,7 @@ namespace DOL.GS.Commands
 					info.Add(" Zone Height: "+ client.Player.CurrentZone.Height);
 					info.Add(" Zone DivingEnabled: " + client.Player.CurrentZone.IsDivingEnabled);
 					info.Add(" Zone Waterlevel: " + client.Player.CurrentZone.Waterlevel);
-					info.Add(" Zone Pathing: " + (PathingMgr.Instance.HasNavmesh(client.Player.CurrentZone) ? "enabled" : "disabled"));
+					info.Add(" Zone Pathfinding: " + (PathfindingProvider.Instance.HasNavmesh(client.Player.CurrentZone) ? "enabled" : "disabled"));
 					info.Add(" ");
 					info.Add(" Region Name: "+ client.Player.CurrentRegion.Name);
                     info.Add(" Region Description: " + client.Player.CurrentRegion.Description);

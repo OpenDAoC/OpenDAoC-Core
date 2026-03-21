@@ -174,47 +174,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Checks if object is underwater
 		/// </summary>
-		public virtual bool IsUnderwater
-		{
-			get
-			{
-				if (CurrentRegion == null || CurrentZone == null)
-					return false;
-				// Special land areas below the waterlevel in NF
-				if (CurrentRegion.ID == 163)
-				{
-					// Mount Collory
-					if ((Y > 664000) && (Y < 670000) && (X > 479000) && (X < 488000)) return false;
-					if ((Y > 656000) && (Y < 664000) && (X > 472000) && (X < 488000)) return false;
-					if ((Y > 624000) && (Y < 654000) && (X > 468500) && (X < 488000)) return false;
-					if ((Y > 659000) && (Y < 683000) && (X > 431000) && (X < 466000)) return false;
-					if ((Y > 646000) && (Y < 659001) && (X > 431000) && (X < 460000)) return false;
-					if ((Y > 624000) && (Y < 646001) && (X > 431000) && (X < 455000)) return false;
-					if ((Y > 671000) && (Y < 683000) && (X > 431000) && (X < 471000)) return false;
-					// Breifine
-					if ((Y > 558000) && (Y < 618000) && (X > 456000) && (X < 479000)) return false;
-					// Cruachan Gorge
-					if ((Y > 586000) && (Y < 618000) && (X > 360000) && (X < 424000)) return false;
-					if ((Y > 563000) && (Y < 578000) && (X > 360000) && (X < 424000)) return false;
-					// Emain Macha
-					if ((Y > 505000) && (Y < 555000) && (X > 428000) && (X < 444000)) return false;
-					// Hadrian's Wall
-					if ((Y > 500000) && (Y < 553000) && (X > 603000) && (X < 620000)) return false;
-					// Snowdonia
-					if ((Y > 633000) && (Y < 678000) && (X > 592000) && (X < 617000)) return false;
-					if ((Y > 662000) && (Y < 678000) && (X > 581000) && (X < 617000)) return false;
-					// Sauvage Forrest
-					if ((Y > 584000) && (Y < 615000) && (X > 626000) && (X < 681000)) return false;
-					// Uppland
-					if ((Y > 297000) && (Y < 353000) && (X > 610000) && (X < 652000)) return false;
-					// Yggdra
-					if ((Y > 408000) && (Y < 421000) && (X > 671000) && (X < 693000)) return false;
-					if ((Y > 364000) && (Y < 394000) && (X > 674000) && (X < 716000)) return false;
-				}
-
-				return Z < CurrentZone.Waterlevel;
-			}
-		}
+		public virtual bool IsUnderwater => CurrentZone?.IsUnderwater(X, Y, Z) == true;
 
 		/// <summary>
 		/// Holds all areas this object is currently within
@@ -258,16 +218,11 @@ namespace DOL.GS
 		/// <returns></returns>
 		public virtual bool IsVisibleTo(GameObject checkObject)
 		{
-			if (checkObject == null ||
-				ObjectState != eObjectState.Active || 
-				CurrentRegion != checkObject.CurrentRegion ||
-				InHouse != checkObject.InHouse ||
-				(InHouse && checkObject.InHouse && CurrentHouse != checkObject.CurrentHouse))
-			{
-				return false;
-			}
-
-			return true;
+			return checkObject != null &&
+				CurrentRegion == checkObject.CurrentRegion &&
+				InHouse == checkObject.InHouse &&
+				(!InHouse || !checkObject.InHouse || CurrentHouse == checkObject.CurrentHouse) &&
+				ObjectState is eObjectState.Active;
 		}
 
 		#endregion
@@ -759,7 +714,10 @@ namespace DOL.GS
 
         #region Quests
 
-        protected static List<DQRewardQ> _dataQuestCache = null;
+        protected static List<DQRewardQ> _dataQuestCache = new();
+		protected static readonly Lock _dataQuestCacheLock = new();
+		protected static readonly Lock _dqRewardStepsCacheLock = new();
+		protected static readonly Lock _questRewardCacheLock = new();
         protected readonly Lock _dataQuestsLock = new();
 		private bool _isDataQuestsLoaded;
 		protected static List<DBRewardQuestStep> m_dqRewardQStepsCache = null;
@@ -770,7 +728,10 @@ namespace DOL.GS
 		{
 			get
 			{
-				return m_questRewardCache;
+				lock (_questRewardCacheLock)
+				{
+					return m_questRewardCache?.ToList() ?? new List<DBRewardQuestReward>();
+				}
 			}
 		}
         /// <summary>
@@ -778,14 +739,23 @@ namespace DOL.GS
         /// </summary>
         public static void FillDataQuestCache()
 		{
+			log.Info($"FillDataQuestCache called");
 			Dictionary<string, List<DBRewardQuest>> newCache = new();
 			int count = 0;
-			_dataQuestCache = new List<DQRewardQ>();
+			List<DQRewardQ> newDataQuestCache = new();
 
 			Stopwatch watch = new Stopwatch();
 			watch.Start();
-            m_dqRewardQStepsCache = GameServer.Database.SelectAllObjects<DBRewardQuestStep>().ToList();
-            m_questRewardCache = GameServer.Database.SelectAllObjects<DBRewardQuestReward>().ToList();
+			List<DBRewardQuestStep> loadedSteps = GameServer.Database.SelectAllObjects<DBRewardQuestStep>().ToList();
+			lock (_dqRewardStepsCacheLock)
+			{
+				m_dqRewardQStepsCache = loadedSteps;
+			}
+            log.Info($"FillDataQuestCache loaded {loadedSteps.Count} steps");
+			lock (_questRewardCacheLock)
+			{
+				m_questRewardCache = GameServer.Database.SelectAllObjects<DBRewardQuestReward>().ToList();
+			}
             foreach (DBRewardQuest quest in GameServer.Database.SelectAllObjects<DBRewardQuest>())
 			{
 				//if (quest.Name.Contains("Riptide") == false) continue;
@@ -806,7 +776,7 @@ namespace DOL.GS
 				if (string.IsNullOrEmpty(quest.ClassType))
 				{
                     DQRewardQ dq = new DQRewardQ(quest, steps);
-                    _dataQuestCache.Add(dq);
+                    newDataQuestCache.Add(dq);
                 } else
 				{
 					try
@@ -817,7 +787,7 @@ namespace DOL.GS
 							var questInstance = Activator.CreateInstance(questType, quest) as DQRewardQ;
 							if (questInstance != null)
 							{
-								_dataQuestCache.Add(questInstance);
+								newDataQuestCache.Add(questInstance);
 							}
 						}
 					}
@@ -826,7 +796,7 @@ namespace DOL.GS
 						log.Error($"Failed to create quest instance for ClassType '{quest.ClassType}': {ex.Message}");
 						// Fallback to default quest type
 						DQRewardQ dq = new DQRewardQ(quest, steps);
-						_dataQuestCache.Add(dq);
+						newDataQuestCache.Add(dq);
 					}
 				}
 
@@ -836,17 +806,30 @@ namespace DOL.GS
 			if (log.IsInfoEnabled)
 				log.Info($"Data quest cache initialized with {count} quests");
 
+			lock (_dataQuestCacheLock)
+			{
+				_dataQuestCache = newDataQuestCache;
+			}
+
 			watch.Stop();
             Console.WriteLine($"Filling dataquest cache done .. {watch.ElapsedMilliseconds}ms");
         }
 
-        private readonly static Lock _rewardLock = new();
         public static bool RefreshQuest(int id)
 		{
-			int index = _dataQuestCache.FindIndex(a => a.ID == id);
-			if (index >= 0)
+			DQRewardQ existingQuest = null;
+			lock (_dataQuestCacheLock)
 			{
-				DQRewardQ existingQuest = _dataQuestCache.ElementAt(index);
+				int index = _dataQuestCache.FindIndex(a => a.ID == id);
+				if (index >= 0)
+				{
+					existingQuest = _dataQuestCache[index];
+					_dataQuestCache.RemoveAt(index);
+				}
+			}
+
+			if (existingQuest != null)
+			{
                 var dbTriggerResults = GameServer.Database.SelectAllObjects<DBTriggerResult>();
                 foreach (var goal in existingQuest.Goals)
                 {
@@ -891,24 +874,24 @@ namespace DOL.GS
 
 
                 } 
-
-                _dataQuestCache.RemoveAt(index);
             }
-			 m_dqRewardQStepsCache.RemoveAll(a => a.QuestID == id);
-
-			lock (_rewardLock)
+			lock (_questRewardCacheLock)
 			{
-				if (m_questRewardCache != null)
-				{
-					m_questRewardCache.RemoveAll(a => a.QuestID == id);
-				}
+				m_questRewardCache ??= new();
+				m_questRewardCache.RemoveAll(a => a == null || a.QuestID == id);
 
 				m_questRewardCache.AddRange(GameServer.Database.SelectObjects<DBRewardQuestReward>(DB.Column("QuestID").IsEqualTo(id)));
 			}
             var steps = GameServer.Database.SelectObjects<DBRewardQuestStep>(DB.Column("QuestID").IsEqualTo(id)).ToList();
-			
-			// Add the newly loaded steps to the cache so they're available for future lookups
-			m_dqRewardQStepsCache.AddRange(steps);
+
+			lock (_dqRewardStepsCacheLock)
+			{
+				m_dqRewardQStepsCache ??= new();
+				m_dqRewardQStepsCache.RemoveAll(a => a == null || a.QuestID == id);
+
+				// Add the newly loaded steps to the cache so they're available for future lookups.
+				m_dqRewardQStepsCache.AddRange(steps);
+			}
 			
 			var quest = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("ID").IsEqualTo(id));
 			if (quest == null)
@@ -917,17 +900,49 @@ namespace DOL.GS
 				return false;
 			}
             DQRewardQ dq = new DQRewardQ(quest, steps);
-            _dataQuestCache.Add(dq);
+			lock (_dataQuestCacheLock)
+			{
+				_dataQuestCache.RemoveAll(a => a.ID == id);
+				_dataQuestCache.Add(dq);
+			}
 			return true;
         }
 
 		/// <summary>
 		/// Get a preloaded list of all data quests
 		/// </summary>
-		public static List<DQRewardQ> DataQuestCache => _dataQuestCache;// ToList();
+		public static IReadOnlyList<DQRewardQ> DataQuestCache
+		{
+			get
+			{
+				lock (_dataQuestCacheLock)
+				{
+					return _dataQuestCache.ToArray();
+				}
+			}
+		}
+
+		public static void AddDataQuestToCache(DQRewardQ quest)
+		{
+			if (quest == null)
+			{
+				return;
+			}
+
+			lock (_dataQuestCacheLock)
+			{
+				_dataQuestCache.Add(quest);
+			}
+		}
         public static IList<DBRewardQuestStep> DQRewardStepsCache
         {
-            get { return m_dqRewardQStepsCache; }
+            get
+			{
+				lock (_dqRewardStepsCacheLock)
+				{
+					return m_dqRewardQStepsCache?.ToList() ?? new List<DBRewardQuestStep>();
+				}
+			}
         }
 
         /// <summary>
@@ -936,7 +951,7 @@ namespace DOL.GS
         public void LoadDataQuests(GamePlayer loader = null)
 		{
             m_dqRewardQs.Clear(); 
-			 List<DQRewardQ> cacheSnapshot = _dataQuestCache; // Thread-safe read.
+			 IReadOnlyList<DQRewardQ> cacheSnapshot = DataQuestCache;
 
 			/*// Check global cache for all quests since StartObject is now JSON
 			if (cacheSnapshot.TryGetValue("global", out var allQuests))

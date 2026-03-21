@@ -32,6 +32,7 @@ namespace DOL.GS
 	{
 		public static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 		private static ConcurrentDictionary<Type, Func<AbstractQuest>> _abstractQuestConstructorCache = new();
+		private static ConcurrentDictionary<string, NPCEntityTag[]> _entityTagsByMobId = new(StringComparer.OrdinalIgnoreCase);
 
 		private const int VISIBLE_TO_PLAYER_SPAN = 60000;
 
@@ -811,12 +812,13 @@ namespace DOL.GS
 			get => movementComponent.PathID;
 			set => movementComponent.PathID = value;
 		}
-		public PathPoint CurrentWaypoint
+		public PathPoint CurrentPathPoint
 		{
-			get => movementComponent.CurrentWaypoint;
-			set => movementComponent.CurrentWaypoint = value;
+			get => movementComponent.CurrentPathPoint;
+			set => movementComponent.CurrentPathPoint = value;
 		}
 		public bool IsReturningToSpawnPoint => movementComponent.IsReturningToSpawnPoint;
+		public bool IsImmuneWalkingBack { get; set; }
 		public int RoamingRange
 		{
 			get => movementComponent.RoamingRange;
@@ -1009,6 +1011,7 @@ namespace DOL.GS
 			Spells = [];
 			Styles = [];
 			Abilities = [];
+			Tags = [];
 
 			base.LoadFromDatabase(obj);
 
@@ -1122,10 +1125,130 @@ namespace DOL.GS
 			OwnerID = dbMob.OwnerID;
             ExplorationChestEnabled = dbMob.ExplorationChestEnabled;
             ExplorationChestTag = dbMob.ExplorationChestTag ?? string.Empty;
+			Tags = LoadEntityTags(dbMob.ObjectId);
 			m_LastKilledTime = dbMob.LastKilledTime;
 
 
             LoadTemplate(NpcTemplateMgr.GetTemplate(dbMob.NPCTemplateID)); // Returns a random template if multiple with the same ID exist.);
+		}
+
+		public bool HasTag(string tag)
+		{
+			return Tags.FirstOrDefault(a => a.Key == tag) != null;
+		}
+		private static List<NPCEntityTag> LoadEntityTags(string mobId)
+		{
+			if (string.IsNullOrWhiteSpace(mobId))
+				return [];
+
+			if (!_entityTagsByMobId.TryGetValue(mobId, out NPCEntityTag[] mobTags) || mobTags.Length == 0)
+				return [];
+
+			// Return a copy so per-NPC mutations do not alter the shared cache.
+			return mobTags
+				.Select(tag => new NPCEntityTag
+				{
+					Key = tag.Key,
+					Value = tag.Value
+				})
+				.ToList();
+		}
+
+		public static void InitializeEntityTagCache(IList<DbEntityTagMob> allEntityTagMobs)
+		{
+			_entityTagsByMobId = BuildEntityTagsCache(allEntityTagMobs);
+		}
+
+		private static ConcurrentDictionary<string, NPCEntityTag[]> BuildEntityTagsCache(IList<DbEntityTagMob> allEntityTagMobs)
+		{
+			if (allEntityTagMobs == null || allEntityTagMobs.Count == 0)
+				return new ConcurrentDictionary<string, NPCEntityTag[]>(StringComparer.OrdinalIgnoreCase);
+
+			return new ConcurrentDictionary<string, NPCEntityTag[]>(allEntityTagMobs
+				.Where(row => !string.IsNullOrWhiteSpace(row.MobID) && !string.IsNullOrWhiteSpace(row.TagID))
+				.GroupBy(row => row.MobID, StringComparer.OrdinalIgnoreCase)
+				.ToDictionary(
+					group => group.Key,
+					group => group.Select(row => new NPCEntityTag
+					{
+						Key = row.TagID,
+						Value = row.Value ?? string.Empty
+					}).ToArray(),
+					StringComparer.OrdinalIgnoreCase));
+		}
+
+		public static void AddOrUpdateEntityTagCache(string mobId, string key, string value)
+		{
+			if (string.IsNullOrWhiteSpace(mobId) || string.IsNullOrWhiteSpace(key))
+				return;
+
+			string safeValue = value ?? string.Empty;
+			_entityTagsByMobId.AddOrUpdate(
+				mobId,
+				_ => [new NPCEntityTag { Key = key, Value = safeValue }],
+				(_, existing) =>
+				{
+					int existingIndex = Array.FindIndex(existing, tag => string.Equals(tag.Key, key, StringComparison.OrdinalIgnoreCase));
+					if (existingIndex >= 0)
+					{
+						NPCEntityTag[] updated = (NPCEntityTag[])existing.Clone();
+						updated[existingIndex] = new NPCEntityTag { Key = key, Value = safeValue };
+						return updated;
+					}
+
+					return [.. existing, new NPCEntityTag { Key = key, Value = safeValue }];
+				});
+		}
+
+		public static bool RemoveEntityTagFromCache(string mobId, string key)
+		{
+			if (string.IsNullOrWhiteSpace(mobId) || string.IsNullOrWhiteSpace(key))
+				return false;
+
+			while (_entityTagsByMobId.TryGetValue(mobId, out NPCEntityTag[] existing))
+			{
+				NPCEntityTag[] updated = existing.Where(tag => !string.Equals(tag.Key, key, StringComparison.OrdinalIgnoreCase)).ToArray();
+				if (updated.Length == existing.Length)
+					return false;
+
+				if (updated.Length == 0)
+				{
+					if (_entityTagsByMobId.TryRemove(new KeyValuePair<string, NPCEntityTag[]>(mobId, existing)))
+						return true;
+				}
+				else if (_entityTagsByMobId.TryUpdate(mobId, updated, existing))
+				{
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		public void AddOrUpdateEntityTag(string key, string value)
+		{
+			if (string.IsNullOrWhiteSpace(key))
+				return;
+
+			string safeValue = value ?? string.Empty;
+			int existingIndex = Tags.FindIndex(tag => string.Equals(tag.Key, key, StringComparison.OrdinalIgnoreCase));
+
+			if (existingIndex >= 0)
+				Tags[existingIndex] = new NPCEntityTag { Key = key, Value = safeValue };
+			else
+				Tags.Add(new NPCEntityTag { Key = key, Value = safeValue });
+
+			AddOrUpdateEntityTagCache(InternalID, key, safeValue);
+		}
+
+		public bool RemoveEntityTag(string key)
+		{
+			if (string.IsNullOrWhiteSpace(key))
+				return false;
+
+			int removedCount = Tags.RemoveAll(tag => string.Equals(tag.Key, key, StringComparison.OrdinalIgnoreCase));
+			bool cacheRemoved = RemoveEntityTagFromCache(InternalID, key);
+			return removedCount > 0 || cacheRemoved;
 		}
 
 		/// <summary>
@@ -2019,7 +2142,7 @@ namespace DOL.GS
 		{
 			m_lastVisibleToPlayerTick = GameLoop.GameLoopTime;
 
-			if (Brain != null && !Brain.ServiceObjectId.IsSet)
+			if (Brain != null && !Brain.ServiceObjectId.IsActive)
 				Brain.Start();
 		}
 
@@ -2096,6 +2219,9 @@ namespace DOL.GS
 
 				m_teleporterIndicator.AddToWorld();
 			}
+
+			//[BT]
+			this.m_IsEligibleQuestGiver = RoamingQuestManager.IsEligibleQuestGiver(this);
 
 
 			if (IsNamed || true)
@@ -2175,14 +2301,36 @@ namespace DOL.GS
 			if (IsStealthed)
 				WasStealthed = true;
 
+			// [BT] Dirty temporary fix for NPC not spawning on the mesh.
+			// Exclude flying NPCs, pets and consignment merchant (they're not on a walkable surface).
+			if (!Flags.HasFlag(eFlags.FLYING) && this is not GameSummonedPet && this is not GameConsignmentMerchant)
+			{
+				EDtPolyFlags[] filters = PathfindingProvider.Instance.DefaultFilters;
+				Vector3 pos = new(m_x, m_y, m_z);
+				Vector3? fixedPos = PathfindingProvider.Instance.GetFloorBeneath(CurrentZone, pos, 512f, filters);
+
+				if (!fixedPos.HasValue)
+					fixedPos = PathfindingProvider.Instance.GetRoofAbove(CurrentZone, pos, 512f, filters);
+
+				if (fixedPos.HasValue)
+				{
+					m_x = (int) fixedPos.Value.X;
+					m_y = (int) fixedPos.Value.Y;
+					m_z = (int) fixedPos.Value.Z;
+					movementComponent.ForceUpdatePosition();
+				}
+			}
+
 			ClientService.CreateObjectForPlayers(this);
 
             m_BTBodyTypes = GroupTaskQuestManager.GetCreatureTypeNames(this);
 
             return true;
 		}
+		//[BT]
 		List<string> m_BTBodyTypes = new List<string>();
 
+		//[BT]
         public List<string> BTBodyTypes
 		{
 			get
@@ -2192,8 +2340,21 @@ namespace DOL.GS
             }
 		}
 
+		private bool m_IsEligibleQuestGiver = false;
+		//[BT]
+		public bool IsEligibleQuestGiver
+		{
+			get
+			{
+				return m_IsEligibleQuestGiver;
+			}
+		}
+
+
         public string logs;
+		//[BT]
 		public bool AfterAddToWorldHook = false;
+		//[BT]
 		public virtual void OnAfterAddToWorld()
 		{
 			if (AfterAddToWorldHook) return;
@@ -2357,11 +2518,8 @@ namespace DOL.GS
 				}
 			}
 
-		if (Brain != null)
-			Brain.Stop();
-		StopFollowing();
-		TempProperties.RemoveProperty(CHARMED_TICK_PROP);
-		base.Delete();
+			TempProperties.RemoveProperty(CHARMED_TICK_PROP);
+			base.Delete();
 		}
 
 		#endregion
@@ -2730,6 +2888,10 @@ namespace DOL.GS
 				{
 					list.Add($"Mob brain state: {brain.FSM.GetCurrentState()}");
 				}
+				string gmTagText = Tags.Count == 0
+					? "none"
+					: string.Join(", ", Tags.Select(tag => string.IsNullOrWhiteSpace(tag.Value) ? tag.Key : $"{tag.Key}={tag.Value}"));
+				list.Add($"Mob tags: {gmTagText}");
 				list.Add($"QuestBodyTypes: {string.Join(',', BTBodyTypes)}");
 
 			}
@@ -2868,6 +3030,19 @@ namespace DOL.GS
 				if (player is BTPlayer pp)
 				{
 					var args = new InteractWithEventArgs(this, player);
+					if (player.Client.Account.PrivLevel > (uint)ePrivLevel.GM)
+					{
+						string txt = $"[GM DEBUG] Here are my quests:\n";
+						if (DQRewardQList.Count == 0)
+						{
+							txt = $"I have no quests to offer :(";
+						}
+						foreach (var quest in this.DQRewardQList)
+						{
+							txt += $"{quest.Name} - ({quest.Level}-{quest.MaxLevel})\n";
+						}
+						SayTo(player, txt);
+					}
 
 					measure.Start("player.OnDoAction");
                     pp.OnDoAction(EPlayerAction.InteractWithNPC, args);
@@ -3202,7 +3377,7 @@ namespace DOL.GS
 				ControlledNPC_Release();
 
 			StopMoving();
-			CurrentWaypoint = null;
+			CurrentPathPoint = null;
 
 			if (killer is GameNPC pet && pet.Brain is IControlledBrain petBrain)
 				killer = petBrain.GetPlayerOwner();
@@ -3394,6 +3569,7 @@ namespace DOL.GS
 		{
 			get
 			{
+				if (CurrentZone == null) return 0;
 				if (m_respawnInterval < 0) return m_respawnInterval;
 
 				if (EchoCamp != null)
@@ -4622,6 +4798,11 @@ namespace DOL.GS
         /// Gets or sets the exploration chest tag for this NPC
         /// </summary>
         public virtual string ExplorationChestTag { get; set; } = string.Empty;
+
+		/// <summary>
+		/// Key/value tags assigned to this NPC from entitytag_npc.
+		/// </summary>
+		public virtual List<NPCEntityTag> Tags { get; protected set; } = [];
 
         /// <summary>
         /// Determines if this NPC should spawn exploration chests when killed

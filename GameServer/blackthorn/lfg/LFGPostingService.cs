@@ -85,7 +85,8 @@ namespace DOL.GS
                 ExpiresAt = DateTime.UtcNow.AddHours(_expirationHours),
                 Realm = creator.Realm,
                 HasRefreshed = false,
-                StartTime = config.StartTime
+                StartTime = config.StartTime,
+                ExternalCode = new Random().Next(10000, 99999).ToString()
             };
             GameServer.Database.AddObject(dbPosting);
             var posting = new LFGPosting
@@ -850,28 +851,7 @@ namespace DOL.GS
                 log.Error($"[LFG] Failed to load postings from database: {ex.Message}");
             }
         } 
-        /// <summary>
-        /// Deletes an LFG posting from the database
-        /// </summary>
-        private void DeletePostingFromDatabase(string postingId)
-        {
-            if (string.IsNullOrEmpty(postingId))
-                return;
-
-            try
-            {
-                var dbPosting = GameServer.Database.FindObjectByKey<DbLfgPosting>(postingId);
-                if (dbPosting != null)
-                {
-                    GameServer.Database.DeleteObject(dbPosting);
-                    log.Debug($"[LFG] Deleted posting {postingId} from database");
-                }
-            }
-            catch (Exception ex)
-            {
-                log.Error($"[LFG] Failed to delete posting from database: {ex.Message}");
-            }
-        }
+ 
 
         /// <summary>
         /// Updates an existing LFG posting in the database
@@ -883,36 +863,7 @@ namespace DOL.GS
 
             GameServer.Database.SaveObject(posting.DBPosting); 
         }
-
-        /// <summary>
-        /// Saves a registered player to the database when accepted
-        /// </summary>
-        private void SaveRegisteredPlayerToDatabase(string postingId, string characterId, string characterName, string roleId = null)
-        {
-            if (string.IsNullOrEmpty(postingId) || string.IsNullOrEmpty(characterId))
-                return;
-
-            try
-            {
-                var dbRegistered = new DbLfgJoinRequest
-                {
-                    ObjectId = Guid.NewGuid().ToString(),
-                    PostingId = postingId,
-                    CharacterId = characterId,
-                    CharacterName = characterName,
-                    PostingRoleId = roleId,
-                    AcceptedAt = DateTime.Now
-                };
-
-                GameServer.Database.AddObject(dbRegistered);
-                log.Debug($"[LFG] Saved registered player {characterName} for posting {postingId} to database" + 
-                         (string.IsNullOrEmpty(roleId) ? "" : $" (role: {roleId})"));
-            }
-            catch (Exception ex)
-            {
-                log.Error($"[LFG] Failed to save registered player to database: {ex.Message}");
-            }
-        }
+ 
          
         /// <summary>
         /// Converts a database object to an LFGPosting

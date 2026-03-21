@@ -3,6 +3,7 @@ using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.Behaviour;
 using DOL.GS.Keeps;
+using DOL.GS.PlayerClass;
 using DOL.GS.Quests;
 using DOL.Language;
 using System;
@@ -826,15 +827,18 @@ namespace DOL.GS.PacketHandler
                     pak.WriteByte((byte)index);
                     pak.WriteByte((byte)rquest.Name.Length);
                     var currentGoal = rquest.CurrentGoal;
-					//  List<DQRQuestGoal> validGoals = rquest.Goals.Where(A => A.GoalIndex <= (currentGoal == null ? 0 : currentGoal.GoalIndex)).ToList();
-					List<DQRQuestGoal> validGoals = new List<DQRQuestGoal>();
-					if (currentGoal != null)
+					List<DQRQuestGoal> validGoals = rquest.Goals.Where(a => a.IsActive).ToList();
+
+					bool showFakeFinishGoal = validGoals.Count == 0 && rquest.Category == "infield_roaming";
+					 
+                    pak.WriteShort(0x00); // unknown
+					byte validGoalCount = (byte)validGoals.Count;
+					if (showFakeFinishGoal)
 					{
-						validGoals.Add(currentGoal);
+						validGoalCount += 1;
 					}
 
-                    pak.WriteShort(0x00); // unknown
-                    pak.WriteByte((byte)validGoals.Count);
+                    pak.WriteByte((byte)(validGoalCount));
                     pak.WriteByte((byte)rquest.Level);
                    // pak.WriteStringBytes(rquest.Name);
                     pak.WriteNonNullTerminatedString(rquest.Name);
@@ -891,6 +895,27 @@ namespace DOL.GS.PacketHandler
                             pak.WriteByte((byte)goalindex);
                             WriteTemplateData(pak, goal.QuestItem, 1);
                         }
+                    }
+					//Ugly
+                    if (showFakeFinishGoal)
+                    {
+                        goalindex++;
+						String goalDescf = $"Use the mystical /finish command to finish this quest!";
+                        String goalDesc = String.Format($"{goalDescf}\r", goalDescf);
+                        pak.WriteShortLowEndian((ushort)goalDesc.Length);
+                        //pak.WriteStringBytes(goalDesc);
+                        pak.WriteNonNullTerminatedString(goalDesc); 
+						pak.Fill(0, 6);
+                        pak.WriteShortLowEndian(0x00);  // unknown
+                        pak.WriteShortLowEndian(4); //type
+                        pak.WriteShortLowEndian(0x00);  // unknown
+						//zoneid, x, y
+                        pak.WriteShortLowEndian(0);
+                        pak.WriteShortLowEndian(0);
+                        pak.WriteShortLowEndian(0);
+                        pak.WriteByte((byte)(0x00));
+                        pak.WriteByte(0x00); //questitem
+
                     }
                     SendTCP(pak);
                     return;
@@ -965,22 +990,24 @@ namespace DOL.GS.PacketHandler
 			byte[] siegeID = new byte[siegeWeapon.ObjectID]; // test
 			using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.SiegeWeaponAnimation)))
 			{
-				pak.WriteInt((uint)siegeWeapon.ObjectID);
+				bool isGroundTargetValid = siegeWeapon.GroundTarget.IsValid;
+
+				pak.WriteInt(siegeWeapon.ObjectID);
 				pak.WriteInt(
 					(uint)
 					(siegeWeapon.TargetObject == null
-					 ? (siegeWeapon.GroundTarget == null ? 0 : siegeWeapon.GroundTarget.X)
-					 : siegeWeapon.TargetObject.X));
+						? (!isGroundTargetValid ? 0 : siegeWeapon.GroundTarget.X)
+						: siegeWeapon.TargetObject.X));
 				pak.WriteInt(
 					(uint)
 					(siegeWeapon.TargetObject == null
-					 ? (siegeWeapon.GroundTarget == null ? 0 : siegeWeapon.GroundTarget.Y)
-					 : siegeWeapon.TargetObject.Y));
+						? (!isGroundTargetValid ? 0 : siegeWeapon.GroundTarget.Y)
+						: siegeWeapon.TargetObject.Y));
 				pak.WriteInt(
 					(uint)
 					(siegeWeapon.TargetObject == null
-					 ? (siegeWeapon.GroundTarget == null ? 0 : siegeWeapon.GroundTarget.Z)
-					 : siegeWeapon.TargetObject.Z));
+						? (!isGroundTargetValid ? 0 : siegeWeapon.GroundTarget.Z)
+						: siegeWeapon.TargetObject.Z));
 				pak.WriteInt((uint)(siegeWeapon.TargetObject == null ? 0 : siegeWeapon.TargetObject.ObjectID));
 				pak.WriteShort(siegeWeapon.Effect);
 				pak.WriteShort((ushort)(siegeWeapon.SiegeWeaponTimer.TimeUntilElapsed));
@@ -1172,7 +1199,7 @@ namespace DOL.GS.PacketHandler
 
 				byte i = 0;
 				var effects = living.effectListComponent.GetEffects();
-				if (living is GamePlayer necro && (eCharacterClass) necro.CharacterClass.ID is eCharacterClass.Necromancer && necro.HasShadeModel)
+				if (living is GamePlayer necro && necro.CharacterClass is ClassDisciple && necro.HasShadeModel)
 					effects.AddRange(necro.ControlledBrain.Body.effectListComponent.GetEffects().Where(e => e.TriggersImmunity));
 				foreach (var effect in effects)
 				{

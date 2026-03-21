@@ -62,7 +62,7 @@ namespace DOL.GS.GameEvents
                 var response = sCalc.GetSalvage(player, DbInventoryItem, true);
                 if (response.Count <= 0 || string.IsNullOrEmpty(response.Material))
                 {
-                    log.Error($"[SalvageTest] {item.Id_nb} - lvl:{item.Level} - {item.Name} can't salvage into anything? :(");
+                 //   log.Error($"[SalvageTest] {item.Id_nb} - lvl:{item.Level} - {item.Name} can't salvage into anything? :(");
                 }
             }
 

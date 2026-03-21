@@ -167,6 +167,13 @@ namespace DOL.GS
         public int HighestRecentGroupSize { get; set; } = 1;
         public DateTime HighestGroupSizeTime { get; set; } = DateTime.MinValue;
 
+        /// <summary>
+        /// Immediately clears the group size memory back to the player's current
+        /// (or solo) size. Called on zone change, logout, and death+release.
+        /// See <see cref="GroupSizeCache"/> for full documentation.
+        /// </summary>
+        public void ResetGroupSizeCache() => GroupSizeCache.Reset(this);
+
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         public BTPlayer(GameClient client, DbCoreCharacter dbChar) : base(client, dbChar)
         {
@@ -428,6 +435,19 @@ namespace DOL.GS
                     isLeader = Group?.Leader == m
                 }).ToList()
             }; 
+
+            eRace race = (eRace)(DBCharacter?.Race ?? (int)Race);
+            GlobalConstants.STARTING_STATS_DICT.TryGetValue(race, out Dictionary<eStat, int> startingStatsByRace);
+            int GetStartingStat(eStat stat, int fallbackValue)
+            {
+                if (startingStatsByRace != null && startingStatsByRace.TryGetValue(stat, out int value))
+                {
+                    return value;
+                }
+
+                return fallbackValue;
+            }
+
             return new
             {
                 isValid = true,
@@ -458,7 +478,29 @@ namespace DOL.GS
                 exploreZones = ExploreZones,
                 frontierMonsterSlayingPoints = Settings.FrontierMonsterSlayingPoints,
                 allCharactersInfo = allCharactersInfo,
-                group = groupInfo
+                group = groupInfo,
+                startingStats = new
+                {
+                    strength = GetStartingStat(eStat.STR, DBCharacter?.Strength ?? GetBaseStat(eStat.STR)),
+                    constitution = GetStartingStat(eStat.CON, DBCharacter?.Constitution ?? GetBaseStat(eStat.CON)),
+                    dexterity = GetStartingStat(eStat.DEX, DBCharacter?.Dexterity ?? GetBaseStat(eStat.DEX)),
+                    quickness = GetStartingStat(eStat.QUI, DBCharacter?.Quickness ?? GetBaseStat(eStat.QUI)),
+                    intelligence = GetStartingStat(eStat.INT, DBCharacter?.Intelligence ?? GetBaseStat(eStat.INT)),
+                    piety = GetStartingStat(eStat.PIE, DBCharacter?.Piety ?? GetBaseStat(eStat.PIE)),
+                    empathy = GetStartingStat(eStat.EMP, DBCharacter?.Empathy ?? GetBaseStat(eStat.EMP)),
+                    charisma = GetStartingStat(eStat.CHR, DBCharacter?.Charisma ?? GetBaseStat(eStat.CHR))
+                },
+                baseStats = new
+                {
+                    strength = DBCharacter?.Strength ?? GetBaseStat(eStat.STR),
+                    constitution = DBCharacter?.Constitution ?? GetBaseStat(eStat.CON),
+                    dexterity = DBCharacter?.Dexterity ?? GetBaseStat(eStat.DEX),
+                    quickness = DBCharacter?.Quickness ?? GetBaseStat(eStat.QUI),
+                    intelligence = DBCharacter?.Intelligence ?? GetBaseStat(eStat.INT),
+                    piety = DBCharacter?.Piety ?? GetBaseStat(eStat.PIE),
+                    empathy = DBCharacter?.Empathy ?? GetBaseStat(eStat.EMP),
+                    charisma = DBCharacter?.Charisma ?? GetBaseStat(eStat.CHR)
+                }
             };
         }
 
@@ -758,6 +800,9 @@ namespace DOL.GS
 
         public override void OnZoneChanged(Zone oldZone, Zone newZone)
         {
+            // Zone transition (loading screen) clears group size memory immediately.
+            ResetGroupSizeCache();
+
             base.OnZoneChanged(oldZone, newZone);
 
             if (newZone?.ZoneRegion.ID == 238)
@@ -829,26 +874,11 @@ namespace DOL.GS
             PlayerObjectCache.Clear();
         }
 
-        public int GetScoutingEffectiveGroupSize()
-        {
-            const int CACHE_DURATION_MINUTES = 10;
-            int currentGroupSize = Group?.MemberCount ?? 1;
-
-            if (currentGroupSize > HighestRecentGroupSize)
-            {
-                HighestRecentGroupSize = currentGroupSize;
-                HighestGroupSizeTime = DateTime.Now;
-            }
-
-            if (HighestGroupSizeTime != DateTime.MinValue &&
-                DateTime.Now - HighestGroupSizeTime > TimeSpan.FromMinutes(CACHE_DURATION_MINUTES))
-            {
-                HighestRecentGroupSize = currentGroupSize;
-                HighestGroupSizeTime = DateTime.Now;
-            }
-
-            return HighestRecentGroupSize;
-        }
+        /// <summary>
+        /// Returns the effective group size for intel and gate checks.
+        /// See <see cref="GroupSizeCache.GetEffectiveSize"/> for full documentation.
+        /// </summary>
+        public int GetScoutingEffectiveGroupSize() => GroupSizeCache.GetEffectiveSize(this);
 
         private Zone _lastZone;
 
@@ -984,9 +1014,10 @@ namespace DOL.GS
             {
                 if (bq is DQRewardQ quest)
                 {
+                    quest.RefreshActiveGoals();
                     foreach (var goal in quest.Goals)
                     {
-                        if ((quest.CurrentGoal != null && quest.CurrentGoal.ID == goal.ID))
+                        if (goal.IsActive || (quest.CurrentGoal != null && quest.CurrentGoal.ID == goal.ID))
                         {
                             foreach (var trigger in goal.Triggers)
                             {
@@ -1278,18 +1309,18 @@ namespace DOL.GS
                 case EBolsterType.Thidranki:
                     {
                         ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
-                        if (bolsterEffect != null)
-                            bolsterEffect.End();
-
-                        IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
-                        if (handler != null)
+                        if (bolsterEffect is Blackthorn_BGBolsterECSEffect btBolster)
                         {
-                            handler.Execute(null, this);
+                            // Recalculate in-place — same pattern as OF bolster, no destroy/recreate cycle
+                            btBolster.RecalculateBonuses();
+                        }
+                        else
+                        {
+                            IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
+                            handler?.Execute(null, this);
                         }
                         if (refreshNpcs)
-                        {
                             PlayerObjectCache.Clear();
-                        }
                     }
                     break;
                 case EBolsterType.OldFrontiers:
@@ -1912,7 +1943,7 @@ namespace DOL.GS
                 {
                     receivedEntryMessage = true;
 
-                    string message = $"Welcome to the Blackthorn Beta!\n[15th January Patch]: Fixed an issue causing bolstered players to have far less AF/HP than they should. Introduced a new /items command.";
+                    string message = $"Welcome to the Blackthorn Beta!\n[20th March Patch]: Implemented a new quest system, please test it out and give us feedback!";
                     foreach (string msg in message.Split('\n'))
                     {
                         Out.SendMessage(msg, eChatType.CT_BattleGroup, eChatLoc.CL_ChatWindow);
@@ -1982,6 +2013,7 @@ namespace DOL.GS
                     {
                         Out.SendMessage(gathering, eChatType.CT_LFG, eChatLoc.CL_ChatWindow);
                     }
+                    Out.SendMessage($"Use '/group list' to see all scheduled groups and '/group apply <code>' to join!", eChatType.CT_LFG, eChatLoc.CL_ChatWindow);
                 }
                 return true;
             }
@@ -2221,6 +2253,9 @@ namespace DOL.GS
         
         public override bool Quit(bool forced)
         {
+            // Logout clears group size memory immediately.
+            ResetGroupSizeCache();
+
             // Stop the removal timer if it's running
             _thidrankiRemovalTimer?.Stop();
             _thidrankiRemovalTimer = null;
@@ -2246,6 +2281,9 @@ namespace DOL.GS
         
         public override void Release(eReleaseType releaseCommand, bool forced)
         {
+            // Death + release clears group size memory immediately.
+            ResetGroupSizeCache();
+
             base.Release(releaseCommand, forced);
             if (Bolstered)
             {

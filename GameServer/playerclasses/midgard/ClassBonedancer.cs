@@ -22,7 +22,7 @@ using DOL.GS.Realm;
 namespace DOL.GS.PlayerClass
 {
 	[CharacterClass((int)eCharacterClass.Bonedancer, "Bonedancer", "Mystic")]
-	public class ClassBonedancer : CharacterClassBoneDancer
+	public class ClassBonedancer : ClassMystic
 	{
 		public ClassBonedancer()
 			: base()
@@ -35,7 +35,7 @@ namespace DOL.GS.PlayerClass
 			m_profession = "PlayerClass.Profession.HouseofBodgar";
 			m_primaryStat = eStat.PIE;
 			m_secondaryStat = eStat.DEX;
-			m_tertiaryStat = eStat.QUI;
+			m_tertiaryStat = eStat.CON;
 		}
 
 		public override eClassType ClassType
