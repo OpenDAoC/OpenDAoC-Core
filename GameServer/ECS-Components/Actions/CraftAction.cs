@@ -140,7 +140,7 @@ namespace DOL.GS
                 skill.BuildCraftedItem(_owner, recipe);
                 if (CraftRecipe.IsMaterializationContext(_owner))
                 {
-                    _owner.GainCraftingSkill(recipe.RequiredCraftingSkill, CraftRecipe.GetMaterializationSkillPointsReward());
+                    _owner.GainCraftingSkill(recipe.RequiredCraftingSkill, CraftRecipe.GetMaterializationSkillPointsReward(_owner, recipe));
                     skill.GainSecondaryCraftingSkillPoints(_owner, recipe);
                     _owner.Out.SendUpdateCraftingSkills();
                 }
@@ -148,7 +148,11 @@ namespace DOL.GS
                 {
                     skill.GainCraftingSkillPoints(_owner, recipe);
                 }
-                long xp = CraftingMgr.GetXPGainForRecipe(player, recipe, skill);
+                long xp = 0;
+                if (player.CraftingPrimarySkill == recipe.RequiredCraftingSkill)
+                {
+                    xp = CraftingMgr.GetXPGainForRecipe(player, recipe, skill);
+                }
                 //long currentLevelExp = player.ExperienceForNextLevel - player.ExperienceForCurrentLevel;
                 /*long maxCraftExpThisLevel = currentLevelExp / 2;
                 if (player.Settings.CraftExpThisLevel + xp > maxCraftExpThisLevel)

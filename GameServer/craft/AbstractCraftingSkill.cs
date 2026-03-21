@@ -820,6 +820,11 @@ namespace DOL.GS
 			// Player does check for capital city bonus as well
 			craftingTime = (int)(craftingTime / player.CraftingSpeed);
 
+			if (recipe != null && player.CraftingPrimarySkill == recipe.RequiredCraftingSkill)
+			{
+				craftingTime = (int)(craftingTime / 1.3);
+			}
+
 			craftingTime = (int)(craftingTime * (1 - (.05 * RelicMgr.GetRelicCount(player.Realm))));
 
 			//keep bonuses reduction in crafting time

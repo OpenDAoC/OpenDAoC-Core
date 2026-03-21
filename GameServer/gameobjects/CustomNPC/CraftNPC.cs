@@ -17,6 +17,7 @@
  *
  */
 using System.Collections;
+using System;
 using System.Reflection;
 using DOL.Events;
 using DOL.GS.PacketHandler;
@@ -26,6 +27,8 @@ namespace DOL.GS
 {
 	public abstract class CraftNPC : GameMerchant
 	{
+		private const string PrimaryCraftingRespecWarning = "Choosing a primary crafting skill specializes your crafting progress. Changing it later costs ";
+
 		public abstract string GUILD_ORDER { get; }
 
 		public abstract string ACCEPTED_BY_ORDER_NAME { get; }
@@ -44,21 +47,19 @@ namespace DOL.GS
 				return false;
 
 			TurnTo(player, 5000);
-
-			var playerSkills = player.GetCraftingSkillValue(TheCraftingSkill);
-			if (playerSkills >= 1)
-			{
-				player.CraftingPrimarySkill = TheCraftingSkill;
-				SayTo(player, eChatLoc.CL_PopupWindow, "Hello, " + player.CraftTitle.GetDescription(player) + "! Because you are already a member of our order, you do not need to join. I have changed your primary crafting skill to " + player.CraftingPrimarySkill + ". Please speak to myself or another craft master if you wish to change your primary crafting skill again.");
-				player.Out.SendUpdatePlayer();
-				player.Out.SendUpdateCraftingSkills();
-				return true;
-			}
 			
 			// Dunnerholl : Basic Crafting Master does not give the option to rejoin this craft
 			if (InitialEntersentence != null)
 			{
-				SayTo(player, eChatLoc.CL_PopupWindow, InitialEntersentence);
+				long respecCost = GetPrimaryCraftingRespecCost(player, TheCraftingSkill);
+				if (respecCost > 0)
+				{
+					SayTo(player, eChatLoc.CL_PopupWindow, InitialEntersentence + "\n\n" + PrimaryCraftingRespecWarning + Money.GetString(respecCost) + ".");
+				}
+				else
+				{
+					SayTo(player, eChatLoc.CL_PopupWindow, InitialEntersentence + "\n\n" + PrimaryCraftingRespecWarning + "nothing for your current setup.");
+				}
 			}
             
             		
@@ -73,15 +74,35 @@ namespace DOL.GS
 				return true;
 
 			GamePlayer player = (GamePlayer) source;
-			var playerSkills = player.GetCraftingSkillValue(TheCraftingSkill);
-			
-			if (playerSkills >= 1 && text == GUILD_ORDER)
-				return false;
             if(text == GUILD_ORDER)
 			{
-				player.Out.SendCustomDialog(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.WhisperReceive.WishToJoin", ACCEPTED_BY_ORDER_NAME), new CustomDialogResponse(CraftNpcDialogResponse));
+				if (player.GetCraftingSkillValue(TheCraftingSkill) < 1)
+					return false;
+
+				long respecCost = GetPrimaryCraftingRespecCost(player, TheCraftingSkill);
+				string confirmationText = LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.WhisperReceive.WishToJoin", ACCEPTED_BY_ORDER_NAME);
+
+				if (respecCost > 0)
+				{
+					confirmationText += "\n\nChanging your primary crafting skill now will cost " + Money.GetString(respecCost) + ".";
+				}
+
+				player.Out.SendCustomDialog(confirmationText, new CustomDialogResponse(CraftNpcDialogResponse));
 			}
 			return true;
+		}
+
+		protected virtual long GetPrimaryCraftingRespecCost(GamePlayer player, eCraftingSkill requestedSkill)
+		{
+			if (player == null)
+				return 0;
+
+			eCraftingSkill currentPrimarySkill = player.CraftingPrimarySkill;
+			if (currentPrimarySkill == eCraftingSkill.NoCrafting || currentPrimarySkill == eCraftingSkill.BasicCrafting || currentPrimarySkill == requestedSkill)
+				return 0;
+
+			int currentSkillValue = Math.Max(0, player.GetCraftingSkillValue(currentPrimarySkill));
+			return currentSkillValue * (currentSkillValue / 10L);
 		}
 
 		protected virtual void CraftNpcDialogResponse(GamePlayer p, byte response)
@@ -90,6 +111,30 @@ namespace DOL.GS
 				return; //declined
 
 			BTPlayer player = p as BTPlayer;
+			if (player == null)
+				return;
+
+			if (player.CraftingPrimarySkill == TheCraftingSkill)
+			{
+				player.Out.SendMessage("Your primary crafting skill is already set to " + TheCraftingSkill + ".", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			long respecCost = GetPrimaryCraftingRespecCost(player, TheCraftingSkill);
+			if (respecCost > 0)
+			{
+				if (player.GetCurrentMoney() < respecCost)
+				{
+					player.Out.SendMessage("You need " + Money.GetString(respecCost) + " to change your primary crafting skill.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+					return;
+				}
+
+				if (!player.RemoveMoney(respecCost))
+				{
+					player.Out.SendMessage("Unable to take the respec fee right now. Please try again.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+					return;
+				}
+			}
 
 			player.CraftingPrimarySkill = TheCraftingSkill;
 

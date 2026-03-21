@@ -34,6 +34,7 @@ namespace DOL.GS.Scripts
             {
                 Items = GameServer.Database.SelectAllObjects<DbItemTemplate>().ToList();
             }
+            CraftRecipeGenerator.StartScript(Items);
             DumpCraftingData.StartScript(Items);
             UpdateItemPrices.StartScript(Items);
             ItemDatabaseSearch.Initialize(Items);

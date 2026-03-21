@@ -18,8 +18,8 @@ namespace DOL.GS
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private const string RecipeTempProperty = "CRAFT_RECIPE_ITEM";
-        private const int NormalDropChancePercent = 2;
-        private const int NamedDropChancePercent = 5;
+        private const int NormalDropChancePercent = 3;
+        private const int NamedDropChancePercent = 7;
         private const int RecipeModel = 1317;
         private static readonly Lock CraftedItemsCacheLock = new();
         private static List<DbItemTemplate> AllRecipeMaterialisedItemsCache;
@@ -243,9 +243,27 @@ namespace DOL.GS
             return recipe.Level <= noGainThreshold;
         }
 
-       
+        public static int GetMaterializationSkillPointsReward(GamePlayer player, Recipe recipe)
+        {
+            const int minimumReward = 1;
 
-        public static int GetMaterializationSkillPointsReward() => 25;
+            if (player == null || recipe == null)
+                return minimumReward;
+
+            int playerSkill = player.GetCraftingSkillValue(recipe.RequiredCraftingSkill);
+            if (playerSkill <= 0)
+                return minimumReward;
+
+            int maximumReward = playerSkill > 500 ? 10 : 25;
+
+            double difficultyRatio = Math.Min(1d, recipe.Level / (double)playerSkill);
+            if (difficultyRatio <= 0.75d)
+                return minimumReward;
+
+            double progress = (difficultyRatio - 0.75d) / 0.25d;
+            int scaledReward = minimumReward + (int)Math.Round((maximumReward - minimumReward) * progress * progress);
+            return Math.Clamp(scaledReward, minimumReward, maximumReward);
+        }
 
         public static void TryGenerateForKill(GameNPC killedNpc, GameObject killer)
         {
