@@ -94,8 +94,7 @@ namespace BlackthornLauncher
         public static void CleanupStaleTokens()
         {
             var staleTokens = AccountTokens
-                .Where(kvp => !BTWebSocketServer.AllOpenSockets.ContainsKey(kvp.Value)
-                    && ClientService.Instance.GetClientFromAccountName(kvp.Key) == null)
+                .Where(kvp => !BTWebSocketServer.AllOpenSockets.ContainsKey(kvp.Value))
                 .Select(kvp => kvp.Key)
                 .ToList();
 

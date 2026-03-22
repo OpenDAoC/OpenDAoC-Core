@@ -153,7 +153,7 @@ namespace DOL.GS
                 }
             }
 
-            // Clean up from AccountTokens dictionary - only if game client is also gone
+            // Clean up from AccountTokens dictionary - find and remove account entries with this token
             if (!string.IsNullOrEmpty(token))
             {
                 var accountsToRemove = BlackthornLauncher.BlackthornWebSocket.AccountTokens
@@ -161,28 +161,19 @@ namespace DOL.GS
                     .Select(kvp => kvp.Key)
                     .ToList();
 
-                bool anyGameClientActive = false;
                 foreach (var account in accountsToRemove)
                 {
-                    if (ClientService.Instance.GetClientFromAccountName(account) != null)
-                    {
-                        // Game client still active - preserve token so REST API calls keep working
-                        log.Debug($"WebSocket closed for {account} but game client still active - preserving token");
-                        anyGameClientActive = true;
-                    }
-                    else
-                    {
-                        BlackthornLauncher.BlackthornWebSocket.AccountTokens.TryRemove(account, out _);
-                        log.Info($"Removed account token for {account} on WebSocket close");
-                    }
+                    BlackthornLauncher.BlackthornWebSocket.AccountTokens.TryRemove(account, out _);
+                    log.Info($"Removed account token for {account} on WebSocket close");
+                    log.Info($"Removed account token for {account} on WebSocket close");
+                    log.Info($"Removed account token for {account} on WebSocket close");
                 }
 
-                if (!anyGameClientActive)
-                {
-                    // Clean up from TokenXAccount and TokenXPlayer dictionaries
-                    BlackthornLauncher.BlackthornWebSocket.TokenXAccount.TryRemove(token, out _);
-                    BlackthornLauncher.BlackthornWebSocket.TokenXPlayer.TryRemove(token, out _);
-                }
+                // Clean up from TokenXAccount dictionary
+                BlackthornLauncher.BlackthornWebSocket.TokenXAccount.TryRemove(token, out _);
+
+                // Clean up from TokenXPlayer dictionary to prevent memory leak of player references
+                BlackthornLauncher.BlackthornWebSocket.TokenXPlayer.TryRemove(token, out _);
             }
         }
         public static ConcurrentDictionary<string, WebSocket> AllOpenSockets = new ConcurrentDictionary<string, WebSocket>();
