@@ -70,11 +70,6 @@ namespace DOL.GS
                 TickAbilityEffect(abilityEffect);
             else if (effect is ECSGameSpellEffect spellEffect)
                 TickSpellEffect(spellEffect);
-
-            if ((effect.Duration > 0 || effect.PulseFreq > 0) && !effect.IsEnded && !effect.IsEnding)
-                ServiceObjectStore.Schedule(effect, effect.GetNextTick());
-            else
-                ServiceObjectStore.Remove(effect);
         }
 
         static void TickAbilityEffect(ECSGameAbilityEffect abilityEffect)
