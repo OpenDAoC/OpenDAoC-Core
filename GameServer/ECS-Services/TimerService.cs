@@ -75,7 +75,7 @@ namespace DOL.GS
         public MethodInfo CallbackInfo => Callback?.GetMethodInfo();
         public int Interval { get; set; }
         public long NextTick { get; protected set; }
-        public bool IsAlive { get; private set; }
+        public bool IsAlive => _serviceObjectId.IsRegistered;
         public int TimeUntilElapsed => (int) (NextTick - GameLoop.GameLoopTime);
 
         // IServiceObject implementation.
@@ -114,17 +114,13 @@ namespace DOL.GS
             Interval = interval;
             NextTick = GameLoop.GameLoopTime + interval;
 
-            if (_serviceObjectId.IsRegistered)
-                return;
-
-            IsAlive = true;
-            ServiceObjectStore.Schedule(this, NextTick);
+            if (!_serviceObjectId.IsRegistered)
+                ServiceObjectStore.Schedule(this, NextTick);
         }
 
         public void Stop()
         {
-            if (ServiceObjectStore.Remove(this))
-                IsAlive = false;
+            ServiceObjectStore.Remove(this);
         }
 
         public void Tick()
