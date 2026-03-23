@@ -9,9 +9,7 @@
         public int Value { get; private set; } = UNSET_ID;
         public ServiceObjectType Type { get; }
 
-        public bool IsRegistered => Value != UNSET_ID;
-        public bool IsRunning => Value >= 0;
-        public bool IsDormant => IsRegistered && !IsRunning;
+        public bool IsActive => Value >= 0;
 
         public ServiceObjectId(ServiceObjectType type)
         {

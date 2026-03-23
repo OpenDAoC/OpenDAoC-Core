@@ -2141,7 +2141,9 @@ namespace DOL.GS
 		public override void OnUpdateOrCreateForPlayer()
 		{
 			m_lastVisibleToPlayerTick = GameLoop.GameLoopTime;
-			Brain?.Start();
+
+			if (Brain != null && !Brain.ServiceObjectId.IsActive)
+				Brain.Start();
 		}
 
 		/// <summary>

@@ -112,7 +112,7 @@ namespace DOL.GS
         {
             ServiceObjectId id = item.ServiceObjectId;
 
-            if (id.IsRunning)
+            if (id.IsActive)
                 return;
 
             if (++_lastValidIndex >= Items.Capacity)
