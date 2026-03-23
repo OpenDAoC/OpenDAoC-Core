@@ -227,7 +227,7 @@ namespace DOL.GS
 
             if (!isPrimaryCrafter && !isLegendary)
             {
-                failReason = $"You must be a {CraftingMgr.GetSkillFriendlyName(recipe.RequiredCraftingSkill)} crafter or legendary in that skill to materialize this recipe.";
+                failReason = $"You must be join the order of {CraftingMgr.GetSkillFriendlyName(recipe.RequiredCraftingSkill)}s or be legendary in that skill to materialize this recipe.";
                 return false;
             }
 
