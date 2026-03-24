@@ -67,6 +67,11 @@ namespace DOL.GS
             ImmunityDuration = 60000;
         }
 
+        public virtual long GetNextTick()
+        {
+            return ExpireTick;
+        }
+
         public bool Start()
         {
             if (!CanStart || !Owner.IsAlive)
