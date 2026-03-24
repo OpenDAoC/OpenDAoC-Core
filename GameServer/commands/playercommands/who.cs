@@ -376,13 +376,13 @@ namespace DOL.GS.Commands
 
 			public bool ApplyFilter(GamePlayer player)
 			{
-                //[BT]
-                // Apply realm timer filter for string-based searches
-                if (Properties.REALM_SWITCHING_ENABLED && player.CurrentZone?.IsRvR == true && !RealmSwitchingTimer.CanAccessRvR(player))
-                {
-                    return false; // Exclude players with active timers in RvR zones
-                }
-                if (player.Name.ToLower().Contains(m_filterString))
+				//[BT]
+				// Apply realm timer filter for string-based searches
+				if (Properties.REALM_SWITCHING_ENABLED && player.CurrentZone?.IsRvR == true && !RealmSwitchingTimer.CanAccessRvR(player))
+				{
+					return false; // Exclude players with active timers in RvR zones
+				}
+				if (player.Name.ToLower().Contains(m_filterString))
 					return true;
 				if (player.GuildName.ToLower().Contains(m_filterString))
 					return true;
@@ -390,6 +390,12 @@ namespace DOL.GS.Commands
 					return false;
 				if (player.CharacterClass.Name.ToLower().Contains(m_filterString))
 					return true;
+				if (!player.ClassNameFlag && player.CharacterClass != null)
+				{
+					string craftTitle = player.CraftTitle.GetValue(player, player);
+					if (!string.IsNullOrEmpty(craftTitle) && craftTitle.ToLower().Contains(m_filterString))
+						return true;
+				}
 				if (player.CurrentZone != null && player.CurrentZone.Description.ToLower().Contains(m_filterString))
 					return true;
 				return false;
