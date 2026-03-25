@@ -2419,7 +2419,7 @@ namespace DOL.GS.Commands
 							return;
 						}
 
-						if (!GameServer.ServerRules.IsAllowedToJoinGuild(client.Player, sourceGuild))
+						if (!GameServer.ServerRules.IsAllowedToJoinGuild(client.Player, sourceGuild) || client.Player.PrivLevel > (int)ePrivLevel.Player)
 						{
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.InviteNotThis"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							return;
