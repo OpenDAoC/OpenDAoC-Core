@@ -583,7 +583,7 @@ namespace DOL.GS
                 }
 
                 // Send server startup notification via Discord Webhook (independent of bot)
-                if (DiscordClientManager.TryGetClient(WebhookType.Default, out var discordClient))
+                if (DiscordClientManager.TryGetClient(WebhookType.Default, out var discordClient) && File.Exists("discord_webhooks"))
                 {
                     log.Info($"Trying to send GameServer.Start discord message");
                     var message = new DiscordMessage(
