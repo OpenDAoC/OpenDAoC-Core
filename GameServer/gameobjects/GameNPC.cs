@@ -1132,13 +1132,13 @@ namespace DOL.GS
             LoadTemplate(NpcTemplateMgr.GetTemplate(dbMob.NPCTemplateID)); // Returns a random template if multiple with the same ID exist.);
 		}
 
-		public bool HasTag(string tag)
+		public bool HasTag(String tag)
 		{
 			return Tags.FirstOrDefault(a => a.Key == tag) != null;
 		}
-		private static List<NPCEntityTag> LoadEntityTags(string mobId)
+		private static List<NPCEntityTag> LoadEntityTags(String mobId)
 		{
-			if (string.IsNullOrWhiteSpace(mobId))
+			if (String.IsNullOrWhiteSpace(mobId))
 				return [];
 
 			if (!_entityTagsByMobId.TryGetValue(mobId, out NPCEntityTag[] mobTags) || mobTags.Length == 0)
@@ -1159,30 +1159,30 @@ namespace DOL.GS
 			_entityTagsByMobId = BuildEntityTagsCache(allEntityTagMobs);
 		}
 
-		private static ConcurrentDictionary<string, NPCEntityTag[]> BuildEntityTagsCache(IList<DbEntityTagMob> allEntityTagMobs)
+		private static ConcurrentDictionary<String, NPCEntityTag[]> BuildEntityTagsCache(IList<DbEntityTagMob> allEntityTagMobs)
 		{
 			if (allEntityTagMobs == null || allEntityTagMobs.Count == 0)
-				return new ConcurrentDictionary<string, NPCEntityTag[]>(StringComparer.OrdinalIgnoreCase);
+				return new ConcurrentDictionary<String, NPCEntityTag[]>(StringComparer.OrdinalIgnoreCase);
 
-			return new ConcurrentDictionary<string, NPCEntityTag[]>(allEntityTagMobs
-				.Where(row => !string.IsNullOrWhiteSpace(row.MobID) && !string.IsNullOrWhiteSpace(row.TagID))
+			return new ConcurrentDictionary<String, NPCEntityTag[]>(allEntityTagMobs
+				.Where(row => !String.IsNullOrWhiteSpace(row.MobID) && !String.IsNullOrWhiteSpace(row.TagID))
 				.GroupBy(row => row.MobID, StringComparer.OrdinalIgnoreCase)
 				.ToDictionary(
 					group => group.Key,
 					group => group.Select(row => new NPCEntityTag
 					{
 						Key = row.TagID,
-						Value = row.Value ?? string.Empty
+						Value = row.Value ?? String.Empty
 					}).ToArray(),
 					StringComparer.OrdinalIgnoreCase));
 		}
 
-		public static void AddOrUpdateEntityTagCache(string mobId, string key, string value)
+		public static void AddOrUpdateEntityTagCache(String mobId, String key, String value)
 		{
-			if (string.IsNullOrWhiteSpace(mobId) || string.IsNullOrWhiteSpace(key))
+			if (String.IsNullOrWhiteSpace(mobId) || String.IsNullOrWhiteSpace(key))
 				return;
 
-			string safeValue = value ?? string.Empty;
+			String safeValue = value ?? String.Empty;
 			_entityTagsByMobId.AddOrUpdate(
 				mobId,
 				_ => [new NPCEntityTag { Key = key, Value = safeValue }],
@@ -1200,9 +1200,9 @@ namespace DOL.GS
 				});
 		}
 
-		public static bool RemoveEntityTagFromCache(string mobId, string key)
+		public static bool RemoveEntityTagFromCache(String mobId, String key)
 		{
-			if (string.IsNullOrWhiteSpace(mobId) || string.IsNullOrWhiteSpace(key))
+			if (String.IsNullOrWhiteSpace(mobId) || String.IsNullOrWhiteSpace(key))
 				return false;
 
 			while (_entityTagsByMobId.TryGetValue(mobId, out NPCEntityTag[] existing))
@@ -1213,7 +1213,7 @@ namespace DOL.GS
 
 				if (updated.Length == 0)
 				{
-					if (_entityTagsByMobId.TryRemove(new KeyValuePair<string, NPCEntityTag[]>(mobId, existing)))
+					if (_entityTagsByMobId.TryRemove(new KeyValuePair<String, NPCEntityTag[]>(mobId, existing)))
 						return true;
 				}
 				else if (_entityTagsByMobId.TryUpdate(mobId, updated, existing))
@@ -1225,12 +1225,12 @@ namespace DOL.GS
 			return false;
 		}
 
-		public void AddOrUpdateEntityTag(string key, string value)
+		public void AddOrUpdateEntityTag(String key, String value)
 		{
-			if (string.IsNullOrWhiteSpace(key))
+			if (String.IsNullOrWhiteSpace(key))
 				return;
 
-			string safeValue = value ?? string.Empty;
+			String safeValue = value ?? String.Empty;
 			int existingIndex = Tags.FindIndex(tag => string.Equals(tag.Key, key, StringComparison.OrdinalIgnoreCase));
 
 			if (existingIndex >= 0)
@@ -1241,9 +1241,9 @@ namespace DOL.GS
 			AddOrUpdateEntityTagCache(InternalID, key, safeValue);
 		}
 
-		public bool RemoveEntityTag(string key)
+		public bool RemoveEntityTag(String key)
 		{
-			if (string.IsNullOrWhiteSpace(key))
+			if (String.IsNullOrWhiteSpace(key))
 				return false;
 
 			int removedCount = Tags.RemoveAll(tag => string.Equals(tag.Key, key, StringComparison.OrdinalIgnoreCase));
@@ -1871,6 +1871,7 @@ namespace DOL.GS
                 foreach (DQRewardQ quest in RewardQuestList)
                 {
 					if (quest == null) return false;
+					if (QuestsPartOf.Any(a => a.ID == quest.ID)) return false;
                     if (quest.CheckQuestQualification(this, player))
                     {
                         return true;
@@ -1891,7 +1892,7 @@ namespace DOL.GS
 		{
 			foreach (var pair in player.QuestList)
 			{
-                // Handle Data Reward Quest here. 
+                // Handle Data Reward Quest here.
 
 
                 if (pair.Key is DQRewardQ dqrQuest && dqrQuest.CurrentGoal != null)
@@ -2895,6 +2896,22 @@ namespace DOL.GS
 				list.Add($"QuestBodyTypes: {string.Join(',', BTBodyTypes)}");
 
 			}
+			if (QuestsPartOf.Count > 0)
+			{
+				if (QuestsPartOf.Count == 1)
+				{
+					list.Add($"Target of the quest: {QuestsPartOf.FirstOrDefault().Name}");
+				}
+				else
+				{
+					list.Add($"Target of the quests:");
+					foreach (var qq in QuestsPartOf)
+					{
+						list.Add(qq.Name);
+					}
+				}
+
+			}
 
 
             if (player is BTPlayer btp)
@@ -3039,7 +3056,7 @@ namespace DOL.GS
 						}
 						foreach (var quest in this.DQRewardQList)
 						{
-							txt += $"{quest.Name} - ({quest.Level}-{quest.MaxLevel})\n";
+							txt += $"{quest.Name} - ({quest.Level}-{quest.MaxLevel}) {quest.GetType().FullName}\n";
 						}
 						SayTo(player, txt);
 					}
@@ -4876,6 +4893,19 @@ namespace DOL.GS
 				base.MaxSpeedBase = value;
 			}
 		}
+
+        //[bt]
+        private readonly ConcurrentDictionary<DQRewardQ, byte> _questsPartOf = new();
+
+        /// <summary>
+        /// Quests this NPC is part of.
+        /// Thread-safe for concurrent add/read/enumeration.
+        /// </summary>
+        public ICollection<DQRewardQ> QuestsPartOf => _questsPartOf.Keys;
+
+        public bool AddQuestPartOf(DQRewardQ quest) => _questsPartOf.TryAdd(quest, 0);
+
+        public bool RemoveQuestPartOf(DQRewardQ quest) => _questsPartOf.TryRemove(quest, out _);
     }
 
 }

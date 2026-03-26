@@ -235,10 +235,18 @@ namespace DOL.GS
                             if (quest.StartCriteria.ContainsKey("InternalID"))
                             {
                                 string internalId = quest.StartCriteria["InternalID"].ToString();
-                                GameNPC npc = WorldMgr.GetNPCByInternalID(internalId);
-                                if (npc != null)
+                                foreach (string id in internalId.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()))
                                 {
-                                    quest.Givers.Add(npc);
+                                    GameNPC npc = WorldMgr.GetNPCByInternalID(id);
+                                    if (npc == null)
+                                    {
+                                        continue;
+                                    }
+
+                                    if (!quest.Givers.Contains(npc))
+                                    {
+                                        quest.Givers.Add(npc);
+                                    }
                                     if (!npc.DQRewardQList.Contains(quest))
                                     {
                                         npc.DQRewardQList.Add(quest);
@@ -251,10 +259,25 @@ namespace DOL.GS
                     stage = 10;
                     if (quest.Givers.Count > 0)
                     {
+                        bool isAreaQuest = quest is AreaQuest || string.Equals(quest.DBDataQuest?.ClassType, typeof(AreaQuest).FullName, StringComparison.Ordinal);
                         string desc = $"Talk to {quest.Givers[0].Name} to start the quest";
+
+                        if (isAreaQuest)
+                        {
+                            if (quest.Goals.Count > 0)
+                            {
+                                desc = quest.Goals.FirstOrDefault().Description;
+                            } else
+                            {
+                                desc = "Enter the immediate area to start the quest.";
+                            }
+                        }
+                       /* string desc = isAreaQuest
+                            ? quest.de "Enter the immediate area to start the quest."
+                            : $"Talk to {quest.Givers[0].Name} to start the quest";*/
                         if (quest.Givers[0] is GameNPC npc)
                         {
-                            if (npc.LocalTownController != null)
+                            if (!isAreaQuest && npc.LocalTownController != null)
                             {
 
                                 desc = $"Talk to {npc.Name} in {npc.LocalTownController.Name} to start the quest";

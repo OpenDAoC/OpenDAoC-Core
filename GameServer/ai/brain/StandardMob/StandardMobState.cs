@@ -86,7 +86,7 @@ namespace DOL.AI.Brain
 
             if (_brain.Body.CanMoveOnPath)
                 _brain.FSM.SetCurrentState(eFSMStateType.PATROLLING);
-            else if (!_brain.Body.IsNearSpawn && _brain.Body is not RoamingQuestNPC) //[BT] Horrible but lazy
+            else if (!_brain.Body.IsNearSpawn && _brain.Body is not InvisibleQuestStarterNPC) //[BT] Horrible but lazy
                 _brain.FSM.SetCurrentState(eFSMStateType.RETURN_TO_SPAWN);
             else if (_brain.CheckProximityAggro())
                 _brain.FSM.SetCurrentState(eFSMStateType.AGGRO);

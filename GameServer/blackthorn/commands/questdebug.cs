@@ -70,9 +70,23 @@ namespace DOL.GS.Commands
                 .ThenBy(entry => entry.Giver.Name)
                 .ToList();
 
+
+            HashSet<string> addedNames = new HashSet<string>();
+            foreach (GameNPC npc in NpcMgr.GetNPCOfZoneID(player.CurrentZone.ID))
+            {
+                if (npc.QuestsPartOf.Count > 0 && !addedNames.Contains(npc.Name))
+                {
+                    addedNames.Add(npc.Name);
+                    zoneQuests.Add(new ZoneQuestEntry()
+                    {
+                        Quest = npc.QuestsPartOf.FirstOrDefault(),
+                        Giver = npc
+                    });
+                }
+            }
             if (zoneQuests.Count == 0)
             {
-                player.Out.SendMessage($"No quest givers found in this zone ({zoneName}).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"No quest givers found in this zoneeee ({zoneName}).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 

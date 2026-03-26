@@ -1,4 +1,4 @@
-﻿/*
+/*
  * DAWN OF LIGHT - The first free open source DAoC server emulator
  * 
  * This program is free software; you can redistribute it and/or
@@ -69,6 +69,9 @@ namespace DOL.GS.Commands
                         UpdateItemPrices.StartScript(items);
                         break;
                     }*/
+                case "hello":
+                    player.Say($"world");
+                    break;
                 case "genquest":
                     RoamingQuestManager.TryGenerateQuestForNpc(player.TargetObject as GameNPC);
                     break;
@@ -89,7 +92,7 @@ namespace DOL.GS.Commands
                     }
                 case "roamingnuke":
                     {
-                        var roamingNPCs = NpcMgr.GetNPCOfZoneID(player.CurrentZone.ID).OfType<RoamingQuestNPC>().ToList();
+                        var roamingNPCs = NpcMgr.GetNPCOfZoneID(player.CurrentZone.ID).OfType<InvisibleQuestStarterNPC>().ToList();
                         foreach (GameNPC nn in roamingNPCs)
                         {
                             nn.Delete();
@@ -102,7 +105,7 @@ namespace DOL.GS.Commands
                 case "roamingjump":
                     {
 
-                        var roamingNPCs = NpcMgr.GetNPCOfZoneID(player.CurrentZone.ID).OfType<RoamingQuestNPC>().ToList();
+                        var roamingNPCs = NpcMgr.GetNPCOfZoneID(player.CurrentZone.ID).OfType<InvisibleQuestStarterNPC>().ToList();
                         if (roamingNPCs.Count == 0)
                         {
                             player.Out.SendMessage($"No roaming npcs in this zone", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);

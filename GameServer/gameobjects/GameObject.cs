@@ -846,7 +846,6 @@ namespace DOL.GS
                         TriggerManager.IDXTrigger.TryGetValue(dbTrigger.ObjectId, out Trigger existingTrigger);
 						if (existingTrigger != null)
 						{
-							Console.WriteLine($"updating existing trigger {dbTrigger.CustomActionPredicate}");
 							existingTrigger.PlayerAction = trigger.PlayerAction;
 							existingTrigger.PlayerPredicate = trigger.PlayerPredicate;
                             existingTrigger.ActionPredicate = trigger.ActionPredicate;
@@ -857,7 +856,6 @@ namespace DOL.GS
 
                         } else
                         {
-                            Console.WriteLine($"added existing trigger");
                             TriggerManager.AddTrigger(trigger);
 						}
                     }
@@ -899,8 +897,34 @@ namespace DOL.GS
 				log.Error($"Quest is null when refreshing {id}");
 				return false;
 			}
-            DQRewardQ dq = new DQRewardQ(quest, steps);
-			lock (_dataQuestCacheLock)
+			DQRewardQ dq = null;// new DQRewardQ(quest, steps);
+            if (string.IsNullOrEmpty(quest.ClassType))
+            {
+                dq = new DQRewardQ(quest, steps);
+            }
+            else
+            {
+                try
+                {
+                    Type questType = Type.GetType(quest.ClassType);
+                    if (questType != null)
+                    {
+                        var questInstance = Activator.CreateInstance(questType, quest) as DQRewardQ;
+                        if (questInstance != null)
+                        {
+							dq = questInstance;
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"Failed to create quest instance for ClassType '{quest.ClassType}': {ex.Message}");
+                    // Fallback to default quest type
+                    dq = new DQRewardQ(quest, steps);
+                }
+            }
+
+            lock (_dataQuestCacheLock)
 			{
 				_dataQuestCache.RemoveAll(a => a.ID == id);
 				_dataQuestCache.Add(dq);
@@ -1380,7 +1404,6 @@ namespace DOL.GS
 
 		static GameObject()
 		{
-			FillDataQuestCache();
 		}
 
 		/// <summary>

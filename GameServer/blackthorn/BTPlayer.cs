@@ -991,6 +991,39 @@ namespace DOL.GS
                         }
                     }
 
+                    foreach (DQRewardQ questTemplate in npc.QuestsPartOf)
+                    {
+
+                        if (!questTemplate.IsActive) continue;
+                        if (!(questTemplate is AreaQuest)) continue;
+
+                        DQRewardQ existingQuest = QuestList.Keys
+                            .OfType<DQRewardQ>()
+                            .FirstOrDefault(q => q.ID == questTemplate.ID);
+
+                        if (existingQuest is AreaQuest existingAreaQuest)
+                        {
+                            continue;
+                        }
+
+                        if (!questTemplate.CheckQuestQualification(npc, this))
+                        {
+                            continue;
+                        }
+
+                        this.GiveQuest(questTemplate.ID, isSilent: true);
+
+                        DQRewardQ grantedQuest = this.QuestList.Keys
+                            .OfType<DQRewardQ>()
+                            .FirstOrDefault(q => q.ID == questTemplate.ID);
+
+                        if (grantedQuest is AreaQuest grantedAreaQuest)
+                        {
+                            //grantedAreaQuest.SetAreaActive(true);
+                            //grantedCount++;
+                        }
+                    }
+
 
                 }
             }
@@ -1017,7 +1050,7 @@ namespace DOL.GS
                     quest.RefreshActiveGoals();
                     foreach (var goal in quest.Goals)
                     {
-                        if (goal.IsActive || (quest.CurrentGoal != null && quest.CurrentGoal.ID == goal.ID))
+                        if (quest.CanProcessGoal(goal))
                         {
                             foreach (var trigger in goal.Triggers)
                             {

@@ -1,19 +1,22 @@
-using System;
-using System.Buffers;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
 using Blackthorn.GS;
 using DOL.Database;
 using DOL.GS;
+using DOL.GS.API;
 using DOL.GS.PacketHandler;
+using DOL.GS.Quests;
 using DOL.GS.ServerProperties;
 using DOL.GS.Services;
 using DOL.GS.SkillHandler;
 using DOL.GS.Spells;
 using DOL.Language;
 using DOL.Timing;
+using System;
+using System.Buffers;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using System.Threading;
 
 namespace DOL.AI.Brain
 {
@@ -76,14 +79,20 @@ namespace DOL.AI.Brain
         #region AI
 
         long lastEchoEffectTime = 0;
+        long m_totalThinks = 0;
         public override void Think()
         {
+            m_totalThinks += 1;
+
             if (_wasMezzed && !Body.IsMezzed)
                 _lastDamagedTick = GameLoop.GameLoopTime;
 
             _wasMezzed = Body.IsMezzed;
             UpdateForcedReturnImmunity();
             FSM.Think();
+
+            #region Blackthorn Stuff
+            //None of this stuff should be in standardmobbrain.. refactor
             //empty, 24th September 2025. I'm signing this, because this is cheap code, yell at me. Slap me. Spit on me.
             if (!Body.AfterAddToWorldHook)
             {
@@ -122,6 +131,63 @@ namespace DOL.AI.Brain
                     }
                 }
             }
+
+            if (this.Body.QuestsPartOf.Count > 0 && m_totalThinks % 2 == 0)
+            {
+                foreach (BTPlayer player in Body.GetPlayersInRadius(3000))
+                {
+                    var conDifference = ConLevels.GetConColor(player.GetCharacterConLevel(this.Body));
+                    if (conDifference >= ConColor.GREEN)
+                    {
+                        foreach (DQRewardQ questTemplate in this.Body.QuestsPartOf)
+                        {
+                            if (!questTemplate.IsActive) continue;
+                            if (!(questTemplate is AreaQuest)) continue;
+                            var tempPropKey = $"objectivee_{questTemplate.Name}";
+
+                            DQRewardQ existingQuest = player.QuestList.Keys
+                                .OfType<DQRewardQ>()
+                                .FirstOrDefault(q => q.ID == questTemplate.ID);
+
+                            if (existingQuest is AreaQuest existingAreaQuest)
+                            {
+                                continue;
+                            }
+
+                            if (!questTemplate.CheckQuestQualification(this.Body, player))
+                            {
+                                continue;
+                            }
+                            long lastMessageTime = player.TempProperties.GetProperty<long>(tempPropKey);
+                            if ((lastMessageTime == 0 || GameLoop.GameLoopTime - lastMessageTime > 1000 * 60 * 30))
+                            {
+                                ushort heading = player.GetHeading(this.Body);
+                                //string msg = $"Nearby Quest: {questTemplate.Name}, to the {EchoService.Instance.GetDirectionFromHeading(heading)}.";
+                                string msg = $"Nearby Quest Objective: {this.Body.Name} - to the {EchoService.Instance.GetDirectionFromHeading(heading)}.";
+                                player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
+                                player.TempProperties.SetProperty(tempPropKey, GameLoop.GameLoopTime);
+                            }
+                        }
+                    }
+                }
+            }
+
+            //NPCs should tell players where nearby quest objectives are
+            /*
+            if (this.Body.Realm != eRealm.None && m_totalThinks % 5 == 0)
+            {
+                var tempPropKey = $"last_quest_alert";
+                foreach (BTPlayer player in Body.GetPlayersInRadius(500))
+                {
+                    long lastMessageTime = player.TempProperties.GetProperty<long>(tempPropKey);
+                    if ((lastMessageTime == 0 || GameLoop.GameLoopTime - lastMessageTime > 1000 * 60 * 10))
+                    {
+                        
+                    }
+                }
+            }*/
+
+            #endregion Blackthorn Stuff
         }
 
         public virtual bool CheckProximityAggro()
@@ -181,7 +247,7 @@ namespace DOL.AI.Brain
                 if (!CanAggroTarget(npc))
                     continue;
 
-                if (npc is GameTaxi or GameTrainingDummy or RoamingQuestNPC)
+                if (npc is GameTaxi or GameTrainingDummy)
                     continue;
 
                 if (npc.Brain is ControlledMobBrain controlledBrain && controlledBrain.GetPlayerOwner() is GamePlayer owner && 

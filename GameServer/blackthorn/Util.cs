@@ -222,7 +222,12 @@ namespace DOL.GS
                 if (startObjectCriteria.ContainsKey("InternalID"))
                 {
                     string targetInternalID = startObjectCriteria["InternalID"].ToString();
-                    if (npc.InternalID != targetInternalID)
+                    List<string> allowedInternalIds = targetInternalID
+                        .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                        .Select(id => id.Trim())
+                        .Where(id => !string.IsNullOrWhiteSpace(id))
+                        .ToList();
+                    if (allowedInternalIds.Count == 0 || !allowedInternalIds.Contains(npc.InternalID, StringComparer.OrdinalIgnoreCase))
                         return false;
                 }
 
@@ -281,7 +286,12 @@ namespace DOL.GS
                 if (startObjectCriteria.ContainsKey("InternalID"))
                 {
                     string targetInternalID = startObjectCriteria["InternalID"].ToString();
-                    if (internalId != targetInternalID)
+                    List<string> allowedInternalIds = targetInternalID
+                        .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                        .Select(id => id.Trim())
+                        .Where(id => !string.IsNullOrWhiteSpace(id))
+                        .ToList();
+                    if (allowedInternalIds.Count == 0 || !allowedInternalIds.Contains(internalId, StringComparer.OrdinalIgnoreCase))
                         return false;
                 }
 
@@ -358,7 +368,7 @@ namespace DOL.GS
                 }
                 return weaponTypes.Contains((eObjectType)item.Object_Type);
             }
-            return true;
+            return false;
         }
         public static void MeasurePerformance(
         Action action,

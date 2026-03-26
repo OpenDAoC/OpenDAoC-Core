@@ -113,7 +113,7 @@ namespace DOL.GS.Quests
         {
             get
             {
-                return DBDataQuest?.Creator == "InFieldQuestGen"; 
+                return DBDataQuest?.Creator == "InFieldQuestGen" || DBDataQuest?.Creator == "ZoneQuestGen"; 
             }
         }
 
@@ -501,9 +501,12 @@ namespace DOL.GS.Quests
                 if (startCriteria.ContainsKey("InternalID"))
                 {
                     string targetInternalID = startCriteria["InternalID"].ToString();
-                    var npc = WorldMgr.GetNPCByInternalID(targetInternalID);
-                    if (npc != null)
-                        return npc;
+                    foreach (string internalId in targetInternalID.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(id => id.Trim()))
+                    {
+                        var npc = WorldMgr.GetNPCByInternalID(internalId);
+                        if (npc != null)
+                            return npc;
+                    }
                 }
 
                 // Then try Name
@@ -693,6 +696,10 @@ namespace DOL.GS.Quests
                             }
                             else
                             {
+                                foreach (GameNPC npc in npcs)
+                                {
+                                    npc.AddQuestPartOf(this);
+                                }
                                 List<BTUIMapMarker> npcMarkers = npcs.Where(a => a.CurrentZone != null).Select(npc => new BTUIMapMarker()
                                 {
                                     id = $"quest_step_goal_{goal.ID}",
@@ -1798,7 +1805,17 @@ namespace DOL.GS.Quests
             return Goals.Where(g => g.IsActive).Select(g => g.ID).ToList();
         }
 
-        public void RefreshActiveGoals()
+        public virtual bool CanProcessGoal(DQRQuestGoal goal)
+        {
+            if (goal == null)
+            {
+                return false;
+            }
+
+            return goal.IsActive || (CurrentGoal != null && CurrentGoal.ID == goal.ID);
+        }
+
+        public virtual void RefreshActiveGoals()
         {
             if (Goals == null || Goals.Count == 0)
             {

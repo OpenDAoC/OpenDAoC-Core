@@ -829,7 +829,7 @@ namespace DOL.GS.PacketHandler
                     var currentGoal = rquest.CurrentGoal;
 					List<DQRQuestGoal> validGoals = rquest.Goals.Where(a => a.IsActive).ToList();
 
-					bool showFakeFinishGoal = validGoals.Count == 0 && rquest.Category == "infield_roaming";
+					bool showFakeFinishGoal = validGoals.Count == 0 && rquest.IsInFieldQuest;
 					 
                     pak.WriteShort(0x00); // unknown
 					byte validGoalCount = (byte)validGoals.Count;

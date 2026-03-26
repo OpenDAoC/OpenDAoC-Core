@@ -97,7 +97,6 @@ namespace Blackthorn.GS
                 player.MoveTo(jumpToNPC.CurrentRegionID, jumpToNPC.X, jumpToNPC.Y, jumpToNPC.Z, jumpToNPC.Heading);
             } else
             {
-                Console.WriteLine("Nothing to jump to");
             }
 
         }

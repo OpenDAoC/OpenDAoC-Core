@@ -39,7 +39,7 @@ namespace Blackthorn.GS
 
         private static void OnQuestAccepted(DOLEvent e, object sender, EventArgs args)
         {
-            if (args is QuestEventArgs qargs && qargs.Source is RoamingQuestNPC npc)
+            if (args is QuestEventArgs qargs && qargs.Source is InvisibleQuestStarterNPC npc)
             {
                 var quest = GameObject.DataQuestCache.FirstOrDefault(a => a.ID == qargs.QuestID);
                 if (quest != null && quest is DQRewardQ dq)
@@ -138,7 +138,7 @@ namespace Blackthorn.GS
                 {
                     GameNPC npc = zoneNpcs[i];
                     
-                    if (!npc.IsEligibleQuestGiver && npc.DQRewardQList.Count < 2)
+                    if (!IsEligibleQuestGiver(npc))
                     {
                         continue;
                     }
@@ -159,19 +159,8 @@ namespace Blackthorn.GS
                 int needed = maxQuestsPerZone - activeQuestGiverCount;
                 if (needed > 0 && availableCandidates.Count < needed)
                 {
-                    int spawnNeeded = needed - availableCandidates.Count;
-                    log.Info($"CheckPopulation - RoamingQuestManager: short {spawnNeeded} candidates in {zone.Description}, attempting to spawn.");
-
-                    HashSet<GameNPC> knownNpcs = new(zoneNpcs);
-                    for (int spawnIndex = 0; spawnIndex < spawnNeeded && availableCandidates.Count < needed; spawnIndex++)
-                    {
-                        GameNPC spawnedNpc = SpawnNPCInZone(zone);
-                        if (spawnedNpc == null)
-                        {
-                            continue;
-                        }
-                        availableCandidates.Add(spawnedNpc); 
-                    }
+                    int missing = needed - availableCandidates.Count;
+                    log.Info($"CheckPopulation - short {missing} ({needed}) town quest giver candidates in {zone.Description}. {availableCandidates.Count} availableCandidate npcs");
                 }
 
                 if (needed <= 0)
@@ -180,7 +169,7 @@ namespace Blackthorn.GS
                 }
 
                 //for (int i = 0; i < needed && availableCandidates.Count > 0; i++)
-                for (int i = 0; i < 1; i++)
+                for (int i = 0; i < 1 && availableCandidates.Count > 0; i++)
                 {
                     int pickIndex = Util.Random(0, availableCandidates.Count - 1);
                     GameNPC npc = availableCandidates[pickIndex];
@@ -237,166 +226,28 @@ namespace Blackthorn.GS
 
         public static GameNPC SpawnNPCInZone(Zone zone)
         {
-            var zoneNpcs = NpcMgr.GetNPCOfZoneID(zone.ID).Where(a => a.Realm == eRealm.None).ToList(); //heavy..
-            if (zoneNpcs.Count == 0)
-            {
-                log.Warn($"RoamingQuestManager: no NPC anchors found in zone {zone.Description} ({zone.ID}), skipping spawn.");
-                return null;
-            }
-
-            var anchorNpc = zoneNpcs[Util.Random(0, zoneNpcs.Count - 1)];
-            if (anchorNpc == null)
-            {
-                return null;
-            }
-
-
-            RoamingQuestNPC npc = new RoamingQuestNPC();
-            npc.Name = "Roaming Adventurer " + System.Guid.NewGuid().ToString().Substring(1, 6);
-            npc.Model = 10; // Randomize later
-            npc.Level = 10; // Adjust based on zone level
-            npc.Realm = eRealm.None;
-            npc.CurrentRegionID = (ushort)zone.ZoneRegion.ID;
-            npc.X = anchorNpc.X;
-            npc.Y = anchorNpc.Y;
-            npc.Z = anchorNpc.Z;
-            npc.LoadedFromScript = false;
-            npc.RoamingRange = 15000;
-            npc.Realm = BTUtils.GetRealmFromRegionId(npc.CurrentRegionID);
-            List<int> nearbyMobLevels = new List<int>();
-            foreach (GameNPC mob in anchorNpc.GetNPCsInRadius(20000))
-            {
-                if (mob.Realm != eRealm.None) continue;
-                if (mob.Flags.HasFlag(GameNPC.eFlags.PEACE)) continue;
-                if (mob.Level > 60) continue;
-                nearbyMobLevels.Add(mob.Level);
-            }
-            if (nearbyMobLevels.Count > 0)
-            {
-                npc.Level = (byte)nearbyMobLevels.Average();
-            } else
-            {
-                log.Info($"No nearby mobs found for {npc.Name} in {zone.Description}, defaulting level to 20");
-                npc.Level = 20;
-            }
-            if (npc.Realm == eRealm.None)
-            {
-                log.Error($"RoamingQuestManager, no realm found for regionId {npc.CurrentRegionID}");
-                return null;
-            }
-
-            Dictionary<eRealm, List<ushort>> realmXModels = new Dictionary<eRealm, List<ushort>>()
-            {
-                { eRealm.Albion, new List<ushort>() { 10, 32, 83, 84, 62} },
-                { eRealm.Midgard, new List<ushort>() {218, 215, 203, 232, 227, 800} },
-                { eRealm.Hibernia, new List<ushort>() {  390, 389, 386, 372, 388} },
-            };
-            string GetRandomRoamingName(eRealm realm)
-            {
-                List<string> firstNames = realm switch
-                {
-                    // Arthurian-adjacent, but grounded.
-                    eRealm.Albion => new List<string>
-                    {
-                        "Bedwyr", "Owain", "Peredur", "Gareth", "Lamorak", "Tristan", "Kay", "Yvain",
-                        "Gawain", "Agravaine", "Dinadan", "Palamedes", "Bors", "Lionel", "Ector", "Pellinore",
-                        "Caradoc", "Tor", "Elyan", "Dagonet", "Lucan", "Griflet", "Melwas", "Ban",
-                        "Bohort", "Morholt", "Cadfan", "Rhydderch", "Emrys", "Cadoc", "Taliesin", "Mael",
-                        "Iwan", "Alaric", "Cedric", "Rowan", "Aldren", "Corwin",
-                        "Madoc", "Geraint", "Idris", "Tarian", "Brynmor", "Aeron", "Caelin", "Merin",
-                        "Pryderi", "Aubrey", "Roland", "Godric", "Baldwin", "Aldric", "Osric", "Leofric",
-                        "Wulfric", "Edric", "Hadrian", "Roderic", "Beric", "Everard", "Soren", "Merrick",
-                        "Tobin", "Cassian", "Darian", "Brice", "Marlon", "Giles"
-                    },
-                    // Norse-adjacent, keeping to everyday adventurer tone.
-                    eRealm.Midgard => new List<string>
-                    {
-                        "Eirik", "Leif", "Sven", "Bjorn", "Hakon", "Runa", "Astrid", "Inga",
-                        "Stig", "Torsten", "Halfdan", "Ivar", "Knut", "Ulf", "Arne", "Viggo",
-                        "Harald", "Frode", "Sigrid", "Solveig", "Freya", "Thyra", "Dagny", "Yrsa",
-                        "Rolf", "Snorri", "Ketil", "Asgeir", "Toke", "Vidar", "Hallbjorn", "Styrmir",
-                        "Eydis", "Gudrun", "Karsten", "Brandr", "Hjalmar", "Njall",
-                        "Bjarni", "Egil", "Gunnar", "Magnus", "Ragnar", "Sigurd", "Trygve", "Valdemar",
-                        "Alfhild", "Brynhild", "Gudny", "Helga", "Ragnhild", "Sif", "Torvi", "Ylva",
-                        "Orvar", "Skarde", "Thrain", "Vebjorn", "Arvid", "Bodil", "Einar", "Geirmund",
-                        "Hervor", "Jorund", "Kolbein", "Lodin", "Ottar", "Steinar"
-                    },
-                    // Celtic-adjacent names with high-fantasy feel.
-                    eRealm.Hibernia => new List<string>
-                    {
-                        "Aedan", "Bran", "Cian", "Niamh", "Orla", "Fintan", "Ronan", "Maeve",
-                        "Conall", "Daire", "Eoghan", "Tadhg", "Saoirse", "Aisling", "Deirdre", "Caoimhe",
-                        "Cormac", "Fergus", "Lorcan", "Muirenn", "Sorcha", "Eimear", "Ruarc", "Senan",
-                        "Nessa", "Finola", "Ailill", "Donnchad", "Eithne", "Grainne", "Murchad", "Oisin",
-                        "Padraig", "Keelin", "Breccan", "Turlough", "Riordan", "Teagan",
-                        "Caelan", "Darragh", "Eanna", "Faelan", "Iarlaith", "Killian", "Lugh", "Odran",
-                        "Rian", "Tiernan", "Ultan", "Briana", "Clodagh", "Enya", "Fiadh", "Keira",
-                        "Laoise", "Mairead", "Neasa", "Roisin", "Sinead", "Aodhan", "Blathnaid", "Colm",
-                        "Eannaith", "Fiachra", "Iseult", "Lir", "Muireann", "Naoise"
-                    },
-                    _ => new List<string> { "Wayfarer" }
-                };
-
-                List<string> titles = new()
-                {
-                    "the wayfarer",
-                    "the roadwarden",
-                    "the wanderer",
-                    "the scout",
-                    "the freeblade",
-                    "the watchful"
-                };
-
-                string first = firstNames[Util.Random(0, firstNames.Count - 1)];
-                string title = titles[Util.Random(0, titles.Count - 1)];
-                return $"{first}";// {title}";
-            }
-            ushort GetRandomModel(eRealm realm)
-            {
-                return realmXModels[realm][Util.Random(0, realmXModels[realm].Count - 1)];
-            }
-            switch (npc.Realm)
-            {
-                case eRealm.Albion:
-                    npc.Name = GetRandomRoamingName(npc.Realm);
-                    npc.Inventory = NGGCommandHandler.GetRandomGameNpcInventoryTemplate(5, Util.Random(0, 20)); //plate
-                    npc.BroadcastLivingEquipmentUpdate();
-                    break;
-                case eRealm.Midgard:
-                    npc.Name = GetRandomRoamingName(npc.Realm);
-                    npc.Inventory = NGGCommandHandler.GetRandomGameNpcInventoryTemplate(3, Util.Random(0, 20)); //chain
-                    npc.BroadcastLivingEquipmentUpdate();
-                    break;
-                case eRealm.Hibernia:
-                    npc.Name = GetRandomRoamingName(npc.Realm);
-                    npc.Inventory = NGGCommandHandler.GetRandomGameNpcInventoryTemplate(4, Util.Random(0, 20)); //scale
-                    npc.BroadcastLivingEquipmentUpdate();
-                    break;
-                default:
-                    break;
-            }
-            var bb = new RoamingQuestBrain();
-            bb.AggroLevel = 100;
-            bb.AggroRange = 2000;
-            npc.SetOwnBrain(bb);
-            npc.AddToWorld();
-
-            string inventoryId = $"{npc.Name}_{Guid.NewGuid().ToString()}";
-            npc.Inventory.SaveIntoDatabase(inventoryId);
-            npc.EquipmentTemplateID = inventoryId;
-            npc.Model = GetRandomModel(npc.Realm);
-            NpcMgr.AddNPC(npc);
-
-            npc.SaveIntoDatabase();
-            log.Info($"Spawned RoamingQuestNPC {npc.Name} in {zone.Description} at {npc.X}, {npc.Y}, {npc.Z} (anchor: {anchorNpc.Name}) with level: {npc.Level}");
-
-            return npc;
+            log.Info($"SpawnNPCInZone is disabled in {zone?.Description}; roaming quest NPCs were removed.");
+            return null;
         }
 
         public static bool IsEligibleQuestGiver(GameNPC npc)
         {
-            if (npc.HasTag(EntityTags.QUESTGIVER) || npc is RoamingQuestNPC) return true;
-            return false;
+            if (npc == null)// || npc.LocalTownController == null)
+            {
+                return false;
+            }
+
+            if (npc is InvisibleQuestStarterNPC || npc is GameGuard || npc is GameTrainingDummy || npc is TeleportPoint)
+            {
+                return false;
+            }
+
+            if (npc.Flags.HasFlag(GameNPC.eFlags.CANTTARGET) || npc.Flags.HasFlag(GameNPC.eFlags.INVISIBLETOPLAYERS))
+            {
+                return false;
+            }
+
+            return npc.Realm != eRealm.None;
             /*
             if (npc == null || npc.CurrentZone == null || string.IsNullOrWhiteSpace(npc.InternalID))
             {

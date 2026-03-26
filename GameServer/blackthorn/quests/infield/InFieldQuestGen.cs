@@ -41,13 +41,14 @@ namespace Blackthorn.GS
 
         public async Task<DQRewardQ> GenerateQuestForNPC(GameNPC npc)
         {
+            return null;
             string logContext = $"GenerateQuestForNPC";
             if (npc == null || npc.CurrentRegion == null || npc.CurrentZone == null)
             {
                 log.Error($"{logContext} - No NPC");
                 return null;
             } 
-
+                
             QuestContext context = BuildQuestContext(npc);
             var candidates = BuildGeneratorCandidates();
             log.Info($"{logContext} for {npc.Name} - {candidates.Count} candidates");
@@ -86,7 +87,7 @@ namespace Blackthorn.GS
                     if (PersistQuest(npc, draft, out int questId))
                     {
                         RememberSignature(npc, draft.Signature);
-                        RememberMonsterTargets(npc, draft);
+                        //RememberMonsterTargets(npc, draft);
                         bool refreshed = GameObject.RefreshQuest(questId);
                         if (!refreshed)
                         {
@@ -116,7 +117,7 @@ namespace Blackthorn.GS
                     if (PersistQuest(npc, repeatFallbackDraft, out int questId))
                     {
                         RememberSignature(npc, repeatFallbackDraft.Signature);
-                        RememberMonsterTargets(npc, repeatFallbackDraft);
+                        //RememberMonsterTargets(npc, repeatFallbackDraft);
                         bool refreshed = GameObject.RefreshQuest(questId);
                         if (!refreshed)
                         {
@@ -350,13 +351,15 @@ namespace Blackthorn.GS
 
             return $"oid_{npc.ObjectID}";
         }
-
+        
+        /*
         private static bool IsMonsterTargetRecentlyUsed(GameNPC npc, string targetName)
         {
             if (npc == null || string.IsNullOrWhiteSpace(targetName))
             {
                 return false;
             }
+
 
             string giverKey = GetGiverKey(npc);
             if (string.IsNullOrEmpty(giverKey))
@@ -384,7 +387,7 @@ namespace Blackthorn.GS
                 return recentTargets.TryGetValue(normalizedTarget, out DateTime expiresAt) && expiresAt > now;
             }
         }
-
+        */
         private static List<GameNPC> PreferOffCooldownTargets(GameNPC npc, IEnumerable<GameNPC> candidates)
         {
             var candidateList = candidates?.Where(c => c != null).ToList() ?? new List<GameNPC>();
@@ -393,13 +396,24 @@ namespace Blackthorn.GS
                 return candidateList;
             }
 
+            /*
             List<GameNPC> preferred = candidateList
                 .Where(c => !IsMonsterTargetRecentlyUsed(npc, c.Name))
                 .ToList();
+            */
 
+            List<GameNPC> preferred = new List<GameNPC>();
+            foreach (GameNPC target in candidateList)
+            {
+                if (target.QuestsPartOf.Count == 0)
+                {
+                    preferred.Add(target);
+                }
+            }
             return preferred.Count > 0 ? preferred : candidateList;
         }
 
+        /*
         private static void RememberMonsterTargets(GameNPC npc, QuestDraft draft)
         {
             if (npc == null || draft?.Steps == null || draft.Steps.Count == 0)
@@ -465,7 +479,7 @@ namespace Blackthorn.GS
             {
                 recentTargets.Remove(key);
             }
-        }
+        }*/
 
         private QuestDraft BuildCollectFromCave(QuestContext context)
         {
@@ -802,9 +816,7 @@ namespace Blackthorn.GS
                 return null;
             }
 
-            var preferredCamps = camps
-                .Where(g => !IsMonsterTargetRecentlyUsed(npc, g.Key))
-                .ToList();
+            var preferredCamps = camps;
             var campPool = preferredCamps.Count > 0 ? preferredCamps : camps;
             var levelSpacedCamps = campPool
                 .Where(group => group != null && group.Any() && IsProjectedRecommendedLevelAllowedForZone(npc, group.First()))
@@ -934,9 +946,7 @@ namespace Blackthorn.GS
                 return null;
             }
 
-            var preferredClosestCamps = closestCamps
-                .Where(g => !IsMonsterTargetRecentlyUsed(npc, g.Key))
-                .ToList();
+            var preferredClosestCamps = closestCamps;
             var campPool = preferredClosestCamps.Count >= 2 ? preferredClosestCamps : closestCamps;
 
             var validPairs = campPool
@@ -1248,12 +1258,28 @@ namespace Blackthorn.GS
         private bool PersistQuest(GameNPC questGiver, QuestDraft draft, out int questId)
         {
             questId = 0;
+            if (!TryResolveQuestStarters(questGiver, draft, out QuestStarterSelection starterSelection))
+            {
+                log.Warn($"PersistQuest failed to resolve starter NPC for giver {questGiver?.Name}");
+                return false;
+            }
+            GameNPC questStarter = starterSelection.PrimaryStarter;
+            bool isAreaQuest = starterSelection.IsAreaQuest;
+            string startObjectInternalIds = string.Join(",", starterSelection.Starters.Select(s => s.InternalID).Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.OrdinalIgnoreCase));
+            if (string.IsNullOrWhiteSpace(startObjectInternalIds))
+            {
+                return false;
+            }
+            if (isAreaQuest)
+            {
+                NormalizeAreaQuestDraftText(draft);
+            }
 
             //byte minLevel = (byte)Math.Max(1, questGiver.Level - 2);
             //byte maxLevel = (byte)Math.Min(50, questGiver.Level + 2);
-            int questLevel = Math.Max(1, draft.QuestLevel > 0 ? draft.QuestLevel : questGiver.Level);
+            int questLevel = Math.Max(1, draft.QuestLevel > 0 ? draft.QuestLevel : questStarter.Level);
             var stepLevels = draft.Steps
-                .Select(s => Math.Max(1, s?.TargetLevel > 0 ? s.TargetLevel : questGiver.Level))
+                .Select(s => Math.Max(1, s?.TargetLevel > 0 ? s.TargetLevel : questStarter.Level))
                 .ToList();
             int effectiveXpLevel = stepLevels.Count > 0 ? (int)Math.Round(stepLevels.Average()) : questLevel;
             long baseStepXp = stepLevels.Sum(level => GameServer.ServerRules.GetExperienceForLiving(level));
@@ -1264,18 +1290,18 @@ namespace Blackthorn.GS
                 questXpMult += step.Step.RepeatNo;
             }
             double xpTuningMultiplier = GetInFieldXpTuningMultiplier(effectiveXpLevel);
-            log.Info($"PersistQuest with effectiveLevel: {effectiveXpLevel}. StepLevels: {string.Join(',', draft.Steps.Select(a => a.TargetLevel))}. giverLevel: {questGiver.Level}, questXpMult: {questXpMult}");
+            log.Info($"PersistQuest with effectiveLevel: {effectiveXpLevel}. StepLevels: {string.Join(',', draft.Steps.Select(a => a.TargetLevel))}. giverLevel: {questStarter.Level}, questXpMult: {questXpMult}");
             long rewardXp = (long)(baseStepXp * draft.RewardXpMultiplier * xpTuningMultiplier * questXpMult);
             long rewardMoney = CalculateRewardMoney(questLevel, draft.RewardMoneyMultiplier);
 
-            ushort questZoneId = draft.FirstTarget?.CurrentZone?.ID ?? questGiver.CurrentZone.ID;
+            ushort questZoneId = draft.FirstTarget?.CurrentZone?.ID ?? questStarter.CurrentZone.ID;
 
             var metadata = new QuestMetadata
             {
                 ZoneID = questZoneId,
-                Realm = (byte)questGiver.Realm,
-                GiverName = questGiver.Name,
-                GiverZone = questGiver.CurrentZone.Description
+                Realm = (byte)questStarter.Realm,
+                GiverName = questStarter.Name,
+                GiverZone = questStarter.CurrentZone.Description
             };
             DateTime createdAt = DateTime.UtcNow;
            // DateTime expiresAt = createdAt.AddHours(1);
@@ -1283,7 +1309,7 @@ namespace Blackthorn.GS
             var dbQuest = new DBRewardQuest
             {
                 Name = draft.Name,
-                StartObject = $"{{\"InternalID\": \"{questGiver.InternalID}\"}}",
+                StartObject = $"{{\"InternalID\": \"{startObjectInternalIds}\"}}",
                 Summary = draft.Story,
                 StoryText = draft.Story,
                 AcceptText = "",
@@ -1302,9 +1328,9 @@ namespace Blackthorn.GS
                 UUID = Guid.NewGuid().ToString("N"),
                 NumberOfOptionalRewards = 0,
                 Creator = "InFieldQuestGen",
-                FinishInternalIDs = questGiver.InternalID,
+                FinishInternalIDs = startObjectInternalIds,
                 Category = "",
-                ClassType = "",
+                ClassType = isAreaQuest ? typeof(AreaQuest).FullName : "",
                 CustomDesign = "",
             };
 
@@ -1380,6 +1406,150 @@ namespace Blackthorn.GS
             questId = dbQuest.ID;
             log.Info($"Quest generateed level {dbQuest.RecommendedLevel}");
             return true;
+        }
+
+        private bool TryResolveQuestStarters(GameNPC questGiver, QuestDraft draft, out QuestStarterSelection starterSelection)
+        {
+            starterSelection = null;
+
+            if (!TryResolveTownQuestStarter(questGiver, out GameNPC townStarter))
+            {
+                return false;
+            }
+
+            bool isAreaQuest = Util.Chance(50);
+            starterSelection = new QuestStarterSelection(new List<GameNPC> { townStarter }, isAreaQuest);
+            return true;
+        }
+
+        private static bool TryResolveTownQuestStarter(GameNPC questGiver, out GameNPC townStarter)
+        {
+            townStarter = null;
+            if (questGiver == null || questGiver.CurrentZone == null)
+            {
+                return false;
+            }
+
+            if (IsTownQuestStarterCandidate(questGiver))
+            {
+                if (EnsureNpcHasInternalId(questGiver))
+                {
+                    townStarter = questGiver;
+                    return true;
+                }
+            }
+
+            List<GameNPC> candidates = NpcMgr.GetNPCOfZoneID(questGiver.CurrentZone.ID)
+                .Where(IsTownQuestStarterCandidate)
+                .ToList();
+            if (candidates.Count == 0)
+            {
+                return false;
+            }
+
+            GameNPC picked = candidates[Util.Random(0, candidates.Count - 1)];
+            if (!EnsureNpcHasInternalId(picked))
+            {
+                return false;
+            }
+
+            townStarter = picked;
+            return true;
+        }
+
+        private static bool IsTownQuestStarterCandidate(GameNPC npc)
+        {
+            if (npc == null || npc.LocalTownController == null)
+            {
+                return false;
+            }
+
+            if (npc is GameGuard || npc is GameTrainingDummy || npc is TeleportPoint)
+            {
+                return false;
+            }
+
+            GameNPC.eFlags flags = (GameNPC.eFlags)npc.Flags;
+            if (flags.HasFlag(GameNPC.eFlags.CANTTARGET) || flags.HasFlag(GameNPC.eFlags.INVISIBLETOPLAYERS))
+            {
+                return false;
+            }
+
+            return npc.Realm != eRealm.None && !string.IsNullOrWhiteSpace(npc.Name);
+        }
+
+        private static bool EnsureNpcHasInternalId(GameNPC npc)
+        {
+            if (npc == null)
+            {
+                return false;
+            }
+
+            if (!string.IsNullOrWhiteSpace(npc.InternalID))
+            {
+                return true;
+            }
+
+            try
+            {
+                npc.SaveIntoDatabase();
+            }
+            catch
+            {
+                // Ignore save failures and fall through to final check.
+            }
+
+            return !string.IsNullOrWhiteSpace(npc.InternalID);
+        }
+
+        private static void NormalizeAreaQuestDraftText(QuestDraft draft)
+        {
+            if (draft?.Steps == null || draft.Steps.Count == 0)
+            {
+                return;
+            }
+
+            for (int i = 0; i < draft.Steps.Count; i++)
+            {
+                StepDraft step = draft.Steps[i];
+                if (step?.Step == null)
+                {
+                    continue;
+                }
+
+                if (step.Step.StepType == (byte)DQRQuestGoal.GoalType.Kill)
+                {
+                    int count = Math.Max(1, (int)step.Step.RepeatNo);
+                    string targetName = string.IsNullOrWhiteSpace(step.TargetName) ? "enemies" : step.TargetName;
+                    step.Step.Description = count > 1
+                        ? $"Eliminate {count} {targetName} in the immediate area."
+                        : $"Eliminate {targetName} in the immediate area.";
+                }
+                else
+                {
+                    step.Step.Description = "Complete this objective in the immediate area.";
+                }
+            }
+
+            bool killQuest = string.Equals(draft.PromptQuestType, "kill", StringComparison.OrdinalIgnoreCase);
+            string targetLabel = string.IsNullOrWhiteSpace(draft.PromptTargetName) ? "nearby threats" : draft.PromptTargetName;
+            int countLabel = Math.Max(1, draft.PromptCount);
+            draft.Story = killQuest
+                ? $"A threat is active nearby. Eliminate {countLabel} {targetLabel} in the immediate area."
+                : "A task awaits in the immediate area. Complete the nearby objective.";
+        }
+
+        private sealed class QuestStarterSelection
+        {
+            public QuestStarterSelection(List<GameNPC> starters, bool isAreaQuest)
+            {
+                Starters = starters ?? new List<GameNPC>();
+                IsAreaQuest = isAreaQuest;
+            }
+
+            public List<GameNPC> Starters { get; }
+            public bool IsAreaQuest { get; }
+            public GameNPC PrimaryStarter => Starters.FirstOrDefault();
         }
 
         private static long CalculateRewardMoney(int questLevel, double moneyMultiplier)
@@ -1685,7 +1855,7 @@ namespace Blackthorn.GS
                 return false;
             }
 
-            if (npc is GameGuard || npc is GameTrainingDummy || npc is TeleportPoint || npc is RoamingQuestNPC)
+            if (npc is GameGuard || npc is GameTrainingDummy || npc is TeleportPoint)
             {
                 return false;
             }
@@ -1700,7 +1870,8 @@ namespace Blackthorn.GS
             {
                 return false;
             }
-
+            if (npc.QuestsPartOf.Count > 0) return false;
+           
             return true;
         }
 
