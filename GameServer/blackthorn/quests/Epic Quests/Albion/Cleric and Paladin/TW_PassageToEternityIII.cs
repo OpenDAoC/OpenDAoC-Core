@@ -78,6 +78,9 @@ namespace Blackthorn.GS
         {
             if (!base.CheckQuestQualification(giver, player)) return false;
 
+            if (player.HasFinishedQuest(typeof(Quest_TW_PassageToEternityII)) == 0)
+                return false;
+
             return giver is GameTrainer trainer && trainer.TrainedClass == (eCharacterClass)player.CharacterClass.ID;
         }
 

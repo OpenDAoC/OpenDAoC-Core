@@ -167,12 +167,17 @@ namespace Blackthorn.GS
                     }
 
                     DbItemTemplate letterTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("quest_church_letter");
+                    if(letterTemplate == null)
+                    {
+                        wArgs.Out.SendMessage("The Church letter could not be found.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                        return;
+                    }
                     if (letterTemplate != null)
                     {
                         GameInventoryItem letter = GameInventoryItem.Create(letterTemplate);
-                        
+
                         if (wArgs.ReceiveItem(trainer, letter))
-                        {
+                        {                           
                             trainer.SayTo(wArgs, $"Guard this letter well, {wArgs.Name}. Travel to Humberton and deliver it to Captain Ryder there. " +
                                                  $"He will guide you in the Church's sacred mission to cleanse the waterways.");
                             this.Quest.AdvanceQuestStep();

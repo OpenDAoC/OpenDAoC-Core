@@ -81,6 +81,9 @@ namespace Blackthorn.GS
         {
             if (!base.CheckQuestQualification(giver, player)) return false;
 
+            if (player.HasFinishedQuest(typeof(Quest_TW_ChurchAid)) == 0)
+                return false;
+
             return giver is GameNPC npc && npc.Name == "Lady Winchell";
         }
 
