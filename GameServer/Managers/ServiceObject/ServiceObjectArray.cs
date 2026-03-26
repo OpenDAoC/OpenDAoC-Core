@@ -16,7 +16,7 @@ namespace DOL.GS
         public override bool IsSharded => false;
         public override List<T> Items { get; }
         public override int LastValidIndex => _lastValidIndex;
-        public override IReadOnlyList<IReadOnlyList<T>> Shards => null;
+        public override List<T>[] Shards => null;
         public override int[] ShardStartIndices => null;
         public override int TotalValidCount => LastValidIndex + 1;
 
@@ -108,11 +108,11 @@ namespace DOL.GS
             id.Unset();
         }
 
-        protected virtual void AddToList(T item)
+        protected void AddToList(T item)
         {
             ServiceObjectId id = item.ServiceObjectId;
 
-            if (id.IsActive)
+            if (id.IsRunning)
                 return;
 
             if (++_lastValidIndex >= Items.Capacity)

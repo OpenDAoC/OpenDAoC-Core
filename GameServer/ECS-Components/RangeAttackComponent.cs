@@ -144,7 +144,7 @@ namespace DOL.GS
                              */
 
                              // [BT] No speed check.
-                            if (!living.attackComponent.attackAction.IsAttackRoundFinished ||
+                            if (living.attackComponent.weaponAction?.IsAttackRoundFinished == false ||
                                 living.effectListComponent.ContainsEffectForEffectType(eEffect.Mez))
                             {
                                 playerOwner.Out.SendMessage(LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "GamePlayer.Attack.CantCritical"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
