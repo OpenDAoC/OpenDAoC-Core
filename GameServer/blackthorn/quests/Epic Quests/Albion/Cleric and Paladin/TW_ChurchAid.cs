@@ -403,37 +403,27 @@ namespace Blackthorn.GS
                             return;
                         }
 
-                        DbItemTemplate toeTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("quest_river_sprite_toe");
+                        DbItemTemplate toeTemplate = GameServer.Database.SelectObject<DbItemTemplate>(DB.Column("Id_nb").IsEqualTo("quest_river_sprite_toe"));
                         if (toeTemplate != null)
                         {
-                            if (Current >= Target)
+                            GameInventoryItem toe = GameInventoryItem.Create(toeTemplate);
+                            if (player.ReceiveItem(args.Target, toe))
                             {
-                                player.Out.SendMessage("You already collected one toe. Return it to Cemmeth Budgwold.",
+                                Current++;
+                                player.Out.SendMessage("You slice off a grotesque, webbed toe from the fallen River Sprite. Return it to Cemmeth Budgwold.",
                                 eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
                             }
                             else
                             {
-                                Current++;
-                                GameInventoryItem toe = GameInventoryItem.Create(toeTemplate);
-                                if (player.ReceiveItem(args.Target, toe))
-                                {
-                                    // give a toe when killing River Sprites
-                                    player.Out.SendMessage("You slice off a grotesque, webbed toe from the fallen River Sprite. Return it to Cemmeth Budgwold.",
-                                    eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                                }
-                                else
-                                {
-                                    player.Out.SendMessage("Your inventory is full! The River Sprite toe has been dropped on the ground.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                player.Out.SendMessage("Your inventory is full! The River Sprite toe has been dropped on the ground.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
-                                    WorldInventoryItem groundItem = player.CreateItemOnTheGround(toe);
-                                    if (groundItem != null)
-                                    {
-                                        groundItem.AddOwner(player);
-                                    }
+                                WorldInventoryItem groundItem = player.CreateItemOnTheGround(toe);
+                                if (groundItem != null)
+                                {
+                                    groundItem.AddOwner(player);
                                 }
-                                player.Out.SendQuestListUpdate();
                             }
-
+                            player.Out.SendQuestListUpdate();
                         }
                     }
                     else
@@ -467,7 +457,7 @@ namespace Blackthorn.GS
             {
                 wArgs.Inventory.RemoveItem(toe);
                 wArgs.Out.SendMessage("You give the first River Sprite toe to Cemmeth Budgwold.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                
+
                 npc.SayTo(wArgs, $"Excellent work, {wArgs.Name}! This is indeed from a true River Sprite. " +
                                  $"The creatures are more dangerous than they appear, their presence corrupts the very water itself. " +
                                  $"I need a [second] toe to ensure we're making progress against their numbers.");
@@ -498,8 +488,8 @@ namespace Blackthorn.GS
             get
             {
                 return Current > 0
-                     ? "Return the third River Sprite toe to Cemmeth Budgwold."
-                     : "Hunt the final River Sprite and collect the third toe for Cemmeth Budgwold.";
+                     ? "Return the second River Sprite toe to Cemmeth Budgwold."
+                     : "Hunt another River Sprite and collect the second toe for Cemmeth Budgwold.";
             }
         }
 
@@ -524,14 +514,14 @@ namespace Blackthorn.GS
                             eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
                         }
                         else
-                        {
-                            Current++;
+                        {                           
                             DbItemTemplate toeTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("quest_river_sprite_toe");
                             if (toeTemplate != null)
                             {
                                 GameInventoryItem toe = GameInventoryItem.Create(toeTemplate);
                                 if (player.ReceiveItem(args.Target, toe))
                                 {
+                                    Current++;
                                     player.Out.SendMessage("You carefully harvest another grotesque toe from the River Sprite's corpse. Return it to Cemmeth Budgwold.",
                                                           eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
                                 }
@@ -575,7 +565,7 @@ namespace Blackthorn.GS
             {
                 wArgs.Inventory.RemoveItem(toe);
                 wArgs.Out.SendMessage("You give the second River Sprite toe to Cemmeth Budgwold.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                
+            
                 npc.SayTo(wArgs, $"Two down! Your efforts are greatly appreciated. The waterway is already feeling safer. " +
                                  $"But I need one more toe, the [third] and final one to ensure we've dealt a significant " +
                                  $"blow to their population.");
@@ -622,8 +612,8 @@ namespace Blackthorn.GS
             get
             {
                 return Current > 0
-                    ? "Return the second River Sprite toe to Cemmeth Budgwold."
-                    : "Hunt another River Sprite and return its toe to Cemmeth Budgwold.";
+                    ? "Return the third and final River Sprite toe to Cemmeth Budgwold."
+                    : "Hunt the final River Sprite and collect the third toe for Cemmeth Budgwold.";
             }
         }
 
@@ -648,14 +638,14 @@ namespace Blackthorn.GS
                             eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
                         }
                         else
-                        {
-                            Current++;
+                        {                       
                             DbItemTemplate toeTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("quest_river_sprite_toe");
                             if (toeTemplate != null)
                             {
                                 GameInventoryItem toe = GameInventoryItem.Create(toeTemplate);
                                 if (player.ReceiveItem(args.Target, toe))
                                 {
+                                    Current++;
                                     player.Out.SendMessage("You claim the final River Sprite toe, completing your grim collection. Return it to Cemmeth Budgwold.",
                                                           eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
                                 }
@@ -699,7 +689,7 @@ namespace Blackthorn.GS
             {
                 wArgs.Inventory.RemoveItem(toe);
                 wArgs.Out.SendMessage("You give the third and final River Sprite toe to Cemmeth Budgwold.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                
+        
                 npc.SayTo(wArgs, $"Outstanding! You have completed your sacred mission admirably. Three River Sprite toes " +
                                  $"prove your dedication to the Church and the safety of our realm. The riverbanks are much [safer] now.");
                 this.Quest.AdvanceQuestStep();
