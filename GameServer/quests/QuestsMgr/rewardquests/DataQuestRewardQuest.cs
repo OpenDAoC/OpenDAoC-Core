@@ -2105,7 +2105,7 @@ namespace DOL.GS.Quests
             }
 
             m_questPlayer.TempProperties.SetProperty(hintKey, true);
-            m_questPlayer.Out.SendMessage("Quest complete! Type /finish to claim your reward.", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+            m_questPlayer.Out.SendMessage("Quest complete! Type /finish to claim your reward.", eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
         }
 
         private bool AreInFieldObjectivesComplete()

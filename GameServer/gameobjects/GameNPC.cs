@@ -2896,14 +2896,16 @@ namespace DOL.GS
 			}
 			if (QuestsPartOf.Count > 0)
 			{
-				if (QuestsPartOf.Count == 1)
+				List<string> questLines = new List<string>();
+				var activeQuests = QuestsPartOf.Where(a => a is AreaQuest && a.IsActive).ToArray();
+				if (activeQuests.Length == 1)
 				{
 					list.Add($"Target of the quest: {QuestsPartOf.FirstOrDefault().Name}");
 				}
 				else
 				{
 					list.Add($"Target of the quests:");
-					foreach (var qq in QuestsPartOf)
+					foreach (var qq in activeQuests)
 					{
 						list.Add(qq.Name);
 					}

@@ -163,7 +163,7 @@ namespace DOL.AI.Brain
                             {
                                 ushort heading = player.GetHeading(this.Body);
                                 //string msg = $"Nearby Quest: {questTemplate.Name}, to the {EchoService.Instance.GetDirectionFromHeading(heading)}.";
-                                string msg = $"Nearby Quest Objective: {this.Body.Name} - to the {EchoService.Instance.GetDirectionFromHeading(heading)}.";
+                                string msg = $"Nearby Quest Objective: {conDifference.ToString().ToLower()} {this.Body.Name} - to the {EchoService.Instance.GetDirectionFromHeading(heading)}.";
                                 player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
                                 player.TempProperties.SetProperty(tempPropKey, GameLoop.GameLoopTime);
                             }
