@@ -460,8 +460,23 @@ namespace Blackthorn.GS
             }
 
             int level = target?.LevelToUse > 0 ? target.LevelToUse : target?.Level ?? 1;
-            int minKillCount = Math.Min(16, 4 + Math.Max(0, (level - 1) / 10) * 2);
-            int maxKillCount = Math.Min(16, minKillCount + 2);
+            if (level >= 61)
+            {
+                return Util.Random(20, 24);
+            }
+
+            if (level >= 51)
+            {
+                return Util.Random(17, 20);
+            }
+
+            if (level >= 41)
+            {
+                return Util.Random(14, 16);
+            }
+
+            int minKillCount = 4 + Math.Max(0, (level - 1) / 10) * 2;
+            int maxKillCount = minKillCount + 2;
             return Util.Random(minKillCount, maxKillCount);
         }
 
@@ -874,7 +889,7 @@ namespace Blackthorn.GS
             long baseExp = GameServer.ServerRules.GetExperienceForLiving(Math.Max(1, targetLevel));
             double countMultiplier = Math.Max(1.0, killCount);
             double namedMultiplier = isNamed ? 4 : 1.0;
-            double areaMultiplier = isAreaQuest ? 1.8: 2;
+            double areaMultiplier = isAreaQuest ? 3: 3;
             return (long)(baseExp * countMultiplier * namedMultiplier * areaMultiplier);
         }
 
