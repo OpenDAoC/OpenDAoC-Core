@@ -172,8 +172,11 @@ namespace DOL.GS
                 {
                     _money = value;
                     DbHouseConsignmentMerchant merchant = DOLDB<DbHouseConsignmentMerchant>.SelectObject(DB.Column("OwnerID").IsEqualTo(CurrentHouse.OwnerID));
-                    merchant.Money = _money;
-                    GameServer.Database.SaveObject(merchant);
+                    if (merchant != null)
+                    {
+                        merchant.Money = _money;
+                        GameServer.Database.SaveObject(merchant);
+                    }
                 }
             }
         }
