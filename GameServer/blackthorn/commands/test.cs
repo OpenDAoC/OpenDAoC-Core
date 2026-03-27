@@ -69,6 +69,20 @@ namespace DOL.GS.Commands
                         UpdateItemPrices.StartScript(items);
                         break;
                     }*/
+                case "yellowxp":
+                    if (player.TargetObject == null)
+                    {
+
+                        player.Out.SendMessage($"need target", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        return;
+                    }
+                    long baseExp = GameServer.ServerRules.GetExperienceForLiving(Math.Max((byte)1, (byte)player.TargetObject.Level));
+                     long neededForLevel = GamePlayer.GetExperienceAmountForLevel(player.Level + 1) - GamePlayer.GetExperienceAmountForLevel(player.Level);
+
+
+                    double v = (double)(baseExp / (double)neededForLevel);
+                    player.Out.SendMessage($"Thate's {v * 100}% baseExp: {baseExp.ToString("N0")}/{neededForLevel.ToString("N0")}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    break;
                 case "hello":
                     player.Say($"world");
                     break;

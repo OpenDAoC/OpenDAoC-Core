@@ -1519,7 +1519,7 @@ namespace DOL.GS.Quests
 
             return (int)((EffectiveRewardXP(player) * 100) / experienceToLevel);
         }
-        public int ExperiencePercent(int playerLevel)
+        public float ExperiencePercent(int playerLevel)
         {
             int currentLevel = playerLevel;
             if (currentLevel >= GamePlayer.MAX_LEVEL)
@@ -1533,7 +1533,7 @@ namespace DOL.GS.Quests
                 return 0;
             }
 
-            return (int)((EffectiveRewardXPForLevel(currentLevel) * 100) / experienceToLevel);
+            return (float)((EffectiveRewardXPForLevel(currentLevel) * 100) / experienceToLevel);
         }
 
 

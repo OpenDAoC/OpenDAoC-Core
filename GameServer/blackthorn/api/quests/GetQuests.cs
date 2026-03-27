@@ -563,7 +563,7 @@ namespace DOL.GS
             get;
             set;
         }
-        public long ExpReward
+        public float ExpReward
         {
             get;
             set;

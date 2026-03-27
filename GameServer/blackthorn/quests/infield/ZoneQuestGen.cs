@@ -443,7 +443,7 @@ namespace Blackthorn.GS
                 return null;
             }
 
-            bool pickCamp = canPickCamp && (!canPickNamed || Util.Chance(70));
+            bool pickCamp = canPickCamp && (!canPickNamed || Util.Chance(80));
             if (pickCamp)
             {
                 return campObjectives[Util.Random(0, campObjectives.Count - 1)];
@@ -460,12 +460,9 @@ namespace Blackthorn.GS
             }
 
             int level = target?.LevelToUse > 0 ? target.LevelToUse : target?.Level ?? 1;
-            if (level < 15)
-            {
-                return Util.Random(4, 6);
-            }
-
-            return Util.Random(6, 10);
+            int minKillCount = Math.Min(16, 4 + Math.Max(0, (level - 1) / 10) * 2);
+            int maxKillCount = Math.Min(16, minKillCount + 2);
+            return Util.Random(minKillCount, maxKillCount);
         }
 
         /*
@@ -782,6 +779,29 @@ namespace Blackthorn.GS
                 return false;
             }
 
+            List<DbItemTemplate> optionalItemRewards = BuildOptionalItemRewards(objective.Target);
+            if (optionalItemRewards.Count > 0)
+            {
+                dbQuest.NumberOfOptionalRewards = 1;
+                GameServer.Database.SaveObject(dbQuest);
+
+                foreach (DbItemTemplate item in optionalItemRewards)
+                {
+                    if (item == null || string.IsNullOrWhiteSpace(item.Id_nb))
+                    {
+                        continue;
+                    }
+
+                    DBRewardQuestReward reward = new DBRewardQuestReward
+                    {
+                        QuestID = dbQuest.ID,
+                        ItemTemplateID = item.Id_nb,
+                        IsOptional = true
+                    };
+                    GameServer.Database.AddObject(reward);
+                }
+            }
+
             DBRewardQuestStep step = BuildKillStep(objective);
             step.QuestID = dbQuest.ID;
             step.Index = 1;
@@ -853,8 +873,8 @@ namespace Blackthorn.GS
         {
             long baseExp = GameServer.ServerRules.GetExperienceForLiving(Math.Max(1, targetLevel));
             double countMultiplier = Math.Max(1.0, killCount);
-            double namedMultiplier = isNamed ? 2.2 : 1.0;
-            double areaMultiplier = isAreaQuest ? 1.2 : 1.4;
+            double namedMultiplier = isNamed ? 4 : 1.0;
+            double areaMultiplier = isAreaQuest ? 1.8: 2;
             return (long)(baseExp * countMultiplier * namedMultiplier * areaMultiplier);
         }
 
@@ -867,9 +887,42 @@ namespace Blackthorn.GS
             moneyCount *= Math.Max(1, killCount);
             if (isNamed)
             {
-                moneyCount = (long)(moneyCount * 1.8);
+                moneyCount = (long)(moneyCount * 5);
             }
             return moneyCount;
+        }
+
+        private static List<DbItemTemplate> BuildOptionalItemRewards(GameNPC target)
+        {
+            if (target == null)
+            {
+                return new List<DbItemTemplate>();
+            }
+
+            List<GameNPC> potentialStepEnemies = target.GetNPCsInRadius(60000)
+                .Where(IsValidTargetMob)
+                .ToList();
+
+            List<string> alchemyIngredientIds = new()
+            {
+                "Ancient_Troll_Blood",
+                "Ancient_Giant_Blood",
+                "ancient_crushed_focus_stone",
+                "ancient_mirror",
+                "ancient_pure_mercury"
+            };
+
+            List<DbItemTemplate> alchemyIngredients = alchemyIngredientIds
+                .Select(id => GameServer.Database.FindObjectByKey<DbItemTemplate>(id))
+                .Where(item => item != null)
+                .ToList();
+
+            List<DbItemTemplate> rewards = QuestGenBase.GetQuestRewards(target, potentialStepEnemies, alchemyIngredients);
+            return rewards
+                .Where(item => item != null && !string.IsNullOrWhiteSpace(item.Id_nb))
+                .GroupBy(item => item.Id_nb)
+                .Select(group => group.First())
+                .ToList();
         }
 
         private static string EscapePredicateString(string value)
