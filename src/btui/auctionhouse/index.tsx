@@ -357,10 +357,6 @@ function AuctionHouse() {
       <div id="mainBTUI">
         <div className="pl-[10px] pr-[10px] select-none text-base text-white relative">
           <button
-            data-tauri-drag-region
-            className="absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move"
-          ></button>
-          <button
             onClick={() => getCurrentWebviewWindow().hide()}
             className="absolute right-[0px] top-0 w-[30px] h-[30px]"
           ></button>

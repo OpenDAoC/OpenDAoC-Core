@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import "./Login.css";
 
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { invoke } from "@tauri-apps/api/core";
 import { isTauri, httpGet } from "./http/http";
 import { useListen } from "./hooks/useListen";
 
@@ -10,11 +11,11 @@ import { useLoginActions, LoginState } from "./login/useLoginActions";
 import { useCheckForUpdates } from "./login/useCheckForUpdates";
 import KeyBindingsPanel from "./login/KeyBindingsPanel";
 import {
+  LauncherTopBar,
   ServerStatusBadge,
   UpdateProgressView,
   LoginForm,
   LoggedInView,
-  PlayNowBar,
   PatchingView,
   PatchingOldView,
   SettingsPanel,
@@ -62,12 +63,19 @@ function Login() {
     setError,
     autoLoginStatus,
     setAutoLoginStatus,
+    accountHome,
     setHWID,
     setUsername,
     setPassword,
     login,
     tryAutoLogin,
     playNow,
+    refreshAccountHome,
+    updateDisplayName,
+    updateStatus,
+    setFriendFavorite,
+    sendFriendRequest,
+    respondToFriendRequest,
     handleKeyDown,
     shouldSuppressErrorMessage,
   } = useLoginActions({
@@ -121,17 +129,27 @@ function Login() {
 
   // --- Initialization ---
   useEffect(() => {
-    initialize().then((result) => {
-      setDetails({ username: result.lastUsername, password: "" });
-      setHWID(result.hwid);
-      if (result.dllGood) {
-        setState("ready to login");
-      } else {
-        setPathError("Please select a valid Blackthorn directory");
-      }
+    // Run initialization, update check, auto-login, and delve file deletion in parallel
+    Promise.all([
+      initialize().then((result) => {
+        setDetails({ username: result.lastUsername, password: "" });
+        setHWID(result.hwid);
+        if (result.dllGood) {
+          setState("ready to login");
+        } else {
+          setPathError("Please select a valid Blackthorn directory");
+        }
+      }),
+      checkForUpdates(),
+      tryAutoLogin(),
+      isTauri
+        ? invoke("delete_delve_file").catch((error) => {
+            console.warn("Failed to delete delve.txt:", error);
+          })
+        : Promise.resolve(),
+    ]).catch((error) => {
+      console.error("Initialization error:", error);
     });
-    checkForUpdates();
-    tryAutoLogin();
   }, []);
 
   useEffect(() => {
@@ -140,6 +158,24 @@ function Login() {
       console.log("Trypatch");
     }
   }, [state]);
+
+  useEffect(() => {
+    if (state === "logged in" && !accountHome) {
+      refreshAccountHome();
+    }
+  }, [accountHome, refreshAccountHome, state]);
+
+  useEffect(() => {
+    if (state !== "logged in") {
+      return;
+    }
+
+    const interval = setInterval(() => {
+      refreshAccountHome();
+    }, 30000);
+
+    return () => clearInterval(interval);
+  }, [refreshAccountHome, state]);
 
   // --- Handlers ---
   const minimize = () => {
@@ -173,7 +209,17 @@ function Login() {
         );
       case "logged in":
         return (
-          <LoggedInView onGoToKeybindings={() => setState("keybindings")} />
+          <LoggedInView
+            accountHome={accountHome}
+            version={version}
+            onPlayNow={playNow}
+            onGoToKeybindings={() => setState("keybindings")}
+            onUpdateDisplayName={updateDisplayName}
+            onUpdateStatus={updateStatus}
+            onSetFriendFavorite={setFriendFavorite}
+            onSendFriendRequest={sendFriendRequest}
+            onRespondToFriendRequest={respondToFriendRequest}
+          />
         );
       case "keybindings":
         return (
@@ -207,8 +253,10 @@ function Login() {
           <SettingsPanel
             config={config}
             pathError={pathError}
+            accountHome={accountHome}
             onOpenSetGamePath={openSetGamePath}
             onContinue={() => setState("ready to login")}
+            onUpdateDisplayName={updateDisplayName}
           />
         );
     }
@@ -218,7 +266,7 @@ function Login() {
     <div
       id="mainBTUI"
       style={{ transform: `scale(${scale})`, translate: `0% -0%` }}
-      className="select-none relative rounded-lg dlauncherBg flex flex-col justify-center items-center w-[800px] h-[600px] text-black"
+      className="launcher-shell select-none relative overflow-hidden rounded-2xl dlauncherBg flex flex-col items-center w-[1100px] h-[650px] text-black"
       onContextMenu={(e: any) => onContextMenu(e)}
     >
       {(executablePath.includes("Program Files") ||
@@ -229,21 +277,22 @@ function Login() {
         </div>
       )}
       <button
-        className="text-sm top-[10px] left-[10px] absolute text-white hover:text-yellow-500 cursor-pointer z-10"
+        className="text-sm top-[12px] left-[14px] absolute text-white/90 hover:text-yellow-300 cursor-pointer z-20"
         onClick={() => setState("settings")}
+        style={{ display: state === "logged in" ? "none" : undefined }}
       >
         Settings
       </button>
 
-      <div className="text-sm bottom-[22px] right-[10px] absolute text-white">
+      <div className="text-sm bottom-[22px] right-[14px] absolute text-white/80 z-20">
         BT Launcher v{version}
       </div>
-      <div className="text-sm bottom-[10px] right-[10px] absolute text-white">
+      <div className="text-sm bottom-[10px] right-[14px] absolute text-white/80 z-20">
         BT Client v{cVersion}
       </div>
       <button
         onClick={checkForUpdates}
-        className="text-white bottom-[10px] left-[10px] absolute rounded-lg mt-2 hover:text-yellow-500 text-sm"
+        className="text-white/80 bottom-[10px] left-[14px] absolute rounded-lg mt-2 hover:text-yellow-300 text-sm z-20"
       >
         {checkForLauncherUpdatesMessage}
       </button>
@@ -281,7 +330,8 @@ function Login() {
           </svg>
         </button>
       </div>
-      <div className="launcherBg z-[-2] rounded-lg absolute inset-0 w-full h-full"></div>
+      <div className="launcherBg z-[-3] rounded-2xl absolute inset-0 w-full h-full"></div>
+      <div className="launcher-overlay z-[-2] absolute inset-0 rounded-2xl" />
       <img
         id="f1"
         src={"/test/DarkMid.jpg"}
@@ -331,29 +381,50 @@ function Login() {
         alt=""
       />
 
-      {state !== "keybindings" && (
-        <img src="/blackthorn_banner_final.webp" className="w-[500px] mb-12" />
-      )}
-      <div>
-        <ServerStatusBadge serverStats={serverStats} />
-      </div>
-      {RenderState(state)}
+      <div className="absolute inset-x-0 top-0 z-10 h-16 bg-gradient-to-b from-black/35 to-transparent pointer-events-none" />
 
-      {error && !shouldSuppressErrorMessage(error) ? (
-        <div className="h-8 text-red-500 bg-neutral-800 px-2 py-1 rounded-md">
-          <div>{error}</div>
+      <div className="relative z-10 flex h-full w-full flex-col px-5 pb-5 pt-10">
+        {state === "logged in" && (
+          <LauncherTopBar
+            accountHome={accountHome}
+            onOpenSettings={() => setState("settings")}
+          />
+        )}
+
+        {state !== "keybindings" && state !== "logged in" && (
+          <div className="mb-4 flex flex-col items-center gap-3">
+            <img
+              src="/blackthorn_banner_final.webp"
+              className="w-[420px] max-w-full"
+            />
+            <ServerStatusBadge serverStats={serverStats} />
+          </div>
+        )}
+
+        <div
+          className={`launcher-content-scroll flex-1  ${
+            state === "logged in"
+              ? "overflow-hidden pb-0"
+              : "overflow-y-auto pb-4"
+          }`}
+        >
+          <div
+            className={`mx-auto flex h-full w-full flex-col items-center gap-3 ${
+              state === "logged in" ? "w-full" : "max-w-[700px]"
+            }`}
+          >
+            {RenderState(state)}
+
+            {error && !shouldSuppressErrorMessage(error) ? (
+              <div className="glass-panel w-full rounded-2xl px-4 py-3 text-red-300">
+                <div>{error}</div>
+              </div>
+            ) : (
+              ""
+            )}
+          </div>
         </div>
-      ) : (
-        ""
-      )}
-
-      {state === "logged in" && (
-        <PlayNowBar
-          version={version}
-          onPlayNow={playNow}
-          onBackToLogin={() => setState("ready to login")}
-        />
-      )}
+      </div>
     </div>
   );
 }

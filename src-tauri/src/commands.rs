@@ -300,6 +300,12 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
             width = 1568.0;
             height = 650.0;
         }
+        "Inventory" => {
+            url = "/btui/inventory".to_string();
+            type_str = "Inventory";
+            width = 650.0;
+            height = 785.0;
+        }
         "MarketExplorer" => {
             url = "/btui/auctionhouse".to_string();
             type_str = "AuctionHouse";
@@ -1424,4 +1430,41 @@ pub fn disable_window_animations(app: tauri::AppHandle, label: String) -> Result
 
     Ok(())
   }
+}
+
+#[tauri::command]
+pub fn delete_delve_file() -> Result<String, String> {
+    #[cfg(windows)]
+    {
+        // Get the user's home directory via USERPROFILE environment variable
+        let home_dir = env::var("USERPROFILE")
+            .map_err(|_| "Could not determine user home directory".to_string())?;
+        
+        let file_path = PathBuf::from(home_dir)
+            .join("Documents")
+            .join("Electronic Arts")
+            .join("Dark age of Camelot")
+            .join("delve.txt");
+        
+        if file_path.exists() {
+            match std::fs::remove_file(&file_path) {
+                Ok(_) => {
+                    log::info!("[Commands] Successfully deleted delve.txt at: {}", file_path.display());
+                    Ok("Delve file deleted successfully".to_string())
+                }
+                Err(e) => {
+                    log::error!("[Commands] Failed to delete delve.txt: {}", e);
+                    Err(format!("Failed to delete file: {}", e))
+                }
+            }
+        } else {
+            log::debug!("[Commands] delve.txt not found at: {}", file_path.display());
+            Ok("Delve file not found (nothing to delete)".to_string())
+        }
+    }
+    
+    #[cfg(not(windows))]
+    {
+        Err("Delve file deletion is only supported on Windows".to_string())
+    }
 }

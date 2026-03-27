@@ -1,4 +1,5 @@
 import Tooltip from "rc-tooltip";
+import { useLocalStorage } from "@uidotdev/usehooks";
 import BoringCheckbox from "../components/BoringCheckbox";
 import ThidrankiParticipation from "../components/ThidrankiParticipation";
 import { QuestCategory } from "../journal";
@@ -33,6 +34,22 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
   playerInfo,
   zoneExploreProgress,
 }) => {
+  const [expandedCategories, setExpandedCategories] = useLocalStorage<
+    Record<string, boolean>
+  >("mapQuestPanelExpandedCategories", {});
+
+  const isCategoryExpanded = (categoryName: string) => {
+    return expandedCategories?.[categoryName] ?? true;
+  };
+
+  const toggleCategory = (categoryName: string) => {
+    const currentState = expandedCategories ?? {};
+    setExpandedCategories({
+      ...currentState,
+      [categoryName]: !isCategoryExpanded(categoryName),
+    });
+  };
+
   return (
     <div className="bg-neutral-900 h-[570px] border border-black border-opacity-50 rounded-md w-[400px]">
       <div className="w-full flex justify-between mr-2 mb-2 bg-black rounded-t-md">
@@ -99,67 +116,82 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
         )}
         {questCategories.map((category) => (
           <div className="mb-4" key={category.name}>
-            <div
-              className={`flex justify-between items-center bg-black ysabeauBold w-full border border-neutral-800 px-2 py-1 mb-1 text-base flex gap-1 justify-start items-center`}
+            <button
+              onClick={() => toggleCategory(category.name)}
+              className={`flex w-full items-center justify-between bg-black ysabeauBold border border-neutral-800 px-2 py-1 mb-1 text-base`}
             >
-              <div>{category.name}</div>
-              <div>{category.icon}</div>
-            </div>
-            <div className="pl-4">
-              {category.quests.map((quest) => (
-                <button
-                  key={quest.id}
-                  className={`${
-                    selectedQuestId === quest.id ? "text-yellow-300" : ""
-                  } bg-black text-left ysabeauBold w-full border border-neutral-800 px-2 py-1 mb-1 text-sm text-gray-300 flex gap-1 justify-start items-center`}
-                  onClick={() => onSelectQuest(quest)}
-                >
-                  {(!quest.isLocked && !quest.isComplete) ||
-                  quest.isFinished ? (
-                    <BoringCheckbox
-                      defaultValue={quest.isFinished}
-                      showHalfValue={quest.steps.some(
-                        (a: QuestStep) => a.current > 0,
-                      )}
-                      onToggled={() => {}}
-                    />
-                  ) : null}
-                  {quest.isLocked && !quest.isComplete ? (
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      strokeWidth={1.5}
-                      stroke="rgb(85, 85, 85)"
-                      className="size-5"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"
-                      />
-                    </svg>
-                  ) : null}
-                  {quest.isComplete && !quest.isFinished && (
-                    <div className="w-5 h-5 text-center text-yellow-200  text-2xl relative">
-                      <div className="handInAnim">!</div>
-                    </div>
-                  )}
-                  <div
-                    className={`ml-1 ${
-                      quest.isLocked || !quest.playerHas ? "opacity-30" : ""
-                    }`}
+              <div className="flex justify-start items-center gap-2">
+                <span className="text-lg leading-none">
+                  {isCategoryExpanded(category.name) ? "-" : "+"}
+                </span>
+                <div>{category.name}</div>
+              </div>
+              <div className="flex items-center gap-2">
+                {!isCategoryExpanded(category.name) && (
+                  <span className="text-xs text-gray-300">
+                    {category.quests.length}
+                  </span>
+                )}
+                <div>{category.icon}</div>
+              </div>
+            </button>
+            {isCategoryExpanded(category.name) && (
+              <div className="pl-4">
+                {category.quests.map((quest) => (
+                  <button
+                    key={quest.id}
+                    className={`${
+                      selectedQuestId === quest.id ? "text-yellow-300" : ""
+                    } bg-black text-left ysabeauBold w-full border border-neutral-800 px-2 py-1 mb-1 text-sm text-gray-300 flex gap-1 justify-start items-center`}
+                    onClick={() => onSelectQuest(quest)}
                   >
-                    {quest.name}{" "}
-                    {category.name !== "Introduction" ? (
-                      <span className={`${quest.nameColor}`}>
-                        (Lvl. {quest.recommendedLevel})
-                      </span>
+                    {(!quest.isLocked && !quest.isComplete) ||
+                    quest.isFinished ? (
+                      <BoringCheckbox
+                        defaultValue={quest.isFinished}
+                        showHalfValue={quest.steps.some(
+                          (a: QuestStep) => a.current > 0,
+                        )}
+                        onToggled={() => {}}
+                      />
                     ) : null}
-                  </div>
-                </button>
-              ))}
-            </div>
+                    {quest.isLocked && !quest.isComplete ? (
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        strokeWidth={1.5}
+                        stroke="rgb(85, 85, 85)"
+                        className="size-5"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"
+                        />
+                      </svg>
+                    ) : null}
+                    {quest.isComplete && !quest.isFinished && (
+                      <div className="w-5 h-5 text-center text-yellow-200  text-2xl relative">
+                        <div className="handInAnim">!</div>
+                      </div>
+                    )}
+                    <div
+                      className={`ml-1 ${
+                        quest.isLocked || !quest.playerHas ? "opacity-30" : ""
+                      }`}
+                    >
+                      {quest.name}{" "}
+                      {category.name !== "Introduction" ? (
+                        <span className={`${quest.nameColor}`}>
+                          (Lvl. {quest.recommendedLevel})
+                        </span>
+                      ) : null}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         ))}
       </div>

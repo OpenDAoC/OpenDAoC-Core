@@ -20,6 +20,53 @@ export type LoginState =
   | "patchingold"
   | "keybindings";
 
+export interface LauncherFriendSummary {
+  accountName: string;
+  displayName: string;
+  isFavorite: boolean;
+  isOnline: boolean;
+  characterName: string;
+  zoneName: string;
+  className: string;
+  classId: number;
+  level: number;
+  cardSubtitle: string;
+  status: LauncherFriendStatus;
+}
+
+export interface LauncherFriendStatus {
+  text: string;
+  updatedAt: string;
+}
+
+export interface LauncherFriendRequest {
+  requesterAccountName: string;
+  requesterDisplayName: string;
+  requesterCharacterName: string;
+  createdAt: string;
+}
+
+export interface LauncherFriendActivity {
+  friendAccountName: string;
+  friendDisplayName: string;
+  eventType: string;
+  message: string;
+  characterName: string;
+  zoneName: string;
+  className: string;
+  createdAt: string;
+}
+
+export interface LauncherAccountHome {
+  accountName: string;
+  displayName: string;
+  requiresDisplayName: boolean;
+  status: LauncherFriendStatus;
+  friends: LauncherFriendSummary[];
+  pendingFriendRequests: LauncherFriendRequest[];
+  activityFeed: LauncherFriendActivity[];
+}
+
 interface UseLoginActionsParams {
   version: string;
   config: Config;
@@ -58,6 +105,9 @@ export function useLoginActions({
   }>(null);
 
   const [hwid, setHWID] = useState<string>("");
+  const [accountHome, setAccountHome] = useState<LauncherAccountHome | null>(
+    null,
+  );
 
   const { setToken } = useClientStore();
   const { refetch } = usePlayerInfo();
@@ -68,6 +118,12 @@ export function useLoginActions({
 
   const shouldSuppressErrorMessage = (message: string) =>
     message.trim().toLowerCase() === "invalid access token";
+
+  const applyAccountHome = (payload: any) => {
+    if (payload?.accountHome) {
+      setAccountHome(payload.accountHome as LauncherAccountHome);
+    }
+  };
 
   const setUsername = (username: string) => {
     setDetails({
@@ -143,6 +199,7 @@ export function useLoginActions({
         return false;
       } else {
         const token = data.token;
+        applyAccountHome(data);
         setToken(token);
         console.debug(`got token ${token}`);
 
@@ -216,6 +273,11 @@ export function useLoginActions({
 
   const playNow = async () => {
     setError("");
+    if (accountHome?.requiresDisplayName) {
+      setError("Set your display name before launching the game.");
+      return;
+    }
+
     if (isTauri) {
       if (!pendingLaunch) {
         setError("Logged in, but missing launch info. Please log in again.");
@@ -269,6 +331,146 @@ export function useLoginActions({
     }
   };
 
+  const refreshAccountHome = async () => {
+    try {
+      const response = await httpGet(`account/home`);
+      if (response?.success && response.accountHome) {
+        setAccountHome(response.accountHome as LauncherAccountHome);
+        return { success: true, accountHome: response.accountHome };
+      }
+
+      return {
+        success: false,
+        error: response?.error || "Failed to refresh account data.",
+      };
+    } catch (e) {
+      console.error("Failed to refresh account home", e);
+      return { success: false, error: "Failed to refresh account data." };
+    }
+  };
+
+  const updateDisplayName = async (displayName: string) => {
+    try {
+      const response = await httpPost(`account/display-name`, { displayName });
+      if (response?.success) {
+        applyAccountHome(response);
+        return { success: true };
+      }
+
+      return {
+        success: false,
+        error: response?.error || "Failed to update display name.",
+      };
+    } catch (e) {
+      console.error("Failed to update display name", e);
+      return { success: false, error: "Failed to update display name." };
+    }
+  };
+
+  const respondToFriendRequest = async (
+    requesterAccountName: string,
+    action: "accept" | "decline",
+  ) => {
+    try {
+      const response = await httpPost(`account/friends/respond`, {
+        requesterAccountName,
+        action,
+      });
+
+      if (response?.success) {
+        applyAccountHome(response);
+        return {
+          success: true,
+          message: response?.message as string | undefined,
+        };
+      }
+
+      return {
+        success: false,
+        error: response?.error || "Failed to update friend request.",
+      };
+    } catch (e) {
+      console.error("Failed to respond to friend request", e);
+      return {
+        success: false,
+        error: "Failed to update friend request.",
+      };
+    }
+  };
+
+  const sendFriendRequest = async (targetIdentifier: string) => {
+    try {
+      const response = await httpPost(`account/friends/request`, {
+        targetIdentifier,
+      });
+
+      if (response?.success) {
+        applyAccountHome(response);
+        return {
+          success: true,
+          message: response?.message as string | undefined,
+        };
+      }
+
+      return {
+        success: false,
+        error: response?.error || "Failed to send friend request.",
+      };
+    } catch (e) {
+      console.error("Failed to send friend request", e);
+      return {
+        success: false,
+        error: "Failed to send friend request.",
+      };
+    }
+  };
+
+  const updateStatus = async (statusText: string) => {
+    try {
+      const response = await httpPost(`account/status`, {
+        statusText,
+      });
+
+      if (response?.success) {
+        applyAccountHome(response);
+        return { success: true };
+      }
+
+      return {
+        success: false,
+        error: response?.error || "Failed to update status.",
+      };
+    } catch (e) {
+      console.error("Failed to update status", e);
+      return { success: false, error: "Failed to update status." };
+    }
+  };
+
+  const setFriendFavorite = async (
+    friendAccountName: string,
+    isFavorite: boolean,
+  ) => {
+    try {
+      const response = await httpPost(`account/friends/favourite`, {
+        friendAccountName,
+        isFavorite,
+      });
+
+      if (response?.success) {
+        applyAccountHome(response);
+        return { success: true };
+      }
+
+      return {
+        success: false,
+        error: response?.error || "Failed to update favorite state.",
+      };
+    } catch (e) {
+      console.error("Failed to update favorite state", e);
+      return { success: false, error: "Failed to update favorite state." };
+    }
+  };
+
   return {
     details,
     setDetails,
@@ -278,12 +480,19 @@ export function useLoginActions({
     setAutoLoginStatus,
     pendingLaunch,
     hwid,
+    accountHome,
     setHWID,
     setUsername,
     setPassword,
     login,
     tryAutoLogin,
     playNow,
+    refreshAccountHome,
+    updateDisplayName,
+    updateStatus,
+    setFriendFavorite,
+    sendFriendRequest,
+    respondToFriendRequest,
     handleKeyDown,
     shouldSuppressErrorMessage,
   };

@@ -125,26 +125,34 @@ export function useLoginConfig() {
       defaultPath: config.gamePath || (await path.join(".")),
     });
 
-    if (selectedPath && (await !getExeExists(selectedPath))) {
-      setPathError("Please select a valid Blackthorn directory");
-      return;
-    }
+    if (selectedPath) {
+      // Run both checks in parallel
+      const [exeExists, versionValid] = await Promise.all([
+        getExeExists(selectedPath),
+        getClientVersion(selectedPath),
+      ]);
 
-    if (selectedPath && (await !getClientVersion(selectedPath))) {
-      setPathError(
-        "Please select a valid Blackthorn directory with the latest client version",
-      );
-      return;
-    }
+      if (!exeExists) {
+        setPathError("Please select a valid Blackthorn directory");
+        return;
+      }
 
-    const conf = {
-      ...config,
-      gamePath: selectedPath ? await path.join(selectedPath) : "",
-    };
-    setConfig(conf);
-    saveConfig(conf);
-    console.log("Done", selectedPath?.toString());
-    setPathError("");
+      if (!versionValid) {
+        setPathError(
+          "Please select a valid Blackthorn directory with the latest client version",
+        );
+        return;
+      }
+
+      const conf = {
+        ...config,
+        gamePath: await path.join(selectedPath),
+      };
+      setConfig(conf);
+      saveConfig(conf);
+      console.log("Done", selectedPath?.toString());
+      setPathError("");
+    }
   };
 
   const initialize = async (): Promise<InitResult> => {
@@ -158,20 +166,27 @@ export function useLoginConfig() {
     }
 
     const lastUsername = localStorage.getItem("last_username") || "";
-    const appVersion = await getVersion();
+
+    // Parallelize: get app version and exe path in parallel
+    const [appVersion, executableDirPath] = await Promise.all([
+      getVersion(),
+      invoke<string>("get_exe_path"),
+    ]);
+
     setVersion(appVersion);
-
-    if (!(await exists(`data`, { baseDir: BaseDirectory.Resource }))) {
-      await mkdir(`data`, { baseDir: BaseDirectory.Resource });
-    }
-
-    const executableDirPath: string = await invoke("get_exe_path");
     console.debug("executable", executableDirPath);
     executableDirectory.current = executableDirPath.replace(
       "BlackthornLauncher.exe",
       "",
     );
+    setExecutablePath(executableDirPath);
 
+    // Ensure data directory exists
+    if (!(await exists(`data`, { baseDir: BaseDirectory.Resource }))) {
+      await mkdir(`data`, { baseDir: BaseDirectory.Resource });
+    }
+
+    // Check if config exists
     const doesExist = await exists("config.json", {
       baseDir: BaseDirectory.Resource,
     });
@@ -185,19 +200,24 @@ export function useLoginConfig() {
       });
     }
 
-    setExecutablePath(executableDirPath);
+    // Read and parse config
     const contents = await readTextFile("config.json", {
       baseDir: BaseDirectory.Resource,
     });
     console.log("[Login] reading config", contents);
     const conf: Config = JSON.parse(contents);
-    const dllGood = await getExeExists(await path.join(conf.gamePath));
-    await getClientVersion(conf.gamePath);
-    console.debug(`[Login] checked exe path and dllGood is ${dllGood}`);
+    const gamePath = await path.join(conf.gamePath);
 
-    const hwid: string = await invoke("get_hwid", {
-      key: "FJgulCunBZyIKCQ6IdzoZXH2yZjhcBMJ",
-    });
+    // Parallelize: check DLL, get client version, and get HWID in parallel
+    const [dllGood, , hwid] = await Promise.all([
+      getExeExists(gamePath),
+      getClientVersion(conf.gamePath),
+      invoke<string>("get_hwid", {
+        key: "FJgulCunBZyIKCQ6IdzoZXH2yZjhcBMJ",
+      }),
+    ]);
+
+    console.debug(`[Login] checked exe path and dllGood is ${dllGood}`);
     console.debug("[Login] HWID: ", hwid);
 
     if (!conf.devOptions) {
@@ -227,7 +247,7 @@ export function useLoginConfig() {
         let textScale = window.devicePixelRatio;
         const scaleFactor = await (await getCurrentWindow()).scaleFactor();
         textScale = textScale / scaleFactor;
-        const width = 800;
+        const width = 1100;
 
         var offsetWidth = 0 + width * textScale;
         var offsetHeight = 0 + container.clientHeight * textScale;

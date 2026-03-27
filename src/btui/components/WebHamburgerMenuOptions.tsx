@@ -8,21 +8,21 @@ export default function WebHamburgerMenuOptions({}: Props) {
   return (
     <>
       <div
-        className="fixed inset-0 z-40"
+        className="none inset-0 z-5e"
         onClick={() => setShowMenu(false)}
       ></div>
-      <div className="absolute top-14 left-0 bg-black rounded-lg shadow-xl min-w-[250px] z-50 border border-gray-700">
+      <div className=" h-[230px] text-sm  g-black    min-w-[250px] ">
         <div className="p-2">
           <div className="px-4 py-2 text-gray-400 text-xs font-semibold uppercase tracking-wider">
             Navigation
           </div>
-          <nav className="space-y-1">
+          <nav className="flex gap-2 flex-wrap">
             <button
               onClick={() => {
                 navigate("/btui/craft");
                 setShowMenu(false);
               }}
-              className="w-full text-left px-4 py-2 text-white hover:bg-gray-700 rounded transition-colors"
+              className="launcher-roster-item  text-left px-4 py-2 text-white hover:bg-gray-700 rounded transition-colors"
             >
               Craft
             </button>
@@ -31,7 +31,7 @@ export default function WebHamburgerMenuOptions({}: Props) {
                 navigate("/btui/map");
                 setShowMenu(false);
               }}
-              className="w-full text-left px-4 py-2 text-white hover:bg-gray-700 rounded transition-colors"
+              className="  launcher-roster-item text-left px-4 py-2 text-white hover:bg-gray-700 rounded transition-colors"
             >
               Map
             </button>
@@ -40,7 +40,7 @@ export default function WebHamburgerMenuOptions({}: Props) {
                 navigate("/btui/bugs");
                 setShowMenu(false);
               }}
-              className="w-full text-left px-4 py-2 text-white hover:bg-gray-700 rounded transition-colors"
+              className=" launcher-roster-item  text-left px-4 py-2 text-white hover:bg-gray-700 rounded transition-colors"
             >
               Bugs
             </button>
@@ -49,7 +49,7 @@ export default function WebHamburgerMenuOptions({}: Props) {
                 navigate("/btui/feedback");
                 setShowMenu(false);
               }}
-              className="w-full text-left px-4 py-2 text-white hover:bg-gray-700 rounded transition-colors"
+              className=" launcher-roster-item text-left px-4 py-2 text-white hover:bg-gray-700 rounded transition-colors"
             >
               Feedback
             </button>
@@ -58,7 +58,7 @@ export default function WebHamburgerMenuOptions({}: Props) {
                 navigate("/btui/itemdatabase");
                 setShowMenu(false);
               }}
-              className="w-full text-left px-4 py-2 text-white hover:bg-gray-700 rounded transition-colors"
+              className="launcher-roster-item text-left px-4 py-2 text-white hover:bg-gray-700 rounded transition-colors"
             >
               Item Database
             </button>
@@ -67,7 +67,7 @@ export default function WebHamburgerMenuOptions({}: Props) {
                 navigate("/btui/auctionhouse");
                 setShowMenu(false);
               }}
-              className="w-full text-left px-4 py-2 text-white hover:bg-gray-700 rounded transition-colors"
+              className="launcher-roster-item  text-left px-4 py-2 text-white hover:bg-gray-700 rounded transition-colors"
             >
               Market Explorer
             </button>
@@ -76,7 +76,7 @@ export default function WebHamburgerMenuOptions({}: Props) {
                 navigate("/btui/template");
                 setShowMenu(false);
               }}
-              className="w-full text-left px-4 py-2 text-white hover:bg-gray-700 rounded transition-colors"
+              className="launcher-roster-item text-left px-4 py-2 text-white hover:bg-gray-700 rounded transition-colors"
             >
               Template Builder
             </button>
@@ -85,9 +85,18 @@ export default function WebHamburgerMenuOptions({}: Props) {
                 navigate("/btui/charactercustomiser");
                 setShowMenu(false);
               }}
-              className="w-full text-left px-4 py-2 text-white hover:bg-gray-700 rounded transition-colors"
+              className="launcher-roster-item  text-left px-4 py-2 text-white hover:bg-gray-700 rounded transition-colors"
             >
               Character Customiser
+            </button>
+            <button
+              onClick={() => {
+                navigate("/btui/inventory");
+                setShowMenu(false);
+              }}
+              className="launcher-roster-item text-left px-4 py-2 text-white hover:bg-gray-700 rounded transition-colors"
+            >
+              Inventory
             </button>
           </nav>
         </div>

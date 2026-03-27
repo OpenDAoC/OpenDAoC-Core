@@ -27,6 +27,7 @@ export const useQuestLogic = ({
 
   const questCategories = useMemo(() => {
     if (quests) {
+      const playerLevel = playerInfo?.level ?? 0;
       for (let quest of quests) {
         quest.name = quest.name.replace("Introduction to ", "");
         for (let step of quest.steps) {
@@ -37,6 +38,7 @@ export const useQuestLogic = ({
       for (let quest of quests) {
         if (onlyShowMyQuests && !quest.playerHas) continue;
         if (quest.category === "Mob Tasks") continue;
+        if (playerLevel - (quest.recommendedLevel ?? 0) >= 10) continue;
 
         let category = newCategories.find((c) => c.name === quest.category);
         if (!category) {
@@ -53,7 +55,7 @@ export const useQuestLogic = ({
     } else {
       return [];
     }
-  }, [quests, onlyShowMyQuests]);
+  }, [quests, onlyShowMyQuests, playerInfo?.level]);
 
   const selectedQuest: Quest | undefined = useMemo(() => {
     return quests?.find((a) => a.id === selectedQuestId);

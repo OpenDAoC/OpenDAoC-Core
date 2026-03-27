@@ -5,6 +5,7 @@ import UIMapMarker, { MapMarkerType } from "../components/MapMarker";
 import AreaRegions from "../components/AreaRegions";
 import MapHeatmap from "./MapHeatmap";
 import { isAreaRegionsEnabled } from "./MapConstants";
+import FogOfWarOverlay from "./FogOfWarOverlay";
 
 interface SingleZoneMapProps {
   currentMap: MapZone | undefined;
@@ -24,6 +25,7 @@ interface SingleZoneMapProps {
   onSelectMap: (map: MapZone) => void;
   showRealmOverview: boolean;
   showingFrontiers: boolean;
+  playerInfo: any;
 }
 
 const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
@@ -39,7 +41,12 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   onSelectMap,
   showRealmOverview,
   showingFrontiers,
+  playerInfo,
 }) => {
+  const playerMarker = mapMarkersToDraw.find(
+    (m) => m.type === MapMarkerType.MainPlayer,
+  );
+
   const getCurrentMapFileName = () => {
     if (!currentMap) {
       console.error("[SingleZoneMap] No current map found");
@@ -68,8 +75,14 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
         backgroundImage: `url('/client/maps/${getCurrentMapFileName()}.jpg')`,
         backgroundSize: "cover",
         position: "relative",
+        backgroundColor: "black",
       }}
     >
+      <FogOfWarOverlay
+        currentMap={currentMap}
+        playerZoneX={playerMarker?.x}
+        playerZoneY={playerMarker?.y}
+      />
       {isAreaRegionsEnabled && showAreaRegions && currentMap && (
         <AreaRegions
           areas={areDataMid.areas}

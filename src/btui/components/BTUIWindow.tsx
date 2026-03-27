@@ -22,6 +22,45 @@ let ws = 1;
 // Minimum and maximum scale factors for resizing
 const MIN_SCALE = 0.5;
 const MAX_SCALE = 1.5;
+const WINDOW_SCALE_STORAGE_PREFIX = "btuiWindowScale";
+
+const clampWindowScale = (scale: number) =>
+  Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale));
+
+const getWindowScaleStorageKey = (type: WindowType) =>
+  `${WINDOW_SCALE_STORAGE_PREFIX}:${WindowType[type]}`;
+
+const readStoredWindowScale = (type: WindowType) => {
+  try {
+    const storedValue = localStorage.getItem(getWindowScaleStorageKey(type));
+    console.log(`persistStuff - readRestoredWindowScale`, {
+      type,
+      storedValue,
+    });
+    if (!storedValue) {
+      return null;
+    }
+
+    const parsedValue = Number(storedValue);
+    if (!Number.isFinite(parsedValue)) {
+      return null;
+    }
+
+    return clampWindowScale(parsedValue);
+  } catch (_error) {
+    return null;
+  }
+};
+
+const persistWindowScale = (type: WindowType, scale: number) => {
+  try {
+    console.log(`persistStuff - persistWindowScale`, { type, scale });
+    localStorage.setItem(
+      getWindowScaleStorageKey(type),
+      String(clampWindowScale(scale)),
+    );
+  } catch (_error) {}
+};
 
 interface Props {
   parentSizes?: number;
@@ -78,11 +117,23 @@ export default function BTUIWindow({
     const queryString = window.location.search;
     const urlParams = new URLSearchParams(queryString);
     console.log("[BTUIWindow] urlParams", urlParams);
-    const wss = Number(urlParams.get("windowScale")) || 1;
+    const queryScale = Number(urlParams.get("windowScale"));
+    const storedScale = readStoredWindowScale(type);
+    /*const wss = Number.isFinite(queryScale)
+      ? clampWindowScale(queryScale)
+      : storedScale || 1;*/
+
+    const wss = storedScale || 1;
+    console.log(`persistStuff - initializing window scale`, {
+      queryScale,
+      storedScale,
+      wss,
+    });
     console.log("[BTUIWindow] windowScale", wss);
     setWindowScale(wss);
     ws = wss;
-  }, [window.location]);
+    persistWindowScale(type, wss);
+  }, [type, window.location]);
 
   useEffect(() => {
     if (authStatus === AuthStatus.InValid) {
@@ -354,11 +405,22 @@ export default function BTUIWindow({
     windowScaleRef.current = windowScale;
   }, [windowScale]);
 
+  useEffect(() => {
+    persistWindowScale(type, windowScale);
+  }, [type, windowScale]);
+
   const changeScale = async (scale: number) => {
     //   getCurrentWebView().setZoom(scale);
-    setWindowScale(scale);
+    const nextScale = clampWindowScale(scale);
+    setWindowScale(nextScale);
+    persistWindowScale(type, nextScale);
+    ws = nextScale;
+
+    if (!isInExecutable()) {
+      return;
+    }
+
     const pos = await getCurrentWebviewWindow().outerPosition();
-    ws = scale;
     const windowSettings = {
       ...pos,
       windowScale: ws,

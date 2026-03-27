@@ -12,7 +12,8 @@
     "enhance",
     "items",
     "template",
-    "customise"
+    "customise",
+    "inventory"
   ],
   "permissions": [
     {

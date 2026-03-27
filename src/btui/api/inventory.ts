@@ -3,10 +3,11 @@ import { httpGet, httpPost } from "../../http/http";
 import { eCraftingSkill } from "../../util";
 import { CraftQueueEntry } from "../utils/craftUtils";
 
-export const getInventoryItems = async () => {
+export const getInventoryItems = async (includeVault: boolean = false) => {
   console.log("[API Inv] GetInventoryItems called", await getBTToken());
 
-  const data = await httpGet(`backpackItems`);
+  const url = includeVault ? `inventory?includeVault=true` : `inventory`;
+  const data = await httpGet(url);
   console.log("[API Inv] getInventoryItems", data);
   return data;
 };
@@ -29,6 +30,12 @@ export const craftItem = async (
 };
 export const salvageItems = async (objectIds: string[]) => {
   return await httpPost(`salvage-items`, {
+    objectIds,
+  });
+};
+
+export const moveVaultItemsToBackpack = async (objectIds: string[]) => {
+  return await httpPost(`inventory/vault/move-to-backpack`, {
     objectIds,
   });
 };

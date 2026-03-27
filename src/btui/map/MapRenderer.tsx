@@ -98,6 +98,7 @@ const MapRenderer: React.FC<MapRendererProps> = ({
       onSelectMap={onSelectMap}
       showRealmOverview={showRealmOverview}
       showingFrontiers={showingFrontiers}
+      playerInfo={playerInfo}
     />
   );
 };

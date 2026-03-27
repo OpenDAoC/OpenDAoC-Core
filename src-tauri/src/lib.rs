@@ -450,6 +450,7 @@ pub fn run() {
             run_updater,
             disable_window_animations,
             handle_spec_swap_ini,
+            delete_delve_file
         ]);
     builder
         .build(tauri::generate_context!())

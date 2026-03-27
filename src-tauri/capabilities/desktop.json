@@ -10,7 +10,9 @@
     "journal",
     "enhance",
     "template",
-    "customise"
+    "customise",
+    "settings",
+    "inventory"
   ],
   "permissions": [
     "http:default",

@@ -172,3 +172,25 @@ export const getMobSlayingGroups = async (): Promise<MobSlayingResponse> => {
   });
   return data;
 };
+
+export interface ExplorationPolygon {
+  npcId: string;
+  name: string;
+  discovered: boolean;
+  aggroRange: number;
+  cx: number;
+  cy: number;
+  points: { x: number; y: number }[];
+}
+
+export const getExplorationPolygons = async (
+  zoneId: number,
+): Promise<{ success: boolean; polygons: ExplorationPolygon[] }> => {
+  return await httpPost(`map/exploration-polygons`, { zoneId });
+};
+
+export const discoverArea = async (
+  npcId: string,
+): Promise<{ success: boolean; alreadyDiscovered?: boolean }> => {
+  return await httpPost(`map/discover-area`, { npcId });
+};
