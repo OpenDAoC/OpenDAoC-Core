@@ -111,12 +111,19 @@ namespace DOL.DOLServer.Actions
         private static async Task HandleConnectionAsync(Socket conn)
         {
             using var s = conn;
-            using var reader = new StreamReader(new NetworkStream(s));
-            string line;
-            while ((line = await reader.ReadLineAsync()) != null)
+            try
             {
-                if (line.Length > 0)
-                    ProcessCommand(line);
+                using var reader = new StreamReader(new NetworkStream(s));
+                string line;
+                while ((line = await reader.ReadLineAsync()) != null)
+                {
+                    if (line.Length > 0)
+                        ProcessCommand(line);
+                }
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"Command socket connection error: {e.Message}");
             }
         }
 
@@ -194,8 +201,12 @@ namespace DOL.DOLServer.Actions
                 }
             }
 
-            if (File.Exists(SocketPath))
-                File.Delete(SocketPath);
+            try
+            {
+                if (File.Exists(SocketPath))
+                    File.Delete(SocketPath);
+            }
+            catch { /* best-effort cleanup */ }
 
             GameServer.Instance?.Stop();
         }

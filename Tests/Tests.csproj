@@ -50,7 +50,7 @@
         <TranslationFiles Include="..\GameServer\language\**\*.txt" />
     </ItemGroup>
     <ItemGroup>
-      <Folder Include="IntegrationTests\" />
+      <Compile Remove="IntegrationTests\**" />
     </ItemGroup>
     <Target Name="CopyFiles" AfterTargets="AfterBuild">
         <Copy SourceFiles="@(ScriptFiles)" DestinationFiles="@(ScriptFiles->'$(MSBuildProjectDirectory)\$(OutputPath)\..\scripts\%(RecursiveDir)%(Filename)%(Extension)')" />
