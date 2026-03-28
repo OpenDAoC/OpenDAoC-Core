@@ -35,6 +35,11 @@ namespace DOL.GS
                 await c.Response.WriteAsJsonAsync(new { success = false, error = "Item not found" });
                 return;
             }
+            if (Player.Client.Account.PrivLevel < (uint)ePrivLevel.GM)
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Insufficient privileges" });
+                return;
+            }
 
             GameInventoryItem inventoryItem = new GameInventoryItem(item);
             Player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, inventoryItem);
