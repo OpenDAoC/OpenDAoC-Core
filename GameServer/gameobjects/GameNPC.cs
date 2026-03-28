@@ -2900,7 +2900,7 @@ namespace DOL.GS
 				var activeQuests = QuestsPartOf.Where(a => a is AreaQuest && a.IsActive).ToArray();
 				if (activeQuests.Length == 1)
 				{
-					list.Add($"Target of the quest: {QuestsPartOf.FirstOrDefault().Name}");
+					list.Add($"Target of the quest: {activeQuests.FirstOrDefault().Name}");
 				}
 				else
 				{
