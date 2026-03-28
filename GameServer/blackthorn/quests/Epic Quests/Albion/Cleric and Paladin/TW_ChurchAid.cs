@@ -243,6 +243,11 @@ namespace Blackthorn.GS
                                      $"Have you perhaps lost the letter you were meant to deliver?");
                 }
             }
+            if (npc is GameTrainer trainer && trainer.TrainedClass == (eCharacterClass)wArgs.CharacterClass.ID)
+            {
+                trainer.SayTo(wArgs, $"Travel to Humberton and deliver the Church letter to Captain Ryder there. " +
+                                     $"He will guide you in the Church's sacred mission to cleanse the waterways.");
+            }
         }
 
         public override void OnWhisperWithNPC(WhisperEventArgs args)
@@ -253,15 +258,15 @@ namespace Blackthorn.GS
             if (args.Target is not GameNPC npc)
                 return;
 
+            var letter = wArgs.Inventory.GetFirstItemByID("quest_church_letter", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
             if (npc.Name == "Captain Ryder")
             {
                 switch (args.Text)
                 {
                     case "missive":
-                        var letter = wArgs.Inventory.GetFirstItemByID("quest_church_letter", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                        
                         if (letter != null)
-                        {
-                            wArgs.Inventory.RemoveItem(letter);
+                        {                      
                             wArgs.Out.SendMessage("You hand the Church letter to the Captain.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
                             
                             npc.SayTo(wArgs, $"~The Captain reads the letter carefully, his expression growing more serious~");
@@ -269,12 +274,16 @@ namespace Blackthorn.GS
                                              $"You must seek out Cemmeth Budgwold in Cotswold village. He guards the drawbridge there and " +
                                              $"has been reporting these disturbances. Tell him the Church [sanctions] your mission.");
                         }
+                        else
+                        {
+                            npc.SayTo(wArgs, $"First deliver the letter you carry, then I shall guide you further in this sacred mission.");
+                        }
                         break;
                         
-                    case "sanctions":
-                        var checkLetter = wArgs.Inventory.GetFirstItemByID("quest_church_letter", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-                        if (checkLetter == null)
+                    case "sanctions":                 
+                        if (letter != null)
                         {
+                            wArgs.Inventory.RemoveItem(letter);
                             npc.SayTo(wArgs, $"Cemmeth Budgwold stands vigilant by the drawbridge in Cotswold. He has one silver and some copper " +
                                              $"to reward those who aid the Church in this matter. May your mission cleanse the waterways of evil.");
                             this.Quest.AdvanceQuestStep();
@@ -321,6 +330,10 @@ namespace Blackthorn.GS
             {
                 npc.SayTo(wArgs, $"Greetings, {wArgs.Name}. I am Cemmeth Budgwold, guardian of this crossing. " +
                                  $"The Captain in Humberton has sent word that you come with the Church's [blessing]?");
+            }
+            if (npc.Name == "Captain Ryder")
+            {
+                npc.SayTo(wArgs, $"Find Cemmeth Budgwold by the drawbridge in Cotswold village.");
             }
         }
 
@@ -565,7 +578,7 @@ namespace Blackthorn.GS
             {
                 wArgs.Inventory.RemoveItem(toe);
                 wArgs.Out.SendMessage("You give the second River Sprite toe to Cemmeth Budgwold.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-            
+
                 npc.SayTo(wArgs, $"Two down! Your efforts are greatly appreciated. The waterway is already feeling safer. " +
                                  $"But I need one more toe, the [third] and final one to ensure we've dealt a significant " +
                                  $"blow to their population.");
@@ -689,7 +702,7 @@ namespace Blackthorn.GS
             {
                 wArgs.Inventory.RemoveItem(toe);
                 wArgs.Out.SendMessage("You give the third and final River Sprite toe to Cemmeth Budgwold.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-        
+
                 npc.SayTo(wArgs, $"Outstanding! You have completed your sacred mission admirably. Three River Sprite toes " +
                                  $"prove your dedication to the Church and the safety of our realm. The riverbanks are much [safer] now.");
                 this.Quest.AdvanceQuestStep();
@@ -766,13 +779,13 @@ namespace Blackthorn.GS
                                      $"The Church will remember your faithful service, and I pray that your path continues " +
                                      $"to be blessed with righteousness and [purpose].");
                     break;
-                    
+
                 case "cleanse":
                 case "purpose":
                     npc.SayTo(wArgs, $"You have proven yourself a true defender of the faith, {wArgs.Name}. " +
                                      $"May your continued service to the Church bring peace to our troubled realm. " +
                                      $"Go now with the blessings of the faithful, your mission here is complete.");
-                                     
+
                     wArgs.Out.SendMessage("The Church recognizes your faithful service to protect the realm's waterways.",
                                          eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
