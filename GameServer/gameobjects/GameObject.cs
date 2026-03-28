@@ -811,7 +811,12 @@ namespace DOL.GS
 				_dataQuestCache = newDataQuestCache;
 			}
 
-			watch.Stop();
+            TaskmasterQuest.InitializeTaskmasterQuest();
+
+            GroupTaskQuest.InitializeGroupTaskQuest();
+            // Initialize the quest in database on first access
+            RealmWideTask.InitializeRealmWideTask();
+            watch.Stop();
             Console.WriteLine($"Filling dataquest cache done .. {watch.ElapsedMilliseconds}ms");
         }
 

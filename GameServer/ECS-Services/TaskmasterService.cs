@@ -65,7 +65,6 @@ namespace DOL.GS
         static TaskmasterService()
         {
             Instance = new();
-            TaskmasterQuest.InitializeTaskmasterQuest();
         }
 
         public override void Tick()

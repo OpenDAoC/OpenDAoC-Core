@@ -18,8 +18,6 @@ namespace Blackthorn.GS
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         static RealmWideTaskManager()
         {
-            // Initialize the quest in database on first access
-            RealmWideTask.InitializeRealmWideTask();
         }
         /// <summary>
         /// Creates a kill mobs objective for a realm

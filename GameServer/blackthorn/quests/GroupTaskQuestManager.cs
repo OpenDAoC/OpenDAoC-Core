@@ -21,7 +21,6 @@ namespace Blackthorn.GS
         static GroupTaskQuestManager()
         {
             // Initialize the quest in database on first access
-            GroupTaskQuest.InitializeGroupTaskQuest();
         }
 
         static bool IsEnabledForPlayer(Group group)
