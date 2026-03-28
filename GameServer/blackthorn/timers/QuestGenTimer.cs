@@ -158,9 +158,9 @@ namespace Blackthorn.GS
             if (!setupFilledQuests)
             {
                 log.Info($"Filling quests!");
-                GameObject.FillDataQuestCache();
-                log.Info($"Filled quests!");
                 setupFilledQuests = true;
+                GameObject.FillDataQuestCache();
+                log.Info($"Filled quests!"); 
             }
 
             //Crappy workaround, but I only want tasks to spawn after the server is open

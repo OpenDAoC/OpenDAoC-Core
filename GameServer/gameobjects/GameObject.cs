@@ -793,7 +793,7 @@ namespace DOL.GS
 					}
 					catch (Exception ex)
 					{
-						log.Error($"Failed to create quest instance for ClassType '{quest.ClassType}': {ex.Message}");
+						log.Error($"Failed to create quest {quest.Name} instance for ClassType '{quest.ClassType}': {ex.Message}");
 						// Fallback to default quest type
 						DQRewardQ dq = new DQRewardQ(quest, steps);
 						newDataQuestCache.Add(dq);

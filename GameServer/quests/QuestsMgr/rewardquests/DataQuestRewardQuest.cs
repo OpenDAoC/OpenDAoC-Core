@@ -365,6 +365,7 @@ namespace DOL.GS.Quests
         {
             if (!baseQuest.TriggersLoaded)
             {
+                log.Info($"baseQuest loadtriggers called on {baseQuest.Name}");
                 baseQuest.LoadTriggers();
             }
             //log.Info($"{baseQuest.Name} All goals count {baseQuest.Goals.SelectMany(a => a.MapMarkers).ToList().Count}");
@@ -657,6 +658,12 @@ namespace DOL.GS.Quests
         #region Parse Quest Data
 
 
+        //Gemini; if you're here, this is Very thread safe
+        public List<GameNPC> NPCsPartOf
+        {
+            get;
+            set;
+        }
         public void LoadTriggers()
         {
             if (WorldMgr.GetAllNPCs().Count == 0) return;
@@ -676,17 +683,19 @@ namespace DOL.GS.Quests
 
                 List<GameNPC> worldNPCs = WorldMgr.GetAllNPCs();
                 goal.MapMarkers = new List<BTUIMapMarker>();
+                this.NPCsPartOf = new();
                 foreach (Trigger trigger in goal.Triggers)
-                {
+                { 
                     if (trigger == null) continue;
                     if (string.IsNullOrEmpty(trigger.DBTrigger?.Target)) continue; //A lot of triggers will probably have an empty trigger, this might cause no markers for some quests
                     if (trigger.DBTrigger.Type == EPlayerAction.KillMob.GetStringValue()
                         || trigger.DBTrigger.Type == EPlayerAction.LootItem.GetStringValue())
                     {
-                        string cacheKey = $"mapmarkerse_{trigger.DBTrigger.Target},{goal.ID}";
+                        string cacheKey = $"mapmarkersee_{trigger.DBTrigger.Target},{goal.ID}";
                         List<BTUIMapMarker> cachedMarkers = BTCache.Get<List<BTUIMapMarker>>(cacheKey);
                         if (cachedMarkers == null)
                         {
+                            //Console.WriteLine($"null cachedmarkers");
                             //var npcs = WorldMgr.GetNPCsByName(trigger.DBTrigger.Target);
                             var npcs = worldNPCs.Where(a => a.Name == trigger.DBTrigger.Target).ToList();
                             if (npcs.Count == 0)
@@ -696,9 +705,11 @@ namespace DOL.GS.Quests
                             }
                             else
                             {
+                                //Console.WriteLine($"Got {npcs.Count} npcs");
                                 foreach (GameNPC npc in npcs)
                                 {
                                     npc.AddQuestPartOf(this);
+                                    this.NPCsPartOf.Add(npc);
                                 }
                                 List<BTUIMapMarker> npcMarkers = npcs.Where(a => a.CurrentZone != null).Select(npc => new BTUIMapMarker()
                                 {

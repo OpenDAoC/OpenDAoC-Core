@@ -1,14 +1,16 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
 using DOL.Database;
+using DOL.GS.API;
 using DOL.GS.Quests;
 using DOL.GS.RealmAbilities;
 using DOL.GS.Spells;
 using DOL.GS.Styles;
 using DOL.Language;
 using DOL.Logging;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
 
 namespace DOL.GS.PacketHandler.Client.v168
 {
@@ -473,13 +475,16 @@ namespace DOL.GS.PacketHandler.Client.v168
 					{
 						if (objectType == 29)
 						{
-							//int index = objectId & 0x0F;
-							//ushort questID =  (ushort)((extraId << 12) | (ushort)(objectId >> 4));
+                            //int index = objectId & 0x0F;
+                            //ushort questID =  (ushort)((extraId << 12) | (ushort)(objectId >> 4));
+                            /*
                             GameLiving questGiver = null;
 							if (client.Player.TargetObject is GameLiving) //- Unty
 								questGiver = (GameLiving)client.Player.TargetObject;
-
-
+							 if (questGiver == null)
+							{
+								questGiver = client.Player.TempProperties.GetProperty<GameNPC>("FinishQuestNPC");
+							} 
 							int questIndex = objectId / 16;
 							int rewardIndex = objectId % 16;
 							//ChatUtil.SendDebugMessage(client, $"Quest ID.: {questID}");
@@ -491,13 +496,17 @@ namespace DOL.GS.PacketHandler.Client.v168
                             }
 							if (questIndex >= questGiver.DQRewardQList.Count)
 							{
+								log.Info($"Player unable to delve quest item - {questIndex} - {questGiver.Name}");
 								client.Out.SendMessage($"You're unable to delve this item", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
 								return;
 							} 
 							DQRewardQ dqrq = questGiver.DQRewardQList[questIndex];
+							*/
 
-                         
-                            ChatUtil.SendDebugMessage(client, $"questIndex: {questIndex}, rewardIndex: {rewardIndex}. extraId: {extraId}, objectId {objectId}");
+                            DQRewardQ dqrq = client.Player.TempProperties.GetProperty<DQRewardQ>(DQRewardQ.QUEST_ID_PROPERTY_KEY);
+                            int rewardIndex = objectId % 16;
+//
+                        //    ChatUtil.SendDebugMessage(client, $"questIndex: {questIndex}, rewardIndex: {rewardIndex}. extraId: {extraId}, objectId {objectId}");
                             if (dqrq != null)
                             {
                                 List<DbItemTemplate> rewards = null;

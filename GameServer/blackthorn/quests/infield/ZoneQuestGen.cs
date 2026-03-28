@@ -1,12 +1,13 @@
 using DOL.Database;
 using DOL.GS;
+using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
 using log4net;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Concurrent;
-using System.Diagnostics;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -22,9 +23,7 @@ namespace Blackthorn.GS
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod()?.DeclaringType);
 
         private const string CreatorName = "ZoneQuestGen";
-        private const int MinQuestCountPerZone = 10;
-        private const int AreaQuestsToGenerate = 5;
-        private const int NpcQuestsToGenerate = 5;
+        private const int MinQuestCountPerZone = 17;
         private static int _isRunning;
         private static readonly ConcurrentDictionary<ushort, byte> _zoneGenerationInFlight = new();
         private static readonly ConcurrentDictionary<ushort, DQRewardQ[]> _questsByZone = new();
@@ -70,7 +69,7 @@ namespace Blackthorn.GS
                     zonesChecked++;
 
                     try
-                    {
+                    { 
                         int activeQuestCount = CountActiveGeneratedZoneQuests(zone.ID);
                         if (activeQuestCount >= MinQuestCountPerZone)
                         {
@@ -145,7 +144,7 @@ namespace Blackthorn.GS
                 return false;
             }
 
-            if (zone.IsDungeon || zone.IsRvR || zone.ZoneRegion.IsHousing || zone.ZoneRegion.IsCapitalCity)
+            if (zone.IsRvR || zone.ZoneRegion.IsHousing || zone.ZoneRegion.IsCapitalCity)
             {
                 return false;
             }
@@ -305,6 +304,7 @@ namespace Blackthorn.GS
             {
                 return false;
             }
+            if (npc.Level > 57) return false;
 
             if (npc is GameGuard || npc is GameTrainingDummy || npc is TeleportPoint)
             {
@@ -987,6 +987,100 @@ namespace Blackthorn.GS
 
             public string Name { get; }
             public string Story { get; }
+        }
+        public static void SendNPCDialog(GameNPC npc)
+        {
+            if (npc.Realm != eRealm.None && npc.Level > 0 && npc.Name != "horse")
+            {
+                foreach (BTPlayer player in npc.GetPlayersInRadius(500))
+                {
+                    bool sentToPlayer = false;
+
+                    foreach (DQRewardQ quest in ZoneQuestGen.GetActiveGeneratedZoneQuests(player.CurrentZone.ID))
+                    {
+                        if (sentToPlayer) break;
+                        // this.Body.Say($"checking {quest.Name}");
+                        if (!quest.CheckQuestQualification(npc, player))
+                        {
+                            continue;
+                        }
+
+                        var questObjective = quest.NPCsPartOf.Where(a => a.CurrentZone.ID == npc.CurrentZone.ID).FirstOrDefault();
+                        if (questObjective == null)
+                        {
+                            questObjective = quest.NPCsPartOf.FirstOrDefault();
+                        }
+                        if (questObjective != null)
+                        {
+                            var tempPropKey = $"last_quest_alert_{questObjective.Name}";
+                            long lastMessageTime = player.TempProperties.GetProperty<long>(tempPropKey);
+                            var conDifference = ConLevels.GetConColor(player.GetCharacterConLevel(questObjective));
+                            if (conDifference <= ConColor.GREEN || conDifference >= ConColor.PURPLE) continue;
+                            // Console.WriteLine($"We can send");
+                            if ((lastMessageTime == 0 || GameLoop.GameLoopTime - lastMessageTime > 1000 * 60 * 3))
+                            {
+
+                                if (questObjective.LocalTownController == null)
+                                {
+
+                                    questObjective.LocalTownController = QuestGenTimer.FindNearestTownInfluenceController(questObjective.CurrentRegionID, questObjective.X, questObjective.Y, questObjective.Z);
+                                }
+                                if (questObjective.LocalTownController == null)
+                                {
+                                    Console.WriteLine($"No town");
+                                    continue;
+                                }
+
+                                ushort heading = questObjective.LocalTownController.GetHeading(questObjective);
+                                string msg = BuildQuestObjectiveRumorMessage(player, npc, questObjective, conDifference, heading);
+                                player.Out.SendMessage(msg, eChatType.CT_Say, eChatLoc.CL_ChatWindow);
+                                player.TempProperties.SetProperty(tempPropKey, GameLoop.GameLoopTime);
+                                sentToPlayer = true;
+                            }
+                        }
+                        else
+                        {
+
+                            //Body.Say($"missing objective for {quest.Name} TriggersLoaded:{quest.TriggersLoaded} .. NPCsPartOf:{quest.NPCsPartOf.Count}");
+                            //quest.LoadTriggers();
+                        }
+
+                    }
+                }
+            }
+        }
+        private static readonly string[] QuestObjectiveRumorTemplates =
+        {
+            "{0} says, \"Greetings, {1}, I have heard faint rumours there is a quest objective to kill {2} {3} {4} of {5}. If you are looking for adventure, perhaps you should look around.\"",
+            "{0} says, \"Well met, {1}. Word is spreading about {2} {3} lurking {4} of {5}. If you seek adventure, that may be worth your time.\"",
+            "{0} says, \"Hail, {1}. I've heard talk of {2} {3} troubling folk {4} of {5}. There may be coin and glory in dealing with them.\"",
+            "{0} says, \"Greetings, {1}. Travelers whisper of {2} {3} roaming {4} of {5}. If you have the stomach for it, you may find what you seek there.\"",
+            "{0} says, \"Ah, {1}, a rumor reached me of {2} {3} sighted {4} of {5}. Sounds like the sort of trouble an adventurer handles.\"",
+            "{0} says, \"Good day, {1}. I have heard that {2} {3} have been seen {4} of {5}. If you mean to prove yourself, you could start there.\"",
+            "{0} says, \"Greetings, {1}. Some say there is work to be done with {2} {3} found {4} of {5}. It may be the opportunity you are after.\"",
+            "{0} says, \"Listen well, {1}. I have heard reports of {2} {3} gathering {4} of {5}. Someone should put an end to it.\"",
+            "{0} says, \"{1}, if rumors are true, {2} {3} can be found {4} of {5}. That sounds close enough for an enterprising soul to investigate.\"",
+            "{0} says, \"A whisper for you, {1}: {2} {3} have drawn attention {4} of {5}. If adventure calls, follow that trail.\"",
+            "{0} says, \"I heard from passersby, {1}, that {2} {3} were spotted {4} of {5}. You might find purpose in that direction.\"",
+            "{0} says, \"Take this as tavern talk, {1}, but folk are speaking of {2} {3} somewhere {4} of {5}. If you are hunting excitement, start there.\"",
+            "{0} says, \"Mind this rumor, {1}: people have been muttering about {2} {3} wandering {4} of {5}. You may find your next task there.\"",
+            "{0} says, \"{1}, I've heard uneasy stories of {2} {3} keeping to the lands {4} of {5}. If you're seeking a worthy fight, look that way.\"",
+            "{0} says, \"There is talk in the streets, {1}, of {2} {3} making a nuisance of themselves {4} of {5}. Perhaps you should investigate.\"",
+            "{0} says, \"I would not ignore this, {1}. Rumor says {2} {3} have been causing trouble {4} of {5}. That sounds like adventurer's work to me.\"",
+            "{0} says, \"Hear me, {1}. More than one traveler has mentioned {2} {3} lingering {4} of {5}. There may be danger, and reward, in that direction.\"",
+            "{0} says, \"A few locals were speaking of {2} {3} not far {4} of {5}, {1}. If you're in search of a cause, that may serve.\"",
+            "{0} says, \"{1}, I keep hearing the same tale: {2} {3} somewhere {4} of {5}. Repeated rumors usually mean there is truth in them.\"",
+            "{0} says, \"If you care for gossip with teeth, {1}, folk claim {2} {3} have turned up {4} of {5}. You could do worse than follow that lead.\""
+        };
+
+        static string BuildQuestObjectiveRumorMessage(GamePlayer player, GameNPC npc, GameNPC questObjective, ConColor conDifference, ushort heading)
+        {
+            string direction = EchoService.Instance.GetDirectionFromHeading(heading).ToLower();
+            string objectiveName = questObjective.IsNamed ? questObjective.Name : $"{questObjective.Name}s";
+            string conColor = conDifference.ToString().ToLower();
+            string template = QuestObjectiveRumorTemplates[Util.Random(0, QuestObjectiveRumorTemplates.Length - 1)];
+
+            return string.Format(template, npc.Name, player.Name, conColor, objectiveName, direction, questObjective.LocalTownController.Name);
         }
     }
 }

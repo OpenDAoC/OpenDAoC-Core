@@ -10,6 +10,7 @@ using DOL.GS.SkillHandler;
 using DOL.GS.Spells;
 using DOL.Language;
 using DOL.Timing;
+using log4net;
 using System;
 using System.Buffers;
 using System.Collections.Concurrent;
@@ -30,6 +31,7 @@ namespace DOL.AI.Brain
         public const int FORCE_RETURN_WHEN_NOT_DAMAGED_FOR = 30_000;
         public const int FORCED_RETURN_IMMUNITY_DURATION = 30_000;
 
+      
         // Effective aggro reduction is calculated using an exponential decay function, starting from the distance threshold. A reduction of 2/3rd is ensured at 1500.
         private const int EFFECTIVE_AGGRO_DISTANCE_THRESHOLD = 250; // Should be higher than players' melee range.
         private static readonly double EFFECTIVE_AGGRO_EXPONENT = Math.Log(1 / 3.0) / (1500 - EFFECTIVE_AGGRO_DISTANCE_THRESHOLD);
@@ -173,20 +175,12 @@ namespace DOL.AI.Brain
             }
 
             //NPCs should tell players where nearby quest objectives are
-            /*
-            if (this.Body.Realm != eRealm.None && m_totalThinks % 5 == 0)
-            {
-                var tempPropKey = $"last_quest_alert";
-                foreach (BTPlayer player in Body.GetPlayersInRadius(500))
-                {
-                    long lastMessageTime = player.TempProperties.GetProperty<long>(tempPropKey);
-                    if ((lastMessageTime == 0 || GameLoop.GameLoopTime - lastMessageTime > 1000 * 60 * 10))
-                    {
-                        
-                    }
-                }
-            }*/
 
+
+            if (m_totalThinks % 2 == 0)
+            {
+                ZoneQuestGen.SendNPCDialog(this.Body);
+            }
             #endregion Blackthorn Stuff
         }
 
@@ -205,6 +199,7 @@ namespace DOL.AI.Brain
             // But this doesn't necessarily return whether or not the check was positive, only the current state (LoS checks take time).
             return HasAggro;
         }
+         
 
         /// <summary>
         /// Check for aggro against players
