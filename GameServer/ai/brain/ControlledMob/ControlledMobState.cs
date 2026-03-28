@@ -123,8 +123,10 @@ namespace DOL.AI.Brain
 
             // Stop hunting player entering in stealth
             // Hunter pets are exempt from this and will continue chasing.
-            // Caster pets (IsCasting) are included: they must also cease action and lose their target.
-            if (brain.Body.TargetObject is GamePlayer p && (brain.Body.IsAttacking || brain.Body.IsCasting) && p.IsStealthed && (brain.Owner is not GamePlayer pl || pl.CharacterClass.ID != (int)eCharacterClass.Hunter))
+            // Check applies regardless of whether the pet is currently attacking or casting - a melee pet that
+            // had its attack cancelled by NpcAttackAction is still in AGGRO state and will otherwise continue
+            // to follow (and re-attempt to attack) the stealthed target on every subsequent Think tick.
+            if (brain.Body.TargetObject is GamePlayer p && p.IsStealthed && (brain.Owner is not GamePlayer pl || pl.CharacterClass.ID != (int)eCharacterClass.Hunter))
             {
                 brain.OrderedAttackTarget = null;
                 brain.FSM.SetCurrentState(eFSMStateType.IDLE);

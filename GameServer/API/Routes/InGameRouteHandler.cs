@@ -58,7 +58,34 @@ namespace DOL.GS.API.Routes
 
             BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
             bool valid = BlackthornWebSocket.GetAccountNameByToken(btToken, out string accName);
-            AccountName = accName;
+
+            // The launcher stores the long-lived accessToken and uses it as the BT header.
+            // Only the short-lived session token is registered in TokenXAccount during HTTP login,
+            // so accessToken lookups always miss. Fall back to reading the account claim from
+            // the JWT directly. Security gate: the account must have an active Playing client.
+            if (!valid)
+            {
+                try
+                {
+                    var jwtHandler = new JwtSecurityTokenHandler();
+                    if (jwtHandler.CanReadToken(btToken))
+                    {
+                        var jwt = jwtHandler.ReadJwtToken(btToken);
+                        accName = jwt.Claims.FirstOrDefault(c => c.Type == "account")?.Value;
+                        valid = !string.IsNullOrEmpty(accName);
+                    }
+                }
+                catch { }
+            }
+
+            AccountName = accName ?? string.Empty;
+
+            if (player == null && valid && !string.IsNullOrEmpty(AccountName))
+            {
+                var gameClient = ClientService.Instance.GetClientFromAccountName(AccountName);
+                if (gameClient?.ClientState == GameClient.eClientState.Playing && gameClient.Player is BTPlayer btPlayer)
+                    player = btPlayer;
+            }
 
             var characters = BTCache.GetOrUpdate<List<AccountCharacterDto>>(AccountName + "_characters", () =>
             {

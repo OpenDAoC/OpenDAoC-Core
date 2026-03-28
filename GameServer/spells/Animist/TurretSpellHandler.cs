@@ -22,24 +22,24 @@ namespace DOL.GS.Spells
                 return false;
 
             GameLiving center = GetRadiusCenter();
-            bool hasTurretInRange = false;
+            TurretPet firstTurret = null;
 
             foreach (GameNPC npc in center.GetNPCsInRadius(Spell.Radius))
             {
-                if (npc is TurretPet && npc.IsAlive && Caster.IsControlledNPC(npc))
+                if (npc is TurretPet turret && npc.IsAlive && Caster.IsControlledNPC(npc))
                 {
-                    hasTurretInRange = true;
+                    firstTurret = turret;
                     break;
                 }
             }
 
-            if (!hasTurretInRange)
+            if (firstTurret == null)
             {
                 MessageToCaster("There are no turrets in range to release.", eChatType.CT_SpellResisted);
                 return false;
             }
 
-            return base.CheckBeginCast(selectedTarget);
+            return base.CheckBeginCast(firstTurret);
         }
 
         public override void FinishSpellCast(GameLiving target)
@@ -50,8 +50,6 @@ namespace DOL.GS.Spells
 
         public override void ApplyEffectOnTarget(GameLiving target)
         {
-            // With Spell.Target = Self, 'target' is always the caster.
-            // If the caster has one of their own turrets targeted, centre the radius on it instead.
             GameLiving center = GetRadiusCenter();
 
             if (center.CurrentRegion == null)
@@ -63,7 +61,7 @@ namespace DOL.GS.Spells
                     continue;
 
                 if (Caster.IsControlledNPC(npc))
-                    npc.Die(Caster);
+                    npc.Die(npc);
             }
         }
     }

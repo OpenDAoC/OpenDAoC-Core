@@ -1,75 +1,50 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Net.Mail;
-using System.Reflection;
+﻿using System.IO;
 using System.Threading.Tasks;
-using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.API;
-using log4net;
+using DOL.GS.API.Routes;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    public class AdminGiveItem
+    [APIRoute(APIMethod.POST, "/admin/give-item", "Give an item to the logged-in GM player")]
+    public class AdminGiveItem : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
-        static Dictionary<string, object> cache = new();
-        private readonly PasswordVerification _passwordVerification;
-        public static async Task Handle(HttpContext c)
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
+            await base.HandleRequest(c, taskCompletionSource);
+            if (Player == null) return;
+
             using var reader = new StreamReader(c.Request.Body);
             var body = await reader.ReadToEndAsync();
-            string btToken = c.Request.Headers["BT"];
-            if (string.IsNullOrEmpty(btToken))
-            {
-                await c.Response.WriteAsJsonAsync(new
-                {
-                    success = false,
-                    error = "no auth"
-                });
-                return;
-            }
-
-            BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
-            if (player == null && player.Client.Account.PrivLevel < (uint)ePrivLevel.GM)
-            {
-                await c.Response.WriteAsJsonAsync(new
-                {
-                    success = false,
-                    error = "no player found"
-                });
-                return;
-            } 
             AdminGiveItemDto dto = JsonConvert.DeserializeObject<AdminGiveItemDto>(body);
-            DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(dto.id_nb);
-            if (item != null)
-            {
-                GameInventoryItem inventoryItem = new GameInventoryItem(item);
 
-                player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, inventoryItem);
+            if (dto == null || string.IsNullOrWhiteSpace(dto.id_nb))
+            {
+                c.Response.StatusCode = 400;
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "id_nb is required" });
+                return;
             }
 
-
-             
-            await c.Response.WriteAsJsonAsync(new
+            DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(dto.id_nb);
+            if (item == null)
             {
-                success = true
-            }); ;
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Item not found" });
+                return;
+            }
+
+            GameInventoryItem inventoryItem = new GameInventoryItem(item);
+            Player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, inventoryItem);
+
+            await c.Response.WriteAsJsonAsync(new { success = true });
         }
     }
+
     class AdminGiveItemDto
     {
-
-        public string id_nb
-        {
-            get;
-            set;
-        }
-
+        public string id_nb { get; set; }
     }
 }
