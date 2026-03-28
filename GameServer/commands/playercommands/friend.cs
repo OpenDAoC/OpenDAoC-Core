@@ -6,8 +6,10 @@ namespace DOL.GS.Commands
     [CmdAttribute(
         "&friend",
         ePrivLevel.Player,
-        "Send, accept, decline, or remove account-level friends.",
+        "Set a display name and manage account-level friends.",
         "/friend <charactername>",
+        "/friend list",
+        "/friend displayname <name>",
         "/friend accept <charactername>",
         "/friend decline <charactername>",
         "/friend remove <charactername>")]
@@ -16,6 +18,37 @@ namespace DOL.GS.Commands
         public void OnCommand(GameClient client, string[] args)
         {
             GamePlayer player = client.Player;
+
+            if (player?.Client?.Account == null)
+            {
+                DisplayMessage(client, "You must be logged in to use friends.");
+                return;
+            }
+
+            if (args.Length >= 2 && string.Equals(args[1], "displayname", StringComparison.OrdinalIgnoreCase))
+            {
+                if (args.Length < 3)
+                {
+                    DisplayMessage(client, "Usage: /friend displayname <name>");
+                    return;
+                }
+
+                string requestedDisplayName = string.Join(" ", args, 2, args.Length - 2);
+                string error;
+                bool updated = AccountFriendService.TrySetDisplayName(player.Client.Account.Name, requestedDisplayName, out error);
+                DisplayMessage(client, updated ? "Display name updated." : error);
+                if (updated)
+                {
+                    AccountFriendService.SendFriendOverview(player);
+                }
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(player.Client.Account.DisplayName))
+            {
+                DisplayMessage(client, "Set a display name first with /friend displayname <name> before using /friend.");
+                return;
+            }
 
             if (args.Length < 2)
             {

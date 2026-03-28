@@ -62,6 +62,11 @@ namespace DOL.GS
 				return false;
 			}
 
+			if (!EnsureDisplayNameConfigured(account, out error))
+			{
+				return false;
+			}
+
 			string normalizedStatusText = NormalizeStatusText(requestedStatusText);
 			if (!IsValidStatus(normalizedStatusText, out error))
 			{
@@ -90,6 +95,11 @@ namespace DOL.GS
 			if (account == null || friendAccount == null)
 			{
 				error = "Account not found.";
+				return false;
+			}
+
+			if (!EnsureDisplayNameConfigured(account, out error))
+			{
 				return false;
 			}
 
@@ -129,6 +139,11 @@ namespace DOL.GS
 
 		private static FriendOperationResult SendFriendRequestInternal(DbAccount fromAccount, string requesterCharacterName, string targetIdentifier)
 		{
+			if (!EnsureDisplayNameConfigured(fromAccount, out string displayNameError))
+			{
+				return FriendOperationResult.Fail(displayNameError);
+			}
+
 			string normalizedTargetName = NormalizeCharacterName(targetIdentifier);
 			if (string.IsNullOrEmpty(normalizedTargetName))
 			{
@@ -202,6 +217,11 @@ namespace DOL.GS
 				return false;
 			}
 
+			if (!EnsureDisplayNameConfigured(targetAccount, out message))
+			{
+				return false;
+			}
+
 			DbFriendRequest request = FindPendingRequest(requesterAccount.Name, targetAccount.Name);
 			if (request == null)
 			{
@@ -266,6 +286,11 @@ namespace DOL.GS
 			}
 
 			DbAccount account = player.Client.Account;
+			if (!EnsureDisplayNameConfigured(account, out message))
+			{
+				return false;
+			}
+
 			DbAccount targetAccount = ResolveAccountFromIdentifier(targetIdentifier);
 			if (targetAccount == null)
 			{
@@ -288,6 +313,15 @@ namespace DOL.GS
 		{
 			if (player?.Client?.Account == null)
 			{
+				return;
+			}
+
+			if (!HasDisplayName(player.Client.Account))
+			{
+				player.Out.SendMessage(
+					"Set a display name with /friend displayname <name> before using /friend.",
+					eChatType.CT_System,
+					eChatLoc.CL_SystemWindow);
 				return;
 			}
 
@@ -345,6 +379,15 @@ namespace DOL.GS
 		{
 			if (player?.Client?.Account == null)
 			{
+				return;
+			}
+
+			if (!HasDisplayName(player.Client.Account))
+			{
+				player.Out.SendMessage(
+					"Set a display name with /friend displayname <name> before using /friend.",
+					eChatType.CT_System,
+					eChatLoc.CL_SystemWindow);
 				return;
 			}
 
@@ -899,15 +942,44 @@ namespace DOL.GS
 			return account?.DisplayName?.Trim() ?? string.Empty;
 		}
 
+		private static bool HasDisplayName(DbAccount account)
+		{
+			return !string.IsNullOrWhiteSpace(GetDisplayName(account));
+		}
+
+		private static bool EnsureDisplayNameConfigured(DbAccount account, out string error)
+		{
+			error = string.Empty;
+			if (account == null)
+			{
+				error = "Account not found.";
+				return false;
+			}
+
+			if (HasDisplayName(account))
+			{
+				return true;
+			}
+
+			error = "Set a display name first with /friend displayname <name> before using /friend.";
+			return false;
+		}
+
 		private static string GetEffectiveDisplayName(DbAccount account)
 		{
 			if (account == null)
 			{
-				return string.Empty;
+				return "Unknown player";
 			}
 
 			string displayName = GetDisplayName(account);
-			return string.IsNullOrWhiteSpace(displayName) ? account.Name : displayName;
+			if (!string.IsNullOrWhiteSpace(displayName))
+			{
+				return displayName;
+			}
+
+			string latestCharacterName = GetLatestCharacter(account)?.Name;
+			return string.IsNullOrWhiteSpace(latestCharacterName) ? "Unknown player" : latestCharacterName;
 		}
 	}
 
