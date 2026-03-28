@@ -29,11 +29,22 @@ namespace DOL.GS.PacketHandler.Client.v168
                 actionSource.Out.SendObjectDelete(newTargetId);
                 target = null;
             }
+
+            // The inventory window closes itself when the player changes target.
+            // This is a good opportunity to call RemoveObserver on the currently active inventory object.
+            if (actionSource.TargetObject != target)
+            {
+                actionSource.ActiveInventoryObject?.RemoveObserver(actionSource);
+                actionSource.ActiveInventoryObject = null;
+            }
+
+            // [BT]
             if (target != null && target.Name != actionSource.Name)
             {
                // actionSource.Out.SendChangeTarget(actionSource);
             }
 
+            // [BT]
             if (target is GameKeepComponent keepComponent)
             {
                 if (keepComponent.FakeTargetNPC != null)
@@ -47,8 +58,8 @@ namespace DOL.GS.PacketHandler.Client.v168
                 {
                    // actionSource.Say($"Not found :(");
                 }
-
             }
+
             actionSource.TargetObject = target;
             actionSource.TargetInView = targetInView;
 

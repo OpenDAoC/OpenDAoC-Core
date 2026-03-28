@@ -223,7 +223,7 @@ namespace DOL.GS.Scripts
                         [(int) toClientSlot]   = sourceItem,
                     };
 
-                    GameInventoryObjectExtensions.NotifyObservers(ept, player, _observers, updatedItems);
+                    GameInventoryObjectExtensions.NotifyObservers(player, _observers, updatedItems);
                 }
                 finally
                 {
@@ -486,6 +486,13 @@ namespace DOL.GS.Scripts
         /// <summary>Returns the set of OwnerIDs that represent the player's guild (empty if not a guild leader).</summary>
         private static HashSet<string> GetGuildIDs(GamePlayer player)
             => IsGuildLeader(player) ? [player.Guild.GuildID] : [];
+
+        public bool TryGetItem(GamePlayer player, int slot, out DbInventoryItem item)
+        {
+            // Not implemented.
+            item = null;
+            return false;
+        }
 
         /// <summary>
         /// Per-player item cache with a 30-second expiry timer, mirroring GameVault.ItemCache.
