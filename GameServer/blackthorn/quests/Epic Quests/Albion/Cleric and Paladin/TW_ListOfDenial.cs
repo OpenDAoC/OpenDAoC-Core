@@ -22,10 +22,9 @@ using System.Timers;
 namespace Blackthorn.GS
 {
     [QuestStep(typeof(Step_SpeakWithLadyWinchell), Order = 1)]
-    [QuestStep(typeof(Step_TravelToCastleSauvage), Order = 2)]
-    [QuestStep(typeof(Step_DefeatTheGuards), Order = 3)]
-    [QuestStep(typeof(Step_ReturnToCamelot), Order = 4)]
-    [QuestStep(typeof(Step_DeliverToBattlePlans), Order = 5)]
+    [QuestStep(typeof(Step_DefeatTheGuards), Order = 2)]
+    [QuestStep(typeof(Step_ReturnToCamelot), Order = 3)]
+    [QuestStep(typeof(Step_DeliverToBattlePlans), Order = 4)]
 
     public class Quest_TW_ListOfDenial : BlackthornQuest
     {
@@ -169,13 +168,13 @@ namespace Blackthorn.GS
                 case "stop":
                     npc.SayTo(wArgs, $"Find them to the left of Castle Sauvage's entrance. They are stationed some distance apart, " +
                                      $"but be warned, they aid each other in combat. If one is threatened, the other will come to their aid. " +
-                                     $"There may be a [priest] with them as well. Defeat them all and bring the battle plans back to me.");
-                    this.Quest.AdvanceQuestStep();
+                                     $"There may be a [priest] with them as well. Defeat them all and bring the battle plans back to me.");                  
                     break;
 
                 case "priest":
                     npc.SayTo(wArgs, $"If a priest stands among them, they may have sought aid from the Church itself a betrayal " +
                                      $"most foul. Do not hesitate. Our realm's security depends on your swift action. Go now!");
+                    this.Quest.AdvanceQuestStep();
                     break;
             }
         }
@@ -186,71 +185,59 @@ namespace Blackthorn.GS
         }
     }
 
-    public class Step_TravelToCastleSauvage : BlackthornQuestStep
+    public class Step_DefeatTheGuards : BlackthornQuestStep
     {
-        public Step_TravelToCastleSauvage(BTPlayer player, BlackthornQuest quest) : base(player, quest)
-        {
-            Target = 1;
-        }
-
-        public override string Description
+        private bool FirstGuardKilled
         {
             get
             {
-                return "Travel to Castle Sauvage and locate the two corrupt guards.";
+                string value = Quest.GetDQCustomProperty($"step{ID}_firstGuardKilled");
+                return value == "true";
             }
-        }
-
-        public override void OnDoAction(EPlayerAction action, EventArgs eventArgs)
-        {
-            if (action == EPlayerAction.EnterNPCArea && eventArgs is EnterNPCAreaEventArgs args)
+            set
             {
-                if (args.Area.Name.Contains("Castle Sauvage"))
-                {
-                    Player.Out.SendMessage("You have arrived at Castle Sauvage. Look to the left of the castle entrance for the corrupt guards.",
-                                          eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    Player.Out.SendMessage("The guards are stationed some distance apart but remain vigilant! They will aid each other in combat.",
-                                         eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
-                    this.Quest.AdvanceQuestStep();
-                }
+                Quest.SetDQCustomProperty($"step{ID}_firstGuardKilled", value.ToString().ToLower());
             }
-            base.OnDoAction(action, eventArgs);
         }
 
-        public override void OnInteractWithNPC(InteractWithEventArgs args)
+        private bool SecondGuardKilled
         {
-            var wArgs = args.Source as BTPlayer;
-            if (wArgs == null) return;
-
-            if (args.Target is not GameNPC npc || npc.Name != "Lady Winchell")
-                return;
-
-            npc.SayTo(wArgs, $"The guards await you at Castle Sauvage. They will be standing to the left of the castle entrance. " +
-                             $"Do not let them escape through the portal!");
+            get
+            {
+                string value = Quest.GetDQCustomProperty($"step{ID}_secondGuardKilled");
+                return value == "true";
+            }
+            set
+            {
+                Quest.SetDQCustomProperty($"step{ID}_secondGuardKilled", value.ToString().ToLower());
+            }
         }
 
-        public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
+        private bool DwarvenPriestKilled
         {
-            return target is GameNPC npc && npc.Name == "Lady Winchell";
+            get
+            {
+                string value = Quest.GetDQCustomProperty($"step{ID}_dwarvenPriestKilled");
+                return value == "true";
+            }
+            set
+            {
+                Quest.SetDQCustomProperty($"step{ID}_dwarvenPriestKilled", value.ToString().ToLower());
+            }
         }
-    }
-
-    public class Step_DefeatTheGuards : BlackthornQuestStep
-    {
-        private bool firstGuardKilled = false;
-        private bool secondGuardKilled = false;
 
         public Step_DefeatTheGuards(BTPlayer player, BlackthornQuest quest) : base(player, quest)
         {
-            Target = 2; // Both guards must be defeated
+            Target = 3; // Both guards and the priest must be defeated
         }
 
         public override string Description
         {
             get
             {
-                int killed = (firstGuardKilled ? 1 : 0) + (secondGuardKilled ? 1 : 0);
-                return $"Defeat the two corrupt guards near Castle Sauvage ({killed}/2).";
+                int guardsKilled = (FirstGuardKilled ? 1 : 0) + (SecondGuardKilled ? 1 : 0);
+                int priestKilled = DwarvenPriestKilled ? 1 : 0;
+                return $"Travel to Castle Sauvage and defeat the corrupt guards ({guardsKilled}/2) and the dwarven priest ({priestKilled}/1).";
             }
         }
 
@@ -259,62 +246,73 @@ namespace Blackthorn.GS
             var player = this.Player;
             if (player == null) return;
 
-            // Check for either corrupt guard
-            if (args.Target.Name.ToLower().Contains("corrupt guard"))
-            {
-                if (!firstGuardKilled)
-                {
-                    firstGuardKilled = true;
-                    Current++;
-                    player.Out.SendMessage($"You have defeated one of the traitorous guards!", 
-                                          eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);   
-                }
-                else if (!secondGuardKilled)
-                {
-                    secondGuardKilled = true;
-                    Current++;
-                    player.Out.SendMessage($"The second guard falls! The battle plans are now within your reach.", 
-                                          eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+            string targetName = args.Target.Name.ToLower();
 
-                    var existingItem = player.Inventory.GetFirstItemByID("quest_battle_plans", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-                    if (existingItem == null)
+            // Check for convert guard
+            if (targetName.Contains("convert guard"))
+            {
+                if (!FirstGuardKilled)
+                {
+                    FirstGuardKilled = true;
+                    Current++;
+                    int guardsKilled = 1;
+                    player.Out.SendMessage($"You have defeated one of the traitorous guards! ({guardsKilled}/2 guards defeated)", 
+                                          eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage($"You have defeated one of the traitorous guards! ({guardsKilled}/2 guards defeated)",
+                                          eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    player.Out.SendQuestListUpdate();
+                }
+                else if (FirstGuardKilled && !SecondGuardKilled)
+                {
+                    SecondGuardKilled = true;
+                    Current++;
+                    player.Out.SendMessage($"The second and last traitorous guard falls!",
+                                          eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage($"The second and last traitorous guard falls!",
+                                          eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    player.Out.SendQuestListUpdate();
+                }
+            }
+            // Check for dwarven priest
+            else if (targetName.Contains("dwarven priest"))
+            {
+                if (!DwarvenPriestKilled)
+                {
+                    DwarvenPriestKilled = true;
+                    Current++;
+                    player.Out.SendMessage($"The dwarven priest has been defeated!", 
+                                          eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                    player.Out.SendQuestListUpdate();
+                }
+            }
+
+            // Check if all three are defeated
+            if (FirstGuardKilled && SecondGuardKilled && DwarvenPriestKilled)
+            {
+                player.Out.SendMessage($"All traitors have been defeated! The battle plans are now within your reach.", 
+                                      eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+
+                var existingItem = player.Inventory.GetFirstItemByID("quest_battle_plans", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                if (existingItem == null)
+                {
+                    DbItemTemplate itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("quest_battle_plans");
+                    if (itemTemplate != null)
                     {
-                        // Check inventory space first
-                        if (!player.Inventory.IsSlotsFree(1, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+                        GameInventoryItem plans = GameInventoryItem.Create(itemTemplate);
+
+                        if (player.ReceiveItem(args.Target, plans))
                         {
-                            player.Out.SendMessage("Your inventory is full! Clear space to receive the Battle Plans.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                            // Quest will advance with OnGiveItemToPlayer event
                             return;
                         }
                         else
                         {
-                            player.Out.SendMessage("The Battle Plans has been dropped on the ground.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                            player.Out.SendMessage("Your inventory is full! The Battle Plans has been dropped on the ground.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
-                            WorldInventoryItem groundItem = player.CreateItemOnTheGround(existingItem);
+                            WorldInventoryItem groundItem = player.CreateItemOnTheGround(plans);
                             if (groundItem != null)
                             {
                                 groundItem.AddOwner(player);
-                            }
-                        }
-
-                        DbItemTemplate itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("quest_battle_plans");
-                        if (itemTemplate != null)
-                        {
-                            GameInventoryItem plans = GameInventoryItem.Create(itemTemplate);
-
-                            if (player.ReceiveItem(args.Target, plans))
-                            {
-                                // Quest will advance with OnGiveItemToPlayer event
-                                return;
-                            }
-                            else
-                            {
-                                player.Out.SendMessage("Your inventory is full! The Battle Plans has been dropped on the ground.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-
-                                WorldInventoryItem groundItem = player.CreateItemOnTheGround(plans);
-                                if (groundItem != null)
-                                {
-                                    groundItem.AddOwner(player);
-                                }
                             }
                         }
                     }
@@ -328,8 +326,12 @@ namespace Blackthorn.GS
         {
             if (args.Item.Id_nb == "quest_battle_plans")
             {
-                Player.Out.SendMessage("You have collected the Battle Plans from the corrupt guards!", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                this.Quest.AdvanceQuestStep();
+                // Only advance if all three enemies are defeated
+                if (FirstGuardKilled && SecondGuardKilled && DwarvenPriestKilled)
+                {
+                    Player.Out.SendMessage("You have collected the Battle Plans from the corrupt guards!", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                    this.Quest.AdvanceQuestStep();
+                }
             }
             base.OnGiveItemToPlayer(args);
         }
@@ -338,15 +340,19 @@ namespace Blackthorn.GS
         {
             if (args.Item.Id_nb == "quest_battle_plans")
             {
-                Player.Out.SendMessage("You have collected the Battle Plans from the corrupt guards!", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                this.Quest.AdvanceQuestStep();
+                // Only advance if all three enemies are defeated
+                if (FirstGuardKilled && SecondGuardKilled && DwarvenPriestKilled)
+                {
+                    Player.Out.SendMessage("You have collected the Battle Plans from the corrupt guards!", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                    this.Quest.AdvanceQuestStep();
+                }
             }
             base.OnLootItem(args);
         }
 
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
         {
-            return target.Name.ToLower().Contains("corrupt guard") && target is GameNPC;
+            return target.Name.ToLower().Contains("convert guard") && target is GameNPC;
         }
     }
 
