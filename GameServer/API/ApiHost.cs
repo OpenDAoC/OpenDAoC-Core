@@ -592,6 +592,13 @@ namespace DOL.GS.API
         }
         public AppInventoryItemSalvageReturn salvage { get; set; }
 
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool isVaultItem
+        {
+            get;
+            set;
+        }
+
         public List<MobThatDropItem> MobsThatDrop
         {
             get;
