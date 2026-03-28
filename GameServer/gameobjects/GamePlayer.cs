@@ -5027,6 +5027,8 @@ namespace DOL.GS
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnLevelUp.StatRaise"), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
 
+            AccountFriendService.TrackLevelMilestones(this, previouslevel);
+
             CharacterClass.OnLevelUp(this, previouslevel);
             GameServer.ServerRules.OnPlayerLevelUp(this, previouslevel);
             RefreshSpecDependantSkills(true);
@@ -5891,14 +5893,19 @@ namespace DOL.GS
         /// </summary>
         public override int WeaponSpecLevel(DbInventoryItem weapon)
         {
-            if (Bolstered)
-            {
-                return BolsterLevel;
-            }
 
             if (weapon == null)
                 return 0;
 
+            /*
+            if (Bolstered)
+            {
+                int baseSpecLevel = WeaponSpecLevel((eObjectType)weapon.Object_Type, weapon.SlotPosition);
+                double div = (double)baseSpecLevel / Level;
+                Console.WriteLine($"Level: {Level}. baseSpec: {baseSpecLevel} Div is {div}, returning {(int)Math.Round(div * BolsterLevel)}");
+                return (int)Math.Round(div * BolsterLevel);
+            }
+            */
             return WeaponSpecLevel((eObjectType) weapon.Object_Type, weapon.SlotPosition);
         }
 

@@ -259,7 +259,10 @@ namespace DOL.GS.ServerRules
         /// <param name="args"></param>
         public virtual void OnGameEntered(DOLEvent e, object sender, EventArgs args)
         {
-            StartImmunityTimer((GamePlayer)sender, ServerProperties.Properties.TIMER_GAME_ENTERED * 1000);
+            GamePlayer player = (GamePlayer)sender;
+            StartImmunityTimer(player, ServerProperties.Properties.TIMER_GAME_ENTERED * 1000);
+            AccountFriendService.NotifyPendingRequests(player);
+            AccountFriendService.TrackGameEntered(player);
         }
 
         /// <summary>

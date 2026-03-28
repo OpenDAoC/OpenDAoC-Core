@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using DOL.Database.Attributes;
 
@@ -33,6 +34,9 @@ namespace DOL.Database
 		private DateTime m_lastDisconnected;
 		private byte m_ActiveSpecId;
 		private string m_accessToken;
+		private string m_displayName;
+		private string m_friendStatusText;
+		private DateTime m_friendStatusUpdatedAt;
 
         // Lock object for thread-safe access to achievements and badges
         private readonly object m_achievementsLock = new object();
@@ -345,29 +349,63 @@ namespace DOL.Database
 			set { Dirty = true; m_accessToken = value; }
 		}
 
-        /// <summary>
-        /// List of characters on this account
-        /// </summary>
-        [Relation(LocalField = "Name", RemoteField = "AccountName", AutoLoad = true, AutoDelete = true)]
-		public DbCoreCharacter[] Characters;
+		/// <summary>
+		/// Account display name shown in launcher friend lists.
+		/// </summary>
+		[DataElement(AllowDbNull = true)]
+		public string DisplayName
+		{
+			get { return m_displayName; }
+			set { Dirty = true; m_displayName = value; }
+		}
 
-		/// <summary>
-		/// List of bans on this account
-		/// </summary>
-		[Relation(LocalField = "Name", RemoteField = "Account", AutoLoad = true, AutoDelete = true)]
-		public DbBans[] BannedAccount;
+
+		[DataElement(AllowDbNull = true)]
+		public string FriendStatusText
+		{
+			get { return m_friendStatusText; }
+			set { Dirty = true; m_friendStatusText = value; }
+		}
+
+		[DataElement(AllowDbNull = true)]
+		public DateTime FriendStatusUpdatedAt
+		{
+			get { return m_friendStatusUpdatedAt; }
+			set { Dirty = true; m_friendStatusUpdatedAt = value; }
+		}
+
+[Relation(LocalField = "Name", RemoteField = "AccountName", AutoLoad = true, AutoDelete = true)]
+        public DbCoreCharacter[] Characters;
+
+        /// <summary>
+        /// List of bans on this account
+        /// </summary>
+        [Relation(LocalField = "Name", RemoteField = "Account", AutoLoad = true, AutoDelete = true)]
+        public DbBans[] BannedAccount;
 		
-		/// <summary>
-		/// List of Custom Params for this account
-		/// </summary>
-		[Relation(LocalField = "Name", RemoteField = "Name", AutoLoad = true, AutoDelete = true)]
-		public DbAccountXCustomParam[] CustomParams;
+        /// <summary>
+        /// List of Custom Params for this account
+        /// </summary>
+        [Relation(LocalField = "Name", RemoteField = "Name", AutoLoad = true, AutoDelete = true)]
+        public DbAccountXCustomParam[] CustomParams;
 
         [Relation(LocalField = "Account_ID", RemoteField = "AccountId", AutoLoad = true, AutoDelete = true)]
         public DbAchievement[] Achievements;
 
         [Relation(LocalField = "Name", RemoteField = "AccountName", AutoLoad = true, AutoDelete = true)]
         public DbBadgeXAccount[] Badges;
+
+        [Relation(LocalField = "Name", RemoteField = "AccountName", AutoLoad = true, AutoDelete = true)]
+        public DbFriend[] Friends;
+
+        [Relation(LocalField = "Name", RemoteField = "FromAccountName", AutoLoad = true, AutoDelete = true)]
+        public DbFriendRequest[] OutgoingFriendRequests;
+
+        [Relation(LocalField = "Name", RemoteField = "ToAccountName", AutoLoad = true, AutoDelete = true)]
+        public DbFriendRequest[] IncomingFriendRequests;
+
+        [Relation(LocalField = "Name", RemoteField = "AccountName", AutoLoad = true, AutoDelete = true)]
+        public DbFriendActivity[] FriendActivities;
 
 		public DbAchievement[] GetAchievementsSnapshot()
 		{

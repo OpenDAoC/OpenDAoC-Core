@@ -137,6 +137,7 @@ namespace DOL.GS.API.Routes
                                 token = newToken,
                                 accessToken = accessToken,
                                 username = username,
+                                accountHome = AccountFriendService.GetAccountHome(username),
                                 otp = number
                             });
                             return;
@@ -381,6 +382,7 @@ namespace DOL.GS.API.Routes
                         newAcccount = true,
                         token,
                         accessToken = newAccessToken,
+                        accountHome = AccountFriendService.GetAccountHome(playerAccount.Name),
                         otp = number
                     });
                     return;
@@ -439,6 +441,7 @@ namespace DOL.GS.API.Routes
                     success = true,
                     token,
                     accessToken = existingAccessToken,
+                    accountHome = AccountFriendService.GetAccountHome(playerAccount.Name),
                     createdCharacter = charCreationCharacter?.Name,
                     createdCharacterRealm = charCreationCharacter?.Realm,
                     otp = number,

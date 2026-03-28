@@ -1,0 +1,978 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using DOL.Database;
+using DOL.GS.PacketHandler;
+
+namespace DOL.GS
+{
+	internal static class AccountFriendService
+	{
+		private static readonly Regex DisplayNameRegex = new Regex("^[A-Za-z0-9 _-]{3,20}$", RegexOptions.Compiled);
+		private static readonly Regex StatusTextRegex = new Regex("^[A-Za-z0-9 .,!?'-]{0,80}$", RegexOptions.Compiled);
+		public static AccountHomeDto GetAccountHome(string accountName)
+		{
+			DbAccount account = GetAccount(accountName);
+			if (account == null)
+			{
+				return null;
+			}
+
+			return new AccountHomeDto
+			{
+				accountName = account.Name,
+				displayName = GetDisplayName(account),
+				requiresDisplayName = string.IsNullOrWhiteSpace(GetDisplayName(account)),
+				status = BuildAccountStatus(account),
+				friends = BuildFriendSummaries(account),
+				pendingFriendRequests = BuildPendingRequestSummaries(account.Name),
+				activityFeed = BuildActivityFeed(account.Name)
+			};
+		}
+
+		public static bool TrySetDisplayName(string accountName, string requestedDisplayName, out string error)
+		{
+			error = string.Empty;
+			DbAccount account = GetAccount(accountName);
+			if (account == null)
+			{
+				error = "Account not found.";
+				return false;
+			}
+
+			string normalizedDisplayName = NormalizeDisplayName(requestedDisplayName);
+			if (!IsValidDisplayName(normalizedDisplayName, out error))
+			{
+				return false;
+			}
+
+			account.DisplayName = normalizedDisplayName;
+			GameServer.Database.SaveObject(account);
+			return true;
+		}
+
+		public static bool TrySetStatus(string accountName, string requestedStatusText, out string error)
+		{
+			error = string.Empty;
+			DbAccount account = GetAccount(accountName);
+			if (account == null)
+			{
+				error = "Account not found.";
+				return false;
+			}
+
+			string normalizedStatusText = NormalizeStatusText(requestedStatusText);
+			if (!IsValidStatus(normalizedStatusText, out error))
+			{
+				return false;
+			}
+			account.FriendStatusText = normalizedStatusText;
+			account.FriendStatusUpdatedAt = DateTime.UtcNow;
+			GameServer.Database.SaveObject(account);
+
+			TrackActivityForFriends(
+				account.Name,
+				"status",
+				string.IsNullOrWhiteSpace(normalizedStatusText)
+					? $"{GetEffectiveDisplayName(account)} cleared their status."
+					: $"{GetEffectiveDisplayName(account)} updated their status: {normalizedStatusText}",
+				GetOnlinePlayerForAccount(account.Name));
+
+			return true;
+		}
+
+		public static bool TrySetFavorite(string accountName, string friendAccountName, bool isFavorite, out string error)
+		{
+			error = string.Empty;
+			DbAccount account = GetAccount(accountName);
+			DbAccount friendAccount = GetAccount(friendAccountName);
+			if (account == null || friendAccount == null)
+			{
+				error = "Account not found.";
+				return false;
+			}
+
+			DbFriend friendRow = FindFriendRow(account.Name, friendAccount.Name);
+			if (friendRow == null)
+			{
+				error = "That account is not on your friends list.";
+				return false;
+			}
+
+			friendRow.IsFavorite = isFavorite;
+			GameServer.Database.SaveObject(friendRow);
+			return true;
+		}
+
+		public static FriendOperationResult SendFriendRequest(GamePlayer requester, string targetCharacterName)
+		{
+			if (requester?.Client?.Account == null)
+			{
+				return FriendOperationResult.Fail("You must be logged in to use friends.");
+			}
+
+			return SendFriendRequestInternal(requester.Client.Account, requester.Name, targetCharacterName);
+		}
+
+		public static FriendOperationResult SendFriendRequest(string requesterAccountName, string targetIdentifier)
+		{
+			DbAccount requesterAccount = GetAccount(requesterAccountName);
+			if (requesterAccount == null)
+			{
+				return FriendOperationResult.Fail("You must be logged in to use friends.");
+			}
+
+			string requesterCharacterName = GetLatestCharacter(requesterAccount)?.Name ?? GetEffectiveDisplayName(requesterAccount);
+			return SendFriendRequestInternal(requesterAccount, requesterCharacterName, targetIdentifier);
+		}
+
+		private static FriendOperationResult SendFriendRequestInternal(DbAccount fromAccount, string requesterCharacterName, string targetIdentifier)
+		{
+			string normalizedTargetName = NormalizeCharacterName(targetIdentifier);
+			if (string.IsNullOrEmpty(normalizedTargetName))
+			{
+				return FriendOperationResult.Fail("Enter a character or account name.");
+			}
+
+			DbCoreCharacter targetCharacter = FindCharacterByName(normalizedTargetName);
+			DbAccount toAccount = targetCharacter != null
+				? GetAccount(targetCharacter.AccountName)
+				: GetAccount(normalizedTargetName);
+
+			if (toAccount == null)
+			{
+				return FriendOperationResult.Fail("That character or account does not exist.");
+			}
+
+			if (string.Equals(fromAccount.Name, toAccount.Name, StringComparison.OrdinalIgnoreCase))
+			{
+				return FriendOperationResult.Fail("You cannot friend your own account.");
+			}
+
+			if (AreFriends(fromAccount, toAccount.Name))
+			{
+				return FriendOperationResult.Fail($"You are already friends with {GetEffectiveDisplayName(toAccount)}.");
+			}
+
+			DbFriendRequest reverseRequest = FindPendingRequest(toAccount.Name, fromAccount.Name);
+			if (reverseRequest != null)
+			{
+				string responseMessage;
+				if (!TryRespondToFriendRequest(fromAccount.Name, toAccount.Name, true, out responseMessage))
+				{
+					return FriendOperationResult.Fail(responseMessage);
+				}
+
+				return FriendOperationResult.Ok($"Accepted {GetEffectiveDisplayName(toAccount)}'s pending friend request.");
+			}
+
+			DbFriendRequest existingRequest = FindPendingRequest(fromAccount.Name, toAccount.Name);
+			if (existingRequest != null)
+			{
+				return FriendOperationResult.Fail($"You already sent {GetEffectiveDisplayName(toAccount)} a friend request.");
+			}
+
+			DbFriendRequest newRequest = new DbFriendRequest
+			{
+				FromAccountName = NormalizeAccountName(fromAccount.Name),
+				ToAccountName = NormalizeAccountName(toAccount.Name),
+				RequestCharacterName = requesterCharacterName,
+				CreatedAt = DateTime.UtcNow
+			};
+
+			GameServer.Database.AddObject(newRequest);
+			fromAccount.OutgoingFriendRequests = (fromAccount.OutgoingFriendRequests ?? new DbFriendRequest[0]).Append(newRequest).ToArray();
+			toAccount.IncomingFriendRequests = (toAccount.IncomingFriendRequests ?? new DbFriendRequest[0]).Append(newRequest).ToArray();
+
+			NotifyIncomingRequest(toAccount.Name, requesterCharacterName, GetEffectiveDisplayName(fromAccount));
+
+			string targetLabel =  string.Empty;
+			return FriendOperationResult.Ok($"Friend request sent to {GetEffectiveDisplayName(toAccount)}{targetLabel}.");
+		}
+
+		public static bool TryRespondToFriendRequest(string targetAccountName, string requesterAccountName, bool accept, out string message)
+		{
+			message = string.Empty;
+			DbAccount targetAccount = GetAccount(targetAccountName);
+			DbAccount requesterAccount = GetAccount(requesterAccountName);
+			if (targetAccount == null || requesterAccount == null)
+			{
+				message = "Friend request account data was not found.";
+				return false;
+			}
+
+			DbFriendRequest request = FindPendingRequest(requesterAccount.Name, targetAccount.Name);
+			if (request == null)
+			{
+				message = "That friend request is no longer pending.";
+				return false;
+			}
+
+			if (accept)
+			{
+				AddFriendship(targetAccount, requesterAccount);
+				request.AcceptedAt = DateTime.UtcNow;
+				GameServer.Database.SaveObject(request);
+				targetAccount.IncomingFriendRequests = null;
+				targetAccount.OutgoingFriendRequests = null;
+				requesterAccount.IncomingFriendRequests = null;
+				requesterAccount.OutgoingFriendRequests = null;
+				RejectReversePendingRequests(targetAccount.Name, requesterAccount.Name);
+				TrackDirectActivity(targetAccount.Name, requesterAccount.Name, "friendship", $"You are now friends with {GetEffectiveDisplayName(requesterAccount)}.");
+				TrackDirectActivity(requesterAccount.Name, targetAccount.Name, "friendship", $"You are now friends with {GetEffectiveDisplayName(targetAccount)}.");
+				NotifyAccepted(targetAccount.Name, requesterAccount.Name);
+				message = $"You are now friends with {GetEffectiveDisplayName(requesterAccount)}.";
+				return true;
+			}
+
+			request.DeclinedAt = DateTime.UtcNow;
+			GameServer.Database.SaveObject(request);
+			targetAccount.IncomingFriendRequests = null;
+			targetAccount.OutgoingFriendRequests = null;
+			requesterAccount.IncomingFriendRequests = null;
+			requesterAccount.OutgoingFriendRequests = null;
+			NotifyDeclined(targetAccount.Name, requesterAccount.Name);
+			message = $"Declined {GetEffectiveDisplayName(requesterAccount)}'s friend request.";
+			return true;
+		}
+
+		public static bool TryRespondToFriendRequestByCharacter(GamePlayer player, string requesterIdentifier, bool accept, out string message)
+		{
+			message = string.Empty;
+			if (player?.Client?.Account == null)
+			{
+				message = "You must be logged in to use friends.";
+				return false;
+			}
+
+			DbFriendRequest request = FindPendingRequestForIdentifier(player.Client.Account.Name, requesterIdentifier);
+			if (request == null)
+			{
+				message = "No pending friend request matched that name.";
+				return false;
+			}
+
+			return TryRespondToFriendRequest(player.Client.Account.Name, request.FromAccountName, accept, out message);
+		}
+
+		public static bool TryRemoveFriend(GamePlayer player, string targetIdentifier, out string message)
+		{
+			message = string.Empty;
+			if (player?.Client?.Account == null)
+			{
+				message = "You must be logged in to use friends.";
+				return false;
+			}
+
+			DbAccount account = player.Client.Account;
+			DbAccount targetAccount = ResolveAccountFromIdentifier(targetIdentifier);
+			if (targetAccount == null)
+			{
+				message = "That character does not exist.";
+				return false;
+			}
+
+			if (!AreFriends(account, targetAccount.Name))
+			{
+				message = $"You are not friends with {GetEffectiveDisplayName(targetAccount)}.";
+				return false;
+			}
+
+			RemoveFriendship(account, targetAccount);
+			message = $"Removed {GetEffectiveDisplayName(targetAccount)} from your friends.";
+			return true;
+		}
+
+		public static void NotifyPendingRequests(GamePlayer player)
+		{
+			if (player?.Client?.Account == null)
+			{
+				return;
+			}
+
+			List<FriendRequestSummaryDto> pendingRequests = BuildPendingRequestSummaries(player.Client.Account.Name);
+			if (pendingRequests.Count == 0)
+			{
+				return;
+			}
+
+			string requestNames = string.Join(", ", pendingRequests.Select(request => request.requesterCharacterName).Take(5));
+			if (pendingRequests.Count > 5)
+			{
+				requestNames += ", ...";
+			}
+
+			player.Out.SendMessage(
+				$"You have {pendingRequests.Count} pending friend request(s): {requestNames}. Use /friend accept <character> or /friend decline <character>.",
+				eChatType.CT_System,
+				eChatLoc.CL_SystemWindow);
+		}
+
+		public static void TrackGameEntered(GamePlayer player)
+		{
+			if (player?.Client?.Account == null)
+			{
+				return;
+			}
+
+			TrackActivityForFriends(
+				player.Client.Account.Name,
+				"online",
+				$"{GetEffectiveDisplayName(player.Client.Account)} entered the game as {player.Name} in {player.CurrentZone?.Description ?? "Unknown"}.",
+				player);
+		}
+
+		public static void TrackLevelMilestones(GamePlayer player, int previousLevel)
+		{
+			if (player?.Client?.Account == null)
+			{
+				return;
+			}
+
+			int firstMilestone = ((previousLevel / 10) + 1) * 10;
+			for (int milestoneLevel = firstMilestone; milestoneLevel <= player.Level; milestoneLevel += 10)
+			{
+				TrackActivityForFriends(
+					player.Client.Account.Name,
+					"level_milestone",
+					$"{GetEffectiveDisplayName(player.Client.Account)} reached level {milestoneLevel} as {player.Name}.",
+					player);
+			}
+		}
+
+		public static void SendFriendOverview(GamePlayer player)
+		{
+			if (player?.Client?.Account == null)
+			{
+				return;
+			}
+
+			AccountHomeDto home = GetAccountHome(player.Client.Account.Name);
+			if (home == null)
+			{
+				player.Out.SendMessage("Unable to load your friends.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			if (home.pendingFriendRequests.Count > 0)
+			{
+				player.Out.SendMessage($"Pending requests: {string.Join(", ", home.pendingFriendRequests.Select(request => request.requesterCharacterName))}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			}
+			else
+			{
+				player.Out.SendMessage("Pending requests: none.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			}
+
+			if (home.friends.Count == 0)
+			{
+				player.Out.SendMessage("Friends: none.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			foreach (FriendSummaryDto friend in home.friends)
+			{
+				string summary = friend.isFavorite ? "[Favorite] " : string.Empty;
+				summary += friend.isOnline
+					? $"Online as {friend.characterName} in {friend.zoneName} ({friend.className})"
+					: friend.cardSubtitle;
+				player.Out.SendMessage($"{friend.displayName}: {summary}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			}
+		}
+
+		private static FriendStatusDto BuildAccountStatus(DbAccount account)
+		{
+			return new FriendStatusDto
+			{
+				text = NormalizeStatusText(account?.FriendStatusText),
+				updatedAt = account?.FriendStatusUpdatedAt ?? default(DateTime)
+			};
+		}
+
+		private static List<FriendSummaryDto> BuildFriendSummaries(DbAccount account)
+		{
+			return GetFriendRows(account.Name)
+				.Select(friendRow =>
+				{
+					DbAccount friendAccount = GetAccount(friendRow.FriendAccountName);
+					if (friendAccount == null)
+					{
+						return null;
+					}
+
+					BTPlayer onlinePlayer = GetOnlinePlayerForAccount(friendAccount.Name);
+					DbCoreCharacter latestCharacter = GetLatestCharacter(friendAccount);
+					FriendStatusDto status = BuildAccountStatus(friendAccount);
+
+					return new FriendSummaryDto
+					{
+						displayName = GetEffectiveDisplayName(friendAccount),
+						isFavorite = friendRow.IsFavorite,
+						isOnline = onlinePlayer != null,
+						characterName = onlinePlayer?.Name ?? latestCharacter?.Name ?? string.Empty,
+						zoneName = onlinePlayer?.CurrentZone?.Description ?? string.Empty,
+						className = onlinePlayer?.CharacterClass?.Name ?? GetClassName(latestCharacter?.Class ?? 0),
+						classId = onlinePlayer?.CharacterClass?.ID ?? latestCharacter?.Class ?? 0,
+						level = onlinePlayer?.Level ?? latestCharacter?.Level ?? 0,
+						status = status,
+						cardSubtitle = onlinePlayer != null
+							? $"{onlinePlayer.Name} · {onlinePlayer.CharacterClass?.Name} · {onlinePlayer.CurrentZone?.Description}"
+							: latestCharacter != null
+								? $"Last seen on {latestCharacter.Name} · {GetClassName(latestCharacter.Class)}"
+								: "No recent character information."
+					};
+				})
+				.Where(friend => friend != null)
+				.OrderByDescending(friend => friend.isFavorite)
+				.ThenByDescending(friend => friend.isOnline)
+				.ThenBy(friend => friend.displayName, StringComparer.OrdinalIgnoreCase)
+				.ToList();
+		}
+
+		private static List<FriendRequestSummaryDto> BuildPendingRequestSummaries(string accountName)
+		{
+			return GetPendingRequestsForAccount(accountName)
+				.GroupBy(request => request.FromAccountName, StringComparer.OrdinalIgnoreCase)
+				.Select(group => group.OrderByDescending(request => request.CreatedAt).First())
+				.Select(request =>
+				{
+					DbAccount requesterAccount = GetAccount(request.FromAccountName);
+					return new FriendRequestSummaryDto
+					{
+						requesterDisplayName = GetEffectiveDisplayName(requesterAccount),
+						requesterCharacterName = request.RequestCharacterName,
+						createdAt = request.CreatedAt
+					};
+				})
+				.OrderByDescending(request => request.createdAt)
+				.ToList();
+		}
+
+		private static List<FriendActivityDto> BuildActivityFeed(string accountName)
+		{
+			DbAccount account = GetAccount(accountName);
+			if (account == null)
+			{
+				return new List<FriendActivityDto>();
+			}
+
+			return account.FriendActivities?
+				.Where(activity => activity != null)
+				.OrderByDescending(activity => activity.CreatedAt)
+				.Take(20)
+				.Select(activity =>
+				{
+					DbAccount friendAccount = GetAccount(activity.FriendAccountName);
+					return new FriendActivityDto
+					{
+						friendDisplayName = GetEffectiveDisplayName(friendAccount),
+						eventType = activity.EventType,
+						message = activity.Message,
+						characterName = activity.CharacterName,
+						zoneName = activity.ZoneName,
+						className = activity.ClassName,
+						createdAt = activity.CreatedAt
+					};
+				})
+				.ToList() ?? new List<FriendActivityDto>();
+		}
+
+		private static List<DbFriendRequest> GetPendingRequestsForAccount(string accountName)
+		{
+			DbAccount account = GetAccount(accountName);
+			if (account == null)
+			{
+				return new List<DbFriendRequest>();
+			}
+
+			return account.IncomingFriendRequests?.Where(r => r != null && r.IsPending).ToList() ?? new List<DbFriendRequest>();
+		}
+
+		private static DbFriendRequest FindPendingRequest(string fromAccountName, string toAccountName)
+		{
+			DbAccount fromAccount = GetAccount(fromAccountName);
+			if (fromAccount == null)
+			{
+				return null;
+			}
+
+			return fromAccount.OutgoingFriendRequests?.Where(r => r != null && r.IsPending && NormalizeAccountName(r.ToAccountName) == NormalizeAccountName(toAccountName)).OrderByDescending(r => r.CreatedAt).FirstOrDefault();
+		}
+
+		private static DbFriendRequest FindPendingRequestForIdentifier(string targetAccountName, string requesterIdentifier)
+		{
+			string normalizedIdentifier = NormalizeCharacterName(requesterIdentifier);
+			if (string.IsNullOrEmpty(normalizedIdentifier))
+			{
+				return null;
+			}
+
+			List<DbFriendRequest> pendingRequests = GetPendingRequestsForAccount(targetAccountName);
+			DbFriendRequest byCharacter = pendingRequests.FirstOrDefault(request => string.Equals(request.RequestCharacterName, normalizedIdentifier, StringComparison.OrdinalIgnoreCase));
+			if (byCharacter != null)
+			{
+				return byCharacter;
+			}
+
+			DbAccount resolvedAccount = ResolveAccountFromIdentifier(normalizedIdentifier);
+			if (resolvedAccount != null)
+			{
+				return pendingRequests.FirstOrDefault(request => string.Equals(request.FromAccountName, resolvedAccount.Name, StringComparison.OrdinalIgnoreCase));
+			}
+
+			return pendingRequests.FirstOrDefault(request =>
+			{
+				DbAccount requesterAccount = GetAccount(request.FromAccountName);
+				return string.Equals(GetEffectiveDisplayName(requesterAccount), normalizedIdentifier, StringComparison.OrdinalIgnoreCase);
+			});
+		}
+
+		private static void AddFriendship(DbAccount leftAccount, DbAccount rightAccount)
+		{
+			EnsureFriendRow(leftAccount.Name, rightAccount.Name);
+			EnsureFriendRow(rightAccount.Name, leftAccount.Name);
+		}
+
+		private static void RemoveFriendship(DbAccount leftAccount, DbAccount rightAccount)
+		{
+			DeleteFriendRow(leftAccount.Name, rightAccount.Name);
+			DeleteFriendRow(rightAccount.Name, leftAccount.Name);
+		}
+
+		private static void EnsureFriendRow(string accountName, string friendAccountName)
+		{
+			string normalizedAccountName = NormalizeAccountName(accountName);
+			string normalizedFriendAccountName = NormalizeAccountName(friendAccountName);
+			if (string.IsNullOrWhiteSpace(normalizedAccountName)
+				|| string.IsNullOrWhiteSpace(normalizedFriendAccountName)
+				|| string.Equals(normalizedAccountName, normalizedFriendAccountName, StringComparison.OrdinalIgnoreCase))
+			{
+				return;
+			}
+
+			if (FindFriendRow(normalizedAccountName, normalizedFriendAccountName) != null)
+			{
+				return;
+			}
+
+			DbFriend friendRow = new DbFriend
+			{
+				AccountName = normalizedAccountName,
+				FriendAccountName = normalizedFriendAccountName,
+				CreatedAt = DateTime.UtcNow,
+				IsFavorite = false
+			};
+
+			GameServer.Database.AddObject(friendRow);
+			DbAccount account = GetAccount(normalizedAccountName);
+			if (account != null)
+			{
+				account.Friends = (account.Friends ?? new DbFriend[0]).Append(friendRow).ToArray();
+			}
+		}
+
+		private static IEnumerable<string> GetFriendAccountNames(DbAccount account)
+		{
+			return GetFriendRows(account?.Name).Select(friend => NormalizeAccountName(friend.FriendAccountName));
+		}
+
+		private static List<DbAccount> GetFriendAccounts(string accountName)
+		{
+			DbAccount account = GetAccount(accountName);
+			if (account == null)
+			{
+				return new List<DbAccount>();
+			}
+
+			return account.Friends?
+				.Where(f => f != null)
+				.Select(f => GetAccount(f.FriendAccountName))
+				.Where(a => a != null)
+				.ToList() ?? new List<DbAccount>();
+		}
+
+		private static List<DbFriend> GetFriendRows(string accountName)
+		{
+			DbAccount account = GetAccount(accountName);
+			if (account == null)
+			{
+				return new List<DbFriend>();
+			}
+
+			return account.Friends?.ToList() ?? new List<DbFriend>();
+		}
+
+		private static bool AreFriends(DbAccount account, string otherAccountName)
+		{
+			return account != null && account.Friends?.Any(f => f != null && NormalizeAccountName(f.FriendAccountName) == NormalizeAccountName(otherAccountName)) == true;
+		}
+
+		private static DbCoreCharacter FindCharacterByName(string characterName)
+		{
+			return GameServer.Database.SelectObject<DbCoreCharacter>(DB.Column("Name").IsEqualTo(characterName));
+		}
+
+		private static DbFriend FindFriendRow(string accountName, string friendAccountName)
+		{
+			DbAccount account = GetAccount(accountName);
+			if (account == null)
+			{
+				return null;
+			}
+
+			return account.Friends?.FirstOrDefault(f => f != null && NormalizeAccountName(f.FriendAccountName) == NormalizeAccountName(friendAccountName));
+		}
+
+		private static void DeleteFriendRow(string accountName, string friendAccountName)
+		{
+			DbFriend existingFriend = FindFriendRow(accountName, friendAccountName);
+			if (existingFriend != null)
+			{
+				GameServer.Database.DeleteObject(existingFriend);
+				DbAccount account = GetAccount(accountName);
+				if (account != null)
+				{
+					account.Friends = account.Friends?.Where(f => !NormalizeAccountName(f.FriendAccountName).Equals(NormalizeAccountName(friendAccountName))).ToArray();
+				}
+			}
+		}
+
+		private static DbAccount ResolveAccountFromIdentifier(string identifier)
+		{
+			string normalizedIdentifier = NormalizeCharacterName(identifier);
+			if (string.IsNullOrEmpty(normalizedIdentifier))
+			{
+				return null;
+			}
+
+			DbCoreCharacter character = FindCharacterByName(normalizedIdentifier);
+			if (character != null)
+			{
+				return GetAccount(character.AccountName);
+			}
+
+			return GetAccount(normalizedIdentifier);
+		}
+
+		private static DbCoreCharacter GetLatestCharacter(DbAccount account)
+		{
+			IEnumerable<DbCoreCharacter> characters = account?.Characters?.Where(character => character != null);
+			if (characters == null || !characters.Any())
+			{
+				characters = GameServer.Database.SelectObjects<DbCoreCharacter>(DB.Column("AccountName").IsEqualTo(account.Name));
+			}
+
+			return characters?
+				.OrderByDescending(character => character.LastPlayed)
+				.ThenByDescending(character => character.Level)
+				.FirstOrDefault();
+		}
+
+		private static BTPlayer GetOnlinePlayerForAccount(string accountName)
+		{
+			return ClientService.Instance
+				.GetPlayers()
+				.OfType<BTPlayer>()
+				.FirstOrDefault(player => player?.Client?.Account != null && string.Equals(player.Client.Account.Name, accountName, StringComparison.OrdinalIgnoreCase));
+		}
+
+		private static string GetClassName(int classId)
+		{
+			return ScriptMgr.FindCharacterClass(classId)?.Name ?? "Unknown";
+		}
+
+		private static void RejectReversePendingRequests(string leftAccountName, string rightAccountName)
+		{
+			DbFriendRequest reverseRequest = FindPendingRequest(leftAccountName, rightAccountName);
+			if (reverseRequest == null)
+			{
+				return;
+			}
+
+			reverseRequest.DeclinedAt = DateTime.UtcNow;
+			GameServer.Database.SaveObject(reverseRequest);
+			DbAccount leftAccount = GetAccount(leftAccountName);
+			if (leftAccount != null)
+			{
+				leftAccount.IncomingFriendRequests = null;
+				leftAccount.OutgoingFriendRequests = null;
+			}
+			DbAccount rightAccount = GetAccount(rightAccountName);
+			if (rightAccount != null)
+			{
+				rightAccount.IncomingFriendRequests = null;
+				rightAccount.OutgoingFriendRequests = null;
+			}
+		}
+
+		private static void NotifyIncomingRequest(string targetAccountName, string requesterCharacterName, string requesterDisplayName)
+		{
+			BTPlayer targetPlayer = GetOnlinePlayerForAccount(targetAccountName);
+			if (targetPlayer == null)
+			{
+				return;
+			}
+
+			targetPlayer.Out.SendMessage(
+				$"{requesterCharacterName} sent you a friend request from {requesterCharacterName}. Use /friend accept {requesterCharacterName} or /friend decline {requesterCharacterName}.",
+				eChatType.CT_System,
+				eChatLoc.CL_SystemWindow);
+		}
+
+		private static void NotifyAccepted(string targetAccountName, string requesterAccountName)
+		{
+			DbAccount targetAccount = GetAccount(targetAccountName);
+			DbAccount requesterAccount = GetAccount(requesterAccountName);
+
+			BTPlayer targetPlayer = GetOnlinePlayerForAccount(targetAccountName);
+			if (targetPlayer != null)
+			{
+				targetPlayer.Out.SendMessage($"You are now friends with {GetEffectiveDisplayName(requesterAccount)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			}
+
+			BTPlayer requesterPlayer = GetOnlinePlayerForAccount(requesterAccountName);
+			if (requesterPlayer != null)
+			{
+				requesterPlayer.Out.SendMessage($"{GetEffectiveDisplayName(targetAccount)} accepted your friend request.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			}
+		}
+
+		private static void NotifyDeclined(string targetAccountName, string requesterAccountName)
+		{
+			DbAccount targetAccount = GetAccount(targetAccountName);
+			BTPlayer requesterPlayer = GetOnlinePlayerForAccount(requesterAccountName);
+			if (requesterPlayer != null)
+			{
+				requesterPlayer.Out.SendMessage($"{GetEffectiveDisplayName(targetAccount)} declined your friend request.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			}
+		}
+
+		private static void TrackActivityForFriends(string actorAccountName, string eventType, string message, GamePlayer actorPlayer)
+		{
+			DbAccount actorAccount = GetAccount(actorAccountName);
+			if (actorAccount == null)
+			{
+				return;
+			}
+
+			string characterName = actorPlayer?.Name ?? GetLatestCharacter(actorAccount)?.Name ?? string.Empty;
+			string zoneName = actorPlayer?.CurrentZone?.Description ?? string.Empty;
+			string className = actorPlayer?.CharacterClass?.Name ?? string.Empty;
+
+			foreach (DbFriend friend in GetFriendRows(actorAccount.Name))
+			{
+				DbFriendActivity activity = new DbFriendActivity
+				{
+					AccountName = NormalizeAccountName(friend.AccountName),
+					FriendAccountName = NormalizeAccountName(actorAccount.Name),
+					EventType = eventType,
+					Message = message,
+					CharacterName = characterName,
+					ZoneName = zoneName,
+					ClassName = className,
+					CreatedAt = DateTime.UtcNow
+				};
+
+				GameServer.Database.AddObject(activity);
+				DbAccount account = GetAccount(activity.AccountName);
+				if (account != null)
+				{
+					account.FriendActivities = (account.FriendActivities ?? new DbFriendActivity[0]).Append(activity).ToArray();
+				}
+			}
+		}
+
+		private static void TrackDirectActivity(string accountName, string friendAccountName, string eventType, string message)
+		{
+			DbFriendActivity activity = new DbFriendActivity
+			{
+				AccountName = NormalizeAccountName(accountName),
+				FriendAccountName = NormalizeAccountName(friendAccountName),
+				EventType = eventType,
+				Message = message,
+				CharacterName = string.Empty,
+				ZoneName = string.Empty,
+				ClassName = string.Empty,
+				CreatedAt = DateTime.UtcNow
+			};
+
+			GameServer.Database.AddObject(activity);
+			DbAccount account = GetAccount(activity.AccountName);
+			if (account != null)
+			{
+				account.FriendActivities = (account.FriendActivities ?? new DbFriendActivity[0]).Append(activity).ToArray();
+			}
+		}
+
+		private static IList<DbFriendActivity> LoadFriendActivities(string accountName)
+		{
+			return GameServer.Database
+				.SelectObjects<DbFriendActivity>(DB.Column("AccountName").IsEqualTo(NormalizeAccountName(accountName)))
+				.Where(activity => activity != null)
+				.ToList();
+		}
+
+		private static IList<DbFriendRequest> LoadIncomingPendingRequests(string accountName)
+		{
+			return GameServer.Database
+				.SelectObjects<DbFriendRequest>(DB.Column("ToAccountName").IsEqualTo(NormalizeAccountName(accountName)))
+				.Where(request => request != null && request.IsPending)
+				.ToList();
+		}
+
+		private static IList<DbFriendRequest> LoadOutgoingPendingRequests(string accountName)
+		{
+			return GameServer.Database
+				.SelectObjects<DbFriendRequest>(DB.Column("FromAccountName").IsEqualTo(NormalizeAccountName(accountName)))
+				.Where(request => request != null && request.IsPending)
+				.ToList();
+		}
+
+		private static IList<DbFriend> LoadFriendRows(string accountName)
+		{
+			return GameServer.Database
+				.SelectObjects<DbFriend>(DB.Column("AccountName").IsEqualTo(NormalizeAccountName(accountName)))
+				.Where(friend => friend != null)
+				.ToList();
+		}
+
+		private static DbAccount GetAccount(string accountName)
+		{
+			string normalizedAccountName = NormalizeAccountName(accountName);
+			return string.IsNullOrWhiteSpace(normalizedAccountName)
+				? null
+				: GameServer.Database.FindObjectByKey<DbAccount>(normalizedAccountName);
+		}
+
+		private static string NormalizeAccountName(string accountName)
+		{
+			return string.IsNullOrWhiteSpace(accountName) ? string.Empty : accountName.Trim().ToLowerInvariant();
+		}
+
+		private static string NormalizeCharacterName(string characterName)
+		{
+			return string.IsNullOrWhiteSpace(characterName) ? string.Empty : characterName.Trim();
+		}
+
+		private static string NormalizeDisplayName(string displayName)
+		{
+			return string.IsNullOrWhiteSpace(displayName) ? string.Empty : Regex.Replace(displayName.Trim(), "\\s+", " ");
+		}
+
+		private static string NormalizeStatusText(string statusText)
+		{
+			return string.IsNullOrWhiteSpace(statusText) ? string.Empty : Regex.Replace(statusText.Trim(), "\\s+", " ");
+		}
+
+		private static bool IsValidDisplayName(string displayName, out string error)
+		{
+			error = string.Empty;
+			if (string.IsNullOrWhiteSpace(displayName))
+			{
+				error = "Display name is required.";
+				return false;
+			}
+
+			if (!DisplayNameRegex.IsMatch(displayName))
+			{
+				error = "Display name must be 3-20 characters and use letters, numbers, spaces, hyphens, or underscores.";
+				return false;
+			}
+
+			return true;
+		}
+
+		private static bool IsValidStatus(string statusText, out string error)
+		{
+			error = string.Empty;
+			if (!StatusTextRegex.IsMatch(statusText ?? string.Empty))
+			{
+				error = "Status text must be 80 characters or less and use standard punctuation.";
+				return false;
+			}
+
+			return true;
+		}
+
+		private static string GetDisplayName(DbAccount account)
+		{
+			return account?.DisplayName?.Trim() ?? string.Empty;
+		}
+
+		private static string GetEffectiveDisplayName(DbAccount account)
+		{
+			if (account == null)
+			{
+				return string.Empty;
+			}
+
+			string displayName = GetDisplayName(account);
+			return string.IsNullOrWhiteSpace(displayName) ? account.Name : displayName;
+		}
+	}
+
+	internal sealed class AccountHomeDto
+	{
+		public string accountName { get; set; }
+		public string displayName { get; set; }
+		public bool requiresDisplayName { get; set; }
+		public FriendStatusDto status { get; set; }
+		public List<FriendSummaryDto> friends { get; set; } = new List<FriendSummaryDto>();
+		public List<FriendRequestSummaryDto> pendingFriendRequests { get; set; } = new List<FriendRequestSummaryDto>();
+		public List<FriendActivityDto> activityFeed { get; set; } = new List<FriendActivityDto>();
+	}
+
+	internal sealed class FriendSummaryDto
+	{
+		public string displayName { get; set; }
+		public bool isFavorite { get; set; }
+		public bool isOnline { get; set; }
+		public string characterName { get; set; }
+		public string zoneName { get; set; }
+		public string className { get; set; }
+		public int classId { get; set; }
+		public int level { get; set; }
+		public string cardSubtitle { get; set; }
+		public FriendStatusDto status { get; set; }
+	}
+
+	internal sealed class FriendStatusDto
+	{
+		public string text { get; set; }
+		public DateTime updatedAt { get; set; }
+	}
+
+	internal sealed class FriendRequestSummaryDto
+	{
+		public string requesterDisplayName { get; set; }
+		public string requesterCharacterName { get; set; }
+		public DateTime createdAt { get; set; }
+	}
+
+	internal sealed class FriendActivityDto
+	{
+		public string friendDisplayName { get; set; }
+		public string eventType { get; set; }
+		public string message { get; set; }
+		public string characterName { get; set; }
+		public string zoneName { get; set; }
+		public string className { get; set; }
+		public DateTime createdAt { get; set; }
+	}
+
+	internal sealed class FriendOperationResult
+	{
+		public bool Success { get; private set; }
+		public string Message { get; private set; }
+
+		public static FriendOperationResult Ok(string message)
+		{
+			return new FriendOperationResult { Success = true, Message = message };
+		}
+
+		public static FriendOperationResult Fail(string message)
+		{
+			return new FriendOperationResult { Success = false, Message = message };
+		}
+	}
+}
