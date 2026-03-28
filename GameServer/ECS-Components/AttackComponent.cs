@@ -1398,13 +1398,14 @@ namespace DOL.GS
 
                 // [BT] Bolster - scale variance based on spec investment ratio
                 // A level 20 with 10 spec (50% investment) should have the same variance as a level 50 with 25 spec
+                /*
                 if (playerOwner.Bolstered && playerOwner.Level < playerOwner.BolsterLevel)
                 {
                     int scaledSpec = (int) ((double) spec / playerOwner.Level * playerOwner.BolsterLevel);
                     spec = Math.Max(1, scaledSpec);
-                }
+                }*/
 
-                double specRatio = Math.Min((spec - 1) / ((double) target.Level + 1), 1.0);
+                double specRatio = Math.Min((spec - 1) / ((double) target.LevelToUse + 1), 1.0);
                 double minVariance = 0.75 + 0.5 * specRatio;
                 varianceRange = (minVariance, minVariance + 0.5);
             }

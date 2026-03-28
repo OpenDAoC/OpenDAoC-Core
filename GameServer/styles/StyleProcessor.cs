@@ -359,11 +359,15 @@ namespace DOL.GS.Styles
 				double spec = living.GetModifiedSpecLevel(style.Spec);
 
 				// [BT] Stuff
+				/*
+				 * commented out 28th march 2026 by empty. this is no longer needed, spec above is already scaled 
 				if (living is GamePlayer btp && btp.Bolstered)
 				{
 					int skillBonus = btp.BolsterLevel / 5 + 1;
 					spec = btp.BolsterLevel + skillBonus;
-				}
+				}*/
+
+
 
 				// Two-handed weapons received a damage bonus in 1.82.
 				// For Perforate Artery, the multiplier was 12 instead of 9. The multipliers for Backstab I and II are unknown.
