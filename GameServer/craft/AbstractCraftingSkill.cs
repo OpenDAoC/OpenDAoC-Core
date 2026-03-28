@@ -1,4 +1,5 @@
 using Blackthorn.GS;
+using Discord;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.API;
@@ -601,8 +602,8 @@ namespace DOL.GS
 					{
 						itemData = new DbItemData
 						{
-							Id_nb = newItem.Id_nb,
-							CraftedBy = player.Name,
+                            ObjectId = newItem.ObjectId,
+                            CraftedBy = player.Name,
 							AccountCraftedBy = player.AccountName,
 							EnhancedBy = string.Empty,
 							IsCrafted = true
@@ -633,8 +634,7 @@ namespace DOL.GS
 							itemData.CraftedInTown = townController.Name;
 						}
 
-						itemData.Dirty = true;
-                        ItemDataCache.Update(itemData); 
+						itemData.Dirty = true; 
 					}
 
 					// Store original quality and level in metadata
@@ -1425,10 +1425,10 @@ namespace DOL.GS
 				newItem.AddBreadcrumb($"Enhanced");
 
                 // Set up item data for the enhanced item
-                DbItemData newItemData = CreateEnhancedItemData(unique, enhancerPlayer, itemData);
+                DbItemData newItemData = CreateEnhancedItemData(unique, enhancerPlayer, itemData, newItem);
                 newItemData.Dirty = true; // Mark for periodic save
 				GameServer.Database.AddObject(newItemData);
-                ItemDataCache.Update(newItemData); // Update cache
+                //ItemDataCache.Update(newItemData); // Update cache
 
                 // Add to player's inventory
                 if (!playerWithItemBeingEnhanced.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newItem))
@@ -1448,7 +1448,7 @@ namespace DOL.GS
             }
         }
 
-        private DbItemData CreateEnhancedItemData(DbItemUnique originalItem, GamePlayer enhancer, DbItemData itemDataToCopy)
+        private DbItemData CreateEnhancedItemData(DbItemUnique originalItem, GamePlayer enhancer, DbItemData itemDataToCopy, GameInventoryItem inventoryItem)
         {
             // Determine if this is primary or secondary enhancement
             bool isPrimarySkill = eSkill == eCraftingSkill.WeaponCrafting ||
@@ -1461,7 +1461,7 @@ namespace DOL.GS
 
             DbItemData itemData = new DbItemData
             {
-                Id_nb = originalItem.Id_nb,
+                ObjectId = inventoryItem.ObjectId,
                 QualityAssessmentXP = 0,
                 SecondaryQualityAssessmentXP = 0,
                 CraftedBy = itemDataToCopy?.CraftedBy ?? string.Empty,
@@ -1741,7 +1741,7 @@ namespace DOL.GS
                 {
                     newItem.ItemData = new DbItemData
                     {
-                        Id_nb = newItem.Id_nb,
+                        ObjectId = newItem.ObjectId,
                         CraftedBy = player.Name,
                         AccountCraftedBy = player.AccountName,
                         EnhancedBy = player.Name,
@@ -1760,7 +1760,7 @@ namespace DOL.GS
                     }
 
                     newItem.ItemData.Dirty = true; // Mark for periodic save
-                    ItemDataCache.Update(newItem.ItemData); // Update cache
+                    //ItemDataCache.Update(newItem.ItemData); // Update cache
                 }
                 else
                 {
@@ -1785,7 +1785,7 @@ namespace DOL.GS
                     }
 
                     newItem.ItemData.Dirty = true; // Mark for periodic save
-                    ItemDataCache.Update(newItem.ItemData); // Update cache
+                    //ItemDataCache.Update(newItem.ItemData); // Update cache
                 }
 
                 // Update metadata with enhancement date

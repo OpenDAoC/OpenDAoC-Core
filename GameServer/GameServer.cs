@@ -409,11 +409,6 @@ namespace DOL.GS
 					return false;
 
 				//---------------------------------------------------------------
-				//Initialize item data cache (for crafted/enhanced item metadata)
-				if (!InitComponent(ItemDataCache.Init(), "Item Data Cache"))
-					return false;
-
-				//---------------------------------------------------------------
 				//Try to start the Npc Templates Manager
 				if (!InitComponent(NpcTemplateMgr.Init(), "Npc Templates Manager"))
 					return false;
@@ -1360,7 +1355,6 @@ namespace DOL.GS
                     // Save(CraftingProgressMgr.Save, ref crafting); [BT] Unused.
                     Save(AppealMgr.Save, ref appeals);
                     Save(ExplorationKillItem.SavePendingTemplates, ref zoneXpItems);
-					Save(ItemDataCache.SaveDirtyItemData, ref itemDataCache);
 					Save(EloRatingService.SaveClassMatchups, ref eloMatchups);
 				}
 

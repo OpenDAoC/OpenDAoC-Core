@@ -321,8 +321,8 @@ namespace DOL.GS
 				{
 					itemData = new DbItemData
 					{
-						Id_nb = item.Id_nb,
-						BoughtInTown = townController.Name,
+                        ObjectId = item.ObjectId,
+                        BoughtInTown = townController.Name,
 						CraftedBy = string.Empty,
 						EnhancedBy = string.Empty,
 						IsCrafted = false
@@ -356,7 +356,7 @@ namespace DOL.GS
 				{
 					itemData = new DbItemData
 					{
-						Id_nb = item.Id_nb,
+						ObjectId = item.ObjectId,
 						BoughtInTown = townController.Name,
 						CraftedBy = string.Empty,
 						EnhancedBy = string.Empty,

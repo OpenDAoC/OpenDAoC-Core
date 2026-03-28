@@ -181,7 +181,6 @@ namespace DOL.GS
             {
                 GameInventoryItem gameItem = ScriptMgr.CreateObjectFromClassType<GameInventoryItem, DbInventoryItem>(classType, item);
                 if (gameItem == null) return null;
-                gameItem.ItemData = ItemDataCache.GetItemData(gameItem.Id_nb);
                 if (gameItem != null)
                     return gameItem;
 
@@ -190,7 +189,7 @@ namespace DOL.GS
             }
 
             var newItem = new GameInventoryItem(item);
-            newItem.ItemData = ItemDataCache.GetItemData(newItem.Id_nb);
+            //newItem.ItemData = ItemDataCache.GetItemData(newItem.Id_nb);
             return newItem;
         }
 
@@ -203,12 +202,6 @@ namespace DOL.GS
         public virtual void OnReceive(GamePlayer player)
         {
             m_owner = player;
-
-            // Load item data from cache if it exists
-            if (!string.IsNullOrEmpty(Id_nb))
-            {
-                ItemData = ItemDataCache.GetItemData(Id_nb);
-            }
         }
 
 
@@ -454,10 +447,6 @@ namespace DOL.GS
             {
                 delve.Add(Description);
                 delve.Add(" ");
-            }
-            if (ItemData == null)
-            {
-                ItemData = ItemDataCache.GetItemData(Id_nb);
             }
             if (ItemData != null)
             {

@@ -30,7 +30,6 @@ namespace DOL.Database
     [DataTable(TableName = "ItemData")]
     public class DbItemData : DataObject
     {
-        private string m_id_nb;
         private bool m_isCrafted;
         private string m_craftedBy;
         private string m_enhancedBy;
@@ -57,7 +56,6 @@ namespace DOL.Database
         /// </summary>
         public DbItemData()
         {
-            m_id_nb = string.Empty;
             m_craftedBy = string.Empty;
             m_enhancedBy = string.Empty;
             m_enhancementType = 0;
@@ -79,19 +77,6 @@ namespace DOL.Database
             m_accountCraftedBy = string.Empty;
         }
 
-        /// <summary>
-        /// The item ID
-        /// </summary>
-        [PrimaryKey]
-        public string Id_nb
-        {
-            get { return m_id_nb; }
-            set
-            {
-                Dirty = true;
-                m_id_nb = value;
-            }
-        }
 
          [DataElement(AllowDbNull = true)]
         public bool IsCrafted

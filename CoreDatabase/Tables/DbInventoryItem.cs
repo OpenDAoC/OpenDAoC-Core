@@ -284,12 +284,17 @@ namespace DOL.Database
 				m_item = value;
 			}
 		}
-		#endregion
-		
-		/// <summary>
-		/// Without parameter, the DbInventoryItem 'll never be saved
-		/// </summary>
-		public DbInventoryItem()
+        #endregion
+
+
+
+        [Relation(LocalField = "Inventory_ID", RemoteField = "ItemData_ID", AutoLoad = true, AutoDelete = true)]
+        public DbItemData ItemData;
+
+        /// <summary>
+        /// Without parameter, the DbInventoryItem 'll never be saved
+        /// </summary>
+        public DbInventoryItem()
 		{
 			AllowAdd = false;
 			m_ownerID = null;
@@ -374,6 +379,7 @@ namespace DOL.Database
 			m_experience = dbInventoryItem.Experience;
 			m_ownerLot = dbInventoryItem.OwnerLot;
 			m_ListedTime = dbInventoryItem.ListedTime; // [BT] Stuff
+			ItemData = dbInventoryItem.ItemData;
 		}
 
         public int GetBonusAmount(int bonusID)
@@ -918,12 +924,6 @@ namespace DOL.Database
 			return str;
 		}
 
-
-		public DbItemData ItemData
-		{
-			get;
-			set;
-		}
 		List<ItemBreadcrumb> m_Breadcrumbs = new List<ItemBreadcrumb>();
 		private Lock breadcrumbsLock = new Lock();
 		public List<ItemBreadcrumb> GetBreadcrumbs()

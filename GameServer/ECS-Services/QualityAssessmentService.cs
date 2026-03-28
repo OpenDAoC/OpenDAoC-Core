@@ -45,13 +45,12 @@ namespace DOL.GS
                 // Create new item data if it doesn't exist
                 itemData = new DbItemData
                 {
-                    Id_nb = item.Id_nb,
+                    ObjectId  = item.ObjectId,
                     IsCrafted = item.IsCrafted,
                     CraftedBy = item.Creator
                 };
                 item.ItemData = itemData;
                 itemData.Dirty = true;
-                ItemDataCache.Update(itemData);
             }
 
             // Update current values from item
@@ -59,7 +58,6 @@ namespace DOL.GS
             metadata.CurrentLevel = item.Level;
             itemData.SetMetadata(metadata);
             itemData.Dirty = true; 
-            ItemDataCache.Update(itemData); 
         }
 
         /// <summary>
@@ -354,7 +352,6 @@ namespace DOL.GS
             }
             
             itemData.Dirty = true;
-            ItemDataCache.Update(itemData); 
         }
 
         /// <summary>
