@@ -175,7 +175,7 @@ namespace DOL.GS
                     // Send Discord notification to the item owner if they have linked their Discord account
                   //  SendDiscordNotificationToOwner(item, player, purchasePrice);
 
-                    var updatedItems = GameInventoryObjectExtensions.MoveItem(consignmentMerchant, player, fromClientSlot, toClientSlot, (ushort)item.Count);
+                    var updatedItems = GameInventoryObjectExtensions.MoveItemInternal(consignmentMerchant, player, fromClientSlot, toClientSlot, (ushort)item.Count);
 
                     //if (updatedItems.Count > 0)
                     //    GameInventoryObjectExtensions.NotifyObservers(consignmentMerchant, player, _observers, updatedItems);

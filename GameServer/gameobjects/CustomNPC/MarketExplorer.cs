@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Threading;
 using DOL.Database;
 using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
@@ -12,9 +11,6 @@ namespace DOL.GS
         private static new readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public const string EXPLORER_ITEM_LIST = "MarketExplorerItems";
-
-        private readonly Lock _lock = new();
-        public Lock Lock => _lock;
 
         public override bool Interact(GamePlayer player)
         {
@@ -40,7 +36,7 @@ namespace DOL.GS
 
         public virtual string GetOwner(GamePlayer player)
         {
-            return player.InternalID;
+            return string.Empty;
         }
 
         public virtual Dictionary<int, DbInventoryItem> GetClientInventory(GamePlayer player)
@@ -48,12 +44,18 @@ namespace DOL.GS
             return null;
         }
 
+        public virtual bool TryGetItem(GamePlayer player, int slot, out DbInventoryItem item)
+        {
+            item = null;
+            return false;
+        }
+
         /// <summary>
         /// List of items in this objects inventory
         /// </summary>
         public virtual IEnumerable<DbInventoryItem> GetDbItems(GamePlayer player)
         {
-            throw new NotImplementedException();
+            return [];
         }
 
         /// <summary>

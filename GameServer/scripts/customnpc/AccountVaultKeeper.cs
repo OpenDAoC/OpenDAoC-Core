@@ -89,7 +89,7 @@ namespace DOL.GS
             if (vaultIndex is < 0 or > 1)
                 throw new ArgumentOutOfRangeException(nameof(vaultIndex), $"{nameof(vaultIndex)} must be either 0 or 1.");
 
-            _vaultOwner = GetOwner(player);
+            _vaultOwner = BuildOwnerId(player);
 
             DbHouse dbHouse = new()
             {
@@ -106,26 +106,31 @@ namespace DOL.GS
 
         public override bool CanView(GamePlayer player)
         {
-            return GetOwner(player) == _vaultOwner;
+            return BuildOwnerId(player) == _vaultOwner;
         }
 
         public override bool CanAddItems(GamePlayer player)
         {
-            return GetOwner(player) == _vaultOwner;
+            return BuildOwnerId(player) == _vaultOwner;
         }
 
         public override bool CanRemoveItems(GamePlayer player)
         {
-            return GetOwner(player) == _vaultOwner;
+            return BuildOwnerId(player) == _vaultOwner;
         }
 
         public override string GetOwner(GamePlayer player)
         {
-            return $"{player.Client.Account.Name}_{player.Realm}";
+            return _vaultOwner;
         }
 
         public override int FirstDbSlot => (int) eInventorySlot.AccountVault_First + VaultSize * Index;
 
-        public override int LastDbSlot => FirstDbSlot + (VaultSize -1);
+        public override int LastDbSlot => FirstDbSlot + (VaultSize - 1);
+
+        private static string BuildOwnerId(GamePlayer player)
+        {
+            return $"{player.Client.Account.Name}_{player.Realm}";
+        }
     }
 }

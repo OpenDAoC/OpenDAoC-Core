@@ -85,12 +85,7 @@ namespace DOL.GS.Housing
 			if (client != null)
 				client.Out.SendMessage("Loaded " + houses + " houses and " + lotmarkers + " lotmarkers in " + regions + " regions!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-			if (CheckRentTimer == null)
-			{
-                CheckRentTimer =
-					new ECSGameTimer(null, (ECSGameTimer.ECSTimerCallback) CheckRents, TimerInterval);
-			}
-
+			CheckRentTimer ??= new(null, CheckRents, TimerInterval);
 			return true;
 		}
 
@@ -725,6 +720,8 @@ namespace DOL.GS.Housing
 
 		public static int CheckRents(ECSGameTimer timer)
 		{
+			// Not thread safe, but should be fine as long as there's no other timer modifying money on consignment merchants or houses
+
 			if (Properties.RENT_DUE_DAYS == 0)
 				return 0;
 
@@ -750,7 +747,7 @@ namespace DOL.GS.Housing
 
 					// Does this house need to pay rent?
 					if (rent > 0L && diff.Days >= Properties.RENT_DUE_DAYS)
-					{					
+					{
 						long lockboxAmount = house.KeptMoney;
 						long consignmentAmount = 0;
 
