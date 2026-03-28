@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Linq;
@@ -22,7 +23,8 @@ namespace DOL.GS
         public virtual int FirstDbSlot => (int) eInventorySlot.Consignment_First;
         public virtual int LastDbSlot => (int) eInventorySlot.Consignment_Last;
 
-        private static FrozenDictionary<string, GameLocation> _tokenDestinations = new Dictionary<string, GameLocation>()
+        // [BT] Changed visibility.
+        public static FrozenDictionary<string, GameLocation> _tokenDestinations = new Dictionary<string, GameLocation>()
         {
             // ALBION
             {"caerwent_entrance", new("", 2, 584832, 561279, 3576, 2144)},

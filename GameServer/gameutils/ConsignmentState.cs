@@ -60,7 +60,7 @@ namespace DOL.GS
                 else
                 {
                     ChatUtil.SendMerchantMessage(client, "GameMerchant.OnPlayerWithdraw", Money.GetString(totalMoney));
-                    client.Player.AddMoney(totalMoney);
+                    client.Player.AddMoney(EMoneySource.ConsignmentMerchant, totalMoney);
                     InventoryLogging.LogInventoryAction(consignmentMerchant, client.Player, eInventoryActionType.Merchant, totalMoney);
                 }
 
