@@ -17,10 +17,10 @@ namespace DOL.GS
         eInventorySlot LastClientSlot { get; }
         int FirstDbSlot { get; }
         int LastDbSlot { get; }
-        string GetOwner();
-        IEnumerable<DbInventoryItem> GetDbItems();
-        Dictionary<int, DbInventoryItem> GetClientInventory();
-        bool TryGetItem(int slot, out DbInventoryItem item);
+        string GetOwner(GamePlayer player);
+        IEnumerable<DbInventoryItem> GetDbItems(GamePlayer player);
+        Dictionary<int, DbInventoryItem> GetClientInventory(GamePlayer player);
+        bool TryGetItem(GamePlayer player, int slot, out DbInventoryItem item);
         bool CanHandleMove(GamePlayer player, eInventorySlot fromClientSlot, eInventorySlot toClientSlot);
         bool MoveItem(GamePlayer player, eInventorySlot fromClientSlot, eInventorySlot toClientSlot, ushort itemCount);
         bool OnAddItem(GamePlayer player, DbInventoryItem item, int previousSlot);
@@ -67,7 +67,7 @@ namespace DOL.GS
             bool GetItemInSlot(eInventorySlot slot, out DbInventoryItem item)
             {
                 if (IsHousingInventorySlot(slot))
-                    return thisObject.TryGetItem((int) slot, out item);
+                    return thisObject.TryGetItem(player, (int) slot, out item);
                 else
                 {
                     item = player.Inventory.GetItem(slot);
@@ -198,7 +198,7 @@ namespace DOL.GS
 
                     player.Inventory.OnItemMove(fromItem, null, fromClientSlot, toClientSlot);
                     fromItem.SlotPosition = toClientSlot - thisObject.FirstClientSlot + thisObject.FirstDbSlot;
-                    fromItem.OwnerID = thisObject.GetOwner();
+                    fromItem.OwnerID = thisObject.GetOwner(player);
 
                     if (!SaveItem(fromItem))
                     {
@@ -215,7 +215,7 @@ namespace DOL.GS
                 {
                     int previousSlot = fromItem.SlotPosition;
                     fromItem.SlotPosition = toClientSlot - thisObject.FirstClientSlot + thisObject.FirstDbSlot;
-                    fromItem.OwnerID = thisObject.GetOwner();
+                    fromItem.OwnerID = thisObject.GetOwner(player);
 
                     if (!SaveItem(fromItem))
                     {
@@ -302,7 +302,7 @@ namespace DOL.GS
                     }
 
                     toItem.SlotPosition = toClientSlot - thisObject.FirstClientSlot + thisObject.FirstDbSlot;
-                    toItem.OwnerID = thisObject.GetOwner();
+                    toItem.OwnerID = thisObject.GetOwner(player);
 
                     if (!SaveItem(toItem))
                     {
@@ -326,7 +326,7 @@ namespace DOL.GS
                     }
 
                     toItem.SlotPosition = toClientSlot - thisObject.FirstClientSlot + thisObject.FirstDbSlot;
-                    toItem.OwnerID = thisObject.GetOwner();
+                    toItem.OwnerID = thisObject.GetOwner(player);
 
                     if (!SaveItem(toItem))
                     {
@@ -560,7 +560,7 @@ namespace DOL.GS
 
                 int characterInventoryItemPreviousSlotPosition = characterInventoryItem.SlotPosition;
                 characterInventoryItem.SlotPosition = vaultItem.SlotPosition;
-                characterInventoryItem.OwnerID = thisObject.GetOwner();
+                characterInventoryItem.OwnerID = thisObject.GetOwner(player);
 
                 if (!SaveItem(characterInventoryItem))
                 {

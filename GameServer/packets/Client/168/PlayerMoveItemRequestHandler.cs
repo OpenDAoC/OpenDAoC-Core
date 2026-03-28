@@ -128,7 +128,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                 if (GameInventoryObjectExtensions.IsCharacterInventorySlot(fromClientSlot) || GameInventoryObjectExtensions.IsCharacterVaultSlot(fromClientSlot))
                     item = client.Player.Inventory.GetItem(fromClientSlot);
                 else
-                    client.Player.ActiveInventoryObject?.TryGetItem((int) fromClientSlot, out item);
+                    client.Player.ActiveInventoryObject?.TryGetItem(client.Player, (int) fromClientSlot, out item);
 
                 if (item == null)
                 {

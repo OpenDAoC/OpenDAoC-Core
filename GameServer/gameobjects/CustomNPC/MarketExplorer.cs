@@ -34,17 +34,17 @@ namespace DOL.GS
             return true;
         }
 
-        public virtual string GetOwner()
+        public virtual string GetOwner(GamePlayer player)
         {
             return string.Empty;
         }
 
-        public virtual Dictionary<int, DbInventoryItem> GetClientInventory()
+        public virtual Dictionary<int, DbInventoryItem> GetClientInventory(GamePlayer player)
         {
             return null;
         }
 
-        public virtual bool TryGetItem(int slot, out DbInventoryItem item)
+        public virtual bool TryGetItem(GamePlayer player, int slot, out DbInventoryItem item)
         {
             item = null;
             return false;
@@ -53,9 +53,9 @@ namespace DOL.GS
         /// <summary>
         /// List of items in this objects inventory
         /// </summary>
-        public virtual IEnumerable<DbInventoryItem> GetDbItems()
+        public virtual IEnumerable<DbInventoryItem> GetDbItems(GamePlayer player)
         {
-            throw new NotImplementedException();
+            return [];
         }
 
         /// <summary>
@@ -215,7 +215,7 @@ namespace DOL.GS
 
             player.ActiveInventoryObject?.RemoveObserver(player);
             player.ActiveInventoryObject = consignmentMerchant;
-            player.Out.SendInventoryItemsUpdate(consignmentMerchant.GetClientInventory(), eInventoryWindowType.ConsignmentViewer);
+            player.Out.SendInventoryItemsUpdate(consignmentMerchant.GetClientInventory(player), eInventoryWindowType.ConsignmentViewer);
             consignmentMerchant.AddObserver(player);
         }
 

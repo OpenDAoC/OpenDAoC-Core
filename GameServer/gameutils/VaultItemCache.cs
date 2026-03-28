@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Threading;
 using DOL.Database;
+using DOL.GS.API;
 using DOL.GS.PacketHandler;
 using DOL.Logging;
 
@@ -414,7 +415,7 @@ namespace DOL.GS
 
             _items = new();
 
-            foreach (DbInventoryItem item in vault.GetDbItems())
+            foreach (DbInventoryItem item in vault.GetDbItems(null))
             {
                 int slotPosition = GetClientSlotPosition(vault, item.SlotPosition);
 

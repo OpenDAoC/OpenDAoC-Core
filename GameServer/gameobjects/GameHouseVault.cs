@@ -97,7 +97,7 @@ namespace DOL.GS
             return true;
         }
 
-        public override string GetOwner()
+        public override string GetOwner(GamePlayer player)
         {
             return CurrentHouse.DatabaseItem.OwnerID;
         }

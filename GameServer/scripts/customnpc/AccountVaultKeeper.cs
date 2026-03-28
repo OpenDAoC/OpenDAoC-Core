@@ -22,7 +22,7 @@ namespace DOL.GS
             message += "You can browse the [first] or [second] page of your Account Vault.";
             player.Out.SendMessage(message, eChatType.CT_Say, eChatLoc.CL_PopupWindow);
             player.ActiveInventoryObject = player.AccountVault;
-            player.Out.SendInventoryItemsUpdate(player.ActiveInventoryObject.GetClientInventory(), eInventoryWindowType.HouseVault);
+            player.Out.SendInventoryItemsUpdate(player.ActiveInventoryObject.GetClientInventory(player), eInventoryWindowType.HouseVault);
             return true;
         }
 
@@ -38,14 +38,14 @@ namespace DOL.GS
             {
                 AccountVault vault = new(player, 0, GetDummyVaultItem(player));
                 player.ActiveInventoryObject = vault;
-                player.Out.SendInventoryItemsUpdate(vault.GetClientInventory(), eInventoryWindowType.HouseVault);
+                player.Out.SendInventoryItemsUpdate(vault.GetClientInventory(player), eInventoryWindowType.HouseVault);
             }
 
             if (text.Equals("second", StringComparison.OrdinalIgnoreCase))
             {
                 AccountVault vault = new(player, 1, GetDummyVaultItem(player));
                 player.ActiveInventoryObject = vault;
-                player.Out.SendInventoryItemsUpdate(vault.GetClientInventory(), eInventoryWindowType.HouseVault);
+                player.Out.SendInventoryItemsUpdate(vault.GetClientInventory(player), eInventoryWindowType.HouseVault);
             }
 
             return true;
@@ -119,7 +119,7 @@ namespace DOL.GS
             return BuildOwnerId(player) == _vaultOwner;
         }
 
-        public override string GetOwner()
+        public override string GetOwner(GamePlayer player)
         {
             return _vaultOwner;
         }

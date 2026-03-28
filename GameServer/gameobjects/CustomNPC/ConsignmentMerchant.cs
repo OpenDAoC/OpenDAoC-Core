@@ -89,7 +89,7 @@ namespace DOL.GS
 
             if (house.CanUseConsignmentMerchant(player, ConsignmentPermissions.Any))
             {
-                player.Out.SendInventoryItemsUpdate(GetClientInventory(), eInventoryWindowType.ConsignmentOwner);
+                player.Out.SendInventoryItemsUpdate(GetClientInventory(player), eInventoryWindowType.ConsignmentOwner);
                 long amount = TotalMoney;
                 player.Out.SendConsignmentMerchantMoney(amount);
 
@@ -97,7 +97,7 @@ namespace DOL.GS
                     player.Out.SendMessage($"Your merchant currently holds {amount} Bounty Points.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
             }
             else
-                player.Out.SendInventoryItemsUpdate(GetClientInventory(), eInventoryWindowType.ConsignmentViewer);
+                player.Out.SendInventoryItemsUpdate(GetClientInventory(player), eInventoryWindowType.ConsignmentViewer);
 
             return true;
         }
@@ -168,12 +168,12 @@ namespace DOL.GS
             return base.ReceiveItem(source, item);
         }
 
-        public virtual string GetOwner()
+        public virtual string GetOwner(GamePlayer player)
         {
             return CurrentHouse.OwnerID;
         }
 
-        public virtual IEnumerable<DbInventoryItem> GetDbItems()
+        public virtual IEnumerable<DbInventoryItem> GetDbItems(GamePlayer player)
         {
             House house = CurrentHouse;
 
@@ -185,12 +185,12 @@ namespace DOL.GS
             return MarketCache.SearchItems(query);
         }
 
-        private DbInventoryItem GetDbItem(int clientSlot)
+        private DbInventoryItem GetDbItem(GamePlayer player, int clientSlot)
         {
             int slotOffset = (int) FirstClientSlot - FirstDbSlot;
 
             // Should find a way to optimize this.
-            foreach (DbInventoryItem item in GetDbItems())
+            foreach (DbInventoryItem item in GetDbItems(player))
             {
                 int slot = item.SlotPosition + slotOffset;
 
@@ -201,12 +201,12 @@ namespace DOL.GS
             return null;
         }
 
-        public virtual Dictionary<int, DbInventoryItem> GetClientInventory()
+        public virtual Dictionary<int, DbInventoryItem> GetClientInventory(GamePlayer player)
         {
             Dictionary<int, DbInventoryItem> inventory = [];
             int slotOffset = (int) FirstClientSlot - FirstDbSlot;
 
-            foreach (DbInventoryItem item in GetDbItems())
+            foreach (DbInventoryItem item in GetDbItems(player))
             {
                 int slot = item.SlotPosition + slotOffset;
 
@@ -217,9 +217,9 @@ namespace DOL.GS
             return inventory;
         }
 
-        public virtual bool TryGetItem(int clientSlot, out DbInventoryItem item)
+        public virtual bool TryGetItem(GamePlayer player, int clientSlot, out DbInventoryItem item)
         {
-            item = GetDbItem(clientSlot);
+            item = GetDbItem(player, clientSlot);
             return item != null;
         }
 
@@ -246,7 +246,7 @@ namespace DOL.GS
 
             // Update owner lot and ID before adding to the cache, so that the item can be retrieved when its price will be set (from another packet).
             item.OwnerLot = HouseNumber;
-            item.OwnerID = GetOwner();
+            item.OwnerID = GetOwner(player);
             MarketCache.AddItem(item);
             return true;
         }
@@ -282,7 +282,7 @@ namespace DOL.GS
 
             eInventorySlot clientSlot = slot + (int) FirstClientSlot;
 
-            if (!TryGetItem((int) clientSlot, out DbInventoryItem item))
+            if (!TryGetItem(player, (int) clientSlot, out DbInventoryItem item))
                 return false;
 
             //MarketCache.UpdateItem(item, static (item, price) => item.SellPrice = item.IsTradable ? (int) price : 0, price);
@@ -341,7 +341,7 @@ namespace DOL.GS
         {
             // This is needed in case the player had his house repossessed, and they bought a new one on a different lot.
 
-            IEnumerable<DbInventoryItem> items = GetDbItems();
+            IEnumerable<DbInventoryItem> items = GetDbItems(null);
 
             foreach (DbInventoryItem item in items)
                 MarketCache.UpdateItem(item, static (item, lot) => item.OwnerLot = lot, HouseNumber);
@@ -354,7 +354,7 @@ namespace DOL.GS
 
         public void OnPlayerBuy(GamePlayer player, eInventorySlot fromClientSlot, eInventorySlot toClientSlot, bool usingMarketExplorer = false)
         {
-            if (!TryGetItem((int) fromClientSlot, out DbInventoryItem fromItem))
+            if (!TryGetItem(player, (int) fromClientSlot, out DbInventoryItem fromItem))
             {
                 ChatUtil.SendErrorMessage(player, "I can't find the item you want to purchase!");
 

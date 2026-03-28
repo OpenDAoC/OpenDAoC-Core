@@ -11,7 +11,7 @@ namespace DOL.GS
 
         public static VaultItemCache GetCache(GameVault vault)
         {
-            string ownerId = vault.GetOwner();
+            string ownerId = vault.GetOwner(null);
             return string.IsNullOrEmpty(ownerId) ? null : GetCache(new VaultItemCacheKey(ownerId, vault.FirstDbSlot));
         }
 

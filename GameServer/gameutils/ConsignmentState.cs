@@ -232,7 +232,7 @@ namespace DOL.GS
                         // Player -> Merchant.
                         if (merchant.HasPermissionToMove(player))
                         {
-                            if (merchant.TryGetItem((int) toClientSlot, out DbInventoryItem _))
+                            if (merchant.TryGetItem(player, (int) toClientSlot, out DbInventoryItem _))
                             {
                                 player.Client.Out.SendMessage("You can only move an item to an empty slot!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                 return false;
@@ -269,7 +269,7 @@ namespace DOL.GS
                 {
                     Start(EXPIRES_AFTER);
 
-                    if (fromClientSlot is eInventorySlot.Invalid || !merchant.TryGetItem((int)fromClientSlot, out DbInventoryItem item))
+                    if (fromClientSlot is eInventorySlot.Invalid || !merchant.TryGetItem(player, (int) fromClientSlot, out DbInventoryItem item))
                     {
                         ChatUtil.SendErrorMessage(player, "I can't find the item you want to purchase!");
 

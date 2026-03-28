@@ -11,7 +11,7 @@ namespace DOL.GS
 
         public static ConsignmentState GetState(GameConsignmentMerchant consignmentMerchant)
         {
-            string ownerId = consignmentMerchant.GetOwner();
+            string ownerId = consignmentMerchant.GetOwner(null);
             return GetState(ownerId);
         }
 

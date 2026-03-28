@@ -26,24 +26,24 @@ namespace DOL.GS
             player.ActiveInventoryObject?.RemoveObserver(player);
             AddObserver(player);
             player.ActiveInventoryObject = this;
-            player.Out.SendInventoryItemsUpdate(GetClientInventory(), eInventoryWindowType.HouseVault);
+            player.Out.SendInventoryItemsUpdate(GetClientInventory(player), eInventoryWindowType.HouseVault);
             return true;
         }
 
-        public abstract string GetOwner();
+        public abstract string GetOwner(GamePlayer player);
 
-        public virtual IEnumerable<DbInventoryItem> GetDbItems()
+        public virtual IEnumerable<DbInventoryItem> GetDbItems(GamePlayer player)
         {
             WhereClause filterBySlot = DB.Column("SlotPosition").IsGreaterOrEqualTo(FirstDbSlot).And(DB.Column("SlotPosition").IsLessOrEqualTo(LastDbSlot));
-            return DOLDB<DbInventoryItem>.SelectObjects(DB.Column("OwnerID").IsEqualTo(GetOwner()).And(filterBySlot));
+            return DOLDB<DbInventoryItem>.SelectObjects(DB.Column("OwnerID").IsEqualTo(GetOwner(player)).And(filterBySlot));
         }
 
-        public virtual Dictionary<int, DbInventoryItem> GetClientInventory()
+        public virtual Dictionary<int, DbInventoryItem> GetClientInventory(GamePlayer player)
         {
             return GetCache().GetItems(this);
         }
 
-        public virtual bool TryGetItem(int slot, out DbInventoryItem item)
+        public virtual bool TryGetItem(GamePlayer player, int slot, out DbInventoryItem item)
         {
             item = GetCache().GetItem(this, slot);
             return item != null;
