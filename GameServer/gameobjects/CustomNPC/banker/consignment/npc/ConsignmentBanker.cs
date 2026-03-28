@@ -1,5 +1,4 @@
-﻿using DOL.Database;
-using DOL.GS.Housing;
+﻿using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS
@@ -18,6 +17,7 @@ namespace DOL.GS
 
             player.Out.SendMessage(BuildInteractionMessage(player), eChatType.CT_Say, eChatLoc.CL_PopupWindow);
 
+            // House.GetPermissionLevel will currently return null, and only the guild leader will be able to interact with the banker.
             if (TryGetConsignmentMerchant(player, out GameConsignmentMerchant consignmentMerchant))
                 consignmentMerchant.Interact(player);
 
@@ -41,23 +41,9 @@ namespace DOL.GS
             };
 
             consignmentMerchant.movementComponent.ForceUpdatePosition();
-
-            // Load money if any.
-            // TotalMoney's setter performs a DB query and save. This should be changed.
-            DbHouseConsignmentMerchant houseCm = DOLDB<DbHouseConsignmentMerchant>.SelectObject(DB.Column("OwnerID").IsEqualTo(house.OwnerID));
-
-            if (houseCm != null && houseCm.Money > 0)
-                consignmentMerchant.TotalMoney = houseCm.Money;
-
             return consignmentMerchant;
         }
 
-        protected static House CreateDummyHouse(string ownerId)
-        {
-            return new(new()
-            {
-                OwnerID = ownerId
-            });
-        }
+        protected abstract House CreateDummyHouse(string ownerId);
     }
 }
