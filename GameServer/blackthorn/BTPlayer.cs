@@ -2074,24 +2074,29 @@ namespace DOL.GS
                 if (!this.HasPlayerKilledMob(arguments.Source.Name))
                 {
                     this.AddPlayerKilledMob(arguments.Source.Name);
-                    long expMult = 1;
-                    if (npc.IsNamed) {
-                        expMult = 4;
-                    }
-                    if (npc.Level >= 35) {
-                        expMult *= 2;
-                    }
 
-                    
-                    long experienceValue = arguments.ExpTotal * expMult;
- 
-                    Out.SendMessage($"You gain an extra {experienceValue:N0} XP for killing this monster for the first time!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
-                    Out.SendMessage($"You gain an extra {experienceValue:N0} XP for killing this monster for the first time!", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                    // Only award first time kill bonus if player has XP gain enabled
+                    if (GainXP)
+                    {
+                        long expMult = 1;
+                        if (npc.IsNamed) {
+                            expMult = 4;
+                        }
+                        if (npc.Level >= 35) {
+                            expMult *= 2;
+                        }
 
-                    //   GainExperience(eXPSource.Other, experienceValue, false,
-                    GainExperience(new(arguments.Source, experienceValue, 0, 0, 0, 0, 0, false, false, eXPSource.Other));
+
+                        long experienceValue = arguments.ExpTotal * expMult;
+
+                        Out.SendMessage($"You gain an extra {experienceValue:N0} XP for killing this monster for the first time!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                        Out.SendMessage($"You gain an extra {experienceValue:N0} XP for killing this monster for the first time!", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+
+                        //   GainExperience(eXPSource.Other, experienceValue, false,
+                        GainExperience(new(arguments.Source, experienceValue, 0, 0, 0, 0, 0, false, false, eXPSource.Other));
+                    }
                 }
-                
+
             }
         } 
         public override void OnRevive(DOLEvent e, object sender, EventArgs args)

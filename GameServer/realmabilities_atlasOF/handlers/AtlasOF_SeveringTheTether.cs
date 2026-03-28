@@ -32,9 +32,21 @@ namespace DOL.GS.RealmAbilities
             if (living == null) return;
             if (CheckPreconditions(living, DEAD | SITTING | MEZZED | STUNNED)) return;
 
-            GameObject anchor = (living.TargetObject is GameLiving targetLiving && targetLiving.IsAlive && living.TargetInView)
-                ? targetLiving
-                : null;
+            GameObject anchor = null;
+
+            if (living.TargetObject is GameLiving targetLiving && targetLiving.IsAlive && living.TargetInView)
+            {
+                if (living is GamePlayer caster)
+                {
+                    // Check if target is attackable
+                    if (!GameServer.ServerRules.IsAllowedToAttack(caster, targetLiving, true))
+                    {
+                        caster.Out.SendMessage("You can only use this ability on enemy targets!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        return;
+                    }
+                }
+                anchor = targetLiving;
+            }
 
             if (anchor == null && (living.GroundTarget == null || !living.GroundTargetInView))
             {
