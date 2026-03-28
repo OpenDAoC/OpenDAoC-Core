@@ -8,6 +8,7 @@ using DOL.GS.PlayerClass;
 using DOL.GS.Quests;
 using DOL.GS.Trainer;
 using log4net;
+using StackExchange.Redis;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -246,11 +247,11 @@ namespace Blackthorn.GS
                 case "fierce battle":
                     npc.SayTo(wArgs, $"When you have defeated the curse and brought down Harish, return to me with proof of your victory. " +
                                      $"The gratitude of Humberton shall be yours, and you will carry our [tithe] back to the Church.");
-                    this.Quest.AdvanceQuestStep();
                     break;
 
                 case "tithe":
                     npc.SayTo(wArgs, $"Go now, and may the light protect you. Humberton's fate rests in your hands, {wArgs.Name}.");
+                    this.Quest.AdvanceQuestStep();
                     break;
             }
         }
@@ -279,13 +280,27 @@ namespace Blackthorn.GS
             }
         }
 
+        public override void OnInteractWithNPC(InteractWithEventArgs args)
+        {
+            base.OnInteractWithNPC(args);
+
+            var wArgs = args.Source as BTPlayer;
+            if (wArgs == null) return;
+
+            if (args.Target is GameNPC npc && npc.Name == "Belef")
+            {
+                npc.SayTo(wArgs, $"Go now, and may the light protect you. Humberton's fate rests in your hands, {wArgs.Name}.");
+                npc.SayTo(wArgs, $"Harish hides in a camp north of the twin towers, accompanied by other twisted filidhs.");
+            }
+            
+        }
         public override void OnKillMob(EnemyKilledEventArgs args)
         {
             var player = this.Player;
             if (player == null) return;
 
             // First, defeat the mortal form of Harish
-            if (args.Target.Name.ToLower().Contains("harish"))
+            if (args.Target.Name.ToLower().Contains("sacrificer harish"))
             {
                 Current++;
                 player.Out.SendMessage("Sacrificer Harish falls before you, but his form begins to shimmer...",
@@ -376,9 +391,9 @@ namespace Blackthorn.GS
         {
             try
             {
-                foreach (GameNPC filidh in player.GetNPCsInRadius(1500))
+                foreach (GameNPC filidh in player.GetNPCsInRadius(2000))
                 {
-                    if (filidh.Name.ToLower().Contains("filidh") && filidh.Brain is StandardMobBrain mobBrain)
+                    if (filidh.Name.ToLower().Contains("filidh sacrificer") && filidh.Brain is StandardMobBrain mobBrain)
                     {
                         mobBrain.AddToAggroList(player, 100);
                         aggressiveFilidhs.Add(filidh);
@@ -589,10 +604,6 @@ namespace Blackthorn.GS
             if (tithe != null)
             {
                 trainer.SayTo(wArgs, $"You have [returned] victorious! The curse is broken, and Humberton is freed from Harish's grip!");
-            }
-            else
-            {
-                trainer.SayTo(wArgs, $"Have you completed your task, {wArgs.Name}? Where is the Humberton Tithe?");
             }
         }
 
