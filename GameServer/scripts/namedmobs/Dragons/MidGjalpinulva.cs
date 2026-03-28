@@ -519,6 +519,19 @@ namespace DOL.AI.Brain
 		{
 			return list.OrderBy(x => Guid.NewGuid()).Take(elementsCount).ToList();
 		}
+		private void MovePetsWithPlayer(GamePlayer player, ushort regionID, int x, int y, int z, ushort heading)
+		{
+			// Move controlled pets
+			if (player.ControlledBrain?.Body != null)
+			{
+				var pet = player.ControlledBrain.Body;
+				if (pet.IsAlive && pet.ObjectState == GameObject.eObjectState.Active)
+				{
+					pet.MoveTo(regionID, x, y, z, heading);
+				}
+			}
+		}
+
 		private int ThrowPlayer(ECSGameTimer timer)
 		{
 			if (Body.IsAlive && HasAggro)
@@ -550,11 +563,27 @@ namespace DOL.AI.Brain
 								player.Out.SendMessage(Body.Name + " begins flapping her wings violently. You struggle to hold your footing on the ground!", eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
 								switch (Util.Random(1, 5))
 								{
-									case 1: player.MoveTo(100, 708632, 1021688, 3721, 2499); break;//lair spawn point
-									case 2: player.MoveTo(100, 713073, 1015679, 3833, 441); break;
-									case 3: player.MoveTo(100, 713388, 1024499, 3833, 1372); break;
-									case 4: player.MoveTo(100, 705812, 1024952, 3833, 2573); break;
-									case 5: player.MoveTo(100, 706019, 1018867, 3833, 3521); break;
+                                    //lair spawn point
+                                    case 1:
+										player.MoveTo(100, 708632, 1021688, 3721, 2499);
+										MovePetsWithPlayer(player, 100, 708632, 1021688, 3721, 2499);
+										break;
+									case 2:
+										player.MoveTo(100, 713073, 1015679, 3833, 441);
+										MovePetsWithPlayer(player, 100, 713073, 1015679, 3833, 441);
+										break;
+									case 3:
+										player.MoveTo(100, 713388, 1024499, 3833, 1372);
+										MovePetsWithPlayer(player, 100, 713388, 1024499, 3833, 1372);
+										break;
+									case 4:
+										player.MoveTo(100, 705812, 1024952, 3833, 2573);
+										MovePetsWithPlayer(player, 100, 705812, 1024952, 3833, 2573);
+										break;
+									case 5:
+										player.MoveTo(100, 706019, 1018867, 3833, 3521);
+										MovePetsWithPlayer(player, 100, 706019, 1018867, 3833, 3521);
+										break;
 								}
 								this.RemoveFromAggroList(player);
 							}

@@ -85,10 +85,12 @@ MercenaryTrainer.WhisperReceiveCase.Text1:  path of war
 # /ScoutTrainer
 ScoutTrainer.Interact.Text1:                {0} says: 'Scouts are expert marksmen and trackers, using their bows to deal significant damage from a distance. They are also adept at stealth and reconnaissance. Do you wish to be trained as a Scout and follow the [Path of the Hawk]?'
 ScoutTrainer.Interact.Text2:                {0} says: 'Precision and patience are your greatest allies, {1}. Become one with your surroundings.'
-ScoutTrainer.Interact.Text3:
+ScoutTrainer.Interact.Text3:				{0} says: 'Welcome {1} to Scout Training! I offer you some [arrows] to get more experience with your bow.'
 ScoutTrainer.Interact.Text4:
 ScoutTrainer.WhisperReceive.Text1:          Welcome, {0}. You are now a Scout. Take this gift to aid you in your hunts. May your aim be true and your steps silent.
+ScoutTrainer.WhisperReceive.Text2:			Here are some Rough Clout Blunt Arrows to help you practice your archery skills, {0}. Use them well!
 ScoutTrainer.WhisperReceiveCase.Text1:      path of the hawk
+ScoutTrainer.WhisperReceiveCase.Text2:     arrows
 
 # /InfiltratorTrainer
 InfiltratorTrainer.Interact.Text1:              {0} says: 'Infiltrators are masters of stealth and subterfuge, excelling in sneaking behind enemy lines and striking with deadly precision. They are skilled in the use of daggers and poisons, making them formidable assassins. Do you wish to be trained as an Infiltrator and follow the [Path of Shadows]?'
@@ -217,10 +219,12 @@ NightshadeTrainer.WhisperReceiveCase.Text1:     path of shadows
 # /RangerTrainer
 RangerTrainer.Interact.Text1:               {0} says: 'Rangers are skilled archers and survivalists, adept at striking from a distance and tracking their enemies. They can lay traps, call upon the aid of animals, and blend into their surroundings, making them versatile and dangerous. Do you wish to be trained as a Ranger and follow the [Path of the Wild]?'
 RangerTrainer.Interact.Text2:               {0} says: 'Rangers are masters of stealth and archery. Patience and precision, {1}, will make you a deadly hunter.'
-RangerTrainer.Interact.Text3:
+RangerTrainer.Interact.Text3:				{0} says: 'Welcome {1} to Ranger Training! I offer you some [arrows] to get more experience with your bow.'
 RangerTrainer.Interact.Text4:
 RangerTrainer.WhisperReceive.Text1:         Welcome, {0}. You are now among the Rangers. Take this gift to help you navigate the wilds and strike your enemies from afar. May your aim be true.
+RangerTrainer.WhisperReceive.Text2:         Here are some Rough Clout Blunt Arrows to help you practice your archery skills, {0}. Use them well!
 RangerTrainer.WhisperReceiveCase.Text1:     path of the wild
+RangerTrainer.WhisperReceiveCase.Text2:     arrows
 
 
 ## Midgard
@@ -251,10 +255,12 @@ HealerTrainer.WhisperReceiveCase.Text1:         path of life
 # /HunterTrainer
 HunterTrainer.Interact.Text1:                   {0} says: 'Hunters are masters of the bow and experts in tracking and survival. They can tame beasts to fight alongside them. Do you wish to be trained as a Hunter and follow the [Path of the Beast]?'
 HunterTrainer.Interact.Text2:                   {0} says: 'A Hunter's skills are honed through patience and keen observation, {1}. Become one with the wild.'
-HunterTrainer.Interact.Text3:
+HunterTrainer.Interact.Text3:					{0} says: 'Welcome {1} to Hunter Training! I offer you some [arrows] to get more experience with your bow.'
 HunterTrainer.Interact.Text4:
 HunterTrainer.WhisperReceive.Text1:             Welcome, {0}. You are now a Hunter. Take this gift to aid you in your hunts. May your aim be true and your beast loyal.
+HunterTrainer.WhisperReceive.Text2:				Here are some Rough Clout Blunt Arrows to help you practice your archery skills, {0}. Use them well!
 HunterTrainer.WhisperReceiveCase.Text1:         path of the beast
+HunterTrainer.WhisperReceiveCase.Text2:			arrows
 
 # /SkaldTrainer
 SkaldTrainer.Interact.Text1:                    {0} says: 'Skalds are warrior-poets who inspire their allies with powerful songs and tales. They can wield weapons while chanting spells that boost morale and hinder enemies. Do you wish to be trained as a Skald and follow the [Path of Song]?'

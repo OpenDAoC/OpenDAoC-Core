@@ -35,6 +35,7 @@ namespace DOL.GS.Trainer
 		}
 
 		public const string WEAPON_ID1 = "ranger_item";
+		public const string ARROWS_ID = "rough_clout_blunt_arrows3_free";
 
 		public RangerTrainer() : base()
 		{
@@ -53,6 +54,11 @@ namespace DOL.GS.Trainer
 			if (player.CharacterClass.ID == (int) TrainedClass)
 			{
 				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "RangerTrainer.Interact.Text2", this.Name,  player.GetName(0, false)), eChatType.CT_Say, eChatLoc.CL_ChatWindow);
+
+				if (player.Level >= 5)
+				{
+                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "RangerTrainer.Interact.Text3", this.Name, player.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_PopupWindow);
+                }
 			}
 			else
 			{
@@ -83,16 +89,21 @@ namespace DOL.GS.Trainer
 		{
 			if (!base.WhisperReceive(source, text)) return false;
 			GamePlayer player = source as GamePlayer;
-            String lowerCase = text.ToLower();
-            
-            if (lowerCase == LanguageMgr.GetTranslation(player.Client.Account.Language, "RangerTrainer.WhisperReceiveCase.Text1"))
-            {	
-                // promote player to other class
-                if (CanPromotePlayer(player)) 
-                { 
-                    PromotePlayer(player, (int)eCharacterClass.Ranger, LanguageMgr.GetTranslation(player.Client.Account.Language, "RangerTrainer.WhisperReceive.Text1", player.GetName(0, false)), null);
-                    player.ReceiveItem(this,WEAPON_ID1);
-                }
+			String lowerCase = text.ToLower();
+
+			if (lowerCase == LanguageMgr.GetTranslation(player.Client.Account.Language, "RangerTrainer.WhisperReceiveCase.Text1"))
+			{	
+				// promote player to other class
+				if (CanPromotePlayer(player)) 
+				{ 
+					PromotePlayer(player, (int)eCharacterClass.Ranger, LanguageMgr.GetTranslation(player.Client.Account.Language, "RangerTrainer.WhisperReceive.Text1", player.GetName(0, false)), null);
+					player.ReceiveItem(this,WEAPON_ID1);
+				}
+			}
+			else if (lowerCase == LanguageMgr.GetTranslation(player.Client.Account.Language, "RangerTrainer.WhisperReceiveCase.Text2") && player.CharacterClass.ID == (int)TrainedClass && player.Level >= 5)
+			{
+                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "RangerTrainer.WhisperReceive.Text2", player.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_PopupWindow);
+                player.ReceiveItem(this, ARROWS_ID);
 			}
 			return true;
 		}
