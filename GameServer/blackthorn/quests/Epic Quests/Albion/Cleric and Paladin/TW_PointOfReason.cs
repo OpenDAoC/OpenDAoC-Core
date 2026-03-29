@@ -37,7 +37,7 @@ namespace Blackthorn.GS
                        "assistant named Aricoer, who practices forbidden pagan magic and denounces the Church, must be found and stopped. " +
                        "A dying scout returned with crucial information: a map of Cornwall and a note mentioning a broken tower. Sir Benitt " +
                        "at Castle Sauvage knows of the scout's findings. You must journey across the realm, consulting with Sir Gwyn at " +
-                       "Snowdonia Fortress and Sir Aldar at Caer Ulfwych to locate the heretic's tower. Once you find Aricoer in his domain, " +
+                       "Snowdonia Fortress and Sar Aldar at Cornwall Station to locate the heretic's tower. Once you find Aricoer in his domain, " +
                        "you must retrieve his sealed chest and return it to your trainer for the Church's reward.";
             }
         }
@@ -47,7 +47,7 @@ namespace Blackthorn.GS
             get
             {
                 return "Speak with your trainer about assisting in finding Aricoer. Travel to Sir Benitt at Castle Sauvage, then to Sir Gwyn " +
-                       "at Snowdonia Fortress, and finally to Sir Aldar at Caer Ulfwych. Once you have gathered the information, journey to " +
+                       "at Snowdonia Fortress, and finally to Sar Aldar at Cornwall Station. Once you have gathered the information, journey to " +
                        "Cornwall and confront Aricoer. Defeat him, retrieve his sealed chest, and return it to your trainer in Camelot.";
             }
         }
@@ -159,13 +159,13 @@ namespace Blackthorn.GS
                 case "map":
                     GiveMapItem(wArgs);
                     trainer.SayTo(wArgs, $"Go now, and may the light of faith guide your path. Seek out Sir Benitt, then Sir Gwyn at " +
-                                         $"Snowdonia Fortress, and finally Sir Aldar at Caer Ulfwych. They will help you find Aricoer's " +
+                                         $"Snowdonia Fortress, and finally Sar Aldar at Cornwall Station. They will help you find Aricoer's " +
                                          $"[location].");
-                    this.Quest.AdvanceQuestStep();
                     break;
 
                 case "location":
                     trainer.SayTo(wArgs, $"Return to me once you have the sealed chest. The Church will reward your service abundantly.");
+                    this.Quest.AdvanceQuestStep();
                     break;
             }
         }
@@ -273,12 +273,12 @@ namespace Blackthorn.GS
                 case "map":
                     npc.SayTo(wArgs, $"Take this map to Sir Gwyn at Snowdonia Fortress. He was once stationed near Cornwall and should " +
                                      $"be able to identify where this [tower] lies.");
-                    this.Quest.AdvanceQuestStep();
                     break;
 
                 case "tower":
                     npc.SayTo(wArgs, $"Go swiftly, and may your blade strike true against this heretic. Report back to your trainer when " +
                                      $"your task is complete.");
+                    this.Quest.AdvanceQuestStep();
                     break;
             }
         }
@@ -300,7 +300,7 @@ namespace Blackthorn.GS
         {
             get
             {
-                return "Travel to Snowdonia Fortress and show Sir Gwyn the map to identify the broken tower's location.";
+                return "Travel to Snowdonia Fortress and show Sir Gwyn the map.";
             }
         }
 
@@ -335,13 +335,13 @@ namespace Blackthorn.GS
                     break;
 
                 case "broken tower":
-                    npc.SayTo(wArgs, $"This is a dangerous [task] you undertake. However, before you depart, seek out Sir Aldar at Caer " +
-                                     $"Ulfwych. He may have additional information that will aid you.");
-                    this.Quest.AdvanceQuestStep();
+                    npc.SayTo(wArgs, $"This is a dangerous [task] you undertake. However, before you depart, seek out Sar Aldar at Cornwall " +
+                                     $"Station. He may have additional information that will aid you.");
                     break;
 
                 case "task":
                     npc.SayTo(wArgs, $"Go now, and may fortune favor the bold. Return to your trainer once this matter is resolved.");
+                    this.Quest.AdvanceQuestStep();
                     break;
             }
         }
@@ -363,7 +363,7 @@ namespace Blackthorn.GS
         {
             get
             {
-                return "Travel to Caer Ulfwych and speak with Sir Aldar for additional information about Aricoer.";
+                return "Travel to Cornwall Station and speak with Sar Aldar for additional information about Aricoer.";
             }
         }
 
@@ -372,7 +372,7 @@ namespace Blackthorn.GS
             var wArgs = args.Source as BTPlayer;
             if (wArgs == null) return;
 
-            if (args.Target is not GameNPC npc || npc.Name != "Sir Aldar")
+            if (args.Target is not GameNPC npc || npc.Name != "Sar Aldar")
                 return;
 
             npc.SayTo(wArgs, $"Greetings, {wArgs.Name}. I sense you come on a [matter] of importance. Is it regarding the heretic " +
@@ -384,7 +384,7 @@ namespace Blackthorn.GS
             var wArgs = args.Source as BTPlayer;
             if (wArgs == null) return;
 
-            if (args.Target is not GameNPC npc || npc.Name != "Sir Aldar")
+            if (args.Target is not GameNPC npc || npc.Name != "Sar Aldar")
                 return;
 
             var currentQuest = wArgs.IsDoingQuest(typeof(Quest_TW_PointOfReason)) as Quest_TW_PointOfReason;
@@ -402,18 +402,18 @@ namespace Blackthorn.GS
                     npc.SayTo(wArgs, $"When you face him, be warned that undead creatures surround him and will aid him in [battle]. " +
                                      $"His sealed chest, when defeated, must be brought back to your trainer. Do not attempt to open it, " +
                                      $"for it is sealed with his evil magic.");
-                    this.Quest.AdvanceQuestStep();
                     break;
 
                 case "battle":
                     npc.SayTo(wArgs, $"Go forth with courage, and may the Church's blessing protect you from his corrupted arts.");
+                    this.Quest.AdvanceQuestStep();
                     break;
             }
         }
 
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
         {
-            return target is GameNPC npc && npc.Name == "Sir Aldar";
+            return target is GameNPC npc && npc.Name == "Sar Aldar";
         }
     }
 
@@ -508,7 +508,6 @@ namespace Blackthorn.GS
             {
                 Player.Out.SendMessage("You have received the sealed chest as proof of Aricoer's defeat! Return it to your trainer in Camelot.",
                                       eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                this.Quest.AdvanceQuestStep();
             }
             base.OnGiveItemToPlayer(args);
         }
@@ -519,7 +518,6 @@ namespace Blackthorn.GS
             {
                 Player.Out.SendMessage("You have collected the sealed chest! Return it to your trainer in Camelot.",
                                       eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                this.Quest.AdvanceQuestStep();
             }
             base.OnLootItem(args);
         }
@@ -572,11 +570,22 @@ namespace Blackthorn.GS
             switch (args.Text)
             {
                 case "succeeded":
+                    
                     trainer.SayTo(wArgs, $"Excellent! You have brought the [chest] back safely. The Church will be most pleased with " +
                                          $"your efforts in eliminating this heretic and his corrupted influence.");
                     break;
 
                 case "chest":
+                    var sealedChest = wArgs.Inventory.GetFirstItemByID("quest_aricoer_sealed_chest", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                    if (sealedChest != null)
+                    {
+                        wArgs.Inventory.RemoveItem(sealedChest);
+                    }
+                    var map = wArgs.Inventory.GetFirstItemByID("quest_cornwall_map", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                    if (map != null)
+                    {
+                        wArgs.Inventory.RemoveItem(map);
+                    }
                     trainer.SayTo(wArgs, $"This sealed vessel shall be studied by the Church's scholars. Your reward is well-earned, " +
                                          $"brave warrior. The Church shall remember your faithful service against the forces of darkness.");
                     this.Quest.AdvanceQuestStep();
