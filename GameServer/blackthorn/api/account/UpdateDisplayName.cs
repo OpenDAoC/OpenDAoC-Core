@@ -1,9 +1,11 @@
-using System.IO;
-using System.Threading.Tasks;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
+using DOL.Logging;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
+using System.IO;
+using System.Reflection;
+using System.Threading.Tasks;
 
 namespace DOL.GS
 {
@@ -12,7 +14,9 @@ namespace DOL.GS
 	{
 		public override bool RequiresPlayerInGame => false;
 
-		public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
 		{
 			await base.HandleRequest(c, taskCompletionSource);
 			using var reader = new StreamReader(c.Request.Body);
@@ -33,7 +37,9 @@ namespace DOL.GS
 					return;
 				}
 
+				log.Info($"UpdateDisplayName - {accountName} trying to change displayname to {dto.displayName}");
 				string error;
+
 				bool updated = AccountFriendService.TrySetDisplayName(accountName, dto.displayName, out error);
 				await context.Response.WriteAsJsonAsync(new
 				{

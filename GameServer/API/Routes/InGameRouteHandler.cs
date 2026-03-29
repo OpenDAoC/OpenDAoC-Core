@@ -58,7 +58,7 @@ namespace DOL.GS.API.Routes
 
             BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
             bool valid = BlackthornWebSocket.GetAccountNameByToken(btToken, out string accName);
- 
+            AccountName = accName;
 
             var characters = BTCache.GetOrUpdate<List<AccountCharacterDto>>(AccountName + "_characters", () =>
             {

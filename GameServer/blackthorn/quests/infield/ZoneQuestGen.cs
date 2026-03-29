@@ -1,3 +1,4 @@
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS;
 using DOL.GS.PacketHandler;
@@ -990,6 +991,8 @@ namespace Blackthorn.GS
         }
         public static void SendNPCDialog(GameNPC npc)
         {
+            if (npc.Brain is ControlledMobBrain) return;
+
             if (npc.Realm != eRealm.None && npc.Level > 0 && npc.Name != "horse")
             {
                 foreach (BTPlayer player in npc.GetPlayersInRadius(500))
