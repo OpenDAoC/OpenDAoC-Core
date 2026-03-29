@@ -206,11 +206,11 @@ namespace Blackthorn.GS
                 case "dangerous":
                     npc.SayTo(wArgs, $"Once you have brought down this traitor, return to me with word of his [death]. The Church will " +
                                      $"reward your service through Magus Crystolos of the Lethantis Association.");
-                    this.Quest.AdvanceQuestStep();
                     break;
 
                 case "death":
                     npc.SayTo(wArgs, $"Go now and rid us of this plague. Strike swiftly, and may the light of faith protect you.");
+                    this.Quest.AdvanceQuestStep();
                     break;
             }
         }
@@ -232,7 +232,7 @@ namespace Blackthorn.GS
         {
             get
             {
-                return "Defeat Deserter Amano near the ruined house north of Tepok's. Beware of his goblin allies and the shaman.";
+                return "Defeat Deserter Amano near the ruined house north of Tepok's.";
             }
         }
 
@@ -241,13 +241,15 @@ namespace Blackthorn.GS
             var player = this.Player;
             if (player == null) return;
 
-            if (args.Target.Name.ToLower().Contains("amano"))
+            if (args.Target.Name == "Amano")
             {
                 Current++;
                 player.Out.SendMessage("Deserter Amano falls before you, his betrayal finally punished!",
                                       eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage("You must return to Lord Adribard in Adribard's Retreat to report this victory.",
                                       eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("You must return to Lord Adribard in Adribard's Retreat to report this victory.",
+                                      eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                 this.Quest.AdvanceQuestStep();
             }
 
@@ -256,7 +258,7 @@ namespace Blackthorn.GS
 
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
         {
-            return (target.Name.ToLower().Contains("amano"))
+            return (target.Name == "Amano")
                    && target is GameNPC;
         }
     }
@@ -309,11 +311,11 @@ namespace Blackthorn.GS
                 case "dead":
                     npc.SayTo(wArgs, $"Magus Crystolos of the Lethantis Association awaits word of your victory. Seek him out and deliver " +
                                      $"[greetings] from me. He will ensure you are properly rewarded for your service.");
-                    this.Quest.AdvanceQuestStep();
                     break;
 
                 case "greetings":
                     npc.SayTo(wArgs, $"Go with our thanks, brave warrior. The Church shall not forget this service.");
+                    this.Quest.AdvanceQuestStep();
                     break;
             }
         }
