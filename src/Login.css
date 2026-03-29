@@ -196,6 +196,58 @@
   border-radius: 999px;
 }
 
+.launcher-window-bar {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.launcher-window-drag-region {
+  height: 44px;
+  flex: 1;
+  pointer-events: auto;
+}
+
+.launcher-window-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.5rem 0.6rem 0 0;
+  pointer-events: auto;
+}
+
+.launcher-window-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  color: rgba(255, 255, 255, 0.92);
+  background: rgba(10, 10, 16, 0.5);
+  backdrop-filter: blur(10px);
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.launcher-window-button:hover {
+  color: white;
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.launcher-window-button-close:hover {
+  background: rgba(190, 35, 35, 0.85);
+  border-color: rgba(255, 173, 173, 0.45);
+}
+
 .glass-panel {
   background: var(--launcher-panel);
   border: 1px solid var(--launcher-border);

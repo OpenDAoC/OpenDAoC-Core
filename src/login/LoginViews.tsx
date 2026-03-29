@@ -740,43 +740,7 @@ export function LoggedInView({
             />
           )}
 
-          {isTauri ? (
-            <div>
-              <div className="mb-2 flex items-center justify-between gap-3">
-                <div>
-                  <div className="text-lg font-semibold text-white">
-                    Featured
-                  </div>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                {FEATURED_PANELS.map((panel) => (
-                  <div
-                    key={panel.title}
-                    className="launcher-feature-card glass-panel-soft overflow-hidden rounded-[24px]"
-                  >
-                    <div
-                      className="h-[130px] w-full bg-cover bg-center"
-                      style={{ backgroundImage: `url(${panel.image})` }}
-                    />
-                    <div className="p-3">
-                      <div className="launcher-kicker text-[10px] text-amber-200/80">
-                        {panel.eyebrow}
-                      </div>
-                      <div className="mt-1.5 text-base font-semibold leading-tight text-white">
-                        {panel.title}
-                      </div>
-                      <div className="mt-1 text-xs leading-5 text-neutral-300">
-                        {panel.summary}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <WebHamburgerMenuOptions />
-          )}
+          {true && isTauri ? <div></div> : <WebHamburgerMenuOptions />}
         </div>
 
         <div className="glass-panel launcher-friends-rail flex min-h-0 min-w-0 flex-col rounded-[24px] p-4">

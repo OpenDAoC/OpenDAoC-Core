@@ -34,6 +34,12 @@ export const salvageItems = async (objectIds: string[]) => {
   });
 };
 
+export const sellItems = async (objectIds: string[]) => {
+  return await httpPost(`sell-items`, {
+    objectIds,
+  });
+};
+
 export const moveVaultItemsToBackpack = async (objectIds: string[]) => {
   return await httpPost(`inventory/vault/move-to-backpack`, {
     objectIds,

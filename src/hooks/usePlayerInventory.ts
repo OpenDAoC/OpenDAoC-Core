@@ -6,7 +6,6 @@ import { listen } from "@tauri-apps/api/event";
 import { errorReportingService } from "../services/errorReportingService";
 import { isTauri } from "../http/http";
 import { useListen } from "./useListen";
-//import { Update } from "@tauri-apps/plugin-updater";
 
 let cachedInventory: InventoryItem[] = [];
 export function usePlayerInventory(includeVault: boolean = false) {

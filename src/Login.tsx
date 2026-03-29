@@ -296,39 +296,50 @@ function Login() {
       >
         {checkForLauncherUpdatesMessage}
       </button>
-      <div data-tauri-drag-region className="titlebar">
-        <div
-          onClick={minimize}
-          className="titlebar-button"
-          id="titlebar-minimize"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            strokeWidth={1.5}
-            stroke="currentColor"
-            className="w-6 h-6"
+      <div className="launcher-window-bar">
+        <div data-tauri-drag-region className="launcher-window-drag-region" />
+        <div className="launcher-window-controls">
+          <button
+            type="button"
+            onClick={minimize}
+            className="launcher-window-button"
+            id="titlebar-minimize"
+            aria-label="Minimize window"
           >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14" />
-          </svg>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={1.5}
+              stroke="currentColor"
+              className="w-6 h-6"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            onClick={close}
+            className="launcher-window-button launcher-window-button-close"
+            id="titlebar-close"
+            aria-label="Close window"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={1.5}
+              stroke="currentColor"
+              className="w-6 h-6"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M6 18 18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
         </div>
-        <button onClick={close} className="titlebar-button" id="titlebar-close">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            strokeWidth={1.5}
-            stroke="currentColor"
-            className="w-6 h-6"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M6 18 18 6M6 6l12 12"
-            />
-          </svg>
-        </button>
       </div>
       <div className="launcherBg z-[-3] rounded-2xl absolute inset-0 w-full h-full"></div>
       <div className="launcher-overlay z-[-2] absolute inset-0 rounded-2xl" />

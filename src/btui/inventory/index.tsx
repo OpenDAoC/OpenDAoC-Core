@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
+import { ToastContainer } from "react-toastify";
 import BTUIWindow from "../components/BTUIWindow";
 import DAoCButton from "../components/DAoCButton";
 import ItemTooltip from "../components/ItemTooltip";
@@ -8,10 +9,26 @@ import { InventoryItem } from "../auctionhouse";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { WindowType, getItemImageUrl2 } from "../../util";
-import { moveVaultItemsToBackpack, salvageItems } from "../api/inventory";
+import {
+  moveVaultItemsToBackpack,
+  salvageItems,
+  sellItems,
+} from "../api/inventory";
 import DAoCGold from "../components/DAoCGold";
+import "react-toastify/dist/ReactToastify.css";
 import "../shared.css";
 import "../components/tooltip.css";
+
+interface SellRewardState {
+  id: number;
+  amount: number;
+  active: boolean;
+}
+
+interface SellErrorState {
+  id: number;
+  message: string;
+}
 
 type SortKey = "objectType" | "price" | "level";
 type SortDirection = "asc" | "desc";
@@ -36,10 +53,13 @@ function InventoryWindow() {
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [isSalvaging, setIsSalvaging] = useState(false);
   const [isMovingVaultItems, setIsMovingVaultItems] = useState(false);
+  const [isSellingItems, setIsSellingItems] = useState(false);
   const [salvagingIds, setSalvagingIds] = useState<string[]>([]);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
   const [sortSubmenuOpen, setSortSubmenuOpen] = useState(false);
+  const [sellReward, setSellReward] = useState<SellRewardState | null>(null);
+  const [sellError, setSellError] = useState<SellErrorState | null>(null);
 
   const selectedItems = useMemo(
     () => inventoryItems.filter((item) => selectedIds.includes(item.objectId)),
@@ -171,6 +191,49 @@ function InventoryWindow() {
     };
   }, [salvagingIds]);
 
+  useEffect(() => {
+    if (!sellReward) {
+      return;
+    }
+
+    const rewardId = sellReward.id;
+
+    const activateTimeout = window.setTimeout(() => {
+      setSellReward((previous) =>
+        previous && previous.id === rewardId && !previous.active
+          ? { ...previous, active: true }
+          : previous,
+      );
+    }, 30);
+
+    const clearTimeoutId = window.setTimeout(() => {
+      setSellReward((previous) =>
+        previous && previous.id === rewardId ? null : previous,
+      );
+    }, 3000);
+
+    return () => {
+      window.clearTimeout(activateTimeout);
+      window.clearTimeout(clearTimeoutId);
+    };
+  }, [sellReward?.id]);
+
+  useEffect(() => {
+    if (!sellError) {
+      return;
+    }
+
+    const clearTimeoutId = window.setTimeout(() => {
+      setSellError((previous) =>
+        previous && previous.id === sellError.id ? null : previous,
+      );
+    }, 3000);
+
+    return () => {
+      window.clearTimeout(clearTimeoutId);
+    };
+  }, [sellError]);
+
   const onToggleItem = (item: InventoryItem) => {
     setSelectedIds((previous) => {
       if (previous.includes(item.objectId)) {
@@ -240,6 +303,43 @@ function InventoryWindow() {
       await refetchInventory();
     } finally {
       setIsMovingVaultItems(false);
+    }
+  };
+
+  const onSellSelectedItems = async () => {
+    if (viewingVault || selectedIds.length === 0 || isSellingItems) {
+      return false;
+    }
+
+    setIsSellingItems(true);
+    try {
+      const response = await sellItems(selectedIds);
+      if (!response?.success) {
+        const errorMessage = response?.error || "Failed to sell items.";
+        setSellError({
+          id: Date.now(),
+          message: errorMessage,
+        });
+        return false;
+      }
+
+      setSellError(null);
+      setSelectedIds([]);
+      await refetchInventory();
+
+      const soldCount = response.soldCount || 0;
+      const totalReceivedValue = Number(response.totalReceived || 0);
+      const totalReceived = response.totalReceivedString || "0 copper";
+      if (totalReceivedValue > 0) {
+        setSellReward({
+          id: Date.now(),
+          amount: totalReceivedValue,
+          active: false,
+        });
+      }
+      return true;
+    } finally {
+      setIsSellingItems(false);
     }
   };
 
@@ -322,10 +422,40 @@ function InventoryWindow() {
       )}
 
       <div className="my-1 border-t border-neutral-700"></div>
-      <div className="w-full px-3 py-1 text-sm rounded bg-neutral-900/60 flex justify-between items-center">
-        <div>Sell items</div>
-        <DAoCGold price={totalSellGold} />
-      </div>
+      <button
+        className={`w-full text-left px-3 py-1 text-sm rounded disabled:opacity-40 flex justify-between items-center ${
+          sellError ? "bg-red-950/70 text-red-200" : "hover:bg-neutral-800"
+        }`}
+        disabled={
+          viewingVault ||
+          selectedIds.length === 0 ||
+          isSellingItems ||
+          !!sellError
+        }
+        onClick={async () => {
+          const soldSuccessfully = await onSellSelectedItems();
+          if (soldSuccessfully) {
+            closeMenus();
+          }
+        }}
+      >
+        {sellError ? (
+          <div className="w-full truncate text-left text-red-500 text-xs font-semibold tracking-[0.04em]">
+            {sellError.message}
+          </div>
+        ) : (
+          <>
+            <div>
+              {viewingVault
+                ? "Sell selected (backpack only)"
+                : isSellingItems
+                  ? "Selling items..."
+                  : `Sell selected (${selectedIds.length})`}
+            </div>
+            <DAoCGold price={totalSellGold} />
+          </>
+        )}
+      </button>
     </>
   );
 
@@ -358,7 +488,7 @@ function InventoryWindow() {
                 </DAoCButton>
 
                 {actionsMenuOpen && (
-                  <div className="absolute right-0 top-[30px] z-[9999] min-w-[220px] rounded-md border border-neutral-700 bg-black/95 shadow-[0_8px_20px_rgba(0,0,0,0.45)] p-1 text-left">
+                  <div className="absolute right-0 top-[30px] z-[9999] min-w-[320px] rounded-md border border-neutral-700 bg-black/95 shadow-[0_8px_20px_rgba(0,0,0,0.45)] p-1 text-left">
                     <div className="relative">
                       <button
                         className="w-full text-left px-3 py-1 text-sm hover:bg-neutral-800 rounded flex justify-between items-center"
@@ -407,16 +537,6 @@ function InventoryWindow() {
                     <button
                       className="w-full text-left px-3 py-1 text-sm hover:bg-neutral-800 rounded"
                       onClick={() => {
-                        onSelectAllHammers();
-                        closeMenus();
-                      }}
-                    >
-                      Select all hammers
-                    </button>
-
-                    <button
-                      className="w-full text-left px-3 py-1 text-sm hover:bg-neutral-800 rounded"
-                      onClick={() => {
                         onClearSelection();
                         closeMenus();
                       }}
@@ -430,19 +550,42 @@ function InventoryWindow() {
 
                     <div className="border-t border-neutral-700 my-1" />
 
-                    <button
+                    {/*<button
                       className="w-full text-left px-3 py-1 text-sm hover:bg-neutral-800 rounded"
                       onClick={onToggleView}
                     >
                       {viewingVault ? "View Inventory" : "View Vault"}
-                    </button>
+                    </button>*/}
                   </div>
                 )}
               </div>
             </div>
 
+            {sellReward && (
+              <div
+                key={sellReward.id}
+                className="pointer-events-none absolute right-[42px] top-[42px] z-40"
+              >
+                <div
+                  className={`rounded-md border border-yellow-400/70 bg-[linear-gradient(180deg,rgba(74,48,6,0.96),rgba(29,18,2,0.94))] px-3 py-2 text-yellow-100 shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition-all duration-[3000ms] ease-out ${
+                    sellReward.active
+                      ? "-translate-y-12 opacity-0 scale-110"
+                      : "translate-y-0 opacity-100 scale-100"
+                  }`}
+                >
+                  <div className="ysabeauBold text-[11px] uppercase tracking-[0.22em] text-yellow-300/85">
+                    Items Sold
+                  </div>
+                  <div className="mt-1 flex items-center gap-2 text-[18px] font-bold text-yellow-50 drop-shadow-[0_1px_1px_rgba(0,0,0,0.75)]">
+                    <span>+</span>
+                    <DAoCGold price={sellReward.amount} />
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div className="min-h-0 h-[660px] overflow-y-auto border border-neutral-700/60 rounded p-1">
-              <div className="grid grid-cols-1 gap-1">
+              <div className="grid grid-cols-1">
                 {sortedItems.map((item) => {
                   const selected = selectedIds.includes(item.objectId);
                   const isBeingSalvaged = salvagingIds.includes(item.objectId);
@@ -536,6 +679,7 @@ function InventoryWindow() {
           </div>,
           document.body,
         )}
+      <ToastContainer position="top-right" autoClose={3000} />
     </>
   );
 }

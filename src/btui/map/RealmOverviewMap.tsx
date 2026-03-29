@@ -137,7 +137,7 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
           } else if (zone.ZoneID < 100) {
             zoneIdStr = "0" + zoneIdStr;
           }
-          const zoneImageUrl = `/client/maps/zone${zoneIdStr}_2048.jpg`;
+          const zoneImageUrl = `https://blackthorn-daoc.com/maps/zone${zoneIdStr}_2048.webp`; ///client/maps/zone${zoneIdStr}_2048.jpg`;
 
           const zoneSize = 588;
           return (

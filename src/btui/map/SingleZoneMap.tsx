@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import areDataMid from "../../data/areadata_mid.json";
+import zoneData from "../../data/zone_data.json";
 import { MapZone } from "../../models/MapZone";
 import { MapMarker } from "../../models/Quest";
 import UIMapMarker, { MapMarkerType } from "../components/MapMarker";
@@ -6,6 +8,14 @@ import AreaRegions from "../components/AreaRegions";
 import MapHeatmap from "./MapHeatmap";
 import { isAreaRegionsEnabled } from "./MapConstants";
 import FogOfWarOverlay from "./FogOfWarOverlay";
+
+const MAP_BASE_URL = "https://blackthorn-daoc.com/maps";
+const formatZoneMapFileName = (zoneId: number) =>
+  `zone${zoneId.toString().padStart(3, "0")}_2048`;
+
+const PRELOADED_ZONE_MAP_URLS = Array.from(
+  new Set(zoneData.map((zone) => zone.ZoneID)),
+).map((zoneId) => `${MAP_BASE_URL}/${formatZoneMapFileName(zoneId)}.webp`);
 
 interface SingleZoneMapProps {
   currentMap: MapZone | undefined;
@@ -41,24 +51,36 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   onSelectMap,
   showRealmOverview,
   showingFrontiers,
-  playerInfo,
 }) => {
   const playerMarker = mapMarkersToDraw.find(
     (m) => m.type === MapMarkerType.MainPlayer,
   );
+
+  useEffect(() => {
+    PRELOADED_ZONE_MAP_URLS.forEach((href) => {
+      const existingLink = document.head.querySelector<HTMLLinkElement>(
+        `link[rel="preload"][as="image"][href="${href}"]`,
+      );
+
+      if (existingLink) {
+        return;
+      }
+
+      const preloadLink = document.createElement("link");
+      preloadLink.rel = "preload";
+      preloadLink.as = "image";
+      preloadLink.type = "image/webp";
+      preloadLink.href = href;
+      document.head.appendChild(preloadLink);
+    });
+  }, []);
 
   const getCurrentMapFileName = () => {
     if (!currentMap) {
       console.error("[SingleZoneMap] No current map found");
       return "";
     }
-    let zoneIdStr = currentMap.ZoneID.toString();
-    if (currentMap.ZoneID < 10) {
-      zoneIdStr = "00" + zoneIdStr;
-    } else if (currentMap.ZoneID < 100) {
-      zoneIdStr = "0" + zoneIdStr;
-    }
-    return `zone${zoneIdStr}_2048`;
+    return formatZoneMapFileName(currentMap.ZoneID);
   };
 
   const getMarkerWidth = (marker: MapMarker) => {
@@ -72,7 +94,7 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
     <div
       className="w-[588px] h-[588px] "
       style={{
-        backgroundImage: `url('/client/maps/${getCurrentMapFileName()}.jpg')`,
+        backgroundImage: `url('${MAP_BASE_URL}/${getCurrentMapFileName()}.webp')`,
         backgroundSize: "cover",
         position: "relative",
         backgroundColor: "black",

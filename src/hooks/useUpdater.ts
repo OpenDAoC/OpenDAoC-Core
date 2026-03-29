@@ -25,7 +25,9 @@ export function useUpdater({ executableDirectory }: UseUpdaterParams) {
   const checkForUpdates = async () => {
     if (!isTauri) return;
     try {
-      const response = await fetch("https://blackthorn-daoc.com/api/patcher");
+      const response = await fetch(
+        "https://patch.blackthorn-daoc.com/launcher.json",
+      );
       const data = await response.json();
       console.debug("[Updater] got data: " + JSON.stringify(data));
       const appVersion = await getVersion();
@@ -58,7 +60,7 @@ export function useUpdater({ executableDirectory }: UseUpdaterParams) {
             " is available!\n\nRelease notes: " +
             data.patchNotes,
           {
-            title: "Update Available",
+            title: "BT Update Available",
             kind: "info",
             okLabel: "Update",
             cancelLabel: "Cancel",
