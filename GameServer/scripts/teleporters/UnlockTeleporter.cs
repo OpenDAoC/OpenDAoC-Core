@@ -537,8 +537,7 @@ namespace DOL.GS.Scripts
                             House targetHouse = (House)houses[0];
                             if (targetHouse != null)
                             {
-                                IDictionary<uint, DbHouseHookPointItem>
-                                    hookpointItems = targetHouse.HousepointItems;
+                                var hookpointItems = targetHouse.HousePointItems;
                                 Boolean hasBindstone = false;
 
                                 foreach (KeyValuePair<uint, DbHouseHookPointItem> targetHouseItem in hookpointItems)
@@ -714,8 +713,7 @@ namespace DOL.GS.Scripts
                             House targetHouse = (House)houses[0];
                             if (targetHouse != null)
                             {
-                                IDictionary<uint, DbHouseHookPointItem>
-                                    hookpointItems = targetHouse.HousepointItems;
+                                var hookpointItems = targetHouse.HousePointItems;
                                 Boolean hasBindstone = false;
 
                                 foreach (KeyValuePair<uint, DbHouseHookPointItem> targetHouseItem in hookpointItems)
@@ -892,8 +890,7 @@ namespace DOL.GS.Scripts
                             House targetHouse = (House)houses[0];
                             if (targetHouse != null)
                             {
-                                IDictionary<uint, DbHouseHookPointItem>
-                                    hookpointItems = targetHouse.HousepointItems;
+                                var hookpointItems = targetHouse.HousePointItems;
                                 Boolean hasBindstone = false;
 
                                 foreach (KeyValuePair<uint, DbHouseHookPointItem> targetHouseItem in hookpointItems)
