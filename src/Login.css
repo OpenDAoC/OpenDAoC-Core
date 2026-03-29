@@ -178,6 +178,132 @@
     linear-gradient(180deg, rgba(9, 8, 13, 0.08), rgba(9, 8, 13, 0.7));
 }
 
+.launcher-login-shell {
+  background: linear-gradient(
+    180deg,
+    rgba(6, 5, 10, 0.98),
+    rgba(9, 7, 14, 0.96)
+  );
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+.launcher-login-background,
+.launcher-login-overlay,
+.launcher-login-stage-image,
+.launcher-login-stage-shade {
+  position: absolute;
+  inset: 0;
+}
+
+.launcher-login-background {
+  background:
+    radial-gradient(
+      circle at 72% 44%,
+      rgba(94, 30, 145, 0.42),
+      transparent 34%
+    ),
+    radial-gradient(circle at 28% 18%, rgba(36, 18, 58, 0.46), transparent 28%),
+    linear-gradient(180deg, rgba(5, 4, 8, 0.98), rgba(8, 6, 12, 0.98));
+}
+
+.launcher-login-overlay {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 14%),
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.16),
+      transparent 20%,
+      transparent 80%,
+      rgba(0, 0, 0, 0.18)
+    );
+}
+
+.launcher-login-profile-mark {
+  background: linear-gradient(
+    180deg,
+    rgba(54, 42, 20, 0.9),
+    rgba(27, 19, 10, 0.96)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 10px 24px rgba(0, 0, 0, 0.3);
+}
+
+.launcher-login-stage {
+  background: rgba(8, 6, 12, 0.5);
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.46);
+}
+
+.launcher-login-stage-image {
+  background-image: url("/test/DarkMid.jpg");
+  background-position: center center;
+  background-size: cover;
+  transform: scale(1.04);
+  opacity: 0.36;
+}
+
+.launcher-login-stage-shade {
+  background:
+    radial-gradient(
+      circle at 64% 50%,
+      rgba(111, 37, 166, 0.5),
+      transparent 36%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(6, 5, 9, 0.96) 0%,
+      rgba(10, 8, 14, 0.8) 48%,
+      rgba(26, 10, 37, 0.66) 100%
+    ),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.34));
+}
+
+.launcher-login-cta {
+  border: 1px solid rgba(210, 178, 120, 0.22);
+  background: linear-gradient(
+    180deg,
+    rgba(34, 28, 18, 0.96),
+    rgba(20, 16, 10, 0.98)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 18px 36px rgba(0, 0, 0, 0.3);
+}
+
+.launcher-login-rail {
+  background: linear-gradient(
+    180deg,
+    rgba(9, 8, 13, 0.72),
+    rgba(7, 6, 10, 0.9)
+  );
+}
+
+.launcher-login-rail-item {
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.015);
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    transform 120ms ease;
+}
+
+.launcher-login-rail-item:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.launcher-login-rail-avatar {
+  background: linear-gradient(
+    180deg,
+    rgba(28, 34, 56, 0.96),
+    rgba(16, 19, 32, 0.98)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 10px 24px rgba(0, 0, 0, 0.24);
+}
+
 .launcher-content-scroll {
   scrollbar-width: thin;
   scrollbar-color: rgba(241, 199, 109, 0.45) transparent;

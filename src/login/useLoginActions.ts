@@ -21,6 +21,7 @@ export type LoginState =
   | "keybindings";
 
 export interface LauncherFriendSummary {
+  friendId?: string;
   accountName: string;
   displayName: string;
   isFavorite: boolean;
@@ -40,6 +41,7 @@ export interface LauncherFriendStatus {
 }
 
 export interface LauncherFriendRequest {
+  requestId?: string;
   requesterAccountName: string;
   requesterDisplayName: string;
   requesterCharacterName: string;
@@ -332,6 +334,7 @@ export function useLoginActions({
   };
 
   const refreshAccountHome = async () => {
+    console.log("refreshAccountHome");
     try {
       const response = await httpGet(`account/home`);
       if (response?.success && response.accountHome) {
@@ -368,12 +371,12 @@ export function useLoginActions({
   };
 
   const respondToFriendRequest = async (
-    requesterAccountName: string,
+    requestId: string,
     action: "accept" | "decline",
   ) => {
     try {
       const response = await httpPost(`account/friends/respond`, {
-        requesterAccountName,
+        requestId,
         action,
       });
 
@@ -446,13 +449,10 @@ export function useLoginActions({
     }
   };
 
-  const setFriendFavorite = async (
-    friendAccountName: string,
-    isFavorite: boolean,
-  ) => {
+  const setFriendFavorite = async (friendId: string, isFavorite: boolean) => {
     try {
       const response = await httpPost(`account/friends/favourite`, {
-        friendAccountName,
+        friendId,
         isFavorite,
       });
 

@@ -319,6 +319,8 @@ function ItemDatabase({
     console.log("[Auction] type", item);
     e.preventDefault();
 
+    if (item.unlockMessage) return;
+
     let response = await httpPost(`delveItem`, {
       objectId: item.objectId,
     });

@@ -180,6 +180,17 @@ export interface ExplorationPolygon {
   aggroRange: number;
   cx: number;
   cy: number;
+  tooltip: {
+    quests: {
+      inRangeCount: number;
+    };
+    monsters: {
+      yellowCount: number;
+      orangeCount: number;
+      redCount: number;
+      purpleCount: number;
+    };
+  };
   points: { x: number; y: number }[];
 }
 

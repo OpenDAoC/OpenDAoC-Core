@@ -52,7 +52,7 @@ pub struct ConfigState(Mutex<Config>);
 
 use crate::constants::{
     BUG_WINDOW_NAME, CRAFTING_WINDOW_NAME, ENHANCE_WINDOW_NAME, HIDE_ALL_NAME, JOURNAL_WINDOW_NAME,
-    LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
+    INVENTORY_WINDOW_NAME, LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
 };
 use crate::{commands::*, tray::hide_show};
 
@@ -475,6 +475,12 @@ pub fn run() {
                     win.hide().unwrap();
                 }
                 if label == MARKET_WINDOW_NAME {
+                    let win = app.get_webview_window(label.as_str()).unwrap();
+                    let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
+                    win.set_always_on_top(false).unwrap();
+                    win.hide().unwrap();
+                }
+                if label == INVENTORY_WINDOW_NAME {
                     let win = app.get_webview_window(label.as_str()).unwrap();
                     let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
                     win.set_always_on_top(false).unwrap();

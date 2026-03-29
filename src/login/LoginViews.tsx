@@ -30,6 +30,7 @@ const FEATURED_PANELS = [
 
 const PREVIEW_FRIENDS: LauncherFriendSummary[] = [
   {
+    friendId: "preview-friend-aelwyn",
     accountName: "aelwyn",
     displayName: "Aelwyn",
     isFavorite: true,
@@ -46,6 +47,7 @@ const PREVIEW_FRIENDS: LauncherFriendSummary[] = [
     },
   },
   {
+    friendId: "preview-friend-thorgar",
     accountName: "thorgar",
     displayName: "Thorgar",
     isFavorite: false,
@@ -62,6 +64,7 @@ const PREVIEW_FRIENDS: LauncherFriendSummary[] = [
     },
   },
   {
+    friendId: "preview-friend-lunara",
     accountName: "lunara",
     displayName: "Lunara",
     isFavorite: true,
@@ -78,6 +81,7 @@ const PREVIEW_FRIENDS: LauncherFriendSummary[] = [
     },
   },
   {
+    friendId: "preview-friend-valken",
     accountName: "valken",
     displayName: "Valken",
     isFavorite: false,
@@ -94,6 +98,7 @@ const PREVIEW_FRIENDS: LauncherFriendSummary[] = [
     },
   },
   {
+    friendId: "preview-friend-zyra",
     accountName: "zyra",
     displayName: "Zyra",
     isFavorite: false,
@@ -110,6 +115,7 @@ const PREVIEW_FRIENDS: LauncherFriendSummary[] = [
     },
   },
   {
+    friendId: "preview-friend-kael",
     accountName: "kael",
     displayName: "Kael",
     isFavorite: false,
@@ -129,12 +135,14 @@ const PREVIEW_FRIENDS: LauncherFriendSummary[] = [
 
 const PREVIEW_REQUESTS: LauncherFriendRequest[] = [
   {
+    requestId: "preview-request-brommir",
     requesterAccountName: "brommir",
     requesterDisplayName: "Brommir",
     requesterCharacterName: "Brommir",
     createdAt: new Date(Date.now() - 35 * 60000).toISOString(),
   },
   {
+    requestId: "preview-request-seraphine",
     requesterAccountName: "seraphine",
     requesterDisplayName: "Seraphine",
     requesterCharacterName: "Sera",
@@ -186,6 +194,13 @@ interface ServerStatusBadgeProps {
     Timestamp?: string;
     status?: string;
   };
+}
+
+interface LauncherWelcomeLayoutProps {
+  serverStats: ServerStatusBadgeProps["serverStats"];
+  version: string;
+  onOpenSettings: () => void;
+  children: React.ReactNode;
 }
 
 export function ServerStatusBadge({ serverStats }: ServerStatusBadgeProps) {
@@ -267,15 +282,8 @@ export function LoginForm({
   }
 
   return (
-    <div className="glass-panel flex w-full max-w-[520px] flex-col rounded-[28px] p-8 text-white">
-      <div className="launcher-kicker">Account Access</div>
-      <div className="mt-2 text-3xl font-semibold">Enter Blackthorn</div>
-      <div className="mt-2 text-sm text-neutral-300">
-        Sign in to launch the game, manage friends, and keep your social panel
-        up to date.
-      </div>
-
-      <div className="mt-6 flex flex-col gap-3">
+    <div className="flex w-full max-w-[420px] flex-col items-center text-white">
+      <div className="mt-6 flex w-full flex-col gap-3">
         <input
           value={details.username}
           onChange={(e) => onSetUsername(e.target.value)}
@@ -298,10 +306,71 @@ export function LoginForm({
             const ok = await onLogin();
             if (ok) setAutoLoginStatus("succeeded");
           }}
-          className="w-full max-w-[280px] py-3 text-lg"
+          className="w-full max-w-[340px] py-3 text-lg"
         >
           Login
         </DAoCButton>
+      </div>
+    </div>
+  );
+}
+
+export function LauncherWelcomeLayout({
+  serverStats,
+  version,
+  onOpenSettings,
+  children,
+}: LauncherWelcomeLayoutProps) {
+  const isOffline = serverStats.status === "Offline";
+
+  return (
+    <div className="launcher-login-shell relative flex h-full w-full flex-col overflow-hidden rounded-[22px] text-white">
+      <div className="launcher-login-background" />
+      <div className="launcher-login-overlay" />
+
+      <div className="relative z-10 flex h-full min-h-0 flex-col">
+        <div className="flex items-center justify-between gap-4 px-6 pb-2 pt-5 text-[11px] uppercase tracking-[0.28em] text-neutral-500">
+          <div className="flex items-center gap-3">
+            <div className="launcher-login-profile-mark flex h-9 w-9 items-center justify-center rounded-full text-sm font-medium text-amber-200">
+              B
+            </div>
+            <div>Blackthorn Launcher</div>
+          </div>
+
+          <button
+            className="text-[11px] uppercase tracking-[0.28em] text-neutral-400 transition hover:text-white"
+            onClick={onOpenSettings}
+          >
+            Settings
+          </button>
+        </div>
+
+        <div className="flex min-h-0 flex-1 items-center justify-center px-6 pb-4 pt-2 lg:px-8 lg:pb-8">
+          <div className="launcher-login-stage relative flex min-h-[480px] w-full max-w-[960px] items-center justify-center overflow-hidden rounded-[30px] border border-white/6 px-6 py-10 sm:px-10">
+            <div className="launcher-login-stage-image" />
+            <div className="launcher-login-stage-shade" />
+
+            <div className="relative z-10 flex w-full max-w-[480px] flex-col items-center text-center">
+              <div className="launcher-hero-badge">Beta</div>
+              <img
+                src="/blackthorn_banner_final.webp"
+                alt="Blackthorn"
+                className="mt-8 w-full max-w-[360px] object-contain"
+              />
+              <div className="mt-10 flex w-full justify-center">{children}</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 px-6 pb-5 text-xs text-neutral-400">
+          <div className="flex items-center gap-2">
+            <span
+              className={`h-2.5 w-2.5 rounded-full ${isOffline ? "bg-red-400" : "bg-emerald-400"}`}
+            />
+            <span>Blackthorn is {isOffline ? "offline" : "online"}</span>
+          </div>
+          <div>BT Launcher v{version}</div>
+        </div>
       </div>
     </div>
   );
@@ -318,14 +387,14 @@ interface LoggedInViewProps {
     displayName: string,
   ) => Promise<{ success: boolean; error?: string }>;
   onRespondToFriendRequest: (
-    requesterAccountName: string,
+    requestId: string,
     action: "accept" | "decline",
   ) => Promise<{ success: boolean; error?: string; message?: string }>;
   onUpdateStatus: (
     statusText: string,
   ) => Promise<{ success: boolean; error?: string }>;
   onSetFriendFavorite: (
-    friendAccountName: string,
+    friendId: string,
     isFavorite: boolean,
   ) => Promise<{ success: boolean; error?: string }>;
   onSendFriendRequest: (
@@ -380,16 +449,17 @@ function buildPreviewAccountHome(
   const previewFriends = PREVIEW_FRIENDS.filter(
     (friend) => !friendNames.has(friend.accountName),
   );
-  const combinedFriends = [...existingFriends, ...previewFriends].slice(0, 6);
+  // const combinedFriends = [...existingFriends, ...previewFriends].slice(0, 6);
+  const combinedFriends = [...existingFriends]; //.slice(0, 6);
 
   const requests =
     accountHome.pendingFriendRequests.length > 0
-      ? accountHome.pendingFriendRequests.slice(0, 2)
+      ? accountHome.pendingFriendRequests
       : PREVIEW_REQUESTS;
 
   const activityFeed =
     accountHome.activityFeed.length > 0
-      ? accountHome.activityFeed.slice(0, 3)
+      ? accountHome.activityFeed.slice(0, 10)
       : PREVIEW_ACTIVITY;
 
   return {
@@ -414,6 +484,24 @@ function sortFriendsForRail(friends: LauncherFriendSummary[]) {
       right.displayName || right.accountName,
     );
   });
+}
+
+function getFriendSelectionKey(friend: LauncherFriendSummary) {
+  return (
+    friend.friendId ||
+    friend.accountName ||
+    friend.displayName ||
+    `${friend.characterName}-${friend.className}-${friend.level}`
+  );
+}
+
+function getFriendRequestKey(request: LauncherFriendRequest) {
+  return (
+    request.requestId ||
+    request.requesterAccountName ||
+    request.requesterDisplayName ||
+    request.requesterCharacterName
+  );
 }
 
 export function LauncherTopBar({
@@ -623,8 +711,27 @@ export function LoggedInView({
     React.useState<string>("");
   const [isSendingFriendRequest, setIsSendingFriendRequest] =
     React.useState(false);
-  const [selectedFriendAccountName, setSelectedFriendAccountName] =
-    React.useState<string | null>(null);
+  const [selectedFriend, setSelectedFriend] =
+    React.useState<LauncherFriendSummary | null>(null);
+
+  React.useEffect(() => {
+    if (!isAddFriendModalOpen && !selectedFriend) {
+      return;
+    }
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsAddFriendModalOpen(false);
+        setSelectedFriend(null);
+      }
+    };
+
+    window.addEventListener("keydown", closeOnEscape);
+
+    return () => {
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [isAddFriendModalOpen, selectedFriend]);
 
   if (!accountHome) {
     return (
@@ -636,15 +743,12 @@ export function LoggedInView({
 
   const previewHome = buildPreviewAccountHome(accountHome);
   const sortedFriends = sortFriendsForRail(previewHome.friends);
-  const selectedFriend = selectedFriendAccountName
-    ? previewHome.friends.find(
-        (friend) => friend.accountName === selectedFriendAccountName,
-      ) || null
-    : null;
   const selectedFriendActivity = selectedFriend
     ? previewHome.activityFeed
         .filter(
-          (entry) => entry.friendAccountName === selectedFriend.accountName,
+          (entry) =>
+            entry.friendAccountName === selectedFriend.accountName ||
+            entry.friendDisplayName === selectedFriend.displayName,
         )
         .slice(0, 2)
     : [];
@@ -665,25 +769,6 @@ export function LoggedInView({
     }
     setIsSendingFriendRequest(false);
   };
-
-  React.useEffect(() => {
-    if (!isAddFriendModalOpen && !selectedFriend) {
-      return;
-    }
-
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setIsAddFriendModalOpen(false);
-        setSelectedFriendAccountName(null);
-      }
-    };
-
-    window.addEventListener("keydown", closeOnEscape);
-
-    return () => {
-      window.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [isAddFriendModalOpen, selectedFriend]);
 
   return (
     <div className="flex h-full w-full  flex-col gap-3 text-white">
@@ -767,7 +852,7 @@ export function LoggedInView({
             </div>
           </div>
 
-          <div className="mt-3 min-h-0 flex-1 overflow-hidden">
+          <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
             <div className="flex items-center justify-between gap-1">
               <div className="mb-1 text-lg font-semibold text-white">
                 Friends
@@ -795,12 +880,10 @@ export function LoggedInView({
                   <div className="space-y-1">
                     {sortedFriends.map((friend) => (
                       <div
-                        key={friend.accountName}
+                        key={getFriendSelectionKey(friend)}
                         className={`launcher-roster-item  ${friend.isFavorite ? "launcher-roster-item-favorite" : ""}  glass-panel-soft rounded-[18px] px-3 py-3`}
                         title={friend.status?.text || undefined}
-                        onClick={() =>
-                          setSelectedFriendAccountName(friend.accountName)
-                        }
+                        onClick={() => setSelectedFriend(friend)}
                       >
                         <div className="flex items-start justify-start text-left gap-3">
                           <div className="launcher-avatar-shell shrink-0">
@@ -836,7 +919,7 @@ export function LoggedInView({
 
             <div className="border-t border-white/8 pt-3">
               <div className="text-[10px] font-medium uppercase tracking-[0.18em] text-neutral-400">
-                Pending Requests
+                Pending Requests {previewHome.pendingFriendRequests.length}
               </div>
               <div className="mt-2 space-y-2">
                 {previewHome.pendingFriendRequests.length === 0 && (
@@ -844,62 +927,61 @@ export function LoggedInView({
                     No pending requests.
                   </div>
                 )}
-                {previewHome.pendingFriendRequests
-                  .slice(0, 2)
-                  .map((request) => (
-                    <div
-                      key={request.requesterAccountName}
-                      className="glass-panel-soft rounded-2xl p-3"
-                    >
-                      <div className="text-sm font-medium text-white">
-                        {request.requesterDisplayName ||
-                          request.requesterAccountName}
-                      </div>
-                      <div className="mt-1 text-xs text-neutral-300">
-                        Request sent from {request.requesterCharacterName}
-                      </div>
-                      <div className="mt-2 flex gap-2">
-                        <DAoCButton
-                          className="flex-1 py-2 text-sm"
-                          disabled={
-                            activeRequest === request.requesterAccountName
-                          }
-                          onClick={async () => {
-                            setActiveRequest(request.requesterAccountName);
-                            const result = await onRespondToFriendRequest(
-                              request.requesterAccountName,
-                              "accept",
-                            );
-                            setRequestStatus(
-                              result.message || result.error || "",
-                            );
-                            setActiveRequest("");
-                          }}
-                        >
-                          Accept
-                        </DAoCButton>
-                        <DAoCButton
-                          className="flex-1 py-2 text-sm"
-                          disabled={
-                            activeRequest === request.requesterAccountName
-                          }
-                          onClick={async () => {
-                            setActiveRequest(request.requesterAccountName);
-                            const result = await onRespondToFriendRequest(
-                              request.requesterAccountName,
-                              "decline",
-                            );
-                            setRequestStatus(
-                              result.message || result.error || "",
-                            );
-                            setActiveRequest("");
-                          }}
-                        >
-                          Decline
-                        </DAoCButton>
-                      </div>
+                {previewHome.pendingFriendRequests.map((request) => (
+                  <div
+                    key={getFriendRequestKey(request)}
+                    className="glass-panel-soft rounded-2xl p-3"
+                  >
+                    <div className="text-sm font-medium text-white">
+                      {request.requesterDisplayName ||
+                        request.requesterAccountName}
                     </div>
-                  ))}
+                    <div className="mt-1 text-xs text-neutral-300">
+                      Request sent from {request.requesterCharacterName}
+                    </div>
+                    <div className="mt-2 flex gap-2">
+                      <DAoCButton
+                        className="flex-1 py-2 text-sm"
+                        disabled={
+                          activeRequest === getFriendRequestKey(request)
+                        }
+                        onClick={async () => {
+                          setActiveRequest(getFriendRequestKey(request));
+                          const result = await onRespondToFriendRequest(
+                            getFriendRequestKey(request),
+                            "accept",
+                          );
+                          console.log("respond to request result", result);
+                          setRequestStatus(
+                            result.message || result.error || "",
+                          );
+                          setActiveRequest("");
+                        }}
+                      >
+                        Accept
+                      </DAoCButton>
+                      <DAoCButton
+                        className="flex-1 py-2 text-sm"
+                        disabled={
+                          activeRequest === getFriendRequestKey(request)
+                        }
+                        onClick={async () => {
+                          setActiveRequest(getFriendRequestKey(request));
+                          const result = await onRespondToFriendRequest(
+                            getFriendRequestKey(request),
+                            "decline",
+                          );
+                          setRequestStatus(
+                            result.message || result.error || "",
+                          );
+                          setActiveRequest("");
+                        }}
+                      >
+                        Decline
+                      </DAoCButton>
+                    </div>
+                  </div>
+                ))}
               </div>
               {requestStatus && (
                 <div className="mt-2 text-xs text-neutral-300">
@@ -1012,15 +1094,15 @@ export function LoggedInView({
         activity={selectedFriendActivity}
         favoriteBusy={favoriteBusy}
         favoriteStatus={favoriteStatus}
-        onClose={() => setSelectedFriendAccountName(null)}
+        onClose={() => setSelectedFriend(null)}
         onToggleFavorite={async () => {
           if (!selectedFriend) {
             return;
           }
 
-          setFavoriteBusy(selectedFriend.accountName);
+          setFavoriteBusy(getFriendSelectionKey(selectedFriend));
           const result = await onSetFriendFavorite(
-            selectedFriend.accountName,
+            getFriendSelectionKey(selectedFriend),
             !selectedFriend.isFavorite,
           );
           setFavoriteStatus(
@@ -1177,37 +1259,48 @@ export function SettingsPanel({
   onUpdateDisplayName,
 }: SettingsPanelProps) {
   return (
-    <div className="glass-panel flex w-full max-w-[520px] flex-col items-center rounded-[28px] p-6 text-white">
-      <div className="text-lg text-white leading-none mb-4">Settings</div>
+    <div className="flex w-full max-w-[460px] flex-col items-center text-white">
       <div
-        className="w-full text-right text-xs text-neutral-300"
+        className="text-xs uppercase tracking-[0.22em] text-neutral-500 transition hover:text-white"
         onClick={() => openShell("https://blackthorn-daoc.com//")}
       >
         Download Blackthorn
       </div>
-      <div
-        className="glass-panel-soft mt-3 text-left p-3 rounded-2xl w-full cursor-pointer"
+
+      <button
+        className="launcher-login-cta mt-6 w-full max-w-[340px] rounded-[14px] px-6 py-4 text-lg uppercase tracking-[0.34em] text-[#f4e7c7] transition hover:brightness-110"
         onClick={onOpenSetGamePath}
       >
-        <div className="flex justify-between items-center">
-          <div>
-            <div className="text-neutral-200 text-xs">Game Path</div>
-            <div>
-              {config.gamePath ? config.gamePath : "Select a Game Path"}
-            </div>
-          </div>
-          <div>
-            <button className="bg-neutral-700 px-4 py-2 rounded-md">
-              Edit
-            </button>
-          </div>
+        {config.gamePath ? "Edit Game Path" : "Set Game Path"}
+      </button>
+
+      <div className="mt-5 text-center text-xs text-neutral-400 sm:text-sm">
+        Select your Blackthorn client directory to play.
+      </div>
+
+      <div className="glass-panel-soft mt-6 w-full rounded-[22px] p-4 text-left">
+        <div className="text-[11px] uppercase tracking-[0.22em] text-neutral-500">
+          Game Path
+        </div>
+        <div className="mt-2 break-all text-sm text-neutral-200">
+          {config.gamePath || "No game path selected yet."}
         </div>
       </div>
+
       {pathError && (
-        <div className="mt-3 w-full rounded-xl bg-red-500/10 px-3 py-2 text-red-300">
+        <div className="mt-4 w-full rounded-xl bg-red-500/10 px-3 py-2 text-red-300">
           <div>{pathError}</div>
         </div>
       )}
+
+      <button
+        className="mt-6 rounded-xl border border-white/10 bg-white/[0.04] px-5 py-2.5 text-sm text-white transition hover:bg-white/[0.08] disabled:opacity-50"
+        onClick={onContinue}
+        disabled={config.gamePath === undefined}
+      >
+        Continue
+      </button>
+
       {accountHome && (
         <div className="mt-4 w-full">
           <DisplayNameEditor
@@ -1219,13 +1312,6 @@ export function SettingsPanel({
           />
         </div>
       )}
-      <DAoCButton
-        className="py-3 my-8 w-64 text-xl"
-        onClick={onContinue}
-        disabled={config.gamePath === undefined}
-      >
-        Continue
-      </DAoCButton>
     </div>
   );
 }

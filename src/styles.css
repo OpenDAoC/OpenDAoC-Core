@@ -27,6 +27,8 @@ body {
   display: flex;
   justify-content: center;
   align-items: center;
+  min-height: 100vh;
+  margin: 0;
 }
 body.is-web {
   background-color: #000000;
@@ -91,6 +93,19 @@ img {
 html {
   background: rgba(0, 0, 0, 0);
 }
+
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
+}
+
+#root {
+  width: 100vw;
+  height: 100vh;
+}
+
 .container {
   margin: 0;
   display: flex;

@@ -11,11 +11,12 @@ import { useLoginActions, LoginState } from "./login/useLoginActions";
 import { useCheckForUpdates } from "./login/useCheckForUpdates";
 import KeyBindingsPanel from "./login/KeyBindingsPanel";
 import {
-  LauncherTopBar,
   ServerStatusBadge,
   UpdateProgressView,
+  LauncherWelcomeLayout,
   LoginForm,
   LoggedInView,
+  PlayNowBar,
   PatchingView,
   PatchingOldView,
   SettingsPanel,
@@ -63,19 +64,18 @@ function Login() {
     setError,
     autoLoginStatus,
     setAutoLoginStatus,
-    accountHome,
     setHWID,
     setUsername,
     setPassword,
     login,
     tryAutoLogin,
     playNow,
-    refreshAccountHome,
+    accountHome,
     updateDisplayName,
+    respondToFriendRequest,
     updateStatus,
     setFriendFavorite,
     sendFriendRequest,
-    respondToFriendRequest,
     handleKeyDown,
     shouldSuppressErrorMessage,
   } = useLoginActions({
@@ -159,24 +159,6 @@ function Login() {
     }
   }, [state]);
 
-  useEffect(() => {
-    if (state === "logged in" && !accountHome) {
-      refreshAccountHome();
-    }
-  }, [accountHome, refreshAccountHome, state]);
-
-  useEffect(() => {
-    if (state !== "logged in") {
-      return;
-    }
-
-    const interval = setInterval(() => {
-      refreshAccountHome();
-    }, 30000);
-
-    return () => clearInterval(interval);
-  }, [refreshAccountHome, state]);
-
   // --- Handlers ---
   const minimize = () => {
     getCurrentWindow().minimize();
@@ -188,6 +170,7 @@ function Login() {
     if (isdev) return;
     e.preventDefault();
   };
+  const isWelcomeState = state === "ready to login" || state === "settings";
 
   // --- Render state dispatch ---
   function RenderState(currentState: LoginState) {
@@ -197,15 +180,21 @@ function Login() {
     switch (currentState) {
       case "ready to login":
         return (
-          <LoginForm
-            details={details}
-            autoLoginStatus={autoLoginStatus}
-            onSetUsername={setUsername}
-            onSetPassword={setPassword}
-            onLogin={login}
-            onKeyDown={handleKeyDown}
-            setAutoLoginStatus={setAutoLoginStatus}
-          />
+          <LauncherWelcomeLayout
+            serverStats={serverStats}
+            version={version}
+            onOpenSettings={() => setState("settings")}
+          >
+            <LoginForm
+              details={details}
+              autoLoginStatus={autoLoginStatus}
+              onSetUsername={setUsername}
+              onSetPassword={setPassword}
+              onLogin={login}
+              onKeyDown={handleKeyDown}
+              setAutoLoginStatus={setAutoLoginStatus}
+            />
+          </LauncherWelcomeLayout>
         );
       case "logged in":
         return (
@@ -215,10 +204,10 @@ function Login() {
             onPlayNow={playNow}
             onGoToKeybindings={() => setState("keybindings")}
             onUpdateDisplayName={updateDisplayName}
+            onRespondToFriendRequest={respondToFriendRequest}
             onUpdateStatus={updateStatus}
             onSetFriendFavorite={setFriendFavorite}
             onSendFriendRequest={sendFriendRequest}
-            onRespondToFriendRequest={respondToFriendRequest}
           />
         );
       case "keybindings":
@@ -250,14 +239,20 @@ function Login() {
         );
       case "settings":
         return (
-          <SettingsPanel
-            config={config}
-            pathError={pathError}
-            accountHome={accountHome}
-            onOpenSetGamePath={openSetGamePath}
-            onContinue={() => setState("ready to login")}
-            onUpdateDisplayName={updateDisplayName}
-          />
+          <LauncherWelcomeLayout
+            serverStats={serverStats}
+            version={version}
+            onOpenSettings={() => setState("settings")}
+          >
+            <SettingsPanel
+              config={config}
+              pathError={pathError}
+              accountHome={accountHome}
+              onOpenSetGamePath={openSetGamePath}
+              onContinue={() => setState("ready to login")}
+              onUpdateDisplayName={updateDisplayName}
+            />
+          </LauncherWelcomeLayout>
         );
     }
   }
@@ -266,7 +261,7 @@ function Login() {
     <div
       id="mainBTUI"
       style={{ transform: `scale(${scale})`, translate: `0% -0%` }}
-      className="launcher-shell select-none relative overflow-hidden rounded-2xl dlauncherBg flex flex-col items-center w-[1100px] h-[650px] text-black"
+      className="select-none relative flex h-screen w-screen flex-col overflow-hidden text-black"
       onContextMenu={(e: any) => onContextMenu(e)}
     >
       {(executablePath.includes("Program Files") ||
@@ -276,73 +271,64 @@ function Login() {
           directory outside of Program Files.
         </div>
       )}
-      <button
-        className="text-sm top-[12px] left-[14px] absolute text-white/90 hover:text-yellow-300 cursor-pointer z-20"
-        onClick={() => setState("settings")}
-        style={{ display: state === "logged in" ? "none" : undefined }}
-      >
-        Settings
-      </button>
+      {!isWelcomeState && (
+        <>
+          <button
+            className="text-sm top-[10px] left-[10px] absolute text-white hover:text-yellow-500 cursor-pointer z-10"
+            onClick={() => setState("settings")}
+          >
+            Settings
+          </button>
 
-      <div className="text-sm bottom-[22px] right-[14px] absolute text-white/80 z-20">
-        BT Launcher v{version}
-      </div>
-      <div className="text-sm bottom-[10px] right-[14px] absolute text-white/80 z-20">
-        BT Client v{cVersion}
-      </div>
-      <button
-        onClick={checkForUpdates}
-        className="text-white/80 bottom-[10px] left-[14px] absolute rounded-lg mt-2 hover:text-yellow-300 text-sm z-20"
-      >
-        {checkForLauncherUpdatesMessage}
-      </button>
-      <div className="launcher-window-bar">
-        <div data-tauri-drag-region className="launcher-window-drag-region" />
-        <div className="launcher-window-controls">
+          <div className="text-sm bottom-[22px] right-[10px] absolute text-white">
+            BT Launcher v{version}
+          </div>
+          <div className="text-sm bottom-[10px] right-[10px] absolute text-white">
+            BT Client v{cVersion}
+          </div>
           <button
-            type="button"
-            onClick={minimize}
-            className="launcher-window-button"
-            id="titlebar-minimize"
-            aria-label="Minimize window"
+            onClick={checkForUpdates}
+            className="text-white bottom-[10px] left-[10px] absolute rounded-lg mt-2 hover:text-yellow-500 text-sm"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-              className="w-6 h-6"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14" />
-            </svg>
+            {checkForLauncherUpdatesMessage}
           </button>
-          <button
-            type="button"
-            onClick={close}
-            className="launcher-window-button launcher-window-button-close"
-            id="titlebar-close"
-            aria-label="Close window"
+        </>
+      )}
+      <div data-tauri-drag-region className="titlebar">
+        <div
+          onClick={minimize}
+          className="titlebar-button"
+          id="titlebar-minimize"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            strokeWidth={1.5}
+            stroke="currentColor"
+            className="w-6 h-6"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-              className="w-6 h-6"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M6 18 18 6M6 6l12 12"
-              />
-            </svg>
-          </button>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14" />
+          </svg>
         </div>
+        <button onClick={close} className="titlebar-button" id="titlebar-close">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            strokeWidth={1.5}
+            stroke="currentColor"
+            className="w-6 h-6"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M6 18 18 6M6 6l12 12"
+            />
+          </svg>
+        </button>
       </div>
-      <div className="launcherBg z-[-3] rounded-2xl absolute inset-0 w-full h-full"></div>
-      <div className="launcher-overlay z-[-2] absolute inset-0 rounded-2xl" />
+      <div className="launcherBg z-[-2] rounded-lg absolute inset-0 w-full h-full"></div>
       <img
         id="f1"
         src={"/test/DarkMid.jpg"}
@@ -392,50 +378,31 @@ function Login() {
         alt=""
       />
 
-      <div className="absolute inset-x-0 top-0 z-10 h-16 bg-gradient-to-b from-black/35 to-transparent pointer-events-none" />
-
-      <div className="relative z-10 flex h-full w-full flex-col px-5 pb-5 pt-10">
-        {state === "logged in" && (
-          <LauncherTopBar
-            accountHome={accountHome}
-            onOpenSettings={() => setState("settings")}
-          />
-        )}
-
-        {state !== "keybindings" && state !== "logged in" && (
-          <div className="mb-4 flex flex-col items-center gap-3">
-            <img
-              src="/blackthorn_banner_final.webp"
-              className="w-[420px] max-w-full"
-            />
-            <ServerStatusBadge serverStats={serverStats} />
-          </div>
-        )}
-
-        <div
-          className={`launcher-content-scroll flex-1  ${
-            state === "logged in"
-              ? "overflow-hidden pb-0"
-              : "overflow-y-auto pb-4"
-          }`}
-        >
-          <div
-            className={`mx-auto flex h-full w-full flex-col items-center gap-3 ${
-              state === "logged in" ? "w-full" : "max-w-[700px]"
-            }`}
-          >
-            {RenderState(state)}
-
-            {error && !shouldSuppressErrorMessage(error) ? (
-              <div className="glass-panel w-full rounded-2xl px-4 py-3 text-red-300">
-                <div>{error}</div>
-              </div>
-            ) : (
-              ""
-            )}
-          </div>
+      {!isWelcomeState && state !== "keybindings" && state !== "logged in" && (
+        <img src="/blackthorn_banner_final.webp" className="w-[500px] mb-12" />
+      )}
+      {!isWelcomeState && (
+        <div>
+          <ServerStatusBadge serverStats={serverStats} />
         </div>
-      </div>
+      )}
+      {RenderState(state)}
+
+      {error && !shouldSuppressErrorMessage(error) ? (
+        <div className="h-8 text-red-500 bg-neutral-800 px-2 py-1 rounded-md">
+          <div>{error}</div>
+        </div>
+      ) : (
+        ""
+      )}
+
+      {state === "logged in" && (
+        <PlayNowBar
+          version={version}
+          onPlayNow={playNow}
+          onBackToLogin={() => setState("ready to login")}
+        />
+      )}
     </div>
   );
 }

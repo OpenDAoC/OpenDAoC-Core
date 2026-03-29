@@ -44,7 +44,8 @@ const DWMWA_TRANSITIONS_FORCEDISABLED: u32 = 3;
 use crate::{
     constants::{
         BUG_WINDOW_NAME, CRAFTING_WINDOW_NAME, HIDE_ALL_NAME, JOURNAL_WINDOW_NAME, 
-        LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME, TEMPLATE_WINDOW_NAME,
+        INVENTORY_WINDOW_NAME, LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
+        TEMPLATE_WINDOW_NAME,
         CHARACTER_CUSTOMISER_WINDOW_NAME,
     },
     tray::hide_show,
@@ -229,6 +230,10 @@ pub fn open_window(win: WebviewWindow, open: String) {
             log::debug!("[Commands] Showing crafting window");
             hide_show(MARKET_WINDOW_NAME, &app);
         }
+        "Inventory" => {
+            log::debug!("[Commands] Showing inventory window");
+            hide_show(INVENTORY_WINDOW_NAME, &app);
+        }
         "Journal" => {
             log::debug!("[Commands] Showing crafting window");
             hide_show(MAP_WINDOW_NAME, &app);
@@ -300,17 +305,17 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
             width = 1568.0;
             height = 650.0;
         }
-        "Inventory" => {
-            url = "/btui/inventory".to_string();
-            type_str = "Inventory";
-            width = 650.0;
-            height = 785.0;
-        }
         "MarketExplorer" => {
             url = "/btui/auctionhouse".to_string();
             type_str = "AuctionHouse";
             width = 948.0;
             height = 630.0;
+        }
+        "Inventory" => {
+            url = "/btui/inventory".to_string();
+            type_str = "Inventory";
+            width = 462.0;
+            height = 790.0;
         }
         "Craft" | "Enhance" => {
             url = "/btui/craft".to_string();

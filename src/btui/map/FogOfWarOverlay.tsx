@@ -63,13 +63,42 @@ interface FogOfWarOverlayProps {
   playerZoneY: number | undefined;
 }
 
+interface HoveredPolygonState {
+  polygon: ExplorationPolygon;
+  x: number;
+  y: number;
+}
+
 const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   currentMap,
   playerZoneX,
   playerZoneY,
 }) => {
   const [polygons, setPolygons] = useState<ExplorationPolygon[]>([]);
+  const [hoveredPolygon, setHoveredPolygon] =
+    useState<HoveredPolygonState | null>(null);
   const discoveringRef = useRef(false);
+
+  const setTooltipFromEvent = (
+    event: React.MouseEvent<SVGPolygonElement>,
+    polygon: ExplorationPolygon,
+  ) => {
+    const svgBounds =
+      event.currentTarget.ownerSVGElement?.getBoundingClientRect();
+    if (!svgBounds) return;
+
+    const tooltipWidth = 220;
+    const tooltipHeight = 86;
+    const margin = 12;
+    const rawX = event.clientX - svgBounds.left + margin;
+    const rawY = event.clientY - svgBounds.top + margin;
+
+    setHoveredPolygon({
+      polygon,
+      x: Math.min(rawX, MAP_PX - tooltipWidth - 8),
+      y: Math.min(rawY, MAP_PX - tooltipHeight - 8),
+    });
+  };
 
   const fetchPolygons = (zoneId: number) => {
     getExplorationPolygons(zoneId).then((data) => {
@@ -80,6 +109,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   useEffect(() => {
     if (!currentMap) return;
     setPolygons([]);
+    setHoveredPolygon(null);
     fetchPolygons(currentMap.ZoneID);
   }, [currentMap?.ZoneID]);
 
@@ -168,49 +198,114 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
         />
       </svg>
 
-      {/* Crisp grid lines — separate SVG so blur doesn't affect them */}
-      {false && (
-        <svg
-          width={MAP_PX}
-          height={MAP_PX}
+      <svg
+        width={MAP_PX}
+        height={MAP_PX}
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          pointerEvents: "none",
+          zIndex: 11,
+        }}
+      >
+        <defs>
+          <filter
+            id="polygon-border-soften"
+            x="-5%"
+            y="-5%"
+            width="110%"
+            height="110%"
+          >
+            <feGaussianBlur stdDeviation="0.65" />
+          </filter>
+        </defs>
+        {polygons.map((poly, i) => (
+          <polygon
+            key={`border-${i}`}
+            points={polygonToSvgPoints(poly.points, currentMap)}
+            fill="none"
+            filter="url(#polygon-border-soften)"
+            stroke={
+              poly.discovered
+                ? "rgba(255,255,255,0.2)"
+                : "rgba(255,255,255,0.12)"
+            }
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
+        ))}
+      </svg>
+
+      <svg
+        width={MAP_PX}
+        height={MAP_PX}
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          zIndex: 1,
+          overflow: "visible",
+          pointerEvents: "none",
+        }}
+      >
+        {polygons.map((poly, i) => (
+          <polygon
+            key={`hover-${poly.npcId}-${i}`}
+            points={polygonToSvgPoints(poly.points, currentMap)}
+            fill="rgba(255,255,255,0.01)"
+            stroke="none"
+            style={{ pointerEvents: "all" }}
+            onMouseEnter={(event) => setTooltipFromEvent(event, poly)}
+            onMouseMove={(event) => setTooltipFromEvent(event, poly)}
+            onMouseLeave={() => setHoveredPolygon(null)}
+          />
+        ))}
+      </svg>
+
+      {hoveredPolygon && (
+        <div
           style={{
             position: "absolute",
-            top: 0,
-            left: 0,
+            top: hoveredPolygon.y,
+            left: hoveredPolygon.x,
+            zIndex: 12,
+            width: 220,
             pointerEvents: "none",
-            zIndex: 11,
+            border: "1px solid rgba(255, 210, 120, 0.45)",
+            background:
+              "linear-gradient(180deg, rgba(16,16,18,0.96) 0%, rgba(8,8,10,0.92) 100%)",
+            color: "#f4e7c2",
+            boxShadow: "0 8px 20px rgba(0,0,0,0.35)",
+            padding: "10px 12px",
+            fontSize: 12,
+            lineHeight: 1.35,
           }}
         >
-          {polygons.map((poly, i) => (
-            <polygon
-              key={`border-${i}`}
-              points={polygonToSvgPoints(poly.points, currentMap)}
-              fill="none"
-              stroke={
-                poly.discovered
-                  ? "rgba(255,255,255,0.30)"
-                  : "rgba(255,255,255,0.08)"
-              }
-              strokeWidth="1"
-            />
-          ))}
-          {polygons.map((poly, i) => {
-            const c = gameToPixel(poly.cx, poly.cy, currentMap);
-            return (
-              <circle
-                key={`dot-${i}`}
-                cx={c.x}
-                cy={c.y}
-                r={3}
-                fill={
-                  poly.discovered
-                    ? "rgba(255,220,50,0.9)"
-                    : "rgba(255,220,50,0.25)"
-                }
-              />
-            );
-          })}
-        </svg>
+          <div style={{ fontWeight: 700, marginBottom: 6 }}>
+            {hoveredPolygon.polygon.name}
+          </div>
+          <div>
+            Quests ({"-1"} to +5):{" "}
+            {hoveredPolygon.polygon.tooltip.quests.inRangeCount}
+          </div>
+          <div>
+            Yellow monsters:{" "}
+            {hoveredPolygon.polygon.tooltip.monsters.yellowCount}
+          </div>
+          <div>
+            Orange monsters:{" "}
+            {hoveredPolygon.polygon.tooltip.monsters.orangeCount}
+          </div>
+          <div>
+            Red monsters: {hoveredPolygon.polygon.tooltip.monsters.redCount}
+          </div>
+          <div>
+            Purple monsters:{" "}
+            {hoveredPolygon.polygon.tooltip.monsters.purpleCount}
+          </div>
+        </div>
       )}
     </>
   );

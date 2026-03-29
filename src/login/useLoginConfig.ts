@@ -247,7 +247,7 @@ export function useLoginConfig() {
         let textScale = window.devicePixelRatio;
         const scaleFactor = await (await getCurrentWindow()).scaleFactor();
         textScale = textScale / scaleFactor;
-        const width = 1100;
+        const width = 800;
 
         var offsetWidth = 0 + width * textScale;
         var offsetHeight = 0 + container.clientHeight * textScale;

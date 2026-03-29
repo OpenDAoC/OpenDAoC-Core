@@ -98,6 +98,9 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
         MARKET_WINDOW_NAME => {
             process_window_hide_show(app.clone(), MARKET_WINDOW_NAME);
         }
+        INVENTORY_WINDOW_NAME => {
+            process_window_hide_show(app.clone(), INVENTORY_WINDOW_NAME);
+        }
         LAUNCHER_WINDOW_NAME => {
             process_window_hide_show(app.clone(), LAUNCHER_WINDOW_NAME);
         }
@@ -295,6 +298,14 @@ fn process_window_hide_show(app: AppHandle, window_needed: &str) {
             let _ = app.emit(
                 "open-window",
                 "{\"Type\":4,\"Data\":{\"WindowName\":\"MarketExplorer\"}}",
+            );
+
+            set_current_window(app.state::<CurrentWindow>(), 4);
+        }
+        INVENTORY_WINDOW_NAME => {
+            let _ = app.emit(
+                "open-window",
+                "{\"Type\":4,\"Data\":{\"WindowName\":\"Inventory\"}}",
             );
 
             set_current_window(app.state::<CurrentWindow>(), 4);
