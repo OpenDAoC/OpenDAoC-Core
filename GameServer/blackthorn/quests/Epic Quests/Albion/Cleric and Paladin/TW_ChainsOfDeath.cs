@@ -167,12 +167,12 @@ namespace Blackthorn.GS
                     trainer.SayTo(wArgs, $"We must understand what this object represents and who might possess the sacrificial dagger. " +
                                          $"I am sending you to speak with Loremaster Alain at the Academy here in Camelot. He is a scholar " +
                                          $"of [ancient artifacts] and may be able to shed light on this mystery.");
-                    this.Quest.AdvanceQuestStep();
                     break;
 
                 case "ancient artifacts":
                     trainer.SayTo(wArgs, $"Go to the Academy and find him on the second floor. Return to me once you have learned what " +
                                          $"you can about this cursed object.");
+                    this.Quest.AdvanceQuestStep();
                     break;
             }
         }
@@ -226,7 +226,7 @@ namespace Blackthorn.GS
             {
                 case "ancient":
                     npc.SayTo(wArgs, $"I have seen artifacts such as this [bone figurine] before. It is a terrible and dark object, " +
-                                     $"used to identify the holder as the key to some [unholy ritual]. Whoever crafted this possessed " +
+                                     $"used to identify the holder as the key to some unholy ritual. Whoever crafted this possessed " +
                                      $"great skill in the carving of bone.");
                     break;
 
@@ -304,11 +304,11 @@ namespace Blackthorn.GS
                     GiveBlessedFigurine(wArgs);
                     trainer.SayTo(wArgs, $"Travel to Adribard's Retreat to the north. Lord Adribard and Lady Lynn, our Paladin and Cleric " +
                                          $"trainers, may have [information] that will aid your investigation.");
-                    this.Quest.AdvanceQuestStep();
                     break;
 
                 case "information":
                     trainer.SayTo(wArgs, $"Go now, and may the light guide your path. Return when you have gathered what you can.");
+                    this.Quest.AdvanceQuestStep();
                     break;
             }
         }
@@ -607,7 +607,6 @@ namespace Blackthorn.GS
             {
                 Player.Out.SendMessage("You have received the Netherwordly Cloak as proof of Erich's defeat! Return it to your trainer in Camelot.",
                                       eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                this.Quest.AdvanceQuestStep();
             }
             base.OnGiveItemToPlayer(args);
         }
@@ -618,7 +617,6 @@ namespace Blackthorn.GS
             {
                 Player.Out.SendMessage("You have collected the Netherwordly Cloak! Return it to your trainer in Camelot.",
                                       eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                this.Quest.AdvanceQuestStep();
             }
             base.OnLootItem(args);
         }
