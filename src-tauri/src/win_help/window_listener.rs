@@ -21,7 +21,7 @@ use windows::{
 
 use crate::{
     commands::{get_daoc_pid, set_btui_active, set_daoc_active},
-    constants::{HIDE_ALL_NAME, SHOW_ALL_ACTIVE_NAME},
+    constants::{HIDE_ALL_NAME, LAUNCHER_WINDOW_NAME, SHOW_ALL_ACTIVE_NAME},
     tray::hide_show,
     AppState, DAOCProcessId, APP_HANDLE,
 };
@@ -102,8 +102,11 @@ unsafe extern "system" fn event_callback(
     let pid = get_daoc_pid(app_handle().state::<DAOCProcessId>());
     log::info!("Current pid is {}", pid);
     if pid == 0 {
-        log::info!("DAOC has exited lets disable hook");
+        log::info!("DAOC has exited, showing launcher and disabling hook");
+        // Bring the launcher back to the foreground when the game closes
+        hide_show(LAUNCHER_WINDOW_NAME, &app_handle());
         UnhookWinEvent(h_win_event_hook);
+        return;
     }
     // Create a buffer to hold the window title.
     // Windows API uses wide characters (u16), so we create a Vec<u16>.
