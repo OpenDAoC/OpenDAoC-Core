@@ -52,12 +52,13 @@
         "decorations": false,
         "resizable": false,
         "title": "Blackthorn Launcher",
-        "width": 1100,
-        "height": 650,
+        "width": 1280,
+        "height": 760,
         "minWidth": 400,
         "minHeight": 300,
         "transparent": true,
-        "maximized": false
+        "maximized": false,
+        "center": true
       },
       {
         "label": "map",
