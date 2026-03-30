@@ -302,6 +302,25 @@ export function useLoginActions({
                 otpOrPassword: refreshed.otp.toString(),
                 serverAddress: refreshed.ip || pendingLaunch.serverAddress,
               };
+              // Keep the stored access token in sync — the server may rotate it.
+              if (refreshed.accessToken) {
+                localStorage.setItem("accessToken", refreshed.accessToken);
+              }
+              // The server issues a new JWT on each login call. Reconnect the
+              // WebSocket with the new token so that ingame commands (/j, /btmap
+              // etc.) still route back to this launcher session.
+              if (refreshed.token) {
+                try {
+                  setToken(refreshed.token);
+                  await setAuthToken(refreshed.token);
+                  await websocketService.connect(refreshed.token);
+                } catch (wsErr) {
+                  console.warn(
+                    "OTP refresh: failed to reconnect WebSocket",
+                    wsErr,
+                  );
+                }
+              }
             }
           } catch (refreshErr) {
             console.warn(
