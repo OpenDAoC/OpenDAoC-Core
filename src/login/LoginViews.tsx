@@ -703,6 +703,14 @@ function StatusEditor({
     setIsEditing(false);
   };
 
+  const clear = async () => {
+    setIsSaving(true);
+    setStatusText("");
+    await onSave("");
+    setIsSaving(false);
+    setIsEditing(false);
+  };
+
   return (
     <div className="li-status-editor">
       {isEditing ? (
@@ -729,8 +737,9 @@ function StatusEditor({
           </button>
           <button
             className="li-status-cancel-btn"
-            onClick={cancel}
-            title="Cancel"
+            disabled={isSaving}
+            onClick={clear}
+            title="Clear status"
           >
             ✕
           </button>
@@ -788,18 +797,31 @@ function DisplayNameEditor({
   }, [initialValue]);
 
   return (
-    <div className="glass-panel rounded-[28px] p-5 w-full">
-      <div className="text-lg text-white">{title}</div>
-      <div className="mt-1 text-sm text-neutral-300">{description}</div>
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+    <div className="li-displayname-box">
+      <div className="li-displayname-title">{title}</div>
+      <div className="li-displayname-desc">{description}</div>
+      <div className="li-displayname-row">
         <input
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          className="launcher-input flex-1 px-4 py-3"
-          placeholder="Display Name"
+          className="li-displayname-input"
+          placeholder="Set your Display Name"
+          onKeyDown={async (e) => {
+            if (e.key === "Enter" && !isSaving) {
+              setIsSaving(true);
+              setStatus("");
+              const result = await onSave(value);
+              setStatus(
+                result.success
+                  ? "Saved."
+                  : result.error || "Failed to save display name.",
+              );
+              setIsSaving(false);
+            }
+          }}
         />
-        <DAoCButton
-          className="min-w-[150px] px-4 py-3"
+        <button
+          className="li-action-btn li-displayname-btn"
           disabled={
             isSaving || (!required && value.trim() === initialValue.trim())
           }
@@ -816,11 +838,11 @@ function DisplayNameEditor({
           }}
         >
           {isSaving ? "Saving..." : buttonLabel}
-        </DAoCButton>
+        </button>
       </div>
       {status && (
         <div
-          className={`mt-2 text-sm ${status === "Saved." ? "text-green-400" : "text-red-400"}`}
+          className={`li-displayname-status${status === "Saved." ? " li-displayname-status-ok" : " li-displayname-status-err"}`}
         >
           {status}
         </div>
@@ -1074,8 +1096,8 @@ export function LoggedInView({
           {previewHome.requiresDisplayName ? (
             <div className="li-displayname-wrap">
               <DisplayNameEditor
-                title="Choose a display name"
-                description="Set a display name to play and appear on friend lists."
+                title=""
+                description=""
                 initialValue={previewHome.displayName || ""}
                 required
                 buttonLabel="Save & Continue"
