@@ -235,33 +235,8 @@ export function useLoginConfig() {
     return { dllGood, config: conf, hwid, lastUsername };
   };
 
-  // Window resize on mount
-  useEffect(() => {
-    const resizeWindow = async () => {
-      try {
-        const container = document.getElementById("mainBTUI");
-        if (!container) {
-          console.error("autosize: Container not loaded yet?");
-          return;
-        }
-        let textScale = window.devicePixelRatio;
-        const scaleFactor = await (await getCurrentWindow()).scaleFactor();
-        textScale = textScale / scaleFactor;
-        const width = 800;
-
-        var offsetWidth = 0 + width * textScale;
-        var offsetHeight = 0 + container.clientHeight * textScale;
-        console.log("rect", { offsetWidth, offsetHeight });
-        getCurrentWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
-      } catch (err) {}
-    };
-
-    async function dstuff() {
-      await new Promise((resolve) => setTimeout(resolve, 1));
-      resizeWindow();
-    }
-    dstuff();
-  }, []);
+  // Window resize on mount — disabled: window size is controlled by tauri.conf.json
+  // useEffect(() => { ... }, []);
 
   // Window resize listener + shortcut registration
   useEffect(() => {
@@ -305,5 +280,6 @@ export function useLoginConfig() {
     saveConfig,
     openSetGamePath,
     initialize,
+    getExeExists,
   };
 }

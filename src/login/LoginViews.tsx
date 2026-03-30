@@ -259,6 +259,19 @@ interface LoginFormProps {
   onLogin: () => Promise<boolean>;
   onKeyDown: (e: React.KeyboardEvent) => void;
   setAutoLoginStatus: (status: "checking" | "failed" | "succeeded") => void;
+  serverStats: {
+    status?: string;
+    Total?: number;
+    Albion?: number;
+    Midgard?: number;
+    Hibernia?: number;
+    loaded?: boolean;
+  };
+  version: string;
+  onMinimize: () => void;
+  onClose: () => void;
+  error: string;
+  onClearError: () => void;
 }
 
 export function LoginForm({
@@ -269,47 +282,145 @@ export function LoginForm({
   onLogin,
   onKeyDown,
   setAutoLoginStatus,
+  serverStats,
+  version,
+  onMinimize,
+  onClose,
+  error,
+  onClearError,
 }: LoginFormProps) {
-  if (autoLoginStatus === "checking") {
-    return (
-      <div className="text-white flex flex-col items-center">
-        <div className="text-lg mb-2">Checking saved login...</div>
-        <div className="text-xs text-neutral-300">
-          If you don&apos;t have a saved login, you&apos;ll be prompted next.
-        </div>
-      </div>
-    );
-  }
+  const isChecking = !serverStats.loaded;
+  const isOffline = serverStats.status === "Offline";
 
   return (
-    <div className="flex w-full max-w-[420px] flex-col items-center text-white">
-      <div className="mt-6 flex w-full flex-col gap-3">
-        <input
-          value={details.username}
-          onChange={(e) => onSetUsername(e.target.value)}
-          onKeyDown={onKeyDown}
-          className="launcher-input w-full px-4 py-3 text-white"
-          placeholder="Account Name"
-        />
-        <input
-          type="password"
-          value={details.password}
-          onChange={(e) => onSetPassword(e.target.value)}
-          onKeyDown={onKeyDown}
-          className="launcher-input w-full px-4 py-3 text-white"
-          placeholder="Account Password"
-        />
+    <div className="login-layout">
+      {/* ── Amber accent line at very top ── */}
+      <div className="login-topline" />
+
+      {/* ── Top bar: drag region + window controls ── */}
+      <div data-tauri-drag-region className="login-topbar">
+        <div className="login-topbar-right">
+          <button
+            className="login-wbtn"
+            onClick={onMinimize}
+            aria-label="Minimize"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={1.5}
+              stroke="currentColor"
+              className="w-3.5 h-3.5"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14" />
+            </svg>
+          </button>
+          <button
+            className="login-wbtn login-wbtn-close"
+            onClick={onClose}
+            aria-label="Close"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={1.5}
+              stroke="currentColor"
+              className="w-3.5 h-3.5"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M6 18 18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </div>
       </div>
-      <div className="mt-6 flex justify-center">
-        <DAoCButton
-          onClick={async () => {
-            const ok = await onLogin();
-            if (ok) setAutoLoginStatus("succeeded");
-          }}
-          className="w-full max-w-[340px] py-3 text-lg"
-        >
-          Login
-        </DAoCButton>
+
+      {/* ── Centered card ── */}
+      <div className="login-body">
+        {autoLoginStatus === "checking" ? (
+          <div className="login-card">
+            <div className="login-card-line" />
+            <img
+              src="/blackthorn_banner_final.webp"
+              className="login-logo"
+              alt="Blackthorn"
+              draggable={false}
+            />
+            <p className="text-[13px] text-neutral-400 mt-5">
+              Checking credentials&hellip;
+            </p>
+          </div>
+        ) : (
+          <div className="login-card">
+            <div className="login-card-line" />
+            <img
+              src="/blackthorn_banner_final.webp"
+              className="login-logo"
+              alt="Blackthorn"
+              draggable={false}
+            />
+            <input
+              value={details.username}
+              onChange={(e) => {
+                onClearError();
+                onSetUsername(e.target.value);
+              }}
+              onKeyDown={onKeyDown}
+              className="login-field"
+              placeholder="Account Name"
+              autoComplete="username"
+            />
+            <input
+              type="password"
+              value={details.password}
+              onChange={(e) => {
+                onClearError();
+                onSetPassword(e.target.value);
+              }}
+              onKeyDown={onKeyDown}
+              className="login-field"
+              placeholder="Password"
+              autoComplete="current-password"
+            />
+            {error && <div className="login-error">{error}</div>}
+            <button
+              className="login-btn"
+              onClick={async () => {
+                const ok = await onLogin();
+                if (ok) setAutoLoginStatus("succeeded");
+              }}
+            >
+              Sign In
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* ── Bottom status bar ── */}
+      <div className="login-bottom-bar">
+        <div className="flex items-center gap-2">
+          <span
+            className={`login-status-dot ${
+              isChecking
+                ? "login-status-dot-checking"
+                : isOffline
+                  ? "login-status-dot-offline"
+                  : "login-status-dot-online"
+            }`}
+          />
+          <span>
+            {isChecking
+              ? "Connecting\u2026"
+              : isOffline
+                ? "Blackthorn is offline"
+                : "Blackthorn is online"}
+          </span>
+        </div>
+        <span>BT Launcher v{version}</span>
       </div>
     </div>
   );
@@ -400,6 +511,13 @@ interface LoggedInViewProps {
   onSendFriendRequest: (
     targetIdentifier: string,
   ) => Promise<{ success: boolean; error?: string; message?: string }>;
+  serverStats: { status?: string; loaded?: boolean };
+  gamePath: string;
+  onOpenSetGamePath: () => void;
+  onOpenSettings: () => void;
+  onLogout: () => void;
+  onMinimize: () => void;
+  onClose: () => void;
 }
 
 function formatRelativeTime(value?: string) {
@@ -449,8 +567,10 @@ function buildPreviewAccountHome(
   const previewFriends = PREVIEW_FRIENDS.filter(
     (friend) => !friendNames.has(friend.accountName),
   );
-  // const combinedFriends = [...existingFriends, ...previewFriends].slice(0, 6);
-  const combinedFriends = [...existingFriends]; //.slice(0, 6);
+  // Always show at least one example friend so the rail isn't empty
+  const exampleFriend =
+    existingFriends.length === 0 ? [PREVIEW_FRIENDS[0]] : [];
+  const combinedFriends = [...existingFriends, ...exampleFriend];
 
   const requests =
     accountHome.pendingFriendRequests.length > 0
@@ -563,63 +683,82 @@ function StatusEditor({
   currentStatus: LauncherFriendStatus;
   onSave: (statusText: string) => Promise<{ success: boolean; error?: string }>;
 }) {
+  const [isEditing, setIsEditing] = React.useState(false);
   const [statusText, setStatusText] = React.useState(currentStatus?.text || "");
-  const [message, setMessage] = React.useState("");
   const [isSaving, setIsSaving] = React.useState(false);
 
   React.useEffect(() => {
     setStatusText(currentStatus?.text || "");
   }, [currentStatus?.text]);
 
+  const save = async () => {
+    setIsSaving(true);
+    await onSave(statusText);
+    setIsSaving(false);
+    setIsEditing(false);
+  };
+
+  const cancel = () => {
+    setStatusText(currentStatus?.text || "");
+    setIsEditing(false);
+  };
+
   return (
-    <div>
-      <div className="flex flex-col gap-2">
-        <input
-          value={statusText}
-          onChange={(e) => setStatusText(e.target.value)}
-          className="launcher-input w-full px-3 py-2.5 text-sm"
-          placeholder="Add a short note for friends"
-          maxLength={120}
-        />
-        <div className="flex gap-2">
-          <DAoCButton
-            className="flex-1 py-2 text-sm"
-            disabled={isSaving}
-            onClick={async () => {
-              setIsSaving(true);
-              setMessage("");
-              const result = await onSave(statusText);
-              setMessage(
-                result.success
-                  ? "Saved."
-                  : result.error || "Failed to update note.",
-              );
-              setIsSaving(false);
+    <div className="li-status-editor">
+      {isEditing ? (
+        <div className="li-status-edit-row">
+          <input
+            autoFocus
+            value={statusText}
+            onChange={(e) => setStatusText(e.target.value)}
+            onKeyDown={async (e) => {
+              if (e.key === "Enter" && !isSaving) await save();
+              if (e.key === "Escape") cancel();
             }}
-          >
-            {isSaving ? "Saving..." : "Save"}
-          </DAoCButton>
+            className="li-status-input"
+            placeholder="Set a status..."
+            maxLength={120}
+          />
           <button
-            className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-neutral-200 transition hover:bg-white/[0.06] disabled:opacity-50"
+            className="li-status-save-btn"
             disabled={isSaving}
-            onClick={async () => {
-              setIsSaving(true);
-              setMessage("");
-              const result = await onSave("");
-              setMessage(
-                result.success
-                  ? "Cleared."
-                  : result.error || "Failed to clear note.",
-              );
-              setIsSaving(false);
-            }}
+            onClick={save}
+            title="Save"
           >
-            Clear
+            ✓
+          </button>
+          <button
+            className="li-status-cancel-btn"
+            onClick={cancel}
+            title="Cancel"
+          >
+            ✕
           </button>
         </div>
-      </div>
-      {message && (
-        <div className="mt-2 text-xs text-neutral-300">{message}</div>
+      ) : (
+        <div
+          className="li-status-editor-idle"
+          onClick={() => setIsEditing(true)}
+        >
+          <span
+            className={`li-status-editor-text${statusText ? " li-status-editor-text-set" : ""}`}
+          >
+            {statusText || "Set a status..."}
+          </span>
+          <svg
+            className="li-status-pencil"
+            width="10"
+            height="10"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+          </svg>
+        </div>
       )}
     </div>
   );
@@ -700,8 +839,16 @@ export function LoggedInView({
   onUpdateStatus,
   onSetFriendFavorite,
   onSendFriendRequest,
+  serverStats,
+  gamePath,
+  onOpenSetGamePath,
+  onOpenSettings,
+  onLogout,
+  onMinimize,
+  onClose,
 }: LoggedInViewProps) {
   const [requestStatus, setRequestStatus] = React.useState<string>("");
+  const [isAccountMenuOpen, setIsAccountMenuOpen] = React.useState(false);
   const [activeRequest, setActiveRequest] = React.useState<string>("");
   const [favoriteBusy, setFavoriteBusy] = React.useState<string>("");
   const [favoriteStatus, setFavoriteStatus] = React.useState<string>("");
@@ -770,178 +917,273 @@ export function LoggedInView({
     setIsSendingFriendRequest(false);
   };
 
+  const isOffline = serverStats.status === "Offline";
+  const hasGamePath = !!gamePath && gamePath.trim().length > 0;
+
   return (
-    <div className="flex h-full w-full  flex-col gap-3 text-white">
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_280px] gap-3">
-        <div className="flex min-h-0 min-w-0 flex-col gap-3">
-          <div className="launcher-hero overflow-hidden rounded-[32px]">
-            <div className="launcher-hero-image" />
-            <div className="launcher-hero-shade" />
-            <div className="relative z-10 flex min-h-[248px] flex-col items-start justify-between p-6 lg:p-7">
-              <div className="text-left">
-                <div className="launcher-hero-badge">Beta</div>
-                <div className="mt-1 max-w-[460px] text-3xl ysabeauBold leading-none text-white lg:text-5xl">
-                  Blackthorn
-                </div>
-                <div className="max-w-[420px] text-sm text-neutral-200 lg:text-base">
-                  Slated for a late 2026 full release
-                </div>
-              </div>
-
-              <div className="max-w-[520px]">
-                <div className="mt-2.5 grid gap-2 sm:grid-cols-[minmax(0,1fr),auto,auto] sm:items-end">
-                  <DAoCButton
-                    onClick={onPlayNow}
-                    disabled={previewHome.requiresDisplayName}
-                    className=" min-w-[180px] px-6 py-3 text-xl"
-                  >
-                    Play
-                  </DAoCButton>
-                </div>
-                <div className=" flex flex-wrap items-center gap-3 text-xs text-neutral-300">
-                  <div className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-                    Blackthorn is online
-                  </div>
-                  <div>Launcher v{version}</div>
-                  {previewHome.requiresDisplayName && (
-                    <div className="text-amber-300">
-                      Set a display name before launching.
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {previewHome.requiresDisplayName && (
-            <DisplayNameEditor
-              title="Choose a display name"
-              description="Your account needs a display name before you can launch or show up cleanly on friend lists."
-              initialValue={previewHome.displayName || ""}
-              required
-              buttonLabel="Save Display Name"
-              onSave={onUpdateDisplayName}
+    <div className="li-layout">
+      {/* ── Top bar ── */}
+      <div data-tauri-drag-region className="li-topbar">
+        <div className="li-topbar-left">
+          <button
+            className="li-account-menu-trigger"
+            onClick={() => setIsAccountMenuOpen((v) => !v)}
+            aria-label="Account menu"
+          >
+            <img
+              src="/icon.png"
+              className="li-avatar"
+              alt=""
+              draggable={false}
             />
-          )}
-
-          {true && isTauri ? <div></div> : <WebHamburgerMenuOptions />}
-        </div>
-
-        <div className="glass-panel launcher-friends-rail flex min-h-0 min-w-0 flex-col rounded-[24px] p-4">
-          <div className="border-b border-white/8 pb-3">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <div className="mt-0.5 text-lg font-semibold text-white">
-                  Social
-                </div>
+            <span className="li-account-name">
+              {previewHome.displayName ? (
+                <>
+                  <span className="li-account-display-name">
+                    {previewHome.displayName}
+                  </span>
+                  <span className="li-account-account-name">
+                    {previewHome.accountName}
+                  </span>
+                </>
+              ) : (
+                <span className="li-account-display-name">
+                  {previewHome.accountName}
+                </span>
+              )}
+            </span>
+            <svg
+              className={`li-account-chevron${isAccountMenuOpen ? " li-account-chevron-open" : ""}`}
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+          {isAccountMenuOpen && (
+            <>
+              <div
+                className="li-account-menu-backdrop"
+                onClick={() => setIsAccountMenuOpen(false)}
+              />
+              <div className="li-account-menu">
+                <button
+                  className="li-account-menu-item"
+                  onClick={() => {
+                    setIsAccountMenuOpen(false);
+                    onOpenSettings();
+                  }}
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.5}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  Settings
+                </button>
+                <div className="li-account-menu-divider" />
+                <button
+                  className="li-account-menu-item li-account-menu-item-danger"
+                  onClick={() => {
+                    setIsAccountMenuOpen(false);
+                    onLogout();
+                  }}
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.5}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                    <polyline points="16 17 21 12 16 7" />
+                    <line x1="21" y1="12" x2="9" y2="12" />
+                  </svg>
+                  Log Out
+                </button>
               </div>
-              <button
-                className="glass-panel-soft flex h-8 w-8 items-center justify-center rounded-xl text-white/80 transition hover:bg-white/10 hover:text-white"
-                title="Search friends"
-              >
-                ?
-              </button>
-            </div>
+            </>
+          )}
+        </div>
+        <div className="li-topbar-right">
+          <button
+            className="li-wbtn"
+            onClick={onMinimize}
+            aria-label="Minimize"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={1.5}
+              stroke="currentColor"
+              className="w-3.5 h-3.5"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14" />
+            </svg>
+          </button>
+          <button
+            className="li-wbtn li-wbtn-close"
+            onClick={onClose}
+            aria-label="Close"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={1.5}
+              stroke="currentColor"
+              className="w-3.5 h-3.5"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M6 18 18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
 
-            <div className="mt-3">
-              <StatusEditor
-                currentStatus={previewHome.status}
-                onSave={onUpdateStatus}
+      {/* ── Body: center + friends rail ── */}
+      <div className="li-body">
+        {/* Center content */}
+        <div className="li-center">
+          <div className="li-beta-badge">Beta</div>
+          <img
+            src="/blackthorn_banner_final.webp"
+            className="li-logo"
+            alt="Blackthorn"
+            draggable={false}
+          />
+          {previewHome.requiresDisplayName ? (
+            <div className="li-displayname-wrap">
+              <DisplayNameEditor
+                title="Choose a display name"
+                description="Set a display name to play and appear on friend lists."
+                initialValue={previewHome.displayName || ""}
+                required
+                buttonLabel="Save & Continue"
+                onSave={onUpdateDisplayName}
               />
             </div>
+          ) : !hasGamePath ? (
+            <>
+              <button className="li-action-btn" onClick={onOpenSetGamePath}>
+                Set Game Path
+              </button>
+            </>
+          ) : (
+            <button className="li-action-btn" onClick={onPlayNow}>
+              Enter the Realm
+            </button>
+          )}
+        </div>
+
+        {/* Friends rail */}
+        <div className="li-friends-rail">
+          <div className="li-friends-header">
+            <span className="li-friends-title">Friends</span>
+            <button
+              className="li-friends-add-btn"
+              onClick={() => {
+                setIsAddFriendModalOpen(true);
+                setFriendRequestStatus("");
+              }}
+              title="Add Friend"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
           </div>
 
-          <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
-            <div className="flex items-center justify-between gap-1">
-              <div className="mb-1 text-lg font-semibold text-white">
-                Friends
+          <StatusEditor
+            currentStatus={previewHome.status}
+            onSave={onUpdateStatus}
+          />
+
+          <div className="li-friends-scroll">
+            {previewHome.friends.length === 0 && (
+              <div className="li-friends-empty">
+                No friends yet. Use /friend name in game.
               </div>
-              <button
-                className="glass-panel-soft rounded-xl px-3 py-1.5 text-xs font-medium text-white transition hover:bg-white/10"
-                onClick={() => {
-                  setIsAddFriendModalOpen(true);
-                  setFriendRequestStatus("");
-                }}
+            )}
+            {sortedFriends.map((friend) => (
+              <div
+                key={getFriendSelectionKey(friend)}
+                className={`li-friend-item ${friend.isFavorite ? "li-friend-item-favorite" : ""}`}
+                title={friend.status?.text || undefined}
+                onClick={() => setSelectedFriend(friend)}
               >
-                Add Friend
-              </button>
-            </div>
-
-            <div className="space-y-2">
-              {previewHome.friends.length === 0 && (
-                <div className="glass-panel-soft rounded-2xl border border-dashed p-4 text-sm text-neutral-400">
-                  No friends yet. Use /friend charactername in game to send a
-                  request.
+                <div className="li-friend-avatar-wrap">
+                  <div className="li-friend-avatar">
+                    <img
+                      src={`/classes/${friend.className}_Charplanner.jpg`}
+                      alt={friend.className}
+                    />
+                  </div>
+                  <span
+                    className={`li-friend-dot ${friend.isOnline ? "li-friend-dot-online" : "li-friend-dot-offline"}`}
+                  />
                 </div>
-              )}
-              {sortedFriends.length > 0 && (
-                <div>
-                  <div className="space-y-1">
-                    {sortedFriends.map((friend) => (
-                      <div
-                        key={getFriendSelectionKey(friend)}
-                        className={`launcher-roster-item  ${friend.isFavorite ? "launcher-roster-item-favorite" : ""}  glass-panel-soft rounded-[18px] px-3 py-3`}
-                        title={friend.status?.text || undefined}
-                        onClick={() => setSelectedFriend(friend)}
-                      >
-                        <div className="flex items-start justify-start text-left gap-3">
-                          <div className="launcher-avatar-shell shrink-0">
-                            <div className="h-[40px] w-[40px] overflow-hidden rounded-full">
-                              <img
-                                src={`/classes/${friend.className}_Charplanner.jpg`}
-                                alt={friend.className}
-                                className="h-full w-full scale-[2] object-cover object-center"
-                              />
-                            </div>
-
-                            <span
-                              className={`launcher-avatar-presence ${friend.isOnline ? "bg-emerald-400" : "bg-neutral-500"}`}
-                            />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="truncate text-sm font-semibold text-white">
-                              {friend.displayName || friend.accountName}
-                            </div>
-                            <div className=" truncate text-xs text-neutral-300">
-                              Lvl {friend.level || 0}{" "}
-                              {friend.className || "Unknown"} -{" "}
-                              {friend.zoneName || "Offline"}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
+                <div className="li-friend-info">
+                  <div className="li-friend-name">
+                    {friend.displayName || friend.accountName}
+                  </div>
+                  <div className="li-friend-sub">
+                    Lvl {friend.level || 0} {friend.className || "Unknown"}{" "}
+                    &middot; {friend.zoneName || "Offline"}
                   </div>
                 </div>
-              )}
-            </div>
-
-            <div className="border-t border-white/8 pt-3">
-              <div className="text-[10px] font-medium uppercase tracking-[0.18em] text-neutral-400">
-                Pending Requests {previewHome.pendingFriendRequests.length}
               </div>
-              <div className="mt-2 space-y-2">
-                {previewHome.pendingFriendRequests.length === 0 && (
-                  <div className="glass-panel-soft rounded-2xl border border-dashed p-3 text-xs text-neutral-400">
-                    No pending requests.
-                  </div>
-                )}
+            ))}
+
+            {previewHome.pendingFriendRequests.length > 0 && (
+              <div className="li-friends-section">
+                <div className="li-section-label">
+                  Pending ({previewHome.pendingFriendRequests.length})
+                </div>
                 {previewHome.pendingFriendRequests.map((request) => (
                   <div
                     key={getFriendRequestKey(request)}
-                    className="glass-panel-soft rounded-2xl p-3"
+                    className="li-request-item"
                   >
-                    <div className="text-sm font-medium text-white">
+                    <div className="li-friend-name">
                       {request.requesterDisplayName ||
                         request.requesterAccountName}
                     </div>
-                    <div className="mt-1 text-xs text-neutral-300">
-                      Request sent from {request.requesterCharacterName}
+                    <div className="li-friend-sub">
+                      {request.requesterCharacterName}
                     </div>
-                    <div className="mt-2 flex gap-2">
-                      <DAoCButton
-                        className="flex-1 py-2 text-sm"
+                    <div className="li-request-actions">
+                      <button
+                        className="li-request-accept-btn"
                         disabled={
                           activeRequest === getFriendRequestKey(request)
                         }
@@ -951,7 +1193,6 @@ export function LoggedInView({
                             getFriendRequestKey(request),
                             "accept",
                           );
-                          console.log("respond to request result", result);
                           setRequestStatus(
                             result.message || result.error || "",
                           );
@@ -959,9 +1200,9 @@ export function LoggedInView({
                         }}
                       >
                         Accept
-                      </DAoCButton>
-                      <DAoCButton
-                        className="flex-1 py-2 text-sm"
+                      </button>
+                      <button
+                        className="li-request-decline-btn"
                         disabled={
                           activeRequest === getFriendRequestKey(request)
                         }
@@ -978,112 +1219,116 @@ export function LoggedInView({
                         }}
                       >
                         Decline
-                      </DAoCButton>
+                      </button>
                     </div>
                   </div>
                 ))}
-              </div>
-              {requestStatus && (
-                <div className="mt-2 text-xs text-neutral-300">
-                  {requestStatus}
-                </div>
-              )}
-            </div>
-
-            <div className="border-t border-white/8 pt-3">
-              <div className="text-[10px] font-medium uppercase tracking-[0.18em] text-neutral-400">
-                Friend Activity
-              </div>
-              <div className="mt-2 space-y-2">
-                {previewHome.activityFeed.length === 0 && (
-                  <div className="glass-panel-soft rounded-2xl border border-dashed p-3 text-xs text-neutral-400">
-                    No recent friend activity yet.
+                {requestStatus && (
+                  <div className="mt-1 text-xs text-neutral-300">
+                    {requestStatus}
                   </div>
                 )}
-                {previewHome.activityFeed.slice(0, 2).map((entry, index) => (
-                  <div
-                    key={`${entry.friendAccountName}-${entry.createdAt}-${index}`}
-                    className="glass-panel-soft rounded-2xl p-3"
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="text-sm font-medium text-white">
-                        {entry.friendDisplayName || entry.friendAccountName}
-                      </div>
-                      <div className="text-[10px] uppercase tracking-[0.18em] text-neutral-400">
-                        {formatRelativeTime(entry.createdAt)}
-                      </div>
-                    </div>
-                    <div className="mt-1 text-xs leading-5 text-neutral-200">
-                      {entry.message}
-                    </div>
-                  </div>
-                ))}
               </div>
-            </div>
+            )}
           </div>
         </div>
       </div>
 
+      {/* ── Bottom bar ── */}
+      <div className="li-bottom-bar">
+        <div className="flex items-center gap-2">
+          <span
+            className={`li-status-dot ${isOffline ? "li-status-dot-offline" : "li-status-dot-online"}`}
+          />
+          <span>
+            {isOffline ? "Blackthorn is offline" : "Blackthorn is Online"}
+          </span>
+        </div>
+        <span>BT Launcher v{version}</span>
+      </div>
+
+      {/* ── Add Friend Modal ── */}
       {isAddFriendModalOpen && (
         <div
           className="launcher-modal-overlay fixed inset-0 z-40 flex items-center justify-center p-6"
           onClick={() => setIsAddFriendModalOpen(false)}
         >
           <div
-            className="launcher-modal glass-panel w-full max-w-[520px] rounded-[28px] p-6 text-white"
+            className="li-add-friend-modal"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <div className="launcher-kicker">Social</div>
-                <div className="mt-2 text-2xl font-semibold">Add Friend</div>
-                <div className="mt-2 text-sm text-neutral-300">
-                  Enter a character or account name to send a friend request.
-                </div>
-              </div>
+            <div className="li-add-friend-header">
+              <span className="li-add-friend-title">Add Friend</span>
               <button
-                className="glass-panel-soft flex h-9 w-9 items-center justify-center rounded-xl text-lg text-white/80 transition hover:bg-white/10 hover:text-white"
+                className="li-add-friend-close"
                 onClick={() => setIsAddFriendModalOpen(false)}
                 aria-label="Close add friend dialog"
               >
-                x
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={1.5}
+                  stroke="currentColor"
+                  width="13"
+                  height="13"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M6 18 18 6M6 6l12 12"
+                  />
+                </svg>
               </button>
             </div>
-
-            <div className="mt-5 space-y-3">
-              <input
-                autoFocus
-                value={friendRequestTarget}
-                onChange={(event) => setFriendRequestTarget(event.target.value)}
-                onKeyDown={async (event) => {
-                  if (event.key === "Enter" && !isSendingFriendRequest) {
-                    await submitFriendRequest();
-                  }
-                }}
-                className="launcher-input w-full px-4 py-3 text-white"
-                placeholder="Character or account name"
-              />
-              {friendRequestStatus && (
-                <div className="text-sm text-neutral-300">
-                  {friendRequestStatus}
-                </div>
-              )}
-            </div>
-
-            <div className="mt-6 flex justify-end gap-3">
+            <div className="li-add-friend-line" />
+            <p className="li-add-friend-desc">
+              Enter a character or account name
+            </p>
+            <input
+              autoFocus
+              value={friendRequestTarget}
+              onChange={(event) => setFriendRequestTarget(event.target.value)}
+              onKeyDown={async (event) => {
+                if (event.key === "Enter" && !isSendingFriendRequest) {
+                  await submitFriendRequest();
+                }
+              }}
+              className="login-field w-full"
+              placeholder="Character or account name"
+            />
+            {friendRequestStatus && (
+              <div
+                className="mt-2 text-xs"
+                style={{ color: "rgba(185, 175, 155, 0.6)" }}
+              >
+                {friendRequestStatus}
+              </div>
+            )}
+            <div className="li-add-friend-actions">
               <button
-                className="glass-panel-soft rounded-xl px-4 py-2 text-sm text-white/80 transition hover:bg-white/10 hover:text-white"
+                className="li-request-decline-btn"
+                style={{
+                  flex: "0 0 auto",
+                  padding: "0.45rem 1rem",
+                  fontSize: "10px",
+                }}
                 onClick={() => setIsAddFriendModalOpen(false)}
               >
                 Cancel
               </button>
-              <DAoCButton
-                className="px-5 py-2.5 text-sm"
+              <button
+                className="li-request-accept-btn"
+                style={{
+                  flex: "0 0 auto",
+                  padding: "0.45rem 1.25rem",
+                  fontSize: "10px",
+                }}
                 disabled={isSendingFriendRequest}
                 onClick={submitFriendRequest}
               >
-                Send Request
-              </DAoCButton>
+                {isSendingFriendRequest ? "Sending…" : "Send Request"}
+              </button>
             </div>
           </div>
         </div>
@@ -1099,7 +1344,6 @@ export function LoggedInView({
           if (!selectedFriend) {
             return;
           }
-
           setFavoriteBusy(getFriendSelectionKey(selectedFriend));
           const result = await onSetFriendFavorite(
             getFriendSelectionKey(selectedFriend),
@@ -1113,16 +1357,9 @@ export function LoggedInView({
           setFavoriteBusy("");
         }}
       />
-
-      {false && (
-        <DAoCButton onClick={onGoToKeybindings} className="w-64 py-2 text-xl">
-          BTUI Key Bindings
-        </DAoCButton>
-      )}
     </div>
   );
 }
-
 // --- Play Now Bar ---
 
 interface PlayNowBarProps {
@@ -1250,6 +1487,65 @@ interface SettingsPanelProps {
   ) => Promise<{ success: boolean; error?: string }>;
 }
 
+function SettingsDisplayNameEditor({
+  initialValue,
+  onSave,
+  onClose,
+}: {
+  initialValue: string;
+  onSave: (value: string) => Promise<{ success: boolean; error?: string }>;
+  onClose: () => void;
+}) {
+  const [value, setValue] = React.useState(initialValue);
+  const [error, setError] = React.useState<string | null>(null);
+  const [isSaving, setIsSaving] = React.useState(false);
+
+  React.useEffect(() => {
+    setValue(initialValue);
+  }, [initialValue]);
+
+  const handleSaveAndClose = async () => {
+    setIsSaving(true);
+    setError(null);
+    if (value.trim() !== initialValue.trim()) {
+      const result = await onSave(value);
+      if (!result.success) {
+        setError(result.error || "Failed to save display name.");
+        setIsSaving(false);
+        return;
+      }
+    }
+    setIsSaving(false);
+    onClose();
+  };
+
+  return (
+    <>
+      <div className="settings-section-label">Display Name</div>
+      <input
+        className="login-field"
+        style={{ width: "100%" }}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        placeholder="Display Name"
+        onKeyDown={(e) => {
+          if (e.key === "Enter") handleSaveAndClose();
+        }}
+      />
+      {error && (
+        <div className="settings-feedback settings-feedback-err">{error}</div>
+      )}
+      <button
+        className="settings-save-btn"
+        disabled={isSaving}
+        onClick={handleSaveAndClose}
+      >
+        {isSaving ? "Saving…" : "Save Settings"}
+      </button>
+    </>
+  );
+}
+
 export function SettingsPanel({
   config,
   pathError,
@@ -1259,59 +1555,70 @@ export function SettingsPanel({
   onUpdateDisplayName,
 }: SettingsPanelProps) {
   return (
-    <div className="flex w-full max-w-[460px] flex-col items-center text-white">
-      <div
-        className="text-xs uppercase tracking-[0.22em] text-neutral-500 transition hover:text-white"
-        onClick={() => openShell("https://blackthorn-daoc.com//")}
-      >
-        Download Blackthorn
-      </div>
+    <div className="settings-overlay">
+      <div className="settings-backdrop" onClick={onContinue} />
+      <div className="settings-card">
+        <div className="settings-card-line" />
 
-      <button
-        className="launcher-login-cta mt-6 w-full max-w-[340px] rounded-[14px] px-6 py-4 text-lg uppercase tracking-[0.34em] text-[#f4e7c7] transition hover:brightness-110"
-        onClick={onOpenSetGamePath}
-      >
-        {config.gamePath ? "Edit Game Path" : "Set Game Path"}
-      </button>
-
-      <div className="mt-5 text-center text-xs text-neutral-400 sm:text-sm">
-        Select your Blackthorn client directory to play.
-      </div>
-
-      <div className="glass-panel-soft mt-6 w-full rounded-[22px] p-4 text-left">
-        <div className="text-[11px] uppercase tracking-[0.22em] text-neutral-500">
-          Game Path
+        {/* Header */}
+        <div className="settings-card-header">
+          <span className="settings-card-title">Settings</span>
+          <button
+            className="settings-close-btn"
+            onClick={onContinue}
+            aria-label="Close settings"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.5}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
         </div>
-        <div className="mt-2 break-all text-sm text-neutral-200">
-          {config.gamePath || "No game path selected yet."}
-        </div>
-      </div>
 
-      {pathError && (
-        <div className="mt-4 w-full rounded-xl bg-red-500/10 px-3 py-2 text-red-300">
-          <div>{pathError}</div>
-        </div>
-      )}
+        {/* Game path — entire row is the click target */}
+        <div className="settings-section-label">Game Path</div>
+        <button className="settings-path-field" onClick={onOpenSetGamePath}>
+          <span className="settings-path-value">
+            {config.gamePath || "Click to select game folder…"}
+          </span>
+          <svg
+            className="settings-path-icon"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+        </button>
+        {pathError && <div className="settings-error">{pathError}</div>}
 
-      <button
-        className="mt-6 rounded-xl border border-white/10 bg-white/[0.04] px-5 py-2.5 text-sm text-white transition hover:bg-white/[0.08] disabled:opacity-50"
-        onClick={onContinue}
-        disabled={config.gamePath === undefined}
-      >
-        Continue
-      </button>
-
-      {accountHome && (
-        <div className="mt-4 w-full">
-          <DisplayNameEditor
-            title="Display name"
-            description="Change the name shown for your account in launcher friend lists."
+        {/* Display name + Save Settings */}
+        {accountHome && (
+          <SettingsDisplayNameEditor
             initialValue={accountHome.displayName || ""}
-            buttonLabel="Update"
             onSave={onUpdateDisplayName}
+            onClose={onContinue}
           />
-        </div>
-      )}
+        )}
+
+        {/* Save button when no account (just close) */}
+        {!accountHome && (
+          <button className="settings-save-btn" onClick={onContinue}>
+            Save Settings
+          </button>
+        )}
+      </div>
     </div>
   );
 }

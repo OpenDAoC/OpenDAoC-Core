@@ -188,8 +188,10 @@ async fn download_files_from_patchlist() -> Result<()> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let flags = StateFlags::POSITION | StateFlags::SIZE;
-    let window_state_plugin = tauri_plugin_window_state::Builder::default().with_state_flags(flags);
+    let flags = StateFlags::POSITION;
+    let window_state_plugin = tauri_plugin_window_state::Builder::default()
+        .skip_initial_state("launcher")
+        .with_state_flags(flags);
 
     let mut log_builder = tauri_plugin_log::Builder::new()
         .level_for("tokio", log::LevelFilter::Off)
@@ -278,7 +280,6 @@ pub fn run() {
         .plugin(tauri_plugin_upload::init())
         .plugin(tauri_plugin_os::init())
         //.plugin(tauri_plugin_log::Builder::new().build())
-        .plugin(tauri_plugin_window_state::Builder::new().build())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_fs::init())
@@ -320,6 +321,8 @@ pub fn run() {
             let map = app.get_webview_window(MAP_WINDOW_NAME).unwrap();
             let bug = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
             let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
+            let _ = launcher.set_size(tauri::Size::Physical(tauri::PhysicalSize { width: 1280, height: 760 }));
+            let _ = launcher.center();
             let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
 
             _ = craft.destroy();
@@ -501,9 +504,6 @@ pub fn run() {
 
                 if label == LAUNCHER_WINDOW_NAME {
                     log::debug!("Got Launcher window to close time to save and exit");
-                    let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
-
-                    //std::process::exit(0);
                     app.exit(0);
                 } else {
                     api.prevent_close();

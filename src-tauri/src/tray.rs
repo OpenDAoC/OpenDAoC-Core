@@ -7,7 +7,6 @@ use tauri::{
 };
 
 use anyhow::Result;
-use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
 //use crate::commands;
 use crate::{
@@ -230,9 +229,6 @@ impl Tray {
                 window.show().unwrap();
             }
             TRAY_QUIT => {
-                // NOTE: we only save position and size so that StateFlags::FULLSCREEN is not saved, as
-                // nspanels do not support it
-                let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
                 std::process::exit(0)
             }
             _ => {}

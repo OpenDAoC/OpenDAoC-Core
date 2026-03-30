@@ -1,5 +1,4 @@
 import React from "react";
-import DAoCButton from "../../btui/components/DAoCButton";
 import {
   LauncherFriendActivity,
   LauncherFriendSummary,
@@ -55,74 +54,95 @@ export default function FriendProfileModal({
       onClick={onClose}
     >
       <div
-        className="launcher-modal launcher-friend-profile-modal glass-panel w-full max-w-[700px] overflow-hidden rounded-[32px] text-white"
+        className="li-friend-modal"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="launcher-friend-profile-hero">
-          <div className="launcher-friend-profile-glow" />
-          <div className="launcher-friend-profile-hero-content flex items-start justify-between gap-4">
-            <div className="flex items-start gap-5 text-left">
-              <div className="   shrink-0">
-                <div className="h-[120px] w-[120px] overflow-hidden rounded-md">
-                  <img
-                    src={`/classes/${friend.className}_Charplanner.jpg`}
-                    alt={friend.className}
-                    className="h-full w-full scale-[2] object-cover object-center"
-                  />
-                </div>
-                <span
-                  className={`launcher-avatar-presence ${friend.isOnline ? "bg-emerald-400" : "bg-neutral-500"}`}
-                />
-              </div>
-              <div className="pt-1">
-                <div className="mt-3 text-4xl ysabeauBold leading-none text-white">
-                  {friend.displayName || friend.accountName}
-                </div>
-                <div>
-                  Level {friend.level || 0} {friend.className || "Unknown"}{" "}
-                  {friend.zoneName ? " in " + friend.zoneName : "offline"}
-                </div>
-                <div>{friend.status?.text || "No status set."}</div>
-              </div>
+        {/* Hero */}
+        <div className="li-friend-modal-hero">
+          <div
+            className="li-friend-modal-hero-bg"
+            style={{
+              backgroundImage: `url(/classes/${friend.className}_Charplanner.jpg)`,
+            }}
+          />
+          <div className="li-friend-modal-hero-shade" />
+          <div className="li-friend-modal-hero-content">
+            <div className="li-friend-modal-avatar">
+              <img
+                src={`/classes/${friend.className}_Charplanner.jpg`}
+                alt={friend.className}
+              />
+              <span
+                className={`li-friend-modal-presence ${friend.isOnline ? "li-friend-dot-online" : "li-friend-dot-offline"}`}
+              />
             </div>
-            <button
-              className="launcher-friend-profile-close glass-panel-soft flex h-10 w-10 items-center justify-center rounded-2xl text-lg text-white/80 transition hover:bg-white/10 hover:text-white"
-              onClick={onClose}
-              aria-label="Close friend details dialog"
-            >
-              x
-            </button>
-          </div>
-        </div>
-
-        <div className="p-6 pt-5">
-          <div className="launcher-friend-profile-section mt-4">
-            <div className="text-[10px] font-medium uppercase tracking-[0.18em] text-neutral-500">
-              Recent Activity
-            </div>
-            <div className="mt-4 space-y-2">
-              {activity.length === 0 && (
-                <div className="px-1 py-3 text-sm text-neutral-400">
-                  No recent activity for this friend yet.
+            <div className="li-friend-modal-info">
+              <div className="li-friend-modal-name">
+                {friend.displayName || friend.accountName}
+              </div>
+              <div className="li-friend-modal-sub">
+                Level {friend.level || 0} {friend.className || "Unknown"}
+                {friend.zoneName ? ` · ${friend.zoneName}` : " · Offline"}
+              </div>
+              {friend.status?.text && (
+                <div className="li-friend-modal-status">
+                  "{friend.status.text}"
                 </div>
               )}
+            </div>
+          </div>
+          <button
+            className="li-friend-modal-close"
+            onClick={onClose}
+            aria-label="Close friend details dialog"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={1.5}
+              stroke="currentColor"
+              width="13"
+              height="13"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M6 18 18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </div>
+
+        {/* Activity */}
+        <div className="li-friend-modal-body">
+          <div className="li-section-label" style={{ marginBottom: "0.75rem" }}>
+            Recent Activity
+          </div>
+          {activity.length === 0 ? (
+            <div
+              className="li-friends-empty"
+              style={{ padding: "1rem 0.5rem" }}
+            >
+              No recent activity yet.
+            </div>
+          ) : (
+            <div className="li-friend-modal-activity">
               {activity.map((entry, index) => (
                 <div
                   key={`${entry.friendAccountName}-${entry.createdAt}-${index}`}
-                  className="launcher-friend-profile-activity px-1 py-2"
+                  className="li-friend-modal-activity-item"
                 >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="text-sm leading-6 text-neutral-100">
-                      {entry.message}
-                    </div>
-                    <div className="shrink-0 text-[10px] uppercase tracking-[0.18em] text-neutral-500">
-                      {formatRelativeTime(entry.createdAt)}
-                    </div>
+                  <div className="li-friend-modal-activity-msg">
+                    {entry.message}
+                  </div>
+                  <div className="li-friend-modal-activity-time">
+                    {formatRelativeTime(entry.createdAt)}
                   </div>
                 </div>
               ))}
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

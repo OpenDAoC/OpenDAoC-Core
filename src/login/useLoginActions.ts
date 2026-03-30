@@ -286,22 +286,47 @@ export function useLoginActions({
         return;
       }
       try {
+        // Always fetch a fresh OTP immediately before launch so a stale
+        // session (user was idle) never produces a "wrong password" error.
+        let launchInfo = pendingLaunch;
+        const storedAccessToken = localStorage.getItem("accessToken");
+        if (storedAccessToken) {
+          try {
+            const refreshed = await httpPost("login", {
+              accessToken: storedAccessToken,
+              version,
+            });
+            if (!refreshed.error && refreshed.otp) {
+              launchInfo = {
+                ...pendingLaunch,
+                otpOrPassword: refreshed.otp.toString(),
+                serverAddress: refreshed.ip || pendingLaunch.serverAddress,
+              };
+            }
+          } catch (refreshErr) {
+            console.warn(
+              "OTP refresh failed, using cached credentials",
+              refreshErr,
+            );
+          }
+        }
+
         const memEdits = await getMemEdits();
         const gamePath = await path.join(config.gamePath, "game1127.dll");
         const serverHostOrIp =
-          pendingLaunch.serverAddress || CONFIG.SERVER_GAME_IP;
+          launchInfo.serverAddress || CONFIG.SERVER_GAME_IP;
         const serverIp = await invoke<string>("resolve_hostname_to_ipv4", {
           host: serverHostOrIp,
         });
         const args: string[] = [
           gamePath,
           serverIp,
-          pendingLaunch.username,
-          pendingLaunch.otpOrPassword,
+          launchInfo.username,
+          launchInfo.otpOrPassword,
         ];
-        if (pendingLaunch.createdCharacter) {
-          args.push(pendingLaunch.createdCharacter);
-          args.push((pendingLaunch.createdCharacterRealm ?? 0).toString());
+        if (launchInfo.createdCharacter) {
+          args.push(launchInfo.createdCharacter);
+          args.push((launchInfo.createdCharacterRealm ?? 0).toString());
         }
         await invoke("run_command", {
           command: `connect.exe`,
@@ -309,7 +334,10 @@ export function useLoginActions({
           charSelectCombos: memEdits.charSelectCombos,
           classButtons: memEdits.classButtons,
         });
-        setState("ready to login");
+        // Keep the user logged in after the game closes.
+        // run_command blocks until the game process exits, so we land here
+        // when the user has quit the game — not when they first launched it.
+        setState("logged in");
       } catch (e: any) {
         console.error("Can't run command", e);
         setError(
