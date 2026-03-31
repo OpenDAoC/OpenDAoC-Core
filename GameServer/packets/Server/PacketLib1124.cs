@@ -528,18 +528,26 @@ namespace DOL.GS.PacketHandler
                 pak.WriteByte(0x00); // unknown
                 pak.WriteByte((offer) ? (byte)0x02 : (byte)0x01); // Accept/Decline or Finish/Not Yet
                 pak.WriteByte(0x01); // Wrap
-                pak.WritePascalString(quest.Name);
 
-                String personalizedSummary = BehaviourUtils.GetPersonalizedMessage(quest.QuestLogDescription, player);
-                if (personalizedSummary.Length > 255)
-                {
-                    pak.WritePascalString(personalizedSummary.Substring(0, 255)); // Summary is max 255 bytes or client will crash !
-                }
-                else
-                {
-                    pak.WritePascalString(personalizedSummary);
-                }
+				string name = quest.Name;
+				if (quest.DBDataQuest.RecommendedLevel > 0)
+				{
+					name = $"{name} - Lvl {quest.DBDataQuest.RecommendedLevel}";
+				}
+                pak.WritePascalString(name);
+				pak.WritePascalString($"Recommended Level: {quest.DBDataQuest.RecommendedLevel}");
 
+				/*  String personalizedSummary = BehaviourUtils.GetPersonalizedMessage(quest.QuestLogDescription, player);
+                  if (personalizedSummary.Length > 255)
+                  {
+                      pak.WritePascalString(personalizedSummary.Substring(0, 255)); // Summary is max 255 bytes or client will crash !
+                  }
+                  else
+                  {
+                      pak.WritePascalString(personalizedSummary);
+                  }
+                */
+				//pak.WritePascalString("");
                 if (offer)
                 {
                     String personalizedStory = BehaviourUtils.GetPersonalizedMessage(quest.Story, player);

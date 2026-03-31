@@ -260,7 +260,7 @@ namespace DOL.GS
                     if (quest.Givers.Count > 0)
                     {
                         bool isAreaQuest = quest is AreaQuest || string.Equals(quest.DBDataQuest?.ClassType, typeof(AreaQuest).FullName, StringComparison.Ordinal);
-                        string desc = $"Talk to {quest.Givers[0].Name} to start the quest";
+                        string desc = $"Talk to {quest.Givers[0]?.Name} to start the quest";
 
                         if (isAreaQuest)
                         {

@@ -1865,13 +1865,13 @@ namespace DOL.GS
 				}
 			}
 
-            // Data driven reward quests 
             lock (_dataQuestsLock)
             {
                 foreach (DQRewardQ quest in RewardQuestList)
-                {
+                { 
 					if (quest == null) return false;
 					if (QuestsPartOf.Any(a => a.ID == quest.ID)) return false;
+					
                     if (quest.CheckQuestQualification(this, player))
                     {
                         return true;

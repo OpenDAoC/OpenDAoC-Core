@@ -47,7 +47,7 @@ namespace DOL.GS
                 await c.Response.WriteAsJsonAsync(new { success = false, error = "area not found" });
                 return;
             }
-            if (npc.GetDistanceTo(Player) > 4000)
+            if (npc.GetDistanceTo(Player) > 50000)
             {
                 
                 await c.Response.WriteAsJsonAsync(new { success = false, error = "area too far away" });

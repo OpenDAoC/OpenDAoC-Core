@@ -104,6 +104,7 @@ namespace DOL.GS.Commands
             string characterName = string.Join(" ", args, 1, args.Length - 1);
             FriendOperationResult result = AccountFriendService.SendFriendRequest(player, characterName);
             DisplayMessage(client, result.Message);
+            player.Out.SendMessage($"{result.Message}", PacketHandler.eChatType.CT_Important, PacketHandler.eChatLoc.CL_ChatWindow);
             if (result.Success)
             {
                 AccountFriendService.SendFriendOverview(player);

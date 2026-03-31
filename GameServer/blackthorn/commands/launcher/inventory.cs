@@ -27,7 +27,7 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&inventory",
-        new string[] { "&inv" },
+        new string[] { "&invent" },
         ePrivLevel.Player,
         "inventory.",
         "inventory"
