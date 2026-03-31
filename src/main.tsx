@@ -170,6 +170,9 @@ const router = createBrowserRouter([
 ]);
 
 const queryClient = new QueryClient({});
+if (!window.location.pathname.startsWith("/btui")) {
+  document.getElementById("root")?.classList.add("launcher-window");
+}
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <QueryClientProvider client={queryClient}>
     <PlayerInfoProvider>

@@ -87,8 +87,9 @@ function Login() {
   });
 
   // --- Updates hook ---
-  const { checkForUpdates, checkForLauncherUpdatesMessage, updateProgress } =
-    useCheckForUpdates({ executableDirectory });
+  const { checkForUpdates, updateProgress } = useCheckForUpdates({
+    executableDirectory,
+  });
 
   // Close the splashscreen and show the launcher window once React has mounted
   useEffect(() => {
@@ -351,12 +352,6 @@ function Login() {
           <div className="text-sm bottom-[10px] right-[10px] absolute text-white">
             BT Client v{cVersion}
           </div>
-          <button
-            onClick={checkForUpdates}
-            className="text-white bottom-[10px] left-[10px] absolute rounded-lg mt-2 hover:text-yellow-500 text-sm"
-          >
-            {checkForLauncherUpdatesMessage}
-          </button>
         </>
       )}
       {state !== "ready to login" && state !== "logged in" && (

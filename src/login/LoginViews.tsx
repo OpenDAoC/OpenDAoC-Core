@@ -241,7 +241,7 @@ export function UpdateProgressView({
         />
       </div>
       <div className="mt-3 text-sm text-neutral-300">
-        {updateProgress.percent === 1000
+        {updateProgress.percent >= 100
           ? "Complete"
           : `${updateProgress.percent}%`}
       </div>

@@ -1,124 +1,105 @@
 import { useRef, useState } from "react";
 import { download } from "@tauri-apps/plugin-upload";
-import { message } from "@tauri-apps/plugin-dialog";
 import { fetch } from "@tauri-apps/plugin-http";
 import { invoke } from "@tauri-apps/api/core";
-import { ask } from "@tauri-apps/plugin-dialog";
 import { platform } from "@tauri-apps/plugin-os";
 import { getVersion } from "@tauri-apps/api/app";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isTauri } from "../http/http";
-import { useListen } from "../hooks/useListen";
+
+const LAUNCHER_MANIFEST_URL = "https://patch.blackthorn-daoc.com/launcher.json";
+
+interface LauncherManifest {
+  newVersion: string;
+  platforms: Record<string, { url: string; signature?: string }>;
+}
+
+function getPlatformKey(p: string): string {
+  if (p === "windows") return "windows-x86_64";
+  if (p === "linux" || p === "macos") return "unix";
+  return p;
+}
 
 interface UseCheckForUpdatesParams {
   executableDirectory: React.MutableRefObject<string>;
 }
 
-export function useCheckForUpdates({
-  executableDirectory,
-}: UseCheckForUpdatesParams) {
-  const [checkForLauncherUpdatesMessage, setCheckForLauncherUpdatesMessage] =
-    useState<string>("Check for launcher updates");
-
+export function useCheckForUpdates(_params: UseCheckForUpdatesParams) {
   const [updateProgress, setUpdateProgress] = useState<{
     patching: boolean;
     percent: number;
-  }>({
-    patching: false,
-    percent: 0,
-  });
+  }>({ patching: false, percent: 0 });
 
-  const calledUpdater = useRef<boolean>(false);
+  const updaterInvoked = useRef<boolean>(false);
 
-  const checkForUpdates = async () => {
+  const checkForUpdates = async (): Promise<void> => {
     if (!isTauri) return;
     try {
-      const response = await fetch("https://blackthorn-daoc.com/api/patcher");
-      const data = await response.json();
-      console.debug(`[Updater] got data: ${JSON.stringify(data)}`);
-      const appVersion = await getVersion();
-      const currentVersions = appVersion.split(".");
-      console.debug(`Current Version: ${currentVersions.join(".")}`);
-      if (currentVersions[2].includes("-")) {
-        console.debug("[Updater] got debug build");
-        currentVersions[2] = currentVersions[2].split("-")[0];
-      }
-      const newVersions = data.newVersion.split(".");
-      const currentPlatform = platform();
-      console.debug(
-        `[Updater] Current platform detected: ${currentPlatform} new version is ${data.newVersion}`,
-      );
-      let onUserClick = true;
-      const majorCurr = parseInt(currentVersions[1]);
-      const minorCurr = parseInt(currentVersions[2]);
-      const majorNew = parseInt(newVersions[1]);
-      const minorNew = parseInt(newVersions[2]);
-      if (majorCurr >= majorNew && minorCurr >= minorNew) {
-        console.log("No update available");
-        setCheckForLauncherUpdatesMessage("Your launcher is up to date");
+      const response = await fetch(LAUNCHER_MANIFEST_URL);
+      if (!response.ok) {
+        console.warn(`[Updater] manifest fetch failed: ${response.status}`);
         return;
-      } else if (majorCurr < majorNew || minorCurr < minorNew) {
-        const yes = await ask(
-          `Update to ${data.version} is available!\n\nRelease notes: ${data.patchNotes}`,
-          {
-            title: "Update Available",
-            kind: "info",
-            okLabel: "Update",
-            cancelLabel: "Cancel",
-          },
-        );
-        if (yes) {
-          await download(
-            data.platforms[`${currentPlatform}`].url,
-            currentPlatform === "windows"
-              ? ".\\BlackthornLauncherNew.exe"
-              : "./BlackthornLauncherNew",
-            ({ progress, total }) =>
-              console.debug(`Downloaded ${progress} of ${total} bytes`),
-          );
-          await invoke("run_updater");
-        }
-      } else if (onUserClick) {
-        await message("You are on the latest version. Stay awesome!", {
-          title: "No Update Available",
-          kind: "info",
-          okLabel: "OK",
-        });
       }
-    } catch (ex) {
-      console.error(ex);
-    }
-  };
 
-  const handleDownloadProgressUpdate = async (wspayload: any) => {
-    console.log("Download progress", wspayload);
-    const percent = Number(wspayload.payload);
-    setUpdateProgress({ patching: true, percent });
-    if (percent >= 1000) {
+      const manifest: LauncherManifest = await response.json();
+      const appVersion = await getVersion();
+
+      if (!isUpdateAvailable(appVersion, manifest.newVersion)) {
+        console.log(`[Updater] up to date (${appVersion})`);
+        return;
+      }
+
       console.log(
-        "Running patcher",
-        `${executableDirectory.current}\\BlackthornLauncherUpdater.exe`,
+        `[Updater] update available: ${appVersion} → ${manifest.newVersion}`,
       );
-      if (calledUpdater.current) return;
-      calledUpdater.current = true;
-      await invoke("run_command_async", {
-        command: `BlackthornLauncherUpdater.exe`,
-        args: [],
+
+      const currentPlatform = getPlatformKey(platform());
+      const downloadUrl = manifest.platforms[currentPlatform]?.url;
+      if (!downloadUrl) {
+        console.warn(
+          `[Updater] no download URL for platform: ${currentPlatform}`,
+        );
+        return;
+      }
+
+      const destination =
+        currentPlatform === "windows"
+          ? ".\\BlackthornLauncherNew.exe"
+          : "./BlackthornLauncherNew";
+
+      setUpdateProgress({ patching: true, percent: 0 });
+
+      await download(downloadUrl, destination, ({ progress, total }) => {
+        const percent =
+          total > 0 ? Math.min(Math.floor((progress / total) * 100), 99) : 0;
+        setUpdateProgress({ patching: true, percent });
       });
-      console.log("ran updater");
-      getCurrentWindow().close();
+
+      setUpdateProgress({ patching: true, percent: 100 });
+
+      if (updaterInvoked.current) return;
+      updaterInvoked.current = true;
+      await invoke("run_updater");
+    } catch (error) {
+      console.error("[Updater] failed:", error);
+      setUpdateProgress({ patching: false, percent: 0 });
     }
   };
-
-  useListen("update-progress", handleDownloadProgressUpdate);
-
-  useListen("tauri://update-status", (wspayload: any) => {
-    console.log("update-status", wspayload);
-  });
 
   return {
     checkForUpdates,
-    checkForLauncherUpdatesMessage,
     updateProgress,
   };
+}
+
+function isUpdateAvailable(current: string, latest: string): boolean {
+  const normalize = (v: string) =>
+    v
+      .split("-")[0]
+      .split(".")
+      .map((n) => parseInt(n, 10));
+
+  const [, cMaj = 0, cMin = 0] = normalize(current);
+  const [, lMaj = 0, lMin = 0] = normalize(latest);
+
+  return lMaj > cMaj || (lMaj === cMaj && lMin > cMin);
 }
