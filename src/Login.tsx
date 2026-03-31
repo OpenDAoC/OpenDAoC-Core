@@ -90,6 +90,13 @@ function Login() {
   const { checkForUpdates, checkForLauncherUpdatesMessage, updateProgress } =
     useCheckForUpdates({ executableDirectory });
 
+  // Close the splashscreen and show the launcher window once React has mounted
+  useEffect(() => {
+    if (isTauri) {
+      invoke("close_splashscreen").catch(() => {});
+    }
+  }, []);
+
   // Listen for client state updates from websocket
   useListen("clientstateupdate", (wspayload: any) => {
     console.log("Client state update:", wspayload);

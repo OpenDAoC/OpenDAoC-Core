@@ -990,6 +990,21 @@ pub enum MajorEvents {
 }
 
 #[tauri::command]
+pub fn close_splashscreen(window: WebviewWindow) {
+    let app: &AppHandle = window.app_handle();
+    if let Some(splash) = app.get_webview_window("splashscreen") {
+        let _ = splash.hide();
+    }
+    if let Some(launcher) = app.get_webview_window("launcher") {
+        let _ = launcher.show();
+        let _ = launcher.set_focus();
+    }
+    if let Some(splash) = app.get_webview_window("splashscreen") {
+        let _ = splash.close();
+    }
+}
+
+#[tauri::command]
 pub fn hide_btui_window(window: WebviewWindow, label: String) {
     let app: &AppHandle = window.app_handle();
     log::debug!("[Commands] Hiding BTUI window with label: {}", label);

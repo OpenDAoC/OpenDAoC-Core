@@ -47,6 +47,21 @@
   "app": {
     "windows": [
       {
+        "label": "splashscreen",
+        "fullscreen": false,
+        "decorations": false,
+        "resizable": false,
+        "title": "Blackthorn Launcher",
+        "url": "/splashscreen.html",
+        "width": 480,
+        "height": 200,
+        "transparent": true,
+        "shadow": false,
+        "maximized": false,
+        "center": true,
+        "skipTaskbar": true
+      },
+      {
         "label": "launcher",
         "fullscreen": false,
         "decorations": false,
@@ -58,7 +73,8 @@
         "minHeight": 300,
         "transparent": true,
         "maximized": false,
-        "center": true
+        "center": true,
+        "visible": false
       },
       {
         "label": "map",
@@ -71,7 +87,8 @@
         "height": 658,
         "transparent": true,
         "maximized": false,
-        "shadow": false
+        "shadow": false,
+        "visible": false
       },
       {
         "label": "craft",
@@ -84,7 +101,8 @@
         "height": 790,
         "transparent": true,
         "maximized": false,
-        "shadow": false
+        "shadow": false,
+        "visible": false
       },
       {
         "label": "bug",
@@ -97,7 +115,8 @@
         "height": 790,
         "transparent": true,
         "maximized": false,
-        "shadow": false
+        "shadow": false,
+        "visible": false
       },
       {
         "label": "marketexplorer",
@@ -112,7 +131,8 @@
         "minHeight": 300,
         "transparent": true,
         "maximized": false,
-        "shadow": false
+        "shadow": false,
+        "visible": false
       }
     ],
     "security": {
