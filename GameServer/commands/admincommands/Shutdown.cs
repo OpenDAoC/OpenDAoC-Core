@@ -72,7 +72,7 @@ namespace DOL.GS.Commands
 
 			// At least 1 hour
 			if (Properties.HOURS_UPTIME_BETWEEN_SHUTDOWN <= 0) return;
-			
+
 			if (m_shuttingDown)
 				return;
 
@@ -101,12 +101,12 @@ namespace DOL.GS.Commands
 			else if (log.IsInfoEnabled)
 				log.Info($"Uptime = {uptime.TotalHours:N1}, restart uptime = {Properties.HOURS_UPTIME_BETWEEN_SHUTDOWN} | current hour = {DateTime.Now.Hour}, restart hour = {AUTOMATEDSHUTDOWN_HOURTOSHUTDOWN}");
 		}
-		
+
 		public static void CountDown(int seconds)
 		{
 			// Subtract the current callback time
 			m_counter = seconds;
-			
+
 			// Change flage to true
 			m_shuttingDown = true;
 			if (m_counter <= 0)
@@ -142,7 +142,7 @@ namespace DOL.GS.Commands
 						args1 = hours;
 						args2 = -1;
 					}
-					
+
 					// 60 minutes between checks
 					m_currentCallbackTime = 60 * 60 * 1000;
 				}
@@ -153,14 +153,14 @@ namespace DOL.GS.Commands
 					{
 						// Message: "A server reboot is scheduled to occur in {0} hours and {1} minutes!"
 						translationID = "AdminCommands.Shutdown.Msg.CountdownHrMn";
-						
+
 						args1 = hours;
 						args2 = mins - (hours * 60);
 					}
-					
+
 					// 30 minutes between checks
 					m_currentCallbackTime = 30 * 60 * 1000;
-				} 
+				}
 				else if (mins > 15)
 				{
 					if (mins % 15 < 4) //every 15 mins..
@@ -210,7 +210,7 @@ namespace DOL.GS.Commands
 					translationID = "AdminCommands.Shutdown.Msg.CountdownSecs";
 					args1 = secs;
 					args2 = -1;
-					
+
 					// 10 secs between checks
 					m_currentCallbackTime = 10 * 1000;
 				}
@@ -221,7 +221,7 @@ namespace DOL.GS.Commands
 					translationID = "AdminCommands.Shutdown.Msg.CountdownLogoutSecs";
 					args1 = secs;
 					args2 = -1;
-					
+
 					// 5 seconds between checks
 					m_currentCallbackTime = 5 * 1000;
 				}
@@ -231,7 +231,7 @@ namespace DOL.GS.Commands
 					translationID = "AdminCommands.Shutdown.Msg.CountdownLogoutSecs";
 					args1 = secs;
 					args2 = -1;
-					
+
 					//5 secs between checks
 					m_currentCallbackTime = 1000;
 				}
@@ -262,9 +262,9 @@ namespace DOL.GS.Commands
 						ChatUtil.SendDebugMessage(player, "AdminCommands.Account.Msg.ServerClosed", secs);
 					}
 				}
-				
+
 				if (secs == 119 && GameServer.Instance.ServerStatus != EGameServerStatus.GSS_Closed && DiscordClientManager.TryGetClient(WebhookType.Default, out var discordClient))
-				{ 
+				{
 
 					var message = new DiscordMessage(
 						"",
@@ -289,7 +289,7 @@ namespace DOL.GS.Commands
 		{
 			// Subtract the current callback time
 			m_counter -= m_currentCallbackTime / 1000;
-			
+
 			// Change flage to true
 			m_shuttingDown = true;
 			if (m_counter <= 0)
@@ -325,7 +325,7 @@ namespace DOL.GS.Commands
 						args1 = hours;
 						args2 = -1;
 					}
-					
+
 					// 60 minutes between checks
 					m_currentCallbackTime = 60 * 60 * 1000;
 				}
@@ -336,14 +336,14 @@ namespace DOL.GS.Commands
 					{
 						// Message: "A server reboot is scheduled to occur in {0} hours and {1} minutes!"
 						translationID = "AdminCommands.Shutdown.Msg.CountdownHrMn";
-						
+
 						args1 = hours;
 						args2 = mins - (hours * 60);
 					}
-					
+
 					// 30 minutes between checks
 					m_currentCallbackTime = 30 * 60 * 1000;
-				} 
+				}
 				else if (mins > 15)
 				{
 					if (mins % 15 < 4) //every 15 mins..
@@ -393,7 +393,7 @@ namespace DOL.GS.Commands
 					translationID = "AdminCommands.Shutdown.Msg.CountdownSecs";
 					args1 = secs;
 					args2 = -1;
-					
+
 					// 10 secs between checks
 					m_currentCallbackTime = 10 * 1000;
 				}
@@ -404,7 +404,7 @@ namespace DOL.GS.Commands
 					translationID = "AdminCommands.Shutdown.Msg.CountdownLogoutSecs";
 					args1 = secs;
 					args2 = -1;
-					
+
 					// 5 seconds between checks
 					m_currentCallbackTime = 5 * 1000;
 				}
@@ -414,7 +414,7 @@ namespace DOL.GS.Commands
 					translationID = "AdminCommands.Shutdown.Msg.CountdownLogoutSecs";
 					args1 = secs;
 					args2 = -1;
-					
+
 					//5 secs between checks
 					m_currentCallbackTime = 1000;
 				}
@@ -445,9 +445,9 @@ namespace DOL.GS.Commands
 						ChatUtil.SendDebugMessage(player, "AdminCommands.Account.Msg.ServerClosed", secs);
 					}
 				}
-				
+
 				if (secs == 119 && GameServer.Instance.ServerStatus != EGameServerStatus.GSS_Closed && DiscordClientManager.TryGetClient(WebhookType.Default, out var discordClient))
-				{ 
+				{
 
 					var message = new DiscordMessage(
 						"",
@@ -468,7 +468,54 @@ namespace DOL.GS.Commands
 				}
 			}
 		}
-		
+
+		/// <summary>
+		/// Initiates the shutdown countdown without requiring a game client (e.g. from a SIGTERM handler).
+		/// </summary>
+		public static void TriggerShutdown(int seconds)
+		{
+			if (m_shuttingDown)
+				return;
+
+			if (seconds < 10) seconds = 10;
+
+			m_counter = seconds;
+
+			if (m_counter % 5 != 0)
+				m_counter = m_counter / 5 * 5;
+
+			DateTime date = DateTime.Now.AddSeconds(m_counter);
+
+			if (log.IsWarnEnabled)
+				log.Warn($"System-initiated shutdown in {m_counter} seconds (at {date:HH:mm \"GMT\" zzz})");
+
+			foreach (GamePlayer player in ClientService.Instance.GetPlayers())
+				ChatUtil.SendServerMessage(player.Client, "AdminCommands.Shutdown.Msg.AttentionShutdown", m_counter / 60, date.ToString("HH:mm \"GMT\" zzz"));
+
+			if (DiscordClientManager.TryGetClient(WebhookType.Default, out var discordClient))
+			{
+				var message = new DiscordMessage(
+					"",
+					username: "Blackthorn GameServer",
+					avatarUrl: "https://cdn.discordapp.com/avatars/924819091028586546/656e2b335e60cb1bfaf3316d7754a8fd.webp",
+					tts: false,
+					embeds: new[]
+					{
+						new DiscordMessageEmbed(
+							color: 15844367,
+							description: $"A server restart has been scheduled for {date:HH:mm \"GMT\" zzz} (system shutdown)",
+							thumbnail: new DiscordMessageEmbedThumbnail("")
+						)
+					}
+				);
+				discordClient.SendToDiscordAsync(message);
+			}
+
+			m_currentCallbackTime = 0;
+			m_timer?.Dispose();
+			m_timer = new Timer(new TimerCallback(CountDown), null, 0, 15000);
+		}
+
 		/// <summary>
 		/// Shuts down all server components
 		/// </summary>
@@ -480,9 +527,6 @@ namespace DOL.GS.Commands
 					log.Info("Executed server shutdown!");
 
 				GameServer.Instance.Stop();
-				log.Info("Executed Blackthorn server shutdown!");
-				Thread.Sleep(2000);
-				Environment.Exit(0);
 			}
 		}
 
@@ -521,7 +565,7 @@ namespace DOL.GS.Commands
 					info.Add(" ");
 					// Message: "----- Additional Info -----"
 					info.Add(LanguageMgr.GetTranslation(client.Account.Language, "Dialog.Header.Content.MoreInfo"));
-		
+
 					client.Out.SendCustomTextWindow("Using the '/shutdown' Command Type", info);
 					return;
 				}
@@ -542,11 +586,11 @@ namespace DOL.GS.Commands
 						m_timer.Dispose();
 						m_counter = 0;
 						m_shuttingDown = false;
-						
+
 						// Send this message to player executing stop command
 						// Message: "You have stopped the server shutdown process!"
 						ChatUtil.SendDebugMessage(client, "AdminCommands.Shutdown.Msg.YouCancel", null);
-						
+
 						// Send message to all players letting them know the shutdown isn't occurring
 						foreach (GamePlayer player in ClientService.Instance.GetPlayers())
 						{
@@ -579,11 +623,11 @@ namespace DOL.GS.Commands
 								tts: false,
 								embeds: new[]
 								{
-									new DiscordMessageEmbed(
-										color: 3066993,
-										description: "The server restart has been cancelled.",
-										thumbnail: new DiscordMessageEmbedThumbnail("")
-									)
+								new DiscordMessageEmbed(
+									color: 3066993,
+									description: "The server restart has been cancelled.",
+									thumbnail: new DiscordMessageEmbedThumbnail("")
+								)
 								}
 							);
 
@@ -635,7 +679,7 @@ namespace DOL.GS.Commands
 						date = DateTime.Now;
 
 						if ((date.Hour > hour) ||
-						    (date.Hour == hour && date.Minute > min)
+							(date.Hour == hour && date.Minute > min)
 						   )
 							date = new DateTime(date.Year, date.Month, date.Day + 1);
 
@@ -644,7 +688,7 @@ namespace DOL.GS.Commands
 
 						date = date.AddHours(hour - date.Hour);
 						date = date.AddMinutes(min - date.Minute + 1);
-						date = date.AddSeconds(- date.Second);
+						date = date.AddSeconds(-date.Second);
 
 						m_counter = (date.ToFileTime() - DateTime.Now.ToFileTime()) / TimeSpan.TicksPerSecond;
 
@@ -668,7 +712,7 @@ namespace DOL.GS.Commands
 					break;
 				}
 				#endregion On HH:MM
-				
+
 				#region Minutes
 				// Schedules a server shutdown in the specified number of seconds
 				// Syntax: /shutdown <seconds>
@@ -710,26 +754,20 @@ namespace DOL.GS.Commands
 				}
 				#endregion Minutes
 			}
-			
-			if (m_counter % 5 != 0)
-				m_counter = (m_counter / 5 * 5);
 
 			if (m_counter == 0)
 				m_counter = m_time * 60;
 
-			date = DateTime.Now;
-			date = date.AddSeconds(m_counter);
-
-			bool popup = (m_counter / 60) < 60;
-			long counter = m_counter / 60;
-			
-			foreach (GamePlayer player in ClientService.Instance.GetPlayers())
+			// Show popup dialog to players if shutdown is less than 60 minutes away
+			if ((m_counter / 60) < 60)
 			{
-				if (popup)
+				date = DateTime.Now;
+				date = date.AddSeconds(m_counter);
+
+				foreach (GamePlayer player in ClientService.Instance.GetPlayers())
 				{
-					// Displays dialog with information
 					var shutdown = new List<string>();
-					
+
 					shutdown.Add(" ");
 					// Message: "----- ATTENTION -----"
 					shutdown.Add(LanguageMgr.GetTranslation(client.Account.Language, "Dialog.Header.Content.Attention"));
@@ -739,38 +777,13 @@ namespace DOL.GS.Commands
 					shutdown.Add(" ");
 					// Message: "It is recommended that players log out prior to the reboot to ensure RvR kills, ROG drops, and other progress is not lost."
 					shutdown.Add(LanguageMgr.GetTranslation(client.Account.Language, "AdminCommands.Shutdown.Msg.PlanLogout"));
-				
+
 					// Send the above messages in a dialog
 					player.Out.SendCustomTextWindow("Server Reboot Scheduled", shutdown);
 				}
-
-				// Message: "ATTENTION: A server shutdown will take place in {0} minutes! The shutdown is scheduled at {1}."
-				ChatUtil.SendServerMessage(player.Client, "AdminCommands.Shutdown.Msg.AttentionShutdown", m_counter / 60, date.ToString("HH:mm \"GMT\" zzz"));
 			}
 
-			if (DiscordClientManager.TryGetClient(WebhookType.Default, out discordClient))
-			{
-				var message = new DiscordMessage(
-					"",
-					username: "Blackthorn GameServer",
-					avatarUrl: "https://cdn.discordapp.com/avatars/924819091028586546/656e2b335e60cb1bfaf3316d7754a8fd.webp",
-					tts: false,
-					embeds: new[]
-					{
-						new DiscordMessageEmbed(
-							color: 15844367,
-							description: $"A server restart has been scheduled for {date:HH:mm \"GMT\" zzz}",
-							thumbnail: new DiscordMessageEmbedThumbnail("")
-						)
-					}
-				);
-
-				discordClient.SendToDiscordAsync(message);
-			}
-
-			m_currentCallbackTime = 0;
-			m_timer?.Dispose();
-			m_timer = new Timer(new TimerCallback(CountDown), null, 0, 15000);
+			TriggerShutdown((int)m_counter);
 		}
 	}
 }

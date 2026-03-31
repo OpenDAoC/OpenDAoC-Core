@@ -346,9 +346,10 @@ namespace DOL.GS.Scripts
                                         goto case AlbionHousingEntID;
                                     }
 
-                                    House targetHouse = (House)houses[0];
-                                    IDictionary<uint, DbHouseHookPointItem> hookpointItems = targetHouse.HousepointItems;
-                                    bool hasBindstone = false;
+                                    // Check if the house at the player's house bind location contains a bind stone
+                                    House targetHouse = (House) houses[0];
+                                    var hookpointItems = targetHouse.HousePointItems;
+                                    Boolean hasBindstone = false;
 
                                     foreach (KeyValuePair<uint, DbHouseHookPointItem> targetHouseItem in hookpointItems)
                                     {
@@ -471,9 +472,10 @@ namespace DOL.GS.Scripts
                                         goto case MidgardHousingEntID;
                                     }
 
-                                    House targetHouse = (House)houses[0];
-                                    IDictionary<uint, DbHouseHookPointItem> hookpointItems = targetHouse.HousepointItems;
-                                    bool hasBindstone = false;
+                                    // Check if the house at the player's house bind location contains a bind stone
+                                    House targetHouse = (House) houses[0];
+                                    var hookpointItems = targetHouse.HousePointItems;
+                                    Boolean hasBindstone = false;
 
                                     foreach (KeyValuePair<uint, DbHouseHookPointItem> targetHouseItem in hookpointItems)
                                     {
@@ -597,9 +599,10 @@ namespace DOL.GS.Scripts
                                         goto case HiberniaHousingEntID;
                                     }
 
-                                    House targetHouse = (House)houses[0];
-                                    IDictionary<uint, DbHouseHookPointItem> hookpointItems = targetHouse.HousepointItems;
-                                    bool hasBindstone = false;
+                                    // Check if the house at the player's house bind location contains a bind stone
+                                    House targetHouse = (House) houses[0];
+                                    var hookpointItems = targetHouse.HousePointItems;
+                                    Boolean hasBindstone = false;
 
                                     foreach (KeyValuePair<uint, DbHouseHookPointItem> targetHouseItem in hookpointItems)
                                     {
