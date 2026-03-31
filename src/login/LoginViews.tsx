@@ -855,7 +855,7 @@ export function LoggedInView({
   accountHome,
   version,
   onPlayNow,
-  onGoToKeybindings,
+  //onGoToKeybindings,
   onUpdateDisplayName,
   onRespondToFriendRequest,
   onUpdateStatus,

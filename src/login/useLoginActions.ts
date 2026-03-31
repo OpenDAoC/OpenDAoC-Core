@@ -111,7 +111,7 @@ export function useLoginActions({
     null,
   );
 
-  const { setToken } = useClientStore();
+  const { setToken, token } = useClientStore();
   const { refetch } = usePlayerInfo();
   const navigate = useNavigate();
   const redirectUrl = new URLSearchParams(window.location.search).get(
@@ -289,6 +289,7 @@ export function useLoginActions({
         // Always fetch a fresh OTP immediately before launch so a stale
         // session (user was idle) never produces a "wrong password" error.
         let launchInfo = pendingLaunch;
+        let tokenForWs: string | undefined;
         const storedAccessToken = localStorage.getItem("accessToken");
         if (storedAccessToken) {
           try {
@@ -306,20 +307,11 @@ export function useLoginActions({
               if (refreshed.accessToken) {
                 localStorage.setItem("accessToken", refreshed.accessToken);
               }
-              // The server issues a new JWT on each login call. Reconnect the
-              // WebSocket with the new token so that ingame commands (/j, /btmap
-              // etc.) still route back to this launcher session.
+              // Capture the new JWT so we can reconnect the WebSocket below.
               if (refreshed.token) {
-                try {
-                  setToken(refreshed.token);
-                  await setAuthToken(refreshed.token);
-                  await websocketService.connect(refreshed.token);
-                } catch (wsErr) {
-                  console.warn(
-                    "OTP refresh: failed to reconnect WebSocket",
-                    wsErr,
-                  );
-                }
+                setToken(refreshed.token);
+                await setAuthToken(refreshed.token);
+                tokenForWs = refreshed.token;
               }
             }
           } catch (refreshErr) {
@@ -328,6 +320,18 @@ export function useLoginActions({
               refreshErr,
             );
           }
+        }
+
+        // Always reconnect the WebSocket before launching so a stale
+        // connection (user was idle for a long time) never causes ingame
+        // commands (/btmap, /j, etc.) to fail with "Please reconnect".
+        try {
+          const wsToken = tokenForWs ?? token;
+          if (wsToken) {
+            await websocketService.connect(wsToken);
+          }
+        } catch (wsErr) {
+          console.warn("Failed to reconnect WebSocket before launch", wsErr);
         }
 
         const memEdits = await getMemEdits();

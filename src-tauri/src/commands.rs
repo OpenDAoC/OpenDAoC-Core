@@ -999,10 +999,12 @@ pub fn hide_btui_window(window: WebviewWindow, label: String) {
     active_windows.retain(|w| w != &label);
     set_active_windows(active_windows, app.state::<ActiveBTUIWindows>());
 
-    // Find and minimize the window by label
+    // Hide the window so it is no longer visible. We use hide() rather than
+    // minimize() so that SHOW_ALL_ACTIVE_NAME (which only restores minimized
+    // windows) does not immediately re-open a window the user just closed.
     if let Some(window_to_hide) = app.get_webview_window(&label) {
-        log::info!("[Commands] Found window {} - minimizing", label);
-        let _ = window_to_hide.minimize();
+        log::info!("[Commands] Found window {} - hiding", label);
+        let _ = window_to_hide.hide();
     } else {
         log::warn!("[Commands] Window with label {} not found", label);
     }

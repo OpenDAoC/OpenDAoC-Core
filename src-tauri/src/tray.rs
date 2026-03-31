@@ -10,9 +10,9 @@ use anyhow::Result;
 
 //use crate::commands;
 use crate::{
-    commands::{get_active_windows, get_daoc_pid, set_active_windows, set_current_window},
+    commands::{get_daoc_pid, set_current_window},
     constants::*,
-    ActiveBTUIWindows, CurrentWindow, DAOCProcessId,
+    CurrentWindow, DAOCProcessId,
 };
 
 #[cfg(windows)]
@@ -31,48 +31,56 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             let open_windows = app.webview_windows();
             log::info!("[Tray] Hiding all windows");
 
-            let mut active: Vec<String> = vec![];
             for (l, w) in open_windows {
-                if !w.is_visible().unwrap() {
-                    log::info!("active window {} minimized", l);
-                    active.push(l.clone());
-                }
-                if (w.label() == "launcher" || l == "launcher") {
-                    w.minimize().unwrap();
+                if w.label() == "launcher" || l == "launcher" {
+                    let _ = w.minimize();
                     continue;
                 }
                 log::info!("[Tray] w.hide() {}", l);
-                w.hide().unwrap();
+                let _ = w.hide();
             }
-            //we don't need this anymore - set_active_windows(active, app.state::<ActiveBTUIWindows>());
+            set_current_window(app.state::<CurrentWindow>(), 0);
+        }
+        HIDE_OVERLAYS_NAME => {
+            // Minimize BTUI overlay windows (map, craft, etc.) but do NOT
+            // touch the launcher. Using minimize() (not hide()) so that
+            // SHOW_ALL_ACTIVE_NAME can distinguish system-tab-out (minimized)
+            // from user-explicitly-closed (hidden via hide_btui_window).
+            let open_windows = app.webview_windows();
+            log::info!("[Tray] Minimizing overlay windows (leaving launcher)");
+
+            for (l, w) in open_windows {
+                if w.label() == "launcher" || l == "launcher" {
+                    continue;
+                }
+                // Only minimize if currently visible — don't touch windows
+                // the user already closed (they are hidden, not minimized).
+                let is_visible = w.is_visible().unwrap_or(false);
+                if is_visible {
+                    log::info!("[Tray] w.minimize() {}", l);
+                    let _ = w.minimize();
+                }
+            }
             set_current_window(app.state::<CurrentWindow>(), 0);
         }
         SHOW_ALL_ACTIVE_NAME => {
             let open_windows = app.webview_windows();
             log::info!("[Tray] Showing active windows");
 
-            let active = get_active_windows(app.state::<ActiveBTUIWindows>());
             for (l, w) in open_windows {
-                if (w.label() == "launcher" || l == "launcher") {
+                if w.label() == "launcher" || l == "launcher" {
                     continue;
                 }
-                /*
-                for label in &active {
-                    if label == &l {
-                        log::debug!("active window {} unminimized", l);
-                        w.show().unwrap();
-                        log::debug!("[Tray] w.show() {}", l);
-                        break;
-                    }
-                }*/
-                if (w.is_minimized().unwrap()) {
-                  //  w.unminimize().unwrap();
-                    log::info!("[Tray] window {} is unminimized, don't show", l);
-                } else {
-                    
-                 w.show().unwrap();
+                // Only restore windows that were minimized by the OS (e.g. when
+                // the game entered exclusive fullscreen). Windows the user
+                // explicitly closed are hidden via hide() and will have
+                // is_minimized() == false — those must stay hidden.
+                let minimized = w.is_minimized().unwrap_or(false);
+                if minimized {
+                    let _ = w.unminimize();
+                    let _ = w.show();
+                    log::info!("[Tray] w.unminimize()+show() {}", l);
                 }
-                log::info!("[Tray] w.show() {}", l);
             }
             set_current_window(app.state::<CurrentWindow>(), 0);
         }
@@ -239,7 +247,11 @@ impl Tray {
 fn process_window_hide_show(app: AppHandle, window_needed: &str) {
     match window_needed {
         LAUNCHER_WINDOW_NAME => {
-            //Launcher is always open
+            if let Some(win) = app.get_webview_window(LAUNCHER_WINDOW_NAME) {
+                let _ = win.unminimize();
+                let _ = win.show();
+                let _ = win.set_focus();
+            }
             set_current_window(app.state::<CurrentWindow>(), 0);
         }
         CRAFTING_WINDOW_NAME => {

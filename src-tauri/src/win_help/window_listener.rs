@@ -21,7 +21,7 @@ use windows::{
 
 use crate::{
     commands::{get_daoc_pid, set_btui_active, set_daoc_active},
-    constants::{HIDE_ALL_NAME, LAUNCHER_WINDOW_NAME, SHOW_ALL_ACTIVE_NAME},
+    constants::{HIDE_OVERLAYS_NAME, LAUNCHER_WINDOW_NAME, SHOW_ALL_ACTIVE_NAME},
     tray::hide_show,
     AppState, DAOCProcessId, APP_HANDLE,
 };
@@ -139,12 +139,19 @@ unsafe extern "system" fn event_callback(
         let state = app_handle().state::<AppState>();
         set_daoc_active(&false, state.clone());
         set_btui_active(&true, state.clone());
-        //hide_show(SHOW_ALL_ACTIVE_NAME, app_handle());
         return;
-    } else {
-        log::debug!("Got Other focus hide all windows");
-        hide_show(HIDE_ALL_NAME, app_handle());
     }
+    if window_title.contains("Blackthorn Launcher") {
+        log::debug!("Got Launcher focus");
+        let state = app_handle().state::<AppState>();
+        set_daoc_active(&false, state.clone());
+        set_btui_active(&false, state.clone());
+        return;
+    }
+    // Some other application got focus — hide overlay windows but leave
+    // the launcher untouched so the user can still reach it.
+    log::debug!("Got Other focus, hiding BTUI overlay windows");
+    hide_show(HIDE_OVERLAYS_NAME, app_handle());
     // Print the handle and the retrieved title of the new foreground window.
     log::debug!(
         "Foreground window changed to: HWND({:?}) - Title: {}",
