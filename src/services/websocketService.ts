@@ -365,6 +365,9 @@ export class WebSocketService {
               console.error("[WS Svc] SpecSwap INI handling failed:", error);
             });
           break;
+        case MessageType.AccountHomeUpdate:
+          emit("accounthomeupdate", {});
+          break;
         default:
           console.log(`[WS Svc] Unknown message type: ${message.Type}`);
 

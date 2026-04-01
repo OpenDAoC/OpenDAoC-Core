@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
+import { useListen } from "../hooks/useListen";
 import { invoke } from "@tauri-apps/api/core";
 import { useNavigate } from "react-router-dom";
 import { Config } from "../models/config";
@@ -67,6 +68,7 @@ export interface LauncherAccountHome {
   friends: LauncherFriendSummary[];
   pendingFriendRequests: LauncherFriendRequest[];
   activityFeed: LauncherFriendActivity[];
+  characterPage?: number;
 }
 
 interface UseLoginActionsParams {
@@ -384,8 +386,7 @@ export function useLoginActions({
     }
   };
 
-  const refreshAccountHome = async () => {
-    console.log("refreshAccountHome");
+  const refreshAccountHome = useCallback(async () => {
     try {
       const response = await httpGet(`account/home`);
       if (response?.success && response.accountHome) {
@@ -401,7 +402,10 @@ export function useLoginActions({
       console.error("Failed to refresh account home", e);
       return { success: false, error: "Failed to refresh account data." };
     }
-  };
+  }, []);
+
+  // Refresh account home whenever the server pushes an AccountHomeUpdate (Type 18).
+  useListen("accounthomeupdate", refreshAccountHome);
 
   const updateDisplayName = async (displayName: string) => {
     try {
@@ -522,6 +526,46 @@ export function useLoginActions({
     }
   };
 
+  const removeFriend = async (accountName: string) => {
+    try {
+      const response = await httpPost(`account/friends/remove`, {
+        targetIdentifier: accountName,
+      });
+
+      if (response?.success) {
+        applyAccountHome(response);
+        return { success: true };
+      }
+
+      return {
+        success: false,
+        error: response?.error || "Failed to remove friend.",
+      };
+    } catch (e) {
+      console.error("Failed to remove friend", e);
+      return { success: false, error: "Failed to remove friend." };
+    }
+  };
+
+  const setCharacterPage = async (page: 1 | 2) => {
+    try {
+      const response = await httpPost(`account/character-page`, { page });
+
+      if (response?.success) {
+        applyAccountHome(response);
+        return { success: true };
+      }
+
+      return {
+        success: false,
+        error: response?.error || "Failed to set character page.",
+      };
+    } catch (e) {
+      console.error("Failed to set character page", e);
+      return { success: false, error: "Failed to set character page." };
+    }
+  };
+
   return {
     details,
     setDetails,
@@ -544,6 +588,8 @@ export function useLoginActions({
     setFriendFavorite,
     sendFriendRequest,
     respondToFriendRequest,
+    removeFriend,
+    setCharacterPage,
     handleKeyDown,
     shouldSuppressErrorMessage,
   };
