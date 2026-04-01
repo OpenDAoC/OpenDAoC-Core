@@ -78,7 +78,7 @@ namespace DOL.GS.PacketHandler
 			{
 				throw new Exception("CharacterOverview requested for unknown realm " + realm);
 			}
-			int firstSlot = (byte)realm * 100;
+			int firstSlot = (byte)realm * 100 + (m_gameClient.CharacterPage == 2 ? 10 : 0);
 
 			using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.CharacterOverview)))
 			{
