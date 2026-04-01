@@ -380,7 +380,8 @@ namespace BlackthornLauncher
         Dialog = 14,
         ItemDelve = 15,
         CurrentCraftQueue = 16,
-        SpecSwap = 17
+        SpecSwap = 17,
+        AccountHomeUpdate = 18
     }
     public class WebSocketBaseMessage
     {

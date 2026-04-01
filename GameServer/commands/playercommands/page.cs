@@ -34,18 +34,21 @@ namespace DOL.GS.Commands
             client.CharacterPage = page;
 
             // DbAccountXCustomParam is already loaded via the Relation on DbAccount (AutoLoad = true).
-            // Update in-memory only — dirty relations are persisted automatically when SaveObject(Account)
-            // is called at disconnect, so no explicit DB call is needed here.
+            // We update in-memory and save immediately on the game loop (single row — cheap).
+            // Deferring to disconnect is not safe: the player could log out and back in before
+            // the disconnect save runs, causing the next session to load the old value.
             var existing = Array.Find(client.Account.CustomParams ?? [], p => p.KeyName == "CharacterPage");
             if (existing != null)
             {
                 existing.Value = page.ToString(); // setter marks Dirty = true
+                GameServer.Database.SaveObject(existing);
             }
             else
             {
-                // First time this account uses /page — add a new entry and extend the loaded array
-                // so it will be INSERT-ed by SaveObjectRelations at disconnect.
+                // First time this account uses /page — insert the row and extend the loaded array
+                // so SaveObjectRelations at disconnect doesn't try to INSERT it a second time.
                 var newParam = new DbAccountXCustomParam(client.Account.Name, "CharacterPage", page.ToString());
+                GameServer.Database.AddObject(newParam); // marks IsPersisted = true
                 var current = client.Account.CustomParams ?? [];
                 var extended = new DbAccountXCustomParam[current.Length + 1];
                 Array.Copy(current, extended, current.Length);

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 
@@ -19,11 +20,19 @@ namespace DOL.GS
 				return null;
 			}
 
+				int characterPage = 1;
+			DbAccountXCustomParam pageParam = Array.Find(account.CustomParams ?? [], p => p.KeyName == "CharacterPage");
+			if (pageParam != null && int.TryParse(pageParam.Value, out int pg) && (pg == 1 || pg == 2))
+			{
+				characterPage = pg;
+			}
+
 			return new AccountHomeDto
 			{
 				accountName = account.Name,
 				displayName = GetDisplayName(account),
 				requiresDisplayName = string.IsNullOrWhiteSpace(GetDisplayName(account)),
+				characterPage = characterPage,
 				status = BuildAccountStatus(account),
 				friends = BuildFriendSummaries(account),
 				pendingFriendRequests = BuildPendingRequestSummaries(account.Name),
@@ -279,6 +288,41 @@ namespace DOL.GS
 			}
 
 			return TryRespondToFriendRequest(player.Client.Account.Name, request.ObjectId, accept, out message);
+		}
+
+		public static bool TryRemoveFriend(string accountName, string targetIdentifier, out string message)
+		{
+			message = string.Empty;
+			DbAccount account = GetAccount(accountName);
+			if (account == null)
+			{
+				message = "You must be logged in to use friends.";
+				return false;
+			}
+
+			if (!EnsureDisplayNameConfigured(account, out message))
+			{
+				return false;
+			}
+
+			DbAccount targetAccount = ResolveAccountFromIdentifier(targetIdentifier);
+			if (targetAccount == null)
+			{
+				message = "That character does not exist.";
+				return false;
+			}
+
+			if (!AreFriends(account, targetAccount.Name))
+			{
+				message = $"You are not friends with {GetEffectiveDisplayName(targetAccount)}.";
+				return false;
+			}
+
+			RemoveFriendship(account, targetAccount);
+			PushAccountHomeUpdate(account.Name);
+			PushAccountHomeUpdate(targetAccount.Name);
+			message = $"Removed {GetEffectiveDisplayName(targetAccount)} from your friends.";
+			return true;
 		}
 
 		public static bool TryRemoveFriend(GamePlayer player, string targetIdentifier, out string message)
@@ -784,8 +828,22 @@ namespace DOL.GS
 			}
 		}
 
+		private static void PushAccountHomeUpdate(string accountName)
+		{
+			string token = BlackthornWebSocket.GetAccountToken(accountName);
+			if (string.IsNullOrEmpty(token)) return;
+			string json = Newtonsoft.Json.JsonConvert.SerializeObject(new
+			{
+				Type = BTWebSocketMessageType.AccountHomeUpdate,
+				Data = new { }
+			});
+			_ = BTWebSocketServer.SendTo(token, json);
+		}
+
 		private static void NotifyIncomingRequest(string targetAccountName, string requesterCharacterName, string requesterDisplayName)
 		{
+			PushAccountHomeUpdate(targetAccountName);
+
 			BTPlayer targetPlayer = GetOnlinePlayerForAccount(targetAccountName);
 			if (targetPlayer == null)
 			{
@@ -800,6 +858,9 @@ namespace DOL.GS
 
 		private static void NotifyAccepted(string targetAccountName, string requesterAccountName)
 		{
+			PushAccountHomeUpdate(targetAccountName);
+			PushAccountHomeUpdate(requesterAccountName);
+
 			DbAccount targetAccount = GetAccount(targetAccountName);
 			DbAccount requesterAccount = GetAccount(requesterAccountName);
 
@@ -818,6 +879,8 @@ namespace DOL.GS
 
 		private static void NotifyDeclined(string targetAccountName, string requesterAccountName)
 		{
+			PushAccountHomeUpdate(requesterAccountName);
+
 			DbAccount targetAccount = GetAccount(targetAccountName);
 			BTPlayer requesterPlayer = GetOnlinePlayerForAccount(requesterAccountName);
 			if (requesterPlayer != null)
@@ -1024,6 +1087,7 @@ namespace DOL.GS
 		public string accountName { get; set; }
 		public string displayName { get; set; }
 		public bool requiresDisplayName { get; set; }
+		public int characterPage { get; set; } = 1;
 		public FriendStatusDto status { get; set; }
 		public List<FriendSummaryDto> friends { get; set; } = new List<FriendSummaryDto>();
 		public List<FriendRequestSummaryDto> pendingFriendRequests { get; set; } = new List<FriendRequestSummaryDto>();
