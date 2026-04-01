@@ -1,4 +1,4 @@
-use std::{ffi::c_void, ptr::null_mut};
+use std::{ffi::c_void, ptr::null_mut, sync::atomic::{AtomicU64, Ordering}, time::{SystemTime, UNIX_EPOCH}};
 
 use tauri::{AppHandle, Manager};
 use windows::{
@@ -12,8 +12,9 @@ use windows::{
             Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK},
             WindowsAndMessaging::{
                 DispatchMessageW, EnumWindows, GetMessageW, GetWindowTextW,
-                GetWindowThreadProcessId, IsWindowVisible, SetForegroundWindow, TranslateMessage,
-                EVENT_SYSTEM_FOREGROUND, MSG, WINEVENT_OUTOFCONTEXT,
+                GetWindowThreadProcessId, IsWindowVisible, LockSetForegroundWindow, LSFW_LOCK,
+                LSFW_UNLOCK, SetForegroundWindow, TranslateMessage, EVENT_SYSTEM_FOREGROUND, MSG,
+                WINEVENT_OUTOFCONTEXT,
             },
         },
     },
@@ -26,6 +27,35 @@ use crate::{
     AppState, DAOCProcessId, APP_HANDLE,
 };
 use anyhow::{anyhow, Error};
+
+/// Timestamp (ms since UNIX epoch) of the last time SHOW_ALL_ACTIVE successfully
+/// showed overlay windows. Used to debounce transient "Other" focus events that
+/// fire right after ALT+TAB completes (task switcher teardown, DWM updates, etc.)
+/// which would otherwise call HIDE_OVERLAYS and immediately re-hide the windows.
+static OVERLAYS_LAST_SHOWN_MS: AtomicU64 = AtomicU64::new(0);
+
+/// Called by tray::hide_show(SHOW_ALL_ACTIVE_NAME) when it actually restores
+/// at least one overlay window. Records the current wall-clock time so the
+/// "Other" branch in event_callback can ignore transient focus events.
+pub fn note_overlays_shown() {
+    let ms = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0);
+    OVERLAYS_LAST_SHOWN_MS.store(ms, Ordering::Relaxed);
+}
+
+fn ms_since_overlays_shown() -> u64 {
+    let stored = OVERLAYS_LAST_SHOWN_MS.load(Ordering::Relaxed);
+    if stored == 0 {
+        return u64::MAX;
+    }
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0);
+    now.saturating_sub(stored)
+}
 
 fn app_handle<'a>() -> &'a AppHandle {
     APP_HANDLE.get().unwrap()
@@ -103,7 +133,9 @@ unsafe extern "system" fn event_callback(
     log::info!("Current pid is {}", pid);
     if pid == 0 {
         log::info!("DAOC has exited, showing launcher and disabling hook");
-        // Bring the launcher back to the foreground when the game closes
+        // Release any foreground lock before showing the launcher so its
+        // own SetForegroundWindow call is not blocked.
+        let _ = LockSetForegroundWindow(LSFW_UNLOCK);
         hide_show(LAUNCHER_WINDOW_NAME, &app_handle());
         UnhookWinEvent(h_win_event_hook);
         return;
@@ -128,6 +160,9 @@ unsafe extern "system" fn event_callback(
 
     if window_title.contains("Dark Age of Camelot") {
         log::info!("Got game focus");
+        // User went back to the game — release the lock so the game can hold
+        // the foreground normally and BTUI overlays behave as expected.
+        let _ = LockSetForegroundWindow(LSFW_UNLOCK);
         hide_show(SHOW_ALL_ACTIVE_NAME, app_handle());
         let state = app_handle().state::<AppState>();
         set_daoc_active(&true, state.clone());
@@ -135,24 +170,49 @@ unsafe extern "system" fn event_callback(
         return;
     }
     if window_title.contains("BTUI") {
+        // A BTUI overlay window (map, craft, etc.) has focus. These are our
+        // own process windows with always_on_top, so they stay visible
+        // regardless. Hold the foreground lock so the game cannot
+        // programmatically steal focus while the user is interacting with
+        // an overlay — this also keeps the launcher visible if it was open.
         log::debug!("Got BTUI focus");
+        let _ = LockSetForegroundWindow(LSFW_LOCK);
         let state = app_handle().state::<AppState>();
         set_daoc_active(&false, state.clone());
         set_btui_active(&true, state.clone());
         return;
     }
     if window_title.contains("Blackthorn Launcher") {
+        // Launcher gained focus (e.g. via ALT+TAB or taskbar click). Lock
+        // SetForegroundWindow so the game cannot programmatically reclaim
+        // focus ~0.5 s later. User-initiated focus changes bypass this lock.
         log::debug!("Got Launcher focus");
+        let _ = LockSetForegroundWindow(LSFW_LOCK);
+        // Hide all BTUI overlay windows when the launcher gets focus.
+        // They are always_on_top and would otherwise float on top of the
+        // launcher, making it appear as if the launcher is not visible.
+        // HIDE_OVERLAYS uses minimize() (not hide()), so SHOW_ALL_ACTIVE
+        // will correctly restore them when the user clicks back into the game.
+        hide_show(HIDE_OVERLAYS_NAME, app_handle());
         let state = app_handle().state::<AppState>();
         set_daoc_active(&false, state.clone());
         set_btui_active(&false, state.clone());
         return;
     }
-    // Some other application got focus — hide overlay windows but leave
-    // the launcher untouched so the user can still reach it.
+    // Some other, unrelated application got focus — release the lock and
+    // minimize BTUI overlay windows, but leave the launcher untouched.
+    // Guard: if SHOW_ALL_ACTIVE just restored overlays less than 500 ms ago,
+    // this event is almost certainly a transient OS focus change caused by
+    // the ALT+TAB switcher teardown or DWM cleanup — not a real app switch.
+    // Suppress HIDE_OVERLAYS in that window to prevent an immediate re-hide.
     log::debug!("Got Other focus, hiding BTUI overlay windows");
+    let _ = LockSetForegroundWindow(LSFW_UNLOCK);
+    let elapsed = ms_since_overlays_shown();
+    if elapsed < 500 {
+        log::debug!("[OtherFocus] Suppressing HIDE_OVERLAYS — only {}ms since last show", elapsed);
+        return;
+    }
     hide_show(HIDE_OVERLAYS_NAME, app_handle());
-    // Print the handle and the retrieved title of the new foreground window.
     log::debug!(
         "Foreground window changed to: HWND({:?}) - Title: {}",
         hwnd.0,

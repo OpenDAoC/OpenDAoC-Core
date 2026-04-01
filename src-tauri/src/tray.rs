@@ -1,5 +1,11 @@
 use std::{ptr::null_mut, sync::Mutex, time::Duration};
 
+// Labels of BTUI overlay windows that were hidden by HIDE_OVERLAYS so that
+// SHOW_ALL_ACTIVE can restore exactly those windows.  This is preferred over
+// relying on is_minimized(), which returns false for skip_taskbar windows that
+// were minimized via minimize() (they become hidden, not iconified).
+static OVERLAY_RESTORE_LIST: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
 use tauri::{
     menu::{Menu, MenuBuilder, MenuEvent},
     tray::TrayIconBuilder,
@@ -42,47 +48,79 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             set_current_window(app.state::<CurrentWindow>(), 0);
         }
         HIDE_OVERLAYS_NAME => {
-            // Minimize BTUI overlay windows (map, craft, etc.) but do NOT
-            // touch the launcher. Using minimize() (not hide()) so that
-            // SHOW_ALL_ACTIVE_NAME can distinguish system-tab-out (minimized)
-            // from user-explicitly-closed (hidden via hide_btui_window).
+            // Hide BTUI overlay windows but leave the launcher untouched.
+            // We use hide() (not minimize()) because BTUI windows have
+            // skip_taskbar=true, which means minimize() does not make
+            // is_minimized() return true — the window just becomes invisible.
+            // We track which labels we hide so SHOW_ALL_ACTIVE can restore them.
+            let mut restore_list = OVERLAY_RESTORE_LIST.lock().unwrap();
             let open_windows = app.webview_windows();
-            log::info!("[Tray] Minimizing overlay windows (leaving launcher)");
+            log::info!("[Tray] Hiding overlay windows (leaving launcher)");
 
             for (l, w) in open_windows {
                 if w.label() == "launcher" || l == "launcher" {
                     continue;
                 }
-                // Only minimize if currently visible — don't touch windows
-                // the user already closed (they are hidden, not minimized).
                 let is_visible = w.is_visible().unwrap_or(false);
-                if is_visible {
-                    log::info!("[Tray] w.minimize() {}", l);
-                    let _ = w.minimize();
+                if is_visible && !restore_list.contains(&l) {
+                    log::info!("[Tray] w.hide() overlay {}", l);
+                    let _ = w.hide();
+                    restore_list.push(l);
                 }
             }
+            drop(restore_list);
             set_current_window(app.state::<CurrentWindow>(), 0);
         }
         SHOW_ALL_ACTIVE_NAME => {
-            let open_windows = app.webview_windows();
-            log::info!("[Tray] Showing active windows");
+            // Drain the list of windows we hid in HIDE_OVERLAYS.
+            let to_restore: Vec<String> = {
+                let mut list = OVERLAY_RESTORE_LIST.lock().unwrap();
+                list.drain(..).collect()
+            };
+            log::info!("[Tray] Showing active windows, restore list: {:?}", to_restore);
 
+            let mut any_restored = false;
+
+            // Restore windows tracked by our own hide-list.
+            for label in &to_restore {
+                if let Some(w) = app.get_webview_window(label) {
+                    let _ = w.show();
+                    log::info!("[Tray] w.show() from restore list {}", label);
+                    any_restored = true;
+                }
+            }
+
+            // Also handle windows genuinely minimised by the OS (e.g. the game
+            // entered exclusive fullscreen) which were not tracked by our list.
+            let open_windows = app.webview_windows();
             for (l, w) in open_windows {
                 if w.label() == "launcher" || l == "launcher" {
                     continue;
                 }
-                // Only restore windows that were minimized by the OS (e.g. when
-                // the game entered exclusive fullscreen). Windows the user
-                // explicitly closed are hidden via hide() and will have
-                // is_minimized() == false — those must stay hidden.
+                if to_restore.contains(&l) {
+                    continue; // already handled above
+                }
                 let minimized = w.is_minimized().unwrap_or(false);
                 if minimized {
                     let _ = w.unminimize();
                     let _ = w.show();
                     log::info!("[Tray] w.unminimize()+show() {}", l);
+                    any_restored = true;
                 }
             }
+
             set_current_window(app.state::<CurrentWindow>(), 0);
+            // show()/unminimize() transiently steal the foreground. Hand it
+            // straight back so the overlays stay visible (always_on_top) but
+            // keyboard input stays with the game.
+            if any_restored {
+                // Record the show time BEFORE calling set_foreground so the
+                // debounce in event_callback covers events queued by set_foreground.
+                #[cfg(windows)]
+                crate::win_help::window_listener::note_overlays_shown();
+                let pid = get_daoc_pid(app.state::<DAOCProcessId>());
+                unsafe { set_foreground(pid) };
+            }
         }
         CRAFTING_WINDOW_NAME => {
             process_window_hide_show(app.clone(), CRAFTING_WINDOW_NAME);
@@ -253,6 +291,10 @@ fn process_window_hide_show(app: AppHandle, window_needed: &str) {
                 let _ = win.set_focus();
             }
             set_current_window(app.state::<CurrentWindow>(), 0);
+            // Return early — do NOT fall through to set_foreground(pid) at the
+            // bottom of this function. Handing focus back to the game right
+            // after showing the launcher would push it behind the game window.
+            return;
         }
         CRAFTING_WINDOW_NAME => {
             let _ = app.emit(

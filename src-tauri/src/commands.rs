@@ -1052,6 +1052,13 @@ pub fn show_open_window(window: WebviewWindow, label: String) {
 pub fn set_game_focused(state: State<DAOCProcessId>) {
     log::debug!("got set game focused");
     let pid = get_daoc_pid(state);
+    // Release any foreground lock that was held while the launcher or a BTUI
+    // window had focus, so the game's SetForegroundWindow call succeeds.
+    #[cfg(windows)]
+    unsafe {
+        use windows::Win32::UI::WindowsAndMessaging::{LockSetForegroundWindow, LSFW_UNLOCK};
+        let _ = LockSetForegroundWindow(LSFW_UNLOCK);
+    }
     unsafe {
         set_foreground(pid);
     }
