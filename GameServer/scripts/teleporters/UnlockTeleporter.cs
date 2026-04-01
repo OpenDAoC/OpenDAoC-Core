@@ -31,7 +31,7 @@ namespace DOL.GS.Scripts
         private static readonly List<string> midLocationsToCheck = new List<string>
         {
             "Svasud Faste", "Vindsaul Faste", "Jordheim", "Nalliten", "Mularn", "Haggerfel", "Vasudheim", "Fort Veldon",
-            "Audliten", "Huginfell", "Fort Atla", "Galplen", "Gna Faste", "Raumarik Encampment", "West Skona", "Vanern Swamp Encampment", "Housing"
+            "Audliten", "Huginfel", "Fort Atla", "Galplen", "Gna Faste", "Raumarik Encampment", "West Skona", "Vanern Swamp Encampment", "Housing"
         };
 
         private static readonly ConcurrentDictionary<string, HashSet<UnlockTeleporter>> unLock
@@ -200,7 +200,7 @@ namespace DOL.GS.Scripts
                 "Fort Veldon"              => $"[Fort Veldon] in Vale of Mularn ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Audliten"                 => $"[Audliten] in East Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Raumarik Encampment"      => $"[Raumarik Encampment] in West Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Huginfell"                => $"[Huginfell] in West Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Huginfel"                 => $"[Huginfel] in West Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Nalliten"                 => $"[Nalliten] in Gotar ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Gna Faste"                => $"[Gna Faste] in Myrkwood Forest ({GetSilverCostForLocation(btplayer, location)}s)",
                 "West Skona"               => $"[West Skona] in Skona Ravine ({GetSilverCostForLocation(btplayer, location)}s)",
