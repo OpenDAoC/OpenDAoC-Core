@@ -1003,7 +1003,7 @@ namespace DOL.GS
 				{
                     obj.AddDQRewardq(quest);
 
-                    if (!quest.Givers.Contains(obj))
+                    if (obj != null && !quest.Givers.Contains(obj))
                     {
                         quest.Givers.Add(obj);
                     } 
@@ -1016,7 +1016,7 @@ namespace DOL.GS
 					//DataQuestManager.Quests.AddOrUpdate(quest.ID, key => dq, (key, existingQuest) => dq);
 					obj.AddDQRewardq(quest);
 
-					if (!quest.Givers.Contains(obj))
+					if (obj != null && !quest.Givers.Contains(obj))
 					{
 						quest.Givers.Add(obj);
 					}

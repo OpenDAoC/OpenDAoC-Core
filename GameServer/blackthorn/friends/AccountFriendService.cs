@@ -87,12 +87,11 @@ namespace DOL.GS
 			return true;
 		}
 
-		public static bool TrySetFavorite(string accountName, string friendAccountName, bool isFavorite, out string error)
+		public static bool TrySetFavorite(string accountName, string friendId, bool isFavorite, out string error)
 		{
 			error = string.Empty;
 			DbAccount account = GetAccount(accountName);
-			DbAccount friendAccount = GetAccount(friendAccountName);
-			if (account == null || friendAccount == null)
+			if (account == null)
 			{
 				error = "Account not found.";
 				return false;
@@ -103,10 +102,10 @@ namespace DOL.GS
 				return false;
 			}
 
-			DbFriend friendRow = FindFriendRow(account.Name, friendAccount.Name);
+			DbFriend friendRow = FindFriendRowById(account.Name, friendId);
 			if (friendRow == null)
 			{
-				error = "That account is not on your friends list.";
+				error = "That friend entry was not found.";
 				return false;
 			}
 
@@ -174,7 +173,7 @@ namespace DOL.GS
 			if (reverseRequest != null)
 			{
 				string responseMessage;
-				if (!TryRespondToFriendRequest(fromAccount.Name, toAccount.Name, true, out responseMessage))
+				if (!TryRespondToFriendRequest(fromAccount.Name, reverseRequest.ObjectId, true, out responseMessage))
 				{
 					return FriendOperationResult.Fail(responseMessage);
 				}
@@ -206,12 +205,11 @@ namespace DOL.GS
 			return FriendOperationResult.Ok($"Friend request sent to {GetEffectiveDisplayName(toAccount)}{targetLabel}.");
 		}
 
-		public static bool TryRespondToFriendRequest(string targetAccountName, string requesterAccountName, bool accept, out string message)
+		public static bool TryRespondToFriendRequest(string targetAccountName, string requestId, bool accept, out string message)
 		{
 			message = string.Empty;
 			DbAccount targetAccount = GetAccount(targetAccountName);
-			DbAccount requesterAccount = GetAccount(requesterAccountName);
-			if (targetAccount == null || requesterAccount == null)
+			if (targetAccount == null)
 			{
 				message = "Friend request account data was not found.";
 				return false;
@@ -222,10 +220,17 @@ namespace DOL.GS
 				return false;
 			}
 
-			DbFriendRequest request = FindPendingRequest(requesterAccount.Name, targetAccount.Name);
+			DbFriendRequest request = FindPendingRequestById(targetAccount.Name, requestId);
 			if (request == null)
 			{
 				message = "That friend request is no longer pending.";
+				return false;
+			}
+
+			DbAccount requesterAccount = GetAccount(request.FromAccountName);
+			if (requesterAccount == null)
+			{
+				message = "Friend request account data was not found.";
 				return false;
 			}
 
@@ -273,7 +278,7 @@ namespace DOL.GS
 				return false;
 			}
 
-			return TryRespondToFriendRequest(player.Client.Account.Name, request.FromAccountName, accept, out message);
+			return TryRespondToFriendRequest(player.Client.Account.Name, request.ObjectId, accept, out message);
 		}
 
 		public static bool TryRemoveFriend(GamePlayer player, string targetIdentifier, out string message)
@@ -449,6 +454,8 @@ namespace DOL.GS
 
 					return new FriendSummaryDto
 					{
+						friendId = friendRow.ObjectId,
+						accountName = friendAccount.Name,
 						displayName = GetEffectiveDisplayName(friendAccount),
 						isFavorite = friendRow.IsFavorite,
 						isOnline = onlinePlayer != null,
@@ -482,6 +489,8 @@ namespace DOL.GS
 					DbAccount requesterAccount = GetAccount(request.FromAccountName);
 					return new FriendRequestSummaryDto
 					{
+						requestId = request.ObjectId,
+						requesterAccountName = request.FromAccountName,
 						requesterDisplayName = GetEffectiveDisplayName(requesterAccount),
 						requesterCharacterName = request.RequestCharacterName,
 						createdAt = request.CreatedAt
@@ -540,6 +549,17 @@ namespace DOL.GS
 			}
 
 			return fromAccount.OutgoingFriendRequests?.Where(r => r != null && r.IsPending && NormalizeAccountName(r.ToAccountName) == NormalizeAccountName(toAccountName)).OrderByDescending(r => r.CreatedAt).FirstOrDefault();
+		}
+
+		private static DbFriendRequest FindPendingRequestById(string targetAccountName, string requestId)
+		{
+			if (string.IsNullOrWhiteSpace(requestId))
+			{
+				return null;
+			}
+
+			return GetPendingRequestsForAccount(targetAccountName)
+				.FirstOrDefault(request => string.Equals(request.ObjectId, requestId, StringComparison.Ordinal));
 		}
 
 		private static DbFriendRequest FindPendingRequestForIdentifier(string targetAccountName, string requesterIdentifier)
@@ -664,6 +684,22 @@ namespace DOL.GS
 			}
 
 			return account.Friends?.FirstOrDefault(f => f != null && NormalizeAccountName(f.FriendAccountName) == NormalizeAccountName(friendAccountName));
+		}
+
+		private static DbFriend FindFriendRowById(string accountName, string friendId)
+		{
+			if (string.IsNullOrWhiteSpace(friendId))
+			{
+				return null;
+			}
+
+			DbAccount account = GetAccount(accountName);
+			if (account == null)
+			{
+				return null;
+			}
+
+			return account.Friends?.FirstOrDefault(friend => friend != null && string.Equals(friend.ObjectId, friendId, StringComparison.Ordinal));
 		}
 
 		private static void DeleteFriendRow(string accountName, string friendAccountName)
@@ -996,6 +1032,8 @@ namespace DOL.GS
 
 	internal sealed class FriendSummaryDto
 	{
+		public string friendId { get; set; }
+		public string accountName { get; set; }
 		public string displayName { get; set; }
 		public bool isFavorite { get; set; }
 		public bool isOnline { get; set; }
@@ -1016,6 +1054,8 @@ namespace DOL.GS
 
 	internal sealed class FriendRequestSummaryDto
 	{
+		public string requestId { get; set; }
+		public string requesterAccountName { get; set; }
 		public string requesterDisplayName { get; set; }
 		public string requesterCharacterName { get; set; }
 		public DateTime createdAt { get; set; }

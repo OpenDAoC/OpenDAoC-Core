@@ -82,6 +82,7 @@ namespace DOL.GS.Commands
                         Quest = npc.QuestsPartOf.FirstOrDefault(),
                         Giver = npc
                     });
+                    if (zoneQuests.Count > 10) break;
                 }
             }
             if (zoneQuests.Count == 0)

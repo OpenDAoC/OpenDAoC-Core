@@ -72,7 +72,7 @@ namespace Blackthorn.GS
                     try
                     { 
                         int activeQuestCount = CountActiveGeneratedZoneQuests(zone.ID);
-                        if (activeQuestCount >= MinQuestCountPerZone)
+                        if (activeQuestCount >= GetMinQuestsPerZone(zone))
                         {
                             continue;
                         }
@@ -136,6 +136,15 @@ namespace Blackthorn.GS
                 Interlocked.Exchange(ref _isRunning, 0);
                 log.Debug($"ZoneQuestGen tick complete: {zonesChecked} zones checked, {questsCreated} quests created, total={totalSw.ElapsedMilliseconds}ms");
             }
+        }
+
+        static int GetMinQuestsPerZone(Zone zone)
+        {
+            if (zone.IsDungeon)
+            {
+                return 6;
+            }
+            return 15;
         }
 
         private static bool IsValidGenerationZone(Zone zone)

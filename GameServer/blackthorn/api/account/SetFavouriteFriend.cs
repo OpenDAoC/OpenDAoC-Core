@@ -26,7 +26,7 @@ namespace DOL.GS
 				string error = string.Empty;
 
 				if (dto != null)
-					success = AccountFriendService.TrySetFavorite(accountName, dto.friendAccountName, dto.isFavorite, out error);
+					success = AccountFriendService.TrySetFavorite(accountName, dto.friendId, dto.isFavorite, out error);
 
 				await context.Response.WriteAsJsonAsync(new
 				{
@@ -43,7 +43,7 @@ namespace DOL.GS
 
 	public class SetFavouriteFriendDto
 	{
-		public string friendAccountName { get; set; }
+		public string friendId { get; set; }
 		public bool isFavorite { get; set; }
 	}
 }

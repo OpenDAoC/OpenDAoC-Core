@@ -22,7 +22,7 @@ namespace DOL.GS
 			GameLoopService.Instance.Post(static async state =>
 			{
 				var (context, accountName, dto, taskCompletionSource) = state;
-				if (dto == null || string.IsNullOrWhiteSpace(dto.requesterAccountName) || string.IsNullOrWhiteSpace(dto.action))
+				if (dto == null || string.IsNullOrWhiteSpace(dto.requestId) || string.IsNullOrWhiteSpace(dto.action))
 				{
 					await context.Response.WriteAsJsonAsync(new
 					{
@@ -46,7 +46,7 @@ namespace DOL.GS
 				}
 
 				string message;
-				bool success = AccountFriendService.TryRespondToFriendRequest(accountName, dto.requesterAccountName, accept, out message);
+				bool success = AccountFriendService.TryRespondToFriendRequest(accountName, dto.requestId, accept, out message);
 				await context.Response.WriteAsJsonAsync(new
 				{
 					success,
@@ -63,7 +63,7 @@ namespace DOL.GS
 
 	public class RespondToFriendRequestDto
 	{
-		public string requesterAccountName { get; set; }
+		public string requestId { get; set; }
 		public string action { get; set; }
 	}
 }

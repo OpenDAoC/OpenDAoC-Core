@@ -7,11 +7,31 @@ using Blackthorn.GS;
 using BlackthornLauncher;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
+using DOL.GS.Quests;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 
 namespace DOL.GS
 {
+    internal sealed class PolygonTooltipQuestSummary
+    {
+        public int inRangeCount { get; set; }
+    }
+
+    internal sealed class PolygonTooltipMonsterSummary
+    {
+        public int yellowCount { get; set; }
+        public int orangeCount { get; set; }
+        public int redCount { get; set; }
+        public int purpleCount { get; set; }
+    }
+
+    internal sealed class PolygonTooltipSummary
+    {
+        public PolygonTooltipQuestSummary quests { get; set; } = new();
+        public PolygonTooltipMonsterSummary monsters { get; set; } = new();
+    }
+
     internal static class VoronoiComputer
     {
         internal readonly record struct Pt(double X, double Y);
@@ -110,6 +130,47 @@ namespace DOL.GS
     [APIRoute(APIMethod.POST, "/map/exploration-polygons", "Voronoi exploration polygons for a zone", runOnGameLoop: true)]
     public class GetExplorationPolygons : InGameRouteHandler
     {
+        private static bool PointInPolygon(int x, int y, IReadOnlyList<VoronoiComputer.Pt> polygon)
+        {
+            bool inside = false;
+            for (int i = 0, j = polygon.Count - 1; i < polygon.Count; j = i++)
+            {
+                var pi = polygon[i];
+                var pj = polygon[j];
+
+                if ((pi.Y > y) != (pj.Y > y) &&
+                    x < (pj.X - pi.X) * (y - pi.Y) / ((pj.Y - pi.Y) == 0 ? 1 : (pj.Y - pi.Y)) + pi.X)
+                {
+                    inside = !inside;
+                }
+            }
+
+            return inside;
+        }
+
+        private static List<BTUIQuest> GetAllMapQuests(BTPlayer player)
+        {
+            List<BTUIQuest> playerQuests = GetQuests.GetPlayerQuests(player);
+            List<int> playerQuestIds = playerQuests.Select(q => q.ID).ToList();
+            List<int> finishedPlayerQuestIds = player.GetFinishedQuests()
+                .Where(q => q is DQRewardQ)
+                .Select(q => (q as DQRewardQ).ID)
+                .ToList();
+
+            List<BTUIQuest> availableQuests = BTCache.GetOrUpdate(
+                $"AVAILABLE_QUESTS_{player.Realm}_{player.Level}",
+                () => GetQuests.GetAvailableQuests(player.Realm, player.Level),
+                60);
+
+            availableQuests = availableQuests
+                .Where(q => !playerQuestIds.Contains(q.ID) && !finishedPlayerQuestIds.Contains(q.ID))
+                .ToList();
+
+            List<BTUIQuest> allQuests = playerQuests.ToList();
+            allQuests.AddRange(availableQuests);
+            return allQuests;
+        }
+
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
             string btToken = c.Request.Headers["BT"];
@@ -120,11 +181,11 @@ namespace DOL.GS
             }
 
             BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
-            if (player == null)
+            /*if (player == null)
             {
                 await c.Response.WriteAsJsonAsync(new { success = false, error = "no player" });
-                return;
-            }
+               return;
+            }*/
 
             using var reader = new StreamReader(c.Request.Body);
             var body = await reader.ReadToEndAsync();
@@ -148,6 +209,20 @@ namespace DOL.GS
             }
 
             const double ZoneBounds = 65536.0;
+            byte playerLevel = player != null ? (byte)player.Level : (byte)1;
+
+            List<BTUIQuest> allMapQuests = new List<BTUIQuest>();
+            if (player != null) allMapQuests = GetAllMapQuests(player);
+            int minimumRecommendedLevel = Math.Max(0, playerLevel - 1);
+            int maximumRecommendedLevel = playerLevel + 5;
+
+            List<BTUIQuest> questsInLevelRange = allMapQuests
+                .Where(quest => quest.RecommendedLevel >= minimumRecommendedLevel && quest.RecommendedLevel <= maximumRecommendedLevel)
+                .ToList();
+
+            List<GameNPC> zoneMobs = zone.GetNPCsOfZone(new[] { eRealm.None }, 0, 0, 0, 0, false)
+                .Where(npc => npc.CurrentZone?.ID == zone.ID)
+                .ToList();
 
             var sites = zoneSites
                 .Select(npc => new VoronoiComputer.Pt(npc.X - zone.XOffset, npc.Y - zone.YOffset))
@@ -164,7 +239,44 @@ namespace DOL.GS
                 var cell = VoronoiComputer.ComputeCell(i, sites, 0, ZoneBounds, ZoneBounds);
                 if (cell.Count < 3) continue;
 
-                bool discovered = player.ExploreList?.Contains(npc.InternalID) ?? false;
+                bool discovered = player?.ExploreList?.Contains(npc.InternalID) ?? false;
+
+                int questCount = questsInLevelRange
+                    .Where(quest => quest.Markers != null)
+                    .Where(quest => quest.Markers.Any(marker =>
+                        marker.zoneId == dto.zoneId &&
+                        PointInPolygon(marker.x, marker.y, cell)))
+                    .Select(quest => quest.ID)
+                    .Distinct()
+                    .Count();
+
+                PolygonTooltipMonsterSummary monsterSummary = new();
+                foreach (GameNPC zoneMob in zoneMobs)
+                {
+                    int zoneX = zoneMob.X - zone.XOffset;
+                    int zoneY = zoneMob.Y - zone.YOffset;
+                    if (!PointInPolygon(zoneX, zoneY, cell))
+                    {
+                        continue;
+                    }
+
+                    ConColor conColor = (ConColor)GameObject.GetCharacterConLevel(playerLevel, zoneMob.LevelToUse);
+                    switch (conColor)
+                    {
+                        case ConColor.YELLOW:
+                            monsterSummary.yellowCount++;
+                            break;
+                        case ConColor.ORANGE:
+                            monsterSummary.orangeCount++;
+                            break;
+                        case ConColor.RED:
+                            monsterSummary.redCount++;
+                            break;
+                        case ConColor.PURPLE:
+                            monsterSummary.purpleCount++;
+                            break;
+                    }
+                }
 
                 polygons.Add(new
                 {
@@ -174,6 +286,14 @@ namespace DOL.GS
                     aggroRange = (int)aggroRange,
                     cx = (int)Math.Round(sites[i].X),
                     cy = (int)Math.Round(sites[i].Y),
+                    tooltip = new PolygonTooltipSummary
+                    {
+                        quests = new PolygonTooltipQuestSummary
+                        {
+                            inRangeCount = questCount
+                        },
+                        monsters = monsterSummary
+                    },
                     points = cell.Select(p => new { x = (int)Math.Round(p.X), y = (int)Math.Round(p.Y) }).ToList()
                 });
             }
