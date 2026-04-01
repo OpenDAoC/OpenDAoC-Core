@@ -1,4 +1,4 @@
-using System.Threading.Tasks;
+using System;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 
@@ -31,30 +31,27 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            // Apply immediately in-memory — takes effect without waiting for DB
             client.CharacterPage = page;
 
-            // Capture primitives before the closure — never close over GameClient in background tasks
-            string accountName = client.Account.Name;
-            string pageStr = page.ToString();
-
-            // Fire-and-forget: all DB work runs on the thread pool, game thread is not blocked
-            _ = Task.Run(async () =>
+            // DbAccountXCustomParam is already loaded via the Relation on DbAccount (AutoLoad = true).
+            // Update in-memory only — dirty relations are persisted automatically when SaveObject(Account)
+            // is called at disconnect, so no explicit DB call is needed here.
+            var existing = Array.Find(client.Account.CustomParams ?? [], p => p.KeyName == "CharacterPage");
+            if (existing != null)
             {
-                var existing = await DOLDB<DbAccountXCustomParam>.SelectObjectAsync(
-                    DB.Column("KeyName").IsEqualTo("CharacterPage")
-                    .And(DB.Column("Name").IsEqualTo(accountName)));
-
-                if (existing != null)
-                {
-                    existing.Value = pageStr;
-                    GameServer.Database.SaveObject(existing);
-                }
-                else
-                {
-                    GameServer.Database.AddObject(new DbAccountXCustomParam(accountName, "CharacterPage", pageStr));
-                }
-            });
+                existing.Value = page.ToString(); // setter marks Dirty = true
+            }
+            else
+            {
+                // First time this account uses /page — add a new entry and extend the loaded array
+                // so it will be INSERT-ed by SaveObjectRelations at disconnect.
+                var newParam = new DbAccountXCustomParam(client.Account.Name, "CharacterPage", page.ToString());
+                var current = client.Account.CustomParams ?? [];
+                var extended = new DbAccountXCustomParam[current.Length + 1];
+                Array.Copy(current, extended, current.Length);
+                extended[current.Length] = newParam;
+                client.Account.CustomParams = extended;
+            }
 
             client.Out.SendMessage(
                 $"Character page set to {page}. When you log out and return to character selection, you will see page {page} characters.",
