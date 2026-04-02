@@ -1110,16 +1110,18 @@ export function LoggedInView({
                 onSave={onUpdateDisplayName}
               />
             </div>
-          ) : !hasGamePath ? (
+          ) : isTauri && !hasGamePath ? (
             <>
               <button className="li-action-btn" onClick={onOpenSetGamePath}>
                 Set Game Path
               </button>
             </>
-          ) : (
+          ) : isTauri ? (
             <button className="li-action-btn" onClick={onPlayNow}>
               Enter the Realm
             </button>
+          ) : (
+            <WebHamburgerMenuOptions />
           )}
         </div>
 
