@@ -511,6 +511,9 @@ interface LoggedInViewProps {
   onSendFriendRequest: (
     targetIdentifier: string,
   ) => Promise<{ success: boolean; error?: string; message?: string }>;
+  onRemoveFriend: (
+    friendId: string,
+  ) => Promise<{ success: boolean; error?: string }>;
   serverStats: { status?: string; loaded?: boolean };
   gamePath: string;
   onOpenSetGamePath: () => void;
@@ -861,6 +864,7 @@ export function LoggedInView({
   onUpdateStatus,
   onSetFriendFavorite,
   onSendFriendRequest,
+  onRemoveFriend,
   serverStats,
   gamePath,
   onOpenSetGamePath,
@@ -1362,6 +1366,14 @@ export function LoggedInView({
         favoriteBusy={favoriteBusy}
         favoriteStatus={favoriteStatus}
         onClose={() => setSelectedFriend(null)}
+        onRemoveFriend={async () => {
+          if (!selectedFriend) return { success: false };
+          const result = await onRemoveFriend(selectedFriend.accountName);
+          if (result.success) {
+            setSelectedFriend(null);
+          }
+          return result;
+        }}
         onToggleFavorite={async () => {
           if (!selectedFriend) {
             return;
@@ -1507,6 +1519,9 @@ interface SettingsPanelProps {
   onUpdateDisplayName: (
     displayName: string,
   ) => Promise<{ success: boolean; error?: string }>;
+  onSetCharacterPage: (
+    page: 1 | 2,
+  ) => Promise<{ success: boolean; error?: string }>;
 }
 
 function SettingsDisplayNameEditor({
@@ -1575,7 +1590,11 @@ export function SettingsPanel({
   onOpenSetGamePath,
   onContinue,
   onUpdateDisplayName,
+  onSetCharacterPage,
 }: SettingsPanelProps) {
+  const [charPageStatus, setCharPageStatus] = React.useState<string>("");
+  const [charPageIsError, setCharPageIsError] = React.useState(false);
+  const currentPage = (accountHome?.characterPage ?? 1) as 1 | 2;
   return (
     <div className="settings-overlay">
       <div className="settings-backdrop" onClick={onContinue} />
@@ -1624,6 +1643,46 @@ export function SettingsPanel({
           </svg>
         </button>
         {pathError && <div className="settings-error">{pathError}</div>}
+
+        {/* Character Page */}
+        {accountHome && (
+          <>
+            <div className="settings-section-label">Character Page</div>
+            <div style={{ display: "flex", gap: "0.5rem", width: "100%" }}>
+              {([1, 2] as const).map((page) => (
+                <button
+                  key={page}
+                  className={`li-request-${
+                    currentPage === page ? "accept" : "decline"
+                  }-btn`}
+                  style={{ flex: 1, fontSize: "11px", padding: "0.3rem 0" }}
+                  onClick={async () => {
+                    if (currentPage === page) return;
+                    setCharPageStatus("");
+                    setCharPageIsError(false);
+                    const result = await onSetCharacterPage(page);
+                    setCharPageIsError(!result.success);
+                    setCharPageStatus(
+                      result.success
+                        ? `Switched to Page ${page}.`
+                        : result.error || "Failed to set character page.",
+                    );
+                  }}
+                >
+                  Page {page}
+                </button>
+              ))}
+            </div>
+            {charPageStatus && (
+              <div
+                className={`settings-feedback ${charPageIsError ? "settings-feedback-err" : "settings-feedback-ok"}`}
+                style={{ marginTop: "0.4rem" }}
+              >
+                {charPageStatus}
+              </div>
+            )}
+          </>
+        )}
 
         {/* Display name + Save Settings */}
         {accountHome && (

@@ -76,6 +76,8 @@ function Login() {
     updateStatus,
     setFriendFavorite,
     sendFriendRequest,
+    removeFriend,
+    setCharacterPage,
     handleKeyDown,
     shouldSuppressErrorMessage,
   } = useLoginActions({
@@ -247,6 +249,7 @@ function Login() {
             onUpdateStatus={updateStatus}
             onSetFriendFavorite={setFriendFavorite}
             onSendFriendRequest={sendFriendRequest}
+            onRemoveFriend={removeFriend}
             serverStats={serverStats}
             gamePath={config.gamePath}
             onOpenSetGamePath={openSetGamePath}
@@ -272,6 +275,7 @@ function Login() {
               onUpdateStatus={updateStatus}
               onSetFriendFavorite={setFriendFavorite}
               onSendFriendRequest={sendFriendRequest}
+              onRemoveFriend={removeFriend}
               serverStats={serverStats}
               gamePath={config.gamePath}
               onOpenSetGamePath={openSetGamePath}
@@ -290,6 +294,7 @@ function Login() {
               onOpenSetGamePath={openSetGamePath}
               onContinue={() => setState("logged in")}
               onUpdateDisplayName={updateDisplayName}
+              onSetCharacterPage={setCharacterPage}
             />
           </>
         );
