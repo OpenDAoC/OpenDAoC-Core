@@ -575,6 +575,7 @@
 }
 
 .launcher-roster-item {
+  font-size: 20px;
   transition:
     border-color 120ms ease,
     background 120ms ease,
