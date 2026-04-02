@@ -110,6 +110,7 @@ function setVersionProperty(value, version) {
   return {
     ...value,
     version,
+    newVersion: version
   };
 }
 

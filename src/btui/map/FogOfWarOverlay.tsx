@@ -69,150 +69,77 @@ interface HoveredPolygonState {
   y: number;
 }
 
-function getThreatPresentation(
-  count: number,
-  kind: "yellow" | "orange" | "red" | "purple",
-): {
+interface MonsterCompositionSegment {
   label: string;
-  subtitle: string;
-  fillPercent: string;
+  count: number;
+  color: string;
   glow: string;
+  percent: number;
+}
+
+interface HoveredCompositionSegment {
+  label: string;
+  percent: number;
+  color: string;
+}
+
+function getMonsterComposition(
+  monsters: ExplorationPolygon["tooltip"]["monsters"],
+): {
+  total: number;
+  dominantLabel: string;
+  dominantColor: string;
+  segments: MonsterCompositionSegment[];
 } {
-  if (count <= 0) {
-    return {
-      label: "Absent",
-      subtitle:
-        kind === "purple"
-          ? "No apex threat detected"
-          : `No ${kind} threat detected`,
-      fillPercent: "0%",
-      glow:
-        kind === "yellow"
-          ? "rgba(247,203,83,0.18)"
-          : kind === "orange"
-            ? "rgba(240,141,60,0.18)"
-            : kind === "red"
-              ? "rgba(220,91,87,0.18)"
-              : "rgba(157,108,255,0.18)",
-    };
-  }
+  const source = [
+    {
+      label: "Yellow",
+      count: monsters.yellowCount,
+      color: "#f7cb53",
+      glow: "rgba(247,203,83,0.55)",
+    },
+    {
+      label: "Orange",
+      count: monsters.orangeCount,
+      color: "#f08d3c",
+      glow: "rgba(240,141,60,0.55)",
+    },
+    {
+      label: "Red",
+      count: monsters.redCount,
+      color: "#dc5b57",
+      glow: "rgba(220,91,87,0.55)",
+    },
+    {
+      label: "Purple",
+      count: monsters.purpleCount,
+      color: "#9d6cff",
+      glow: "rgba(157,108,255,0.6)",
+    },
+  ];
 
-  if (count <= 10) {
-    return {
-      label:
-        kind === "yellow"
-          ? "Scattered"
-          : kind === "orange"
-            ? "Sparking"
-            : kind === "red"
-              ? "Hungry"
-              : "Faint",
-      subtitle:
-        kind === "yellow"
-          ? "A light yellow presence drifts through the area"
-          : kind === "orange"
-            ? "Orange threats show up in brief pockets"
-            : kind === "red"
-              ? "A few lethal enemies stalk this polygon"
-              : "A few overwhelming creatures linger here",
-      fillPercent: "24%",
-      glow:
-        kind === "yellow"
-          ? "rgba(247,203,83,0.28)"
-          : kind === "orange"
-            ? "rgba(240,141,60,0.28)"
-            : kind === "red"
-              ? "rgba(220,91,87,0.28)"
-              : "rgba(157,108,255,0.28)",
-    };
-  }
+  const total = source.reduce((sum, item) => sum + item.count, 0);
+  const dominant = source.reduce((best, item) =>
+    item.count > best.count ? item : best,
+  );
 
-  if (count <= 30) {
+  if (total <= 0) {
     return {
-      label:
-        kind === "yellow"
-          ? "Common"
-          : kind === "orange"
-            ? "Rising"
-            : kind === "red"
-              ? "Dangerous"
-              : "Rising",
-      subtitle:
-        kind === "yellow"
-          ? "Yellow mobs appear regularly across this polygon"
-          : kind === "orange"
-            ? "Orange threats are becoming common"
-            : kind === "red"
-              ? "Red threats are consistently present"
-              : "Purple threats are becoming common",
-      fillPercent: "46%",
-      glow:
-        kind === "yellow"
-          ? "rgba(247,203,83,0.38)"
-          : kind === "orange"
-            ? "rgba(240,141,60,0.38)"
-            : kind === "red"
-              ? "rgba(220,91,87,0.38)"
-              : "rgba(157,108,255,0.38)",
-    };
-  }
-
-  if (count <= 70) {
-    return {
-      label:
-        kind === "yellow"
-          ? "Dense"
-          : kind === "orange"
-            ? "Pressing"
-            : kind === "red"
-              ? "Severe"
-              : "Ominous",
-      subtitle:
-        kind === "yellow"
-          ? "The area is crowded with yellow threats"
-          : kind === "orange"
-            ? "Orange threats hold meaningful territory here"
-            : kind === "red"
-              ? "Heavy lethal presence across this polygon"
-              : "Heavy apex presence across this polygon",
-      fillPercent: "72%",
-      glow:
-        kind === "yellow"
-          ? "rgba(247,203,83,0.48)"
-          : kind === "orange"
-            ? "rgba(240,141,60,0.48)"
-            : kind === "red"
-              ? "rgba(220,91,87,0.48)"
-              : "rgba(157,108,255,0.48)",
+      total: 0,
+      dominantLabel: "No threats detected",
+      dominantColor: "#f2dfb2",
+      segments: source.map((item) => ({ ...item, percent: 0 })),
     };
   }
 
   return {
-    label:
-      kind === "yellow"
-        ? "Flooded"
-        : kind === "orange"
-          ? "Hostile"
-          : kind === "red"
-            ? "Deadly"
-            : "Overrun",
-    subtitle:
-      kind === "yellow"
-        ? "Yellow mobs saturate nearly every route through the area"
-        : kind === "orange"
-          ? "Orange threats dominate this polygon"
-          : kind === "red"
-            ? "This area is saturated with lethal enemies"
-            : "This area is saturated with apex threats",
-    fillPercent: "100%",
-    glow:
-      kind === "yellow"
-        ? "rgba(247,203,83,0.62)"
-        : kind === "orange"
-          ? "rgba(240,141,60,0.62)"
-          : kind === "red"
-            ? "rgba(220,91,87,0.62)"
-            : "rgba(157,108,255,0.62)",
+    total,
+    dominantLabel: `${dominant.label} leaning`,
+    dominantColor: dominant.color,
+    segments: source.map((item) => ({
+      ...item,
+      percent: (item.count / total) * 100,
+    })),
   };
 }
 
@@ -224,42 +151,47 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   const [polygons, setPolygons] = useState<ExplorationPolygon[]>([]);
   const [hoveredPolygon, setHoveredPolygon] =
     useState<HoveredPolygonState | null>(null);
+  const [hoveredCompositionSegment, setHoveredCompositionSegment] =
+    useState<HoveredCompositionSegment | null>(null);
   const discoveringRef = useRef(false);
-  const yellowThreat = hoveredPolygon?.polygon?.tooltip?.monsters
-    ? getThreatPresentation(
-        hoveredPolygon.polygon.tooltip.monsters.yellowCount,
-        "yellow",
-      )
+  const hideTooltipTimeoutRef = useRef<number | null>(null);
+  const monsterComposition = hoveredPolygon?.polygon?.tooltip?.monsters
+    ? getMonsterComposition(hoveredPolygon.polygon.tooltip.monsters)
     : null;
-  const orangeThreat = hoveredPolygon?.polygon?.tooltip?.monsters
-    ? getThreatPresentation(
-        hoveredPolygon.polygon.tooltip.monsters.orangeCount,
-        "orange",
-      )
-    : null;
-  const redThreat = hoveredPolygon?.polygon?.tooltip?.monsters
-    ? getThreatPresentation(
-        hoveredPolygon.polygon.tooltip.monsters.redCount,
-        "red",
-      )
-    : null;
-  const purpleThreat = hoveredPolygon?.polygon?.tooltip?.monsters
-    ? getThreatPresentation(
-        hoveredPolygon.polygon.tooltip.monsters.purpleCount,
-        "purple",
-      )
-    : null;
+
+  const clearHideTooltipTimeout = () => {
+    if (hideTooltipTimeoutRef.current != null) {
+      window.clearTimeout(hideTooltipTimeoutRef.current);
+      hideTooltipTimeoutRef.current = null;
+    }
+  };
+
+  const hideTooltip = () => {
+    clearHideTooltipTimeout();
+    setHoveredPolygon(null);
+    setHoveredCompositionSegment(null);
+  };
+
+  const scheduleHideTooltip = () => {
+    clearHideTooltipTimeout();
+    hideTooltipTimeoutRef.current = window.setTimeout(() => {
+      setHoveredPolygon(null);
+      setHoveredCompositionSegment(null);
+      hideTooltipTimeoutRef.current = null;
+    }, 90);
+  };
 
   const setTooltipFromEvent = (
     event: React.MouseEvent<SVGPolygonElement>,
     polygon: ExplorationPolygon,
   ) => {
+    clearHideTooltipTimeout();
     const svgBounds =
       event.currentTarget.ownerSVGElement?.getBoundingClientRect();
     if (!svgBounds) return;
 
-    const tooltipWidth = 244;
-    const tooltipHeight = 336;
+    const tooltipWidth = 262;
+    const tooltipHeight = 232;
     const margin = 12;
     const rawX = event.clientX - svgBounds.left + margin;
     const rawY = event.clientY - svgBounds.top + margin;
@@ -280,9 +212,15 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   useEffect(() => {
     if (!currentMap) return;
     setPolygons([]);
-    setHoveredPolygon(null);
+    hideTooltip();
     fetchPolygons(currentMap.ZoneID);
   }, [currentMap?.ZoneID]);
+
+  useEffect(() => {
+    return () => {
+      clearHideTooltipTimeout();
+    };
+  }, []);
 
   // Check if player has entered an undiscovered polygon
   useEffect(() => {
@@ -430,7 +368,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
             style={{ pointerEvents: "all" }}
             onMouseEnter={(event) => setTooltipFromEvent(event, poly)}
             onMouseMove={(event) => setTooltipFromEvent(event, poly)}
-            onMouseLeave={() => setHoveredPolygon(null)}
+            onMouseLeave={scheduleHideTooltip}
           />
         ))}
       </svg>
@@ -442,8 +380,8 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
             top: hoveredPolygon.y,
             left: hoveredPolygon.x,
             zIndex: 12,
-            width: 244,
-            pointerEvents: "none",
+            width: 262,
+            pointerEvents: "auto",
             overflow: "hidden",
             border: "1px solid rgba(231, 191, 113, 0.42)",
             borderRadius: 14,
@@ -457,6 +395,8 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
             fontSize: 12,
             lineHeight: 1.35,
           }}
+          onMouseEnter={clearHideTooltipTimeout}
+          onMouseLeave={scheduleHideTooltip}
         >
           <div
             style={{
@@ -585,206 +525,204 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
               Monster Threat
             </div>
 
-            <div style={{ display: "grid", gap: 6 }}>
-              {[
-                {
-                  label: "Yellow presence",
-                  tone: "rgba(247,203,83,0.14)",
-                  border: "rgba(247,203,83,0.16)",
-                  dot: "#f7cb53",
-                  threat: yellowThreat,
-                  gradient:
-                    "linear-gradient(90deg, rgba(186,138,34,0.7), rgba(255,224,118,0.96))",
-                },
-                {
-                  label: "Orange presence",
-                  tone: "rgba(240,141,60,0.14)",
-                  border: "rgba(240,141,60,0.16)",
-                  dot: "#f08d3c",
-                  threat: orangeThreat,
-                  gradient:
-                    "linear-gradient(90deg, rgba(188,94,25,0.72), rgba(255,176,90,0.96))",
-                },
-                {
-                  label: "Red presence",
-                  tone: "rgba(220,91,87,0.14)",
-                  border: "rgba(220,91,87,0.16)",
-                  dot: "#dc5b57",
-                  threat: redThreat,
-                  gradient:
-                    "linear-gradient(90deg, rgba(159,47,44,0.72), rgba(255,125,120,0.96))",
-                },
-              ].map((item) =>
-                item.threat ? (
-                  <div
-                    key={item.label}
-                    style={{
-                      padding: "9px 10px",
-                      borderRadius: 10,
-                      background: `linear-gradient(90deg, ${item.tone}, rgba(255,255,255,0.02))`,
-                      border: `1px solid ${item.border}`,
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        gap: 10,
-                        marginBottom: 6,
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 8,
-                          color: "#f3ede0",
-                        }}
-                      >
-                        <span
-                          style={{
-                            width: 8,
-                            height: 8,
-                            borderRadius: 999,
-                            background: item.dot,
-                            boxShadow: `0 0 12px ${item.dot}`,
-                            flexShrink: 0,
-                          }}
-                        />
-                        <span>{item.label}</span>
-                      </div>
-                      <span
-                        style={{
-                          fontWeight: 700,
-                          letterSpacing: "0.08em",
-                          textTransform: "uppercase",
-                          color: "#fff0da",
-                          fontSize: 10,
-                        }}
-                      >
-                        {item.threat.label}
-                      </span>
-                    </div>
-
-                    <div
-                      style={{
-                        height: 8,
-                        borderRadius: 999,
-                        overflow: "hidden",
-                        background: "rgba(255,255,255,0.06)",
-                        boxShadow: "inset 0 1px 3px rgba(0,0,0,0.35)",
-                        marginBottom: 6,
-                      }}
-                    >
-                      <div
-                        style={{
-                          width: item.threat.fillPercent,
-                          height: "100%",
-                          borderRadius: 999,
-                          background: item.gradient,
-                          boxShadow: `0 0 14px ${item.threat.glow}`,
-                        }}
-                      />
-                    </div>
-
-                    <div
-                      style={{
-                        color: "rgba(245, 236, 222, 0.8)",
-                        fontSize: 11,
-                      }}
-                    >
-                      {item.threat.subtitle}
-                    </div>
-                  </div>
-                ) : null,
-              )}
-
-              {purpleThreat && (
+            {monsterComposition && (
+              <div
+                style={{
+                  position: "relative",
+                  padding: "16px 16px 14px",
+                  borderRadius: 24,
+                  background:
+                    "linear-gradient(180deg, rgba(26,23,20,0.72), rgba(17,16,18,0.82))",
+                  border: "1px solid rgba(192, 150, 98, 0.18)",
+                  boxShadow:
+                    "inset 0 1px 0 rgba(255,255,255,0.05), 0 12px 28px rgba(0,0,0,0.22)",
+                }}
+              >
                 <div
                   style={{
-                    padding: "9px 10px",
-                    borderRadius: 10,
-                    background:
-                      "linear-gradient(90deg, rgba(157,108,255,0.16), rgba(255,255,255,0.02))",
-                    border: "1px solid rgba(177, 134, 255, 0.16)",
+                    position: "absolute",
+                    inset: 0,
+                    borderRadius: 24,
+                    background: `radial-gradient(circle at 14% 64%, rgba(247,203,83,0.14), transparent 26%), radial-gradient(circle at 48% 56%, rgba(240,141,60,0.18), transparent 24%), radial-gradient(circle at 72% 56%, rgba(220,91,87,0.16), transparent 22%), radial-gradient(circle at 92% 58%, rgba(157,108,255,0.18), transparent 20%)`,
+                    pointerEvents: "none",
+                    opacity: monsterComposition.total > 0 ? 1 : 0.35,
+                  }}
+                />
+                <div
+                  style={{
+                    position: "relative",
+                    display: "flex",
+                    alignItems: "flex-start",
+                    justifyContent: "space-between",
+                    gap: 12,
+                    marginBottom: 14,
                   }}
                 >
                   <div
                     style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: 10,
-                      marginBottom: 6,
+                      color: "#f7f0df",
+                      fontSize: 17,
+                      lineHeight: 1.05,
+                      fontWeight: 700,
+                      textShadow: "0 1px 14px rgba(0,0,0,0.28)",
                     }}
                   >
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 8,
-                        color: "#f3ede0",
-                      }}
-                    >
-                      <span
-                        style={{
-                          width: 8,
-                          height: 8,
-                          borderRadius: 999,
-                          background: "#9d6cff",
-                          boxShadow: "0 0 12px rgba(157,108,255,0.9)",
-                          flexShrink: 0,
-                        }}
-                      />
-                      <span>Purple presence</span>
-                    </div>
-                    <span
-                      style={{
-                        fontWeight: 700,
-                        letterSpacing: "0.08em",
-                        textTransform: "uppercase",
-                        color: "#e5d4ff",
-                        fontSize: 10,
-                      }}
-                    >
-                      {purpleThreat.label}
-                    </span>
+                    Threat
+                    <br />
+                    composition
                   </div>
-
                   <div
                     style={{
-                      height: 8,
-                      borderRadius: 999,
-                      overflow: "hidden",
-                      background: "rgba(255,255,255,0.06)",
-                      boxShadow: "inset 0 1px 3px rgba(0,0,0,0.35)",
-                      marginBottom: 6,
+                      color: monsterComposition.dominantColor,
+                      fontSize: 14,
+                      fontWeight: 800,
+                      lineHeight: 1.05,
+                      textAlign: "right",
+                      letterSpacing: "0.06em",
+                      textTransform: "uppercase",
+                      whiteSpace: "pre-line",
+                      textShadow: `0 0 18px ${monsterComposition.dominantColor}66`,
                     }}
                   >
+                    {monsterComposition.dominantLabel.replace(" ", "\n")}
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    position: "relative",
+                    height: 32,
+                    borderRadius: 999,
+                    overflow: "hidden",
+                    background:
+                      "linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0.05) 40%, rgba(0,0,0,0.16) 100%)",
+                    boxShadow:
+                      "inset 0 2px 8px rgba(255,255,255,0.1), inset 0 -3px 10px rgba(0,0,0,0.42), 0 0 0 1px rgba(255,255,255,0.08), 0 0 24px rgba(255,180,92,0.08)",
+                    display: "flex",
+                    marginBottom: 0,
+                  }}
+                >
+                  <div
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      background:
+                        "linear-gradient(180deg, rgba(255,255,255,0.4), rgba(255,255,255,0.08) 34%, transparent 34%, transparent 100%)",
+                      pointerEvents: "none",
+                    }}
+                  />
+                  <div
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      borderRadius: 999,
+                      boxShadow:
+                        "inset 0 0 26px rgba(255,255,255,0.06), 0 0 18px rgba(255,189,96,0.12)",
+                      pointerEvents: "none",
+                    }}
+                  />
+                  {monsterComposition.total > 0 ? (
+                    monsterComposition.segments
+                      .filter((segment) => segment.percent > 0)
+                      .map((segment) => (
+                        <div
+                          key={segment.label}
+                          style={{
+                            width: `${segment.percent}%`,
+                            minWidth: segment.percent > 0 ? 2 : 0,
+                            background: `linear-gradient(180deg, rgba(255,255,255,0.34), ${segment.color} 26%, ${segment.color} 68%, rgba(0,0,0,0.22) 100%)`,
+                            boxShadow: `0 0 18px ${segment.glow}`,
+                            borderRight: "1px solid rgba(255,255,255,0.12)",
+                            position: "relative",
+                            zIndex: 1,
+                            cursor: "default",
+                          }}
+                          onMouseEnter={() =>
+                            setHoveredCompositionSegment({
+                              label: segment.label,
+                              percent: segment.percent,
+                              color: segment.color,
+                            })
+                          }
+                          onMouseLeave={() =>
+                            setHoveredCompositionSegment(null)
+                          }
+                        />
+                      ))
+                  ) : (
                     <div
                       style={{
-                        width: purpleThreat.fillPercent,
-                        height: "100%",
-                        borderRadius: 999,
+                        width: "100%",
                         background:
-                          "linear-gradient(90deg, rgba(120,76,214,0.7), rgba(186,145,255,0.95))",
-                        boxShadow: `0 0 14px ${purpleThreat.glow}`,
+                          "linear-gradient(90deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02))",
                       }}
                     />
-                  </div>
+                  )}
+                </div>
 
+                {hoveredCompositionSegment && (
                   <div
                     style={{
-                      color: "rgba(240, 231, 255, 0.8)",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 7,
+                      marginTop: 12,
+                      padding: "5px 9px",
+                      borderRadius: 999,
+                      background: "rgba(8,8,10,0.78)",
+                      border: "1px solid rgba(255,255,255,0.09)",
+                      color: "#f3ede0",
+                      fontSize: 11,
+                      boxShadow: "0 6px 16px rgba(0,0,0,0.26)",
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: 999,
+                        background: hoveredCompositionSegment.color,
+                        boxShadow: `0 0 10px ${hoveredCompositionSegment.color}`,
+                        flexShrink: 0,
+                      }}
+                    />
+                    <span>
+                      {hoveredCompositionSegment.label}{" "}
+                      {Math.round(hoveredCompositionSegment.percent)}%
+                    </span>
+                  </div>
+                )}
+
+                {!hoveredCompositionSegment && monsterComposition.total > 0 && (
+                  <div
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
+                      marginTop: 14,
+                      color: "rgba(233, 214, 181, 0.76)",
+                      fontSize: 12,
+                      fontWeight: 600,
+                      textShadow: "0 1px 12px rgba(0,0,0,0.3)",
+                    }}
+                  >
+                    <span>Hover the bar for breakdown</span>
+                  </div>
+                )}
+
+                {monsterComposition.total <= 0 && (
+                  <div
+                    style={{
+                      marginTop: 8,
+                      color: "rgba(245, 236, 222, 0.72)",
                       fontSize: 11,
                     }}
                   >
-                    {purpleThreat.subtitle}
+                    No yellow, orange, red, or purple monsters detected.
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}
