@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import {
   LauncherFriendActivity,
   LauncherFriendSummary,
@@ -11,6 +11,7 @@ interface FriendProfileModalProps {
   favoriteStatus: string;
   onClose: () => void;
   onToggleFavorite: () => Promise<void>;
+  onRemoveFriend: () => Promise<{ success: boolean; error?: string }>;
 }
 
 function formatRelativeTime(value?: string) {
@@ -43,7 +44,18 @@ export default function FriendProfileModal({
   favoriteStatus: _favoriteStatus,
   onClose,
   onToggleFavorite: _onToggleFavorite,
+  onRemoveFriend,
 }: FriendProfileModalProps) {
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [removeError, setRemoveError] = useState<string>("");
+  const [isRemoving, setIsRemoving] = useState(false);
+
+  useEffect(() => {
+    setConfirmRemove(false);
+    setRemoveError("");
+    setIsRemoving(false);
+  }, [friend]);
+
   if (!friend) {
     return null;
   }
@@ -143,6 +155,79 @@ export default function FriendProfileModal({
               ))}
             </div>
           )}
+
+          {/* Remove friend */}
+          <div
+            style={{
+              marginTop: "1.25rem",
+              borderTop: "1px solid rgba(255,255,255,0.05)",
+              paddingTop: "1rem",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+                alignItems: "center",
+                gap: "0.5rem",
+              }}
+            >
+              {confirmRemove ? (
+                <>
+                  <button
+                    className="li-request-accept-btn"
+                    style={{ fontSize: "10px", padding: "0.4rem 0.9rem" }}
+                    disabled={isRemoving}
+                    onClick={() => {
+                      setConfirmRemove(false);
+                      setRemoveError("");
+                    }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    className="li-request-decline-btn"
+                    style={{ fontSize: "10px", padding: "0.4rem 0.9rem" }}
+                    disabled={isRemoving}
+                    onClick={async () => {
+                      setIsRemoving(true);
+                      setRemoveError("");
+                      const result = await onRemoveFriend();
+                      if (!result.success) {
+                        setRemoveError(
+                          result.error || "Failed to remove friend.",
+                        );
+                        setIsRemoving(false);
+                        setConfirmRemove(false);
+                      }
+                    }}
+                  >
+                    {isRemoving ? "Removing…" : "Confirm Remove"}
+                  </button>
+                </>
+              ) : (
+                <button
+                  className="li-request-decline-btn"
+                  style={{ fontSize: "10px", padding: "0.4rem 0.9rem" }}
+                  onClick={() => setConfirmRemove(true)}
+                >
+                  Remove Friend
+                </button>
+              )}
+            </div>
+            {removeError && (
+              <div
+                style={{
+                  fontSize: "10px",
+                  color: "rgba(220,80,80,0.8)",
+                  marginTop: "0.4rem",
+                  textAlign: "center",
+                }}
+              >
+                {removeError}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

@@ -10,7 +10,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const defaultOptions = {
-  sshTarget: 'admin@blackthorn-prod-fileserver.bt.internal',
+  sshTarget: 'ansible@blackthorn-prod-fileserver.bt.internal',
   remoteDirectory: '/var/www/patch.blackthorn-daoc.com',
   localExePath: path.resolve(__dirname, '../src-tauri/target/release/BlackthornLauncher.exe'),
   tauriConfigPath: path.resolve(__dirname, '../src-tauri/tauri.conf.json'),

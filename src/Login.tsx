@@ -76,6 +76,8 @@ function Login() {
     updateStatus,
     setFriendFavorite,
     sendFriendRequest,
+    removeFriend,
+    setCharacterPage,
     handleKeyDown,
     shouldSuppressErrorMessage,
   } = useLoginActions({
@@ -87,8 +89,16 @@ function Login() {
   });
 
   // --- Updates hook ---
-  const { checkForUpdates, checkForLauncherUpdatesMessage, updateProgress } =
-    useCheckForUpdates({ executableDirectory });
+  const { checkForUpdates, updateProgress } = useCheckForUpdates({
+    executableDirectory,
+  });
+
+  // Close the splashscreen and show the launcher window once React has mounted
+  useEffect(() => {
+    if (isTauri) {
+      invoke("close_splashscreen").catch(() => {});
+    }
+  }, []);
 
   // Listen for client state updates from websocket
   useListen("clientstateupdate", (wspayload: any) => {
@@ -239,6 +249,7 @@ function Login() {
             onUpdateStatus={updateStatus}
             onSetFriendFavorite={setFriendFavorite}
             onSendFriendRequest={sendFriendRequest}
+            onRemoveFriend={removeFriend}
             serverStats={serverStats}
             gamePath={config.gamePath}
             onOpenSetGamePath={openSetGamePath}
@@ -264,6 +275,7 @@ function Login() {
               onUpdateStatus={updateStatus}
               onSetFriendFavorite={setFriendFavorite}
               onSendFriendRequest={sendFriendRequest}
+              onRemoveFriend={removeFriend}
               serverStats={serverStats}
               gamePath={config.gamePath}
               onOpenSetGamePath={openSetGamePath}
@@ -282,6 +294,7 @@ function Login() {
               onOpenSetGamePath={openSetGamePath}
               onContinue={() => setState("logged in")}
               onUpdateDisplayName={updateDisplayName}
+              onSetCharacterPage={setCharacterPage}
             />
           </>
         );
@@ -344,12 +357,6 @@ function Login() {
           <div className="text-sm bottom-[10px] right-[10px] absolute text-white">
             BT Client v{cVersion}
           </div>
-          <button
-            onClick={checkForUpdates}
-            className="text-white bottom-[10px] left-[10px] absolute rounded-lg mt-2 hover:text-yellow-500 text-sm"
-          >
-            {checkForLauncherUpdatesMessage}
-          </button>
         </>
       )}
       {state !== "ready to login" && state !== "logged in" && (

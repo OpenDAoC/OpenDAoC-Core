@@ -13,5 +13,6 @@ export enum MessageType {
   PlayerInfo = 13,
   EntityInfluences = 14,
   SpecSwap = 17,
+  AccountHomeUpdate = 18,
   Ping = 99,
 }

@@ -241,7 +241,7 @@ export function UpdateProgressView({
         />
       </div>
       <div className="mt-3 text-sm text-neutral-300">
-        {updateProgress.percent === 1000
+        {updateProgress.percent >= 100
           ? "Complete"
           : `${updateProgress.percent}%`}
       </div>
@@ -511,6 +511,9 @@ interface LoggedInViewProps {
   onSendFriendRequest: (
     targetIdentifier: string,
   ) => Promise<{ success: boolean; error?: string; message?: string }>;
+  onRemoveFriend: (
+    friendId: string,
+  ) => Promise<{ success: boolean; error?: string }>;
   serverStats: { status?: string; loaded?: boolean };
   gamePath: string;
   onOpenSetGamePath: () => void;
@@ -703,6 +706,14 @@ function StatusEditor({
     setIsEditing(false);
   };
 
+  const clear = async () => {
+    setIsSaving(true);
+    setStatusText("");
+    await onSave("");
+    setIsSaving(false);
+    setIsEditing(false);
+  };
+
   return (
     <div className="li-status-editor">
       {isEditing ? (
@@ -729,8 +740,9 @@ function StatusEditor({
           </button>
           <button
             className="li-status-cancel-btn"
-            onClick={cancel}
-            title="Cancel"
+            disabled={isSaving}
+            onClick={clear}
+            title="Clear status"
           >
             ✕
           </button>
@@ -788,18 +800,31 @@ function DisplayNameEditor({
   }, [initialValue]);
 
   return (
-    <div className="glass-panel rounded-[28px] p-5 w-full">
-      <div className="text-lg text-white">{title}</div>
-      <div className="mt-1 text-sm text-neutral-300">{description}</div>
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+    <div className="li-displayname-box">
+      <div className="li-displayname-title">{title}</div>
+      <div className="li-displayname-desc">{description}</div>
+      <div className="li-displayname-row">
         <input
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          className="launcher-input flex-1 px-4 py-3"
-          placeholder="Display Name"
+          className="li-displayname-input"
+          placeholder="Set your Display Name"
+          onKeyDown={async (e) => {
+            if (e.key === "Enter" && !isSaving) {
+              setIsSaving(true);
+              setStatus("");
+              const result = await onSave(value);
+              setStatus(
+                result.success
+                  ? "Saved."
+                  : result.error || "Failed to save display name.",
+              );
+              setIsSaving(false);
+            }
+          }}
         />
-        <DAoCButton
-          className="min-w-[150px] px-4 py-3"
+        <button
+          className="li-action-btn li-displayname-btn"
           disabled={
             isSaving || (!required && value.trim() === initialValue.trim())
           }
@@ -816,11 +841,11 @@ function DisplayNameEditor({
           }}
         >
           {isSaving ? "Saving..." : buttonLabel}
-        </DAoCButton>
+        </button>
       </div>
       {status && (
         <div
-          className={`mt-2 text-sm ${status === "Saved." ? "text-green-400" : "text-red-400"}`}
+          className={`li-displayname-status${status === "Saved." ? " li-displayname-status-ok" : " li-displayname-status-err"}`}
         >
           {status}
         </div>
@@ -833,12 +858,13 @@ export function LoggedInView({
   accountHome,
   version,
   onPlayNow,
-  onGoToKeybindings,
+  //onGoToKeybindings,
   onUpdateDisplayName,
   onRespondToFriendRequest,
   onUpdateStatus,
   onSetFriendFavorite,
   onSendFriendRequest,
+  onRemoveFriend,
   serverStats,
   gamePath,
   onOpenSetGamePath,
@@ -1074,8 +1100,8 @@ export function LoggedInView({
           {previewHome.requiresDisplayName ? (
             <div className="li-displayname-wrap">
               <DisplayNameEditor
-                title="Choose a display name"
-                description="Set a display name to play and appear on friend lists."
+                title=""
+                description=""
                 initialValue={previewHome.displayName || ""}
                 required
                 buttonLabel="Save & Continue"
@@ -1340,6 +1366,14 @@ export function LoggedInView({
         favoriteBusy={favoriteBusy}
         favoriteStatus={favoriteStatus}
         onClose={() => setSelectedFriend(null)}
+        onRemoveFriend={async () => {
+          if (!selectedFriend) return { success: false };
+          const result = await onRemoveFriend(selectedFriend.accountName);
+          if (result.success) {
+            setSelectedFriend(null);
+          }
+          return result;
+        }}
         onToggleFavorite={async () => {
           if (!selectedFriend) {
             return;
@@ -1485,6 +1519,9 @@ interface SettingsPanelProps {
   onUpdateDisplayName: (
     displayName: string,
   ) => Promise<{ success: boolean; error?: string }>;
+  onSetCharacterPage: (
+    page: 1 | 2,
+  ) => Promise<{ success: boolean; error?: string }>;
 }
 
 function SettingsDisplayNameEditor({
@@ -1553,7 +1590,11 @@ export function SettingsPanel({
   onOpenSetGamePath,
   onContinue,
   onUpdateDisplayName,
+  onSetCharacterPage,
 }: SettingsPanelProps) {
+  const [charPageStatus, setCharPageStatus] = React.useState<string>("");
+  const [charPageIsError, setCharPageIsError] = React.useState(false);
+  const currentPage = (accountHome?.characterPage ?? 1) as 1 | 2;
   return (
     <div className="settings-overlay">
       <div className="settings-backdrop" onClick={onContinue} />
@@ -1602,6 +1643,46 @@ export function SettingsPanel({
           </svg>
         </button>
         {pathError && <div className="settings-error">{pathError}</div>}
+
+        {/* Character Page */}
+        {accountHome && (
+          <>
+            <div className="settings-section-label">Character Page</div>
+            <div style={{ display: "flex", gap: "0.5rem", width: "100%" }}>
+              {([1, 2] as const).map((page) => (
+                <button
+                  key={page}
+                  className={`li-request-${
+                    currentPage === page ? "accept" : "decline"
+                  }-btn`}
+                  style={{ flex: 1, fontSize: "11px", padding: "0.3rem 0" }}
+                  onClick={async () => {
+                    if (currentPage === page) return;
+                    setCharPageStatus("");
+                    setCharPageIsError(false);
+                    const result = await onSetCharacterPage(page);
+                    setCharPageIsError(!result.success);
+                    setCharPageStatus(
+                      result.success
+                        ? `Switched to Page ${page}.`
+                        : result.error || "Failed to set character page.",
+                    );
+                  }}
+                >
+                  Page {page}
+                </button>
+              ))}
+            </div>
+            {charPageStatus && (
+              <div
+                className={`settings-feedback ${charPageIsError ? "settings-feedback-err" : "settings-feedback-ok"}`}
+                style={{ marginTop: "0.4rem" }}
+              >
+                {charPageStatus}
+              </div>
+            )}
+          </>
+        )}
 
         {/* Display name + Save Settings */}
         {accountHome && (

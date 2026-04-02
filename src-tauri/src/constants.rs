@@ -10,6 +10,7 @@ pub const INVENTORY_WINDOW_NAME: &str = "inventory";
 pub const ENHANCE_WINDOW_NAME: &str = "enhance";
 pub const TEMPLATE_WINDOW_NAME: &str = "template";
 pub const HIDE_ALL_NAME: &str = "hide_all";
+pub const HIDE_OVERLAYS_NAME: &str = "hide_overlays";
 pub const SHOW_ALL_ACTIVE_NAME: &str = "show_all_active";
 
 /// for the tray events

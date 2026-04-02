@@ -51,6 +51,8 @@ export class WebSocketService {
   private typing = false;
   private gotTyping = false;
   private pingInterval: number | null = null;
+  private lastPingSentTime: number | null = null;
+  private lastPongReceivedTime: number | null = null;
   private eventUnlisteners: (() => void)[] = [];
   config: Config = {
     //devMode: false,
@@ -86,14 +88,19 @@ export class WebSocketService {
   }
   async connect(token: string): Promise<void> {
     this.token = token;
-    console.log("WEBSOCKET CONNECT");
-    console.log("WEBSOCKET CONNECT");
-    console.log("WEBSOCKET CONNECT");
-    console.log("WEBSOCKET CONNECT");
-    console.log("WEBSOCKET CONNECT");
+    console.log("[WS Svc] connect()");
 
-    // Clear any existing ping interval
+    // Clear any existing ping interval and close any existing socket first
     this.stopPing();
+    this.cleanupEventListeners();
+    if (this.ws) {
+      try {
+        if (this.ws.close) this.ws.close();
+      } catch (e) {
+        console.warn("[WS Svc] Error closing old WebSocket:", e);
+      }
+      this.ws = null;
+    }
 
     const wsUrl = getDevMode()
       ? CONFIG.DEV_SERVER_WS_URL
@@ -236,6 +243,7 @@ export class WebSocketService {
       //console.log("Received msgstrr data", messageStr.data);
       if (messageStr.data === "pong") {
         console.log("pong received");
+        this.lastPongReceivedTime = Date.now();
         return;
       }
       try {
@@ -357,6 +365,9 @@ export class WebSocketService {
               console.error("[WS Svc] SpecSwap INI handling failed:", error);
             });
           break;
+        case MessageType.AccountHomeUpdate:
+          emit("accounthomeupdate", {});
+          break;
         default:
           console.log(`[WS Svc] Unknown message type: ${message.Type}`);
 
@@ -401,9 +412,13 @@ export class WebSocketService {
   }
 
   private startPing(): void {
+    this.lastPingSentTime = null;
+    this.lastPongReceivedTime = null;
+
     // Send ping every 10 seconds (10000 milliseconds)
     this.pingInterval = window.setInterval(async () => {
       try {
+        this.lastPingSentTime = Date.now();
         await this.sendMessage({
           Type: MessageType.Ping,
           Data: "ping",

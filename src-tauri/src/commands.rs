@@ -990,6 +990,21 @@ pub enum MajorEvents {
 }
 
 #[tauri::command]
+pub fn close_splashscreen(window: WebviewWindow) {
+    let app: &AppHandle = window.app_handle();
+    if let Some(splash) = app.get_webview_window("splashscreen") {
+        let _ = splash.hide();
+    }
+    if let Some(launcher) = app.get_webview_window("launcher") {
+        let _ = launcher.show();
+        let _ = launcher.set_focus();
+    }
+    if let Some(splash) = app.get_webview_window("splashscreen") {
+        let _ = splash.close();
+    }
+}
+
+#[tauri::command]
 pub fn hide_btui_window(window: WebviewWindow, label: String) {
     let app: &AppHandle = window.app_handle();
     log::debug!("[Commands] Hiding BTUI window with label: {}", label);
@@ -999,10 +1014,12 @@ pub fn hide_btui_window(window: WebviewWindow, label: String) {
     active_windows.retain(|w| w != &label);
     set_active_windows(active_windows, app.state::<ActiveBTUIWindows>());
 
-    // Find and minimize the window by label
+    // Hide the window so it is no longer visible. We use hide() rather than
+    // minimize() so that SHOW_ALL_ACTIVE_NAME (which only restores minimized
+    // windows) does not immediately re-open a window the user just closed.
     if let Some(window_to_hide) = app.get_webview_window(&label) {
-        log::info!("[Commands] Found window {} - minimizing", label);
-        let _ = window_to_hide.minimize();
+        log::info!("[Commands] Found window {} - hiding", label);
+        let _ = window_to_hide.hide();
     } else {
         log::warn!("[Commands] Window with label {} not found", label);
     }
@@ -1035,6 +1052,13 @@ pub fn show_open_window(window: WebviewWindow, label: String) {
 pub fn set_game_focused(state: State<DAOCProcessId>) {
     log::debug!("got set game focused");
     let pid = get_daoc_pid(state);
+    // Release any foreground lock that was held while the launcher or a BTUI
+    // window had focus, so the game's SetForegroundWindow call succeeds.
+    #[cfg(windows)]
+    unsafe {
+        use windows::Win32::UI::WindowsAndMessaging::{LockSetForegroundWindow, LSFW_UNLOCK};
+        let _ = LockSetForegroundWindow(LSFW_UNLOCK);
+    }
     unsafe {
         set_foreground(pid);
     }

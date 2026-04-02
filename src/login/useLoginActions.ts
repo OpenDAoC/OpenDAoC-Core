@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
+import { useListen } from "../hooks/useListen";
 import { invoke } from "@tauri-apps/api/core";
 import { useNavigate } from "react-router-dom";
 import { Config } from "../models/config";
@@ -67,6 +68,7 @@ export interface LauncherAccountHome {
   friends: LauncherFriendSummary[];
   pendingFriendRequests: LauncherFriendRequest[];
   activityFeed: LauncherFriendActivity[];
+  characterPage?: number;
 }
 
 interface UseLoginActionsParams {
@@ -111,7 +113,7 @@ export function useLoginActions({
     null,
   );
 
-  const { setToken } = useClientStore();
+  const { setToken, token } = useClientStore();
   const { refetch } = usePlayerInfo();
   const navigate = useNavigate();
   const redirectUrl = new URLSearchParams(window.location.search).get(
@@ -289,6 +291,7 @@ export function useLoginActions({
         // Always fetch a fresh OTP immediately before launch so a stale
         // session (user was idle) never produces a "wrong password" error.
         let launchInfo = pendingLaunch;
+        let tokenForWs: string | undefined;
         const storedAccessToken = localStorage.getItem("accessToken");
         if (storedAccessToken) {
           try {
@@ -306,20 +309,11 @@ export function useLoginActions({
               if (refreshed.accessToken) {
                 localStorage.setItem("accessToken", refreshed.accessToken);
               }
-              // The server issues a new JWT on each login call. Reconnect the
-              // WebSocket with the new token so that ingame commands (/j, /btmap
-              // etc.) still route back to this launcher session.
+              // Capture the new JWT so we can reconnect the WebSocket below.
               if (refreshed.token) {
-                try {
-                  setToken(refreshed.token);
-                  await setAuthToken(refreshed.token);
-                  await websocketService.connect(refreshed.token);
-                } catch (wsErr) {
-                  console.warn(
-                    "OTP refresh: failed to reconnect WebSocket",
-                    wsErr,
-                  );
-                }
+                setToken(refreshed.token);
+                await setAuthToken(refreshed.token);
+                tokenForWs = refreshed.token;
               }
             }
           } catch (refreshErr) {
@@ -328,6 +322,18 @@ export function useLoginActions({
               refreshErr,
             );
           }
+        }
+
+        // Always reconnect the WebSocket before launching so a stale
+        // connection (user was idle for a long time) never causes ingame
+        // commands (/btmap, /j, etc.) to fail with "Please reconnect".
+        try {
+          const wsToken = tokenForWs ?? token;
+          if (wsToken) {
+            await websocketService.connect(wsToken);
+          }
+        } catch (wsErr) {
+          console.warn("Failed to reconnect WebSocket before launch", wsErr);
         }
 
         const memEdits = await getMemEdits();
@@ -380,8 +386,7 @@ export function useLoginActions({
     }
   };
 
-  const refreshAccountHome = async () => {
-    console.log("refreshAccountHome");
+  const refreshAccountHome = useCallback(async () => {
     try {
       const response = await httpGet(`account/home`);
       if (response?.success && response.accountHome) {
@@ -397,7 +402,10 @@ export function useLoginActions({
       console.error("Failed to refresh account home", e);
       return { success: false, error: "Failed to refresh account data." };
     }
-  };
+  }, []);
+
+  // Refresh account home whenever the server pushes an AccountHomeUpdate (Type 18).
+  useListen("accounthomeupdate", refreshAccountHome);
 
   const updateDisplayName = async (displayName: string) => {
     try {
@@ -518,6 +526,46 @@ export function useLoginActions({
     }
   };
 
+  const removeFriend = async (accountName: string) => {
+    try {
+      const response = await httpPost(`account/friends/remove`, {
+        targetIdentifier: accountName,
+      });
+
+      if (response?.success) {
+        applyAccountHome(response);
+        return { success: true };
+      }
+
+      return {
+        success: false,
+        error: response?.error || "Failed to remove friend.",
+      };
+    } catch (e) {
+      console.error("Failed to remove friend", e);
+      return { success: false, error: "Failed to remove friend." };
+    }
+  };
+
+  const setCharacterPage = async (page: 1 | 2) => {
+    try {
+      const response = await httpPost(`account/character-page`, { page });
+
+      if (response?.success) {
+        applyAccountHome(response);
+        return { success: true };
+      }
+
+      return {
+        success: false,
+        error: response?.error || "Failed to set character page.",
+      };
+    } catch (e) {
+      console.error("Failed to set character page", e);
+      return { success: false, error: "Failed to set character page." };
+    }
+  };
+
   return {
     details,
     setDetails,
@@ -540,6 +588,8 @@ export function useLoginActions({
     setFriendFavorite,
     sendFriendRequest,
     respondToFriendRequest,
+    removeFriend,
+    setCharacterPage,
     handleKeyDown,
     shouldSuppressErrorMessage,
   };
