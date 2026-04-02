@@ -416,7 +416,7 @@ namespace DOL.GS.PacketHandler.Client.v168
             ch.Class = pdata.Class;
 
             // Set Account Slot, Gender
-            ch.AccountSlot = accountSlot + ch.Realm * 100;
+            ch.AccountSlot = accountSlot + ch.Realm * 100 + (client.CharacterPage == 2 ? 10 : 0);
             ch.Gender = pdata.Gender;
 
             // Set Race
@@ -846,17 +846,18 @@ namespace DOL.GS.PacketHandler.Client.v168
                 return false;
 
             int charSlot = slot;
+            int pageOffset = client.CharacterPage == 2 ? 10 : 0;
 
             if (client.Version > GameClient.eClientVersion.Version1124)
-                charSlot = client.Account.Realm * 100 + (slot - (client.Account.Realm - 1) * 10);
+                charSlot = client.Account.Realm * 100 + (slot - (client.Account.Realm - 1) * 10) + pageOffset;
             else
             {
                 if (accountName.EndsWith("-S"))
-                    charSlot = 100 + slot;
+                    charSlot = 100 + slot + pageOffset;
                 else if (accountName.EndsWith("-N"))
-                    charSlot = 200 + slot;
+                    charSlot = 200 + slot + pageOffset;
                 else if (accountName.EndsWith("-H"))
-                    charSlot = 300 + slot;
+                    charSlot = 300 + slot + pageOffset;
             }
 
             foreach (DbCoreCharacter character in allChars)

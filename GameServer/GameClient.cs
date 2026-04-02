@@ -33,6 +33,13 @@ namespace DOL.GS
             {
                 field = value;
                 this.Init(value.CustomParams, param => param.KeyName, param => param.Value);
+                // Load character page preference from the already-populated CustomParamsDictionary
+                CharacterPage = 1;
+                if (this.TryGetParamSingle<string>("CharacterPage", out string pgStr) == CustomParamsExtensions.RetrievalResult.Success
+                    && int.TryParse(pgStr, out int pg) && (pg == 1 || pg == 2))
+                {
+                    CharacterPage = pg;
+                }
                 GameEventMgr.Notify(GameClientEvent.AccountLoaded, this);
             }
         }
@@ -124,6 +131,7 @@ namespace DOL.GS
         public List<Tuple<Specialization, List<Tuple<int, int, Skill>>>> TrainerSkillCache { get; set; }
         public long LinkDeathTime { get; set; }
         public int ActiveCharIndex { get; set; } = -1;
+        public int CharacterPage { get; set; } = 1;
         public virtual long PingTime { get; set; } = GameLoop.GameLoopTime;
         public string LocalIP { get; set; } = string.Empty;
         public virtual long UdpPingTime { get; set; } = GameLoop.GameLoopTime;

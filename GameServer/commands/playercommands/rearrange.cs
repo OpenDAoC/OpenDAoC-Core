@@ -98,11 +98,11 @@ namespace DOL.GS.Commands
         {
             string realm = string.Empty;
 
-            if (slot >= 100 && slot <= 109)
+            if (slot >= 100 && slot <= 119)
                 realm = "Albion";
-            else if (slot >= 200 && slot <= 209)
+            else if (slot >= 200 && slot <= 219)
                 realm = "Midgard";
-            else if (slot >= 300 && slot <= 309)
+            else if (slot >= 300 && slot <= 319)
                 realm = "Hibernia";
 
             return realm;
@@ -110,13 +110,13 @@ namespace DOL.GS.Commands
 
         private bool IsValidSlot(int value)
         {
-            if (value >= 100 && value <= 109)
+            if (value >= 100 && value <= 119)
                 return true;
 
-            if (value >= 200 && value <= 209)
+            if (value >= 200 && value <= 219)
                 return true;
 
-            if (value >= 300 && value <= 309)
+            if (value >= 300 && value <= 319)
                 return true;
 
             return false;
@@ -124,10 +124,8 @@ namespace DOL.GS.Commands
 
         private bool SameRealmSlots(int slot1, int slot2)
         {
-            if (Math.Abs(slot1 - slot2) < 10)
-                return true;
-
-            return false;
+            // Both slots belong to the same realm if their hundreds digit matches
+            return slot1 / 100 == slot2 / 100;
         }
         #endregion Helpers
 

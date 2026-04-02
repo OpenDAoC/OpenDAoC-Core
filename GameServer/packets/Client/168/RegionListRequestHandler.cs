@@ -14,7 +14,11 @@ namespace DOL.GS.PacketHandler.Client.v168
 				slot += 200 - 0x0A;
 			else
 				slot += 100;
+			slot += client.CharacterPage == 2 ? 10 : 0;
 			var character = client.Account.Characters.FirstOrDefault(c => c.AccountSlot == slot);
+
+			if (character == null)
+				return;
 
 			client.Out.SendRegions((ushort)character.Region);
 		}

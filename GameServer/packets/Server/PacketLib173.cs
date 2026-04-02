@@ -250,6 +250,7 @@ namespace DOL.GS.PacketHandler
 				case eRealm.Hibernia: firstAccountSlot = 300; break;
 				default: throw new Exception("CharacterOverview requested for unknown realm " + realm);
 			}
+			firstAccountSlot += m_gameClient.CharacterPage == 2 ? 10 : 0;
 
 			using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.CharacterOverview)))
 			{
