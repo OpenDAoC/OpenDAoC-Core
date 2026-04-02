@@ -229,21 +229,23 @@ export function UpdateProgressView({
   updateProgress,
 }: UpdateProgressViewProps) {
   return (
-    <div className="glass-panel flex w-full max-w-[560px] flex-col items-center rounded-[28px] p-8 text-white">
-      <div className="mb-2 text-xl font-semibold">Patching</div>
-      <div className="mb-6 text-sm text-neutral-300">
-        Updating launcher files and preparing your client.
-      </div>
-      <div className="glass-panel-soft relative h-6 w-full overflow-hidden rounded-full">
-        <div
-          className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-amber-400 to-yellow-200"
-          style={{ width: `${Math.min(updateProgress.percent, 100)}%` }}
-        />
-      </div>
-      <div className="mt-3 text-sm text-neutral-300">
-        {updateProgress.percent >= 100
-          ? "Complete"
-          : `${updateProgress.percent}%`}
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
+      <div className="glass-panel flex w-full max-w-[480px] flex-col items-center rounded-2xl p-10 text-white shadow-2xl">
+        <div className="mb-2 text-xl font-semibold">Updating Launcher</div>
+        <div className="mb-6 text-sm text-neutral-300">
+          Downloading update, please wait…
+        </div>
+        <div className="glass-panel-soft relative h-4 w-full overflow-hidden rounded-full">
+          <div
+            className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-amber-400 to-yellow-200 transition-all duration-300"
+            style={{ width: `${Math.min(updateProgress.percent, 100)}%` }}
+          />
+        </div>
+        <div className="mt-3 text-sm text-neutral-400">
+          {updateProgress.percent >= 100
+            ? "Complete — launching updater…"
+            : `${updateProgress.percent}%`}
+        </div>
       </div>
     </div>
   );

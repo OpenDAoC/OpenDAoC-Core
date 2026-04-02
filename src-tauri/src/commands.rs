@@ -70,18 +70,25 @@ use crate::nix_help::{
 };
 
 #[tauri::command]
-pub async fn run_updater(window: WebviewWindow) {
-    #[cfg(unix)]
-    {
-        Command::new("BTLauncherUpdater").spawn().unwrap();
-        window.close().unwrap();
-    }
+pub async fn run_updater(window: WebviewWindow) -> Result<(), String> {
+    let exe_dir = std::env::current_exe()
+        .map_err(|e| format!("Failed to get exe path: {}", e))?
+        .parent()
+        .ok_or("Failed to get exe directory".to_string())?
+        .to_path_buf();
 
+    #[cfg(unix)]
+    let updater = exe_dir.join("BTLauncherUpdater");
     #[cfg(windows)]
-    {
-        Command::new("BTLauncherUpdater.exe").spawn().unwrap();
-        window.close().unwrap();
-    }
+    let updater = exe_dir.join("BTLauncherUpdater.exe");
+
+    Command::new(&updater)
+        .current_dir(&exe_dir)
+        .spawn()
+        .map_err(|e| format!("Failed to launch updater at {:?}: {}", updater, e))?;
+
+    window.close().map_err(|e| format!("Failed to close window: {}", e))?;
+    Ok(())
 }
 
 #[tauri::command]

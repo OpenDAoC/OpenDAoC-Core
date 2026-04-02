@@ -14,7 +14,6 @@ interface LauncherManifest {
 }
 
 function getPlatformKey(p: string): string {
-  if (p === "windows") return "windows-x86_64";
   if (p === "linux" || p === "macos") return "unix";
   return p;
 }
@@ -61,10 +60,10 @@ export function useCheckForUpdates(_params: UseCheckForUpdatesParams) {
         return;
       }
 
-      const destination =
-        currentPlatform === "windows"
-          ? ".\\BlackthornLauncherNew.exe"
-          : "./BlackthornLauncherNew";
+      const exePath: string = await invoke("get_exe_path");
+      const exeDir = exePath.replace(/[\\/][^\\/]+$/, "");
+      const sep = currentPlatform === "windows" ? "\\" : "/";
+      const destination = `${exeDir}${sep}${currentPlatform === "windows" ? "BlackthornLauncherNew.exe" : "BlackthornLauncherNew"}`;
 
       setUpdateProgress({ patching: true, percent: 0 });
 
@@ -98,8 +97,10 @@ function isUpdateAvailable(current: string, latest: string): boolean {
       .split(".")
       .map((n) => parseInt(n, 10));
 
-  const [, cMaj = 0, cMin = 0] = normalize(current);
-  const [, lMaj = 0, lMin = 0] = normalize(latest);
+  const [cMaj = 0, cMin = 0, cPatch = 0] = normalize(current);
+  const [lMaj = 0, lMin = 0, lPatch = 0] = normalize(latest);
 
-  return lMaj > cMaj || (lMaj === cMaj && lMin > cMin);
+  if (lMaj !== cMaj) return lMaj > cMaj;
+  if (lMin !== cMin) return lMin > cMin;
+  return lPatch > cPatch;
 }

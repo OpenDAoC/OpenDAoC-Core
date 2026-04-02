@@ -880,8 +880,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 0.4rem 0 1rem;
-  background: rgba(4, 3, 8, 0.58);
-  user-select: none;
+  background: rgba(10, 8, 15, 0.76);
 }
 
 .li-topbar-left {
@@ -932,14 +931,10 @@
   left: 0;
   z-index: 50;
   min-width: 160px;
-  background: linear-gradient(
-    180deg,
-    rgba(28, 24, 18, 0.98),
-    rgba(16, 13, 10, 0.99)
-  );
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+  background: rgba(11, 10, 11, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 6px;
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.46);
   padding: 0.3rem;
   overflow: hidden;
 }
@@ -1244,10 +1239,7 @@
   width: 270px;
   flex-shrink: 0;
   border-left: 1px solid rgba(255, 255, 255, 0.04);
-  background: rgba(5, 4, 8, 0.82);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
+  background: rgba(10, 8, 15, 0.76);
 }
 
 .li-friends-header {
@@ -1500,21 +1492,21 @@
 }
 
 .li-friend-name {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
-  color: rgba(225, 218, 205, 0.9);
+  color: rgba(236, 229, 216, 0.9);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .li-friend-sub {
-  font-size: 11px;
-  color: rgba(185, 172, 148, 0.4);
+  font-size: 12px;
+  color: rgba(196, 183, 159, 0.4);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  margin-top: 1px;
+  margin-top: -7px;
 }
 
 /* Pending friend requests */
@@ -2148,18 +2140,18 @@
   background:
     linear-gradient(
       90deg,
-      rgba(4, 3, 8, 1) 0%,
-      rgba(4, 3, 8, 0.97) 28%,
-      rgba(4, 3, 8, 0.74) 48%,
-      rgba(4, 3, 8, 0.34) 68%,
-      rgba(4, 3, 8, 0.1) 100%
+      rgba(8, 6, 13, 1) 0%,
+      rgba(14, 11, 25, 0.97) 28%,
+      rgba(8, 6, 13, 0.74) 48%,
+      rgba(8, 6, 13, 0.34) 68%,
+      rgba(8, 6, 13, 0.1) 100%
     ),
     linear-gradient(
       180deg,
-      rgba(2, 1, 6, 0.5) 0%,
+      rgba(6, 4, 10, 0.5) 0%,
       transparent 10%,
       transparent 80%,
-      rgba(2, 1, 6, 0.55) 100%
+      rgba(6, 4, 10, 0.55) 100%
     );
   pointer-events: none;
 }
@@ -2191,7 +2183,7 @@
   align-items: center;
   justify-content: flex-end;
   padding: 0 0.5rem;
-  background: rgba(3, 2, 6, 0.48);
+  background: rgba(10, 8, 15, 0.76);
   user-select: none;
 }
 
