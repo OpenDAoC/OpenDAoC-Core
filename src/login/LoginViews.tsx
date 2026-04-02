@@ -1654,10 +1654,13 @@ export function SettingsPanel({
               {([1, 2] as const).map((page) => (
                 <button
                   key={page}
-                  className={`li-request-${
-                    currentPage === page ? "accept" : "decline"
-                  }-btn`}
-                  style={{ flex: 1, fontSize: "11px", padding: "0.3rem 0" }}
+                  className="li-request-accept-btn"
+                  style={{
+                    flex: 1,
+                    fontSize: "11px",
+                    padding: "0.3rem 0",
+                    opacity: currentPage === page ? 1 : 0.4,
+                  }}
                   onClick={async () => {
                     if (currentPage === page) return;
                     setCharPageStatus("");
@@ -1666,7 +1669,7 @@ export function SettingsPanel({
                     setCharPageIsError(!result.success);
                     setCharPageStatus(
                       result.success
-                        ? `Switched to Page ${page}.`
+                        ? ""
                         : result.error || "Failed to set character page.",
                     );
                   }}

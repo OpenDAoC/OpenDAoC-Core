@@ -552,7 +552,10 @@ export function useLoginActions({
       const response = await httpPost(`account/character-page`, { page });
 
       if (response?.success) {
-        applyAccountHome(response);
+        const updatedPage: 1 | 2 = (response.characterPage as 1 | 2) ?? page;
+        setAccountHome((prev) =>
+          prev ? { ...prev, characterPage: updatedPage } : prev,
+        );
         return { success: true };
       }
 
