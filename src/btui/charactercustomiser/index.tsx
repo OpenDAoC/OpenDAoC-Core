@@ -251,13 +251,15 @@ function CharacterCustomiser() {
               {([1, 2] as const).map((page) => (
                 <button
                   key={page}
-                  disabled={isPageSwitching}
-                  onClick={switchPage}
+                  onClick={() => {
+                    if (!isPageSwitching && characterPage !== page)
+                      switchPage();
+                  }}
                   className={`text-[11px] px-2 py-[2px] border rounded-sm font-serif transition-colors ${
                     characterPage === page
-                      ? "border-[#c3a448] text-[#f0d27a] bg-[rgba(195,164,72,0.15)]"
-                      : "border-[#4a4030] text-[#6a5c3a] bg-transparent hover:border-[#6a5c3a]"
-                  } ${isPageSwitching ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
+                      ? "border-[#c3a448] text-[#f0d27a] bg-[rgba(195,164,72,0.15)] cursor-default"
+                      : "border-[#4a4030] text-[#9a8c6a] bg-transparent hover:border-[#c3a448] hover:text-[#f0d27a] cursor-pointer"
+                  } ${isPageSwitching ? "opacity-50 pointer-events-none" : ""}`}
                 >
                   P{page}
                 </button>
