@@ -173,6 +173,9 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   playerZoneY,
 }) => {
   const [polygons, setPolygons] = useState<ExplorationPolygon[]>([]);
+  const [polygonsLoadedForZone, setPolygonsLoadedForZone] = useState<
+    number | undefined
+  >(undefined);
   const [hoveredPolygon, setHoveredPolygon] =
     useState<HoveredPolygonState | null>(null);
   const [hoveredCompositionSegment, setHoveredCompositionSegment] =
@@ -273,13 +276,21 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   ): Promise<void> => {
     return getExplorationPolygons(zoneId).then((data) => {
       // Discard if player has already switched to a different zone
-      if (!data?.success || currentZoneRef.current !== zoneId) return;
+      if (currentZoneRef.current !== zoneId) return;
+      // Zone has no fog-of-war data — mark as loaded with zero polygons so
+      // the overlay is not shown.
+      if (!data?.success) {
+        setPolygonsLoadedForZone(zoneId);
+        polygonsZoneRef.current = zoneId;
+        return;
+      }
       const ids = getLocalIds(zoneId);
       const merged = (data.polygons ?? []).map((p) => ({
         ...p,
         discovered: p.discovered || ids.has(p.npcId),
       }));
       setPolygons(merged);
+      setPolygonsLoadedForZone(zoneId);
       polygonsZoneRef.current = zoneId;
 
       // Teleport check: player may already be standing in an undiscovered polygon
@@ -318,6 +329,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
     // protection against stale server responses.
     discoveringRef.current = false; // cancel any in-flight discovery lock
     polygonsZoneRef.current = undefined; // mark polygons as stale until new zone loads
+    setPolygonsLoadedForZone(undefined);
     setPolygons([]);
     hideTooltip();
     // Retry once on failure so a network blip doesn't leave the map permanently empty.
@@ -381,6 +393,8 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   );
 
   if (!currentMap) return null;
+  if (polygonsLoadedForZone === currentMap.ZoneID && polygons.length === 0)
+    return null;
 
   // The fog SVG is padded beyond the map bounds so CSS blur doesn't eat into
   // the visible area. The blur feathers the fog edge without touching map content.
