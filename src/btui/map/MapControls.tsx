@@ -198,7 +198,7 @@ const MapControls: React.FC<MapControlsProps> = ({
           )}
         </button>
         <div className="">
-          <Menu as="div" className="relative inline-block text-left z-10">
+          <Menu as="div" className="relative inline-block text-left z-[9999]">
             <div className="inline-flex bg-blafck   mb-1 pl-2 py-1 w-[200px] text-right justify-end items-center rounded-md text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75">
               <button
                 className="mr-2"
@@ -251,7 +251,7 @@ const MapControls: React.FC<MapControlsProps> = ({
                 </svg>
               </MenuButton>
             </div>
-            <MenuItems className="absolute left-0 mt-2 w-[400px] h-[350px]  overflow-y-auto origin-top-right divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none">
+            <MenuItems className="absolute left-0 mt-2 w-[400px] h-[350px] overflow-y-auto origin-top-right divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none">
               <div className="px-1 py-1 text-white flex justify-start items-start">
                 {(() => {
                   const categories = {

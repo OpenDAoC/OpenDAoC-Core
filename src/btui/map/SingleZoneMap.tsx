@@ -98,6 +98,7 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
         backgroundSize: "cover",
         position: "relative",
         backgroundColor: "black",
+        overflow: "hidden",
       }}
     >
       <FogOfWarOverlay
@@ -172,11 +173,11 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
             )}
 
             {connectedZones.west.length > 0 && (
-              <div className="absolute top-0 bottom-0 left-0 z-[9998] w-4 flex flex-col items-center justify-center gap-2 px-1">
+              <div className="absolute top-0 bottom-0 left-0 z-[9998] flex flex-col items-start justify-center gap-2">
                 {connectedZones.west.map((z) => (
                   <button
                     key={`west-zone-${currentMap.ZoneID}-${z.ZoneID}`}
-                    className="text-base text-white  mapShadow hover:bg-white/10 transition-colors px-1 py-3 [writing-mode:vertical-rl] [text-orientation:sideways] rotate-180"
+                    className="text-base text-white  mapShadow hover:bg-white/10 transition-colors px-1 [writing-mode:vertical-rl] [text-orientation:sideways] rotate-180"
                     onClick={() => onSelectMap(z)}
                     title={`Open ${z.ZoneName}`}
                   >
@@ -187,11 +188,11 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
             )}
 
             {connectedZones.east.length > 0 && (
-              <div className="absolute top-0 bottom-0 right-0 z-[9998] w-4 flex flex-col items-center justify-center gap-2 px-1 ">
+              <div className="absolute top-0 bottom-0 right-0 z-[9998] flex flex-col items-end justify-center gap-2">
                 {connectedZones.east.map((z) => (
                   <button
                     key={`east-zone-${currentMap.ZoneID}-${z.ZoneID}`}
-                    className="text-base text-white  mapShadow  hover:bg-white/10 transition-colors px-1 py-3 [writing-mode:vertical-rl] [text-orientation:sideways]"
+                    className="text-base text-white  mapShadow  hover:bg-white/10 transition-colors px-1 [writing-mode:vertical-rl] [text-orientation:sideways]"
                     onClick={() => onSelectMap(z)}
                     title={`Open ${z.ZoneName}`}
                   >

@@ -51,7 +51,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
   };
 
   return (
-    <div className="bg-neutral-900 h-[570px] border border-black border-opacity-50 rounded-md w-[400px]">
+    <div className="bg-neutral-900 border border-black border-opacity-50 rounded-md w-[400px]">
       <div className="w-full flex justify-between mr-2 mb-2 bg-black rounded-t-md">
         <Tooltip
           overlayClassName="pop-in pointer-events-none"
@@ -80,7 +80,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
           Only Show My Quests
         </button>
       </div>
-      <div className="text-left max-h-[580px] overflow-y-auto">
+      <div className="text-left max-h-[calc(100vh-75px)] overflow-y-auto">
         {playerInfo?.zoneId === 299 && (
           <ThidrankiParticipation playerInfo={playerInfo} />
         )}
