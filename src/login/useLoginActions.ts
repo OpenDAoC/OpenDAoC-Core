@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { useListen } from "../hooks/useListen";
 import { invoke } from "@tauri-apps/api/core";
 import { useNavigate } from "react-router-dom";
@@ -95,6 +95,7 @@ export function useLoginActions({
   });
 
   const [error, setError] = useState<string>("");
+  const isLaunchingRef = useRef(false);
 
   const [autoLoginStatus, setAutoLoginStatus] = useState<
     "checking" | "failed" | "succeeded"
@@ -276,103 +277,109 @@ export function useLoginActions({
   };
 
   const playNow = async () => {
+    if (isLaunchingRef.current) return;
+    isLaunchingRef.current = true;
     setError("");
-    if (accountHome?.requiresDisplayName) {
-      setError("Set your display name before launching the game.");
-      return;
-    }
-
-    if (isTauri) {
-      if (!pendingLaunch) {
-        setError("Logged in, but missing launch info. Please log in again.");
+    try {
+      if (accountHome?.requiresDisplayName) {
+        setError("Set your display name before launching the game.");
         return;
       }
-      try {
-        // Always fetch a fresh OTP immediately before launch so a stale
-        // session (user was idle) never produces a "wrong password" error.
-        let launchInfo = pendingLaunch;
-        let tokenForWs: string | undefined;
-        const storedAccessToken = localStorage.getItem("accessToken");
-        if (storedAccessToken) {
-          try {
-            const refreshed = await httpPost("login", {
-              accessToken: storedAccessToken,
-              version,
-            });
-            if (!refreshed.error && refreshed.otp) {
-              launchInfo = {
-                ...pendingLaunch,
-                otpOrPassword: refreshed.otp.toString(),
-                serverAddress: refreshed.ip || pendingLaunch.serverAddress,
-              };
-              // Keep the stored access token in sync — the server may rotate it.
-              if (refreshed.accessToken) {
-                localStorage.setItem("accessToken", refreshed.accessToken);
-              }
-              // Capture the new JWT so we can reconnect the WebSocket below.
-              if (refreshed.token) {
-                setToken(refreshed.token);
-                await setAuthToken(refreshed.token);
-                tokenForWs = refreshed.token;
-              }
-            }
-          } catch (refreshErr) {
-            console.warn(
-              "OTP refresh failed, using cached credentials",
-              refreshErr,
-            );
-          }
-        }
 
-        // Always reconnect the WebSocket before launching so a stale
-        // connection (user was idle for a long time) never causes ingame
-        // commands (/btmap, /j, etc.) to fail with "Please reconnect".
+      if (isTauri) {
+        if (!pendingLaunch) {
+          setError("Logged in, but missing launch info. Please log in again.");
+          return;
+        }
         try {
-          const wsToken = tokenForWs ?? token;
-          if (wsToken) {
-            await websocketService.connect(wsToken);
+          // Always fetch a fresh OTP immediately before launch so a stale
+          // session (user was idle) never produces a "wrong password" error.
+          let launchInfo = pendingLaunch;
+          let tokenForWs: string | undefined;
+          const storedAccessToken = localStorage.getItem("accessToken");
+          if (storedAccessToken) {
+            try {
+              const refreshed = await httpPost("login", {
+                accessToken: storedAccessToken,
+                version,
+              });
+              if (!refreshed.error && refreshed.otp) {
+                launchInfo = {
+                  ...pendingLaunch,
+                  otpOrPassword: refreshed.otp.toString(),
+                  serverAddress: refreshed.ip || pendingLaunch.serverAddress,
+                };
+                // Keep the stored access token in sync — the server may rotate it.
+                if (refreshed.accessToken) {
+                  localStorage.setItem("accessToken", refreshed.accessToken);
+                }
+                // Capture the new JWT so we can reconnect the WebSocket below.
+                if (refreshed.token) {
+                  setToken(refreshed.token);
+                  await setAuthToken(refreshed.token);
+                  tokenForWs = refreshed.token;
+                }
+              }
+            } catch (refreshErr) {
+              console.warn(
+                "OTP refresh failed, using cached credentials",
+                refreshErr,
+              );
+            }
           }
-        } catch (wsErr) {
-          console.warn("Failed to reconnect WebSocket before launch", wsErr);
-        }
 
-        const memEdits = await getMemEdits();
-        const gamePath = await path.join(config.gamePath, "game1127.dll");
-        const serverHostOrIp =
-          launchInfo.serverAddress || CONFIG.SERVER_GAME_IP;
-        const serverIp = await invoke<string>("resolve_hostname_to_ipv4", {
-          host: serverHostOrIp,
-        });
-        const args: string[] = [
-          gamePath,
-          serverIp,
-          launchInfo.username,
-          launchInfo.otpOrPassword,
-        ];
-        if (launchInfo.createdCharacter) {
-          args.push(launchInfo.createdCharacter);
-          args.push((launchInfo.createdCharacterRealm ?? 0).toString());
+          // Always reconnect the WebSocket before launching so a stale
+          // connection (user was idle for a long time) never causes ingame
+          // commands (/btmap, /j, etc.) to fail with "Please reconnect".
+          try {
+            const wsToken = tokenForWs ?? token;
+            if (wsToken) {
+              await websocketService.connect(wsToken);
+            }
+          } catch (wsErr) {
+            console.warn("Failed to reconnect WebSocket before launch", wsErr);
+          }
+
+          const memEdits = await getMemEdits();
+          const gamePath = await path.join(config.gamePath, "game1127.dll");
+          const serverHostOrIp =
+            launchInfo.serverAddress || CONFIG.SERVER_GAME_IP;
+          const serverIp = await invoke<string>("resolve_hostname_to_ipv4", {
+            host: serverHostOrIp,
+          });
+          const args: string[] = [
+            gamePath,
+            serverIp,
+            launchInfo.username,
+            launchInfo.otpOrPassword,
+          ];
+          if (launchInfo.createdCharacter) {
+            args.push(launchInfo.createdCharacter);
+            args.push((launchInfo.createdCharacterRealm ?? 0).toString());
+          }
+          await invoke("run_command", {
+            command: `connect.exe`,
+            args,
+            charSelectCombos: memEdits.charSelectCombos,
+            classButtons: memEdits.classButtons,
+          });
+          // Keep the user logged in after the game closes.
+          // run_command blocks until the game process exits, so we land here
+          // when the user has quit the game — not when they first launched it.
+          setState("logged in");
+        } catch (e: any) {
+          console.error("Can't run command", e);
+          setError(
+            "Failed to start the game. Run the launcher as administrator.",
+          );
         }
-        await invoke("run_command", {
-          command: `connect.exe`,
-          args,
-          charSelectCombos: memEdits.charSelectCombos,
-          classButtons: memEdits.classButtons,
-        });
-        // Keep the user logged in after the game closes.
-        // run_command blocks until the game process exits, so we land here
-        // when the user has quit the game — not when they first launched it.
-        setState("logged in");
-      } catch (e: any) {
-        console.error("Can't run command", e);
-        setError(
-          "Failed to start the game. Run the launcher as administrator.",
-        );
+      } else {
+        if (redirectUrl) {
+          navigate(redirectUrl);
+        }
       }
-    } else {
-      if (redirectUrl) {
-        navigate(redirectUrl);
-      }
+    } finally {
+      isLaunchingRef.current = false;
     }
   };
 

@@ -321,7 +321,7 @@ pub fn run() {
             let map = app.get_webview_window(MAP_WINDOW_NAME).unwrap();
             let bug = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
             let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
-            let _ = launcher.set_size(tauri::Size::Physical(tauri::PhysicalSize { width: 1280, height: 760 }));
+            let _ = launcher.set_size(tauri::Size::Logical(tauri::LogicalSize { width: 1280.0, height: 760.0 }));
             let _ = launcher.center();
             let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
 
