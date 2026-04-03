@@ -2041,12 +2041,12 @@ namespace DOL.GS
                 }
                 if (gatheringPromotions.Count > 0) {
 
-                    Out.SendMessage($"Upcoming Gatherings:", eChatType.CT_LFG, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"Upcoming Gatherings:", eChatType.CT_LookingForGroup, eChatLoc.CL_ChatWindow);
                     foreach (var gathering in gatheringPromotions)
                     {
-                        Out.SendMessage(gathering, eChatType.CT_LFG, eChatLoc.CL_ChatWindow);
+                        Out.SendMessage(gathering, eChatType.CT_LookingForGroup, eChatLoc.CL_ChatWindow);
                     }
-                    Out.SendMessage($"Use '/group list' to see all scheduled groups and '/group apply <code>' to join!", eChatType.CT_LFG, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"Use '/group list' to see all scheduled groups and '/group apply <code>' to join!", eChatType.CT_LookingForGroup, eChatLoc.CL_ChatWindow);
                 }
                 return true;
             }
