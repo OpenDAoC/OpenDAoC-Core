@@ -61,11 +61,11 @@ namespace DOL.GS.Commands
                 /*
                 case "priceupdate":
                     {
-                        player.Out.SendMessage($"grabbingdd", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);
+                        player.Out.SendMessage($"grabbingdd", eChatType.CT_Items, eChatLoc.CL_ChatWindow);
                         //    List<DbItemTemplate> items = GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("Object_Type").IsEqualTo(11)).ToList();
 
                         var items = StartDbCache.Items;
-                        player.Out.SendMessage($"Got {items.Count} swords", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);
+                        player.Out.SendMessage($"Got {items.Count} swords", eChatType.CT_Items, eChatLoc.CL_ChatWindow);
                         UpdateItemPrices.StartScript(items);
                         break;
                     }*/
@@ -442,7 +442,7 @@ namespace DOL.GS.Commands
                             }
                             count += 1;
                         }
-                        player.Out.SendMessage($"There are {count} active quests!", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);
+                        player.Out.SendMessage($"There are {count} active quests!", eChatType.CT_Items, eChatLoc.CL_ChatWindow);
                         break;
                     }
                 case "zonemarkers":
@@ -460,7 +460,7 @@ namespace DOL.GS.Commands
                                 zoneId = npc.CurrentZone.ID,
                             });
                         }
-                        player.Out.SendMessage($"Sent {markers.Count} markers", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);
+                        player.Out.SendMessage($"Sent {markers.Count} markers", eChatType.CT_Items, eChatLoc.CL_ChatWindow);
                         player.WebSocket.SendAllMapObjects(markers);
                         break;
                     }
@@ -471,7 +471,7 @@ namespace DOL.GS.Commands
                     {
                         foreach (var skillItem in DumpCraftingData.SkillData.OrderBy(a => a.type).ThenBy(a => a.realm))
                         {
-                            player.Out.SendMessage($"{CraftingMgr.GetSkillFriendlyName((eCraftingSkill)skillItem.type)} has {skillItem.response.recipes.Count} recipes on {GlobalConstants.RealmToName((eRealm)skillItem.realm)}", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);
+                            player.Out.SendMessage($"{CraftingMgr.GetSkillFriendlyName((eCraftingSkill)skillItem.type)} has {skillItem.response.recipes.Count} recipes on {GlobalConstants.RealmToName((eRealm)skillItem.realm)}", eChatType.CT_Items, eChatLoc.CL_ChatWindow);
 
                         }
                         break;
@@ -483,7 +483,7 @@ namespace DOL.GS.Commands
                     }
                 case "questused":
                     string txt = args[2];
-                    player.Out.SendMessage($"{txt} IsMobNameUsed: {QuestGenBase.IsMobNameUsed(txt)}", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);
+                    player.Out.SendMessage($"{txt} IsMobNameUsed: {QuestGenBase.IsMobNameUsed(txt)}", eChatType.CT_Items, eChatLoc.CL_ChatWindow);
                     break;
                 case "named":
                     {
@@ -497,11 +497,11 @@ namespace DOL.GS.Commands
                             }
                             if (mob.IsNamed)
                             {
-                                player.Out.SendMessage($"{mob.Name}", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                                player.Out.SendMessage($"{mob.Name}", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                                 count += 1;
                             }
                         }
-                        player.Out.SendMessage($"{count} named", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        player.Out.SendMessage($"{count} named", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                         break;
                     }
                 case "questgiver":
@@ -515,14 +515,14 @@ namespace DOL.GS.Commands
                     if (regionPotentialGiversNPCs.Count ==0)
                     {
 
-                        player.Out.SendMessage($"no givers found", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        player.Out.SendMessage($"no givers found", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                         return;
                     }
 
                     var questGiver = regionPotentialGiversNPCs[Util.Random(0, regionPotentialGiversNPCs.Count - 1)];
                     if (questGiver != null)
                     {
-                        player.Out.SendMessage($"Found giver {questGiver.Name} in {questGiver.CurrentZone.Description}", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        player.Out.SendMessage($"Found giver {questGiver.Name} in {questGiver.CurrentZone.Description}", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                     }
                     break;
                 case "redislist":

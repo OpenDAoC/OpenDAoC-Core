@@ -71,17 +71,17 @@ namespace DOL.GS.Commands
                 if (!GameServer.ServerRules.IsAllowedToAttack(enemy, npc, true))
                 {
 
-                   // player.Out.SendMessage($"cant ttack {enemy.Name} to kill {npc.Name}", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);
+                   // player.Out.SendMessage($"cant ttack {enemy.Name} to kill {npc.Name}", eChatType.CT_Items, eChatLoc.CL_ChatWindow);
                 }
                 else
                 {
-                   // player.Out.SendMessage($"Wow, sent  {enemy.Name} to kill {npc.Name}", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);
+                   // player.Out.SendMessage($"Wow, sent  {enemy.Name} to kill {npc.Name}", eChatType.CT_Items, eChatLoc.CL_ChatWindow);
                 }
                 brain.AddToAggroList(npc, 10000);
                 brain.FSM.SetCurrentState(eFSMStateType.AGGRO);
                 npc.WalkTo(new Point3D(npc.X, npc.Y, npc.Z), npc.MaxSpeed);
             }
-            player.Out.SendMessage($"Wow, sent {enemyNPCs.Count} enemy npcs", eChatType.CT_Skill, eChatLoc.CL_ChatWindow);
+            player.Out.SendMessage($"Wow, sent {enemyNPCs.Count} enemy npcs", eChatType.CT_Items, eChatLoc.CL_ChatWindow);
 
 
         }

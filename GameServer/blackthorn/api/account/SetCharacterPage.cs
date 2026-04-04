@@ -35,27 +35,31 @@ namespace DOL.GS
 					return;
 				}
 
-				// Use the already-connected GameClient — DbAccount and its CustomParams are
-				// already loaded in memory via Relation(AutoLoad=true). No DB fetch needed.
+				// Try to get the in-memory GameClient first (player is connected / at char select).
+				// If not connected, fall back to a DB load — this is the only case where a DB
+				// call is needed and it's unavoidable since the data isn't cached offline.
 				string token = BlackthornWebSocket.GetAccountToken(accountName);
 				BlackthornWebSocket.TokenXPlayer.TryGetValue(token ?? string.Empty, out BTPlayer btPlayer);
 				GameClient client = btPlayer?.Client;
-				if (client?.Account == null)
+
+				DbAccount account = client?.Account ?? GameServer.Database.FindObjectByKey<DbAccount>(accountName);
+				if (account == null)
 				{
 					await context.Response.WriteAsJsonAsync(new
 					{
 						success = false,
-						error = "You must be connected to the game server to change your character page."
+						error = "Account not found."
 					});
 					taskCompletionSource.SetResult();
 					return;
 				}
 
-				client.CharacterPage = dto.page;
+				if (client != null)
+					client.CharacterPage = dto.page;
 
 				// Update in-memory and save the single row immediately.
 				// Deferring to disconnect is unsafe: the player could reconnect before the save runs.
-				DbAccountXCustomParam existing = System.Array.Find(client.Account.CustomParams ?? [], p => p.KeyName == "CharacterPage");
+				DbAccountXCustomParam existing = System.Array.Find(account.CustomParams ?? [], p => p.KeyName == "CharacterPage");
 				if (existing != null)
 				{
 					existing.Value = dto.page.ToString();
@@ -63,13 +67,13 @@ namespace DOL.GS
 				}
 				else
 				{
-					var newParam = new DbAccountXCustomParam(client.Account.Name, "CharacterPage", dto.page.ToString());
+					var newParam = new DbAccountXCustomParam(account.Name, "CharacterPage", dto.page.ToString());
 					GameServer.Database.AddObject(newParam);
-					var current = client.Account.CustomParams ?? [];
+					var current = account.CustomParams ?? [];
 					var extended = new DbAccountXCustomParam[current.Length + 1];
 					System.Array.Copy(current, extended, current.Length);
 					extended[current.Length] = newParam;
-					client.Account.CustomParams = extended;
+					account.CustomParams = extended;
 				}
 
 				await context.Response.WriteAsJsonAsync(new

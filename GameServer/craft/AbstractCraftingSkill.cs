@@ -127,7 +127,7 @@ namespace DOL.GS
 				craftingTime = 1;
             }
             var chanceToMakeItem = CalculateChanceToMakeItem(player, recipe.Level);
-			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.CraftItem.BeginWork", recipe.Product.Name, chanceToMakeItem.ToString()), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.CraftItem.BeginWork", recipe.Product.Name, chanceToMakeItem.ToString()), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
 			if (craftingTime > 0)
 			{
 				player.Out.SendTimerWindow(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.CraftItem.CurrentlyMaking", recipe.Product.Name), craftingTime);
@@ -663,10 +663,10 @@ namespace DOL.GS
 
 			player.Inventory.CommitChanges();
 
-			// Use the last crafted item for final messages (could be existing item that was added to, or newly created item)
+			// [BT] Use the last crafted item for final messages (could be existing item that was added to, or newly created item)
 			if (lastCraftedItem != null)
 			{
-				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.BuildCraftedItem.Successfully", product.Name, lastCraftedItem.Quality), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.BuildCraftedItem.Successfully", product.Name, lastCraftedItem.Quality), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
 
 				if (recipe.IsForUniqueProduct && lastCraftedItem.Quality == 100)
 				{

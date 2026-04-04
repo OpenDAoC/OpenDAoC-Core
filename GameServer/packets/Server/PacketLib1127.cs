@@ -41,6 +41,10 @@ namespace DOL.GS.PacketHandler
         public override void SendMessage(string msg, eChatType type, eChatLoc loc)
         {
             SnoopManager.CheckAndBroadcast(m_gameClient.Player, msg, type, loc);
+
+            if (m_gameClient.DisabledChatTypes.Contains(type))
+                return;
+
             SendRawMessage(msg, type, loc);
         }
 
@@ -54,9 +58,9 @@ namespace DOL.GS.PacketHandler
             pak.WriteByte((byte) type);
 
             // The @@ prefix seems to be technically needed only for the send reply feature.
-            // Otherwise the client able to print to the correct window based on eChatType.
+            // Otherwise the client is able to print to the correct window based on eChatType.
             // We're keeping it here in case something else still needs it (more research needed).
-            if (loc is eChatLoc.CL_ChatWindow)
+            if (type is eChatType.CT_Send)
                 pak.WriteNonNullTerminatedString("@@");
             else if (loc is eChatLoc.CL_PopupWindow)
                 pak.WriteNonNullTerminatedString("##");
