@@ -504,8 +504,17 @@ pub fn run() {
                 }
 
                 if label == LAUNCHER_WINDOW_NAME {
-                    log::debug!("Got Launcher window to close time to save and exit");
-                    app.exit(0);
+                    let daoc_pid = get_daoc_pid(app.state::<DAOCProcessId>());
+                    if daoc_pid != 0 {
+                        // Game is running — hide to tray instead of closing.
+                        api.prevent_close();
+                        if let Some(win) = app.get_webview_window(LAUNCHER_WINDOW_NAME) {
+                            let _ = win.hide();
+                        }
+                    } else {
+                        log::debug!("Launcher close requested with no game running — exiting");
+                        app.exit(0);
+                    }
                 } else {
                     api.prevent_close();
                 }
