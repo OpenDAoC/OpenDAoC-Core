@@ -46,7 +46,7 @@ use crate::{
         BUG_WINDOW_NAME, CRAFTING_WINDOW_NAME, HIDE_ALL_NAME, JOURNAL_WINDOW_NAME, 
         INVENTORY_WINDOW_NAME, LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
         TEMPLATE_WINDOW_NAME,
-        CHARACTER_CUSTOMISER_WINDOW_NAME,
+        CHARACTER_CUSTOMISER_WINDOW_NAME, CHARACTER_PAGE_WINDOW_NAME,
     },
     tray::hide_show,
     ActiveBTUIWindows, AppState, ChatBoxUsed, Config, ConfigState, CurrentWindow, DAOCProcessId,
@@ -265,6 +265,10 @@ pub fn open_window(win: WebviewWindow, open: String) {
             log::debug!("[Commands] Showing character customiser window");
             hide_show(CHARACTER_CUSTOMISER_WINDOW_NAME, &app);
         }
+        "CharacterPage" => {
+            log::debug!("[Commands] Showing character page window");
+            hide_show(CHARACTER_PAGE_WINDOW_NAME, &app);
+        }
         "None" => {
             log::debug!("[Commands] hiding all windows called from {}", win.label());
             hide_show(HIDE_ALL_NAME, &app);
@@ -340,6 +344,13 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
             type_str = "CharacterCustomiser";
             width = 520.0;
             height = 390.0;
+        }
+        "CharacterPage" => {
+            url = "/btui/character".to_string();
+            type_str = "CharacterPage";
+            width = 760.0;
+            height = 500.0;
+            window_name_label = "characterpage".to_string();
         }
         "Bug" => {
             url = "/btui/bugs".to_string();

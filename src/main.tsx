@@ -32,6 +32,7 @@ import WSTestContainer from "./btui/wstest/container";
 import TemplateBuilderContainer from "./btui/templatebuilder/container";
 import ItemDatabaseWindow from "./btui/itemdatabase";
 import CharacterCustomiser from "./btui/charactercustomiser";
+import CharacterPage from "./btui/characterpage";
 import Feedback from "./btui/feedback";
 import InventoryWindow from "./btui/inventory";
 
@@ -155,6 +156,11 @@ const router = createBrowserRouter([
   {
     path: "/btui/charactercustomiser",
     element: <CharacterCustomiser />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/character",
+    element: <CharacterPage />,
     errorElement: <RouterErrorBoundary />,
   },
   {

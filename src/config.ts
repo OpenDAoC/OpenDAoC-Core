@@ -17,4 +17,5 @@ export const CONFIG = {
 
   SERVER_WS_URL: "ws://localhost:5001",
   DEV_WS_SERVER_IP: "ws://localhost:5001",
-};*/
+};
+*/

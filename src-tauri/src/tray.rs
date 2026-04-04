@@ -125,6 +125,9 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
         CRAFTING_WINDOW_NAME => {
             process_window_hide_show(app.clone(), CRAFTING_WINDOW_NAME);
         }
+        CHARACTER_PAGE_WINDOW_NAME => {
+            process_window_hide_show(app.clone(), CHARACTER_PAGE_WINDOW_NAME);
+        }
         TEMPLATE_WINDOW_NAME => {
             process_window_hide_show(app.clone(), TEMPLATE_WINDOW_NAME);
         }

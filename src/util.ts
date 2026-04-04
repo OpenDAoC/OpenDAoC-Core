@@ -83,6 +83,7 @@ export enum WindowType {
   Badges,
   TemplateBuilder,
   CharacterCustomiser,
+  CharacterPage,
   Inventory,
 }
 export enum AppConfigFlag {

@@ -12,7 +12,8 @@
     "template",
     "customise",
     "settings",
-    "inventory"
+    "inventory",
+    "characterpage"
   ],
   "permissions": [
     "http:default",

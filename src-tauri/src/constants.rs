@@ -1,6 +1,7 @@
 pub const LAUNCHER_WINDOW_NAME: &str = "launcher";
 pub const CRAFTING_WINDOW_NAME: &str = "craft";
 pub const CHARACTER_CUSTOMISER_WINDOW_NAME: &str = "charactercustomiser";
+pub const CHARACTER_PAGE_WINDOW_NAME: &str = "characterpage";
 pub const JOURNAL_WINDOW_NAME: &str = "journal";
 pub const MAP_WINDOW_NAME: &str = "map";
 pub const REALM_WAR_WINDOW_NAME: &str = "realm_war_map";

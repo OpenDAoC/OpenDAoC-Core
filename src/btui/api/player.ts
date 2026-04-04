@@ -21,9 +21,18 @@ export interface PlayerBaseStats {
   charisma: number;
 }
 
+export interface PlayerSpecialisation {
+  name: string;
+  level: number;
+  effectiveLevel: number;
+}
+
 export class PlayerInfo {
+  name?: string;
   level!: number;
   realm!: number;
+  realmLevel?: number;
+  realmPoints?: number;
   classId!: number;
   className!: string;
   craftSkill!: string;
@@ -57,8 +66,11 @@ export class PlayerInfo {
     classId: number;
     realm: number;
   }[] = [];
+  currentStats?: PlayerBaseStats;
   baseStats?: PlayerBaseStats;
   startingStats?: PlayerBaseStats;
+  specialisations?: PlayerSpecialisation[];
+  activeSpecSwapId?: number;
 }
 export class ZoneEchoMob {
   mobName!: string;

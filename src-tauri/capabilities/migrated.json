@@ -13,7 +13,8 @@
     "items",
     "template",
     "customise",
-    "inventory"
+    "inventory",
+    "characterpage"
   ],
   "permissions": [
     {

@@ -25,12 +25,17 @@ import { getInventoryItems } from "../api/inventory";
 import { toast } from "react-toastify";
 import BTInput from "../components/BTInput";
 import DAoCButton from "../components/DAoCButton";
+import ClassStatAccent from "../components/ClassStatAccent";
 import { getCharacterClassName } from "../../data/CharacterClasses";
 import { scgems } from "../../data/scgems";
 import { ALL_CLASSES } from "./ClassData";
 import { SelectClassView } from "./SelectClassView";
 import { BrowseByClassView } from "./BrowseByClassView";
-import classDataJson from "../../data/class_data.json";
+import {
+  TEMPLATE_STAT_DEFINITIONS,
+  getClassStatImportance,
+  getStatImportancePresentation,
+} from "./shared";
 
 // Left column equipment slots
 const EQUIPMENT_SLOTS_LEFT = [
@@ -96,37 +101,6 @@ export function inventorySlotToName(slot: eInventorySlot): string {
   }
   return eInventorySlot[slot];
 }
-
-// Stat ID mapping (from class_data.json)
-// 1=Strength, 2=Dexterity, 3=Constitution, 4=Quickness, 5=Intelligence, 6=Piety, 7=Empathy, 8=Charisma
-const STAT_PROPERTY_TO_ID: Record<number, number> = {
-  [eProperty.Strength]: 1,
-  [eProperty.Dexterity]: 2,
-  [eProperty.Constitution]: 3,
-  [eProperty.Quickness]: 4,
-  [eProperty.Intelligence]: 5,
-  [eProperty.Piety]: 6,
-  [eProperty.Empathy]: 7,
-  [eProperty.Charisma]: 8,
-};
-
-// Stat definitions with their eProperty mappings
-const STAT_DEFINITIONS = {
-  left: [
-    { name: "Strength", property: eProperty.Strength, max: 75 },
-    { name: "Constitution", property: eProperty.Constitution, max: 75 },
-    { name: "Dexterity", property: eProperty.Dexterity, max: 75 },
-    { name: "Quickness", property: eProperty.Quickness, max: 75 },
-    { name: "Hits", property: eProperty.MaxHealth, max: 200 },
-  ],
-  right: [
-    { name: "Intelligence", property: eProperty.Intelligence, max: 75 },
-    { name: "Empathy", property: eProperty.Empathy, max: 75 },
-    { name: "Piety", property: eProperty.Piety, max: 75 },
-    { name: "Charisma", property: eProperty.Charisma, max: 75 },
-    { name: "Power", property: eProperty.MaxMana, max: 26 },
-  ],
-};
 
 // Resist definitions with their eProperty mappings
 const RESIST_DEFINITIONS = {
@@ -474,29 +448,9 @@ const getGemImbuePoints = (bonusType: number, bonusValue: number): number => {
   return gemBonus;
 };
 
-// Helper to get stat importance for a class
-const getStatImportance = (
-  property: eProperty,
-  classId: number,
-): "primary" | "secondary" | "tertiary" | null => {
-  const statId = STAT_PROPERTY_TO_ID[property];
-  if (!statId || classId === 0) return null;
-
-  const classInfo = classDataJson.find((c: any) => c.id === classId);
-  if (!classInfo) return null;
-
-  if (classInfo.primaryStat === statId) return "primary";
-  if (classInfo.secondaryStat === statId) return "secondary";
-  if (classInfo.tertiaryStat === statId) return "tertiary";
-
-  return null;
-};
-
 function TemplateBuilder() {
   const [view, setView] = useState<ViewState>("landing");
   const [builderClassId, setBuilderClassId] = useState<number>(0);
-
-  const [hoveredStat, setHoveredStat] = useState<string | null>(null);
   const [showItemSearch, setShowItemSearch] = useState<boolean>(false);
   const [selectedSlot, setSelectedSlot] = useState<eInventorySlot | null>(null);
   const [items, setItems] = useState<Record<string, InventoryItem | null>>({});
@@ -2397,8 +2351,8 @@ function TemplateBuilder() {
           <div className="bg-neutral-900 border border-neutral-700 rounded-md p-3 font-mono text-xs">
             {/* Stats Section */}
             <div className="grid grid-cols-2 gap-x-6 gap-y-1">
-              {STAT_DEFINITIONS.left.map((stat, i) => {
-                const rightStat = STAT_DEFINITIONS.right[i];
+              {TEMPLATE_STAT_DEFINITIONS.left.map((stat, i) => {
+                const rightStat = TEMPLATE_STAT_DEFINITIONS.right[i];
                 const leftValue = getBonus(stat.property);
                 const rightValue = rightStat ? getBonus(rightStat.property) : 0;
 
@@ -2408,28 +2362,12 @@ function TemplateBuilder() {
                 ) => {
                   const percentage = Math.min((value / statDef.max) * 100, 100);
                   const breakdown = bonusBreakdown[statDef.property] || [];
-                  const importance = getStatImportance(
+                  const importance = getClassStatImportance(
                     statDef.property,
                     builderClassId,
                   );
-
-                  // Determine row styling based on importance
-                  let rowClass = "";
-                  let statLabelClass = "text-neutral-300";
-
-                  if (importance === "primary") {
-                    rowClass =
-                      "bg-yellow-500/10 border-l-2 border-yellow-500/50 pl-2 -ml-2 rounded";
-                    statLabelClass = "text-yellow-300 font-semibold";
-                  } else if (importance === "secondary") {
-                    rowClass =
-                      "bg-cyan-500/10 border-l-2 border-cyan-500/50 pl-2 -ml-2 rounded";
-                    statLabelClass = "text-cyan-300 font-medium";
-                  } else if (importance === "tertiary") {
-                    rowClass =
-                      "bg-purple-500/10 border-l-2 border-purple-500/50 pl-2 -ml-2 rounded";
-                    statLabelClass = "text-purple-300";
-                  }
+                  const presentation =
+                    getStatImportancePresentation(importance);
 
                   return (
                     <Tooltip
@@ -2448,10 +2386,15 @@ function TemplateBuilder() {
                       }
                     >
                       <div
-                        className={`flex flex-col py-0.5 cursor-default ${rowClass}`}
+                        className={`flex flex-col py-0.5 cursor-default ${presentation.rowClass}`}
                       >
                         <div className="flex items-center justify-between">
-                          <span className={statLabelClass}>{statDef.name}</span>
+                          <div className="flex items-center gap-1.5">
+                            <span className={presentation.labelClass}>
+                              {statDef.name}
+                            </span>
+                            <ClassStatAccent importance={importance} compact />
+                          </div>
                           <span
                             className={`text-right ${getValueColor(value, statDef.max)}`}
                           >
