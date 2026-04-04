@@ -1,3 +1,4 @@
+using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
 using DOL.Logging;
@@ -25,7 +26,7 @@ namespace DOL.GS
 
 			GameLoopService.Instance.Post(static async state =>
 			{
-				var (context, accountName, dto, taskCompletionSource) = state;
+				var (context, player, accountName, dto, taskCompletionSource) = state;
 				if (dto == null)
 				{
 					await context.Response.WriteAsJsonAsync(new
@@ -40,7 +41,13 @@ namespace DOL.GS
 				log.Info($"UpdateDisplayName - {accountName} trying to change displayname to {dto.displayName}");
 				string error;
 
-				bool updated = AccountFriendService.TrySetDisplayName(accountName, dto.displayName, out error);
+				DbAccount account = player?.Client?.Account;
+                if (account == null)
+				{
+					account = GameServer.Database.FindObjectByKey<DbAccount>(accountName);	
+				}
+
+				bool updated = AccountFriendService.TrySetDisplayName(account, dto.displayName, out error);
 				await context.Response.WriteAsJsonAsync(new
 				{
 					success = updated,
@@ -48,7 +55,7 @@ namespace DOL.GS
 					accountHome = updated ? AccountFriendService.GetAccountHome(accountName) : null
 				});
 				taskCompletionSource.SetResult();
-			}, (context: c, AccountName, dto, taskCompletionSource));
+			}, (context: c, Player, AccountName, dto, taskCompletionSource));
 
 			await taskCompletionSource.Task;
 		}
