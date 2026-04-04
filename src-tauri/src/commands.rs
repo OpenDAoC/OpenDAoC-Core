@@ -71,11 +71,8 @@ use crate::nix_help::{
 
 #[tauri::command]
 pub async fn run_updater(window: WebviewWindow) -> Result<(), String> {
-    let exe_dir = std::env::current_exe()
-        .map_err(|e| format!("Failed to get exe path: {}", e))?
-        .parent()
-        .ok_or("Failed to get exe directory".to_string())?
-        .to_path_buf();
+    let exe_dir = crate::launcher_working_directory()
+        .map_err(|e| format!("Failed to get launcher directory: {}", e))?;
 
     #[cfg(unix)]
     let updater = exe_dir.join("BTLauncherUpdater");

@@ -16,7 +16,7 @@ use log::LevelFilter;
 use serde::{Deserialize, Serialize};
 use std::{
     env, fs,
-    io::Read,
+    io::{self, Read},
     path::{Path, PathBuf},
     ptr::null,
     str::FromStr,
@@ -67,6 +67,79 @@ error_chain! {
 
 type WebSocketStream =
     tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
+
+#[cfg(windows)]
+const LAUNCHER_UPDATER_URL: &str = "http://patch.blackthorn-daoc.com/BTLauncherUpdater.exe";
+
+pub(crate) fn launcher_working_directory() -> io::Result<PathBuf> {
+    if let Ok(path) = env::current_dir() {
+        return Ok(path);
+    }
+
+    let exe_path = env::current_exe()?;
+    exe_path.parent().map(Path::to_path_buf).ok_or_else(|| {
+        io::Error::new(
+            io::ErrorKind::NotFound,
+            "failed to resolve launcher working directory",
+        )
+    })
+}
+
+#[cfg(windows)]
+fn ensure_launcher_updater_exists() {
+    let launcher_dir = match launcher_working_directory() {
+        Ok(path) => path,
+        Err(err) => {
+            eprintln!("[Setup] Failed to resolve launcher directory: {err}");
+            return;
+        }
+    };
+
+    let updater_path = launcher_dir.join("BTLauncherUpdater.exe");
+    if updater_path.exists() {
+        return;
+    }
+
+    println!(
+        "[Setup] BTLauncherUpdater.exe is missing, downloading from {}",
+        LAUNCHER_UPDATER_URL
+    );
+
+    let response = match reqwest::blocking::get(LAUNCHER_UPDATER_URL)
+        .and_then(|response| response.error_for_status())
+    {
+        Ok(response) => response,
+        Err(err) => {
+            eprintln!("[Setup] Failed to download BTLauncherUpdater.exe: {err}");
+            return;
+        }
+    };
+
+    let bytes = match response.bytes() {
+        Ok(bytes) => bytes,
+        Err(err) => {
+            eprintln!("[Setup] Failed to read BTLauncherUpdater.exe download: {err}");
+            return;
+        }
+    };
+
+    let temp_path = launcher_dir.join("BTLauncherUpdater.exe.download");
+    if let Err(err) = fs::write(&temp_path, bytes.as_ref()) {
+        eprintln!("[Setup] Failed to write BTLauncherUpdater.exe: {err}");
+        return;
+    }
+
+    if let Err(err) = fs::rename(&temp_path, &updater_path) {
+        let _ = fs::remove_file(&temp_path);
+        eprintln!("[Setup] Failed to finalize BTLauncherUpdater.exe: {err}");
+        return;
+    }
+
+    println!(
+        "[Setup] Downloaded BTLauncherUpdater.exe to {}",
+        updater_path.display()
+    );
+}
 
 struct AppState {
     count: Mutex<i32>,
@@ -188,6 +261,9 @@ async fn download_files_from_patchlist() -> Result<()> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(windows)]
+    ensure_launcher_updater_exists();
+
     let flags = StateFlags::POSITION;
     let window_state_plugin = tauri_plugin_window_state::Builder::default()
         .skip_initial_state("launcher")
