@@ -18,8 +18,8 @@ namespace DOL.GS
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private const string RecipeTempProperty = "CRAFT_RECIPE_ITEM";
-        private const int NormalDropChancePercent = 3;
-        private const int NamedDropChancePercent = 7;
+        private const int NormalDropChancePercent = 2;
+        private const int NamedDropChancePercent = 5;
         private const int RecipeModel = 1317;
         private static readonly Lock CraftedItemsCacheLock = new();
         private static List<DbItemTemplate> AllRecipeMaterialisedItemsCache;
@@ -198,6 +198,37 @@ namespace DOL.GS
         public static bool IsMaterializationContext(GamePlayer player)
         {
             return player?.TempProperties.GetProperty<CraftRecipe>(RecipeTempProperty) != null;
+        }
+
+        public static bool TryGetMaterializedProduct(DbInventoryItem item, out DbInventoryItem materializedItem)
+        {
+            materializedItem = null;
+            if (item == null)
+                return false;
+
+            bool isRecipeItem = item is CraftRecipe
+                || string.Equals(item.ClassType, typeof(CraftRecipe).FullName, StringComparison.Ordinal);
+
+            if (!isRecipeItem)
+                return false;
+
+            string productId = GetProductIdFromRecipeItemId(item.Id_nb);
+            if (string.IsNullOrEmpty(productId))
+                return false;
+
+            DbItemTemplate product = GameServer.Database.FindObjectByKey<DbItemTemplate>(productId);
+            if (product == null)
+                return false;
+
+            materializedItem = new DbInventoryItem(product)
+            {
+                Count = item.Count,
+                OwnerID = item.OwnerID,
+                Realm = item.Realm,
+                SlotPosition = item.SlotPosition
+            };
+
+            return true;
         }
 
         private static void ClearCraftQueueState(GamePlayer player)
