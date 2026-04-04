@@ -278,7 +278,22 @@ impl Tray {
                 window.show().unwrap();
             }
             TRAY_QUIT => {
-                std::process::exit(0)
+                // Kill DAoC if it is still running, then exit the launcher.
+                let daoc_pid = get_daoc_pid(app.state::<DAOCProcessId>());
+                if daoc_pid != 0 {
+                    #[cfg(target_os = "windows")]
+                    unsafe {
+                        use windows::Win32::Foundation::CloseHandle;
+                        use windows::Win32::System::Threading::{
+                            OpenProcess, TerminateProcess, PROCESS_TERMINATE,
+                        };
+                        if let Ok(h) = OpenProcess(PROCESS_TERMINATE, false, daoc_pid) {
+                            let _ = TerminateProcess(h, 0);
+                            let _ = CloseHandle(h);
+                        }
+                    }
+                }
+                app.exit(0);
             }
             _ => {}
         }

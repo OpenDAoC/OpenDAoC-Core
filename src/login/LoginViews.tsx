@@ -28,161 +28,6 @@ const FEATURED_PANELS = [
   },
 ];
 
-const PREVIEW_FRIENDS: LauncherFriendSummary[] = [
-  {
-    friendId: "preview-friend-aelwyn",
-    accountName: "aelwyn",
-    displayName: "Aelwyn",
-    isFavorite: true,
-    isOnline: true,
-    characterName: "Aelwyn",
-    zoneName: "Caer Sidi",
-    className: "Cleric",
-    classId: 1,
-    level: 50,
-    cardSubtitle: "Healing group content in Caer Sidi",
-    status: {
-      text: "Looking for relic defense.",
-      updatedAt: new Date(Date.now() - 12 * 60000).toISOString(),
-    },
-  },
-  {
-    friendId: "preview-friend-thorgar",
-    accountName: "thorgar",
-    displayName: "Thorgar",
-    isFavorite: false,
-    isOnline: true,
-    characterName: "Thorgar",
-    zoneName: "Jamtland",
-    className: "Warrior",
-    classId: 2,
-    level: 48,
-    cardSubtitle: "Roaming with a Midgard 8-man",
-    status: {
-      text: "Holding the west milegate.",
-      updatedAt: new Date(Date.now() - 28 * 60000).toISOString(),
-    },
-  },
-  {
-    friendId: "preview-friend-lunara",
-    accountName: "lunara",
-    displayName: "Lunara",
-    isFavorite: true,
-    isOnline: true,
-    characterName: "Lunara",
-    zoneName: "Tir na Nog",
-    className: "Enchanter",
-    classId: 3,
-    level: 50,
-    cardSubtitle: "Crafting and checking housing market",
-    status: {
-      text: "Spellcraft queue almost clear.",
-      updatedAt: new Date(Date.now() - 55 * 60000).toISOString(),
-    },
-  },
-  {
-    friendId: "preview-friend-valken",
-    accountName: "valken",
-    displayName: "Valken",
-    isFavorite: false,
-    isOnline: true,
-    characterName: "Valken",
-    zoneName: "Odin's Gate",
-    className: "Berserker",
-    classId: 4,
-    level: 47,
-    cardSubtitle: "Queued for frontier roaming",
-    status: {
-      text: "Ready for smallman.",
-      updatedAt: new Date(Date.now() - 85 * 60000).toISOString(),
-    },
-  },
-  {
-    friendId: "preview-friend-zyra",
-    accountName: "zyra",
-    displayName: "Zyra",
-    isFavorite: false,
-    isOnline: false,
-    characterName: "Zyra",
-    zoneName: "",
-    className: "Scout",
-    classId: 5,
-    level: 29,
-    cardSubtitle: "Last seen at character select",
-    status: {
-      text: "Back later tonight.",
-      updatedAt: new Date(Date.now() - 4 * 3600000).toISOString(),
-    },
-  },
-  {
-    friendId: "preview-friend-kael",
-    accountName: "kael",
-    displayName: "Kael",
-    isFavorite: false,
-    isOnline: false,
-    characterName: "Kael",
-    zoneName: "",
-    className: "Blademaster",
-    classId: 6,
-    level: 33,
-    cardSubtitle: "Offline after battleground runs",
-    status: {
-      text: "Will push Thid tonight.",
-      updatedAt: new Date(Date.now() - 7 * 3600000).toISOString(),
-    },
-  },
-];
-
-const PREVIEW_REQUESTS: LauncherFriendRequest[] = [
-  {
-    requestId: "preview-request-brommir",
-    requesterAccountName: "brommir",
-    requesterDisplayName: "Brommir",
-    requesterCharacterName: "Brommir",
-    createdAt: new Date(Date.now() - 35 * 60000).toISOString(),
-  },
-  {
-    requestId: "preview-request-seraphine",
-    requesterAccountName: "seraphine",
-    requesterDisplayName: "Seraphine",
-    requesterCharacterName: "Sera",
-    createdAt: new Date(Date.now() - 110 * 60000).toISOString(),
-  },
-];
-
-const PREVIEW_ACTIVITY: LauncherFriendActivity[] = [
-  {
-    friendAccountName: "aelwyn",
-    friendDisplayName: "Aelwyn",
-    eventType: "zone_entered",
-    message: "Entered Caer Sidi with a full Albion group.",
-    characterName: "Aelwyn",
-    zoneName: "Caer Sidi",
-    className: "Cleric",
-    createdAt: new Date(Date.now() - 18 * 60000).toISOString(),
-  },
-  {
-    friendAccountName: "thorgar",
-    friendDisplayName: "Thorgar",
-    eventType: "status_update",
-    message: "Updated status to Holding the west milegate.",
-    characterName: "Thorgar",
-    zoneName: "Jamtland",
-    className: "Warrior",
-    createdAt: new Date(Date.now() - 52 * 60000).toISOString(),
-  },
-  {
-    friendAccountName: "lunara",
-    friendDisplayName: "Lunara",
-    eventType: "login",
-    message: "Logged in and started crafting.",
-    characterName: "Lunara",
-    zoneName: "Tir na Nog",
-    className: "Enchanter",
-    createdAt: new Date(Date.now() - 95 * 60000).toISOString(),
-  },
-];
-
 // --- Server Status Badge ---
 
 interface ServerStatusBadgeProps {
@@ -562,39 +407,6 @@ function getInitials(value: string) {
   return `${parts[0][0] || ""}${parts[1][0] || ""}`.toUpperCase();
 }
 
-function buildPreviewAccountHome(
-  accountHome: LauncherAccountHome,
-): LauncherAccountHome {
-  const existingFriends = [...accountHome.friends];
-  const friendNames = new Set(
-    existingFriends.map((friend) => friend.accountName),
-  );
-  const previewFriends = PREVIEW_FRIENDS.filter(
-    (friend) => !friendNames.has(friend.accountName),
-  );
-  // Always show at least one example friend so the rail isn't empty
-  const exampleFriend =
-    existingFriends.length === 0 ? [PREVIEW_FRIENDS[0]] : [];
-  const combinedFriends = [...existingFriends, ...exampleFriend];
-
-  const requests =
-    accountHome.pendingFriendRequests.length > 0
-      ? accountHome.pendingFriendRequests
-      : PREVIEW_REQUESTS;
-
-  const activityFeed =
-    accountHome.activityFeed.length > 0
-      ? accountHome.activityFeed.slice(0, 10)
-      : PREVIEW_ACTIVITY;
-
-  return {
-    ...accountHome,
-    friends: combinedFriends,
-    pendingFriendRequests: requests,
-    activityFeed,
-  };
-}
-
 function sortFriendsForRail(friends: LauncherFriendSummary[]) {
   return [...friends].sort((left, right) => {
     if (left.isFavorite !== right.isFavorite) {
@@ -916,7 +728,7 @@ export function LoggedInView({
     );
   }
 
-  const previewHome = buildPreviewAccountHome(accountHome);
+  const previewHome = accountHome;
   const sortedFriends = sortFriendsForRail(previewHome.friends);
   const selectedFriendActivity = selectedFriend
     ? previewHome.activityFeed
@@ -1176,6 +988,9 @@ export function LoggedInView({
                     <img
                       src={`/classes/${friend.className}_Charplanner.jpg`}
                       alt={friend.className}
+                      onError={(e) => {
+                        e.currentTarget.style.display = "none";
+                      }}
                     />
                   </div>
                   <span

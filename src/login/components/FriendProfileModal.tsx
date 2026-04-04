@@ -83,6 +83,9 @@ export default function FriendProfileModal({
               <img
                 src={`/classes/${friend.className}_Charplanner.jpg`}
                 alt={friend.className}
+                onError={(e) => {
+                  e.currentTarget.style.display = "none";
+                }}
               />
               <span
                 className={`li-friend-modal-presence ${friend.isOnline ? "li-friend-dot-online" : "li-friend-dot-offline"}`}
