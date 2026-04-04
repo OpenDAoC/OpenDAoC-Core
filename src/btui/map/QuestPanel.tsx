@@ -80,7 +80,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
           Only Show My Quests
         </button>
       </div>
-      <div className="text-left max-h-[calc(100vh-75px)] overflow-y-auto">
+      <div className="text-left max-h-[582px] overflow-y-auto">
         {playerInfo?.zoneId === 299 && (
           <ThidrankiParticipation playerInfo={playerInfo} />
         )}
