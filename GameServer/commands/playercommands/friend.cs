@@ -35,7 +35,7 @@ namespace DOL.GS.Commands
 
                 string requestedDisplayName = string.Join(" ", args, 2, args.Length - 2);
                 string error;
-                bool updated = AccountFriendService.TrySetDisplayName(player.Client.Account.Name, requestedDisplayName, out error);
+                bool updated = AccountFriendService.TrySetDisplayName(player.Client.Account, requestedDisplayName, out error);
                 DisplayMessage(client, updated ? "Display name updated." : error);
                 if (updated)
                 {

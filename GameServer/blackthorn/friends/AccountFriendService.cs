@@ -4,12 +4,15 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using BlackthornLauncher;
 using DOL.Database;
+using DOL.GS.Services;
 using DOL.GS.PacketHandler;
+using Newtonsoft.Json;
 
 namespace DOL.GS
 {
 	internal static class AccountFriendService
 	{
+		private const int MaxFriendActivityItems = 20;
 		private static readonly Regex DisplayNameRegex = new Regex("^[A-Za-z0-9 _-]{3,20}$", RegexOptions.Compiled);
 		private static readonly Regex StatusTextRegex = new Regex("^[A-Za-z0-9 .,!?'-]{0,80}$", RegexOptions.Compiled);
 		public static AccountHomeDto GetAccountHome(string accountName)
@@ -40,10 +43,9 @@ namespace DOL.GS
 			};
 		}
 
-		public static bool TrySetDisplayName(string accountName, string requestedDisplayName, out string error)
+		public static bool TrySetDisplayName(DbAccount account, string requestedDisplayName, out string error)
 		{
 			error = string.Empty;
-			DbAccount account = GetAccount(accountName);
 			if (account == null)
 			{
 				error = "Account not found.";
@@ -552,25 +554,11 @@ namespace DOL.GS
 				return new List<FriendActivityDto>();
 			}
 
-			return account.FriendActivities?
+			return LoadFriendActivities(account.Name)
 				.Where(activity => activity != null)
-				.OrderByDescending(activity => activity.CreatedAt)
-				.Take(20)
-				.Select(activity =>
-				{
-					DbAccount friendAccount = GetAccount(activity.FriendAccountName);
-					return new FriendActivityDto
-					{
-						friendDisplayName = GetEffectiveDisplayName(friendAccount),
-						eventType = activity.EventType,
-						message = activity.Message,
-						characterName = activity.CharacterName,
-						zoneName = activity.ZoneName,
-						className = activity.ClassName,
-						createdAt = activity.CreatedAt
-					};
-				})
-				.ToList() ?? new List<FriendActivityDto>();
+				.OrderByDescending(activity => activity.createdAt)
+				.Take(MaxFriendActivityItems)
+				.ToList();
 		}
 
 		private static List<DbFriendRequest> GetPendingRequestsForAccount(string accountName)
@@ -903,55 +891,105 @@ namespace DOL.GS
 
 			foreach (DbFriend friend in GetFriendRows(actorAccount.Name))
 			{
-				DbFriendActivity activity = new DbFriendActivity
-				{
-					AccountName = NormalizeAccountName(friend.AccountName),
-					FriendAccountName = NormalizeAccountName(actorAccount.Name),
-					EventType = eventType,
-					Message = message,
-					CharacterName = characterName,
-					ZoneName = zoneName,
-					ClassName = className,
-					CreatedAt = DateTime.UtcNow
-				};
-
-				GameServer.Database.AddObject(activity);
-				DbAccount account = GetAccount(activity.AccountName);
-				if (account != null)
-				{
-					account.FriendActivities = (account.FriendActivities ?? new DbFriendActivity[0]).Append(activity).ToArray();
-				}
+				AppendFriendActivity(
+					friend.AccountName,
+					actorAccount.Name,
+					eventType,
+					message,
+					characterName,
+					zoneName,
+					className,
+					DateTime.UtcNow);
 			}
 		}
 
 		private static void TrackDirectActivity(string accountName, string friendAccountName, string eventType, string message)
 		{
-			DbFriendActivity activity = new DbFriendActivity
+			AppendFriendActivity(
+				accountName,
+				friendAccountName,
+				eventType,
+				message,
+				string.Empty,
+				string.Empty,
+				string.Empty,
+				DateTime.UtcNow);
+		}
+
+		private static void AppendFriendActivity(string accountName, string friendAccountName, string eventType, string message, string characterName, string zoneName, string className, DateTime createdAt)
+		{
+			string normalizedAccountName = NormalizeAccountName(accountName);
+			string normalizedFriendAccountName = NormalizeAccountName(friendAccountName);
+			if (string.IsNullOrWhiteSpace(normalizedAccountName) || string.IsNullOrWhiteSpace(normalizedFriendAccountName))
 			{
-				AccountName = NormalizeAccountName(accountName),
-				FriendAccountName = NormalizeAccountName(friendAccountName),
-				EventType = eventType,
-				Message = message,
-				CharacterName = string.Empty,
-				ZoneName = string.Empty,
-				ClassName = string.Empty,
-				CreatedAt = DateTime.UtcNow
+				return;
+			}
+
+			FriendActivityCacheEntry activity = new FriendActivityCacheEntry
+			{
+				friendAccountName = normalizedFriendAccountName,
+				eventType = eventType,
+				message = message,
+				characterName = characterName,
+				zoneName = zoneName,
+				className = className,
+				createdAt = createdAt
 			};
 
-			GameServer.Database.AddObject(activity);
-			DbAccount account = GetAccount(activity.AccountName);
-			if (account != null)
+			string json = JsonConvert.SerializeObject(activity);
+			RedisManager.AddToList(GetFriendActivityRedisKey(normalizedAccountName), json, MaxFriendActivityItems);
+		}
+
+		private static List<FriendActivityDto> LoadFriendActivities(string accountName)
+		{
+			string normalizedAccountName = NormalizeAccountName(accountName);
+			if (string.IsNullOrWhiteSpace(normalizedAccountName))
 			{
-				account.FriendActivities = (account.FriendActivities ?? new DbFriendActivity[0]).Append(activity).ToArray();
+				return new List<FriendActivityDto>();
+			}
+
+			return RedisManager.GetList(GetFriendActivityRedisKey(normalizedAccountName))
+				.Select(TryDeserializeFriendActivity)
+				.Where(activity => activity != null)
+				.ToList();
+		}
+
+		private static FriendActivityDto TryDeserializeFriendActivity(string json)
+		{
+			if (string.IsNullOrWhiteSpace(json))
+			{
+				return null;
+			}
+
+			try
+			{
+				FriendActivityCacheEntry activity = JsonConvert.DeserializeObject<FriendActivityCacheEntry>(json);
+				if (activity == null)
+				{
+					return null;
+				}
+
+				DbAccount friendAccount = GetAccount(activity.friendAccountName);
+				return new FriendActivityDto
+				{
+					friendDisplayName = GetEffectiveDisplayName(friendAccount),
+					eventType = activity.eventType,
+					message = activity.message,
+					characterName = activity.characterName,
+					zoneName = activity.zoneName,
+					className = activity.className,
+					createdAt = activity.createdAt
+				};
+			}
+			catch (JsonException)
+			{
+				return null;
 			}
 		}
 
-		private static IList<DbFriendActivity> LoadFriendActivities(string accountName)
+		private static string GetFriendActivityRedisKey(string accountName)
 		{
-			return GameServer.Database
-				.SelectObjects<DbFriendActivity>(DB.Column("AccountName").IsEqualTo(NormalizeAccountName(accountName)))
-				.Where(activity => activity != null)
-				.ToList();
+			return $"{NormalizeAccountName(accountName)}_friend_activity";
 		}
 
 		private static IList<DbFriendRequest> LoadIncomingPendingRequests(string accountName)
@@ -1128,6 +1166,17 @@ namespace DOL.GS
 	internal sealed class FriendActivityDto
 	{
 		public string friendDisplayName { get; set; }
+		public string eventType { get; set; }
+		public string message { get; set; }
+		public string characterName { get; set; }
+		public string zoneName { get; set; }
+		public string className { get; set; }
+		public DateTime createdAt { get; set; }
+	}
+
+	internal sealed class FriendActivityCacheEntry
+	{
+		public string friendAccountName { get; set; }
 		public string eventType { get; set; }
 		public string message { get; set; }
 		public string characterName { get; set; }
