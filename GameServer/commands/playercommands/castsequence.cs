@@ -64,6 +64,7 @@ namespace DOL.GS.Commands
                     client.Player.castingComponent.CastSequences[bindingTarget] = new List<Tuple<Skill, Skill>>();
                     client.Player.castingComponent.AwaitingSequenceInput = true;
                     client.Player.castingComponent.SequenceBindingNumber = bindingTarget;
+                    client.Out.SendUpdatePlayerSkills(true);
 
                     client.Out.SendMessage($"The next three spells you cast will be bound as a sequence. To finish binding a sequence early type '/castsequence finish'", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
 
@@ -78,7 +79,10 @@ namespace DOL.GS.Commands
                     }
 
                     if (client.Player.castingComponent.CastSequences.Remove(bindingTarget))
+                    {
+                        client.Out.SendUpdatePlayerSkills(true);
                         client.Out.SendMessage($"Spell binding {bindingTarget} has been cleared.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    }
                     else
                         client.Out.SendMessage($"You did not have a spell binding at {bindingTarget}.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                     break;
@@ -98,7 +102,6 @@ namespace DOL.GS.Commands
                 case "finish":
                 {
                     client.Player.castingComponent.FinishSequenceBinding();
-                    client.Out.SendMessage($"Spell sequence binding has been completed.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                     break;
                 }
                 default:

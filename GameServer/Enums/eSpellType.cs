@@ -439,6 +439,7 @@ namespace DOL.GS
         SummonRecharger,
         BuffCommand, // [BT] Buff command
         Macro,
+        Sequence,
         ExtraCraftPoints, // [BT] Extra craft points spell
         SpeedGem,
         SimpleUseItem,

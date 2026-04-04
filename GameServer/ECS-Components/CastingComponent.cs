@@ -253,7 +253,11 @@ namespace DOL.GS
         {
             AwaitingSequenceInput = false;
             SequenceBindingNumber = 0;
-            (Owner as GamePlayer)?.Out.SendMessage("Sequence binding complete.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            if (Owner is GamePlayer player)
+            {
+                player.Out.SendMessage("Sequence binding complete.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendUpdatePlayerSkills(true);
+            }
         }
         
         public void ClearSequencesOnRespec()
@@ -727,6 +731,7 @@ namespace DOL.GS
 
             if (Owner is BTPlayer player)
             {
+                bool sequencesChanged = false;
                 var allUsableAbilities = player.GetAllUsableSkills();
                 var abilitiesById = new Dictionary<int, Ability>();
                 var spellsById = new Dictionary<int, Spell>();
@@ -796,6 +801,7 @@ namespace DOL.GS
                                         {
                                             var newTuple = Tuple.Create((Skill)potentialReplacementSpell, sequenceTuple.Item2);
                                             tuplesToReplace.Add(i, newTuple);
+                                            sequencesChanged = true;
                                             found = true;
                                             break;
                                         }
@@ -854,9 +860,13 @@ namespace DOL.GS
                     foreach (var sequenceIndex in sequencesToRemove)
                     {
                         CastSequences.Remove(sequenceIndex);
+                        sequencesChanged = true;
                         player.Out.SendMessage($"Cast Sequence {sequenceIndex} has been removed.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                     }
                 }
+
+                if (sequencesChanged)
+                    player.Out.SendUpdatePlayerSkills(true);
             }
         }
 
