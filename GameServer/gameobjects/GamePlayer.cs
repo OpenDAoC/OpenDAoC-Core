@@ -3298,6 +3298,9 @@ namespace DOL.GS
                 list = m_specialization.Select(item => item.Value).OrderBy(it => it.LevelRequired).ThenBy(it => it.ID).ToList();
             }
 
+            if (SequenceSpecialization.HasVisibleSequences(this))
+                list.Add(new SequenceSpecialization());
+
             return list;
         }
 
@@ -7483,7 +7486,7 @@ namespace DOL.GS
                         }
                         else if (type > 0)
                         {
-                            if (!Inventory.EquippedItems.Contains(useItem))
+                            if (!Inventory.EquippedItems.Contains(useItem) && useItem is not ExplorationKillItem)
                                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.CantUseFromBackpack"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                             else
                             {
