@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -15,6 +16,7 @@ namespace DOL.GS
     {
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
+            await base.HandleRequest(c, taskCompletionSource);
             string btToken = c.Request.Headers["BT"];
             if (string.IsNullOrEmpty(btToken))
             {
@@ -22,12 +24,7 @@ namespace DOL.GS
                 return;
             }
 
-            BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
-            if (player == null)
-            {
-                await c.Response.WriteAsJsonAsync(new { success = false, error = "no player" });
-                return;
-            }
+            BTPlayer player = Player;
 
             using var reader = new StreamReader(c.Request.Body);
             var body = await reader.ReadToEndAsync();
@@ -49,7 +46,6 @@ namespace DOL.GS
             }
             if (npc.GetDistanceTo(Player) > 50000)
             {
-                
                 await c.Response.WriteAsJsonAsync(new { success = false, error = "area too far away" });
                 return;
             }
