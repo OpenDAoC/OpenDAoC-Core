@@ -699,32 +699,19 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
                   }}
                 >
                   <div
-                    style={{
-                      color: "#f7f0df",
-                      fontSize: 17,
-                      lineHeight: 1.05,
-                      fontWeight: 700,
-                      textShadow: "0 1px 14px rgba(0,0,0,0.28)",
-                    }}
-                  >
-                    Threat
-                    <br />
-                    composition
-                  </div>
-                  <div
+                    className="w-full text-center"
                     style={{
                       color: monsterComposition.dominantColor,
                       fontSize: 14,
                       fontWeight: 800,
                       lineHeight: 1.05,
-                      textAlign: "right",
                       letterSpacing: "0.06em",
                       textTransform: "uppercase",
                       whiteSpace: "pre-line",
                       textShadow: `0 0 18px ${monsterComposition.dominantColor}66`,
                     }}
                   >
-                    {monsterComposition.dominantLabel.replace(" ", "\n")}
+                    {monsterComposition.dominantLabel}
                   </div>
                 </div>
 
