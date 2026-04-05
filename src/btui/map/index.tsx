@@ -117,6 +117,7 @@ function Map() {
     questMapMarkers,
     selectedMarker,
     setSelectedMarker,
+    visibleQuests,
     questCategories,
     selectedQuest,
     onSelectQuest,
@@ -197,6 +198,7 @@ function Map() {
 
   const { mapMarkersToDraw } = useMapMarkers({
     quests,
+    visibleQuests,
     currentMap,
     selectedQuestId,
     stateMarkers,

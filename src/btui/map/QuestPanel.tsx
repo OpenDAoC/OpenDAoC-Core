@@ -111,7 +111,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
           <div className="px-4 text-center text-xl py-32 ">
             {(playerInfo?.level ?? 0) < 5
               ? " You need to reach level 5 to start questing!"
-              : "There are currently no available quests in your level range!"}
+              : "There are no current quests or unlocked-area quests to show right now."}
           </div>
         )}
         {questCategories.map((category) => (
