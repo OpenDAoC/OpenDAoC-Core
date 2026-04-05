@@ -417,51 +417,57 @@ function Login() {
       {/* Cycling background images */}
       <img
         id="f1"
-        src={"/test/Camelot.webp"}
+        //src={"/test/Camelot.webp"}
+        src={"/test/newbackground/cotswoldvillage.webp"}
         className="login-bg-img fadein"
         decoding="async"
         fetchPriority="high"
-        alt=""
+        alt="cotswoldvillage"
       />
       <img
         id="f2"
-        src={"/test/Jord3.webp"}
+        //src={"/test/Jord3.webp"}
+        src={"/test/newbackground/alb_prydwen.webp"}
         className="login-bg-img fadein"
         loading="lazy"
         decoding="async"
-        alt=""
+        alt="alb_prydwen"
       />
       <img
         id="f3"
-        src={"/test/DarkMid.jpg"}
+        //src={"/test/DarkMid.jpg"}
+        src={"/test/newbackground/mularn.webp"}
         className="login-bg-img fadein"
         loading="lazy"
         decoding="async"
-        alt=""
+        alt="mularn"
       />
       <img
         id="f4"
-        src={"/test/hib0.jpg"}
+        //src={"/test/hib0.jpg"}
+        src={"/test/newbackground/mid_galplen.webp"}
         className="login-bg-img fadein"
         loading="lazy"
         decoding="async"
-        alt=""
+        alt="mid_galplen"
       />
       <img
         id="f5"
-        src={"/test/Mid1.jpg"}
+        //src={"/test/Mid1.jpg"}
+        src={"/test/newbackground/magmell.webp"}
         className="login-bg-img fadein"
         loading="lazy"
         decoding="async"
-        alt=""
+        alt="magmell"
       />
       <img
         id="f6"
-        src={"/test/Alb0.jpg"}
+        //src={"/test/Alb0.jpg"}
+        src={"/test/newbackground/keep_hib.webp"}
         className="login-bg-img fadein"
         loading="lazy"
         decoding="async"
-        alt=""
+        alt="keep_hib"
       />
       <div className="login-bg-gradient" />
 

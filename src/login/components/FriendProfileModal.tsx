@@ -14,6 +14,18 @@ interface FriendProfileModalProps {
   onRemoveFriend: () => Promise<{ success: boolean; error?: string }>;
 }
 
+/** Maps class names that share an image with another class to the correct filename. */
+export const CLASS_IMAGE_OVERRIDES: Record<string, string> = {
+  Huntress: "Hunter",
+  Heroine: "Hero",
+  Sorceress: "Sorcerer",
+  Armswoman: "Armsman",
+};
+
+function classImageName(className: string): string {
+  return CLASS_IMAGE_OVERRIDES[className] ?? className;
+}
+
 function formatRelativeTime(value?: string) {
   if (!value) {
     return "";
@@ -74,14 +86,14 @@ export default function FriendProfileModal({
           <div
             className="li-friend-modal-hero-bg"
             style={{
-              backgroundImage: `url(/classes/${friend.className}_Charplanner.jpg)`,
+              backgroundImage: `url(/classes/${classImageName(friend.className)}_Charplanner.jpg)`,
             }}
           />
           <div className="li-friend-modal-hero-shade" />
           <div className="li-friend-modal-hero-content">
             <div className="li-friend-modal-avatar">
               <img
-                src={`/classes/${friend.className}_Charplanner.jpg`}
+                src={`/classes/${classImageName(friend.className)}_Charplanner.jpg`}
                 alt={friend.className}
                 onError={(e) => {
                   e.currentTarget.style.display = "none";
@@ -99,11 +111,6 @@ export default function FriendProfileModal({
                 Level {friend.level || 0} {friend.className || "Unknown"}
                 {friend.zoneName ? ` · ${friend.zoneName}` : " · Offline"}
               </div>
-              {friend.status?.text && (
-                <div className="li-friend-modal-status">
-                  "{friend.status.text}"
-                </div>
-              )}
             </div>
           </div>
           <button
@@ -190,7 +197,7 @@ export default function FriendProfileModal({
                   </button>
                   <button
                     className="li-request-decline-btn"
-                    style={{ fontSize: "10px", padding: "0.4rem 0.9rem" }}
+                    style={{ fontSize: "11px", padding: "0.4rem 0.9rem" }}
                     disabled={isRemoving}
                     onClick={async () => {
                       setIsRemoving(true);
