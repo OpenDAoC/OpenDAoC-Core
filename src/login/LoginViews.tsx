@@ -11,7 +11,9 @@ import {
   LauncherFriendStatus,
   LauncherFriendSummary,
 } from "./useLoginActions";
-import FriendProfileModal from "./components/FriendProfileModal.tsx";
+import FriendProfileModal, {
+  CLASS_IMAGE_OVERRIDES,
+} from "./components/FriendProfileModal.tsx";
 
 const FEATURED_PANELS = [
   {
@@ -141,9 +143,6 @@ export function LoginForm({
 
   return (
     <div className="login-layout">
-      {/* ── Amber accent line at very top ── */}
-      <div className="login-topline" />
-
       {/* ── Top bar: drag region + window controls ── */}
       <div data-tauri-drag-region className="login-topbar">
         <div className="login-topbar-right">
@@ -233,6 +232,14 @@ export function LoginForm({
               placeholder="Password"
               autoComplete="current-password"
             />
+            <div className="login-create-account-hint">
+              <span className="login-create-account-link">
+                Create Account..
+              </span>
+              <div className="login-create-account-tooltip">
+                Enter your credentials to automatically create an account.
+              </div>
+            </div>
             {error && <div className="login-error">{error}</div>}
             <button
               className="login-btn"
@@ -263,8 +270,8 @@ export function LoginForm({
             {isChecking
               ? "Connecting\u2026"
               : isOffline
-                ? "Blackthorn is offline"
-                : "Blackthorn is online"}
+                ? "Blackthorn is Offline"
+                : "Blackthorn is Online"}
           </span>
         </div>
         <span>BT Launcher v{version}</span>
@@ -325,7 +332,7 @@ export function LauncherWelcomeLayout({
             <span
               className={`h-2.5 w-2.5 rounded-full ${isOffline ? "bg-red-400" : "bg-emerald-400"}`}
             />
-            <span>Blackthorn is {isOffline ? "offline" : "online"}</span>
+            <span>Blackthorn is {isOffline ? "Offline" : "Online"}</span>
           </div>
           <div>BT Launcher v{version}</div>
         </div>
@@ -980,13 +987,12 @@ export function LoggedInView({
               <div
                 key={getFriendSelectionKey(friend)}
                 className={`li-friend-item ${friend.isFavorite ? "li-friend-item-favorite" : ""}`}
-                title={friend.status?.text || undefined}
                 onClick={() => setSelectedFriend(friend)}
               >
                 <div className="li-friend-avatar-wrap">
                   <div className="li-friend-avatar">
                     <img
-                      src={`/classes/${friend.className}_Charplanner.jpg`}
+                      src={`/classes/${CLASS_IMAGE_OVERRIDES[friend.className] ?? friend.className}_Charplanner.jpg`}
                       alt={friend.className}
                       onError={(e) => {
                         e.currentTarget.style.display = "none";
@@ -1005,6 +1011,11 @@ export function LoggedInView({
                     Lvl {friend.level || 0} {friend.className || "Unknown"}{" "}
                     &middot; {friend.zoneName || "Offline"}
                   </div>
+                  {friend.status?.text && (
+                    <div className="li-friend-status">
+                      "{friend.status.text}"
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
