@@ -580,6 +580,8 @@ pub fn run() {
                 }
 
                 if label == LAUNCHER_WINDOW_NAME {
+                    // TODO: Disabled for testing - allow launcher to close even if game is running
+                    /*
                     let daoc_pid = get_daoc_pid(app.state::<DAOCProcessId>());
                     if daoc_pid != 0 {
                         // Game is running — hide to tray instead of closing.
@@ -591,6 +593,9 @@ pub fn run() {
                         log::debug!("Launcher close requested with no game running — exiting");
                         app.exit(0);
                     }
+                    */
+                    log::debug!("Launcher close requested — exiting");
+                    app.exit(0);
                 } else {
                     api.prevent_close();
                 }

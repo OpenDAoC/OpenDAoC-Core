@@ -278,6 +278,8 @@ impl Tray {
                 window.show().unwrap();
             }
             TRAY_QUIT => {
+                // Disabled
+                /*
                 // Kill DAoC if it is still running, then exit the launcher.
                 let daoc_pid = get_daoc_pid(app.state::<DAOCProcessId>());
                 if daoc_pid != 0 {
@@ -292,7 +294,7 @@ impl Tray {
                             let _ = CloseHandle(h);
                         }
                     }
-                }
+                }*/
                 app.exit(0);
             }
             _ => {}

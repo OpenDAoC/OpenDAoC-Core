@@ -125,6 +125,8 @@ pub fn start_daoc(
 
     // Start in-process anti-macro hooks. If hook installation fails the
     // suspended DAoC process is terminated so it cannot run unprotected.
+    // Disabled
+    /*
     if let Err(e) = crate::win_help::antimacro::start(pi.dwProcessId) {
         // Reset PID — the process never actually ran.
         set_daoc_pid(daoc_state, 0);
@@ -136,6 +138,7 @@ pub fn start_daoc(
         }
         return Err(format!("anti-macro hooks failed — aborting game launch: {}", e).into());
     }
+    */
 
     // 3. Define and apply patches
     //let mut patches = HashMap::new();
