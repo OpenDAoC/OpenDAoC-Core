@@ -343,19 +343,15 @@ export default function BTUIWindow({
         if (width && height) {
           const scaledWidth = Math.floor(width * newScale);
           const scaledHeight = Math.floor(height * newScale);
-          console.log(
-            `[BTUIWindow] Changing window size to ${scaledWidth}x${scaledHeight} (scale: ${newScale})`,
+          // Await the resize so the window is the correct size before we show
+          // it. On first open the OS window is created at the default 1000×657
+          // size; we must resize it THEN show it to avoid a visible size flash.
+          await getCurrentWebviewWindow().setSize(
+            new LogicalSize(scaledWidth, scaledHeight),
           );
-          console.log(
-            `[${new Date().toISOString()}] openWindow_test window resizing`,
-          );
-          getCurrentWebviewWindow()
-            .setSize(new LogicalSize(scaledWidth, scaledHeight))
-            .then((_a) => {
-              console.log(
-                `[${new Date().toISOString()}] openWindow_test window resized`,
-              );
-            });
+          // Show the window now that its size is correct. For an already-visible
+          // window (e.g. scale change) this is a no-op.
+          await getCurrentWebviewWindow().show();
         }
         /*
            await Promise.allSettled([

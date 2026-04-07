@@ -425,17 +425,25 @@ pub fn run() {
             let zone_bounds_state = app.state::<ZoneBoundsState>();
             let mut cache = zone_bounds_state.0.lock().unwrap();
 
-            // Look for regions.dat next to the exe, then fall back to the launcher working dir
+            // Build region.dat search paths.
+            // Primary: {game_path}/ui/maps/regions.dat (user-configured game directory).
+            // Fallbacks for dev: working-dir/src-tauri/regions.dat.
+            let config_for_bounds = get_config(app.state::<ConfigState>());
             let search_paths: Vec<std::path::PathBuf> = {
                 let mut paths = vec![];
-                if let Ok(exe_path) = env::current_exe() {
-                    if let Some(exe_dir) = exe_path.parent() {
-                        paths.push(exe_dir.join("regions.dat"));
-                    }
+                // Primary: game path configured by the user
+                if !config_for_bounds.game_path.is_empty() {
+                    paths.push(
+                        std::path::PathBuf::from(&config_for_bounds.game_path)
+                            .join("ui")
+                            .join("maps")
+                            .join("regions.dat"),
+                    );
                 }
+                // Dev fallbacks
                 if let Ok(wd) = launcher_working_directory() {
-                    paths.push(wd.join("regions.dat"));
                     paths.push(wd.join("src-tauri").join("regions.dat"));
+                    paths.push(wd.join("regions.dat"));
                 }
                 paths
             };

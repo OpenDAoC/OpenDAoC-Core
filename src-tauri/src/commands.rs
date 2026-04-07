@@ -536,16 +536,13 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
                  }
             }
 
-             // Small delay to allow window to fully initialize
-             tokio::time::sleep(Duration::from_millis(50)).await;
-
-             // Now show the window
-             let _ = win.show();
+             // Do NOT call win.show() here. BTUIWindow (frontend) calls
+             // getCurrentWebviewWindow().show() after it has set the correct
+             // window size from localStorage.  Showing early would cause the
+             // window to flash from the default 1000×657 creation size to the
+             // user's saved scale before hiding again.
              
-             // Small delay before setting focus
-             tokio::time::sleep(Duration::from_millis(10)).await;
-             
-             // TS code: set_game_focused
+             // Hand focus back to the game once the window has been created.
              let pid = get_daoc_pid(app.state::<DAOCProcessId>());
              unsafe { set_foreground(pid); }
         },

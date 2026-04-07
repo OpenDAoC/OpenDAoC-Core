@@ -1,7 +1,7 @@
 import { RefObject, useEffect, useMemo, useRef, useState } from "react";
 import DAoCCheckbox from "../components/DAoCCheckbox";
 import DAoCStatSelection from "../components/DAoCStatSelection";
-import { setWindowHasFocus } from "../../util";
+import BTInput from "../components/BTInput";
 import { SearchFilter } from "./types";
 import { CHARGES_DATA } from "../itemdatabase/charges";
 import { PROCS_DATA } from "../itemdatabase/procs";
@@ -100,16 +100,16 @@ export default function AdvancedFiltersPanel({
     >
       <div className="flex justify-start items-center gap-px">
         <div className="font-bold mr-2 w-24 text-left">Min Quality</div>
-        <input
-          onFocus={() => setWindowHasFocus(true)}
-          onBlur={() => setWindowHasFocus(false)}
+        <BTInput
           type="number"
           min={0}
           value={searchFilter.minQuality}
           onChange={(e) =>
             setSearchFilter({
               ...searchFilter,
-              minQuality: e.target.valueAsNumber,
+              minQuality: isNaN(e.target.valueAsNumber)
+                ? 0
+                : e.target.valueAsNumber,
             })
           }
           className={`daocInputSmaller px-2`}
