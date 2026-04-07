@@ -85,12 +85,18 @@ function Map() {
 
   const allZones: MapZone[] = zoneData;
 
+  // When the player changes zone, clear any manual override so the map always
+  // follows the player — including when they teleport into an enemy realm zone.
+  useEffect(() => {
+    setOverrideMapZone(undefined);
+  }, [playerInfo?.zoneId]);
+
   const currentMap = useMemo(() => {
     if (overrideMapZone) {
       return overrideMapZone;
     }
     return allZones.find((a) => a.ZoneID === playerInfo?.zoneId);
-  }, [overrideMapZone, playerInfo]);
+  }, [overrideMapZone, playerInfo?.zoneId]);
 
   const showingFrontiers =
     currentMap?.ZoneName === "Overview" && currentMap?.ZoneType === "frontiers";

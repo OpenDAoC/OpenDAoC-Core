@@ -205,9 +205,20 @@ const MapControls: React.FC<MapControlsProps> = ({
                 onClick={(e) => {
                   e.stopPropagation();
                   e.preventDefault();
-                  setOverrideMapZone(undefined);
                   if (showRealmOverview || showingFrontiers) {
-                    centerOverviewOnPlayer();
+                    // Switch directly to the player's current zone instead of
+                    // just panning within the overview.
+                    const playerZone = playerZones.find(
+                      (z) => z.ZoneID === playerInfo?.zoneId,
+                    );
+                    if (playerZone) {
+                      onSelectMap(playerZone);
+                    } else {
+                      setOverrideMapZone(undefined);
+                      setShowRealmOverview(false);
+                    }
+                  } else {
+                    setOverrideMapZone(undefined);
                   }
                 }}
               >

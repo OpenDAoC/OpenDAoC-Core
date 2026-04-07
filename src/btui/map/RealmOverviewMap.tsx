@@ -50,8 +50,17 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
     return <div>You are realm 0, no map found</div>;
   }
 
+  // Derive the realm to display from the zone the player is physically in.
+  // allZones carries the authoritative Realm per zone (1=Albion, 2=Midgard, 3=Hib, 0=neutral).
+  // Fall back to the player's home realm for neutral / frontier zones (Realm === 0).
+  const currentZone = allZones.find((z) => z.ZoneID === playerInfo.zoneId);
+  const realmToShow =
+    currentZone?.Realm && currentZone.Realm >= 1
+      ? currentZone.Realm
+      : playerInfo.realm;
+
   const playerRegion =
-    regionData[playerInfo.realm.toString() as keyof typeof regionData];
+    regionData[realmToShow.toString() as keyof typeof regionData];
 
   const playerRegionData = playerRegion.Zones;
   for (let key of Object.keys(regionData)) {
