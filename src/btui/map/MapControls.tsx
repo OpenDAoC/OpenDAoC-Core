@@ -39,7 +39,7 @@ const MapControls: React.FC<MapControlsProps> = ({
   centerOverviewOnPlayer,
 }) => {
   return (
-    <div className="flex justify-between items-center pr-2 bg-black rounded-t-md">
+    <div className="flex justify-between items-center px-2 bg-black rounded-t-md">
       <div className="flex justify-start items-center gap-2">
         {showingFrontiers ? (
           <button
@@ -251,7 +251,9 @@ const MapControls: React.FC<MapControlsProps> = ({
                 </svg>
               </MenuButton>
             </div>
-            <MenuItems className="absolute left-0 mt-2 w-[400px] h-[350px] overflow-y-auto origin-top-right divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none">
+            <MenuItems
+              className={`absolute ${showQuestsPanel ? "left-0" : "right-0"} mt-2 w-[400px] h-[350px] overflow-y-hidden origin-top-right divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none`}
+            >
               <div className="px-1 py-1 text-white flex justify-start items-start">
                 {(() => {
                   const categories = {

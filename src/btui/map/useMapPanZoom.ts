@@ -137,8 +137,16 @@ export const useMapPanZoom = ({
     if (!playerZone) return;
 
     const { x: zoneLeft, y: zoneTop } = transform(playerZone);
-    const relativeX = playerMarker.x / 65536;
-    const relativeY = playerMarker.y / 65536;
+    const relativeX =
+      playerMarker.x /
+      (playerMarker.zoneWidth && playerMarker.zoneWidth > 0
+        ? playerMarker.zoneWidth
+        : 65536);
+    const relativeY =
+      playerMarker.y /
+      (playerMarker.zoneHeight && playerMarker.zoneHeight > 0
+        ? playerMarker.zoneHeight
+        : 65536);
     const playerPosX = zoneLeft + relativeX * zoneSize;
     const playerPosY = zoneTop + relativeY * zoneSize;
 
@@ -193,8 +201,16 @@ export const useMapPanZoom = ({
         const zoneLeft = (playerZone.OffsetX - minX) * baseScale;
         const zoneTop = (playerZone.OffsetY - minY) * baseScale;
 
-        const relativeX = playerMarker.x / 65536;
-        const relativeY = playerMarker.y / 65536;
+        const relativeX =
+          playerMarker.x /
+          (playerMarker.zoneWidth && playerMarker.zoneWidth > 0
+            ? playerMarker.zoneWidth
+            : 65536);
+        const relativeY =
+          playerMarker.y /
+          (playerMarker.zoneHeight && playerMarker.zoneHeight > 0
+            ? playerMarker.zoneHeight
+            : 65536);
 
         const playerPosX = zoneLeft + relativeX * zoneSize;
         const playerPosY = zoneTop + relativeY * zoneSize;

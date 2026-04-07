@@ -255,8 +255,27 @@ function Map() {
       }}
     >
       <div id="mainBTUI">
+        {/* Right border overlay — bg_152pn.jpg is 1000×657 (full window size),
+            but when quests are hidden the window is only 610px wide so the CSS
+            cover background clips the right border off.  This overlay pins the
+            rightmost 20px of the image to the container's right edge. */}
         <div
-          className={`pl-[15px] pr-[15px]  select-none pt-[15px] select-none  overflow-y-auto  text-white text-base flex flex-col justify-start items-start gap-4`}
+          style={{
+            position: "absolute",
+            top: 0,
+            right: 0,
+            bottom: 0,
+            width: "20px",
+            backgroundImage: "url(/client/bg_152pn.jpg)",
+            backgroundPosition: "right top",
+            backgroundSize: `${FULL_SIZE.Width}px ${FULL_SIZE.Height}px`,
+            backgroundRepeat: "no-repeat",
+            pointerEvents: "none",
+            zIndex: 50,
+          }}
+        />
+        <div
+          className={`pl-[15px] pr-[15px]  select-none pt-[15px] select-none  overflow-hidden  text-white text-base flex flex-col justify-start items-start gap-4`}
         >
           <button
             data-tauri-drag-region
@@ -268,11 +287,7 @@ function Map() {
           ></button>
 
           <div className="flex justify-start items-start gap-2 w-full ysabeau">
-            <div
-              className={`border border-black border-opacity-50 rounded-md ${
-                !showQuestsPanel ? "w-full" : ""
-              }`}
-            >
+            <div className="border border-black border-opacity-50 rounded-md">
               <MapControls
                 showingFrontiers={showingFrontiers}
                 showRealmOverview={showRealmOverview}

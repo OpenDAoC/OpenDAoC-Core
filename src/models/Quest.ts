@@ -57,6 +57,12 @@ export class MapMarker {
   y!: number;
   z?: number;
   zoneId?: number;
+  zoneWidth?: number;
+  zoneHeight?: number;
+  mapAreaX?: number;
+  mapAreaY?: number;
+  mapAreaWidth?: number;
+  mapAreaHeight?: number;
   metadata?: any;
   questId?: number;
   imagePath?: string | null;

@@ -105,6 +105,12 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
         currentMap={currentMap}
         playerZoneX={playerMarker?.x}
         playerZoneY={playerMarker?.y}
+        playerZoneWidth={playerMarker?.zoneWidth}
+        playerZoneHeight={playerMarker?.zoneHeight}
+        playerMapAreaX={playerMarker?.mapAreaX}
+        playerMapAreaY={playerMarker?.mapAreaY}
+        playerMapAreaWidth={playerMarker?.mapAreaWidth}
+        playerMapAreaHeight={playerMarker?.mapAreaHeight}
       />
       {isAreaRegionsEnabled && showAreaRegions && currentMap && (
         <AreaRegions

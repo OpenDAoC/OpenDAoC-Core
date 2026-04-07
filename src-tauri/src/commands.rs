@@ -50,7 +50,7 @@ use crate::{
     },
     tray::hide_show,
     ActiveBTUIWindows, AppState, ChatBoxUsed, Config, ConfigState, CurrentWindow, DAOCProcessId,
-    DownloadProgress, KeybindThread, MouseEnabled, TrayMenu,
+    DownloadProgress, KeybindThread, MouseEnabled, TrayMenu, ZoneBoundsState,
 };
 
 #[cfg(windows)]
@@ -1510,5 +1510,51 @@ pub fn delete_delve_file() -> Result<String, String> {
     #[cfg(not(windows))]
     {
         Err("Delve file deletion is only supported on Windows".to_string())
+    }
+}
+
+#[tauri::command]
+pub fn get_zone_bounds(zone_id: u32, state: State<ZoneBoundsState>) -> Option<crate::zone_bounds::ZoneBounds> {
+    let cache = state.0.lock().unwrap();
+    cache.get_bounds(zone_id)
+}
+
+/// Atomically resize and reposition a window in one Win32 call so there is
+/// no visible flicker between the size change and the position correction.
+/// `x`, `y`, `width`, `height` are all in physical (device) pixels.
+#[tauri::command]
+pub fn set_window_geometry(
+    window: WebviewWindow,
+    x: i32,
+    y: i32,
+    width: i32,
+    height: i32,
+) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+        use windows::Win32::UI::WindowsAndMessaging::{
+            SetWindowPos, SWP_NOZORDER, SWP_NOACTIVATE,
+        };
+        let raw = window
+            .window_handle()
+            .map_err(|e| e.to_string())?;
+        let hwnd = match raw.as_raw() {
+            RawWindowHandle::Win32(h) => HWND(h.hwnd.get() as _),
+            _ => return Err("Not a Win32 window".to_string()),
+        };
+        unsafe {
+            SetWindowPos(hwnd, None, x, y, width, height, SWP_NOZORDER | SWP_NOACTIVATE)
+                .map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        // Fallback for non-Windows: sequential calls
+        use tauri::LogicalSize;
+        let _ = window.set_size(LogicalSize::new(width as f64, height as f64));
+        let _ = window.set_position(tauri::LogicalPosition::new(x as f64, y as f64));
+        Ok(())
     }
 }

@@ -52,7 +52,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
 
   return (
     <div className="bg-neutral-900 border border-black border-opacity-50 rounded-md w-[400px]">
-      <div className="w-full flex justify-between mr-2 mb-2 bg-black rounded-t-md">
+      <div className="w-full flex justify-between px-2 mb-2 bg-black rounded-t-md">
         <Tooltip
           overlayClassName="pop-in pointer-events-none"
           destroyTooltipOnHide={true}
@@ -73,7 +73,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
         </Tooltip>
         <button
           onClick={() => setOnlyShowMyQuests(!onlyShowMyQuests)}
-          className={`ml-auto   rounded-md text-xs px-2 ${
+          className={`rounded-md text-xs px-2 ${
             onlyShowMyQuests ? "bg-neutral-800 border border-yellow-900" : ""
           }`}
         >

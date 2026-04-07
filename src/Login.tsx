@@ -25,6 +25,17 @@ import {
 
 const isdev = true;
 
+const BG_IMAGES = [
+  "/test/newbackground/cotswoldvillage.webp",
+  "/test/newbackground/alb_prydwen.webp",
+  "/test/newbackground/mularn.webp",
+  "/test/newbackground/mid_galplen.webp",
+  "/test/newbackground/magmell.webp",
+  "/test/newbackground/keep_hib.webp",
+];
+const BG_HOLD_MS = 6000;
+const BG_FADE_MS = 1200;
+
 function Login() {
   const [state, setState] = useState<LoginState>("ready to login");
   const [scale] = useState<number>(1);
@@ -38,6 +49,24 @@ function Login() {
     total: 0,
     current: 0,
   });
+
+  // Background crossfade — only 2 images in DOM at once to minimise GPU layers
+  const [bgCurrent, setBgCurrent] = useState(0);
+  const [bgNext, setBgNext] = useState(1);
+  const [bgFading, setBgFading] = useState(false);
+
+  useEffect(() => {
+    const hold = setTimeout(() => {
+      setBgFading(true);
+      const fade = setTimeout(() => {
+        setBgCurrent(bgNext);
+        setBgNext((bgNext + 1) % BG_IMAGES.length);
+        setBgFading(false);
+      }, BG_FADE_MS);
+      return () => clearTimeout(fade);
+    }, BG_HOLD_MS);
+    return () => clearTimeout(hold);
+  }, [bgCurrent, bgNext]);
 
   // --- Config hook ---
   const {
@@ -414,60 +443,29 @@ function Login() {
       )}
       {/* Solid base — prevents transparent window between fades */}
       <div className="login-bg-base" />
-      {/* Cycling background images */}
+      {/* Next image sits below, preloaded and invisible until crossfade starts */}
       <img
-        id="f1"
-        //src={"/test/Camelot.webp"}
-        src={"/test/newbackground/cotswoldvillage.webp"}
-        className="login-bg-img fadein"
+        src={BG_IMAGES[bgNext]}
+        className="login-bg-img"
+        style={{
+          opacity: bgFading ? 1 : 0,
+          transition: bgFading ? `opacity ${BG_FADE_MS}ms ease` : "none",
+        }}
+        decoding="async"
+        loading="lazy"
+        alt=""
+      />
+      {/* Current image — always visible, fades out during transition */}
+      <img
+        src={BG_IMAGES[bgCurrent]}
+        className="login-bg-img"
+        style={{
+          opacity: bgFading ? 0 : 1,
+          transition: bgFading ? `opacity ${BG_FADE_MS}ms ease` : "none",
+        }}
         decoding="async"
         fetchPriority="high"
-        alt="cotswoldvillage"
-      />
-      <img
-        id="f2"
-        //src={"/test/Jord3.webp"}
-        src={"/test/newbackground/alb_prydwen.webp"}
-        className="login-bg-img fadein"
-        loading="lazy"
-        decoding="async"
-        alt="alb_prydwen"
-      />
-      <img
-        id="f3"
-        //src={"/test/DarkMid.jpg"}
-        src={"/test/newbackground/mularn.webp"}
-        className="login-bg-img fadein"
-        loading="lazy"
-        decoding="async"
-        alt="mularn"
-      />
-      <img
-        id="f4"
-        //src={"/test/hib0.jpg"}
-        src={"/test/newbackground/mid_galplen.webp"}
-        className="login-bg-img fadein"
-        loading="lazy"
-        decoding="async"
-        alt="mid_galplen"
-      />
-      <img
-        id="f5"
-        //src={"/test/Mid1.jpg"}
-        src={"/test/newbackground/magmell.webp"}
-        className="login-bg-img fadein"
-        loading="lazy"
-        decoding="async"
-        alt="magmell"
-      />
-      <img
-        id="f6"
-        //src={"/test/Alb0.jpg"}
-        src={"/test/newbackground/keep_hib.webp"}
-        className="login-bg-img fadein"
-        loading="lazy"
-        decoding="async"
-        alt="keep_hib"
+        alt=""
       />
       <div className="login-bg-gradient" />
 
