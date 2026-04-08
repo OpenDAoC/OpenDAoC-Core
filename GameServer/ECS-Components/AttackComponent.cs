@@ -1006,7 +1006,7 @@ namespace DOL.GS
             {
                 StyleProcInfo styleProcInfo = style?.Procs.Where(x => x.Spell.SpellType is eSpellType.StyleRange).FirstOrDefault();
 
-                if (styleProcInfo != null)
+                if (styleProcInfo != null && StyleProcessor.CanUseStyle(attackAction.LastAttackData, owner, style, weapon))
                     attackRange = (int) styleProcInfo.Spell.Value; // Fixed range for some reason, don't add to attack range.
             }
 
