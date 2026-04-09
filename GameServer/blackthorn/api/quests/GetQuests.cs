@@ -27,7 +27,8 @@ namespace DOL.GS
         {
             2,
             4,
-            9
+            9,
+            BackupStyleTutorialQuest.BACKUP_STYLE_TUTORIAL_QUEST_ID
         };
 
         public static List<BTUIQuest> GetPlayerQuests(BTPlayer player)
@@ -188,10 +189,14 @@ namespace DOL.GS
                     {
                         availableQuest.Markers = new List<BTUIMapMarker>();
                     }
+                    availableQuest.Markers = new List<BTUIMapMarker>(); 
                     if (quest.Givers == null)
                     {
                         quest.Givers = new List<GameObject>();
                     }
+                    //Currently we don't include quests which give 0 exp
+                    if (availableQuest.ExpReward <= 0) continue;
+
                     stage = 3;
                     foreach (var giver in quest.Givers)
                     {
@@ -366,7 +371,7 @@ namespace DOL.GS
             //player level 21
 
 
-            List<BTUIQuest> availableQuests = BTCache.GetOrUpdate<List<BTUIQuest>>($"AVAILABLE_QUESTS_{player.Realm}_{player.Level}", () => GetAvailableQuests(player.Realm, player.Level), 60);
+            List<BTUIQuest> availableQuests = BTCache.GetOrUpdate<List<BTUIQuest>>($"AVAILABLE_QUESTSa_{player.Realm}_{player.Level}", () => GetAvailableQuests(player.Realm, player.Level), 60);
             // availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && player.Level <= a.MaxLevel && (int)Math.Abs(a.MaxLevel - player.Level) <= 5).ToList();
             availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && !finishedPlayerQuestIds.Contains(a.ID)).ToList();// && player.Level <= a.MaxLevel && player.Level >= a.MinLevel).ToList();
       

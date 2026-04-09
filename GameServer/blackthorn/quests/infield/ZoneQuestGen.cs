@@ -1010,6 +1010,8 @@ namespace Blackthorn.GS
 
                     foreach (DQRewardQ quest in ZoneQuestGen.GetActiveGeneratedZoneQuests(player.CurrentZone.ID))
                     {
+                        if (!(quest is AreaQuest)) continue;
+
                         if (sentToPlayer) break;
                         // this.Body.Say($"checking {quest.Name}");
                         if (!quest.CheckQuestQualification(npc, player))
