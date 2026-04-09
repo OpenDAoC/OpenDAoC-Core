@@ -118,6 +118,9 @@ namespace DOL.GS
         [StringValue("ChangeZone")]
         ChangeZone = 30,
 
+        [StringValue("ConfigureBackupStyle")]
+        ConfigureBackupStyle = 31,
+
         [StringValue("ItemEquipped")]
         ItemEquipped = 31,
 
@@ -1630,6 +1633,10 @@ namespace DOL.GS
                     speed *= (1.0 + helperBonus);
                     Out.SendMessage($"Your contribution to the strength of the realm grants you a {Math.Round(helperBonus * 100)}% crafting speed bonus!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 }
+
+                /*SpellCrafting.SpellcraftEnhancementBuff spellcraftBuff = SpellCrafting.GetEquippedSpellcraftEnhancementBuff(this);
+                if (spellcraftBuff != null && spellcraftBuff.CraftSpeedBonus > 0)
+                    speed *= (1.0 + spellcraftBuff.CraftSpeedBonus);*/
                 
                 return speed;
             }
