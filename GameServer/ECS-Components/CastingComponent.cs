@@ -393,6 +393,7 @@ namespace DOL.GS
 
             if (_currentSequence[0].Item1 is Spell spell && _currentSequence[0].Item2 is SpellLine line)
             {
+                Console.WriteLine($"request start {line.Name} - {spell.Name} --- spellLevel:{spell.Level} --- lineLevel:{line.Level}");
                 RequestCastSpell(spell, line, null, null, true, true);
             }
             else if (_currentSequence[0].Item1 is Ability ability)
@@ -557,6 +558,7 @@ namespace DOL.GS
             var sequences = DOLDB<DBCharacterXSequenceBinding>.SelectObjects(DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId))
                             ?? new List<DBCharacterXSequenceBinding>();
 
+            var snap = player.GetAllUsableListSpells();
             foreach (var sequence in sequences)
             {
                 if (sequence.SpecId != activeSpecId)
@@ -567,10 +569,23 @@ namespace DOL.GS
                     Skill skill1 = sequence.Bind1Skill != 0 ? GetSkillByTypeAndId((eSkillPage)sequence.Bind1SkillType, sequence.Bind1Skill) : null;
                     Skill skill2 = sequence.Bind2Skill != 0 ? GetSkillByTypeAndId((eSkillPage)sequence.Bind2SkillType, sequence.Bind2Skill) : null;
                     Skill skill3 = sequence.Bind3Skill != 0 ? GetSkillByTypeAndId((eSkillPage)sequence.Bind3SkillType, sequence.Bind3Skill) : null;
+                      
+                    (Skill, SpellLine) getFromSnap(int id)
+                    {
+                        foreach (var list in snap)
+                        {
+                            foreach (var skill in list.Item2)
+                            {
+                                if (skill.ID == id) return (skill, list.Item1);
+                            }
+                        }
+                        return (null, null);
+                    }
 
-                    var line1 = skill1 != null ? SkillBase.GetSpellLine(sequence.Bind1Line) : null;
-                    var line2 = skill2 != null ? SkillBase.GetSpellLine(sequence.Bind2Line) : null;
-                    var line3 = skill3 != null ? SkillBase.GetSpellLine(sequence.Bind3Line) : null;
+                    (skill1, SpellLine line1) = getFromSnap(sequence.Bind1Skill);
+                    (skill2, SpellLine line2) = getFromSnap(sequence.Bind2Skill);
+                    (skill3, SpellLine line3) = getFromSnap(sequence.Bind3Skill);
+                     
 
                     var castSequence = new List<Tuple<Skill, Skill>>();
                     if (skill1 != null && line1 != null) castSequence.Add(Tuple.Create<Skill, Skill>(skill1, line1));
