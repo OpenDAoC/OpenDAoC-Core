@@ -14,6 +14,7 @@ namespace DOL.GS
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         public const int NODE_REACHED_DISTANCE = 16; // Exposed for NpcMovementComponent.
+        private const int NODE_REACHED_DISTANCE_STRICT = 2;
         private const int MIN_TARGET_DIFF_REPLOT_DISTANCE = 64;
         private const int DOOR_SEARCH_DISTANCE = 128;
 
@@ -114,7 +115,7 @@ namespace DOL.GS
             }
         }
 
-        public NextNodeResult GetNextNode(Zone zone, Vector3 position, Vector3 target, out Vector3 nextNode)
+        public PathingStep GetNextStep(Zone zone, Vector3 position, Vector3 target)
         {
             ReplotIfNeeded(zone, position, target);
 
@@ -124,20 +125,18 @@ namespace DOL.GS
                 TryApplyAlternativePath(zone, position, target);
 
             if (!_activePath.Nodes.TryPeek(0, out WrappedPathfindingNode current))
-            {
-                nextNode = default;
-                return NextNodeResult.PathComplete;
-            }
+                return new(NextNodeResult.PathComplete);
+
+            if (!Owner.IsWithinRadius(current.Position, NODE_REACHED_DISTANCE))
+                return new(NextNodeResult.Valid, current.Position);
 
             if (NodeContainsDoor(current, true))
-            {
-                nextNode = default;
-                return NextNodeResult.Waiting;
-            }
+                return new(NextNodeResult.Waiting);
 
             int nodesToRemove = 0;
             int maxLookahead = Math.Min(_activePath.Nodes.Count, 6); // Limit lookahead in case this gets expensive.
             int furthestVisibleNodeIndex = -1;
+            Vector3? snapPosition = null;
 
             // Look ahead to find the furthest node we can walk straight to.
             // This stops at the first door, at any node we don't have LoS to, or at any node that would require a big jump in height compared to the current node.
@@ -145,30 +144,31 @@ namespace DOL.GS
             {
                 WrappedPathfindingNode candidateNode = _activePath.Nodes.Peek(i);
 
-                if (NodeContainsDoor(candidateNode, false))
+                if (NodeContainsDoor(candidateNode, false) ||
+                    !PathfindingProvider.Instance.HasLineOfSight(zone, position, candidateNode.Position, DefaultFilters) ||
+                    !IsStraightLineHeightSafe(position, candidateNode.Position, i))
+                {
                     break;
-
-                if (!PathfindingProvider.Instance.HasLineOfSight(zone, position, candidateNode.Position, DefaultFilters))
-                    break;
-
-                if (!IsStraightLineHeightSafe(position, candidateNode.Position, i))
-                    break;
+                }
 
                 furthestVisibleNodeIndex = i;
             }
 
             if (furthestVisibleNodeIndex > 0)
                 nodesToRemove = furthestVisibleNodeIndex;
-            else
+            else if (Owner.IsWithinRadius(current.Position, NODE_REACHED_DISTANCE_STRICT))
             {
-                if (Owner.IsWithinRadius(current.Position, NODE_REACHED_DISTANCE))
-                    nodesToRemove = 1;
-                else if (Owner.movementComponent.IsMoving)
-                {
-                    float dot = Vector3.Dot(current.Position - position, Vector3.Normalize(Owner.movementComponent.Velocity));
+                nodesToRemove = 1;
+                snapPosition = current.Position;
+            }
+            else if (Owner.movementComponent.IsMoving)
+            {
+                float dot = Vector3.Dot(current.Position - position, Vector3.Normalize(Owner.movementComponent.Velocity));
 
-                    if (dot < 0f)
-                        nodesToRemove = 1;
+                if (dot < 0f)
+                {
+                    nodesToRemove = 1;
+                    snapPosition = current.Position;
                 }
             }
 
@@ -187,20 +187,14 @@ namespace DOL.GS
             }
 
             if (!_activePath.Nodes.TryPeek(0, out WrappedPathfindingNode next))
-            {
-                nextNode = default;
-                return NextNodeResult.PathComplete;
-            }
+                return new(NextNodeResult.PathComplete, null, snapPosition);
 
-            nextNode = next.Position;
-            return NextNodeResult.Valid;
+            return new(NextNodeResult.Valid, next.Position, snapPosition);
         }
 
         private bool IsStraightLineHeightSafe(Vector3 start, Vector3 target, int candidateIndex)
         {
-            // This should always be at most the vertical half extent used for pathfinding,
-            // so that we don't put the NPC is a position where it couldn't be snapped to the mesh anymore.
-            // In practice, it should be even lower, otherwise distance calculations may return incoherent results (for melee attacks for example).
+            // This should be low enough so that we avoid putting the NPC in a position where it couldn't be snapped to the mesh anymore.
             const float MAX_SAFE_HEIGHT_DEVIATION = 32f;
 
             if (candidateIndex == 0)
@@ -330,6 +324,8 @@ namespace DOL.GS
                 $"Nodes={_activePath.Nodes.Count}, " +
                 $"NextNode={(_activePath.Nodes.Count > 0 ? _activePath.Nodes.Peek(0).ToString() : null)}]";
         }
+
+        public readonly record struct PathingStep(NextNodeResult Result, Vector3? NextNode = null, Vector3? SnapPosition = null);
 
         public enum NextNodeResult
         {
