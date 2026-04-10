@@ -114,8 +114,8 @@ namespace DOL.GS
                 return true;
             }
 
-            // No adding procs/charges to dropped weapons
-            if (!item.IsCrafted && GlobalConstants.IsWeapon(item.Object_Type))
+            // No adding procs/charges to dropped weapons or instruments
+            if (!item.IsCrafted && (GlobalConstants.IsWeapon(item.Object_Type) || GlobalConstants.IsInstrument(item.Object_Type)))
             {
                 player.Out.SendMessage("You cannot apply alchemy tinctures to dropped weapons, only crafted ones.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return true;
@@ -149,7 +149,7 @@ namespace DOL.GS
             }
 
             // If this is a crafted item that doesn't already have a proc/charge, then it's not full
-            if (item.IsCrafted && (GlobalConstants.IsArmor(item.Object_Type) || GlobalConstants.IsWeapon(item.Object_Type))
+            if (item.IsCrafted && (GlobalConstants.IsArmor(item.Object_Type) || GlobalConstants.IsWeapon(item.Object_Type) || GlobalConstants.IsInstrument(item.Object_Type))
                                && item.ProcSpellID == 0 && item.SpellID == 0)
             {
                 return false;

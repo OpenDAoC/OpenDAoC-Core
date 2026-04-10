@@ -114,8 +114,16 @@ namespace DOL.GS.Commands
                     
                         if(client.Player.castingComponent.IsCasting)
                         {
-                            client.Out.SendMessage("You cannot use spell sequences while casting.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
-                            return;
+                            var currentHandler = client.Player.castingComponent.SpellHandler;
+                            if (currentHandler?.Spell.IsFocus == true && currentHandler.CastState is eCastState.Focusing)
+                            {
+                                // Allow cast sequences to interrupt focus spells, just like normal spells do.
+                            }
+                            else
+                            {
+                                client.Out.SendMessage("You cannot use spell sequences while casting.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                                return;
+                            }
                         }
 
                         if (!client.Player.castingComponent.CastSequences.ContainsKey(sequenceNumber))
