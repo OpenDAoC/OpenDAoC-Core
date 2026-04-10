@@ -490,6 +490,19 @@ export default function BTUIWindow({
     };
   }, [handleResizeMove, handleResizeEnd]);
 
+  // F5 resets this BTUI window to its default scale (1.0 = 100%) then reloads.
+  useEffect(() => {
+    const handleKeyDown = async (e: KeyboardEvent) => {
+      if (e.key === "F5") {
+        e.preventDefault();
+        await changeScale(1.0);
+        window.location.reload();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [changeScale]);
+
   const renderContent = () => {
     if (showSettings) {
       return (

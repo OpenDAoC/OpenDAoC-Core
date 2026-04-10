@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./Login.css";
 
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -74,6 +74,7 @@ function Login() {
     setConfig,
     keyBindings,
     version,
+    versionRef,
     cVersion,
     executablePath,
     executableDirectory,
@@ -111,6 +112,7 @@ function Login() {
     shouldSuppressErrorMessage,
   } = useLoginActions({
     version,
+    versionRef,
     config,
     saveConfig,
     setConfig,
@@ -173,6 +175,24 @@ function Login() {
       clearInterval(interval);
     };
   }, []);
+
+  // Auto-retry auto-login when the server transitions from Offline → Online.
+  // A user who opened the launcher while the server was down will be logged
+  // in automatically the moment the server comes back — no restart needed.
+  const wasServerOfflineRef = useRef(false);
+  useEffect(() => {
+    if (!serverStats.loaded) return;
+    if (serverStats.status === "Offline") {
+      wasServerOfflineRef.current = true;
+      return;
+    }
+    if (!wasServerOfflineRef.current) return; // server was never offline this session
+    wasServerOfflineRef.current = false; // reset for next outage cycle
+    if (state !== "logged in") {
+      tryAutoLogin();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serverStats.loaded, serverStats.status]);
 
   // --- Initialization ---
   useEffect(() => {

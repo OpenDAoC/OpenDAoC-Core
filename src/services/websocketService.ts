@@ -123,8 +123,7 @@ export class WebSocketService {
             tauriWs.addListener(callback);
           },
           close: () => {
-            // Tauri WebSocket doesn't expose close method explicitly
-            // Will be cleaned up when reference is lost
+            tauriWs.disconnect();
           },
         };
       } else {
