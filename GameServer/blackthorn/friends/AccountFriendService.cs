@@ -87,6 +87,12 @@ namespace DOL.GS
 			account.FriendStatusUpdatedAt = DateTime.UtcNow;
 			GameServer.Database.SaveObject(account);
 
+			foreach (DbFriend friend in account.Friends ?? Array.Empty<DbFriend>())
+			{
+				PushAccountHomeUpdate(friend.FriendAccountName);
+			}
+			PushAccountHomeUpdate(account.Name);
+
 			TrackActivityForFriends(
 				account.Name,
 				"status",
@@ -818,14 +824,7 @@ namespace DOL.GS
 
 		private static void PushAccountHomeUpdate(string accountName)
 		{
-			string token = BlackthornWebSocket.GetAccountToken(accountName);
-			if (string.IsNullOrEmpty(token)) return;
-			string json = Newtonsoft.Json.JsonConvert.SerializeObject(new
-			{
-				Type = BTWebSocketMessageType.AccountHomeUpdate,
-				Data = new { }
-			});
-			_ = BTWebSocketServer.SendTo(token, json);
+			BlackthornWebSocket.PushAccountHomeUpdate(accountName);
 		}
 
 		private static void NotifyIncomingRequest(string targetAccountName, string requesterCharacterName, string requesterDisplayName)

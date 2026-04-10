@@ -1,4 +1,5 @@
 using System;
+using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 
@@ -55,6 +56,8 @@ namespace DOL.GS.Commands
                 extended[current.Length] = newParam;
                 client.Account.CustomParams = extended;
             }
+
+            BlackthornWebSocket.PushAccountHomeUpdate(client.Account.Name);
 
             client.Out.SendMessage(
                 $"Character page set to {page}. When you log out and return to character selection, you will see page {page} characters.",

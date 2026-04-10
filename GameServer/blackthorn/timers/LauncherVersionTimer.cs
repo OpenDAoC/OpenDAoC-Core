@@ -1,10 +1,6 @@
 ﻿using DOL.GS;
-using Google.Api;
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
-using System.Text;
 using System.Threading.Tasks;
 using System.Timers;
 
@@ -15,22 +11,25 @@ namespace Blackthorn.GS
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
         public static int LauncherVersion = 0;
 
+        // Stored as a static field to prevent the GC from collecting the timer
+        private static readonly Timer _timer;
+
         static LauncherVersionTimer()
         {
-            var timer = new Timer(1000 * 60 * 15);
-            timer.Elapsed += OnElapsed;
-            timer.AutoReset = true;
-            timer.Start();
+            _timer = new Timer(1000 * 60 * 15);
+            _timer.Elapsed += OnElapsed;
+            _timer.AutoReset = true;
+            _timer.Start();
             OnElapsed(null, null); //initial trigger so there's some data
-
         }
+
         private static async void OnElapsed(object sender, ElapsedEventArgs e)
         {
             log.Info($"LauncherVersionTimer fired");
-            LauncherVersion  = await Launcher.GetLatestLauncherVersion();
+            LauncherVersion = await Launcher.GetLatestLauncherVersion();
             log.Info($"LauncherVersionTimer launcher updated to {LauncherVersion}");
-
         }
+
         public static void Init() { } // Dummy call to trigger constructor
     }
 }

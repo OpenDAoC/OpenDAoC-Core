@@ -62,6 +62,18 @@ namespace BlackthornLauncher
             if (client?.Account == null) return "";
             return GetAccountToken(client.Account.Name);
         }
+
+        public static void PushAccountHomeUpdate(string accountName)
+        {
+            string token = GetAccountToken(accountName);
+            if (string.IsNullOrEmpty(token)) return;
+            string json = Newtonsoft.Json.JsonConvert.SerializeObject(new
+            {
+                Type = BTWebSocketMessageType.AccountHomeUpdate,
+                Data = new { }
+            });
+            _ = BTWebSocketServer.SendTo(token, json);
+        }
         public static BTPlayer GetPlayerFromToken(string token)
         {
             BTPlayer tokenPlayer;
