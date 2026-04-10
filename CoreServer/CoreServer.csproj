@@ -59,7 +59,10 @@
     <ItemGroup>
         <PublishTranslationFiles Include="..\GameServer\language\**\*.txt" />
         <PublishNativeLibraries Include="..\Pathing\Detour\**\Detour.so" />
+        <PublishNativeLibraries Include="..\Pathing\Detour\**\libDetour.so" />
         <PublishNativeLibraries Include="..\Pathing\Detour\**\Detour.dll" />
+        <PublishNativeLibraries Include="..\Pathing\Detour\**\libDetour.dylib" />
+        <PublishNativeLibraries Include="..\Pathing\Detour\**\Detour.dylib" />
     </ItemGroup>
     <Target Name="PopulatePublishRuntimeDirectories" AfterTargets="Publish">
         <MakeDir Directories="$(PublishDir)languages" />
