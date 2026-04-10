@@ -36,7 +36,7 @@ const MapControls: React.FC<MapControlsProps> = ({
   setOverrideMapZone,
   onSelectMap,
   playerZones,
-  centerOverviewOnPlayer,
+  centerOverviewOnPlayer: _centerOverviewOnPlayer,
 }) => {
   return (
     <div className="flex justify-between items-center px-2 bg-black rounded-t-md">
