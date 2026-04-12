@@ -16,7 +16,7 @@ import { Config } from "../../models/config";
 import { invoke } from "@tauri-apps/api/core";
 import { useNavigate } from "react-router-dom";
 import { AuthStatus } from "../../hooks/usePlayerInfo";
-
+import { useBTUIInputFocus } from "../hooks/useBTUIInputFocus";
 let ws = 1;
 
 // Minimum and maximum scale factors for resizing
@@ -262,14 +262,24 @@ export default function BTUIWindow({
     console.debug("[BTUIWindow] path", window.location.pathname);
 
     if (payload.payload.url === window.location.pathname) {
+      // Only update React state here. Rust already called unminimize() to
+      // show the window and will call set_foreground(game) after — the
+      // WinEvent hook also returns focus to the game the moment it sees the
+      // BTUI window activated without input-mode being set.
+      // Do NOT call show()/setAlwaysOnTop()/set_game_focused here: those
+      // Win32 calls from the frontend happen AFTER Rust has already given
+      // keyboard focus back to the game, which would re-steal it.
       setIsClosed(false);
       setIsBTUIWindowActive(true);
-      getCurrentWebviewWindow().show();
-      getCurrentWebviewWindow().setAlwaysOnTop(true);
     }
   });
 
   const [initialised, setInitialised] = useState(false);
+  // Guard so we only call apply_btui_noactivate once per window lifetime.
+  // WS_EX_NOACTIVATE is applied after the first successful show() so that
+  // WebView2's compositor has already initialised before we suppress future
+  // OS activations.  Subsequent show/hide cycles keep the style as-is.
+  const noactivateAppliedRef = useRef(false);
 
   useEffect(() => {
     // this hook will get called every time myArr has changed
@@ -352,16 +362,18 @@ export default function BTUIWindow({
           // Show the window now that its size is correct. For an already-visible
           // window (e.g. scale change) this is a no-op.
           await getCurrentWebviewWindow().show();
+          // Mark content as visible (removes opacity-0 placeholder class).
+          setInitialised(true);
+          // Apply WS_EX_NOACTIVATE now that WebView2 has rendered at least once.
+          // After this, every click on the overlay reaches the webview normally
+          // but never steals keyboard focus or audio priority from the game.
+          if (!noactivateAppliedRef.current) {
+            noactivateAppliedRef.current = true;
+            invoke("apply_btui_noactivate").catch(() => {});
+          }
         }
-        /*
-           await Promise.allSettled([
-               getCurrentWebview().setZoom(newScale),
-               getCurrentWebviewWindow().
-               //getCurrentWebviewWindow().setSize(new LogicalSize(offsetWidth, offsetHeight))
-           ]);*/
-        setInitialised(true);
       } catch (e) {
-        console.error(`autosize: Error changing window size `, e);
+        console.error(`[BTUIWindow] Could not resize window`, e);
       }
       //  getCurrentWebviewWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
       lastWindowScale.current = windowScale;
@@ -377,7 +389,7 @@ export default function BTUIWindow({
   useEffect(() => {
     try {
       if (isInExecutable()) {
-        if (!isGameWindowActive || isClosed) {
+        if ((!isGameWindowActive && !isBTUIWindowActive) || isClosed) {
           //getCurrentWebviewWindow().minimize()
           console.log("[BTUIWindow] ignore cursor!");
           getCurrentWebviewWindow().setIgnoreCursorEvents(true);
@@ -502,6 +514,10 @@ export default function BTUIWindow({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [changeScale]);
+
+  // Keyboard-focus isolation: keep game focus at all times unless the user
+  // is actively typing in a BTUI text field.
+  useBTUIInputFocus();
 
   const renderContent = () => {
     if (showSettings) {
@@ -645,7 +661,7 @@ export default function BTUIWindow({
         onMouseDown={onMainMouseDown}
         id="mainBTUI"
         className={`${containerClassName} relative ${
-          alwaysShow || (isGameWindowActive && isIngame)
+          alwaysShow || ((isGameWindowActive || isBTUIWindowActive) && isIngame)
             ? "block"
             : "pointer-events-none  hidden"
         } ${initialised || alwaysShow ? "o" : "opacity-0"}`}

@@ -13,8 +13,9 @@ use windows::{
             WindowsAndMessaging::{
                 DispatchMessageW, EnumWindows, GetMessageW, GetWindowTextW,
                 GetWindowThreadProcessId, IsWindowVisible, LockSetForegroundWindow, LSFW_LOCK,
-                LSFW_UNLOCK, SetForegroundWindow, TranslateMessage, EVENT_SYSTEM_FOREGROUND, MSG,
-                WINEVENT_OUTOFCONTEXT,
+                LSFW_UNLOCK, SetForegroundWindow, SystemParametersInfoW, TranslateMessage,
+                EVENT_SYSTEM_FOREGROUND, MSG, SPI_SETFOREGROUNDLOCKTIMEOUT,
+                SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WINEVENT_OUTOFCONTEXT,
             },
         },
     },
@@ -83,7 +84,12 @@ extern "system" fn enum_window_callback(hwnd: HWND, lparam: LPARAM) -> BOOL {
     BOOL(1) // Continue enumerating
 }
 
-/// Finds the main window for a given process ID and sets it as the foreground window.
+/// Give keyboard focus to the main visible window of `process_id`.
+///
+/// Works from any thread including Tokio worker threads because
+/// `set_foreground_hook` sets `SPI_SETFOREGROUNDLOCKTIMEOUT` to 0 at startup,
+/// which disables Windows' foreground-steal protection for the session.
+/// This is standard practice for overlay applications.
 pub fn set_foreground(process_id: u32) {
     if process_id == 0 {
         return;
@@ -92,8 +98,6 @@ pub fn set_foreground(process_id: u32) {
         process_id,
         window_handle: None,
     };
-
-    // Enumerate all top-level windows, passing our data struct to the callback
     unsafe {
         EnumWindows(
             Some(enum_window_callback),
@@ -101,20 +105,13 @@ pub fn set_foreground(process_id: u32) {
         )
         .ok();
     }
-
-    // If we found a handle, try to set it to the foreground
     if let Some(hwnd) = enum_data.window_handle {
-        log::debug!("Found game window with handle: {:?}", hwnd);
+        log::debug!("[set_foreground] Setting game window {:?} as foreground", hwnd);
         if !unsafe { SetForegroundWindow(hwnd) }.as_bool() {
-            log::error!("⚠️ Could not set foreground window. This can happen if another application has focus.");
-        } else {
-            log::debug!("✅ Game window set to foreground.");
+            log::warn!("[set_foreground] SetForegroundWindow returned false");
         }
     } else {
-        log::error!(
-            "⚠️ Could not find a visible window for process ID {}.",
-            process_id
-        );
+        log::warn!("[set_foreground] No visible window found for PID {}", process_id);
     }
 }
 
@@ -160,26 +157,67 @@ unsafe extern "system" fn event_callback(
 
     if window_title.contains("Dark Age of Camelot") {
         log::info!("Got game focus");
+        // If a BTUI text-input was active when the game regained focus
+        // (e.g. Alt+Tab, direct click on game), clean up immediately so
+        // WS_EX_NOACTIVATE is restored on the BTUI window.
+        crate::win_help::overlay_focus::force_disable_input();
+        // Clear the focus-restore guard so the "Other" branch can react
+        // normally to future focus changes.
+        crate::win_help::overlay_focus::finish_focus_restore();
         // User went back to the game — release the lock so the game can hold
         // the foreground normally and BTUI overlays behave as expected.
         let _ = LockSetForegroundWindow(LSFW_UNLOCK);
-        hide_show(SHOW_ALL_ACTIVE_NAME, app_handle());
+
+        // If the left mouse button is still held at this moment the click
+        // that returned focus to the game is still in progress.  Showing
+        // BTUI windows now would make them appear under the cursor while
+        // LMB is held, causing subsequent MOUSEMOVE/LBUTTONUP events to be
+        // split between the BTUI window and the game ("buggy camera" bug).
+        // Wait for LMB release first, then re-show.
+        use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
+        let lmb_held = GetAsyncKeyState(i32::from(VK_LBUTTON.0)) < 0;
+        if lmb_held {
+            log::debug!("[Listener] LMB held on game-focus — deferring BTUI re-show until release");
+            let handle = app_handle().clone();
+            tauri::async_runtime::spawn(async move {
+                // Poll up to 2 s (100 × 20 ms) for LMB release.
+                for _ in 0..100u8 {
+                    tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+                    if unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON.0)) } >= 0 {
+                        break;
+                    }
+                }
+                hide_show(SHOW_ALL_ACTIVE_NAME, &handle);
+            });
+        } else {
+            hide_show(SHOW_ALL_ACTIVE_NAME, app_handle());
+        }
+
         let state = app_handle().state::<AppState>();
         set_daoc_active(&true, state.clone());
         set_btui_active(&false, state.clone());
         return;
     }
     if window_title.contains("BTUI") {
-        // A BTUI overlay window (map, craft, etc.) has focus. These are our
-        // own process windows with always_on_top, so they stay visible
-        // regardless. Hold the foreground lock so the game cannot
-        // programmatically steal focus while the user is interacting with
-        // an overlay — this also keeps the launcher visible if it was open.
-        log::debug!("Got BTUI focus");
-        let _ = LockSetForegroundWindow(LSFW_LOCK);
-        let state = app_handle().state::<AppState>();
-        set_daoc_active(&false, state.clone());
-        set_btui_active(&true, state.clone());
+        // With WS_EX_NOACTIVATE set on all BTUI windows this branch only
+        // fires when enable_input explicitly called SetForegroundWindow to
+        // let the user type in a text field.
+        if crate::win_help::overlay_focus::is_input_mode_active() {
+            // Legitimate focus: user is typing in a BTUI input field.
+            // Mark both btui AND daoc as active so the overlay content stays
+            // visible and mouse-interactive in the frontend while the user types.
+            log::debug!("[Listener] BTUI keyboard-input mode active — keeping focus");
+            let state = app_handle().state::<AppState>();
+            set_btui_active(&true, state.clone());
+            // Keep daoc=true: overlay content visibility depends on this flag.
+            set_daoc_active(&true, state.clone());
+        } else {
+            // Unexpected focus gain (WS_EX_NOACTIVATE should normally prevent
+            // this).  Return focus to the game immediately without a state change.
+            log::debug!("[Listener] BTUI got unexpected focus — returning to game");
+            let _ = LockSetForegroundWindow(LSFW_UNLOCK);
+            set_foreground(pid);
+        }
         return;
     }
     if window_title.contains("Blackthorn Launcher") {
@@ -207,6 +245,15 @@ unsafe extern "system" fn event_callback(
     // Suppress HIDE_OVERLAYS in that window to prevent an immediate re-hide.
     log::debug!("Got Other focus, hiding BTUI overlay windows");
     let _ = LockSetForegroundWindow(LSFW_UNLOCK);
+    // Suppress HIDE_OVERLAYS during the SW_HIDE → SW_SHOWNA → set_foreground
+    // transition in set_btui_input_focus. SW_HIDE momentarily makes some other
+    // window active, firing this "Other" branch, but the game is about to
+    // become foreground on the very next event. Hiding overlays here would
+    // cause a visible flicker as they get immediately re-shown.
+    if crate::win_help::overlay_focus::is_focus_restore_in_progress() {
+        log::debug!("[OtherFocus] Suppressing HIDE_OVERLAYS — focus restore in progress");
+        return;
+    }
     let elapsed = ms_since_overlays_shown();
     if elapsed < 500 {
         log::debug!("[OtherFocus] Suppressing HIDE_OVERLAYS — only {}ms since last show", elapsed);
@@ -222,35 +269,45 @@ unsafe extern "system" fn event_callback(
 
 pub fn set_foreground_hook() {
     unsafe {
+        // Disable the foreground-lock timeout for this Windows session.
+        // By default Windows prevents background processes from calling
+        // SetForegroundWindow (to stop focus-stealing). Setting the timeout to
+        // 0 makes the lock expire immediately, allowing any process to set the
+        // foreground window. This is the standard approach used by overlay
+        // applications (AutoHotkey, game overlays, etc.).
+        // The change is memory-only (no SPIF_UPDATEINIFILE) so it does not
+        // persist to the registry and resets on the next Windows session.
+        let _ = SystemParametersInfoW(
+            SPI_SETFOREGROUNDLOCKTIMEOUT,
+            0,
+            None,
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+        );
+
         // Register the hook for the foreground window change event.
         let hook = SetWinEventHook(
             EVENT_SYSTEM_FOREGROUND,
             EVENT_SYSTEM_FOREGROUND,
             None,
             Some(event_callback),
-            0, // idProcess = 0 to listen to all processes
-            0, // idThread = 0 to listen to all threads
+            0,
+            0,
             WINEVENT_OUTOFCONTEXT,
-        ); // Use the ? operator to handle potential errors
+        );
 
-        // The hook handle being 0 is considered invalid in recent windows-rs versions.
         if hook.0 == null_mut() {
             panic!("Failed to set event hook");
         }
 
-        log::debug!("Listening for foreground window changes... (Press Ctrl+C to exit)");
+        log::debug!("Listening for foreground window changes...");
 
-        // A message loop is necessary for the hook to receive events.
         let mut msg = MSG::default();
-
-        // GetMessageW returns BOOL, which can be checked with .as_bool()
-
         while GetMessageW(&mut msg, None, 0, 0).as_bool() {
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
-        log::debug!("Stopping Listen for foreground window changes");
-        // Unhook when the application exits (e.g., when the message loop terminates).
+
+        log::debug!("Stopping listen for foreground window changes");
         UnhookWinEvent(hook);
     }
 }

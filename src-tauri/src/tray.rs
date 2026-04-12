@@ -86,6 +86,16 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                 if let Some(w) = app.get_webview_window(label) {
                     let _ = w.show();
                     log::info!("[Tray] w.show() from restore list {}", label);
+                    // Re-apply WS_EX_NOACTIVATE after every show(). Tauri's
+                    // show() uses SW_SHOW which can activate the window
+                    // (bypassing WS_EX_NOACTIVATE), leaving it without the
+                    // style. Without re-applying it, clicks on the overlay
+                    // after the restore would steal keyboard focus from the
+                    // game instead of passing through.
+                    #[cfg(windows)]
+                    if let Ok(hwnd) = w.hwnd() {
+                        unsafe { crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize); }
+                    }
                     any_restored = true;
                 }
             }
@@ -105,6 +115,10 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
                     let _ = w.unminimize();
                     let _ = w.show();
                     log::info!("[Tray] w.unminimize()+show() {}", l);
+                    #[cfg(windows)]
+                    if let Ok(hwnd) = w.hwnd() {
+                        unsafe { crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize); }
+                    }
                     any_restored = true;
                 }
             }

@@ -440,22 +440,55 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
         // Small delay to allow event loop to process
         tokio::time::sleep(Duration::from_millis(10)).await;
 
-        // Unminimize the window
-        let _ = win.unminimize();
-        
+        // Show the window via Tauri's API so its internal visibility state stays
+        // correct — WebView2 only delivers mouse events to windows Tauri tracks
+        // as visible.
+        //
+        // hide_btui_window uses win.hide() (not minimize), so win.unminimize()
+        // would silently do nothing here (it only restores minimized windows).
+        // win.show() handles both the hidden-by-hide() case and the genuinely
+        // minimized case.
+        //
+        // This momentarily activates the BTUI window.  The WinEvent hook in
+        // window_listener immediately detects the BTUI title gaining focus, sees
+        // that input-mode is NOT active, and calls set_foreground(game_pid) to
+        // hand keyboard focus back to the game within milliseconds.
+        // The explicit set_foreground below is a belt-and-suspenders fallback.
+        let _ = win.show();
+
+        // Re-apply WS_EX_NOACTIVATE immediately after showing.
+        // Tauri's show() calls ShowWindow(SW_SHOW) which programmatically
+        // activates the window regardless of WS_EX_NOACTIVATE (that style only
+        // blocks user-click activation, not ShowWindow).  The WinEvent hook will
+        // detect the activation and return keyboard focus to the game.  But we
+        // must also ensure WS_EX_NOACTIVATE is set BEFORE the user can click the
+        // window — on reopen, the style may have been cleared by Tauri or
+        // WebView2 during the hide/show cycle, so we re-apply it here directly
+        // in native code rather than relying on the frontend IPC roundtrip.
+        #[cfg(target_os = "windows")]
+        if let Ok(hwnd) = win.hwnd() {
+            unsafe { crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize); }
+        }
+
         // Small delay before emitting events
         tokio::time::sleep(Duration::from_millis(10)).await;
 
-        // Emit events
+        // Notify the frontend so it can update React state (isClosed, etc.).
+        // The frontend must NOT call show()/setAlwaysOnTop() in response — those
+        // would re-activate the overlay AFTER the game has already regained focus.
         if scale != 1.0 {
             let _ = win.emit("update-scale", serde_json::json!({ "scale": scale }));
         }
-        let _ = win.emit("force_show", serde_json::json!({ "url": url, "windowName": window_name_label }));
-        
-        // Small delay before setting focus
+        let _ = win.emit("force_show", serde_json::json!({
+            "url": url,
+            "windowName": window_name_label,
+        }));
+
+        // Small delay before the explicit safety-net focus restore.
         tokio::time::sleep(Duration::from_millis(10)).await;
 
-        // set_game_focused call logic if needed
+        // Return keyboard focus to the game.  The WinEvent hook will usually
+        // have already done this, but call it again here to be safe.
         let pid = get_daoc_pid(app.state::<DAOCProcessId>());
         unsafe { set_foreground(pid); }
 
@@ -535,6 +568,16 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
                      };
                  }
             }
+
+             // Apply WS_EX_NOACTIVATE so that mouse clicks on this BTUI overlay
+             // never steal keyboard focus or audio priority from the game.
+             // NOTE: we do NOT apply it here at creation time. WebView2's Chromium
+             // compositor requires WM_ACTIVATE to initialise its rendering pipeline.
+             // Applying WS_EX_NOACTIVATE before the window is ever shown would
+             // prevent WM_ACTIVATE from being delivered, leaving a blank window.
+             // Instead the frontend calls `apply_btui_noactivate` right after
+             // `getCurrentWebviewWindow().show()` so WebView2 has already started
+             // compositing before we suppress future activations.
 
              // Do NOT call win.show() here. BTUIWindow (frontend) calls
              // getCurrentWebviewWindow().show() after it has set the correct
@@ -1013,6 +1056,82 @@ pub fn close_splashscreen(window: WebviewWindow) {
     }
     if let Some(splash) = app.get_webview_window("splashscreen") {
         let _ = splash.close();
+    }
+}
+
+/// Apply `WS_EX_NOACTIVATE` to the calling BTUI overlay window.
+///
+/// Called by the frontend (`BTUIWindow.tsx`) immediately after
+/// `getCurrentWebviewWindow().show()` succeeds. At that point WebView2's
+/// Chromium compositor has already received `WM_ACTIVATE` and started its
+/// rendering pipeline, so suppressing future activations is safe.
+///
+/// Once set, every subsequent mouse click on the overlay is delivered
+/// normally to the webview but the OS never changes the active (keyboard)
+/// window, keeping game keyboard focus and audio priority uninterrupted.
+#[tauri::command]
+pub fn apply_btui_noactivate(window: WebviewWindow) {
+    #[cfg(target_os = "windows")]
+    {
+        if let Ok(hwnd) = window.hwnd() {
+            unsafe {
+                crate::win_help::overlay_focus::apply_noactivate(hwnd.0 as isize);
+            }
+            log::debug!("[InputFocus] WS_EX_NOACTIVATE applied to '{}'", window.label());
+        }
+    }
+}
+
+/// Toggle keyboard-input mode for a BTUI overlay window.
+///
+/// Called by the frontend whenever a focusable input element (`<input>`,
+/// `<textarea>`, `contenteditable`) gains or loses focus.
+///
+/// - `focused = true`  → remove `WS_EX_NOACTIVATE` from the calling window
+///   and bring it to the foreground so the user can type.
+/// - `focused = false` → restore `WS_EX_NOACTIVATE` and hand keyboard focus
+///   back to the game, keeping the overlay visible and interactive for mouse.
+#[tauri::command]
+pub fn set_btui_input_focus(window: WebviewWindow, focused: bool, state: State<DAOCProcessId>) {
+    #[cfg(target_os = "windows")]
+    {
+        use crate::win_help::overlay_focus;
+        if let Ok(hwnd) = window.hwnd() {
+            // Pass the raw isize value to bridge the windows-crate version
+            // mismatch between tauri's transitive dep and our direct dep.
+            let raw = hwnd.0 as isize;
+            unsafe {
+                if focused {
+                    log::debug!("[InputFocus] enabling keyboard input for BTUI window '{}'", window.label());
+                    overlay_focus::enable_input(raw);
+                } else {
+                    log::debug!("[InputFocus] disabling keyboard input for BTUI window '{}', returning focus to game", window.label());
+                    let pid = get_daoc_pid(state);
+                    // 1. Restore WS_EX_NOACTIVATE and clear INPUT_MODE_ACTIVE.
+                    overlay_focus::disable_input(raw);
+                    // 2. Set the flag BEFORE SW_HIDE so event_callback's "Other"
+                    //    branch knows to ignore the spurious focus event that
+                    //    SW_HIDE triggers (the OS briefly moves focus somewhere
+                    //    else before we hand it to the game in step 4).
+                    overlay_focus::start_focus_restore();
+                    // 3. SW_HIDE delivers WM_ACTIVATE(WA_INACTIVE) to the BTUI
+                    //    window, which forces Chromium/WebView2 to release its
+                    //    internal foreground lock. Without this step,
+                    //    SetForegroundWindow(game) is silently blocked.
+                    use windows::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_HIDE, SW_SHOWNA};
+                    ShowWindow(HWND(raw as _), SW_HIDE);
+                    // 4. Re-show without activating. Both calls complete within
+                    //    microseconds — well within one DWM compositing frame —
+                    //    so the window never visually disappears.
+                    ShowWindow(HWND(raw as _), SW_SHOWNA);
+                    // 5. Hand keyboard focus to the game. Chromium's lock was
+                    //    released in step 3, so SetForegroundWindow now succeeds.
+                    //    event_callback will see "Dark Age of Camelot" and clear
+                    //    the FOCUS_RESTORE flag via finish_focus_restore().
+                    set_foreground(pid);
+                }
+            }
+        }
     }
 }
 

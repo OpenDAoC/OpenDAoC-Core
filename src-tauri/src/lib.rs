@@ -571,6 +571,8 @@ pub fn run() {
             open_webview_window,
             close_splashscreen,
             hide_btui_window,
+            set_btui_input_focus,
+            apply_btui_noactivate,
             show_open_window,
             set_game_focused,
             get_client_version,
