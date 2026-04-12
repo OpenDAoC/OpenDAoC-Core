@@ -2126,7 +2126,7 @@ namespace DOL.GS
             OnDoAction(EPlayerAction.LevelUp, new LevelUpEventArgs(Name, Level, Realm));
             
             // Check if player is in Thidranki and has reached level 36+
-            if (CurrentZone != null && CurrentZone.ID == 299 && Level >= 36)
+            if (CurrentZone != null && CurrentZone.ID == 299 && Level >= 36 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
             {
                 // Send initial warning message to player
                 Out.SendMessage("You have exceeded the maximum level allowed in Thidranki! You will be removed in 30 minutes.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
@@ -2208,6 +2208,7 @@ namespace DOL.GS
         private void CheckBattlegroundRealmLevelCap(int maxRealmLevel)
         {
             if (CurrentRegion == null) return;
+            if (Client.Account.PrivLevel > (uint)ePrivLevel.Player) return;
 
             var pRRank = maxRealmLevel / 10 + 1;
 
