@@ -655,9 +655,14 @@ function ItemDatabase({
                         setTimeout(() => search(1, updatedFilter), 50);
                       }
                     }}
-                    className="w-full bg-black/60 border border-neutral-600 rounded px-2 py-1 text-sm text-black focus:outline-none focus:border-yellow-500"
+                    className="w-full bg-neutral-800 border border-neutral-600 rounded px-2 py-1 text-sm text-neutral-200 focus:outline-none focus:border-yellow-500"
                   >
-                    <option value="">All Zones</option>
+                    <option
+                      value=""
+                      className="bg-neutral-800 text-neutral-200"
+                    >
+                      All Zones
+                    </option>
                     {zoneData
                       .filter(
                         (a) => a.realm === playerInfo?.realm || a.realm === 0,
@@ -666,7 +671,7 @@ function ItemDatabase({
                         <option
                           key={zone.id}
                           value={zone.id}
-                          className={`${zone.unlocked ? "" : "text-neutral-500"}`}
+                          className={`bg-neutral-800 ${zone.unlocked ? "text-neutral-200 font-semibold" : "text-neutral-500"}`}
                         >
                           {zone.name}
                         </option>

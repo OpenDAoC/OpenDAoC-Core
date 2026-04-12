@@ -54,6 +54,8 @@ export class WebSocketService {
   private lastPingSentTime: number | null = null;
   private lastPongReceivedTime: number | null = null;
   private eventUnlisteners: (() => void)[] = [];
+  /** Called when the WS JWT has expired and a full username/password re-login is needed. */
+  onReauthNeeded: (() => void) | null = null;
   config: Config = {
     //devMode: false,
     gamePath: "",
@@ -170,7 +172,11 @@ export class WebSocketService {
 
       this.setupMessageListener();
 
-      // Send initial authentication message after connection
+      // Send initial authentication message immediately after connection.
+      // Previously this had a 3-second delay which meant the server had no
+      // token mapping for the player for 3 seconds after every reconnect.
+      // During a zone change the player can easily use a command in that
+      // window and receive the "reconnect using launcher" message.
       setTimeout(async () => {
         await this.sendMessage({
           Type: 1,
@@ -178,7 +184,7 @@ export class WebSocketService {
             jwt: token,
           }),
         });
-      }, 3000);
+      }, 200);
 
       // Start ping interval
       this.startPing();
@@ -252,6 +258,18 @@ export class WebSocketService {
           setTimeout(() => {
             this.connect(this.token!);
           }, 1000);
+          return;
+        }
+        // Server explicitly rejected our JWT (expired or invalidated by a
+        // login from another device).  A simple WS reconnect won't help —
+        // we need a full username/password re-login to get a new JWT.
+        if (message.Type === "AuthFailed" || message.reason === "AuthFailed") {
+          console.warn(
+            "[WS Svc] Auth rejected by server — triggering re-login",
+          );
+          localStorage.removeItem("accessToken");
+          this.disconnect();
+          if (this.onReauthNeeded) this.onReauthNeeded();
           return;
         }
 
@@ -416,6 +434,21 @@ export class WebSocketService {
 
     // Send ping every 10 seconds (10000 milliseconds)
     this.pingInterval = window.setInterval(async () => {
+      // If we sent a ping more than 20 s ago with no pong, the connection has
+      // silently dropped (NAT timeout, network hiccup, etc.).  Reconnect.
+      if (
+        this.lastPingSentTime !== null &&
+        Date.now() - this.lastPingSentTime > 20000 &&
+        (this.lastPongReceivedTime === null ||
+          this.lastPongReceivedTime < this.lastPingSentTime)
+      ) {
+        console.warn("[WS Svc] Pong not received within 20 s — reconnecting");
+        if (this.token) {
+          this.connect(this.token);
+        }
+        return;
+      }
+
       try {
         this.lastPingSentTime = Date.now();
         await this.sendMessage({

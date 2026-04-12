@@ -10,6 +10,7 @@ import { useListen } from "./hooks/useListen";
 import { useLoginConfig } from "./login/useLoginConfig";
 import { useLoginActions, LoginState } from "./login/useLoginActions";
 import { useCheckForUpdates } from "./login/useCheckForUpdates";
+import { websocketService } from "./services/websocketService";
 import KeyBindingsPanel from "./login/KeyBindingsPanel";
 import {
   ServerStatusBadge,
@@ -193,6 +194,23 @@ function Login() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [serverStats.loaded, serverStats.status]);
+
+  // If the server rejects our WS JWT (expired or invalidated by a login on
+  // another device), drop the stale accessToken and kick the user back to
+  // the login form so they can get a fresh JWT via username/password.
+  useEffect(() => {
+    websocketService.onReauthNeeded = () => {
+      console.warn(
+        "[Login] WS auth rejected — clearing token, returning to login",
+      );
+      setState("ready to login");
+      setAutoLoginStatus("failed");
+      setError("Your session expired. Please log in again.");
+    };
+    return () => {
+      websocketService.onReauthNeeded = null;
+    };
+  }, []);
 
   // --- Initialization ---
   useEffect(() => {
