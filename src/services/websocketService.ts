@@ -240,6 +240,19 @@ export class WebSocketService {
     }
 
     this.ws.addListener((messageStr: any) => {
+      // Handle WebSocket Close events from the Tauri WS plugin.
+      // Format: { type: "Close", data: { code, reason } | null }
+      // Abnormal closures (NAT drop, server restart) have an empty reason so
+      // we cannot rely on the reason string — check the type instead.
+      if (messageStr.type === "Close") {
+        console.warn("[WS Svc] WebSocket Close event received — reconnecting");
+        this.ws = null;
+        setTimeout(() => {
+          if (this.token) this.connect(this.token);
+        }, 1000);
+        return;
+      }
+
       if (typeof messageStr.data === "object") {
         console.log("Object! conert to string");
         messageStr.data = JSON.stringify(messageStr.data);
@@ -434,18 +447,23 @@ export class WebSocketService {
 
     // Send ping every 10 seconds (10000 milliseconds)
     this.pingInterval = window.setInterval(async () => {
-      // If we sent a ping more than 20 s ago with no pong, the connection has
-      // silently dropped (NAT timeout, network hiccup, etc.).  Reconnect.
-      if (
+      // Check if there is an outstanding unanswered ping.
+      // IMPORTANT: we must NOT update lastPingSentTime when a ping is already
+      // outstanding — otherwise the 20s timeout resets on every tick and can
+      // never fire, which was the original bug.
+      const pingIsOutstanding =
         this.lastPingSentTime !== null &&
-        Date.now() - this.lastPingSentTime > 20000 &&
         (this.lastPongReceivedTime === null ||
-          this.lastPongReceivedTime < this.lastPingSentTime)
-      ) {
-        console.warn("[WS Svc] Pong not received within 20 s — reconnecting");
-        if (this.token) {
-          this.connect(this.token);
+          this.lastPongReceivedTime < this.lastPingSentTime);
+
+      if (pingIsOutstanding) {
+        if (Date.now() - this.lastPingSentTime! > 20000) {
+          console.warn("[WS Svc] Pong not received within 20 s — reconnecting");
+          if (this.token) {
+            this.connect(this.token);
+          }
         }
+        // Don't send another ping while one is still outstanding.
         return;
       }
 
@@ -457,7 +475,10 @@ export class WebSocketService {
         });
         console.log("[WS Svc] Ping sent");
       } catch (error) {
-        console.error("[WS Svc] Failed to send ping:", error);
+        console.error("[WS Svc] Failed to send ping — reconnecting:", error);
+        if (this.token) {
+          this.connect(this.token);
+        }
       }
     }, 10000);
   }
