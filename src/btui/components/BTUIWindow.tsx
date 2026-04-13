@@ -401,11 +401,14 @@ export default function BTUIWindow({
     } catch (e) {}
   }, [isGameWindowActive, isClosed]);
 
-  const onContextMenu = async (e: any) => {
-    let d = 5;
-    if (d === 6) {
-      e.preventDefault();
-    }
+  const [contextMenu, setContextMenu] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
+
+  const onContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setContextMenu({ x: e.clientX, y: e.clientY });
   };
 
   // Keep ref in sync with state
@@ -501,19 +504,6 @@ export default function BTUIWindow({
       document.removeEventListener("mouseup", handleResizeEnd);
     };
   }, [handleResizeMove, handleResizeEnd]);
-
-  // F5 resets this BTUI window to its default scale (1.0 = 100%) then reloads.
-  useEffect(() => {
-    const handleKeyDown = async (e: KeyboardEvent) => {
-      if (e.key === "F5") {
-        e.preventDefault();
-        await changeScale(1.0);
-        window.location.reload();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [changeScale]);
 
   // Keyboard-focus isolation: keep game focus at all times unless the user
   // is actively typing in a BTUI text field.
@@ -637,6 +627,7 @@ export default function BTUIWindow({
         position: "relative",
         overflow: "hidden", // Prevent scrollbars from appearing due to transform
       }}
+      onClick={() => contextMenu && setContextMenu(null)}
     >
       {debugWindowState && (
         <div className="absolute top-0 left-0 bg-red-500 text-white p-4 z-50">
@@ -694,6 +685,55 @@ export default function BTUIWindow({
         ></button>
         <div className="h-full">{renderContent()}</div>
       </main>
+
+      {/* Custom context menu */}
+      {contextMenu &&
+        (() => {
+          const menuW = 140;
+          const menuH = 72;
+          const x =
+            contextMenu.x + menuW > window.innerWidth
+              ? contextMenu.x - menuW
+              : contextMenu.x;
+          const y =
+            contextMenu.y + menuH > window.innerHeight
+              ? contextMenu.y - menuH
+              : contextMenu.y;
+          return (
+            <div
+              style={{
+                position: "fixed",
+                top: y,
+                left: x,
+                zIndex: 99999,
+                background: "#1a1a1a",
+                border: "1px solid #444",
+                borderRadius: "4px",
+                minWidth: `${menuW}px`,
+                boxShadow: "0 4px 12px rgba(0,0,0,0.6)",
+              }}
+            >
+              <button
+                className="w-full text-left px-3 py-2 text-sm text-white hover:bg-neutral-700 transition-colors"
+                onClick={() => {
+                  setContextMenu(null);
+                  window.location.reload();
+                }}
+              >
+                Reload
+              </button>
+              <button
+                className="w-full text-left px-3 py-2 text-sm text-white hover:bg-neutral-700 transition-colors"
+                onClick={() => {
+                  setContextMenu(null);
+                  changeScale(1.0);
+                }}
+              >
+                Reset Size
+              </button>
+            </div>
+          );
+        })()}
 
       {/* Resize handle in bottom-right corner */}
       <div

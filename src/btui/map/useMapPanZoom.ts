@@ -91,8 +91,17 @@ export const useMapPanZoom = ({
     const zoneSize = 588;
     const padding = 0;
 
+    const realmToShow = playerInfo.regionName
+      ? Number(
+          Object.keys(regionData).find(
+            (key) =>
+              (regionData[key as keyof typeof regionData] as any).RegionName ===
+              playerInfo.regionName,
+          ),
+        ) || playerInfo.realm
+      : playerInfo.realm;
     const playerRegion =
-      regionData[playerInfo.realm.toString() as keyof typeof regionData];
+      regionData[realmToShow.toString() as keyof typeof regionData];
     const playerRegionData = playerRegion?.Zones;
     const zonesToShow = showingFrontiers ? allZones : playerRegionData;
     if (!zonesToShow || zonesToShow.length === 0) return;
@@ -164,8 +173,17 @@ export const useMapPanZoom = ({
 
     if (wasShowing || !showRealmOverview || !playerInfo?.realm) return;
 
+    const realmToShow = playerInfo.regionName
+      ? Number(
+          Object.keys(regionData).find(
+            (key) =>
+              (regionData[key as keyof typeof regionData] as any).RegionName ===
+              playerInfo.regionName,
+          ),
+        ) || playerInfo.realm
+      : playerInfo.realm;
     const playerRegion =
-      regionData[playerInfo.realm.toString() as keyof typeof regionData];
+      regionData[realmToShow.toString() as keyof typeof regionData];
     if (!playerRegion) return;
 
     const playerRegionData = playerRegion.Zones;
