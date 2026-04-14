@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import "./../shared.css";
 import "./../components/tooltip.css";
-import { GetShortString, WindowType, setWindowHasFocus } from "../../util";
+import { GetShortString, WindowType } from "../../util";
 import DAoCButton from "../components/DAoCButton";
 import SellItemsTab from "../components/SellItemsTab";
 

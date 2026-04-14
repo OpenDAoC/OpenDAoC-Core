@@ -105,7 +105,7 @@ interface LoginFormProps {
   autoLoginStatus: "checking" | "failed" | "succeeded";
   onSetUsername: (username: string) => void;
   onSetPassword: (password: string) => void;
-  onLogin: () => Promise<boolean>;
+  onLogin: () => Promise<boolean | "network_error">;
   onKeyDown: (e: React.KeyboardEvent) => void;
   setAutoLoginStatus: (status: "checking" | "failed" | "succeeded") => void;
   serverStats: {

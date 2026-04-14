@@ -43,9 +43,14 @@ export function useLoginConfig() {
   const [keyBindings, setKeyBindings] = useState<KeyBindings>({
     ...DEFAULT_KEY_BINDINGS,
   });
-  const [version, setVersion] = useState<string>(
-    isTauri ? "Error getting launcher version" : "0.9.2",
-  );
+  const [version, setVersionState] = useState<string>(isTauri ? "" : "0.9.2");
+  // Ref keeps the version current for closures (e.g. httpPost calls) without
+  // waiting for a React re-render cycle.
+  const versionRef = useRef<string>(isTauri ? "" : "0.9.2");
+  const setVersion = (v: string) => {
+    versionRef.current = v;
+    setVersionState(v);
+  };
   const [cVersion, setCVersion] = useState<string>(
     isTauri ? "Error getting client version" : "0.9.2",
   );
@@ -272,6 +277,7 @@ export function useLoginConfig() {
     keyBindings,
     setKeyBindings,
     version,
+    versionRef,
     cVersion,
     executablePath,
     executableDirectory,

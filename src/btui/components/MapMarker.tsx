@@ -34,6 +34,20 @@ export default function UIMapMarker({
   const { playerInfo } = usePlayerInfo();
   //const [toggled, setToggled] = useState<boolean>(defaultValue ? defaultValue : false);
   const drawCoords = useMemo(() => {
+    // Priority 1: server-sent map area bounds (for dungeons where content != full zone space)
+    if (
+      marker.mapAreaWidth != null &&
+      marker.mapAreaWidth > 0 &&
+      marker.mapAreaX != null &&
+      marker.mapAreaY != null
+    ) {
+      const mapAreaH = marker.mapAreaHeight ?? marker.mapAreaWidth; // fallback to width if height not provided
+      return {
+        x: ((marker.x - marker.mapAreaX) / marker.mapAreaWidth) * 588,
+        y: ((marker.y - marker.mapAreaY) / mapAreaH) * 588,
+      };
+    }
+    // Priority 2: zone_data.json MapFix values (e.g. cities like Camelot/Jordheim)
     if (
       currentMap &&
       marker &&
@@ -47,22 +61,39 @@ export default function UIMapMarker({
         (marker.y - currentMap?.MapFixStartY) / currentMap?.MapFixWidth;
       var x = 588 * fixX;
       var y = 588 * fixY;
-      console.log("marker fix applied");
 
       return {
         x,
         y,
       };
     } else {
-      var x = 588 * (marker.x / 65536);
-      var y = 588 * (marker.y / 65536);
+      // Priority 3: zone fills full space (overworld — 0..zoneWidth maps to 0..588px)
+      const zoneW =
+        marker.zoneWidth && marker.zoneWidth > 0 ? marker.zoneWidth : 65536;
+      const zoneH =
+        marker.zoneHeight && marker.zoneHeight > 0 ? marker.zoneHeight : 65536;
+      const scale = Math.min(588 / zoneW, 588 / zoneH);
+      const offsetX = (588 - zoneW * scale) / 2;
+      const offsetY = (588 - zoneH * scale) / 2;
+      var x = offsetX + marker.x * scale;
+      var y = offsetY + marker.y * scale;
 
       return {
         x,
         y,
       };
     }
-  }, [marker, marker.x, marker.y]);
+  }, [
+    marker.x,
+    marker.y,
+    marker.zoneWidth,
+    marker.zoneHeight,
+    marker.mapAreaX,
+    marker.mapAreaY,
+    marker.mapAreaWidth,
+    marker.mapAreaHeight,
+    currentMap,
+  ]);
   const getKeepPathSrc = (marker: MapMarker) => {
     if (marker.metadata?.isPortalKeep) {
       switch (marker.metadata?.realm) {

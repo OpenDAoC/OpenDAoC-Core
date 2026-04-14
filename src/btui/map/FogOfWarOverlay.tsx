@@ -18,26 +18,68 @@ function gameToPixel(
   x: number,
   y: number,
   map: MapZone | undefined,
+  zoneWidth?: number,
+  zoneHeight?: number,
+  mapAreaX?: number,
+  mapAreaY?: number,
+  mapAreaWidth?: number,
+  mapAreaHeight?: number,
 ): { x: number; y: number } {
+  // Priority 1: server-sent map area bounds (dungeons)
+  if (
+    mapAreaWidth != null &&
+    mapAreaWidth > 0 &&
+    mapAreaX != null &&
+    mapAreaY != null
+  ) {
+    const mapAreaH = mapAreaHeight ?? mapAreaWidth; // fallback to width if height not provided
+    return {
+      x: ((x - mapAreaX) / mapAreaWidth) * MAP_PX,
+      y: ((y - mapAreaY) / mapAreaH) * MAP_PX,
+    };
+  }
+  // Priority 2: zone_data.json MapFix (cities)
   if (map?.MapFixStartX && map?.MapFixWidth && map?.MapFixStartY) {
     return {
       x: MAP_PX * ((x - map.MapFixStartX) / map.MapFixWidth),
       y: MAP_PX * ((y - map.MapFixStartY) / map.MapFixWidth),
     };
   }
+  // Priority 3: full zone space (overworld)
+  const zoneW = zoneWidth && zoneWidth > 0 ? zoneWidth : ZONE_UNITS;
+  const zoneH = zoneHeight && zoneHeight > 0 ? zoneHeight : ZONE_UNITS;
+  const scale = Math.min(MAP_PX / zoneW, MAP_PX / zoneH);
+  const offsetX = (MAP_PX - zoneW * scale) / 2;
+  const offsetY = (MAP_PX - zoneH * scale) / 2;
   return {
-    x: MAP_PX * (x / ZONE_UNITS),
-    y: MAP_PX * (y / ZONE_UNITS),
+    x: offsetX + x * scale,
+    y: offsetY + y * scale,
   };
 }
 
 function polygonToSvgPoints(
   points: { x: number; y: number }[],
   map: MapZone | undefined,
+  zoneWidth?: number,
+  zoneHeight?: number,
+  mapAreaX?: number,
+  mapAreaY?: number,
+  mapAreaWidth?: number,
+  mapAreaHeight?: number,
 ): string {
   return points
     .map((p) => {
-      const px = gameToPixel(p.x, p.y, map);
+      const px = gameToPixel(
+        p.x,
+        p.y,
+        map,
+        zoneWidth,
+        zoneHeight,
+        mapAreaX,
+        mapAreaY,
+        mapAreaWidth,
+        mapAreaHeight,
+      );
       return `${px.x.toFixed(1)},${px.y.toFixed(1)}`;
     })
     .join(" ");
@@ -47,6 +89,12 @@ interface FogOfWarOverlayProps {
   currentMap: MapZone | undefined;
   playerZoneX: number | undefined;
   playerZoneY: number | undefined;
+  playerZoneWidth?: number;
+  playerZoneHeight?: number;
+  playerMapAreaX?: number;
+  playerMapAreaY?: number;
+  playerMapAreaWidth?: number;
+  playerMapAreaHeight?: number;
 }
 
 interface HoveredPolygonState {
@@ -134,6 +182,12 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   currentMap,
   playerZoneX,
   playerZoneY,
+  playerZoneWidth,
+  playerZoneHeight,
+  playerMapAreaX,
+  playerMapAreaY,
+  playerMapAreaWidth,
+  playerMapAreaHeight,
 }) => {
   const [polygons, setPolygons] = useState<ExplorationPolygon[]>([]);
   const [polygonsLoadedForZone, setPolygonsLoadedForZone] = useState<
@@ -166,6 +220,9 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   // undefined on every zone change so the discovery effect can't run against
   // stale polygons from the previous zone (stale-closure race condition).
   const polygonsZoneRef = useRef<number | undefined>(undefined);
+  const polygonsByZoneRef = useRef<Map<number, ExplorationPolygon[]>>(
+    new Map(),
+  );
   // Latest player position stored in refs so the zone-change fetch can do
   // an immediate teleport check without needing extra effect dependencies.
   const playerXRef = useRef<number | undefined>(undefined);
@@ -252,6 +309,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
         ...p,
         discovered: p.discovered || ids.has(p.npcId),
       }));
+      polygonsByZoneRef.current.set(zoneId, merged);
       setPolygons(merged);
       setPolygonsLoadedForZone(zoneId);
       polygonsZoneRef.current = zoneId;
@@ -292,12 +350,26 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
     // protection against stale server responses.
     discoveringRef.current = false; // cancel any in-flight discovery lock
     polygonsZoneRef.current = undefined; // mark polygons as stale until new zone loads
-    setPolygonsLoadedForZone(undefined);
-    setPolygons([]);
     hideTooltip();
-    // Retry once on failure so a network blip doesn't leave the map permanently empty.
-    fetchPolygons(currentMap.ZoneID, true).catch(() => {
-      fetchPolygons(currentMap.ZoneID, true);
+    // Seed from cache immediately so there is no blank-fog flash on zone switch.
+    const cachedPolygons = polygonsByZoneRef.current.get(currentMap.ZoneID);
+    if (cachedPolygons && cachedPolygons.length > 0) {
+      const ids = getLocalIds(currentMap.ZoneID);
+      const withLocal = cachedPolygons.map((p) => ({
+        ...p,
+        discovered: p.discovered || ids.has(p.npcId),
+      }));
+      setPolygons(withLocal);
+      setPolygonsLoadedForZone(currentMap.ZoneID);
+      polygonsZoneRef.current = currentMap.ZoneID;
+    } else {
+      setPolygonsLoadedForZone(undefined);
+      setPolygons([]);
+    }
+    // Always fetch fresh — picks up server-side changes and updates the cache.
+    // Skip the teleport check when seeding from cache; the position effect handles it.
+    fetchPolygons(currentMap.ZoneID, !cachedPolygons).catch(() => {
+      fetchPolygons(currentMap.ZoneID, !cachedPolygons);
     });
   }, [currentMap?.ZoneID]);
 
@@ -394,7 +466,16 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
             {discoveredPolygons.map((poly, i) => (
               <polygon
                 key={i}
-                points={polygonToSvgPoints(poly.points, currentMap)}
+                points={polygonToSvgPoints(
+                  poly.points,
+                  currentMap,
+                  playerZoneWidth,
+                  playerZoneHeight,
+                  playerMapAreaX,
+                  playerMapAreaY,
+                  playerMapAreaWidth,
+                  playerMapAreaHeight,
+                )}
                 fill="black"
               />
             ))}
@@ -435,7 +516,16 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
         {polygons.map((poly, i) => (
           <polygon
             key={`border-${i}`}
-            points={polygonToSvgPoints(poly.points, currentMap)}
+            points={polygonToSvgPoints(
+              poly.points,
+              currentMap,
+              playerZoneWidth,
+              playerZoneHeight,
+              playerMapAreaX,
+              playerMapAreaY,
+              playerMapAreaWidth,
+              playerMapAreaHeight,
+            )}
             fill="none"
             filter="url(#polygon-border-soften)"
             stroke={
@@ -465,7 +555,16 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
         {polygons.map((poly, i) => (
           <polygon
             key={`hover-${poly.npcId}-${i}`}
-            points={polygonToSvgPoints(poly.points, currentMap)}
+            points={polygonToSvgPoints(
+              poly.points,
+              currentMap,
+              playerZoneWidth,
+              playerZoneHeight,
+              playerMapAreaX,
+              playerMapAreaY,
+              playerMapAreaWidth,
+              playerMapAreaHeight,
+            )}
             fill="rgba(255,255,255,0.01)"
             stroke="none"
             style={{ pointerEvents: "all" }}

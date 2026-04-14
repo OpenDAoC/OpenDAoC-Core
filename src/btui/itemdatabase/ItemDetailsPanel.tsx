@@ -37,12 +37,17 @@ export default function ItemDetailsPanel({
       if (!type.includes("Weapon")) type += " Weapon";
       return type;
     }
-    if (isShield) return getShieldName(item.type_damage || 0);
+    if (isShield)
+      return getShieldName(
+        (item as any).Type_Damage || item.type_damage || item.damage_type || 0,
+      );
     return "Magical Item";
   };
 
   const getShieldName = (typeDamage: number) => {
     switch (typeDamage) {
+      case 0:
+        return "Unknown";
       case 1:
         return "Small Shield";
       case 2:
@@ -139,7 +144,12 @@ export default function ItemDetailsPanel({
               <div className="flex justify-between">
                 <span className="text-neutral-400">Size</span>
                 <span className="text-white">
-                  {getShieldName(item.type_damage || 0)}
+                  {getShieldName(
+                    (item as any).Type_Damage ||
+                      item.type_damage ||
+                      item.damage_type ||
+                      0,
+                  )}
                 </span>
               </div>
             )}

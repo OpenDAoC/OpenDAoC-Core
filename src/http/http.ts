@@ -26,7 +26,11 @@ export const httpGet = async (url: string) => {
     return data;
   }
 };
-export const httpPost = async (url: string, bodyData: any) => {
+export const httpPost = async (
+  url: string,
+  bodyData: any,
+  options?: { signal?: AbortSignal },
+) => {
   const fullUrl = `${getDevMode() ? CONFIG.DEV_SERVER_API_URL : CONFIG.SERVER_API_URL}/${url}`;
   console.log("fullUrl", fullUrl);
 
@@ -39,17 +43,19 @@ export const httpPost = async (url: string, bodyData: any) => {
         "Content-type": "application/json; charset=UTF-8",
         BT: token ?? "",
       },
+      signal: options?.signal,
     });
     const data = await response.json();
     return data;
   } else {
-    let response = await fetch(fullUrl, {
+    const response = await fetch(fullUrl, {
       method: "POST",
       body: JSON.stringify(bodyData),
       headers: {
         "Content-type": "application/json; charset=UTF-8",
         BT: token ?? "",
       },
+      signal: options?.signal,
     });
     const data = await response.json();
     return data;

@@ -97,7 +97,7 @@ export default function ItemDBSearchResultsPanel({
                     ? "text-yellow-500"
                     : item.unlockMessage
                       ? "text-purple-500"
-                      : ""
+                      : "text-gray-200"
                 } flex justify-start items-center px-2 text-left w-full bg-transparent`}
                 onContextMenu={(e) => onContextMenu(e, item)}
                 onClick={() => setSelectedItem(item)}

@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef } from "react";
 import { useListen } from "../hooks/useListen";
 import { invoke } from "@tauri-apps/api/core";
+import { getVersion } from "@tauri-apps/api/app";
 import { useNavigate } from "react-router-dom";
 import { Config } from "../models/config";
 import { CONFIG } from "../config";
@@ -73,6 +74,7 @@ export interface LauncherAccountHome {
 
 interface UseLoginActionsParams {
   version: string;
+  versionRef: React.MutableRefObject<string>;
   config: Config;
   saveConfig: (conf: Config) => void;
   setConfig: (conf: Config) => void;
@@ -81,6 +83,7 @@ interface UseLoginActionsParams {
 
 export function useLoginActions({
   version,
+  versionRef,
   config,
   saveConfig,
   setConfig,
@@ -96,6 +99,9 @@ export function useLoginActions({
 
   const [error, setError] = useState<string>("");
   const isLaunchingRef = useRef(false);
+  // Tracks any in-flight tryAutoLogin so we can cancel it if a second call
+  // arrives or the user starts a manual credential login.
+  const autoLoginAbortRef = useRef<AbortController | null>(null);
 
   const [autoLoginStatus, setAutoLoginStatus] = useState<
     "checking" | "failed" | "succeeded"
@@ -107,6 +113,8 @@ export function useLoginActions({
     serverAddress?: string;
     createdCharacter?: string;
     createdCharacterRealm?: number;
+    /** Timestamp (ms) when this login was completed, used to detect stale OTPs. */
+    loginTime: number;
   }>(null);
 
   const [hwid, setHWID] = useState<string>("");
@@ -114,7 +122,7 @@ export function useLoginActions({
     null,
   );
 
-  const { setToken, token } = useClientStore();
+  const { setToken } = useClientStore();
   const { refetch } = usePlayerInfo();
   const navigate = useNavigate();
   const redirectUrl = new URLSearchParams(window.location.search).get(
@@ -156,9 +164,21 @@ export function useLoginActions({
     };
   };
 
-  const login = async (opts?: { accessToken?: string }) => {
+  const login = async (opts?: {
+    accessToken?: string;
+    signal?: AbortSignal;
+  }): Promise<true | false | "network_error"> => {
     const accessTokenParam = opts?.accessToken;
+    const signal = opts?.signal;
     setError("");
+
+    // If the user is manually logging in with credentials, cancel any
+    // in-flight tryAutoLogin immediately — it may hold a stale accessToken
+    // that would race with this request and corrupt BTCache.
+    if (!accessTokenParam && autoLoginAbortRef.current) {
+      autoLoginAbortRef.current.abort();
+      autoLoginAbortRef.current = null;
+    }
 
     if (!accessTokenParam) {
       if (details.username?.includes("@")) {
@@ -181,7 +201,15 @@ export function useLoginActions({
     try {
       lastMsg = "Logging into server";
 
-      const requestBody: any = { version };
+      // versionRef is set by initialize(), which may not have completed yet
+      // when tryAutoLogin fires at startup. Resolve it lazily if still empty.
+      let ver = versionRef.current || version;
+      if (!ver && isTauri) {
+        ver = await getVersion();
+        versionRef.current = ver;
+      }
+
+      const requestBody: any = { version: ver };
 
       if (accessTokenParam) {
         requestBody.accessToken = accessTokenParam;
@@ -190,7 +218,7 @@ export function useLoginActions({
         requestBody.password = details.password;
       }
 
-      const response = await httpPost(`login`, requestBody);
+      const response = await httpPost(`login`, requestBody, { signal });
       console.log("response", response);
       let data = response;
       console.log("data", data);
@@ -218,43 +246,46 @@ export function useLoginActions({
         await refetch();
         lastMsg = "Got token";
 
-        if (true) {
-          lastMsg = "Connecting to websocket";
-          try {
-            await websocketService.connect(token);
-            lastMsg = "connected to websocket";
-          } catch (error) {
-            console.error("Failed to connect to websocket:", error);
-            setError(
-              "Failed to connect to game server. Run the launcher as administrator.",
-            );
-            return false;
-          }
-
-          setState("logged in");
-
-          if (redirectUrl) {
-            navigate(redirectUrl);
-          }
-
-          setPendingLaunch({
-            username:
-              (accessTokenParam ? data.username : undefined) ||
-              details.username.replace("_dev", ""),
-            otpOrPassword: data.otp ? data.otp.toString() : details.password,
-            serverAddress: data.ip || CONFIG.SERVER_GAME_IP,
-            createdCharacter: data.createdCharacter,
-            createdCharacterRealm: data.createdCharacterRealm,
-          });
-          return true;
+        lastMsg = "Connecting to websocket";
+        try {
+          await websocketService.connect(token);
+          lastMsg = "connected to websocket";
+        } catch (error) {
+          console.error("Failed to connect to websocket:", error);
+          setError(
+            "Failed to connect to game server. Run the launcher as administrator.",
+          );
+          return false;
         }
+
+        setState("logged in");
+
+        if (redirectUrl) {
+          navigate(redirectUrl);
+        }
+
+        setPendingLaunch({
+          username:
+            (accessTokenParam ? data.username : undefined) ||
+            details.username.replace("_dev", ""),
+          otpOrPassword: data.otp ? data.otp.toString() : details.password,
+          serverAddress: data.ip || CONFIG.SERVER_GAME_IP,
+          createdCharacter: data.createdCharacter,
+          createdCharacterRealm: data.createdCharacterRealm,
+          loginTime: Date.now(),
+        });
+        return true;
       }
     } catch (e: any) {
-      setError("The gameserver is currently closed for connections ");
-      console.error("ghmm login issue" + lastMsg, e);
-      return false;
+      // Only surface the error for interactive (credential) logins — auto-login
+      // failures are silent so the form doesn't show a confusing message.
+      if (!accessTokenParam) {
+        setError("The gameserver is currently closed for connections ");
+      }
+      console.error("login network error at: " + lastMsg, e);
+      return "network_error";
     }
-    return false;
+    return "network_error";
   };
 
   const tryAutoLogin = async () => {
@@ -264,15 +295,45 @@ export function useLoginActions({
       return;
     }
 
+    // If a tryAutoLogin is already in flight, abort it before starting a new
+    // one. This prevents two concurrent /login requests racing to write
+    // different OTPs into BTCache (and into pendingLaunch).
+    if (autoLoginAbortRef.current) {
+      autoLoginAbortRef.current.abort();
+    }
+
     console.log("Found stored access token, attempting auto-login...");
     setAutoLoginStatus("checking");
-    const ok = await login({ accessToken: storedAccessToken });
-    if (ok) {
-      setAutoLoginStatus("succeeded");
-    } else {
-      console.error("Auto-login failed");
-      localStorage.removeItem("accessToken");
-      setAutoLoginStatus("failed");
+
+    // Abort after 15 s so the spinner never gets stuck when the server is
+    // unreachable and Tauri's HTTP client has no built-in connect timeout.
+    const controller = new AbortController();
+    autoLoginAbortRef.current = controller;
+    const timeoutId = setTimeout(() => controller.abort(), 15_000);
+    try {
+      const result = await login({
+        accessToken: storedAccessToken,
+        signal: controller.signal,
+      });
+      if (result === true) {
+        setAutoLoginStatus("succeeded");
+      } else {
+        if (result === false) {
+          // Server explicitly rejected the token (expired / invalid) — discard it.
+          localStorage.removeItem("accessToken");
+        }
+        // "network_error": server is offline — keep the token so we can
+        // auto-retry transparently when the server comes back online.
+        console.log("Auto-login failed, result:", result);
+        setAutoLoginStatus("failed");
+      }
+    } finally {
+      clearTimeout(timeoutId);
+      // Only clear the ref if this is still the active controller (a newer
+      // call may have already replaced it).
+      if (autoLoginAbortRef.current === controller) {
+        autoLoginAbortRef.current = null;
+      }
     }
   };
 
@@ -292,52 +353,53 @@ export function useLoginActions({
           return;
         }
         try {
-          // Always fetch a fresh OTP immediately before launch so a stale
-          // session (user was idle) never produces a "wrong password" error.
+          // The server stores the OTP in an in-memory cache with a 180 s TTL.
+          // If the user sits on the main screen for longer than that without
+          // launching, the OTP will have expired and the game will reject the
+          // login.  Re-authenticate with the saved accessToken to get a fresh
+          // OTP.  This is safe to do here because tryAutoLogin always finishes
+          // within 15 s and there is never a concurrent /login request at the
+          // point the user can interact with "Enter the Realm".
+          //
+          // 150 s threshold gives a 30 s buffer before the 180 s server TTL.
+          const OTP_TTL_MS = 150_000;
           let launchInfo = pendingLaunch;
-          let tokenForWs: string | undefined;
-          const storedAccessToken = localStorage.getItem("accessToken");
-          if (storedAccessToken) {
+          if (Date.now() - pendingLaunch.loginTime > OTP_TTL_MS) {
+            const storedAccessToken = localStorage.getItem("accessToken");
+            if (!storedAccessToken) {
+              setError("Session expired. Please log in again.");
+              setState("ready to login");
+              return;
+            }
             try {
               const refreshed = await httpPost("login", {
                 accessToken: storedAccessToken,
-                version,
+                version: versionRef.current || version,
               });
-              if (!refreshed.error && refreshed.otp) {
+              if (refreshed.error) {
+                localStorage.removeItem("accessToken");
+                setError("Session expired. Please log in again.");
+                setState("ready to login");
+                return;
+              }
+              if (refreshed.otp) {
                 launchInfo = {
                   ...pendingLaunch,
                   otpOrPassword: refreshed.otp.toString(),
                   serverAddress: refreshed.ip || pendingLaunch.serverAddress,
+                  loginTime: Date.now(),
                 };
-                // Keep the stored access token in sync — the server may rotate it.
-                if (refreshed.accessToken) {
+                if (refreshed.accessToken)
                   localStorage.setItem("accessToken", refreshed.accessToken);
-                }
-                // Capture the new JWT so we can reconnect the WebSocket below.
                 if (refreshed.token) {
                   setToken(refreshed.token);
                   await setAuthToken(refreshed.token);
-                  tokenForWs = refreshed.token;
                 }
               }
-            } catch (refreshErr) {
-              console.warn(
-                "OTP refresh failed, using cached credentials",
-                refreshErr,
-              );
+            } catch {
+              setError("Could not reach the server. Please try again.");
+              return;
             }
-          }
-
-          // Always reconnect the WebSocket before launching so a stale
-          // connection (user was idle for a long time) never causes ingame
-          // commands (/btmap, /j, etc.) to fail with "Please reconnect".
-          try {
-            const wsToken = tokenForWs ?? token;
-            if (wsToken) {
-              await websocketService.connect(wsToken);
-            }
-          } catch (wsErr) {
-            console.warn("Failed to reconnect WebSocket before launch", wsErr);
           }
 
           const memEdits = await getMemEdits();
@@ -387,7 +449,7 @@ export function useLoginActions({
     if (e.key === "Enter") {
       if (autoLoginStatus !== "checking") {
         login().then((ok) => {
-          if (ok) setAutoLoginStatus("succeeded");
+          if (ok === true) setAutoLoginStatus("succeeded");
         });
       }
     }

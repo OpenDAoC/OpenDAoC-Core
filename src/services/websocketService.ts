@@ -54,6 +54,8 @@ export class WebSocketService {
   private lastPingSentTime: number | null = null;
   private lastPongReceivedTime: number | null = null;
   private eventUnlisteners: (() => void)[] = [];
+  /** Called when the WS JWT has expired and a full username/password re-login is needed. */
+  onReauthNeeded: (() => void) | null = null;
   config: Config = {
     //devMode: false,
     gamePath: "",
@@ -123,8 +125,7 @@ export class WebSocketService {
             tauriWs.addListener(callback);
           },
           close: () => {
-            // Tauri WebSocket doesn't expose close method explicitly
-            // Will be cleaned up when reference is lost
+            tauriWs.disconnect();
           },
         };
       } else {
@@ -171,7 +172,11 @@ export class WebSocketService {
 
       this.setupMessageListener();
 
-      // Send initial authentication message after connection
+      // Send initial authentication message immediately after connection.
+      // Previously this had a 3-second delay which meant the server had no
+      // token mapping for the player for 3 seconds after every reconnect.
+      // During a zone change the player can easily use a command in that
+      // window and receive the "reconnect using launcher" message.
       setTimeout(async () => {
         await this.sendMessage({
           Type: 1,
@@ -179,7 +184,7 @@ export class WebSocketService {
             jwt: token,
           }),
         });
-      }, 3000);
+      }, 200);
 
       // Start ping interval
       this.startPing();
@@ -235,6 +240,19 @@ export class WebSocketService {
     }
 
     this.ws.addListener((messageStr: any) => {
+      // Handle WebSocket Close events from the Tauri WS plugin.
+      // Format: { type: "Close", data: { code, reason } | null }
+      // Abnormal closures (NAT drop, server restart) have an empty reason so
+      // we cannot rely on the reason string — check the type instead.
+      if (messageStr.type === "Close") {
+        console.warn("[WS Svc] WebSocket Close event received — reconnecting");
+        this.ws = null;
+        setTimeout(() => {
+          if (this.token) this.connect(this.token);
+        }, 1000);
+        return;
+      }
+
       if (typeof messageStr.data === "object") {
         console.log("Object! conert to string");
         messageStr.data = JSON.stringify(messageStr.data);
@@ -253,6 +271,18 @@ export class WebSocketService {
           setTimeout(() => {
             this.connect(this.token!);
           }, 1000);
+          return;
+        }
+        // Server explicitly rejected our JWT (expired or invalidated by a
+        // login from another device).  A simple WS reconnect won't help —
+        // we need a full username/password re-login to get a new JWT.
+        if (message.Type === "AuthFailed" || message.reason === "AuthFailed") {
+          console.warn(
+            "[WS Svc] Auth rejected by server — triggering re-login",
+          );
+          localStorage.removeItem("accessToken");
+          this.disconnect();
+          if (this.onReauthNeeded) this.onReauthNeeded();
           return;
         }
 
@@ -417,6 +447,26 @@ export class WebSocketService {
 
     // Send ping every 10 seconds (10000 milliseconds)
     this.pingInterval = window.setInterval(async () => {
+      // Check if there is an outstanding unanswered ping.
+      // IMPORTANT: we must NOT update lastPingSentTime when a ping is already
+      // outstanding — otherwise the 20s timeout resets on every tick and can
+      // never fire, which was the original bug.
+      const pingIsOutstanding =
+        this.lastPingSentTime !== null &&
+        (this.lastPongReceivedTime === null ||
+          this.lastPongReceivedTime < this.lastPingSentTime);
+
+      if (pingIsOutstanding) {
+        if (Date.now() - this.lastPingSentTime! > 20000) {
+          console.warn("[WS Svc] Pong not received within 20 s — reconnecting");
+          if (this.token) {
+            this.connect(this.token);
+          }
+        }
+        // Don't send another ping while one is still outstanding.
+        return;
+      }
+
       try {
         this.lastPingSentTime = Date.now();
         await this.sendMessage({
@@ -425,7 +475,10 @@ export class WebSocketService {
         });
         console.log("[WS Svc] Ping sent");
       } catch (error) {
-        console.error("[WS Svc] Failed to send ping:", error);
+        console.error("[WS Svc] Failed to send ping — reconnecting:", error);
+        if (this.token) {
+          this.connect(this.token);
+        }
       }
     }, 10000);
   }

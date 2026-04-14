@@ -6,7 +6,6 @@ import {
   WindowType,
   eInventorySlot,
   eObjectType,
-  setWindowHasFocus,
 } from "../../util";
 import DAoCButton from "../components/DAoCButton";
 import SellItemsTab from "../components/SellItemsTab";
@@ -432,18 +431,17 @@ function ItemDatabase({
   });
 
   useEffect(() => {
-    setSearchFilter({
-      ...searchFilter,
+    setSearchFilter((prev) => ({
+      ...prev,
       minPrice:
         minPrice.platinum * 100000 +
         minPrice.gold * 10000 +
         minPrice.silver * 100,
-
       maxPrice:
         maxPrice.platinum * 100000 +
         maxPrice.gold * 10000 +
         maxPrice.silver * 100,
-    });
+    }));
   }, [minPrice, maxPrice]);
 
   const stat1Ref = useRef<HTMLInputElement>(null);
@@ -517,32 +515,32 @@ function ItemDatabase({
             <div>
               <div className="mb-px text-neutral-200">Level Range</div>
               <div className="flex justify-start items-start gap-2">
-                <input
-                  onFocus={() => setWindowHasFocus(true)}
-                  onBlur={() => setWindowHasFocus(false)}
+                <BTInput
                   className={`px-2 ${daocSmallInputClasses}`}
                   type="number"
                   value={searchFilter.minLevel}
                   onChange={(e) =>
                     setSearchFilter({
                       ...searchFilter,
-                      minLevel: e.target.valueAsNumber,
+                      minLevel: isNaN(e.target.valueAsNumber)
+                        ? 1
+                        : e.target.valueAsNumber,
                     })
                   }
                   min={1}
                   max={51}
                 />
                 <div>-</div>
-                <input
-                  onFocus={() => setWindowHasFocus(true)}
-                  onBlur={() => setWindowHasFocus(false)}
+                <BTInput
                   className={`px-2 ${daocSmallInputClasses}`}
                   type="number"
                   value={searchFilter.maxLevel}
                   onChange={(e) =>
                     setSearchFilter({
                       ...searchFilter,
-                      maxLevel: e.target.valueAsNumber,
+                      maxLevel: isNaN(e.target.valueAsNumber)
+                        ? 51
+                        : e.target.valueAsNumber,
                     })
                   }
                   min={1}
@@ -554,9 +552,7 @@ function ItemDatabase({
             <div>
               <div className="mb-px text-neutral-200">Max Price</div>
               <div className="flex justify-start items-center gap-px">
-                <input
-                  onFocus={() => setWindowHasFocus(true)}
-                  onBlur={() => setWindowHasFocus(false)}
+                <BTInput
                   type="number"
                   min={0}
                   value={maxPrice.platinum}
@@ -564,8 +560,10 @@ function ItemDatabase({
                   onChange={(e) => {
                     if (e.target.valueAsNumber > 99) return;
                     setMaxPrice({
-                      ...minPrice,
-                      platinum: e.target.valueAsNumber,
+                      ...maxPrice,
+                      platinum: isNaN(e.target.valueAsNumber)
+                        ? 0
+                        : e.target.valueAsNumber,
                     });
                   }}
                   className={`daocInputSmaller`}
@@ -574,9 +572,7 @@ function ItemDatabase({
                   src="/client/platinum.png"
                   className="w-[12px] h-[8px] mr-2"
                 />
-                <input
-                  onFocus={() => setWindowHasFocus(true)}
-                  onBlur={() => setWindowHasFocus(false)}
+                <BTInput
                   type="number"
                   min={0}
                   value={maxPrice.gold}
@@ -584,16 +580,16 @@ function ItemDatabase({
                   onChange={(e) => {
                     if (e.target.valueAsNumber > 999) return;
                     setMaxPrice({
-                      ...minPrice,
-                      gold: e.target.valueAsNumber,
+                      ...maxPrice,
+                      gold: isNaN(e.target.valueAsNumber)
+                        ? 0
+                        : e.target.valueAsNumber,
                     });
                   }}
                   className={`daocInputSmaller`}
                 />
                 <img src="/client/gold.png" className="w-[12px] h-[8px] mr-2" />
-                <input
-                  onFocus={() => setWindowHasFocus(true)}
-                  onBlur={() => setWindowHasFocus(false)}
+                <BTInput
                   type="number"
                   min={0}
                   value={maxPrice.silver}
@@ -601,8 +597,10 @@ function ItemDatabase({
                   onChange={(e) => {
                     if (e.target.valueAsNumber > 99) return;
                     setMaxPrice({
-                      ...minPrice,
-                      silver: e.target.valueAsNumber,
+                      ...maxPrice,
+                      silver: isNaN(e.target.valueAsNumber)
+                        ? 0
+                        : e.target.valueAsNumber,
                     });
                   }}
                   className="daocInputSmaller"
@@ -657,9 +655,14 @@ function ItemDatabase({
                         setTimeout(() => search(1, updatedFilter), 50);
                       }
                     }}
-                    className="w-full bg-black/60 border border-neutral-600 rounded px-2 py-1 text-sm text-neutral-200 focus:outline-none focus:border-yellow-500"
+                    className="w-full bg-neutral-800 border border-neutral-600 rounded px-2 py-1 text-sm text-neutral-200 focus:outline-none focus:border-yellow-500"
                   >
-                    <option value="">All Zones</option>
+                    <option
+                      value=""
+                      className="bg-neutral-800 text-neutral-200"
+                    >
+                      All Zones
+                    </option>
                     {zoneData
                       .filter(
                         (a) => a.realm === playerInfo?.realm || a.realm === 0,
@@ -668,7 +671,7 @@ function ItemDatabase({
                         <option
                           key={zone.id}
                           value={zone.id}
-                          className={`${zone.unlocked ? "" : "text-neutral-500"}`}
+                          className={`bg-neutral-800 ${zone.unlocked ? "text-neutral-200 font-semibold" : "text-neutral-500"}`}
                         >
                           {zone.name}
                         </option>

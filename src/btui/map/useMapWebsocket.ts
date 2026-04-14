@@ -1,4 +1,5 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { useListen } from "../../hooks/useListen";
 import { MessageType } from "../../websockets/MessageType";
 import { MapMarker } from "../../models/Quest";
@@ -10,83 +11,108 @@ export const useMapWebsocket = (
 ) => {
   const [stateMarkers, setStateMarkers] = useState<MapMarker[]>([]);
 
+  // Cache of zone bounds fetched from Rust backend, keyed by zone ID.
+  // null means we already fetched and there are no bounds for that zone.
+  const zoneBoundsCache = useRef<
+    Map<
+      number,
+      { offsetX: number; offsetY: number; width: number; height: number } | null
+    >
+  >(new Map());
+
   const handlebtwebsocketmessage = useCallback(
     async (wspayload: any) => {
       const message = wspayload.payload;
-      console.log(`[Map] Workaround received new message`, message);
 
       if (message.Type === MessageType.RefetchQuests) {
-        console.log("[Map] refetching quests");
-        refetchQuests().then((_) => {
-          console.log("[Map] Quests successfully refetched!!");
-        });
-      } else if (message.Type == MessageType.UpdateQuestProgress) {
-        console.log("[Map] updating quest progress", message);
         refetchQuests();
-      } else if (message.Type == MessageType.UpdateMapObjects) {
-        console.log("[Map] updating map objects", message);
-        console.log("[Map] message.Data;", message.Data);
-
+      } else if (message.Type === MessageType.UpdateQuestProgress) {
+        refetchQuests();
+      } else if (message.Type === MessageType.UpdateMapObjects) {
         const markers = message.Data;
-
         setStateMarkers((prevMarkers) => {
-          console.log(
-            "[Map] update markers currently we have " +
-              prevMarkers.length +
-              " stateMarkers",
-            markers,
-          );
-
-          const newStateMarkers = [...prevMarkers];
+          const next = [...prevMarkers];
           for (const marker of markers) {
-            let existingMarker = newStateMarkers.find(
-              (m) => m.id === marker.id,
-            );
-            if (!existingMarker) {
-              newStateMarkers.push(marker);
+            const idx = next.findIndex((m) => m.id === marker.id);
+            if (idx === -1) {
+              next.push(marker);
             } else {
-              existingMarker.x = marker.x;
-              existingMarker.y = marker.y;
-              existingMarker.zoneId = marker.zoneId;
-              existingMarker.type = marker.type;
-              existingMarker.name = marker.name;
+              const prev = next[idx];
+              const zoneChanged = prev.zoneId !== marker.zoneId;
+              // On zone change, apply cached bounds immediately in the same
+              // state update so the marker renders at correct position on frame 1.
+              const fromCache = zoneChanged
+                ? zoneBoundsCache.current.get(marker.zoneId)
+                : undefined;
+              next[idx] = {
+                ...prev,
+                x: marker.x,
+                y: marker.y,
+                zoneId: marker.zoneId,
+                zoneWidth: marker.zoneWidth,
+                zoneHeight: marker.zoneHeight,
+                type: marker.type,
+                name: marker.name,
+                mapAreaX: zoneChanged
+                  ? fromCache?.offsetX
+                  : (marker.mapAreaX ?? prev.mapAreaX),
+                mapAreaY: zoneChanged
+                  ? fromCache?.offsetY
+                  : (marker.mapAreaY ?? prev.mapAreaY),
+                mapAreaWidth: zoneChanged
+                  ? fromCache?.width
+                  : (marker.mapAreaWidth ?? prev.mapAreaWidth),
+                mapAreaHeight: zoneChanged
+                  ? fromCache?.height
+                  : (marker.mapAreaHeight ?? prev.mapAreaHeight),
+              };
             }
-            console.log("[Map] updated marker to " + marker.x + "," + marker.y);
           }
-          console.log("[Map] newStateMarkers", newStateMarkers);
-          return newStateMarkers;
+          return next;
         });
-      } else if (message.Type == MessageType.PlayerInfo) {
-        console.debug("[Map] PlayerInfo: ", message.Data);
+      } else if (message.Type === MessageType.PlayerInfo) {
         setPlayerInfo(message.Data);
-      } else if (message.Type == MessageType.AllMapObjects) {
-        console.log("[Map] AllMapObjects", message.Data);
+      } else if (message.Type === MessageType.AllMapObjects) {
         const markers = message.Data;
-
         setStateMarkers((prevMarkers) => {
-          console.log("[Map] AllMapObjects - update markers", markers);
-
-          const newStateMarkers = [...prevMarkers];
+          const next = [...prevMarkers];
           for (const marker of markers) {
-            let existingMarker = newStateMarkers.find(
-              (m) => m.id === marker.id,
-            );
-            if (!existingMarker) {
-              newStateMarkers.push(marker);
+            const idx = next.findIndex((m) => m.id === marker.id);
+            if (idx === -1) {
+              next.push(marker);
             } else {
-              existingMarker.x = marker.x;
-              existingMarker.y = marker.y;
-              existingMarker.zoneId = marker.zoneId;
-              existingMarker.type = marker.type;
-              existingMarker.name = marker.name;
+              const prev = next[idx];
+              const zoneChanged = prev.zoneId !== marker.zoneId;
+              const fromCache = zoneChanged
+                ? zoneBoundsCache.current.get(marker.zoneId)
+                : undefined;
+              next[idx] = {
+                ...prev,
+                x: marker.x,
+                y: marker.y,
+                zoneId: marker.zoneId,
+                zoneWidth: marker.zoneWidth,
+                zoneHeight: marker.zoneHeight,
+                type: marker.type,
+                name: marker.name,
+                mapAreaX: zoneChanged
+                  ? fromCache?.offsetX
+                  : (marker.mapAreaX ?? prev.mapAreaX),
+                mapAreaY: zoneChanged
+                  ? fromCache?.offsetY
+                  : (marker.mapAreaY ?? prev.mapAreaY),
+                mapAreaWidth: zoneChanged
+                  ? fromCache?.width
+                  : (marker.mapAreaWidth ?? prev.mapAreaWidth),
+                mapAreaHeight: zoneChanged
+                  ? fromCache?.height
+                  : (marker.mapAreaHeight ?? prev.mapAreaHeight),
+              };
             }
-            console.log("[Map] AllMapObjects - updated marker");
           }
-          console.log("[Map] AllMapObjects - newStateMarkers", newStateMarkers);
-          return newStateMarkers;
+          return next;
         });
-      } else if (message.Type == MessageType.EntityInfluences) {
-        console.log("[Map] EntityInfluences", message.Data);
+      } else if (message.Type === MessageType.EntityInfluences) {
         setEntityInfluences(message.Data);
       }
     },
@@ -94,6 +120,86 @@ export const useMapWebsocket = (
   );
 
   useListen("btwebsocketmessage", handlebtwebsocketmessage);
+
+  // Derive only the two primitives the zone-bounds effect needs.
+  // This prevents the effect from running on every position update.
+  const playerMarker = stateMarkers.find((m) => m.type === "MainPlayer");
+  const playerZoneId = playerMarker?.zoneId;
+  const playerHasBounds = playerMarker?.mapAreaWidth != null;
+
+  // When the player enters a new zone that has no bounds yet, fetch them from
+  // the Rust cache and patch them onto the player marker.
+  useEffect(() => {
+    if (!playerZoneId || playerHasBounds) return;
+
+    if (zoneBoundsCache.current.has(playerZoneId)) {
+      const cached = zoneBoundsCache.current.get(playerZoneId);
+      if (cached) {
+        setStateMarkers((prev) =>
+          prev.map((m) =>
+            m.type === "MainPlayer"
+              ? {
+                  ...m,
+                  mapAreaX: cached.offsetX,
+                  mapAreaY: cached.offsetY,
+                  mapAreaWidth: cached.width,
+                  mapAreaHeight: cached.height,
+                }
+              : m,
+          ),
+        );
+      }
+      return;
+    }
+
+    let cancelled = false;
+    invoke<{
+      zone_id: number;
+      offset_x: number;
+      offset_y: number;
+      width: number;
+      height: number;
+    } | null>("get_zone_bounds", { zoneId: playerZoneId })
+      .then((raw) => {
+        if (cancelled) return;
+        const bounds = raw
+          ? {
+              offsetX: raw.offset_x,
+              offsetY: raw.offset_y,
+              width: raw.width,
+              height: raw.height,
+            }
+          : null;
+        zoneBoundsCache.current.set(playerZoneId, bounds);
+        if (bounds) {
+          setStateMarkers((prev) =>
+            prev.map((m) =>
+              m.type === "MainPlayer"
+                ? {
+                    ...m,
+                    mapAreaX: bounds.offsetX,
+                    mapAreaY: bounds.offsetY,
+                    mapAreaWidth: bounds.width,
+                    mapAreaHeight: bounds.height,
+                  }
+                : m,
+            ),
+          );
+        }
+      })
+      .catch((e) => {
+        if (!cancelled) {
+          console.warn(
+            `[Map] get_zone_bounds failed for zone ${playerZoneId}:`,
+            e,
+          );
+          zoneBoundsCache.current.set(playerZoneId, null);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [playerZoneId, playerHasBounds]);
 
   return { stateMarkers, setStateMarkers };
 };

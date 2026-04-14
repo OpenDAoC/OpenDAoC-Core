@@ -4,6 +4,7 @@ mod commands;
 mod constants;
 mod hash;
 mod tray;
+mod zone_bounds;
 
 #[cfg(windows)]
 mod win_help;
@@ -49,6 +50,8 @@ pub struct DAOCProcessId(AtomicU32);
 pub struct MouseEnabled(AtomicBool);
 
 pub struct ConfigState(Mutex<Config>);
+
+pub struct ZoneBoundsState(Mutex<zone_bounds::ZoneBoundsCache>);
 
 use crate::constants::{
     BUG_WINDOW_NAME, CRAFTING_WINDOW_NAME, ENHANCE_WINDOW_NAME, HIDE_ALL_NAME, JOURNAL_WINDOW_NAME,
@@ -376,6 +379,7 @@ pub fn run() {
         .manage(DAOCProcessId(AtomicU32::new(0)))
         .manage(ActiveBTUIWindows(Mutex::new(vec![])))
         .manage(ConfigState(Mutex::new(config)))
+        .manage(ZoneBoundsState(Mutex::new(zone_bounds::ZoneBoundsCache::new())))
         .plugin(tauri_plugin_websocket::init());
     #[cfg(desktop)]
     {
@@ -416,6 +420,51 @@ pub fn run() {
             let app_clone6 = app.handle().clone();
 
             APP_HANDLE.set(app_clone1.app_handle().to_owned()).unwrap();
+
+            // Load zone bounds from region.dat
+            let zone_bounds_state = app.state::<ZoneBoundsState>();
+            let mut cache = zone_bounds_state.0.lock().unwrap();
+
+            // Build region.dat search paths.
+            // Primary: {game_path}/ui/maps/regions.dat (user-configured game directory).
+            // Fallbacks for dev: working-dir/src-tauri/regions.dat.
+            let config_for_bounds = get_config(app.state::<ConfigState>());
+            let search_paths: Vec<std::path::PathBuf> = {
+                let mut paths = vec![];
+                // Primary: game path configured by the user
+                if !config_for_bounds.game_path.is_empty() {
+                    paths.push(
+                        std::path::PathBuf::from(&config_for_bounds.game_path)
+                            .join("ui")
+                            .join("maps")
+                            .join("regions.dat"),
+                    );
+                }
+                // Dev fallbacks
+                if let Ok(wd) = launcher_working_directory() {
+                    paths.push(wd.join("src-tauri").join("regions.dat"));
+                    paths.push(wd.join("regions.dat"));
+                }
+                paths
+            };
+            let mut loaded = false;
+            for path in &search_paths {
+                if path.exists() {
+                    match cache.load_from_file(path) {
+                        Ok(_) => {
+                            log::info!("[Setup] Loaded zone bounds from {:?}", path);
+                        }
+                        Err(e) => log::warn!("[Setup] Failed to parse {:?}: {}", path, e),
+                    }
+                    // File was found — stop searching regardless of parse outcome.
+                    loaded = true;
+                    break;
+                }
+            }
+            if !loaded {
+                log::warn!("[Setup] regions.dat not found in any search path: {:?}", search_paths);
+            }
+            drop(cache);
 
             let config = get_config(app_clone2.state::<ConfigState>());
             // Temp disable keybinds
@@ -522,6 +571,8 @@ pub fn run() {
             open_webview_window,
             close_splashscreen,
             hide_btui_window,
+            set_btui_input_focus,
+            apply_btui_noactivate,
             show_open_window,
             set_game_focused,
             get_client_version,
@@ -529,7 +580,9 @@ pub fn run() {
             run_updater,
             disable_window_animations,
             handle_spec_swap_ini,
-            delete_delve_file
+            delete_delve_file,
+            get_zone_bounds,
+            set_window_geometry
         ]);
     builder
         .build(tauri::generate_context!())
@@ -580,6 +633,8 @@ pub fn run() {
                 }
 
                 if label == LAUNCHER_WINDOW_NAME {
+                    // TODO: Disabled for testing - allow launcher to close even if game is running
+                    /*
                     let daoc_pid = get_daoc_pid(app.state::<DAOCProcessId>());
                     if daoc_pid != 0 {
                         // Game is running — hide to tray instead of closing.
@@ -591,6 +646,9 @@ pub fn run() {
                         log::debug!("Launcher close requested with no game running — exiting");
                         app.exit(0);
                     }
+                    */
+                    log::debug!("Launcher close requested — exiting");
+                    app.exit(0);
                 } else {
                     api.prevent_close();
                 }

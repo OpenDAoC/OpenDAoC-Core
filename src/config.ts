@@ -4,11 +4,15 @@ export const CONFIG = {
     "https://game-prod.blackthorn-daoc.com/api",
   DEV_SERVER_API_URL: "http://localhost:5000/api",
 
-  SERVER_GAME_IP: "game-prod.blackthorn-daoc.com",
+  SERVER_GAME_IP:
+    import.meta.env.VITE_SERVER_GAME_IP ?? "game-prod.blackthorn-daoc.com",
 
-  SERVER_WS_URL: "wss://game-prod.blackthorn-daoc.com/ws",
+  SERVER_WS_URL:
+    import.meta.env.VITE_SERVER_WS_URL ??
+    "wss://game-prod.blackthorn-daoc.com/ws",
   DEV_SERVER_WS_URL: "ws://localhost:5001",
 };
+
 /*
 export const CONFIG = {
   SERVER_API_URL: "http://localhost:5000",

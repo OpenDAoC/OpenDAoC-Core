@@ -1052,7 +1052,7 @@
 }
 
 .li-account-name {
-  font-size: 12px;
+  font-size: 14px;
   color: rgba(220, 210, 195, 0.75);
   letter-spacing: 0.03em;
   line-height: 1.2;
@@ -1068,9 +1068,9 @@
 }
 
 .li-account-account-name {
-  color: rgba(185, 172, 148, 0.45);
-  font-size: 10px;
-  line-height: 1.2;
+  color: rgba(199, 187, 164, 0.658);
+  font-size: 12px;
+  line-height: 1.1;
 }
 
 .li-topbar-right {
@@ -1309,10 +1309,10 @@
 }
 
 .li-friends-title {
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.32em;
   text-transform: uppercase;
-  color: rgb(187, 176, 155);
+  color: rgb(204, 194, 174);
   font-weight: 700;
 }
 
@@ -1363,12 +1363,13 @@
 
 .li-status-editor-text {
   flex: 1;
-  font-size: 12px;
+  font-size: 13px;
   color: rgba(187, 176, 155, 0.658);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   font-style: italic;
+  padding-left: 2rem;
 }
 
 .li-status-editor-text-set {
@@ -1549,7 +1550,7 @@
 }
 
 .li-friend-name {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   color: rgb(236, 229, 216);
   white-space: nowrap;
@@ -1558,7 +1559,7 @@
 }
 
 .li-friend-sub {
-  font-size: 13px;
+  font-size: 14px;
   color: rgba(196, 183, 159, 0.925);
   white-space: nowrap;
   overflow: hidden;
@@ -1568,7 +1569,7 @@
 
 .li-friend-status {
   font-size: 14px;
-  color: rgba(195, 156, 72, 0.884);
+  color: rgb(233, 196, 117);
   font-style: italic;
   white-space: nowrap;
   overflow: hidden;
@@ -1631,7 +1632,7 @@
 .li-request-decline-btn {
   flex: 1;
   padding: 0.28rem 0;
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   background: rgba(255, 255, 255, 0.02);
@@ -1722,7 +1723,7 @@
 }
 
 .li-add-friend-desc {
-  font-size: 0.7rem;
+  font-size: 1rem;
   color: rgb(187, 176, 155);
   letter-spacing: 0.02em;
   text-align: center;
@@ -1838,7 +1839,7 @@
 }
 
 .li-friend-modal-sub {
-  font-size: 13px;
+  font-size: 14px;
   color: rgba(196, 183, 159, 0.925);
   margin-top: 2px;
 }

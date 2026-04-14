@@ -50,8 +50,21 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
     return <div>You are realm 0, no map found</div>;
   }
 
+  // Use regionName (what the player sees in the top-left button) as the source
+  // of truth. Deriving from zone data is unreliable because frontier/RvR zones
+  // have Realm=0, which causes the fallback to the player's home realm.
+  const realmToShow = playerInfo.regionName
+    ? Number(
+        Object.keys(regionData).find(
+          (key) =>
+            (regionData[key as keyof typeof regionData] as any).RegionName ===
+            playerInfo.regionName,
+        ),
+      ) || playerInfo.realm
+    : playerInfo.realm;
+
   const playerRegion =
-    regionData[playerInfo.realm.toString() as keyof typeof regionData];
+    regionData[realmToShow.toString() as keyof typeof regionData];
 
   const playerRegionData = playerRegion.Zones;
   for (let key of Object.keys(regionData)) {
@@ -207,8 +220,16 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
             let transformZone = transform(zone);
             let zoneX = transformZone.x;
             let zoneY = transformZone.y;
-            const relativeX = marker.x / 65536;
-            const relativeY = marker.y / 65536;
+            const zoneW =
+              marker.zoneWidth && marker.zoneWidth > 0
+                ? marker.zoneWidth
+                : 65536;
+            const zoneH =
+              marker.zoneHeight && marker.zoneHeight > 0
+                ? marker.zoneHeight
+                : 65536;
+            const relativeX = marker.x / zoneW;
+            const relativeY = marker.y / zoneH;
 
             const zoneSize = Math.max(60, baseScale * 8);
             const adjustedX = zoneX + relativeX * zoneSize;
@@ -217,8 +238,8 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
             const width = marker.type === MapMarkerType.MainPlayer ? 120 : 40;
             const adjustedMarker = {
               ...marker,
-              x: (adjustedX * 65536) / 588,
-              y: (adjustedY * 65536) / 588,
+              x: (adjustedX * zoneW) / 588,
+              y: (adjustedY * zoneH) / 588,
             };
 
             return (

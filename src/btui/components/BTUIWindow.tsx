@@ -16,7 +16,7 @@ import { Config } from "../../models/config";
 import { invoke } from "@tauri-apps/api/core";
 import { useNavigate } from "react-router-dom";
 import { AuthStatus } from "../../hooks/usePlayerInfo";
-
+import { useBTUIInputFocus } from "../hooks/useBTUIInputFocus";
 let ws = 1;
 
 // Minimum and maximum scale factors for resizing
@@ -262,14 +262,24 @@ export default function BTUIWindow({
     console.debug("[BTUIWindow] path", window.location.pathname);
 
     if (payload.payload.url === window.location.pathname) {
+      // Only update React state here. Rust already called unminimize() to
+      // show the window and will call set_foreground(game) after — the
+      // WinEvent hook also returns focus to the game the moment it sees the
+      // BTUI window activated without input-mode being set.
+      // Do NOT call show()/setAlwaysOnTop()/set_game_focused here: those
+      // Win32 calls from the frontend happen AFTER Rust has already given
+      // keyboard focus back to the game, which would re-steal it.
       setIsClosed(false);
       setIsBTUIWindowActive(true);
-      getCurrentWebviewWindow().show();
-      getCurrentWebviewWindow().setAlwaysOnTop(true);
     }
   });
 
   const [initialised, setInitialised] = useState(false);
+  // Guard so we only call apply_btui_noactivate once per window lifetime.
+  // WS_EX_NOACTIVATE is applied after the first successful show() so that
+  // WebView2's compositor has already initialised before we suppress future
+  // OS activations.  Subsequent show/hide cycles keep the style as-is.
+  const noactivateAppliedRef = useRef(false);
 
   useEffect(() => {
     // this hook will get called every time myArr has changed
@@ -343,29 +353,27 @@ export default function BTUIWindow({
         if (width && height) {
           const scaledWidth = Math.floor(width * newScale);
           const scaledHeight = Math.floor(height * newScale);
-          console.log(
-            `[BTUIWindow] Changing window size to ${scaledWidth}x${scaledHeight} (scale: ${newScale})`,
+          // Await the resize so the window is the correct size before we show
+          // it. On first open the OS window is created at the default 1000×657
+          // size; we must resize it THEN show it to avoid a visible size flash.
+          await getCurrentWebviewWindow().setSize(
+            new LogicalSize(scaledWidth, scaledHeight),
           );
-          console.log(
-            `[${new Date().toISOString()}] openWindow_test window resizing`,
-          );
-          getCurrentWebviewWindow()
-            .setSize(new LogicalSize(scaledWidth, scaledHeight))
-            .then((_a) => {
-              console.log(
-                `[${new Date().toISOString()}] openWindow_test window resized`,
-              );
-            });
+          // Show the window now that its size is correct. For an already-visible
+          // window (e.g. scale change) this is a no-op.
+          await getCurrentWebviewWindow().show();
+          // Mark content as visible (removes opacity-0 placeholder class).
+          setInitialised(true);
+          // Apply WS_EX_NOACTIVATE now that WebView2 has rendered at least once.
+          // After this, every click on the overlay reaches the webview normally
+          // but never steals keyboard focus or audio priority from the game.
+          if (!noactivateAppliedRef.current) {
+            noactivateAppliedRef.current = true;
+            invoke("apply_btui_noactivate").catch(() => {});
+          }
         }
-        /*
-           await Promise.allSettled([
-               getCurrentWebview().setZoom(newScale),
-               getCurrentWebviewWindow().
-               //getCurrentWebviewWindow().setSize(new LogicalSize(offsetWidth, offsetHeight))
-           ]);*/
-        setInitialised(true);
       } catch (e) {
-        console.error(`autosize: Error changing window size `, e);
+        console.error(`[BTUIWindow] Could not resize window`, e);
       }
       //  getCurrentWebviewWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
       lastWindowScale.current = windowScale;
@@ -381,7 +389,7 @@ export default function BTUIWindow({
   useEffect(() => {
     try {
       if (isInExecutable()) {
-        if (!isGameWindowActive || isClosed) {
+        if ((!isGameWindowActive && !isBTUIWindowActive) || isClosed) {
           //getCurrentWebviewWindow().minimize()
           console.log("[BTUIWindow] ignore cursor!");
           getCurrentWebviewWindow().setIgnoreCursorEvents(true);
@@ -393,11 +401,14 @@ export default function BTUIWindow({
     } catch (e) {}
   }, [isGameWindowActive, isClosed]);
 
-  const onContextMenu = async (e: any) => {
-    let d = 5;
-    if (d === 6) {
-      e.preventDefault();
-    }
+  const [contextMenu, setContextMenu] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
+
+  const onContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setContextMenu({ x: e.clientX, y: e.clientY });
   };
 
   // Keep ref in sync with state
@@ -493,6 +504,10 @@ export default function BTUIWindow({
       document.removeEventListener("mouseup", handleResizeEnd);
     };
   }, [handleResizeMove, handleResizeEnd]);
+
+  // Keyboard-focus isolation: keep game focus at all times unless the user
+  // is actively typing in a BTUI text field.
+  useBTUIInputFocus();
 
   const renderContent = () => {
     if (showSettings) {
@@ -612,6 +627,7 @@ export default function BTUIWindow({
         position: "relative",
         overflow: "hidden", // Prevent scrollbars from appearing due to transform
       }}
+      onClick={() => contextMenu && setContextMenu(null)}
     >
       {debugWindowState && (
         <div className="absolute top-0 left-0 bg-red-500 text-white p-4 z-50">
@@ -636,7 +652,7 @@ export default function BTUIWindow({
         onMouseDown={onMainMouseDown}
         id="mainBTUI"
         className={`${containerClassName} relative ${
-          alwaysShow || (isGameWindowActive && isIngame)
+          alwaysShow || ((isGameWindowActive || isBTUIWindowActive) && isIngame)
             ? "block"
             : "pointer-events-none  hidden"
         } ${initialised || alwaysShow ? "o" : "opacity-0"}`}
@@ -669,6 +685,55 @@ export default function BTUIWindow({
         ></button>
         <div className="h-full">{renderContent()}</div>
       </main>
+
+      {/* Custom context menu */}
+      {contextMenu &&
+        (() => {
+          const menuW = 140;
+          const menuH = 72;
+          const x =
+            contextMenu.x + menuW > window.innerWidth
+              ? contextMenu.x - menuW
+              : contextMenu.x;
+          const y =
+            contextMenu.y + menuH > window.innerHeight
+              ? contextMenu.y - menuH
+              : contextMenu.y;
+          return (
+            <div
+              style={{
+                position: "fixed",
+                top: y,
+                left: x,
+                zIndex: 99999,
+                background: "#1a1a1a",
+                border: "1px solid #444",
+                borderRadius: "4px",
+                minWidth: `${menuW}px`,
+                boxShadow: "0 4px 12px rgba(0,0,0,0.6)",
+              }}
+            >
+              <button
+                className="w-full text-left px-3 py-2 text-sm text-white hover:bg-neutral-700 transition-colors"
+                onClick={() => {
+                  setContextMenu(null);
+                  window.location.reload();
+                }}
+              >
+                Reload
+              </button>
+              <button
+                className="w-full text-left px-3 py-2 text-sm text-white hover:bg-neutral-700 transition-colors"
+                onClick={() => {
+                  setContextMenu(null);
+                  changeScale(1.0);
+                }}
+              >
+                Reset Size
+              </button>
+            </div>
+          );
+        })()}
 
       {/* Resize handle in bottom-right corner */}
       <div
