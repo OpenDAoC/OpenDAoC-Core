@@ -537,5 +537,14 @@
     "Realm": 3,
     "RegionID": 220,
     "ZoneType": "dungeon"
+  },
+  {
+    "ZoneID": 249,
+    "ZoneName": "Darkness Falls",
+    "OffsetX": 35,
+    "OffsetY": 77,
+    "Realm": 0,
+    "RegionID": 249,
+    "ZoneType": "dungeon"
   }
 ]
