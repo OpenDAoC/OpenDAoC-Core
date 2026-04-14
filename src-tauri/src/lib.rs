@@ -421,6 +421,28 @@ pub fn run() {
 
             APP_HANDLE.set(app_clone1.app_handle().to_owned()).unwrap();
 
+            // If the game is already running when the launcher starts (e.g. after a
+            // launcher restart), install the foreground event hook immediately. Without
+            // this the hook is only registered via run_command(), which is never called
+            // when the user doesn't need to launch the game again.
+            #[cfg(windows)]
+            {
+                use sysinfo::System;
+                let mut sys = System::new_all();
+                sys.refresh_all();
+                for (pid, process) in sys.processes() {
+                    if process.name() == "game1127.dll" {
+                        let p: u32 = pid.as_u32();
+                        set_daoc_pid(app.state::<DAOCProcessId>(), p);
+                        log::info!("[Setup] Game already running with PID {}, installing foreground hook", p);
+                        thread::spawn(|| {
+                            crate::win_help::window_listener::set_foreground_hook();
+                        });
+                        break;
+                    }
+                }
+            }
+
             // Load zone bounds from region.dat
             let zone_bounds_state = app.state::<ZoneBoundsState>();
             let mut cache = zone_bounds_state.0.lock().unwrap();

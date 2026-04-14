@@ -167,6 +167,19 @@ unsafe extern "system" fn event_callback(
         // User went back to the game — release the lock so the game can hold
         // the foreground normally and BTUI overlays behave as expected.
         let _ = LockSetForegroundWindow(LSFW_UNLOCK);
+        // Minimize the launcher so it cannot receive stray focus events while
+        // the user is playing. In the normal launch flow run_command() calls
+        // window.minimize() before the hook starts, so the launcher is already
+        // minimised. When the launcher is restarted with the game already
+        // running the launcher is visible; without this call it sits in the
+        // Z-order and Windows may transiently route focus through it (DWM
+        // cleanup, shell notifications, etc.), firing EVENT("Blackthorn
+        // Launcher") → HIDE_OVERLAYS and causing overlays to vanish.
+        // minimize() on an already-minimised window is a no-op, so this is
+        // safe for both code paths.
+        if let Some(launcher) = app_handle().get_webview_window("launcher") {
+            let _ = launcher.minimize();
+        }
 
         // If the left mouse button is still held at this moment the click
         // that returned focus to the game is still in progress.  Showing
@@ -229,8 +242,6 @@ unsafe extern "system" fn event_callback(
         // Hide all BTUI overlay windows when the launcher gets focus.
         // They are always_on_top and would otherwise float on top of the
         // launcher, making it appear as if the launcher is not visible.
-        // HIDE_OVERLAYS uses minimize() (not hide()), so SHOW_ALL_ACTIVE
-        // will correctly restore them when the user clicks back into the game.
         hide_show(HIDE_OVERLAYS_NAME, app_handle());
         let state = app_handle().state::<AppState>();
         set_daoc_active(&false, state.clone());
@@ -238,7 +249,7 @@ unsafe extern "system" fn event_callback(
         return;
     }
     // Some other, unrelated application got focus — release the lock and
-    // minimize BTUI overlay windows, but leave the launcher untouched.
+    // hide BTUI overlay windows, but leave the launcher untouched.
     // Guard: if SHOW_ALL_ACTIVE just restored overlays less than 500 ms ago,
     // this event is almost certainly a transient OS focus change caused by
     // the ALT+TAB switcher teardown or DWM cleanup — not a real app switch.
