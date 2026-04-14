@@ -5,6 +5,11 @@ import {
   discoverArea,
 } from "../api/player";
 import { MapZone } from "../../models/MapZone";
+import {
+  loadDiscoveredIds,
+  pointInPolygon,
+  saveDiscoveredIds,
+} from "./exploration";
 
 const MAP_PX = 588;
 const ZONE_UNITS = 65536;
@@ -78,25 +83,6 @@ function polygonToSvgPoints(
       return `${px.x.toFixed(1)},${px.y.toFixed(1)}`;
     })
     .join(" ");
-}
-
-/** Ray-casting point-in-polygon in game coordinate space. */
-function pointInPolygon(
-  px: number,
-  py: number,
-  poly: { x: number; y: number }[],
-): boolean {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const xi = poly[i].x,
-      yi = poly[i].y;
-    const xj = poly[j].x,
-      yj = poly[j].y;
-    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) {
-      inside = !inside;
-    }
-  }
-  return inside;
 }
 
 interface FogOfWarOverlayProps {
@@ -190,29 +176,6 @@ function getMonsterComposition(
       percent: (item.count / total) * 100,
     })),
   };
-}
-
-const DISC_STORAGE_PREFIX = "fog_disc_zone_";
-
-function loadDiscoveredIds(zoneId: number): Set<string> {
-  try {
-    const raw = localStorage.getItem(`${DISC_STORAGE_PREFIX}${zoneId}`);
-    if (!raw) return new Set();
-    return new Set(JSON.parse(raw) as string[]);
-  } catch {
-    return new Set();
-  }
-}
-
-function saveDiscoveredIds(zoneId: number, ids: Set<string>): void {
-  try {
-    localStorage.setItem(
-      `${DISC_STORAGE_PREFIX}${zoneId}`,
-      JSON.stringify(Array.from(ids)),
-    );
-  } catch {
-    // Storage quota — ignore
-  }
 }
 
 const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({

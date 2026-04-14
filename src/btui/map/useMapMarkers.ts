@@ -6,6 +6,7 @@ import { MapZone } from "../../models/MapZone";
 
 interface UseMapMarkersProps {
   quests: Quest[] | undefined;
+  visibleQuests: Quest[];
   currentMap: MapZone | undefined;
   selectedQuestId: number;
   stateMarkers: MapMarker[];
@@ -17,6 +18,7 @@ interface UseMapMarkersProps {
 
 export const useMapMarkers = ({
   quests,
+  visibleQuests,
   currentMap,
   selectedQuestId,
   stateMarkers,
@@ -75,7 +77,7 @@ export const useMapMarkers = ({
       console.log(
         "Trying to show markers, currently in map " + currentMap?.ZoneName,
       );
-      for (let quest of quests) {
+      for (let quest of visibleQuests) {
         for (let marker of quest.markers) {
           if (marker.zoneId !== currentMap?.ZoneID && !showRealmOverview)
             continue;
@@ -125,6 +127,7 @@ export const useMapMarkers = ({
     return markers;
   }, [
     quests,
+    visibleQuests,
     currentMap,
     selectedQuestId,
     stateMarkers,

@@ -194,6 +194,9 @@ export default function DetailedQuest({
         </button>
         <div className="leading-none">
           <div className=" mb-px ysabeauBold text-base leading-none ">
+            <span className="text-purple-200">
+              Lvl. {quest.recommendedLevel}
+            </span>{" "}
             {quest?.name}
           </div>
         </div>
