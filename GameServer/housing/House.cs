@@ -137,6 +137,11 @@ namespace DOL.GS.Housing
             _databaseItem = dbHouse ?? throw new ArgumentNullException(nameof(dbHouse));
         }
 
+        protected static bool CanAddItemToBackpack(GamePlayer player, DbInventoryItem item)
+        {
+            return player?.Inventory.FindFirstPartiallyFullSlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack, item) != eInventorySlot.Invalid;
+        }
+
         public void SendUpdate()
         {
             foreach (GamePlayer player in WorldMgr.GetPlayersCloseToSpot(RegionID, this, HousingConstants.HouseViewingDistance))
@@ -943,14 +948,27 @@ namespace DOL.GS.Housing
             }
 
             DbItemTemplate itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("housing_consignment_deed");
-
-            if (itemTemplate == null || !RemoveConsignmentMerchant())
+            if (itemTemplate == null)
             {
                 ChatUtil.SendSystemMessage(player, "Couldn't pick up the Consignment Merchant due to an internal error.");
                 return;
             }
 
-            if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, GameInventoryItem.Create(itemTemplate)))
+            DbInventoryItem deed = GameInventoryItem.Create(itemTemplate);
+
+            if (!CanAddItemToBackpack(player, deed))
+            {
+                ChatUtil.SendSystemMessage(player, LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.PickupObject.BackpackFull"));
+                return;
+            }
+
+            if (!RemoveConsignmentMerchant())
+            {
+                ChatUtil.SendSystemMessage(player, "Couldn't pick up the Consignment Merchant due to an internal error.");
+                return;
+            }
+
+            if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, deed))
             {
                 ChatUtil.SendSystemMessage(player, LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.PickupObject.BackpackFull"));
                 return;
@@ -1176,6 +1194,27 @@ namespace DOL.GS.Housing
                 return;
             }
 
+            DbInventoryItem inventoryItem = null;
+
+            if (addToInventory)
+            {
+                DbItemTemplate template = GameServer.Database.FindObjectByKey<DbItemTemplate>(obj.OwnerID);
+
+                if (template == null)
+                {
+                    ChatUtil.SendSystemMessage(player, "Couldn't pick up that hookpoint item due to an internal error.");
+                    return;
+                }
+
+                inventoryItem = GameInventoryItem.Create(template);
+
+                if (!CanAddItemToBackpack(player, inventoryItem))
+                {
+                    ChatUtil.SendSystemMessage(player, LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.PickupObject.BackpackFull"));
+                    return;
+                }
+            }
+
             GameServer.Database.DeleteObject(items);
             obj.Delete();
 
@@ -1188,13 +1227,8 @@ namespace DOL.GS.Housing
 
             if (addToInventory)
             {
-                DbItemTemplate template = GameServer.Database.FindObjectByKey<DbItemTemplate>(obj.OwnerID);
-
-                if (template != null)
-                {
-                    if (player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, GameInventoryItem.Create(template)))
-                        InventoryLogging.LogInventoryAction($"(HOUSE;{HouseNumber})", player, eInventoryActionType.Loot, template);
-                }
+                if (player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, inventoryItem))
+                    InventoryLogging.LogInventoryAction($"(HOUSE;{HouseNumber})", player, eInventoryActionType.Loot, inventoryItem.Template);
             }
         }
 
