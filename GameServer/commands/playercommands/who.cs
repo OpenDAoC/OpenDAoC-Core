@@ -1,8 +1,7 @@
-using DOL.GS.ServerProperties;
-using DOL.GS.Utils;
 using System;
 using System.Collections;
 using System.Text;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS.Commands
 {

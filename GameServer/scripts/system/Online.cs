@@ -1,7 +1,6 @@
-﻿using DOL.GS.ServerProperties;
-using DOL.GS.Utils;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS.Commands
 {
