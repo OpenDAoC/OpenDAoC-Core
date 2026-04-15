@@ -1,26 +1,20 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using Blackthorn.GS;
 using Blackthorn.GS.Tasks;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
-using DOL.GS.API;
 using DOL.GS.Commands;
 using DOL.GS.Effects;
-using DOL.GS.Finance;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.PropertyCalc;
 using DOL.GS.Quests;
 using DOL.GS.ServerProperties;
-using DOL.GS.Utils;
-using DOL.GS.Spells;
-using NLog.Targets;
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
-using System.Text.RegularExpressions;
-using System.Threading.Tasks;
 using static DOL.GS.GetEntityInfluence;
 
 namespace DOL.GS

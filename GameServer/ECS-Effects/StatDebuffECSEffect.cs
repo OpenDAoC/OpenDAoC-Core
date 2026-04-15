@@ -105,11 +105,7 @@ namespace DOL.GS
                 not 4283)
                 return;
 
-            if (player != null)
-            {
-                player.StopCurrentSpellcast();
-                player.StartInterruptTimer(player.SpellInterruptDuration, AttackData.eAttackType.Spell, caster);
-            }
+            player?.StartInterruptTimer(player.SpellInterruptDuration, AttackData.eAttackType.Spell, caster);
         }
     }
 }

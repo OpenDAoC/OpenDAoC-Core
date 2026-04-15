@@ -6,9 +6,11 @@ namespace DOL.GS.RealmAbilities
     public class NegativeMaelstromAbility : TimedRealmAbility
 	{
         public NegativeMaelstromAbility(DbAbility dba, int level) : base(dba, level) { }
-		private int m_dmgValue;
-		private uint m_duration;
-		private GamePlayer m_player;
+		private int dmgValue;
+		private int duration;
+		private GamePlayer player;
+        private const string IS_CASTING = "isCasting";
+        private const string NM_CAST_SUCCESS = "NMCasting";
 
         public override void Execute(GameLiving living)
         {
@@ -36,15 +38,11 @@ namespace DOL.GS.RealmAbilities
                 return;
             }
 
-            this.m_player = caster;
             if (caster.attackComponent.AttackState) 
             {
                 caster.attackComponent.StopAttack();
             }
             caster.StopCurrentSpellcast();
-
-            m_dmgValue = 400;
-            m_duration = 30;
 
 			foreach (GamePlayer i_player in caster.GetPlayersInRadius(WorldMgr.INFO_DISTANCE))
 			{
@@ -58,9 +56,9 @@ namespace DOL.GS.RealmAbilities
 				}
 			}
 
-            Statics.NegativeMaelstromBase nm = new Statics.NegativeMaelstromBase(m_dmgValue);
-            nm.CreateStatic(m_player, m_player.GroundTarget, m_duration, 5, 500);
-            DisableSkill(m_player); 
+            Statics.NegativeMaelstromBase nm = new Statics.NegativeMaelstromBase(400);
+            nm.CreateStatic(caster, caster.GroundTarget, 30, 5, 500);
+            DisableSkill(caster); 
 		}
         
         

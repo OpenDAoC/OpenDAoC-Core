@@ -179,7 +179,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Holds all areas this object is currently within
 		/// </summary>
-		public virtual IList<IArea> CurrentAreas
+		public virtual List<IArea> CurrentAreas
 		{
 			//get => CurrentZone?.GetAreasOfSpot(this);
 			get
@@ -1224,7 +1224,7 @@ namespace DOL.GS
 				// If the cache is no longer valid or if the radius being checked is bigger than the cached radius, refresh the cache.
 				List<T> cachedList = (List<T>) cache.List;
 				cachedList.Clear();
-				CurrentRegion.GetInRadius(this, objectType, radiusToCheck, cachedList);
+				CurrentRegion.GetInRadius(this, objectType, (ushort) radiusToCheck, cachedList);
 				cache.Set(cachedList, radiusToCheck, GameLoop.GameLoopTime + 500);
 				List<T> result = GameLoop.GetListForTick<T>();
 				result.AddRange(cachedList);

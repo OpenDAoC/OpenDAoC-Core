@@ -137,7 +137,7 @@ namespace DOL.GS
 			}
 
 			List<GameKeepComponent> keepComponents = new List<GameKeepComponent>();
-			CurrentRegion.GetInRadius(fireTarget, eGameObjectType.KEEP_COMPONENT, AttackRadius, keepComponents);
+			CurrentRegion.GetInRadius(fireTarget, eGameObjectType.KEEP_COMPONENT, (ushort) AttackRadius, keepComponents);
 			foreach (GameKeepComponent component in keepComponents)
 			{
 				if (Owner != null && GameServer.ServerRules.IsAllowedToAttack(Owner, component, true))
