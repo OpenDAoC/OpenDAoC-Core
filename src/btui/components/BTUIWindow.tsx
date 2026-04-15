@@ -271,6 +271,13 @@ export default function BTUIWindow({
       // keyboard focus back to the game, which would re-steal it.
       setIsClosed(false);
       setIsBTUIWindowActive(true);
+      // Reset isIngame to true: if the game is requesting this window to be
+      // shown, we are obviously in-game. This fixes the case where the launcher
+      // was left open for a long time (receiving non-4 clientstateupdate events
+      // that set isIngame=false) and then the game started — without this reset
+      // the window content would remain hidden even though the OS window is
+      // visible, because the visibility condition requires isIngame to be true.
+      setIsIngame(true);
     }
   });
 

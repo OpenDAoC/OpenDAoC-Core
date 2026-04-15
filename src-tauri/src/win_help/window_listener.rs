@@ -11,7 +11,7 @@ use windows::{
         UI::{
             Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK},
             WindowsAndMessaging::{
-                DispatchMessageW, EnumWindows, GetMessageW, GetWindowTextW,
+                DispatchMessageW, EnumWindows, GetForegroundWindow, GetMessageW, GetWindowTextW,
                 GetWindowThreadProcessId, IsWindowVisible, LockSetForegroundWindow, LSFW_LOCK,
                 LSFW_UNLOCK, SetForegroundWindow, SystemParametersInfoW, TranslateMessage,
                 EVENT_SYSTEM_FOREGROUND, MSG, SPI_SETFOREGROUNDLOCKTIMEOUT,
@@ -199,6 +199,24 @@ unsafe extern "system" fn event_callback(
                     if unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON.0)) } >= 0 {
                         break;
                     }
+                }
+                // Guard: only re-show overlays if the game process still owns
+                // the foreground window at this moment.  The user may have
+                // switched to another app (VSCode, etc.) between the game
+                // gaining focus and LMB being released.  Without this check,
+                // SHOW_ALL_ACTIVE would (a) flash the overlays briefly and
+                // (b) call set_foreground(game_pid) which steals keyboard
+                // focus back from whatever the user intentionally switched to.
+                let game_pid = get_daoc_pid(handle.state::<DAOCProcessId>());
+                let fg_is_game = unsafe {
+                    let fg_hwnd = GetForegroundWindow();
+                    let mut fg_pid: u32 = 0;
+                    GetWindowThreadProcessId(fg_hwnd, Some(&mut fg_pid));
+                    fg_pid == game_pid && game_pid != 0
+                };
+                if !fg_is_game {
+                    log::debug!("[Listener] LMB-deferred task: game no longer foreground — aborting re-show");
+                    return;
                 }
                 hide_show(SHOW_ALL_ACTIVE_NAME, &handle);
             });
