@@ -669,6 +669,11 @@ export default function BTUIWindow({
         <button
           tabIndex={-1}
           onClick={async () => {
+            if (!isTauri) {
+              navigate("/", { replace: true });
+              return;
+            }
+
             try {
               /*getCurrentWebviewWindow().close();*/ //setWindowHasFocus(false);
               const currentWindow = getCurrentWebviewWindow();

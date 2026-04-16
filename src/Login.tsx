@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import "./Login.css";
 
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -23,6 +24,7 @@ import {
   PatchingOldView,
   SettingsPanel,
 } from "./login/LoginViews";
+import { renderWebShellPage } from "./login/webShellPages";
 
 const isdev = true;
 
@@ -38,6 +40,7 @@ const BG_HOLD_MS = 6000;
 const BG_FADE_MS = 1200;
 
 function Login() {
+  const location = useLocation();
   const [state, setState] = useState<LoginState>("ready to login");
   const [scale] = useState<number>(1);
   const [currentFile] = useState<string>("");
@@ -261,6 +264,9 @@ function Login() {
     e.preventDefault();
   };
   const isWelcomeState = state === "ready to login" || state === "settings";
+  const webShellContent = !isTauri
+    ? renderWebShellPage(location.pathname)
+    : null;
 
   // Play with pre-flight game path check — if DLL is gone, reset path so
   // the button switches back to "Set Game Path" reactively.
@@ -309,6 +315,7 @@ function Login() {
           <LoggedInView
             accountHome={accountHome}
             version={version}
+            webShellContent={webShellContent}
             onPlayNow={verifyAndPlay}
             onGoToKeybindings={() => setState("keybindings")}
             onUpdateDisplayName={updateDisplayName}
@@ -335,6 +342,7 @@ function Login() {
             <LoggedInView
               accountHome={accountHome}
               version={version}
+              webShellContent={webShellContent}
               onPlayNow={verifyAndPlay}
               onGoToKeybindings={() => setState("keybindings")}
               onUpdateDisplayName={updateDisplayName}

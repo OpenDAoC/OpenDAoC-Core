@@ -1,5 +1,6 @@
 import React from "react";
 import DAoCButton from "../btui/components/DAoCButton";
+import WebHamburgerMenu from "../btui/components/WebHamburgerMenu";
 import WebHamburgerMenuOptions from "../btui/components/WebHamburgerMenuOptions";
 import { Config } from "../models/config";
 import { isTauri } from "../http/http";
@@ -346,6 +347,7 @@ export function LauncherWelcomeLayout({
 interface LoggedInViewProps {
   accountHome: LauncherAccountHome | null;
   version: string;
+  webShellContent?: React.ReactNode;
   onPlayNow: () => void;
   onGoToKeybindings: () => void;
   onUpdateDisplayName: (
@@ -678,6 +680,7 @@ function DisplayNameEditor({
 export function LoggedInView({
   accountHome,
   version,
+  webShellContent,
   onPlayNow,
   //onGoToKeybindings,
   onUpdateDisplayName,
@@ -766,6 +769,7 @@ export function LoggedInView({
 
   const isOffline = serverStats.status === "Offline";
   const hasGamePath = !!gamePath && gamePath.trim().length > 0;
+  const hasWebShellContent = !isTauri && !!webShellContent;
 
   return (
     <div className="li-layout">
@@ -911,36 +915,47 @@ export function LoggedInView({
       <div className="li-body">
         {/* Center content */}
         <div className="li-center">
-          <div className="li-beta-badge">Beta</div>
-          <img
-            src="/blackthorn_banner_final.webp"
-            className="li-logo"
-            alt="Blackthorn"
-            draggable={false}
-          />
-          {previewHome.requiresDisplayName ? (
-            <div className="li-displayname-wrap">
-              <DisplayNameEditor
-                title=""
-                description=""
-                initialValue={previewHome.displayName || ""}
-                required
-                buttonLabel="Save & Continue"
-                onSave={onUpdateDisplayName}
-              />
-            </div>
-          ) : isTauri && !hasGamePath ? (
+          {hasWebShellContent ? (
             <>
-              <button className="li-action-btn" onClick={onOpenSetGamePath}>
-                Set Game Path
-              </button>
+              <WebHamburgerMenu />
+              <div className="flex h-full w-full items-center justify-center overflow-auto px-4 py-8">
+                {webShellContent}
+              </div>
             </>
-          ) : isTauri ? (
-            <button className="li-action-btn" onClick={onPlayNow}>
-              Enter the Realm
-            </button>
           ) : (
-            <WebHamburgerMenuOptions />
+            <>
+              <div className="li-beta-badge">Beta</div>
+              <img
+                src="/blackthorn_banner_final.webp"
+                className="li-logo"
+                alt="Blackthorn"
+                draggable={false}
+              />
+              {previewHome.requiresDisplayName ? (
+                <div className="li-displayname-wrap">
+                  <DisplayNameEditor
+                    title=""
+                    description=""
+                    initialValue={previewHome.displayName || ""}
+                    required
+                    buttonLabel="Save & Continue"
+                    onSave={onUpdateDisplayName}
+                  />
+                </div>
+              ) : isTauri && !hasGamePath ? (
+                <>
+                  <button className="li-action-btn" onClick={onOpenSetGamePath}>
+                    Set Game Path
+                  </button>
+                </>
+              ) : isTauri ? (
+                <button className="li-action-btn" onClick={onPlayNow}>
+                  Enter the Realm
+                </button>
+              ) : (
+                <WebHamburgerMenuOptions />
+              )}
+            </>
           )}
         </div>
 

@@ -35,6 +35,7 @@ import CharacterCustomiser from "./btui/charactercustomiser";
 import CharacterPage from "./btui/characterpage";
 import Feedback from "./btui/feedback";
 import InventoryWindow from "./btui/inventory";
+import { isWebShellPage } from "./login/webShellPages";
 
 export const getBTToken = async (): Promise<string | undefined> => {
   const defaultToken =
@@ -65,12 +66,12 @@ const router = createBrowserRouter([
   },
   {
     path: "/btui/auctionhouse",
-    element: <AuctionHouse />,
+    element: isTauri ? <AuctionHouse /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
     path: "/btui/itemdatabase",
-    element: <ItemDatabaseWindow />,
+    element: isTauri ? <ItemDatabaseWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
@@ -85,7 +86,7 @@ const router = createBrowserRouter([
   },
   {
     path: "/btui/craft",
-    element: <CraftContainer />,
+    element: isTauri ? <CraftContainer /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
@@ -105,7 +106,7 @@ const router = createBrowserRouter([
   },
   {
     path: "/btui/bugs",
-    element: <Bugs />,
+    element: isTauri ? <Bugs /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
@@ -115,7 +116,7 @@ const router = createBrowserRouter([
   },
   {
     path: "/btui/map",
-    element: <Map />,
+    element: isTauri ? <Map /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
@@ -150,12 +151,12 @@ const router = createBrowserRouter([
   },
   {
     path: "/btui/template",
-    element: <TemplateBuilderContainer />,
+    element: isTauri ? <TemplateBuilderContainer /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
     path: "/btui/charactercustomiser",
-    element: <CharacterCustomiser />,
+    element: isTauri ? <CharacterCustomiser /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
@@ -165,18 +166,21 @@ const router = createBrowserRouter([
   },
   {
     path: "/btui/feedback",
-    element: <Feedback />,
+    element: isTauri ? <Feedback /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
     path: "/btui/inventory",
-    element: <InventoryWindow />,
+    element: isTauri ? <InventoryWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
 ]);
 
 const queryClient = new QueryClient({});
-if (!window.location.pathname.startsWith("/btui")) {
+if (
+  !window.location.pathname.startsWith("/btui") ||
+  (!isTauri && isWebShellPage(window.location.pathname))
+) {
   document.getElementById("root")?.classList.add("launcher-window");
 }
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(

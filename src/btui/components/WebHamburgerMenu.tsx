@@ -28,7 +28,11 @@ export default function WebHamburgerMenu({}: Props) {
         </svg>
       </button>
 
-      {showMenu && <WebHamburgerMenuOptions></WebHamburgerMenuOptions>}
+      {showMenu && (
+        <WebHamburgerMenuOptions
+          onNavigate={() => setShowMenu(false)}
+        ></WebHamburgerMenuOptions>
+      )}
     </div>
   );
 }
