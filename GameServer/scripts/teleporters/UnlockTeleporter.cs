@@ -249,6 +249,8 @@ namespace DOL.GS.Scripts
                     {
                         if (btplayer.Level >= 1 && !btplayer.ExploreList.Contains("Camelot") && unLock.TryGetValue("Camelot", out var camelotNPC))
                             foreach (var npc in camelotNPC) dbAddTeleportLocation(btplayer, npc);
+                        if (btplayer.Level >= 1 && !btplayer.ExploreList.Contains("Housing") && unLock.TryGetValue("Housing", out var housingAlbNPC))
+                            foreach (var npc in housingAlbNPC) dbAddTeleportLocation(btplayer, npc);
                         if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Castle Sauvage") && unLock.TryGetValue("Castle Sauvage", out var castleSauvNPC))
                             foreach (var npc in castleSauvNPC) dbAddTeleportLocation(btplayer, npc);
                         else if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Snowdonia Fortress") && unLock.TryGetValue("Snowdonia Fortress", out var snowFortNPC))
@@ -260,6 +262,8 @@ namespace DOL.GS.Scripts
                     {
                         if (btplayer.Level >= 1 && !btplayer.ExploreList.Contains("Jordheim") && unLock.TryGetValue("Jordheim", out var jordheimNPC))
                             foreach (var npc in jordheimNPC) dbAddTeleportLocation(btplayer, npc);
+                        if (btplayer.Level >= 1 && !btplayer.ExploreList.Contains("Housing") && unLock.TryGetValue("Housing", out var housingMidNPC))
+                            foreach (var npc in housingMidNPC) dbAddTeleportLocation(btplayer, npc);
                         if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Svasud Faste") && unLock.TryGetValue("Svasud Faste", out var svasudNPC))
                             foreach (var npc in svasudNPC) dbAddTeleportLocation(btplayer, npc);
                         else if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Vindsaul Faste") && unLock.TryGetValue("Vindsaul Faste", out var vindsaulNPC))
@@ -271,6 +275,8 @@ namespace DOL.GS.Scripts
                     {
                         if (btplayer.Level >= 1 && !btplayer.ExploreList.Contains("Tir na Nog") && unLock.TryGetValue("Tir na Nog", out var tirNaNogNPC))
                             foreach (var npc in tirNaNogNPC) dbAddTeleportLocation(btplayer, npc);
+                        if (btplayer.Level >= 1 && !btplayer.ExploreList.Contains("Housing") && unLock.TryGetValue("Housing", out var housingHibNPC))
+                            foreach (var npc in housingHibNPC) dbAddTeleportLocation(btplayer, npc);
                         if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Druim Ligen") && unLock.TryGetValue("Druim Ligen", out var druimLigenNPC))
                             foreach (var npc in druimLigenNPC) dbAddTeleportLocation(btplayer, npc);
                         else if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Druim Cain") && unLock.TryGetValue("Druim Cain", out var druimCainNPC))
