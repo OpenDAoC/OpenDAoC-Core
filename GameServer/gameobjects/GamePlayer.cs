@@ -8599,7 +8599,9 @@ namespace DOL.GS
 
             // Process login rewards
             ProcessLoginRewards();
-            
+
+            AchievementGuardService.Instance.HydrateFromPlayer(this);
+
             return true;
         }
 
@@ -14841,6 +14843,8 @@ namespace DOL.GS
                         if (soloKill)
                         {
                             KillsAlbionSolo++;
+                            CurrentWeekSoloKills++;
+                            AchievementGuardService.Instance.TrackSoloKill(this);
                             Achieve(AchievementUtils.AchievementNames.Alb_Solo_Kills);
                         }
 
@@ -14861,6 +14865,8 @@ namespace DOL.GS
                         if (soloKill)
                         {
                             KillsHiberniaSolo++;
+                            CurrentWeekSoloKills++;
+                            AchievementGuardService.Instance.TrackSoloKill(this);
                             Achieve(AchievementUtils.AchievementNames.Hib_Solo_Kills);
                         }
 
@@ -14881,6 +14887,8 @@ namespace DOL.GS
                         if (soloKill)
                         {
                             KillsMidgardSolo++;
+                            CurrentWeekSoloKills++;
+                            AchievementGuardService.Instance.TrackSoloKill(this);
                             Achieve(AchievementUtils.AchievementNames.Mid_Solo_Kills);
                         }
 
@@ -15923,6 +15931,16 @@ namespace DOL.GS
                     m_dbCharacter.CurrentMonthRps = value;
             }
         }
+        public virtual int CurrentWeekSoloKills
+        {
+            get => m_dbCharacter?.CurrentWeekSoloKills ?? 0;
+            set
+            {
+                if (m_dbCharacter != null)
+                    m_dbCharacter.CurrentWeekSoloKills = value;
+            }
+        }
+
         private static readonly int[] ShardSkinIDArray = new[] { 62069, 62070, 62071, 62072 };
 
 

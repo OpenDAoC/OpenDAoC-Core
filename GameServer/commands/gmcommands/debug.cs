@@ -124,6 +124,26 @@ namespace DOL.GS.Commands
 						break;
 					}
 
+					case "achievements":
+					{
+						string sub = args.Length >= 3 ? args[2].ToLower() : "status";
+						switch (sub)
+						{
+							case "status":
+								DisplayMessage(client, AchievementGuardService.Instance.GetDebugInfo());
+								break;
+							case "reset":
+								AchievementGuardService.Instance.CommitWeek();
+								foreach (GamePlayer p in ClientService.Instance.GetPlayers())
+									p.CurrentWeekSoloKills = 0;
+								DisplayMessage(client, "[AchievementGuard] Weekly reset simulated — accumulators cleared.");
+								break;
+							default:
+								DisplayMessage(client, "Usage: /debug achievements [status|reset]");
+								break;
+						}
+						break;
+					}
 					default:
 						DisplaySyntax(client);
 						break;
