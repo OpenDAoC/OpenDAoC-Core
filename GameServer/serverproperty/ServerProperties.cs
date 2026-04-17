@@ -1466,12 +1466,6 @@ namespace DOL.GS.ServerProperties
 		public static bool PVP_DEATH_CON_LOSS;
 
 		/// <summary>
-		/// PvP Realm Timer. # of minutes an account must wait to change realms after pvp combat. 0 disables the timer
-		/// </summary>
-		[ServerProperty("pvp", "pvp_realm_timer_minutes", "# of minutes an account must wait to change realms after PvP combat. 0 disables the timer", 0)]
-		public static int PVP_REALM_TIMER_MINUTES;
-
-		/// <summary>
 		/// Whether releasing in a battleground should teleport the player to the portal keep
 		/// </summary>
 		[ServerProperty("pvp", "bg_release_to_portal_keep", "Whether releasing in a battleground should teleport the player to the portal keep", false)]
@@ -2732,7 +2726,7 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("classes", "volley_roof_check", "Enables roof obstruction checks for Volley", false)]
 		public static bool VOLLEY_ROOF_CHECK;
 
-		[ServerProperty("classes", "ground_target_snap_max_distance", "Max snap distance for ground-targets onto a walkable surface. Failed checks invalidate the ground target. (0 = disabled)", 32f)]
+		[ServerProperty("classes", "ground_target_snap_max_distance", "Max snap distance for ground-targets onto a walkable surface. Failed checks invalidate the ground target. (0 = disabled)", 16f)]
 		public static float GROUND_TARGET_SNAP_MAX_DISTANCE;
 
 		#endregion

@@ -1,74 +1,113 @@
-﻿using Microsoft.Extensions.Caching.Memory;
-using System;
+﻿using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Dynamic;
-using System.Linq;
 using System.Net.Http;
-using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace DOL.GS
 {
     public class Launcher
     {
-        public static ConcurrentDictionary<string, int> AccountXVersion = new ConcurrentDictionary<string, int>();
+        public static ConcurrentDictionary<string, int> AccountXVersion = new ConcurrentDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
-        private static IMemoryCache _cache;
+        private static readonly HttpClient _httpClient = new HttpClient();
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        // Cache state — no IDisposable allocations, no GC pressure
+        private static readonly SemaphoreSlim _fetchLock = new SemaphoreSlim(1, 1);
+        private static volatile int _cachedVersion = 0;
+        private static DateTime _cacheExpiry = DateTime.MinValue;
+        private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(15);
+
+        private class LauncherManifest
+        {
+            public string newVersion { get; set; }
+        }
 
         public static void UpdateAccountVersion(string account, int version)
         {
-            AccountXVersion.AddOrUpdate(account, version,(key, oldVal) => version);
+            AccountXVersion.AddOrUpdate(account, version, (key, oldVal) => version);
         }
+
         public static int GetAccountVersion(string account)
         {
             AccountXVersion.TryGetValue(account, out int version);
             return version;
         }
-        private static HttpClient _httpClient = new HttpClient();
-        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
+        /// <summary>
+        /// Parses a version string (e.g. "0.11.9" or "1.2.3") into a comparable integer
+        /// using the formula: major * 1_000_000 + minor * 1_000 + patch.
+        /// Supports up to 999 per segment, ensuring correct ordering for any realistic version.
+        /// Examples: "0.0.1" -> 1, "0.1.0" -> 1000, "0.11.9" -> 11009, "0.100.0" -> 100000, "1.0.0" -> 1000000
+        /// </summary>
+        public static int ParseVersion(string versionStr)
+        {
+            if (string.IsNullOrEmpty(versionStr)) return 0;
+            var parts = versionStr.Trim().Split('.');
+            int major = parts.Length > 0 && int.TryParse(parts[0], out int maj) ? maj : 0;
+            int minor = parts.Length > 1 && int.TryParse(parts[1], out int min) ? min : 0;
+            int patch = parts.Length > 2 && int.TryParse(parts[2], out int pat) ? pat : 0;
+            return major * 1_000_000 + minor * 1_000 + patch;
+        }
+
+        /// <summary>
+        /// Formats a parsed version integer back into a human-readable version string.
+        /// Inverse of ParseVersion: reconstructs "X.Y.Z" from the encoded integer.
+        /// Examples: 1 -> "0.0.1", 1000 -> "0.1.0", 11009 -> "0.11.9", 1000000 -> "1.0.0"
+        /// </summary>
+        public static string FormatVersion(int versionCode)
+        {
+            if (versionCode <= 0) return "0.0.0";
+            int major = versionCode / 1_000_000;
+            int minor = (versionCode % 1_000_000) / 1_000;
+            int patch = versionCode % 1_000;
+            return $"{major}.{minor}.{patch}";
+        }
+
+        /// <summary>
+        /// Returns the latest launcher version, fetching from the patch server if the cache has expired.
+        /// Concurrent callers block on a single in-flight request rather than firing multiple HTTP calls.
+        /// On fetch error the last known good value is returned instead of 0.
+        /// </summary>
         public static async Task<int> GetLatestLauncherVersion()
         {
-            //temporary hardcoding 0.8.4 (84)
-            return 84;
+            // Fast path: serve from cache without taking the lock
+            if (_cachedVersion != 0 && DateTime.UtcNow < _cacheExpiry)
+                return _cachedVersion;
 
-            if (_cache == null)
+            await _fetchLock.WaitAsync();
+            try
             {
-                _cache = new MemoryCache(new MemoryCacheOptions());
+                // Re-check inside lock — another thread may have refreshed while we waited
+                if (_cachedVersion != 0 && DateTime.UtcNow < _cacheExpiry)
+                    return _cachedVersion;
+
+                var result = await _httpClient.GetStringAsync("https://patch.blackthorn-daoc.com/launcher.json");
+                log.Info($"Launcher manifest response: {result}");
+
+                var manifest = Newtonsoft.Json.JsonConvert.DeserializeObject<LauncherManifest>(result);
+                if (manifest == null || string.IsNullOrEmpty(manifest.newVersion))
+                {
+                    log.Error($"Launcher manifest missing newVersion field. Response: {result}");
+                    return _cachedVersion; // return stale value rather than 0
+                }
+
+                int version = ParseVersion(manifest.newVersion);
+                log.Info($"Parsed launcher version: {manifest.newVersion} -> {version}");
+                _cacheExpiry = DateTime.UtcNow.Add(CacheDuration);
+                _cachedVersion = version;
+                return version;
             }
-            int version = _cache.Get<int>("LAUNCHER_VERSION");
-            if (version == 0)
+            catch (Exception ex)
             {
-                try
-                {
-                    if (_httpClient == null)
-                    {
-                        _httpClient = new HttpClient();
-                    }
-                    var result = await _httpClient.GetStringAsync("https://blackthorn-daoc.com/api/version");
-                    log.Info($"Launcher api version response {result}");
-                    try
-                    {
-                        dynamic obj = Newtonsoft.Json.JsonConvert.DeserializeObject<dynamic>(result);
-                        string versionStr = obj.version;
-
-                        int numberVersion = int.Parse(versionStr.Replace("0.", "").Replace(".", ""));
-                        version = numberVersion;
-                        _cache.Set("LAUNCHER_VERSION", version, TimeSpan.FromMinutes(15));
-                    }
-                    catch (Exception e)
-                    {
-                        log.Error($"Error occured getting launcher version... {result} - {e.Message}");
-
-                    }
-                }
-                catch (Exception ex)
-                {
-                    log.Error($"GetLatestLauncherVersion error {ex.Message}");
-                }
+                log.Error($"GetLatestLauncherVersion error: {ex.Message}");
+                return _cachedVersion; // return stale value rather than 0
             }
-            return version;
+            finally
+            {
+                _fetchLock.Release();
+            }
         }
     }
 }

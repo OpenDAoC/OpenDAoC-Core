@@ -6,7 +6,6 @@ using System.Reflection;
 using DOL.Events;
 using DOL.GS.Housing;
 using DOL.GS.Keeps;
-using DOL.GS.Utils;
 using DOL.Language;
 using DOL.Logging;
 
@@ -86,9 +85,6 @@ namespace DOL.GS.PacketHandler.Client.v168
             if (ServerProperties.Properties.TELEPORT_LOGIN_BG_LEVEL_EXCEEDED)
                 CheckBGLevelCapForPlayerAndMoveIfNecessary(player);
 
-            // Check realm timer and move player to bind if realm timer is not for this realm.
-            RealmTimer.CheckRealmTimer(player);
-
             //[BT]
             // Check realm switching timer for RvR zone access
             if (ServerProperties.Properties.REALM_SWITCHING_ENABLED)
@@ -164,6 +160,9 @@ namespace DOL.GS.PacketHandler.Client.v168
 
             static void CheckNearbyKeepAndMoveIfUnsafe(GamePlayer player)
             {
+                if (player.Client.Account.PrivLevel > (uint)ePrivLevel.Player)
+                    return;
+                
                 AbstractGameKeep keep = GameServer.KeepManager.GetClosestKeepToSpot(player.CurrentRegionID, player, WorldMgr.VISIBILITY_DISTANCE);
 
                 if (keep == null)

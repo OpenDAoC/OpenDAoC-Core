@@ -2023,11 +2023,12 @@ namespace DOL.GS.Spells
 		{
 			// [BT] More allowed spell types.
 			if ((target is GameKeepDoor or GameKeepComponent) 
-				&& (Spell.SpellType is not eSpellType.SiegeDirectDamage 
-					&& Spell.SpellType is not eSpellType.SiegeArrow 
+				&& (Spell.SpellType is not eSpellType.SiegeDirectDamage
+					&& Spell.SpellType is not eSpellType.SiegeArrow
 					&& Spell.SpellType is not eSpellType.DirectDamage
-					&& Spell.SpellType is not eSpellType.DirectDamageWithDebuff 
-					&& Spell.SpellType is not eSpellType.Bolt 
+					&& Spell.SpellType is not eSpellType.DirectDamageWithDebuff
+					&& Spell.SpellType is not eSpellType.DamageSpeedDecrease
+					&& Spell.SpellType is not eSpellType.Bolt
 					&& Spell.SpellType is not eSpellType.Lifedrain) 
 				&& !IsSummoningSpell)
 			{

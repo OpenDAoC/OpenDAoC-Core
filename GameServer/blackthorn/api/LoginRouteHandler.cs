@@ -61,11 +61,10 @@ namespace DOL.GS.API.Routes
                 {
                     version = request.version;
                     creatingCharacter = request.creatingCharacter;
-
                 }
                 catch (Exception e)
                 {
-
+                    log.Warn($"LoginRouteHandler: failed to read version/creatingCharacter from request body: {e.Message}. Body was: {body}");
                 }
                 Random rand = new Random();
                 try
@@ -127,9 +126,11 @@ namespace DOL.GS.API.Routes
                             });
                             BlackthornWebSocket.TokenXAccount.AddOrUpdate(newToken, username, (key, oldValue) => username);
                              
-                              number = rand.Next(1000, 9999);
+                            number = rand.Next(1000, 9999);
                             BTCache.Set($"{username.ToLower()}_otp", () => number.ToString(), 180);
-                            
+                            Launcher.UpdateAccountVersion(username, Launcher.ParseVersion(version));
+                            log.Info($"[LauncherVersion] AccessToken path: stored version '{version}' -> {Launcher.ParseVersion(version)} for {username}");
+
                             log.Info($"API Login Attempt - Access token login successful for {username}");
                             await c.Response.WriteAsJsonAsync(new
                             {
@@ -170,19 +171,13 @@ namespace DOL.GS.API.Routes
                 username = username.ToLower();
                 password = request.password;
                  
-                const int MINIMUM_VERSION = 82;
+                const int MINIMUM_VERSION = 8002; // equivalent to version 0.8.2
                 if (string.IsNullOrEmpty(version))
                 {
                     version = "0.0.0";
                 }
-                //0.3.8
-                //38
 
-
-                //1.2.3
-                //123
-
-                int numberVersion = int.Parse(version.Replace("0.", "").Replace(".", ""));
+                int numberVersion = Launcher.ParseVersion(version);
                 if (numberVersion < MINIMUM_VERSION)
                 {
                     await c.Response.WriteAsJsonAsync(new
@@ -239,6 +234,7 @@ namespace DOL.GS.API.Routes
                      .Encode();
 
                 Launcher.UpdateAccountVersion(username, numberVersion);
+                log.Info($"[LauncherVersion] Password path: stored version '{version}' -> {numberVersion} for {username}");
 
                 BlackthornWebSocket.AccountTokens.AddOrUpdate(username.ToLower(), token, (key, oldValue) =>
                 {

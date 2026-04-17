@@ -21,6 +21,7 @@ namespace DOL.GS
                 { typeof(ECSGameSpellEffect), PooledListKey.SpellEffect },
                 { typeof(ECSPulseEffect), PooledListKey.PulseEffect },
                 { typeof(ECSGameAbilityEffect), PooledListKey.AbilityEffect },
+                { typeof(IArea), PooledListKey.Area },
                 { typeof(Trigger), PooledListKey.Trigger }
             }.ToFrozenDictionary();
 
@@ -38,6 +39,7 @@ namespace DOL.GS
                 { PooledListKey.SpellEffect, new TickListPool<ECSGameSpellEffect>() },
                 { PooledListKey.PulseEffect, new TickListPool<ECSPulseEffect>() },
                 { PooledListKey.AbilityEffect, new TickListPool<ECSGameAbilityEffect>() },
+                { PooledListKey.Area, new TickListPool<IArea>() },
                 { PooledListKey.Trigger, new TickListPool<Trigger>() }
             }.ToFrozenDictionary();
 
@@ -72,6 +74,7 @@ namespace DOL.GS
         SpellEffect,
         PulseEffect,
         AbilityEffect,
+        Area,
         Trigger
     }
 

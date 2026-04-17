@@ -30,7 +30,6 @@ using DOL.GS.Services;
 using DOL.GS.SkillHandler;
 using DOL.GS.Spells;
 using DOL.GS.Styles;
-using DOL.GS.Utils;
 using DOL.Language;
 using DOL.Logging;
 using JNogueira.Discord.WebhookClient;
@@ -8572,6 +8571,7 @@ namespace DOL.GS
             RefreshItemBonuses();
             LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
             LastPlayerActivityTime = GameLoop.GameLoopTime;
+            PeriodicQuestService.OnPlayerJoin(this);
             ClientService.Instance.OnPlayerJoin(this);
 
             // Load predator progression from database (safe if no progression exists)
@@ -9104,15 +9104,16 @@ namespace DOL.GS
         /// <summary>
         /// Holds all areas this player is currently within
         /// </summary>
-        private ReaderWriterList<IArea> m_currentAreas = new ReaderWriterList<IArea>();
+        private List<IArea> _currentAreas = new();
+        private List<IArea> _areaBuffer = new();
 
         /// <summary>
         /// Holds all areas this player is currently within
         /// </summary>
-        public override IList<IArea> CurrentAreas
+        public override List<IArea> CurrentAreas
         {
-            get { return m_currentAreas; }
-            set { m_currentAreas.FreezeWhile(l => { l.Clear(); l.AddRange(value); }); }
+            get => _currentAreas;
+            set => _currentAreas = value;
         }
 
         /// <summary>
@@ -9125,16 +9126,45 @@ namespace DOL.GS
         /// </summary>
         public const int PLAYER_BASE_SPEED = 191;
 
-        public long m_areaUpdateTick = 0;
+        private long _nextAreaUpdateTick;
 
-
-        /// <summary>
-        /// Gets the tick when the areas should be updated
-        /// </summary>
-        public long AreaUpdateTick
+        public virtual void CheckAreas(Zone newZone)
         {
-            get { return m_areaUpdateTick; }
-            set { m_areaUpdateTick = value; }
+            // Uses a double-buffer swap.
+
+            if (GameLoop.GameLoopTime <= _nextAreaUpdateTick)
+                return;
+
+            List<IArea> activeAreas = CurrentAreas;
+            List<IArea> areasOfZone = CurrentRegion.GetAreasOfZone(newZone, this, true);
+
+            _areaBuffer.Clear();
+
+            for (int i = 0; i < activeAreas.Count; i++)
+            {
+                IArea area = activeAreas[i];
+
+                if (!areasOfZone.Contains(area))
+                    area.OnPlayerLeave(this);
+                else
+                    _areaBuffer.Add(area);
+            }
+
+            for (int i = 0; i < areasOfZone.Count; i++)
+            {
+                IArea area = areasOfZone[i];
+
+                if (!activeAreas.Contains(area))
+                {
+                    area.OnPlayerEnter(this);
+                    _areaBuffer.Add(area);
+                }
+            }
+
+            _areaBuffer = Interlocked.Exchange(ref _currentAreas, _areaBuffer);
+
+            const int UPDATE_INTERVAL = 2000;
+            _nextAreaUpdateTick = GameLoop.GameLoopTime + UPDATE_INTERVAL;
         }
 
         /// <summary>
@@ -10748,45 +10778,50 @@ namespace DOL.GS
         /// <returns>true if dropped</returns>
         public virtual bool DropItem(eInventorySlot slot_pos)
         {
-            WorldInventoryItem tempItem;
-            return DropItem(slot_pos, out tempItem);
+            return DropItem(slot_pos, out _);
         }
 
         /// <summary>
         /// Called to drop an item from the Inventory to the floor
         /// and return the GameInventoryItem that is created on the floor
         /// </summary>
-        /// <param name="slot_pos">SlotPosition to drop</param>
+        /// <param name="slot">SlotPosition to drop</param>
         /// <param name="droppedItem">out GameItem that was created</param>
         /// <returns>true if dropped</returns>
-        public virtual bool DropItem(eInventorySlot slot_pos, out WorldInventoryItem droppedItem)
+        public virtual bool DropItem(eInventorySlot slot, out WorldInventoryItem droppedItem)
         {
             droppedItem = null;
-            if (slot_pos >= eInventorySlot.FirstBackpack && slot_pos <= eInventorySlot.LastBackpack)
+
+            if (slot is
+                (< eInventorySlot.FirstBackpack or > eInventorySlot.LastBackpack) and
+                (< eInventorySlot.FirstQuiver or > eInventorySlot.FourthQuiver))
             {
-                lock (Inventory.Lock)
-                {
-                    DbInventoryItem item = Inventory.GetItem(slot_pos);
-                    if (!item.IsDropable)
-                    {
-                        Out.SendMessage(item.GetName(0, true) + " can not be dropped!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                        return false;
-                    }
-
-                    if (!Inventory.RemoveItem(item)) return false;
-                    InventoryLogging.LogInventoryAction(this, "(ground)", eInventoryActionType.Other, item.Template, item.Count);
-
-                    droppedItem = CreateItemOnTheGround(item);
-
-                    if (droppedItem != null)
-                    {
-                        Notify(PlayerInventoryEvent.ItemDropped, this, new ItemDroppedEventArgs(item, droppedItem));
-                    }
-
-                    return true;
-                }
+                return false;
             }
-            return false;
+
+            DbInventoryItem item;
+
+            lock (Inventory.Lock)
+            {
+                item = Inventory.GetItem(slot);
+
+                if (!item.IsDropable)
+                {
+                    Out.SendMessage($"{item.GetName(0, true)} can not be dropped!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return false;
+                }
+
+                if (!Inventory.RemoveItem(item))
+                    return false;
+            }
+
+            InventoryLogging.LogInventoryAction(this, "(ground)", eInventoryActionType.Other, item.Template, item.Count);
+            droppedItem = CreateItemOnTheGround(item);
+
+            if (droppedItem != null)
+                Notify(PlayerInventoryEvent.ItemDropped, this, new ItemDroppedEventArgs(item, droppedItem));
+
+            return true;
         }
 
         /// <summary>
@@ -12215,7 +12250,6 @@ namespace DOL.GS
                     MoneyForRealm.Mithril = Mithril;
                     GameServer.Database.SaveObject(MoneyForRealm);
                 }
-                 
 
                 SaveSkillsToCharacter();
                 DBCharacter.PlayedTime = PlayedTime;  //We have to set the PlayedTime on the character before setting the LastPlayed
@@ -13029,7 +13063,7 @@ namespace DOL.GS
             }
         }
 
-        public void RemoveFinishedQuests(Predicate<AbstractQuest> match)
+        public void RemoveFinishedQuests(Func<AbstractQuest, bool> match)
         {
             lock (_questListFinishedLock)
             {
@@ -13038,6 +13072,23 @@ namespace DOL.GS
                     AbstractQuest quest = _questListFinished[i];
 
                     if (match(quest))
+                    {
+                        _questListFinished.SwapRemoveAt(i);
+                        quest.DeleteFromDatabase();
+                    }
+                }
+            }
+        }
+
+        public void RemoveFinishedQuests<T>(Func<AbstractQuest, T, bool> match, T state)
+        {
+            lock (_questListFinishedLock)
+            {
+                for (int i = _questListFinished.Count - 1; i >= 0; i--)
+                {
+                    AbstractQuest quest = _questListFinished[i];
+
+                    if (match(quest, state))
                     {
                         _questListFinished.SwapRemoveAt(i);
                         quest.DeleteFromDatabase();
@@ -13552,9 +13603,9 @@ namespace DOL.GS
                 {
                     speed *= Properties.CAPITAL_CITY_CRAFTING_SPEED_BONUS;
                 } 
-                else if (CurrentZone.IsOF && m_currentAreas.Count > 0)
+                else if (CurrentZone.IsOF && _currentAreas.Count > 0)
                 {
-                    foreach (var area in m_currentAreas)
+                    foreach (var area in _currentAreas)
                     {
                         if (area is KeepArea kA)
                         {

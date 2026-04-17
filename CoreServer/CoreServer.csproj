@@ -56,5 +56,24 @@
         <Content Include="config\serverconfig.xml" />
         <Content Include="config\serverconfig.example.xml" />
     </ItemGroup>
+    <ItemGroup>
+        <PublishTranslationFiles Include="..\GameServer\language\**\*.txt" />
+        <PublishNativeLibraries Include="..\Pathing\Detour\**\Detour.so" />
+        <PublishNativeLibraries Include="..\Pathing\Detour\**\libDetour.so" />
+        <PublishNativeLibraries Include="..\Pathing\Detour\**\Detour.dll" />
+        <PublishNativeLibraries Include="..\Pathing\Detour\**\libDetour.dylib" />
+        <PublishNativeLibraries Include="..\Pathing\Detour\**\Detour.dylib" />
+    </ItemGroup>
+    <Target Name="PopulatePublishRuntimeDirectories" AfterTargets="Publish">
+        <MakeDir Directories="$(PublishDir)languages" />
+        <MakeDir Directories="$(PublishDir)lib" />
+        <Copy SourceFiles="@(PublishTranslationFiles)"
+              DestinationFiles="@(PublishTranslationFiles->'$(PublishDir)languages\%(RecursiveDir)%(Filename)%(Extension)')"
+              SkipUnchangedFiles="true" />
+        <Copy SourceFiles="@(PublishNativeLibraries)"
+              DestinationFiles="@(PublishNativeLibraries->'$(PublishDir)lib\%(Filename)%(Extension)')"
+              SkipUnchangedFiles="true"
+              Condition="'@(PublishNativeLibraries)' != ''" />
+    </Target>
     <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 </Project>

@@ -185,11 +185,11 @@ namespace DOL.GS.Commands
                         break;
                 }
 
-                for (int i = firstSlot; i <= (firstSlot + 9); i++)
+                for (int i = firstSlot; i <= (firstSlot + 19); i++)
                 {
                     slots.Add(i, "Empty slot");
 
-                    if (i == (firstSlot + 9))
+                    if (i == (firstSlot + 19))
                     {
                         if (i >= m_firstCharacterSlotByRealm[2])
                             continue;

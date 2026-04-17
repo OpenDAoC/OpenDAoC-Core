@@ -4,6 +4,7 @@ using DOL.AI.Brain;
 using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.GS.Realm;
+using DOL.Language;
 
 namespace DOL.GS.PlayerClass
 {
@@ -125,6 +126,8 @@ namespace DOL.GS.PlayerClass
 
             if (makeShade)
             {
+                Player.Model = Player.ShadeModel;
+
                 GameNPC pet = Player.ControlledBrain.Body;
 
                 if (pet == null)
@@ -147,6 +150,8 @@ namespace DOL.GS.PlayerClass
                     controlledMobBrain.Stop();
 
                 Player.Health = (int) Math.Ceiling(Math.Min(Player.Health, Player.MaxHealth * Math.Max(10, _petHealthPercentAfterBrainSet) * 0.01));
+                Player.Model = Player.CreationModel;
+                Player.Out.SendMessage(LanguageMgr.GetTranslation(Player.Client.Account.Language, "GamePlayer.Shade.NoLongerShade"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
 
             return true;

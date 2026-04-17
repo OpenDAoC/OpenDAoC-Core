@@ -29,8 +29,8 @@ namespace DOL.Database
 		private int m_charactersTraded;
 		private int m_soloCharactersTraded;
 		private string m_discordID;
-		private int m_realm_timer_realm;
-		private DateTime m_realm_timer_last_combat;
+		private int m_realm_timer_realm; // [BT]
+		private DateTime m_realm_timer_last_combat; // [BT]
 		private DateTime m_lastDisconnected;
 		private byte m_ActiveSpecId;
 		private string m_accessToken;
@@ -307,7 +307,7 @@ namespace DOL.Database
 				m_realm_timer_last_combat = value;
 			}
 		}
-		
+
 		/// <summary>
 		/// The date time of the last disconnection
 		/// </summary>

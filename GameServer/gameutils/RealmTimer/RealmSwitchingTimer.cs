@@ -1,10 +1,8 @@
-using DOL.Database;
+using System;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
-using System;
-using System.Security.Principal;
 
-namespace DOL.GS.Utils
+namespace DOL.GS
 {
     /// <summary>
     /// Utility class for handling realm switching with timer restrictions

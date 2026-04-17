@@ -1,26 +1,20 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using Blackthorn.GS;
 using Blackthorn.GS.Tasks;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
-using DOL.GS.API;
 using DOL.GS.Commands;
 using DOL.GS.Effects;
-using DOL.GS.Finance;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.PropertyCalc;
 using DOL.GS.Quests;
 using DOL.GS.ServerProperties;
-using DOL.GS.Utils;
-using DOL.GS.Spells;
-using NLog.Targets;
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
-using System.Text.RegularExpressions;
-using System.Threading.Tasks;
 using static DOL.GS.GetEntityInfluence;
 
 namespace DOL.GS
@@ -2002,13 +1996,13 @@ namespace DOL.GS
                     int accountVersion = Launcher.GetAccountVersion(Client.Account.Name);
 
                     int latestLauncher = LauncherVersionTimer.LauncherVersion;
-                    //  Out.SendMessage($"Latest launcher version: {latestLauncher}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-
-                    if (latestLauncher > accountVersion)
+                    if (latestLauncher > 0 && latestLauncher > accountVersion)
                     {
-                        Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version ({latestLauncher}). You are currently using version ({accountVersion})", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                        Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version ({latestLauncher}). You are currently using version ({accountVersion})", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                        Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version ({latestLauncher}). You are currently using version ({accountVersion})", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        string latestVersionStr = Launcher.FormatVersion(latestLauncher);
+                        string currentVersionStr = Launcher.FormatVersion(accountVersion);
+                        Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version ({latestVersionStr}). You are currently using version ({currentVersionStr})", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version ({latestVersionStr}). You are currently using version ({currentVersionStr})", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version ({latestVersionStr}). You are currently using version ({currentVersionStr})", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     }
                     //Out.SendMessage($"Launcher Version: {accountVersion}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 }
@@ -2135,7 +2129,7 @@ namespace DOL.GS
             OnDoAction(EPlayerAction.LevelUp, new LevelUpEventArgs(Name, Level, Realm));
             
             // Check if player is in Thidranki and has reached level 36+
-            if (CurrentZone != null && CurrentZone.ID == 299 && Level >= 36)
+            if (CurrentZone != null && CurrentZone.ID == 299 && Level >= 36 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
             {
                 // Send initial warning message to player
                 Out.SendMessage("You have exceeded the maximum level allowed in Thidranki! You will be removed in 30 minutes.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
@@ -2217,6 +2211,7 @@ namespace DOL.GS
         private void CheckBattlegroundRealmLevelCap(int maxRealmLevel)
         {
             if (CurrentRegion == null) return;
+            if (Client.Account.PrivLevel > (uint)ePrivLevel.Player) return;
 
             var pRRank = maxRealmLevel / 10 + 1;
 

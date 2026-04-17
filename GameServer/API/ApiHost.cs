@@ -26,7 +26,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -78,7 +77,6 @@ namespace DOL.GS.API
             builder.Logging.SetMinimumLevel(LogLevel.Warning); // Only show warnings and errors
             builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning); // Suppress ASP.NET Core info/debug logs
 
-            var contentRoot = Directory.GetCurrentDirectory();
             builder.Services.AddCors(options =>
             {
                 options.AddPolicy("AllowAll",
@@ -92,10 +90,6 @@ namespace DOL.GS.API
             });
             //builder.WebHost.ConfigureKestrel(options => options.ListenLocalhost(9874));
             builder.WebHost.UseUrls("http://0.0.0.0:5000/");
-
-            var webRoot = Path.Combine(contentRoot, "wwwroot", "docs");
-
-            builder.Services.AddSpaStaticFiles(configuration => { configuration.RootPath = webRoot; });
             
             // Configure rate limiting
             builder.Services.AddRateLimiting(options =>
@@ -137,8 +131,6 @@ namespace DOL.GS.API
             var _passwordVerification = new PasswordVerification();
             #endregion
 
-            #region API Docs
-
             api.UseCors("AllowAll");
             
             // Add API metrics middleware to measure response times
@@ -146,24 +138,6 @@ namespace DOL.GS.API
             
             // Add rate limiting middleware
             api.UseRateLimiting();
-            
-            api.UseStaticFiles();
-
-            api.UseStaticFiles(new StaticFileOptions()
-            {
-                FileProvider = new PhysicalFileProvider(
-                    webRoot),
-                RequestPath = new PathString("/docs")
-            });
-            api.Map("/docs", spaApp =>
-            {
-                spaApp.UseSpa(spa =>
-                {
-                    spa.Options.SourcePath = webRoot; // source path
-                });
-            });
-
-            api.Map("/", async c => { c.Response.Redirect("/docs"); });
 
             // Load and register all API routes using the attribute-based system
             APIRouteMgr.LoadAPIRoutes();
@@ -171,8 +145,6 @@ namespace DOL.GS.API
             
             if (log.IsInfoEnabled)
                 log.Info("API routes registered successfully");
-
-            #endregion
              
             // Market routes moved to handlers
              
@@ -256,9 +228,7 @@ namespace DOL.GS.API
 
             // Create middleware to route all requests through the gameloop
             api.Use(async (context, next) => {
-                // Skip static files and documentation
-                if (context.Request.Path.StartsWithSegments("/docs") || 
-                    context.Request.Path == "/" ||
+                if (context.Request.Path == "/" ||
                     context.Request.Path == "")
                 {
                     await next();
