@@ -375,7 +375,7 @@ namespace Blackthorn.GS
         {
             try
             {
-                ZoneIds = DOL.GS.ServerProperties.Properties.REALM_TASK_ZONE_IDS.Split(';').Select(a => ushort.Parse(a)).ToList();
+                ZoneIds = DOL.GS.ServerProperties.Properties.REALM_TASK_ZONE_IDS.Split(';').Where(a => !string.IsNullOrEmpty(a)).Select(a => ushort.Parse(a)).ToList();
             }
             catch (Exception ex)
             {

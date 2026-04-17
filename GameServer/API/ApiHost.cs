@@ -632,6 +632,7 @@ namespace DOL.GS.API
         public AppInventoryItem(DbInventoryItem item)
         {
             this.id_nb = item.Id_nb;
+            this.slot = item.SlotPosition;
             this.name = item.Name;
             if (item.Template?.Utility > 0)
             {

@@ -340,22 +340,10 @@ namespace DOL.GS.Trainer
 
         const string TEMP_KEY = "SELECTED_CRAFT_SKILL";
 
-		private static long GetPrimaryCraftingRespecCost(GamePlayer player, eCraftingSkill targetSkill)
-		{
-			if (player == null)
-				return 0;
-
-			if (player.CraftingPrimarySkill == eCraftingSkill.NoCrafting || player.CraftingPrimarySkill == eCraftingSkill.BasicCrafting || player.CraftingPrimarySkill == targetSkill)
-				return 0;
-
-			int currentSkill = Math.Max(0, player.GetCraftingSkillValue(player.CraftingPrimarySkill));
-			return currentSkill * (currentSkill / 10L);
-		}
-
 		private string BuildPrimaryCraftSelectionDialog(GamePlayer player, eCraftingSkill targetSkill, string orderName)
 		{
 			string dialog = LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.WhisperReceive.WishToJoin", orderName);
-			long cost = GetPrimaryCraftingRespecCost(player, targetSkill);
+            long cost = CraftNPC.GetPrimaryCraftingRespecCost(player, targetSkill);
 			if (cost > 0)
 			{
 				dialog += "\n\n" + PrimaryRespecMessagePrefix + Money.GetString(cost) + ".";
@@ -372,60 +360,30 @@ namespace DOL.GS.Trainer
             BTPlayer player = p as BTPlayer;
             eCraftingSkill craftskill = player.TempProperties.GetProperty<eCraftingSkill>(TEMP_KEY);
 
-			if (player.CraftingPrimarySkill == craftskill)
-			{
-				player.Out.SendMessage("Your primary crafting skill is already set to " + craftskill + ".", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
-			}
+			CraftNPC.TryChangePrimaryCraftingSkill(player, craftskill, GetAcceptedOrderName(craftskill));
+        }
 
-			long respecCost = GetPrimaryCraftingRespecCost(player, craftskill);
-			if (respecCost > 0)
-			{
-				if (player.GetCurrentMoney() < respecCost)
-				{
-					player.Out.SendMessage("You need " + Money.GetString(respecCost) + " to change your primary crafting skill.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-					return;
-				}
-
-				if (!player.RemoveMoney(respecCost))
-				{
-					player.Out.SendMessage("Unable to take the respec fee right now. Please try again.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-					return;
-				}
-			}
-
-            player.CraftingPrimarySkill = craftskill;
-
-            switch (craftskill) 
+        private string GetAcceptedOrderName(eCraftingSkill craftskill)
+        {
+            switch (craftskill)
             {
                 case eCraftingSkill.Alchemy:
-                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Alchemist_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    break;
+                    return ACCEPTED_BY_Alchemist_ORDER_NAME;
                 case eCraftingSkill.SpellCrafting:
-                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Spellcraft_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    break;
+                    return ACCEPTED_BY_Spellcraft_ORDER_NAME;
                 case eCraftingSkill.ArmorCrafting:
-                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Armorcraft_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    break;
+                    return ACCEPTED_BY_Armorcraft_ORDER_NAME;
                 case eCraftingSkill.WeaponCrafting:
-                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Weaponcraft_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    break;
+                    return ACCEPTED_BY_Weaponcraft_ORDER_NAME;
                 case eCraftingSkill.Fletching:
-                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Fletcher_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    break;
+                    return ACCEPTED_BY_Fletcher_ORDER_NAME;
                 case eCraftingSkill.SiegeCrafting:
-                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Siegecrafter_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    break;
+                    return ACCEPTED_BY_Siegecrafter_ORDER_NAME;
                 case eCraftingSkill.Tailoring:
-                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Tailor_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    break;
+                    return ACCEPTED_BY_Tailor_ORDER_NAME;
+                default:
+                    return string.Empty;
             }
-
-            player.OnDoAction(EPlayerAction.CraftItem, new ChooseCraftingSkillEventArgs(player.CraftingPrimarySkill));
-
-            player.Out.SendUpdatePlayer();
-            player.Out.SendUpdateCraftingSkills();
-
         }
     }
 }

@@ -911,7 +911,6 @@ namespace DOL.GS
             }
             measure?.Start($"StaticFunctionsAndQuests");
             TriggerManager.TryStaticFunctions(action, this, eventArgs);
-           
             foreach (var quest in CurrentQuests)
             {
                 if (quest is BlackthornQuest btQuest)
@@ -1177,9 +1176,13 @@ namespace DOL.GS
                 log.Error($"GiveQuest - there's no dbdataquest, we need to fix this, we shouldnt reply on the dbquest");
                 return;
             }
+            GiveQuest(baseQuest);
+        }
+        public void GiveQuest(DQRewardQ baseQuest, bool isSilent = false, bool isRepeatable = false)
+        {
 
-            DbCharacterXRewardQuest charQuest = isRepeatable ? DQRewardQ.CreateNewCharacterQuest(this, questId, true) : DQRewardQ.GetCharacterQuest(this, questId, true);
-            List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == questId).ToList();
+            DbCharacterXRewardQuest charQuest = isRepeatable ? DQRewardQ.CreateNewCharacterQuest(this, baseQuest.ID, true) : DQRewardQ.GetCharacterQuest(this, baseQuest.ID, true);
+            List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == baseQuest.ID).ToList();
             //25th june 2025, this might be wrong? what if the quest has no dbquest..
 
 
@@ -1188,16 +1191,18 @@ namespace DOL.GS
             DQRewardQ dq = QuestManager.GetDQRewardQ(this as BTPlayer, baseQuest, baseQuest.GetType().FullName, charQuest);
             dq.Step = 1;
             this.AddQuest(dq);
+            dq.RefreshActiveGoals();
             if (!isSilent)
             {
                 this.Out.SendSoundEffect(7, 0, 0, 0, 0, 0);
                 this.Out.SendMessage("You have acquired the quest: " + dq.Name, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
             }
-            
+
             // Fire the GiveQuest action for triggers
-            OnDoAction(EPlayerAction.GiveQuest, new GiveQuestEventArgs(questId, null, isSilent));
+            OnDoAction(EPlayerAction.GiveQuest, new GiveQuestEventArgs(baseQuest.ID, null, isSilent));
 
             this.OnQuestsChanged();
+            this.Out.SendQuestListUpdate();
         }
 
 
@@ -1225,6 +1230,10 @@ namespace DOL.GS
 
                 dq.Step = 1;
                 this.AddQuest(dq);
+                if (dq.Goals.Count > 0 && dq.Goals.Any(a => a.IsActive == false))
+                {
+                    dq.Goals.FirstOrDefault().IsActive = true;
+                }
                 if (!isSilent)
                 {
                     this.Out.SendSoundEffect(7, 0, 0, 0, 0, 0);

@@ -50,6 +50,7 @@ namespace DOL.GS
                 {
                     AppInventoryItem appItem = new AppInventoryItem(item);
                     appItem.slot = item.SlotPosition;
+                    DbInventoryItem salvageBasis = item;
                     
                     // Mark vault items for UI badges/logic.
                     if (item.SlotPosition >= firstVaultSlot && item.SlotPosition <= lastVaultSlot)
@@ -59,7 +60,7 @@ namespace DOL.GS
 
                     SalvageReturn salvageReturn = appItem.isTrash
                         ? trashCalc.GetSalvage(player, item)
-                        : calc.GetSalvage(player, item, false);
+                        : calc.GetSalvage(player, salvageBasis, false);
 
                     if (!string.IsNullOrEmpty(salvageReturn.ID) && salvageReturn.Count >= 1)
                     {
@@ -72,7 +73,9 @@ namespace DOL.GS
                                 id_nb = salvageReturn.ID,
                                 model = materialItem.Model,
                                 name = materialItem.Name,
-                                craftSkill = CraftingMgr.GetSkillFriendlyName(TrashLootSalvageCalculator.GetCraftSkillForLoot(item))
+                                craftSkill = CraftingMgr.GetSkillFriendlyName(appItem.isTrash
+                                    ? TrashLootSalvageCalculator.GetCraftSkillForLoot(item)
+                                    : CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(salvageBasis))
                             };
                         }
                     }

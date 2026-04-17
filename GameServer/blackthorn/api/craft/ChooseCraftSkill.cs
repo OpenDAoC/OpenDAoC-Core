@@ -62,11 +62,11 @@ namespace DOL.GS
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = false,
-                    error = "no player found"
+                    error = "no player foun d"
                 });
                 return;
             }
-
+            /*
             if (player.CraftingPrimarySkill != eCraftingSkill.BasicCrafting)
             {
 
@@ -76,11 +76,20 @@ namespace DOL.GS
                     error = "can not change"
                 });
                 return;
+            }*/
+            if (!player.TryChangePrimaryCraftingSkill(dto.craftSkill, out string failureMessage, out _))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = failureMessage
+                });
+                return;
             }
-            player.CraftingPrimarySkill = dto.craftSkill;
-            player.OnDoAction(EPlayerAction.CraftItem, new ChooseCraftingSkillEventArgs(player.CraftingPrimarySkill));
+
             player.Out.SendUpdatePlayer();
             player.Out.SendUpdateCraftingSkills();
+            player.OnDoAction(EPlayerAction.CraftItem, new ChooseCraftingSkillEventArgs(player.CraftingPrimarySkill));
             await c.Response.WriteAsJsonAsync(new
             {
                 success = true,

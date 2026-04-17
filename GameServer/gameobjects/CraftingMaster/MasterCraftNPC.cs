@@ -178,7 +178,14 @@ namespace DOL.GS
 				return false;
 
 			TurnTo(player, 5000);
-			string _MasterText = $"Hello {player.Name}, do you like to get more information about Crafting and choose your interest?\n\n[Order of Weaponcrafters]\n[Order of Armorcrafters]\n[Order of Tailors]\n[Order of Spellcrafters]\n[Order of Alchemists]\n[Order of Siegecrafters]\n[Order of Fletchers]";
+			string currentPrimaryCraftMessage = CraftNPC.GetCurrentPrimaryCraftMessage(player);
+			string _MasterText = $"Hello {player.Name}. I can explain every crafting path and help you choose one.";
+			if (!string.IsNullOrEmpty(currentPrimaryCraftMessage))
+			{
+				_MasterText += "\n\n" + currentPrimaryCraftMessage;
+			}
+
+			_MasterText += "\n\n" + CraftNPC.GetAllCraftsOverview();
 			player.Out.SendMessage(_MasterText, eChatType.CT_Say, eChatLoc.CL_PopupWindow);
 
 			return true;
@@ -195,28 +202,14 @@ namespace DOL.GS
 			
 			var playerSkills = player.GetCraftingSkillValue(eCraftingSkill.BasicCrafting);
 			
-			string _wctext = "[Order of Weaponcrafters]:\n" +
-			                 "Would you like to join the Order of [Weaponcrafters]? As a crafter of weapons, you can expect to forge swords, axes, hammers and spears. While you will excel in weapon crafting and have good skills in armor crafting, you can expect great difficulty in tailoring and fletching. A well-trained weapon crafter also has a great bit of skill to perform siege crafting should it be of need.\n"
-							+"\nWant to have [more information] about other crafting categories?\n";
-			string _actext = "\n[Order of Armorcrafters]:\n" +
-			                 "Would you like to join the Order of [Armorcrafters]? As a crafter of armor, you can expect to create armor of various types, from studded leather to chain mail armor. While you will excel in armor crafting and have good skills in tailoring and weapon craft, you can expect great difficulty in fletching. A well-trained armor crafter also has a small bit of skill to perform siege crafting should it be of need.\n"
-			                 +"\nWant to have [more information] about other crafting categories?\n";
-			string _tailtext = "\n[Order of Tailors]:\n" +
-			                   "Would you like to join the Order of [Tailors]? As a Tailor, you can expect to sew cloth and leather armor. While you will excel in tailoring and have good skills in fletching, you can expect great difficulty in weapon crafting and armor crafting. A well-trained Tailor also has a small bit of skill to perform siege crafting should it be of need.\n"
-			                   +"\nWant to have [more information] about other crafting categories?\n";
-			string _sctext = "\n[Order of Spellcrafters]:\n" +
-			                 "Would you like to join the Order of [Spellcrafters]? As a Spellcrafter, you have the ability to create gems that can be imbued onto crafted items to give them new amazing magical properties.  You also have some skill in Alchemy, as well as being able to Jewelcraft with great skill.\n"
-			                 +"\nWant to have [more information] about other crafting categories?\n";
-			string _alchtext = "\n[Order of Alchemists]:\n" +
-			                   "Would you like to join the Order of [Alchemists]? As a Alchemist, you have the ability to make dyes, poisons, and various magical potions.  You also have the ability to make magical tinctures that can add both offensive and defensive magical effects to crafted items.  You have some skill in Spellcraft, as well as being able to perform Gemcutting with great skill.\n"
-			                   +"\nWant to have [more information] about other crafting categories?\n";
-			string _siegetext = "\n[Order of Siegecrafters]:\n" +
-			                    "Would you like to join the Order of [Siegecrafters]? As an siegecrafter, you can expect to construct elaborate instruments of war to aid in the defense of our realm!\n"
-			                    +"\nWant to have [more information] about other crafting categories?\n";
-			string _fletchertext = "\n[Order of Fletchers]:\n" +
-			                       "Would you like to join the Order of [Fletchers]? As a Fletcher, you can expect to create bows, arrows and staves. While you will excel in fletching and have good skills in weapon crafting, you can expect great difficulty in armor crafting and tailoring. A well-trained Fletcher also has a great bit of skill to perform siege crafting should it be of need."
-			                       +"\nWant to have [more information] about other crafting categories?\n";
-			string _infotext = $"\n[Order of Weaponcrafters]\n[Order of Armorcrafters]\n[Order of Tailors]\n[Order of Spellcrafters]\n[Order of Alchemists]\n[Order of Siegecrafters]\n[Order of Fletchers]";
+			string _wctext = "[Order of Weaponcrafters]:\n" + CraftNPC.GetCraftDetails(eCraftingSkill.WeaponCrafting) + "\n\nIf this sounds right, whisper [Weaponcrafters] to join or ask for [more information].";
+			string _actext = "[Order of Armorcrafters]:\n" + CraftNPC.GetCraftDetails(eCraftingSkill.ArmorCrafting) + "\n\nIf this sounds right, whisper [Armorcrafters] to join or ask for [more information].";
+			string _tailtext = "[Order of Tailors]:\n" + CraftNPC.GetCraftDetails(eCraftingSkill.Tailoring) + "\n\nIf this sounds right, whisper [Tailors] to join or ask for [more information].";
+			string _sctext = "[Order of Spellcrafters]:\n" + CraftNPC.GetCraftDetails(eCraftingSkill.SpellCrafting) + "\n\nIf this sounds right, whisper [Spellcrafters] to join or ask for [more information].";
+			string _alchtext = "[Order of Alchemists]:\n" + CraftNPC.GetCraftDetails(eCraftingSkill.Alchemy) + "\n\nIf this sounds right, whisper [Alchemists] to join or ask for [more information].";
+			string _siegetext = "[Order of Siegecrafters]:\n" + CraftNPC.GetCraftDetails(eCraftingSkill.SiegeCrafting) + "\n\nIf this sounds right, whisper [Siegecrafters] to join or ask for [more information].";
+			string _fletchertext = "[Order of Fletchers]:\n" + CraftNPC.GetCraftDetails(eCraftingSkill.Fletching) + "\n\nIf this sounds right, whisper [Fletchers] to join or ask for [more information].";
+			string _infotext = CraftNPC.GetAllCraftsOverview();
 			
 			switch (text)
 			{
@@ -271,22 +264,10 @@ namespace DOL.GS
 			return true;
 		}
 
-		private static long GetPrimaryCraftingRespecCost(GamePlayer player, eCraftingSkill targetSkill)
-		{
-			if (player == null)
-				return 0;
-
-			if (player.CraftingPrimarySkill == eCraftingSkill.NoCrafting || player.CraftingPrimarySkill == eCraftingSkill.BasicCrafting || player.CraftingPrimarySkill == targetSkill)
-				return 0;
-
-			int currentSkill = Math.Max(0, player.GetCraftingSkillValue(player.CraftingPrimarySkill));
-			return currentSkill * (currentSkill / 10L);
-		}
-
 		private string BuildPrimaryCraftSelectionDialog(GamePlayer player, eCraftingSkill targetSkill, string orderName)
 		{
 			string dialog = LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.WhisperReceive.WishToJoin", orderName);
-			long cost = GetPrimaryCraftingRespecCost(player, targetSkill);
+			long cost = CraftNPC.GetPrimaryCraftingRespecCost(player, targetSkill);
 			if (cost > 0)
 			{
 				dialog += "\n\n" + PrimaryRespecMessagePrefix + Money.GetString(cost) + ".";
@@ -300,34 +281,7 @@ namespace DOL.GS
 			if (response != 0x01)
 				return false;
 
-			if (player.CraftingPrimarySkill == targetSkill)
-			{
-				player.Out.SendMessage("Your primary crafting skill is already set to " + targetSkill + ".", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return false;
-			}
-
-			long cost = GetPrimaryCraftingRespecCost(player, targetSkill);
-			if (cost > 0)
-			{
-				if (player.GetCurrentMoney() < cost)
-				{
-					player.Out.SendMessage("You need " + Money.GetString(cost) + " to change your primary crafting skill.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-					return false;
-				}
-
-				if (!player.RemoveMoney(cost))
-				{
-					player.Out.SendMessage("Unable to take the respec fee right now. Please try again.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-					return false;
-				}
-			}
-
-			player.CraftingPrimarySkill = targetSkill;
-			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", acceptedOrderName), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-			player.Out.SendUpdatePlayer();
-			player.Out.SendUpdateCraftingSkills();
-			//player.OnDoAction(EPlayerAction.CraftItem, new ChooseCraftingSkillEventArgs(player.CraftingPrimarySkill));
-			return true;
+			return CraftNPC.TryChangePrimaryCraftingSkill(player, targetSkill, acceptedOrderName);
 		}
 		
 		protected virtual void CraftAlchemistNpcDialogResponse(GamePlayer player, byte response)

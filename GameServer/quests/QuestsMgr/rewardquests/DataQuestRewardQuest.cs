@@ -1303,7 +1303,7 @@ namespace DOL.GS.Quests
             {
                 return false;
             }
-            if (!(this is AreaQuest) && NPCsPartOf.Count > 0)
+            if (!(this is AreaQuest) && NPCsPartOf != null && NPCsPartOf.Count > 0)
             {
                 ConColor color = (ConColor)GameObject.GetCharacterConLevel(player.Level, NPCsPartOf.Min(a => a.Level));
                 if (color <= ConColor.GREY) return false;

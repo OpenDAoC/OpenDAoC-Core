@@ -24,7 +24,7 @@ namespace Blackthorn.Tests
                 Item_Type = (int)eInventorySlot.TwoHandWeapon,
             };
 
-            player.CraftingPrimarySkill = eCraftingSkill.Alchemy;
+            player.SetPrimaryCraftingSkill(eCraftingSkill.Alchemy);
 
             AbstractCraftingSkill craftSkill = CraftingMgr.getSkillbyEnum(player.CraftingPrimarySkill);
 

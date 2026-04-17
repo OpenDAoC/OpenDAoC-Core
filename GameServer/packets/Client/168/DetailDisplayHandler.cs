@@ -1486,6 +1486,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 					return;
 				}
 
+				SpellCrafting.AppendSpellcraftEnhancementDelveInfo(output, client.Player, item);
+
 
 				#region Proc1
 				if (item.ProcSpellID != 0)

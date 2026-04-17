@@ -83,6 +83,9 @@ namespace DOL.GS
 
                 };
 
+                if (SpellCrafting.HasMobDropVisibilityBonus(Player))
+                    searchData.btUsableOnly = true;
+
                 // Use MarketSearch.FindItems to get filtered results
                 ItemDatabaseSearch search = new ItemDatabaseSearch(Player);
                 const int maxPageSize = 100;
@@ -168,8 +171,8 @@ namespace DOL.GS
                     items = appItems,
                     zoneData
                 });
-            }
-            catch (Exception ex)
+                }
+                catch (Exception)
             {
                 await c.Response.WriteAsJsonAsync(new
                 {

@@ -15,11 +15,11 @@ namespace DOL.Database
 		private int m_Realm;
 		private string m_craftingSkills = "1|1;2|1;3|1;4|1;6|1;7|1;8|1;9|1;10|1;11|1;12|1;13|1;14|1;15|1";// crafting skills
 		private int m_primaryCraftingSkill = 0;// primary crafting skill
-		private DateTime m_lastModifiedTime;
+		private DateTime m_lastPrimarySkillChange;
 		
 		public DbAccountXCrafting()
 		{
-			m_lastModifiedTime = DateTime.Now;
+			m_lastPrimarySkillChange = DateTime.MinValue;
 		}
 		
 		/// <summary>
@@ -75,6 +75,17 @@ namespace DOL.Database
 			{
 				Dirty = true;
 				m_primaryCraftingSkill = value;
+			}
+		}
+
+		[DataElement(AllowDbNull = true)]
+		public DateTime LastPrimarySkillChange
+		{
+			get { return m_lastPrimarySkillChange; }
+			set
+			{
+				Dirty = true;
+				m_lastPrimarySkillChange = value;
 			}
 		}
 

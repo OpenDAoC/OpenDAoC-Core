@@ -618,8 +618,6 @@ namespace DOL.GS
 			ObjectState = eObjectState.Active;
 			m_spawnTick = GameLoop.GameLoopTime;
 
-			if (!_isDataQuestsLoaded)
-				LoadDataQuests();
 
 			return true;
 		}
@@ -765,11 +763,19 @@ namespace DOL.GS
 				m_questRewardCache = GameServer.Database.SelectAllObjects<DBRewardQuestReward>().ToList();
 			}
             foreach (DBRewardQuest quest in GameServer.Database.SelectAllObjects<DBRewardQuest>())
-			{
-				//if (quest.Name.Contains("Riptide") == false) continue;
-				// Since StartObject is now JSON, we need to extract potential InternalIDs for caching
-				// We'll use a simplified approach and cache all quests globally for now
-				string cacheKey = "global"; // All quests go in global cache now
+            {
+                if (count == 0 || count % 25 == 0)
+                {
+                    log.Info($"Loading quest {quest.Name}... {count} loaded");
+                }
+				if (quest.EndTime.Year <= 1)
+				{
+					continue;
+				}
+                //if (quest.Name.Contains("Riptide") == false) continue;
+                // Since StartObject is now JSON, we need to extract potential InternalIDs for caching
+                // We'll use a simplified approach and cache all quests globally for now
+                string cacheKey = "global"; // All quests go in global cache now
 				//if (quest.Name.Contains("Nature") == false) continue;
 
 				if (!newCache.TryGetValue(cacheKey, out List<DBRewardQuest> list))
@@ -819,13 +825,27 @@ namespace DOL.GS
 				_dataQuestCache = newDataQuestCache;
 			}
 
+			log.Info($"Loading static Blackthorn Quests");
             TaskmasterQuest.InitializeTaskmasterQuest();
-
             GroupTaskQuest.InitializeGroupTaskQuest();
+			BackupStyleTutorialQuest.InitializeBackupStyleTutorialQuest();
+            log.Info($"Loading crafting quests	");
+            EnhancementTutorialQuest.InitializeEnhancementTutorialQuest();
+            IntroductionToCraftingQuest.InitializeIntroductionToCraftingQuest();
             // Initialize the quest in database on first access
             RealmWideTask.InitializeRealmWideTask();
             watch.Stop();
-            Console.WriteLine($"Filling dataquest cache done .. {watch.ElapsedMilliseconds}ms");
+            log.Info($"Loaded static Blackthorn Quests");
+
+
+            log.Info($"Loading quests into npcs");
+            foreach (GameNPC npc in NpcMgr.GetNPCs())
+			{
+				npc.LoadDataQuests(null);
+            }
+            log.Info($"Loaded quests into npcs");
+            //  if (!_isDataQuestsLoaded)
+            //  LoadDataQuests();
         }
 
         public static bool RefreshQuest(int id)

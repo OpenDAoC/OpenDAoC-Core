@@ -2036,8 +2036,6 @@ namespace DOL.GS.ServerRules
             // Check for enemy frontier ROG loot generation
             TryGenerateEnemyFrontierROG(killedNpc, killer, itemOwners, playersInRadius);
 
-            // Blackthorn craft recipes are awarded directly to player inventory.
-            CraftRecipe.TryGenerateForKill(killedNpc, killer);
 
             performance?.End($"DropLoot 2");
 

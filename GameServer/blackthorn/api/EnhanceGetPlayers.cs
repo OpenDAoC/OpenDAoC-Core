@@ -17,6 +17,33 @@ namespace DOL.GS
     public class EnhanceGetPlayers : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        public static bool IsPrimaryEnhancementSkill(eCraftingSkill skill)
+        {
+            return AbstractCraftingSkill.PrimaryEnhancementSkills.Contains(skill);
+        }
+
+        public static bool IsSecondaryEnhancementSkill(eCraftingSkill skill)
+        {
+            return AbstractCraftingSkill.SecondaryEnhancementSkills.Contains(skill);
+        }
+
+        private static IEnumerable<DbInventoryItem> GetEnhanceableInventoryItems(GamePlayer player)
+        {
+            IEnumerable<DbInventoryItem> equippedItems = player.Inventory.EquippedItems;
+            IEnumerable<DbInventoryItem> backpackItems = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+
+            return equippedItems
+                .Concat(backpackItems)
+                .Where(item => item != null &&
+                    (GlobalConstants.IsArmor(item.Object_Type)
+                    || GlobalConstants.IsWeapon(item.Object_Type)
+                    || GlobalConstants.IsInstrument(item.Object_Type)))
+                .GroupBy(item => item.ObjectId)
+                .Select(group => group.First())
+                .OrderBy(item => item.SlotPosition);
+        }
+
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
             using var reader = new StreamReader(c.Request.Body);
@@ -43,12 +70,29 @@ namespace DOL.GS
                 return;
             }
 
-            List<DbInventoryItem> enhancerItems = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).Where(a => GlobalConstants.IsArmor(a.Object_Type) || GlobalConstants.IsWeapon(a.Object_Type)).ToList();
+            eCraftingSkill selectedSkill = player.CraftingPrimarySkill;
+            if (int.TryParse(c.Request.Query["craftSkillValue"], out int requestedSkillValue)
+                && System.Enum.IsDefined(typeof(eCraftingSkill), requestedSkillValue))
+            {
+                selectedSkill = (eCraftingSkill)requestedSkillValue;
+            }
+
+            if (!AbstractCraftingSkill.IsEnhancementSkill(selectedSkill))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "The selected craft skill cannot be used for enhancement"
+                });
+                return;
+            }
+
+            List<DbInventoryItem> enhancerItems = GetEnhanceableInventoryItems(player).ToList();
             EnhancePlayer enhancer = new EnhancePlayer()
             {
                 Name = player.Name,
                 Id = player.ObjectId,
-                Items = enhancerItems.Select(a => new EnhanceItem(a, player)).ToList()
+                Items = enhancerItems.Select(a => new EnhanceItem(a, player, player, selectedSkill)).ToList()
             };
 
             List<EnhancePlayer> players = new List<EnhancePlayer>()
@@ -69,16 +113,19 @@ namespace DOL.GS
             foreach (var near in nearbyPlayers)
             {
                 if (near.Name == player.Name) continue;
-                List<DbInventoryItem> nearItems = near.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).Where(a => GlobalConstants.IsArmor(a.Object_Type) || GlobalConstants.IsWeapon(a.Object_Type)).ToList();
+                if (near is not BTPlayer nearBtPlayer)
+                    continue;
+
+                List<DbInventoryItem> nearItems = GetEnhanceableInventoryItems(nearBtPlayer).ToList();
                 EnhancePlayer nearByEnhance = new EnhancePlayer()
                 {
-                    Name = near.Name,
-                    Id = near.ObjectId,
-                    Items = nearItems.Select(a => new EnhanceItem(a, player)).ToList()
+                    Name = nearBtPlayer.Name,
+                    Id = nearBtPlayer.ObjectId,
+                    Items = nearItems.Select(a => new EnhanceItem(a, player, nearBtPlayer, selectedSkill)).ToList()
                 };
                 players.Add(nearByEnhance);
             }
-            string crafterName = EnhancementManager.GetCrafterName(player.CraftingPrimarySkill);
+            string crafterName = EnhancementManager.GetCrafterName(selectedSkill);
             await c.Response.WriteAsJsonAsync(new
             {
                 success = true,
@@ -121,15 +168,14 @@ namespace DOL.GS
             get;
             set;
         }
-        public EnhanceItem(DbInventoryItem item, BTPlayer player):
+        public EnhanceItem(DbInventoryItem item, BTPlayer player, BTPlayer targetPlayer, eCraftingSkill selectedSkill):
             base(item)
         {
-            eCraftingSkill primaryCraftSkillVal = CraftingMgr.GetCraftingSkill(item);
-            if (primaryCraftSkillVal == eCraftingSkill.NoCrafting)
+            AbstractCraftingSkill selectedCraftSkill = CraftingMgr.getSkillbyEnum(selectedSkill);
+            if (selectedCraftSkill == null)
                 return;
 
-            AbstractCraftingSkill primaryCraftSkill = CraftingMgr.getSkillbyEnum(primaryCraftSkillVal);
-            if (primaryCraftSkill == null)
+            if (!EnhanceGetPlayers.IsPrimaryEnhancementSkill(selectedSkill) && !EnhanceGetPlayers.IsSecondaryEnhancementSkill(selectedSkill))
                 return;
               
             // Get item data for detailed enhancement information
@@ -146,10 +192,6 @@ namespace DOL.GS
                     completed = itemData.QualityAssessmentCompleted,
                     progress = $"{itemData.QualityAssessmentXP / 100.0:F1}/{QualityAssessmentService.GetPointsNeededForCompletion(item.Level)}"
                 };
-            } else
-            {
-                primaryEnhancementPreview = primaryCraftSkill.PreviewEnhancement(player, new GameInventoryItem(item), true, true);
-            
             }
 
             // Set up secondary enhancement information
@@ -164,13 +206,11 @@ namespace DOL.GS
                     progress = $"{itemData.SecondaryQualityAssessmentXP / 100.0:F1}/{QualityAssessmentService.GetPointsNeededForCompletion(item.Level)}"
                 };
             }
-            else
+            GameInventoryItem previewItem = new GameInventoryItem(item);
+            if (EnhanceGetPlayers.IsPrimaryEnhancementSkill(selectedSkill))
             {
-                AbstractCraftingSkill spellCraft = CraftingMgr.getSkillbyEnum(eCraftingSkill.SpellCrafting);
-                AbstractCraftingSkill alchemy = CraftingMgr.getSkillbyEnum(eCraftingSkill.Alchemy);
-                 
-                secondaryEnhancementSpellcraftPreview = spellCraft.PreviewEnhancement(player, new GameInventoryItem(item), true, true);
-                secondaryEnhancementAlchemyPreview = alchemy.PreviewEnhancement(player, new GameInventoryItem(item), true, true); 
+                if ((itemData?.EnhancementType ?? 0) == 0)
+                    primaryEnhancementPreview = selectedCraftSkill.PreviewEnhancement(player, previewItem, true, true, targetPlayer);
             }
         }
     }

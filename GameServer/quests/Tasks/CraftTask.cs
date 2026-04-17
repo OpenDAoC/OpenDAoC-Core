@@ -213,7 +213,7 @@ namespace DOL.GS.Quests
 
             if (target is CraftNPC)
             {
-                if (((target as CraftNPC).TheCraftingSkill == player.CraftingPrimarySkill))
+                if (player.CanAccessCraftingOrdersFor((target as CraftNPC).TheCraftingSkill))
                     return AbstractTask.CheckAvailability(player, target, CHANCE);
             }
             return false;//else return false

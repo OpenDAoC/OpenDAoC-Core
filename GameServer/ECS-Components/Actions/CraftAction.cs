@@ -43,21 +43,18 @@ namespace DOL.GS
         {
             if (_owner.IsCrowdControlled)
             {
-                CraftRecipe.OnCraftingFailure(_owner);
                 CleanupCraftAction();
                 return;
             }
 
             if (_owner.CurrentSpellHandler?.Spell.Uninterruptible == false)
             {
-                CraftRecipe.OnCraftingFailure(_owner);
                 CleanupCraftAction();
                 return;
             }
 
             if (_owner.IsMoving)
             {
-                CraftRecipe.OnCraftingFailure(_owner);
                 CleanupCraftAction();
                 _owner.Out.SendMessage(LanguageMgr.GetTranslation(_owner.Client.Account.Language, "AbstractCraftingSkill.CraftItem.MoveAndInterrupt"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
@@ -110,8 +107,6 @@ namespace DOL.GS
 
             if (_owner == null || recipe == null || skill == null)
             {
-                if (_owner != null)
-                    CraftRecipe.OnCraftingFailure(_owner);
 
                 _owner?.Out.SendMessage("Could not find recipe or item to craft!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 log.Error("Crafting.MakeItem: Could not retrieve player, recipe, or raw materials to craft from CraftTimer.");
@@ -128,7 +123,6 @@ namespace DOL.GS
             {
                 if (!skill.RemoveUsedMaterials(_owner, recipe))
                 {
-                    CraftRecipe.OnCraftingFailure(_owner);
                     _owner.Out.SendMessage(LanguageMgr.GetTranslation(_owner.Client.Account.Language, "AbstractCraftingSkill.MakeItem.NotAllMaterials"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
                     CleanupCraftAction();
@@ -138,16 +132,8 @@ namespace DOL.GS
 
                 _owner.TempProperties.SetProperty(CRAFT_QUEUE_REMAINING_PROPERTY, --remainingToCraft);
                 skill.BuildCraftedItem(_owner, recipe);
-                if (CraftRecipe.IsMaterializationContext(_owner))
-                {
-                    _owner.GainCraftingSkill(recipe.RequiredCraftingSkill, CraftRecipe.GetMaterializationSkillPointsReward(_owner, recipe));
-                    skill.GainSecondaryCraftingSkillPoints(_owner, recipe);
-                    _owner.Out.SendUpdateCraftingSkills();
-                }
-                else
-                {
-                    skill.GainCraftingSkillPoints(_owner, recipe);
-                }
+
+                skill.GainCraftingSkillPoints(_owner, recipe);
                 long xp = 0;
                 if (player.CraftingPrimarySkill == recipe.RequiredCraftingSkill)
                 {
@@ -167,7 +153,6 @@ namespace DOL.GS
             }
             else
             {
-                CraftRecipe.OnCraftingFailure(_owner);
                 _owner.Out.SendMessage(LanguageMgr.GetTranslation(_owner.Client.Account.Language, "AbstractCraftingSkill.MakeItem.LoseNoMaterials", recipe.Product.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 _owner.Out.SendPlaySound(eSoundType.Craft, 0x02);
             }

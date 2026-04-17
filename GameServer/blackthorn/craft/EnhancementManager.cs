@@ -315,6 +315,8 @@ namespace DOL.GS
         public long ExpReward { get; set; }
         public double ExpPercentage { get; set; }
         public int Points { get; set; }
+        public int EnhancerSkillPointsOnCompletion { get; set; }
+        public int CrafterSkillPointsOnCompletion { get; set; }
         public int QualityIncrease { get; set; }
         public int LevelIncrease { get; set; }
         public List<DbInventoryItem> Bars { get; internal set; }
@@ -339,5 +341,8 @@ namespace DOL.GS
         public string statToAdd { get; set; }
         public int statToAddValue { get; set; }
         public Dictionary<string, int> procValues { get; set; }
+        public string spellcraftSpellName { get; set; }
+        public string spellcraftSpellDescription { get; set; }
+        public int spellcraftSpellIcon { get; set; }
     }
 }

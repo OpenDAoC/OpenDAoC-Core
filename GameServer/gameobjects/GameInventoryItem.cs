@@ -251,34 +251,8 @@ namespace DOL.GS
         public virtual void OnEquipped(GamePlayer player)
         {
             CheckValid(player);
-            /*
-            player.Out.SendMessage($"Equipped item {this.Name}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
 
-
-
-            SpellLine line = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
-
-            DbSpell spell = new DbSpell();
-            spell.AllowAdd = false;
-            spell.CastTime = 0;
-            spell.Duration = 3600 * 10 * 10;
-            spell.RecastDelay = 0;
-            spell.ClientEffect = 18;
-            spell.Icon = 18;
-            spell.Damage = 10;
-            spell.Name = "Thunder Add";
-            spell.Range = 1500;
-            spell.SpellID = 990004;
-            spell.Target = "Self";
-            spell.Type = "DamageAdd";
-            spell.DamageType = (int)eDamageType.Matter;
-            Spell procSpell =  new Spell(spell, Level);
-            if (procSpell != null)
-            {
-                ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, procSpell, line);
-                spellHandler.StartSpell(player);
-                player.Out.SendMessage($"Equipped item  started spell", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-            } */
+            SpellCrafting.ApplySpellcraftEnhancementBuffs(this, player);
         }
 
         /// <summary>
@@ -288,6 +262,8 @@ namespace DOL.GS
         public virtual void OnUnEquipped(GamePlayer player)
         {
             CheckValid(player);
+
+            SpellCrafting.RemoveSpellcraftEnhancementBuffs(this, player);
         }
 
         /// <summary>
@@ -501,8 +477,16 @@ namespace DOL.GS
                 var thresholds = QualityAssessmentService.GetItemThresholds(ItemData.ItemLevelPreEnhancement);
                 delve.Add($"Kill monsters or players to fully enhance this item!");
                 double rewardPercent = 100 / thresholds.totalTicks;
-                delve.Add($"Your item will receive extra quality and an extra level every {rewardPercent}%.");
                 eCraftingSkill skill = (eCraftingSkill)ItemData.EnhancementType;
+
+                if (skill == eCraftingSkill.SpellCrafting || skill == eCraftingSkill.Alchemy)
+                {
+                    delve.Add($"Your item will receive extra quality and its magical enhancement will grow stronger every {rewardPercent}%.");
+                }
+                else
+                {
+                    delve.Add($"Your item will receive extra quality and an extra level every {rewardPercent}%.");
+                }
 
                 // Build list of unique players who will receive rewards
                 var rewardPlayers = new List<string>();
@@ -755,6 +739,8 @@ namespace DOL.GS
                     // let WritePotion handle the rest of the display
                     return;
                 }
+
+                SpellCrafting.AppendSpellcraftEnhancementDelveInfo(output, client.Player, this);
 
 
                 #region Proc1

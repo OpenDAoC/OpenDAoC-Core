@@ -36,10 +36,11 @@ namespace DOL.GS
                 TrashLootSalvageCalculator trashCalc = new TrashLootSalvageCalculator();
                 List<AppInventoryItem> items = new List<AppInventoryItem>();
                 //foreach (var item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
-                foreach (var item in player.Inventory.AllItems)
+                foreach (var item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
                 {
                     AppInventoryItem appItem = new AppInventoryItem(item);
                     appItem.slot = item.SlotPosition;
+                    DbInventoryItem salvageBasis = item;
 
                     SalvageReturn salvageReturn = null;
                     if (appItem.isTrash)
@@ -47,7 +48,7 @@ namespace DOL.GS
                         salvageReturn = trashCalc.GetSalvage(player, item);
                     } else
                     {
-                        salvageReturn = calc.GetSalvage(player, item, false);
+                        salvageReturn = calc.GetSalvage(player, salvageBasis, false);
                     }
                     if (!string.IsNullOrEmpty(salvageReturn.ID) && salvageReturn.Count >= 1)
                     {
@@ -59,7 +60,9 @@ namespace DOL.GS
                             id_nb = salvageReturn.ID,
                             model = materialItem.Model,
                             name = materialItem.Name,
-                            craftSkill = CraftingMgr.GetSkillFriendlyName(TrashLootSalvageCalculator.GetCraftSkillForLoot(item))
+                            craftSkill = CraftingMgr.GetSkillFriendlyName(appItem.isTrash
+                                ? TrashLootSalvageCalculator.GetCraftSkillForLoot(item)
+                                : CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(salvageBasis))
                         };
                     }
                     items.Add(appItem);

@@ -720,6 +720,7 @@ namespace DOL.GS
             if (playerOwner.IsSalvagingOrRepairing)
             {
                 playerOwner.Out.SendMessage(LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "GamePlayer.Attack.InterruptedCrafting"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                EnhanceComplete.TryCancelScheduledEnhancement(playerOwner);
                 playerOwner.CraftTimer.Stop();
                 playerOwner.CraftTimer = null;
                 playerOwner.Out.SendCloseTimerWindow();

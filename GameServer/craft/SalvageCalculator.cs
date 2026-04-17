@@ -478,6 +478,11 @@ namespace DOL.GS.SalvageCalc
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         public SalvageReturn GetSalvage(GamePlayer player, DbInventoryItem Item, bool ignorePlayerSkill = false, int overrideTier = -1)
        {
+            if (Item == null) return new SalvageReturn()
+            {
+               Count = 0,
+               ID = "",
+            };
            SalvageReturn Yield = new SalvageReturn();
 
            //Set some default return values for the returning function

@@ -433,7 +433,7 @@ namespace DOL.GS
             });
         }
          
-        public void OpenWindow(string window)
+        public void OpenWindow(string window, object extraData = null)
         {
             Task.Run( () =>
             {
@@ -451,7 +451,8 @@ namespace DOL.GS
                     dynamic msg = new
                     {
                         Type = BTWebSocketMessageType.OpenWindow,
-                        Data = iii
+                        Data = iii,
+                        ExtraData = extraData
                     };
                     string str = JsonConvert.SerializeObject(msg);
                     _ = BTWebSocketServer.SendTo(token, str);

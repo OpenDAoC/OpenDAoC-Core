@@ -1,16 +1,52 @@
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using DOL.GS.Spells;
 using DOL.GS.ServerProperties;
 using DOL.Language;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Text.Json;
 using System.Linq;
 
 namespace DOL.GS
 {
     public class SpellCrafting : AdvancedCraftingSkill
 	{
+		public sealed class SpellcraftEnhancementBuff
+		{
+			public int Tier { get; init; }
+			public double DamageAdd { get; init; }
+			public double DamageShield { get; init; }
+			public int HealthRegen { get; init; }
+			public int PowerRegen { get; init; }
+			public int EnduranceRegen { get; init; }
+			public int OutOfCombatSpeedPercent { get; init; }
+			public double CraftSpeedBonus { get; init; }
+			public bool ShowClassRelatedDrops { get; init; }
+		}
+
+		private const string SpellcraftEnhancementTierKey = "spellcraftEnhancementTier";
+		private const string SpellcraftEnhancementSpellSlotKey = "spellcraftEnhancementSpellSlot";
+		private const string SpellcraftEnhancementStatSlotKey = "spellcraftEnhancementStatSlot";
+		private const string SpellcraftEnhancementStatPropertyKey = "spellcraftEnhancementStatProperty";
+		private const string SpellcraftEnhancementStatValueKey = "spellcraftEnhancementStatValue";
+		private const int SpellcraftEnhancementBaseSpellId = 980000;
+		private const int UnselectedSpellcraftEnhancementSpellSlot = -1;
+
+		private sealed class SpellcraftEnhancementSpellSpec
+		{
+			public int Slot { get; init; }
+			public eSpellType SpellType { get; init; }
+			public string Name { get; init; }
+			public double Value { get; init; }
+			public double Damage { get; init; }
+			public int Frequency { get; init; }
+			public int DamageType { get; init; }
+			public int ClientEffect { get; init; }
+			public int Icon { get; init; }
+		}
+
         protected override String Profession
         {
             get
@@ -83,6 +119,525 @@ namespace DOL.GS
 			Name = LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, 
 				"Crafting.Name.Evocation");
 			eSkill = eCraftingSkill.SpellCrafting;
+		}
+
+		public static int GetEnhancementTierForLevel(int itemLevel)
+		{
+			if (itemLevel < 10)
+				return 1;
+
+			if (itemLevel < 20)
+				return 2;
+
+			return 3;
+		}
+
+		public static SpellcraftEnhancementBuff GetSpellcraftEnhancementBuff(int tier)
+		{
+			return tier switch
+			{
+				1 => new SpellcraftEnhancementBuff
+				{
+					Tier = 1,
+					DamageAdd = 0.5,
+					DamageShield = 0.5,
+					HealthRegen = 4,
+					PowerRegen = 0,
+					EnduranceRegen = 0,
+					OutOfCombatSpeedPercent = 123,
+					CraftSpeedBonus = 0.05,
+					ShowClassRelatedDrops = true,
+				},
+				2 => new SpellcraftEnhancementBuff
+				{
+					Tier = 2,
+					DamageAdd = 1.0,
+					DamageShield = 1.0,
+					HealthRegen = 6,
+					PowerRegen = 0,
+					EnduranceRegen = 0,
+					OutOfCombatSpeedPercent = 134,
+					CraftSpeedBonus = 0.10,
+					ShowClassRelatedDrops = true,
+				},
+				_ => new SpellcraftEnhancementBuff
+				{
+					Tier = 3,
+					DamageAdd = 1.5,
+					DamageShield = 1.5,
+					HealthRegen = 8,
+					PowerRegen = 1,
+					EnduranceRegen = 1,
+					OutOfCombatSpeedPercent = 145,
+					CraftSpeedBonus = 0.15,
+					ShowClassRelatedDrops = true,
+				},
+			};
+		}
+
+		public static bool TryGetSpellcraftEnhancementTier(DbInventoryItem item, out int tier)
+        {
+            tier = 0;
+
+			if (item?.ItemData == null)
+			{
+				return false;
+			}
+
+			var metadata = item.ItemData.GetMetadata();
+			if (metadata?.AdditionalData == null)
+				return false;
+
+            return TryGetMetadataInt(metadata.AdditionalData, SpellcraftEnhancementTierKey, out tier) && tier > 0;
+		}
+
+		public static SpellcraftEnhancementBuff GetEquippedSpellcraftEnhancementBuff(GamePlayer player)
+		{
+			if (player?.Inventory?.EquippedItems == null)
+				return null;
+
+			SpellcraftEnhancementBuff highestBuff = null;
+
+			foreach (var equippedItem in player.Inventory.EquippedItems)
+			{
+				if (!TryGetSpellcraftEnhancementTier(equippedItem, out int tier))
+					continue;
+
+				if (highestBuff == null || tier > highestBuff.Tier)
+					highestBuff = GetSpellcraftEnhancementBuff(tier);
+			}
+
+			return highestBuff;
+		}
+
+		public static bool HasMobDropVisibilityBonus(GamePlayer player)
+		{
+			return false;
+		}
+
+		public static List<Spell> GetSpellcraftEnhancementSpells(DbInventoryItem item)
+		{
+			List<Spell> spells = new();
+
+            if (!TryGetSpellcraftEnhancementTier(item, out int tier))
+				return spells;
+
+            SpellcraftEnhancementSpellSpec spec = GetSelectedSpellSpec(item, tier);
+			if (spec == null)
+				return spells;
+
+			DbSpell dbSpell = CreateSpellcraftEnhancementSpell(item, tier, spec);
+			spells.Add(new Spell(dbSpell, item.Level));
+
+			return spells;
+		}
+
+		public static bool AppendSpellcraftEnhancementDelveInfo(List<string> output, GamePlayer player, DbInventoryItem item)
+		{
+			if (output == null || player == null || item == null)
+				return false;
+
+			List<Spell> spells = GetSpellcraftEnhancementSpells(item);
+			if (spells.Count == 0)
+				return false;
+
+			SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
+			if (spellLine == null)
+			{
+				output.Add("- Item_Effects Spell Line Missing");
+				output.Add(" ");
+				return true;
+			}
+
+			int requiredLevel = item.LevelRequirement > 0 ? item.LevelRequirement : Math.Min(50, item.Level);
+			if (requiredLevel > 1)
+			{
+				output.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WriteMagicalBonuses.LevelRequired2", requiredLevel));
+				output.Add(" ");
+			}
+
+			foreach (Spell spell in spells)
+			{
+				output.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WriteMagicalBonuses.MagicAbility"));
+
+				ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, spell, spellLine);
+				if (spellHandler != null)
+				{
+					output.AddRange(spellHandler.DelveInfo);
+					output.Add(" ");
+				}
+				else
+				{
+					output.Add("-" + spell.Name + " (Spell Handler Not Implemented)");
+				}
+
+				output.Add("- This spell is active while the item is equipped.");
+				output.Add(" ");
+			}
+
+			return true;
+		}
+
+		public static void ApplySpellcraftEnhancementBuffs(GameInventoryItem item, GamePlayer player)
+		{
+			if (item == null || player == null)
+				return;
+
+			SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
+			if (spellLine == null)
+				return;
+
+			foreach (Spell spell in GetSpellcraftEnhancementSpells(item))
+            {
+				spell.Duration = ushort.MaxValue * 1000;
+                ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, spell, spellLine);
+		
+				spellHandler?.StartSpell(player, item);
+			}
+		}
+
+		public static void ApplySpellcraftEnhancementBuffs(GamePlayer player, int tier, string sourceName, string sourceKey)
+		{
+			if (player == null || tier < 1)
+				return;
+
+			SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
+			if (spellLine == null)
+				return;
+
+			SpellcraftEnhancementSpellSpec spec = GetSelectedSpellSpec(sourceKey, tier);
+			if (spec == null)
+				return;
+
+			Spell spell = new(CreateSpellcraftEnhancementSpell(sourceKey, sourceName, tier, spec), player.Level);
+			spell.Duration = 30000;
+			ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, spell, spellLine);
+			spellHandler?.StartSpell(player);
+		}
+
+		public static void RemoveSpellcraftEnhancementBuffs(GameInventoryItem item, GamePlayer player)
+		{
+			if (item == null || player == null)
+				return;
+
+			List<ECSGameSpellEffect> spellEffects = player.effectListComponent.GetSpellEffects();
+			HashSet<int> spellIds = GetSpellcraftEnhancementSpells(item).Select(spell => spell.ID).ToHashSet();
+
+			foreach (ECSGameSpellEffect effect in spellEffects)
+			{
+				if (!spellIds.Contains(effect.SpellHandler.Spell.ID))
+					continue;
+
+				effect.End();
+			}
+		}
+
+		public static void RemoveSpellcraftEnhancementBuffs(GamePlayer player, int tier, string sourceName, string sourceKey)
+		{
+			if (player == null || tier < 1)
+				return;
+
+			List<ECSGameSpellEffect> spellEffects = player.effectListComponent.GetSpellEffects();
+			SpellcraftEnhancementSpellSpec spec = GetSelectedSpellSpec(sourceKey, tier);
+			if (spec == null)
+				return;
+
+			HashSet<int> spellIds =
+			[
+				new Spell(CreateSpellcraftEnhancementSpell(sourceKey, sourceName, tier, spec), player.Level).ID,
+			];
+
+			foreach (ECSGameSpellEffect effect in spellEffects)
+			{
+				if (!spellIds.Contains(effect.SpellHandler.Spell.ID))
+					continue;
+
+				effect.End();
+			}
+		}
+
+		public static int GetAppliedSpellcraftStatSlot(DbInventoryItem item)
+		{
+			if (item?.ItemData == null)
+				return 0;
+
+			var metadata = item.ItemData.GetMetadata();
+			if (metadata?.AdditionalData == null)
+				return 0;
+
+			return TryGetMetadataInt(metadata.AdditionalData, SpellcraftEnhancementStatSlotKey, out int slot) ? slot : 0;
+		}
+
+		public static bool TryGetSpellcraftEnhancementSpellSlot(DbInventoryItem item, out int slot)
+		{
+			slot = UnselectedSpellcraftEnhancementSpellSlot;
+
+			if (item?.ItemData == null)
+				return false;
+
+			var metadata = item.ItemData.GetMetadata();
+			if (metadata?.AdditionalData == null)
+				return false;
+
+			return TryGetMetadataInt(metadata.AdditionalData, SpellcraftEnhancementSpellSlotKey, out slot) && slot >= 0;
+		}
+
+		public static void SetSpellcraftEnhancementTier(DbItemData itemData, int tier)
+		{
+			if (itemData == null)
+				return;
+
+			var metadata = itemData.GetMetadata() ?? new ItemMetadata();
+			metadata.AdditionalData[SpellcraftEnhancementTierKey] = tier;
+			metadata.AdditionalData[SpellcraftEnhancementSpellSlotKey] = UnselectedSpellcraftEnhancementSpellSlot;
+			metadata.AdditionalData[SpellcraftEnhancementStatSlotKey] = 0;
+			metadata.AdditionalData[SpellcraftEnhancementStatPropertyKey] = 0;
+			metadata.AdditionalData[SpellcraftEnhancementStatValueKey] = 0;
+			itemData.SetMetadata(metadata);
+			itemData.Dirty = true;
+		}
+
+		public static void SetSpellcraftEnhancementSpellSlot(DbItemData itemData, int slot)
+		{
+			if (itemData == null)
+				return;
+
+			var metadata = itemData.GetMetadata() ?? new ItemMetadata();
+			metadata.AdditionalData[SpellcraftEnhancementSpellSlotKey] = slot;
+			itemData.SetMetadata(metadata);
+			itemData.Dirty = true;
+		}
+
+		public static void SetAppliedSpellcraftStat(DbItemData itemData, int slot, eProperty property, int value)
+		{
+			if (itemData == null)
+				return;
+
+			var metadata = itemData.GetMetadata() ?? new ItemMetadata();
+			metadata.AdditionalData[SpellcraftEnhancementStatSlotKey] = slot;
+			metadata.AdditionalData[SpellcraftEnhancementStatPropertyKey] = (int)property;
+			metadata.AdditionalData[SpellcraftEnhancementStatValueKey] = value;
+			itemData.SetMetadata(metadata);
+			itemData.Dirty = true;
+		}
+
+		private static bool TryGetMetadataInt(Dictionary<string, object> additionalData, string key, out int value)
+		{
+			value = 0;
+
+			if (additionalData == null || !additionalData.TryGetValue(key, out object rawValue) || rawValue == null)
+				return false;
+
+			switch (rawValue)
+			{
+				case int intValue:
+					value = intValue;
+					return true;
+				case long longValue:
+					value = (int)longValue;
+					return true;
+				case double doubleValue:
+					value = (int)doubleValue;
+					return true;
+				case string stringValue when int.TryParse(stringValue, out int parsedValue):
+					value = parsedValue;
+					return true;
+				case JsonElement jsonElement when jsonElement.ValueKind == JsonValueKind.Number && jsonElement.TryGetInt32(out int jsonIntValue):
+					value = jsonIntValue;
+					return true;
+				case JsonElement jsonElement when jsonElement.ValueKind == JsonValueKind.String && int.TryParse(jsonElement.GetString(), out int jsonStringValue):
+					value = jsonStringValue;
+					return true;
+				default:
+					return false;
+			}
+		}
+
+		private static SpellcraftEnhancementSpellSpec GetSelectedSpellSpec(DbInventoryItem item, int tier)
+		{
+			List<SpellcraftEnhancementSpellSpec> specs = GetSpellSpecsForTier(tier);
+			if (specs.Count == 0)
+				return null;
+
+			if (TryGetSpellcraftEnhancementSpellSlot(item, out int storedSlot))
+			{
+				SpellcraftEnhancementSpellSpec storedSpec = specs.FirstOrDefault(spec => spec.Slot == storedSlot);
+				if (storedSpec != null)
+					return storedSpec;
+			}
+
+			return GetSelectedSpellSpec(GetSpellcraftEnhancementSourceKey(item), tier);
+		}
+
+		private static SpellcraftEnhancementSpellSpec GetSelectedSpellSpec(string sourceKey, int tier)
+		{
+			List<SpellcraftEnhancementSpellSpec> specs = GetSpellSpecsForTier(tier);
+			if (specs.Count == 0)
+				return null;
+
+			int index = GetStableSelectionIndex(sourceKey, tier, specs.Count);
+			return specs[index];
+		}
+
+		private static string GetSpellcraftEnhancementSourceKey(DbInventoryItem item)
+		{
+			if (item == null)
+				return string.Empty;
+
+			return item.ItemData?.ObjectId
+				?? item.ObjectId
+				?? item.Id_nb
+				?? item.Name
+				?? string.Empty;
+		}
+
+		private static int GetStableSelectionIndex(string sourceKey, int tier, int count)
+		{
+			if (count <= 0)
+				return 0;
+
+			int hash = StringComparer.Ordinal.GetHashCode($"{sourceKey ?? string.Empty}:{tier}") & int.MaxValue;
+			return hash % count;
+		}
+
+		private static string GetSpellcraftEnhancementSpellName(SpellcraftEnhancementSpellSpec spec)
+		{
+			if (spec == null || string.IsNullOrEmpty(spec.Name))
+				return string.Empty;
+
+			const string prefix = "Spellcraft ";
+			return spec.Name.StartsWith(prefix, StringComparison.Ordinal)
+				? spec.Name.Substring(prefix.Length)
+				: spec.Name;
+		}
+
+		private static string DescribeSpellcraftEnhancementSpell(SpellcraftEnhancementSpellSpec spec)
+		{
+			if (spec == null)
+				return string.Empty;
+
+			return spec.SpellType switch
+			{
+				eSpellType.DamageAdd => $"Adds {spec.Damage:0.0} matter damage to your melee attacks while equipped.",
+				eSpellType.DamageShield => $"Returns {spec.Damage:0.0} matter damage to attackers while equipped.",
+				eSpellType.HealthRegenBuff => $"Improves health regeneration by {(int)spec.Value} while equipped.",
+				eSpellType.SpeedEnhancement => $"Grants {(int)spec.Value}% out-of-combat movement speed while equipped.",
+				eSpellType.PowerRegenBuff => "Adds power regeneration while equipped.",
+				eSpellType.EnduranceRegenBuff => "Adds endurance regeneration while equipped.",
+				_ => "Grants a spellcraft enhancement while equipped.",
+			};
+		}
+
+
+		private static List<SpellcraftEnhancementSpellSpec> GetSpellSpecsForTier(int tier)
+		{
+			List<SpellcraftEnhancementSpellSpec> specs = new()
+			{
+				new SpellcraftEnhancementSpellSpec
+				{
+					Slot = 0,
+					SpellType = eSpellType.DamageAdd,
+					Name = "Spellcraft Damage Add",
+					Damage = tier switch { 1 => 0.5, 2 => 1.0, _ => 1.5 },
+					DamageType = (int)eDamageType.Matter,
+					ClientEffect = 11,
+					Icon = 11,
+				},
+				new SpellcraftEnhancementSpellSpec
+				{
+					Slot = 1,
+					SpellType = eSpellType.DamageShield,
+					Name = "Spellcraft Damage Shield",
+					Damage = tier switch { 1 => 0.5, 2 => 1.0, _ => 1.5 },
+					DamageType = (int)eDamageType.Matter,
+					ClientEffect = 51,
+					Icon = 51,
+				},
+				new SpellcraftEnhancementSpellSpec
+				{
+					Slot = 2,
+					SpellType = eSpellType.HealthRegenBuff,
+					Name = "Spellcraft Health Regeneration",
+					Value = tier switch { 1 => 4, 2 => 6, _ => 8 },
+					ClientEffect = 4411,
+					Icon = 4411,
+				},
+				new SpellcraftEnhancementSpellSpec
+				{
+					Slot = 3,
+					SpellType = eSpellType.SpeedEnhancement,
+					Name = "Spellcraft Traveler's Speed",
+					Value = tier switch { 1 => 123, 2 => 134, _ => 145 },
+					ClientEffect = 3608,
+					Icon = 3608,
+				},
+			};
+
+			if (tier >= 3)
+			{
+				specs.Add(new SpellcraftEnhancementSpellSpec
+				{
+					Slot = 4,
+					SpellType = eSpellType.PowerRegenBuff,
+					Name = "Spellcraft Power Regeneration",
+					Value = 1,
+					ClientEffect = 148,
+					Icon = 148,
+				});
+
+				specs.Add(new SpellcraftEnhancementSpellSpec
+				{
+					Slot = 5,
+					SpellType = eSpellType.EnduranceRegenBuff,
+					Name = "Spellcraft Endurance Regeneration",
+					Value = 1,
+					ClientEffect = 149,
+					Icon = 149,
+				});
+			}
+
+			return specs;
+		}
+
+		private static DbSpell CreateSpellcraftEnhancementSpell(DbInventoryItem item, int tier, SpellcraftEnhancementSpellSpec spec)
+		{
+			return CreateSpellcraftEnhancementSpell(item.Id_nb ?? item.Name ?? string.Empty, item.Name, tier, spec);
+		}
+
+		private static DbSpell CreateSpellcraftEnhancementSpell(string sourceKey, string sourceName, int tier, SpellcraftEnhancementSpellSpec spec)
+		{
+			int sourceHash = StringComparer.Ordinal.GetHashCode(sourceKey ?? sourceName ?? string.Empty) & int.MaxValue;
+			int spellId = SpellcraftEnhancementBaseSpellId + (sourceHash % 10000) * 10 + spec.Slot;
+
+			return new DbSpell
+			{
+				SpellID = spellId,
+				Name = $"{spec.Name} {sourceName}",
+				Target = "Group",
+				Type = spec.SpellType.ToString(),
+				Damage = spec.Damage,
+				DamageType = spec.DamageType,
+				Value = spec.Value,
+				Duration = ushort.MaxValue * 100,
+                Frequency = spec.Frequency,
+				Pulse = 0,
+				PulsePower = 0,
+				Range = 0,
+				Radius = 0,
+				Power = 0,
+				CastTime = 0,
+				RecastDelay = 0,
+				InstrumentRequirement = 0,
+				Concentration = 0,
+				ClientEffect = spec.ClientEffect,
+				Icon = spec.Icon,
+				TooltipId = (ushort)(70000 + spec.Slot),
+				MoveCast = true,
+				Uninterruptible = true,
+				Message1 = $"{sourceName} empowers you.",
+				Message2 = $"{sourceName} no longer empowers you.",
+				PackageID = $"SPELLCRAFT_ENHANCEMENT_{tier}",
+			};
 		}
 
 		#region Classic craft functions
@@ -753,9 +1308,9 @@ namespace DOL.GS
 		public static string SC_ENHANCE_PROPERTY (int tier, GameInventoryItem weapon) => $"SC_ENHANCE_PROPERTY_{weapon.Id_nb}_t:{tier}";
 
  
-        public override EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars, bool silent = false)
+		public override EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars, bool silent = false, BTPlayer targetPlayer = null)
         {
-            EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars, silent);
+			EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars, silent, targetPlayer);
 			if (!string.IsNullOrEmpty(response.Error)) return response;
 			List<eProperty> previewProperties = new List<eProperty>();
 			if (response.Preview != null)
@@ -784,11 +1339,11 @@ namespace DOL.GS
                 }
 
                 eProperty propertyToAdd = eProperty.Undefined;
-				if (player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(response.Preview.Tier, weapon)) != default(eProperty))
+				/*if (player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(response.Preview.Tier, weapon)) != default(eProperty))
 				{
 					propertyToAdd = player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(response.Preview.Tier, weapon));
 					previewProperties.Add(propertyToAdd);
-                }
+                }*/
 
 				//double div = (double)(4 + preview.EffectiveTierDifference);
 				//double div = (double)(preview.EffectiveTierDifference * 2);
@@ -823,7 +1378,7 @@ namespace DOL.GS
 					addedStatUtilityValue = 55 - itemUtility;
                 }
 
-                player.Debug($"{response.Preview.Name} addedStatUtilityValue {addedStatUtilityValue} for effectiveTierDifference {response.Preview.EffectiveTierDifference} div {div}, wepUtil {wepUtil} level {weapon.Level}   afterutil: {itemUtility + addedStatUtilityValue}");
+                player.Debug($"{response.Preview.Name} eeaddedStatUtilityValue {addedStatUtilityValue} for effectiveTierDifference {response.Preview.EffectiveTierDifference} div {div}, wepUtil {wepUtil} level {weapon.Level}   afterutil: {itemUtility + addedStatUtilityValue}");
 
                 int addedStatValue = 0;
                 //idk why loop . i im tired
@@ -840,7 +1395,7 @@ namespace DOL.GS
                             player.CharacterClass.ManaStat.StatToProperty(),
                             eProperty.Constitution
                         };
-                        int maxStatForLevel = (int)((double)player.Level * 1.5d);
+                        int maxStatForLevel = (int)((double)weapon.Level * 1.5d);
 
                         propertyToAdd = playerMainProperties.Where(a => !previewProperties.Contains(a) && player.ItemBonus[a] < maxStatForLevel).FirstOrDefault();
                         if (propertyToAdd != eProperty.Undefined)
@@ -851,7 +1406,7 @@ namespace DOL.GS
                         }
                     }
                     else
-                    {
+                    { 
                         validStatsToPick = validStatsToPick.OrderBy(a => System.Guid.NewGuid().ToString()).ToList();
                         foreach (var valid in validStatsToPick)
                         {
@@ -860,17 +1415,17 @@ namespace DOL.GS
                             int maxForLevel = 0;
                             if (valid >= eProperty.Resist_First && valid <= eProperty.Resist_Last)
                             {
-                                maxForLevel = (int)((double)player.Level);
+                                maxForLevel = (int)((double)weapon.Level);
                                 addedStatValue = (int)(addedStatUtilityValue / 2);
                             }
                             else if (valid == eProperty.MaxHealth)
                             {
-                                maxForLevel = (int)((double)player.Level * 1.5);
+                                maxForLevel = (int)((double)weapon.Level * 1.5);
                                 addedStatValue = (int)(addedStatUtilityValue / 0.25);
                             }
                             else if (valid >= eProperty.Skill_First && valid <= eProperty.Skill_Last)
                             {
-                                maxForLevel = (int)((double)player.Level * 1.1);
+                                maxForLevel = (int)((double)weapon.Level * 1.1);
                                 addedStatValue = (int)(addedStatUtilityValue / 2);
                             }
                             else
@@ -882,7 +1437,7 @@ namespace DOL.GS
                             {
                                 propertyToAdd = valid;
 
-                                player.Debug($"Set stat to random property ({propertyToAdd} as its below {maxForLevel}");
+                                player.Debug($"Set stat to random property ({propertyToAdd} as its below {maxForLevel} addedStatUtilityValue: {addedStatUtilityValue}");
 
                                 break;
                             }
@@ -895,7 +1450,15 @@ namespace DOL.GS
 
 				player.TempProperties.SetProperty(SC_ENHANCE_PROPERTY(response.Preview.Tier, weapon), propertyToAdd);
                 response.Preview.statToAdd = SkillBase.GetPropertyName(propertyToAdd);
-                response.Preview.statToAddValue = (int)addedStatUtilityValue;
+                response.Preview.statToAddValue = (int)addedStatValue;
+
+				SpellcraftEnhancementSpellSpec selectedSpell = GetSelectedSpellSpec(weapon, response.Preview.Tier > 0 ? response.Preview.Tier : GetEnhancementTierForLevel(weapon.Level));
+				if (selectedSpell != null)
+				{
+					response.Preview.spellcraftSpellName = GetSpellcraftEnhancementSpellName(selectedSpell);
+					response.Preview.spellcraftSpellDescription = DescribeSpellcraftEnhancementSpell(selectedSpell);
+					response.Preview.spellcraftSpellIcon = selectedSpell.Icon;
+				}
 
             }
 
@@ -1148,40 +1711,38 @@ namespace DOL.GS
 
         public override EnhancementResult EnhanceItem(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, EnhancementPreview preview, DbItemUnique unique, GameInventoryItem originalItem)
         {
-            if (string.IsNullOrEmpty(preview.statToAdd) || preview.statToAddValue == 0)
+			if (originalItem?.ItemData != null)
 			{
-                enhancerPlayer.Out.SendMessage($"Something went wrong, no stat to add?", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+				int tier = preview?.Tier > 0 ? preview.Tier : GetEnhancementTierForLevel(originalItem.Level);
+				SetSpellcraftEnhancementTier(originalItem.ItemData, tier);
 
-				return null;
-            }
-			//eProperty statToAdd = SkillBase.GetPropertyFromName(preview.statToAdd);
-			eProperty statToAdd = playerWithItemBeingEnhanced.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(preview.Tier,originalItem));
-            for (int i = 0; i < 10; i++)
-            {
-                if (unique.GetBonusType2(i) == 0)
-                {
-                    playerWithItemBeingEnhanced.Out.SendMessage($"{i} is empty, adding stat here", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    unique.SetBonusAmount2(i, preview.statToAddValue);
-                    unique.SetBonusType(i, (int)statToAdd);
+				SpellcraftEnhancementSpellSpec selectedSpell = GetSelectedSpellSpec(originalItem, tier);
+				if (selectedSpell != null)
+					SetSpellcraftEnhancementSpellSlot(originalItem.ItemData, selectedSpell.Slot);
+			}
 
-                    break;
-                }
-                else
-                {
+			if (originalItem?.IsCrafted == true && originalItem.ItemData != null)
+			{
+				int previousStatSlot = GetAppliedSpellcraftStatSlot(originalItem);
+				if (previousStatSlot is >= 1 and <= 4)
+				{
+					unique.SetBonusType(previousStatSlot - 1, 0);
+					unique.SetBonusAmount2(previousStatSlot - 1, 0);
+				}
+			}
 
-                    playerWithItemBeingEnhanced.Debug($"{i} is not empty, cant add stat here");
-                }
-            }
             return new EnhancementResult();
 
         }
         public override List<string> EnhancementCompletionMessages(GamePlayer player, EnhancementPreview preview, DbItemUnique unique)
         {
             List<string> msgs = new List<string>();
-            if (!string.IsNullOrEmpty(preview.statToAdd))
-            {
-				msgs.Add($"You have successfully added {preview.statToAddValue} {preview.statToAdd} to {unique.Name}!");
-            }
+			int tier = preview?.Tier > 0 ? preview.Tier : GetEnhancementTierForLevel(unique.Level);
+			SpellcraftEnhancementSpellSpec selectedSpell = GetSelectedSpellSpec(unique.Id_nb ?? unique.Name ?? string.Empty, tier);
+			msgs.Add($"{unique.Name} now carries Spellcraft Enhancement tier {tier}.");
+			msgs.Add(selectedSpell != null
+				? $"The item grants {GetSpellcraftEnhancementSpellName(selectedSpell)} while equipped."
+				: "The item grants a spellcraft enhancement while equipped.");
             return msgs;
         }
     }

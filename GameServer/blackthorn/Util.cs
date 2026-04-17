@@ -332,7 +332,19 @@ namespace DOL.GS
 
         public static DbItemData GetItemData(this DbInventoryItem item)
         {
-            return GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb); 
+            if (item == null)
+                return null;
+
+            if (item.ItemData != null)
+                return item.ItemData;
+
+            if (!string.IsNullOrEmpty(item.ObjectId))
+            {
+                DbItemData itemData = GameServer.Database.FindObjectByKey<DbItemData>(item.ObjectId);
+                if (itemData != null)
+                    return itemData;
+            }
+            return null;
         }
 
         public static BTPlayer GetRequestor(this DbLfgJoinRequest request)

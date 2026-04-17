@@ -76,19 +76,21 @@ namespace Blackthorn.GS
             return npc is GameTrainer trainer && trainer.TrainedClass == (eCharacterClass)player.CharacterClass.ID;
         }
 
+        const string uuid = "BackupStyleTutorialQuest";
         public static void InitializeBackupStyleTutorialQuest()
         {
             return;
             try
             {
-                var existingQuest = GameServer.Database.FindObjectByKey<DBRewardQuest>(BACKUP_STYLE_TUTORIAL_QUEST_ID);
+                var existingQuest = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("UUID").IsEqualTo(uuid));
                 if (existingQuest != null)
                 {
-                    if (GameObject.DataQuestCache.Any(q => q.ID == BACKUP_STYLE_TUTORIAL_QUEST_ID) == false)
-                        GameObject.AddDataQuestToCache(new BackupStyleTutorialQuest(existingQuest));
+                    if (GameObject.DataQuestCache.Any(q => q.DBDataQuest.UUID == uuid) == false)
+                        GameObject.AddDataQuestToCache(new EnhancementTutorialQuest(existingQuest));
 
                     return;
                 }
+
 
                 var dbQuest = new DBRewardQuest
                 {
@@ -109,6 +111,7 @@ namespace Blackthorn.GS
                     Type = 0,
                     StartTime = DateTime.UtcNow,
                     Creator = "BackupStyleTutorialQuest",
+                    UUID = uuid,
                     NumberOfOptionalRewards = 0,
                     ClassType = typeof(BackupStyleTutorialQuest).FullName
                 };

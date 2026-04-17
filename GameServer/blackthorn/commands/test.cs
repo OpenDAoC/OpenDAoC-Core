@@ -56,6 +56,15 @@ namespace DOL.GS.Commands
         public void OnCommand(GameClient client, string[] args)
         {
             BTPlayer player = client.Player as BTPlayer;
+            if (player == null)
+                return;
+
+            if (args.Length < 2)
+            {
+                player.Out.SendMessage("Usage: /test scbuff <1|2|3|clear>", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
             switch (args[1])
             {
                 /*
@@ -69,6 +78,10 @@ namespace DOL.GS.Commands
                         UpdateItemPrices.StartScript(items);
                         break;
                     }*/
+                case "icq":
+                IntroductionToCraftingQuest.InitializeIntroductionToCraftingQuest();
+                player.Out.SendMessage($"Done", eChatType.CT_Staff, eChatLoc.CL_PopupWindow);
+                break;
                 case "yellowxp":
                     if (player.TargetObject == null)
                     {
@@ -218,6 +231,35 @@ namespace DOL.GS.Commands
                         player.TempProperties.SetProperty("effectidtest", id);
                         player.Out.SendSpellEffectAnimation(player, player, id, 0, false, 1);
                         player.Out.SendMessage($"Showing id {id}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    }
+                    break;
+                case "scbuff":
+                    {
+                        const string sourceName = "Spellcraft Test Buff";
+                        const string sourceKey = "TEST_SPELLCRAFT_BUFF";
+
+                        if (args.Length < 3)
+                        {
+                            player.Out.SendMessage("Usage: /test scbuff <1|2|3|clear>", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+
+                        SpellCrafting.RemoveSpellcraftEnhancementBuffs(player, 3, sourceName, sourceKey);
+
+                        if (args[2].Equals("clear", StringComparison.OrdinalIgnoreCase))
+                        {
+                            player.Out.SendMessage("Cleared spellcraft test buffs.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                            break;
+                        }
+
+                        if (!int.TryParse(args[2], out int tier) || tier < 1 || tier > 3)
+                        {
+                            player.Out.SendMessage("Usage: /test scbuff <1|2|3|clear>", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+
+                        SpellCrafting.ApplySpellcraftEnhancementBuffs(player, tier, sourceName, sourceKey);
+                        player.Out.SendMessage($"Applied spellcraft test buff tier {tier}.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                     }
                     break;
                 case "loadpostings":

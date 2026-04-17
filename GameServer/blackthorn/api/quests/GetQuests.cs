@@ -28,6 +28,7 @@ namespace DOL.GS
             2,
             4,
             9,
+            IntroductionToCraftingQuest.INTRODUCTION_TO_CRAFTING_QUEST_ID,
             BackupStyleTutorialQuest.BACKUP_STYLE_TUTORIAL_QUEST_ID
         };
 

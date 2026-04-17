@@ -1,9 +1,11 @@
 using System;
 using System.Collections;
 using System.Threading;
+using BlackthornLauncher;
 using DOL.Database;
 using DOL.Events;
 using DOL.Language;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
@@ -111,6 +113,7 @@ namespace DOL.GS
             return list;
         }
 
+        
         public override void LoadFromDatabase(DataObject obj)
         {
             DbWorldObject item = obj as DbWorldObject;
@@ -257,7 +260,17 @@ namespace DOL.GS
                 btPlayer.OnDoAction(EPlayerAction.InteractWithObject, new DOL.Events.InteractEventArgs(player));
             }
 
+            if (player is BTPlayer p && (this.Name.ToLower() == "forge" || this.Name.ToLower() == "lathe" || this.Name.ToLower() == "loom" || this.Name.ToLower() == "alchemy table"))
+            {
+                object extraData = null;
+                p.WebSocket.OpenWindow("Craft", extraData);
+            }
             return true;
+        }
+
+        public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
+        {
+            return base.ReceiveItem(source, item);
         }
     }
 }

@@ -1110,6 +1110,7 @@ namespace DOL.GS
 
             if (CraftTimer != null)
             {
+                EnhanceComplete.TryCancelScheduledEnhancement(this);
                 CraftTimer.Stop();
                 CraftTimer = null;
             }
@@ -5617,6 +5618,7 @@ namespace DOL.GS
             if (IsSalvagingOrRepairing)
             {
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.InterruptedCrafting"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                EnhanceComplete.TryCancelScheduledEnhancement(this);
                 CraftTimer.Stop();
                 CraftTimer = null;
                 Out.SendCloseTimerWindow();
@@ -6712,6 +6714,7 @@ namespace DOL.GS
             if (IsSalvagingOrRepairing)
             {
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.InterruptedCrafting"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                EnhanceComplete.TryCancelScheduledEnhancement(this);
                 CraftTimer.Stop();
                 CraftTimer = null;
                 Out.SendCloseTimerWindow();
@@ -10912,12 +10915,27 @@ namespace DOL.GS
             if (floorObject is GameHouseVault && floorObject.CurrentHouse != null)
             {
                 GameHouseVault houseVault = floorObject as GameHouseVault;
-                if (houseVault.Detach(this))
+                DbItemTemplate template = GameServer.Database.FindObjectByKey<DbItemTemplate>(houseVault.TemplateID);
+
+                if (template == null)
                 {
-                    DbItemTemplate template = GameServer.Database.FindObjectByKey<DbItemTemplate>(houseVault.TemplateID);
-                    Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, GameInventoryItem.Create(template));
+                    Out.SendMessage("Couldn't pick up that house vault due to an internal error.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                DbInventoryItem inventoryItem = GameInventoryItem.Create(template);
+
+                if (Inventory.FindFirstPartiallyFullSlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack, inventoryItem) == eInventorySlot.Invalid)
+                {
+                    Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.BackpackFull"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                if (houseVault.Detach(this) && Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, inventoryItem))
+                {
                     InventoryLogging.LogInventoryAction("(HOUSE;" + floorObject.CurrentHouse.HouseNumber + ")", this, eInventoryActionType.Other, template);
                 }
+
                 return;
             }
 
@@ -11802,7 +11820,7 @@ namespace DOL.GS
             }
             void HandleCraftingSkills(DbAccountXCrafting craftingForRealm)
             {
-                CraftingPrimarySkill = (eCraftingSkill)DBCharacter.CraftingPrimarySkill;
+                m_craftingForRealm = craftingForRealm;
                 lock (_craftingLock)
 				{
                     m_craftingSkills = new Dictionary<eCraftingSkill, int>();
@@ -11824,6 +11842,12 @@ namespace DOL.GS
                     }
 
                 }
+
+                SetPrimaryCraftingSkill(GetInitialPrimaryCraftingSkill());
+
+                DbAccountXCrafting accountCrafting = EnsureCraftingForRealm();
+                if (accountCrafting != null)
+                    accountCrafting.SerializedCraftingSkills = SerializeCraftingSkills();
                 /*
                 if (craftingForRealm == null)
                 {
@@ -12288,25 +12312,19 @@ namespace DOL.GS
 		{
 			if (DBCharacter == null)
 				return;
-             
-			DBCharacter.CraftingPrimarySkill = (byte)CraftingPrimarySkill;
 
-			string cs = "";
+            string serializedCraftingSkills = SerializeCraftingSkills();
 
-			if (CraftingPrimarySkill != eCraftingSkill.NoCrafting)
-			{
-				lock (_craftingLock)
-				{
-					foreach (KeyValuePair<eCraftingSkill, int> de in m_craftingSkills)
-					{
-						if (cs.Length > 0) cs += ";";
+            DBCharacter.CraftingPrimarySkill = (byte)CraftingPrimarySkill;
+            DBCharacter.SerializedCraftingSkills = serializedCraftingSkills;
 
-						cs += Convert.ToInt32(de.Key) + "|" + Convert.ToInt32(de.Value);
-					}
-				}
-			}
-
-			DBCharacter.SerializedCraftingSkills = cs;
+            DbAccountXCrafting accountCrafting = EnsureCraftingForRealm();
+            if (accountCrafting != null)
+            {
+                PersistPrimaryCraftingMetadata();
+                accountCrafting.SerializedCraftingSkills = serializedCraftingSkills;
+                GameServer.Database.SaveObject(accountCrafting);
+            }
 		}
 
         #endregion
@@ -13075,6 +13093,12 @@ namespace DOL.GS
             if (!AvailableQuestIndexes.TryDequeue(out byte index))
                 index = (byte) QuestList.Count;
 
+            log.Info($"Attempting to refresh quest goals");
+            if (quest is DQRewardQ dq && dq.Goals.Count > 0 && dq.Goals.Any(a => !a.IsActive))
+            {
+                dq.RefreshActiveGoals();
+                log.Info($"Refreshed active goals for quest");
+            }
             bool addedq = QuestList.TryAdd(quest, index);
             quest.OnQuestAssigned(this);
             Out.SendQuestUpdate(quest);
@@ -13207,6 +13231,10 @@ namespace DOL.GS
         /// </summary>
         protected eCraftingSkill m_craftingPrimarySkill = 0;
 
+        protected DbAccountXCrafting m_craftingForRealm;
+
+        private static readonly TimeSpan PrimaryCraftingSkillChangeCooldown = TimeSpan.FromHours(24);
+
         /// <summary>
         /// Get all player crafting skill and their value
         /// </summary>
@@ -13221,7 +13249,213 @@ namespace DOL.GS
         public eCraftingSkill CraftingPrimarySkill
         {
             get { return m_craftingPrimarySkill; }
-            set { m_craftingPrimarySkill = value; }
+            private set { m_craftingPrimarySkill = value; }
+        }
+
+        private eCraftingSkill GetInitialPrimaryCraftingSkill()
+        {
+            eCraftingSkill legacyPrimarySkill = eCraftingSkill.BasicCrafting;
+
+            if (DBCharacter != null && Enum.IsDefined(typeof(eCraftingSkill), DBCharacter.CraftingPrimarySkill))
+                legacyPrimarySkill = (eCraftingSkill)DBCharacter.CraftingPrimarySkill;
+
+            if (legacyPrimarySkill == eCraftingSkill.NoCrafting)
+                legacyPrimarySkill = eCraftingSkill.BasicCrafting;
+
+            if (m_craftingForRealm == null)
+                return legacyPrimarySkill;
+
+            eCraftingSkill accountPrimarySkill = Enum.IsDefined(typeof(eCraftingSkill), m_craftingForRealm.CraftingPrimarySkill)
+                ? (eCraftingSkill)m_craftingForRealm.CraftingPrimarySkill
+                : eCraftingSkill.NoCrafting;
+
+            return accountPrimarySkill == eCraftingSkill.NoCrafting ? legacyPrimarySkill : accountPrimarySkill;
+        }
+
+        private string SerializeCraftingSkills()
+        {
+            lock (_craftingLock)
+            {
+                if (m_craftingSkills.Count == 0)
+                    return string.Empty;
+
+                StringBuilder builder = new StringBuilder();
+                foreach (KeyValuePair<eCraftingSkill, int> craftingSkill in m_craftingSkills.OrderBy(entry => (int)entry.Key))
+                {
+                    if (builder.Length > 0)
+                        builder.Append(';');
+
+                    builder.Append((int)craftingSkill.Key);
+                    builder.Append('|');
+                    builder.Append(craftingSkill.Value);
+                }
+
+                return builder.ToString();
+            }
+        }
+
+        private DbAccountXCrafting EnsureCraftingForRealm()
+        {
+            if (m_craftingForRealm != null)
+                return m_craftingForRealm;
+
+            if (Client?.Account == null)
+                return null;
+
+            m_craftingForRealm = DOLDB<DbAccountXCrafting>.SelectObject(DB.Column("AccountID").IsEqualTo(AccountName).And(DB.Column("Realm").IsEqualTo(Realm)));
+            if (m_craftingForRealm != null)
+                return m_craftingForRealm;
+
+            m_craftingForRealm = new DbAccountXCrafting
+            {
+                AccountId = AccountName,
+                Realm = (int)Realm,
+                CraftingPrimarySkill = (int)(CraftingPrimarySkill == eCraftingSkill.NoCrafting ? GetInitialPrimaryCraftingSkill() : CraftingPrimarySkill),
+                SerializedCraftingSkills = SerializeCraftingSkills(),
+                LastPrimarySkillChange = DateTime.MinValue
+            };
+
+            GameServer.Database.AddObject(m_craftingForRealm);
+            return m_craftingForRealm;
+        }
+
+        private void PersistPrimaryCraftingMetadata()
+        {
+            DbAccountXCrafting accountCrafting = EnsureCraftingForRealm();
+            if (accountCrafting == null)
+                return;
+
+            accountCrafting.CraftingPrimarySkill = (int)CraftingPrimarySkill;
+        }
+
+        public virtual bool IsLegendaryCraftingSkill(eCraftingSkill skill)
+        {
+            if (skill == eCraftingSkill.NoCrafting || skill == eCraftingSkill.BasicCrafting)
+                return false;
+
+            return GetCraftingSkillValue(skill) >= 1000;
+        }
+
+        public virtual bool HasPrimaryCraftingBenefits(eCraftingSkill skill)
+        {
+            if (skill == eCraftingSkill.NoCrafting)
+                return false;
+
+            return CraftingPrimarySkill == skill;
+        }
+
+        public virtual bool CanAccessCraftingOrdersFor(eCraftingSkill skill)
+        {
+            return skill != eCraftingSkill.NoCrafting && CraftingPrimarySkill == skill;
+        }
+
+        public virtual long GetPrimaryCraftingRespecCost(eCraftingSkill requestedSkill)
+        {
+            eCraftingSkill currentPrimarySkill = CraftingPrimarySkill;
+            if (currentPrimarySkill == eCraftingSkill.NoCrafting || currentPrimarySkill == eCraftingSkill.BasicCrafting || currentPrimarySkill == requestedSkill)
+                return 0;
+
+            if (IsLegendaryCraftingSkill(currentPrimarySkill))
+                return 0;
+
+            int currentSkillValue = Math.Max(0, GetCraftingSkillValue(currentPrimarySkill));
+            if (currentSkillValue <= 100)
+                return 0;
+
+            return Money.GetMoney(0, 0, currentSkillValue, 0, 0);
+        }
+
+        public virtual bool TryChangePrimaryCraftingSkill(eCraftingSkill requestedSkill, out string failureMessage, out long respecCost)
+        {
+            failureMessage = string.Empty;
+            respecCost = 0;
+
+            if (!Enum.IsDefined(typeof(eCraftingSkill), requestedSkill) || requestedSkill == eCraftingSkill.NoCrafting)
+            {
+                failureMessage = "That tradeskill cannot be selected as your primary tradeskill.";
+                return false;
+            }
+
+            if (CraftingPrimarySkill == requestedSkill)
+            {
+                failureMessage = "Your primary crafting skill is already set to " + requestedSkill + ".";
+                return false;
+            }
+
+            DbAccountXCrafting accountCrafting = EnsureCraftingForRealm();
+            eCraftingSkill currentPrimarySkill = CraftingPrimarySkill;
+            bool isSwitchingFromEstablishedPrimary = currentPrimarySkill != eCraftingSkill.NoCrafting && currentPrimarySkill != eCraftingSkill.BasicCrafting;
+            bool legendaryPrimarySkill = IsLegendaryCraftingSkill(currentPrimarySkill);
+
+            if (isSwitchingFromEstablishedPrimary && !legendaryPrimarySkill)
+            {
+                DateTime lastChange = accountCrafting?.LastPrimarySkillChange ?? DateTime.MinValue;
+                if (lastChange != DateTime.MinValue)
+                {
+                    TimeSpan remaining = lastChange.Add(PrimaryCraftingSkillChangeCooldown) - DateTime.UtcNow;
+                    if (remaining > TimeSpan.Zero)
+                    {
+                        failureMessage = $"You may only switch your primary crafting skill once every 24 hours. Time remaining: {remaining.Hours:D2}h {remaining.Minutes:D2}m.";
+                        return false;
+                    }
+                }
+            }
+
+            respecCost = GetPrimaryCraftingRespecCost(requestedSkill);
+            if (respecCost > 0 && GetCurrentMoney() < respecCost)
+            {
+                failureMessage = "You need " + Money.GetString(respecCost) + " to change your primary crafting skill.";
+                return false;
+            }
+
+            if (respecCost > 0 && !RemoveMoney(respecCost))
+            {
+                failureMessage = "Unable to take the respec fee right now. Please try again.";
+                return false;
+            }
+
+            if (!SetPrimaryCraftingSkill(requestedSkill))
+            {
+                failureMessage = "Unable to update your primary crafting skill right now.";
+                return false;
+            }
+
+            if (accountCrafting != null)
+            {
+                if (isSwitchingFromEstablishedPrimary)
+                    accountCrafting.LastPrimarySkillChange = DateTime.UtcNow;
+
+                PersistPrimaryCraftingMetadata();
+                GameServer.Database.SaveObject(accountCrafting);
+            }
+
+            return true;
+        }
+
+        public virtual bool SetPrimaryCraftingSkill(eCraftingSkill primaryCraftingSkill, bool sendUpdates = false, bool triggerCraftingAction = false)
+        {
+            if (!Enum.IsDefined(typeof(eCraftingSkill), primaryCraftingSkill))
+                return false;
+
+            CraftingPrimarySkill = primaryCraftingSkill;
+
+            if (DBCharacter != null)
+                DBCharacter.CraftingPrimarySkill = (byte)primaryCraftingSkill;
+
+            DbAccountXCrafting accountCrafting = EnsureCraftingForRealm();
+            if (accountCrafting != null)
+                PersistPrimaryCraftingMetadata();
+
+            if (sendUpdates)
+            {
+                Out.SendUpdatePlayer();
+                Out.SendUpdateCraftingSkills();
+            }
+
+            if (triggerCraftingAction && this is BTPlayer btPlayer)
+                btPlayer.OnDoAction(EPlayerAction.CraftItem, new ChooseCraftingSkillEventArgs(CraftingPrimarySkill));
+
+            return true;
         }
 
         /// <summary>
@@ -13400,7 +13634,7 @@ namespace DOL.GS
             if (skill == eCraftingSkill.NoCrafting) return false;
 
             if (CraftingPrimarySkill == eCraftingSkill.NoCrafting)
-                CraftingPrimarySkill = eCraftingSkill.BasicCrafting;
+                SetPrimaryCraftingSkill(eCraftingSkill.BasicCrafting);
 
             lock (_craftingLock)
             {
@@ -13424,7 +13658,7 @@ namespace DOL.GS
             if (skill == eCraftingSkill.NoCrafting) return false;
 
             if (CraftingPrimarySkill == eCraftingSkill.NoCrafting)
-                CraftingPrimarySkill = eCraftingSkill.BasicCrafting;
+                SetPrimaryCraftingSkill(eCraftingSkill.BasicCrafting);
 
             lock (_craftingLock)
             {
