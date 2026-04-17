@@ -189,9 +189,8 @@ namespace DOL.GS
             AddStep(ClientService.Instance, ClientService.Instance.EndTick);
 
             // [BT] Disabled.
-            // AddStep(DailyQuestService.Instance, DailyQuestService.Instance.Tick);
-            // AddStep(WeeklyQuestService.Instance, WeeklyQuestService.Instance.Tick);
-            // AddStep(MonthlyQuestService.Instance, MonthlyQuestService.Instance.Tick);
+            // AddStep(RolloverSchedulerService.Instance, RolloverSchedulerService.Instance.Tick);
+            // PeriodicQuestService.Initialize(); // Ticks via RolloverSchedulerService.
 
             GameServiceContext.Current.Value = null;
 
