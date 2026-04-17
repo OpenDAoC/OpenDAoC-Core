@@ -15,23 +15,35 @@ import { useEffect, useState } from "react";
 import Salvage from "../salvage";
 import { useListen } from "../../hooks/useListen";
 import Enhance from "../enhance";
-import { useLocalStorage } from "@uidotdev/usehooks";
 import { websocketService } from "../../services/websocketService";
 import { isTauri } from "../../http/http";
 
-function CraftContainer() {
-  const [tabJson] = useLocalStorage("Tab", { tab: "Enhance" });
-  const { tab } = tabJson;
-  console.log("Tab", tab);
+type CraftTab = "Craft" | "Salvage" | "Enhance";
 
-  const [selectedTab, setSelectedTab] = useState<
-    "Craft" | "Salvage" | "Enhance"
-  >("Enhance");
-  useEffect(() => {
-    if (tab) {
-      setSelectedTab(tab as "Craft" | "Salvage" | "Enhance");
+const readSelectedTab = (): CraftTab => {
+  const rawTab = localStorage.getItem("Tab");
+  if (!rawTab) {
+    return "Enhance";
+  }
+
+  try {
+    const parsed = JSON.parse(rawTab);
+    if (
+      parsed?.tab === "Craft" ||
+      parsed?.tab === "Salvage" ||
+      parsed?.tab === "Enhance"
+    ) {
+      return parsed.tab;
     }
-  }, [tab]);
+  } catch (error) {
+    console.warn("[Craft Cont] Failed to parse Tab localStorage", error);
+  }
+
+  return "Enhance";
+};
+
+function CraftContainer() {
+  const [selectedTab, setSelectedTab] = useState<CraftTab>(readSelectedTab);
 
   const SIZE = {
     Width: 461,
@@ -51,6 +63,21 @@ function CraftContainer() {
     if (!isTauri) {
       websocketService.checkConnected();
     }
+  }, []);
+
+  useEffect(() => {
+    const syncWindowContext = () => {
+      setSelectedTab(readSelectedTab());
+    };
+
+    syncWindowContext();
+    window.addEventListener("storage", syncWindowContext);
+    window.addEventListener("btui-tab-updated", syncWindowContext);
+
+    return () => {
+      window.removeEventListener("storage", syncWindowContext);
+      window.removeEventListener("btui-tab-updated", syncWindowContext);
+    };
   }, []);
 
   useEffect(() => {

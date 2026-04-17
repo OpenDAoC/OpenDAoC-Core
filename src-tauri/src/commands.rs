@@ -284,9 +284,10 @@ pub struct OpenWindowDto {
     window_name: String,
 }
 
-#[derive(serde::Deserialize)]
+#[derive(Debug, serde::Deserialize)]
 pub struct OpenWindowExtra {
     scale: Option<f64>,
+    payload: Option<serde_json::Value>,
 }
 
 #[derive(serde::Deserialize, Debug)]
@@ -294,6 +295,35 @@ pub struct WindowPosConfig {
     x: f64,
     y: f64,
     windowScale: f64,
+}
+
+fn build_window_storage_script(
+    tab_name: Option<&str>,
+    payload: Option<&serde_json::Value>,
+) -> String {
+    let mut script = String::new();
+
+    if let Some(tab) = tab_name {
+        let tab_json = serde_json::to_string(tab).unwrap_or_else(|_| "\"Craft\"".to_string());
+        script.push_str(&format!(
+            "localStorage.setItem('Tab', JSON.stringify({{ tab: {} }}));window.dispatchEvent(new CustomEvent('btui-tab-updated', {{ detail: {{ tab: {} }} }}));",
+            tab_json, tab_json
+        ));
+    }
+
+    if let Some(data) = payload {
+        let payload_json = data.to_string();
+        script.push_str(&format!(
+            "localStorage.setItem('WindowExtraData', JSON.stringify({}));window.dispatchEvent(new CustomEvent('btui-window-extra-data', {{ detail: {} }}));",
+            payload_json, payload_json
+        ));
+    } else {
+        script.push_str(
+            "localStorage.removeItem('WindowExtraData');window.dispatchEvent(new CustomEvent('btui-window-extra-data'));",
+        );
+    }
+
+    script
 }
 
 #[tauri::command]
@@ -304,6 +334,7 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
     let mut height: f64 = 785.0;
     let mut type_str = "Intro";
     let mut init_script = String::new();
+    let mut tab_name: Option<&str> = None;
 
     // Match logic from OpenWindowHandler.ts
     match dto.window_name.as_str() {
@@ -329,11 +360,7 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
             url = "/btui/craft".to_string();
             width = 650.0;
             type_str = "Craft";
-            if dto.window_name == "Enhance" {
-                init_script.push_str("localStorage.setItem('Tab', JSON.stringify({ tab: 'Enhance' }));");
-            } else {
-                init_script.push_str("localStorage.setItem('Tab', JSON.stringify({ tab: 'Craft' }));");
-            }
+            tab_name = Some(if dto.window_name == "Enhance" { "Enhance" } else { "Craft" });
             window_name_label = "Craft".to_string();
         }
         "Customise" => {
@@ -401,6 +428,13 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
         _ => {}
     }
 
+    init_script.push_str(&build_window_storage_script(
+        tab_name,
+        extra_data.as_ref().and_then(|extra| extra.payload.as_ref()),
+    ));
+
+
+    log::info!("[WindowHandler] open_webview_window called with label: {}, url: {}, type: {}, extra_data: {:?}", window_name_label, url, type_str, extra_data);
     let label_lower = window_name_label.to_lowercase();
     
     // Check if window exists
@@ -415,6 +449,14 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
                     log::info!("[WindowHandler] Sending scale update to window: {}", scale);
                 }
             }
+        }
+
+        let storage_script = build_window_storage_script(
+            tab_name,
+            extra_data.as_ref().and_then(|extra| extra.payload.as_ref()),
+        );
+        if !storage_script.is_empty() {
+            let _ = win.eval(&storage_script);
         }
 
         // Disable animations FIRST before any other window operations
