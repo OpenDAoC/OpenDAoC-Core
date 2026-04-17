@@ -79,6 +79,17 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             };
             log::info!("[Tray] Showing active windows, restore list: {:?}", to_restore);
 
+            // Arm the debounce BEFORE the show loop. Each w.show() call is
+            // synchronous (blocks on a cross-thread SendMessage). While blocked,
+            // Windows delivers WinEvent callbacks re-entrantly to the hook
+            // thread. Those callbacks can hit the "Other" branch and call
+            // HIDE_OVERLAYS, immediately re-hiding the window that was just
+            // shown. Arming the debounce here suppresses those re-entrant hides.
+            #[cfg(windows)]
+            if !to_restore.is_empty() {
+                crate::win_help::window_listener::note_overlays_shown();
+            }
+
             let mut any_restored = false;
 
             // Restore windows tracked by our own hide-list.

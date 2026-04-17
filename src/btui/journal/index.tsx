@@ -12,6 +12,7 @@ import DetailedQuest from "../components/DetailedQuest";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { WindowType } from "../../util";
 import { Quest, QuestStep } from "../../models/Quest";
+import { useListen } from "../../hooks/useListen";
 
 export class QuestCategory {
   name!: string;
@@ -160,6 +161,8 @@ function Journal() {
       }*/
     }
   };
+
+  useListen("btwebsocketmessage", onWebsocketMessage);
 
   /*
   const questCategories_old: QuestCategory[] = [
