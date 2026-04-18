@@ -326,7 +326,7 @@ namespace DOL.GS
 					return false;
 
 				// -----------------------------------------------------------
-				// Init Discord Client Manager (must be after Server Properties are loaded)
+				// Init Discord Client Manager
 				if (!InitComponent(InitDiscordClientManager(), "Setup Discord Client Manager"))
 					return false;
 
