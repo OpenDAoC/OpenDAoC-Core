@@ -12,6 +12,7 @@ namespace DOL.GS
         
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
+            log.Info($"Create macro called");
             await CreateMacro.Handle(c);
         }
     }

@@ -158,8 +158,6 @@ namespace DOL.GS.API
 
             // ItemsForSale route moved to handler
              
-            api.MapPost("/macros/create", async c => await CreateMacro.Handle(c));
-             
             api.MapGet("/bugs/user", async c => await GetUserBugs.Handle(c));
             api.MapPost("/bugs/report", async c => await ReportBug.Handle(c));
             api.MapPost("/bugs/find-related", async c => await FindRelated.Handle(c)); 
