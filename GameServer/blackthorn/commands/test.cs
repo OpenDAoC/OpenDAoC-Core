@@ -142,7 +142,8 @@ namespace DOL.GS.Commands
                         player.MoveTo(randomNpc.CurrentRegionID, randomNpc.X, randomNpc.Y, randomNpc.Z, 100);
                         break;
                     }
-                case "recipe":
+                // Removed Commit c7f3e96
+                /*case "recipe":
                     if (player.TargetObject == null)
                     {
 
@@ -157,7 +158,7 @@ namespace DOL.GS.Commands
                     }
 
                     CraftRecipe.GiveRecipeToPlayer(player, selection);
-                    break;
+                    break;*/
                 case "jump":
                     player.MoveTo(player.TargetObject.CurrentRegionID, player.TargetObject.X, player.TargetObject.Y, player.TargetObject.Z, player.TargetObject.Heading);
                     break;
