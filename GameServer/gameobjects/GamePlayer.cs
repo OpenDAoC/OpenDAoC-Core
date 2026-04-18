@@ -3942,7 +3942,10 @@ namespace DOL.GS
             m_statistics.AddToTotalRealmPointsEarned((uint) finalAmount);
 
             if (m_guild != null && Client.Account.PrivLevel == 1)
-                m_guild.RealmPoints += finalAmount;
+            {
+                m_guild.RealmPoints     += finalAmount;
+                m_guild.CurrentWeekRps  += finalAmount;
+            }
 
             if (sendMessage && amount > 0)
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainRealmPoints.YouGet", amount.ToString()), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -8599,8 +8602,6 @@ namespace DOL.GS
 
             // Process login rewards
             ProcessLoginRewards();
-
-            AchievementGuardService.Instance.HydrateFromPlayer(this);
 
             return true;
         }

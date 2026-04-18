@@ -112,8 +112,10 @@ namespace Blackthorn.GS
 
         public override bool RemoveFromWorld()
         {
-            AchievementGuardService.Instance.UnregisterLwrpNpc(this);
-            return base.RemoveFromWorld();
+            bool removed = base.RemoveFromWorld();
+            if (removed)
+                AchievementGuardService.Instance.UnregisterLwrpNpc(this);
+            return removed;
         }
 
         public override bool Interact(GamePlayer player)
@@ -147,6 +149,11 @@ namespace Blackthorn.GS
                 for (int i = 0; i < snap.LwrpTop.Count; i++)
                     sb.AppendLine($"{i + 1}. [{snap.LwrpTop[i].Name}] - {snap.LwrpTop[i].Score:N0} RP");
             }
+
+            sb.AppendLine();
+            DateTime nextReset = RolloverSchedulerService.Instance.GetNextRollover(RolloverSchedulerService.IntervalKey.Weekly);
+            sb.Append("Next weekly reset: ");
+            sb.AppendLine(nextReset == DateTime.MinValue ? "unknown" : nextReset.ToString("dddd, MMMM d 'at' HH:mm"));
 
             player.Out.SendMessage(sb.ToString(), eChatType.CT_System, eChatLoc.CL_PopupWindow);
             return true;
@@ -207,8 +214,10 @@ namespace Blackthorn.GS
 
         public override bool RemoveFromWorld()
         {
-            AchievementGuardService.Instance.UnregisterSoloNpc(this);
-            return base.RemoveFromWorld();
+            bool removed = base.RemoveFromWorld();
+            if (removed)
+                AchievementGuardService.Instance.UnregisterSoloNpc(this);
+            return removed;
         }
 
         // Resets to realm-default gear and saves to DB. Called on weekly rollover.
@@ -331,6 +340,11 @@ namespace Blackthorn.GS
                 for (int i = 0; i < snap.SoloTop.Count; i++)
                     sb.AppendLine($"{i + 1}. [{snap.SoloTop[i].Name}] - {snap.SoloTop[i].Kills} solo kills");
             }
+
+            sb.AppendLine();
+            DateTime nextReset = RolloverSchedulerService.Instance.GetNextRollover(RolloverSchedulerService.IntervalKey.Weekly);
+            sb.Append("Next weekly reset: ");
+            sb.AppendLine(nextReset == DateTime.MinValue ? "unknown" : nextReset.ToString("dddd, MMMM d 'at' HH:mm"));
 
             player.Out.SendMessage(sb.ToString(), eChatType.CT_System, eChatLoc.CL_PopupWindow);
             return true;

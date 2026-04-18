@@ -133,10 +133,10 @@ namespace DOL.GS.Commands
 								DisplayMessage(client, AchievementGuardService.Instance.GetDebugInfo());
 								break;
 							case "reset":
-								AchievementGuardService.Instance.CommitWeek();
-								foreach (GamePlayer p in ClientService.Instance.GetPlayers())
-									p.CurrentWeekSoloKills = 0;
-								DisplayMessage(client, "[AchievementGuard] Weekly reset simulated — accumulators cleared.");
+							// Runs the exact same path as the Monday RolloverSchedulerService callback:
+							// CommitWeek (in-memory + NPC reset) then async DB rollover for all characters.
+							AchievementGuardService.ResetWeeklyRps();
+							DisplayMessage(client, "[AchievementGuard] Full weekly reset triggered — DB rollover running in background.");
 								break;
 							default:
 								DisplayMessage(client, "Usage: /debug achievements [status|reset]");
