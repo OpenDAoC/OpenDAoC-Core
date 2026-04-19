@@ -41,8 +41,8 @@ function CraftContainer() {
   const [selectedTab, setSelectedTab] = useState<CraftTab>(readSelectedTab);
 
   const SIZE = {
-    Width: 1000,
-    Height: 657,
+    Width: 850,
+    Height: 580,
   };
 
   const { inventoryItems, refetchInventory } = usePlayerInventory();
@@ -168,7 +168,7 @@ function CraftContainer() {
 
         {/* Tab button bar pinned to the bottom */}
         <div
-          className="absolute inset-x-0 bottom-0 flex justify-start items-center px-2.5"
+          className="absolute inset-x-0 bottom-0 flex justify-start items-end pb-1 pl-2 pr-2.5"
           style={{ height: `${BUTTON_BAR_H}px` }}
         >
           <DAoCButton

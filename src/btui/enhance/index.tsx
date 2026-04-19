@@ -861,7 +861,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
         data-tauri-drag-region
         className="absolute top-0 left-[11px] right-0 flex justify-start items-center pt-3 pb-2 gap-12 h-[42px]"
       >
-        <div className="text-lg font-bold ysabeauBold -mt-2 ml-3">Enhance</div>
+        <div className="text-lg font-bold ysabeauBold -mt-3 ml-3">Enhance</div>
       </div>
       {bulkStatus && (
         <div className="mb-3 rounded-lg border border-[#6a4d24] bg-[#1a130d] px-3 py-2 text-sm text-[#f7deb0]">
@@ -881,7 +881,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
       )}
 
       <section
-        className="h-[670px] overflow-hidden rounded-2xl border border-[#5b4926] bg-[linear-gradient(180deg,rgba(28,22,16,0.98),rgba(13,13,13,0.96))] shadow-[0_16px_38px_rgba(0,0,0,0.42)]"
+        className="h-[550px] overflow-hidden rounded-2xl border border-[#5b4926] bg-[linear-gradient(180deg,rgba(28,22,16,0.98),rgba(13,13,13,0.96))] shadow-[0_16px_38px_rgba(0,0,0,0.42)]"
         style={{
           backgroundImage:
             "radial-gradient(circle at top, rgba(194,149,78,0.08), transparent 30%), url('/client/card.jpg')",
