@@ -131,7 +131,7 @@ const router = createBrowserRouter([
   },
   {
     path: "/btui/macros",
-    element: <Macros />,
+    element: isTauri ? <Macros /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {

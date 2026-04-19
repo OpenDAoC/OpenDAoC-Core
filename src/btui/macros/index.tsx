@@ -18,6 +18,7 @@ import {
   MacroEditorSkill,
 } from "../api/macroEditor";
 import { createMacro } from "../api/macros";
+import { usePlayerInfo } from "../components/PlayerInfoProvider";
 
 export class Macro {
   objectId?: string;
@@ -159,13 +160,18 @@ const getSkillForMacroLine = (line: string, actions: BuilderSkillOption[]) => {
 };
 
 function Macros() {
-  const handleWebsocketMsg = (message: any) => {
-    if (message.payload.Type == MessageType.ClientState) {
+  const { setPlayerInfo, authStatus } = usePlayerInfo();
+
+  const handleWebsocketMsg = (wspayload: any) => {
+    const message = wspayload.payload;
+    if (message.Type == MessageType.ClientState) {
       getCurrentWebviewWindow().destroy();
+    } else if (message.Type === MessageType.PlayerInfo) {
+      setPlayerInfo(message.Data);
     }
   };
 
-  useListen("websocketmessage", handleWebsocketMsg);
+  useListen("btwebsocketmessage", handleWebsocketMsg);
 
   const [existingMacros, setExistingMacros] = useState<Macro[]>([]);
   const [selectedMacroId, setSelectedMacroId] = useState<string | undefined>();
@@ -400,11 +406,31 @@ function Macros() {
 
   return (
     <BTUIWindow
-      containerClassName="bg w-[1092px] h-[756px]"
+      containerClassName="bg_152p w-[1092px] h-[756px]"
       type={WindowType.Macros}
+      width={1092}
+      height={756}
+      authStatus={authStatus}
     >
       <div id="mainBTUI">
-        <main className="relative pl-[11px] pr-[34px] bg_61p select-none text-base rounded-md text-white">
+        {/* Right border overlay — bg_152p cover-scales to 1151×756 on this container,
+            clipping the right 59px. This div pins the right edge of the frame image. */}
+        <div
+          style={{
+            position: "absolute",
+            top: 0,
+            right: 0,
+            bottom: 0,
+            width: "20px",
+            backgroundImage: "url(/client/bg_152pn.jpg)",
+            backgroundPosition: "right top",
+            backgroundSize: "1151px 756px",
+            backgroundRepeat: "no-repeat",
+            pointerEvents: "none",
+            zIndex: 50,
+          }}
+        />
+        <main className="relative pl-[11px] pr-[34px] select-none text-base text-white">
           <div
             data-tauri-drag-region
             className="h-[42px] leading-[40px] absolute top-0 font-bold text-lg left-0 w-full text-center"

@@ -13,7 +13,8 @@
     "customise",
     "settings",
     "inventory",
-    "characterpage"
+    "characterpage",
+    "macros"
   ],
   "permissions": [
     "http:default",
