@@ -56,7 +56,7 @@ const CraftItemButton = React.memo(
       : item.name;
 
     return (
-      <div className="flex justify-between items-center w-[370px]">
+      <div className="flex justify-between items-center w-full">
         <button
           tabIndex={-1}
           onFocus={(e) => e.target.blur()}
@@ -672,7 +672,10 @@ function Craft({
       : selectedRecipe?.buyButtonDisabled;
 
   return (
-    <div className="w-full" id={chosenCraftSkill.toString() ?? "nocraftmm"}>
+    <div
+      className="w-full h-full"
+      id={chosenCraftSkill.toString() ?? "nocraftmm"}
+    >
       {chosenCraftSkill == eCraftingSkill.BasicCrafting && (
         <div className="w-full h-full  flex flex-col">
           <div>
@@ -824,11 +827,12 @@ function Craft({
         </div>
       )}
       {chosenCraftSkill !== eCraftingSkill.BasicCrafting && (
-        <div className="w-full h-full flex flex-col">
-          <div className="flex flex-col h-full">
+        <div className="w-full h-full flex flex-row">
+          {/* LEFT PANEL: Skill header + search + recipe list */}
+          <div className="w-[380px] shrink-0 flex flex-col h-full border-r border-neutral-800/50">
             <div
               data-tauri-drag-region
-              className="flex overflowd-hidden justify-between items-center rounded-t-md p-2 pr-0 sticky top-0"
+              className="flex justify-start items-center pt-3 pb-2 pr-0 shrink-0 gap-35"
             >
               <Tooltip
                 overlayClassName="pop-in pointer-events-none"
@@ -842,7 +846,7 @@ function Craft({
                 }
               >
                 <div
-                  className="text-lg font-bold ysabeauBold"
+                  className="text-lg font-bold ysabeauBold -mt-2 ml-3"
                   onClick={() => {
                     refetchManualCraftCategories();
                     refetchInventory();
@@ -851,7 +855,7 @@ function Craft({
                   Craft
                 </div>
               </Tooltip>
-              <div className="flex justify-start items-center">
+              <div className="flex items-start gap-2 -mt-2">
                 <Menu as="div" className="relative inline-block text-left">
                   <div>
                     <MenuButton className="inline-flex w-full justify-center items-center rounded-md text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75">
@@ -904,7 +908,7 @@ function Craft({
                   {/* </Transition> */}
                 </Menu>
 
-                <div className="ml-2 bg-neutral-900 relative w-[100px] h-6 rounded-md overflow-hidden">
+                <div className="bg-neutral-900 relative w-[100px] h-6 rounded-md overflow-hidden mt-0.5">
                   <div className="absolute inset-0 text-sm mt-px z-50">
                     {getCraftSkill(playerInfo, chosenCraftSkill)}/1100
                   </div>
@@ -919,15 +923,14 @@ function Craft({
                   ></div>
                 </div>
               </div>
+              {/* end right group */}
             </div>
-            <div className="h-[370px] w-full overflow-y-auto text-left">
-              <input
-                //onFocus={() => setWindowHasFocus(true)}
-                //onBlur={() => setWindowHasFocus(false)}
-                className="px-2 mx-2 my-1 w-[370px] bg-neutral-800 focus:outline-none"
-                placeholder="Search for an item"
-                onChange={(e) => onSearchChange(e)}
-              />
+            <input
+              className="px-2 mx-2 my-1 bg-neutral-800 focus:outline-none shrink-0"
+              placeholder="Search for an item"
+              onChange={(e) => onSearchChange(e)}
+            />
+            <div className="flex-1 overflow-y-auto text-left min-h-0">
               {searchItemsToShow.length > 0 &&
                 searchItemsToShow.map((item: any) => (
                   <CraftItemButton
@@ -984,7 +987,11 @@ function Craft({
                   )),
                 )}
             </div>
-            <div className="border-t border-neutral-800 text-white h-[270px] w-full p-2 py-2 flex flex-col">
+          </div>
+
+          {/* RIGHT PANEL: Item details + ingredients + buttons */}
+          <div className="flex-1 flex flex-col h-full overflow-hidden">
+            <div className="flex-1 min-h-0 p-3 flex flex-col text-white overflow-hidden">
               {craftQueue.length > 0 ? (
                 <div className="flex flex-col h-full">
                   <div className="w-full flex justify-between items-center mb-2 flex-shrink-0">
@@ -1058,7 +1065,7 @@ function Craft({
                       )}
                     />
                   </div>
-                  <div className="flex justify-start content-start flex-wrap gap-1 overflow-y-auto flex-1">
+                  <div className="flex justify-start content-start flex-wrap gap-1 overflow-y-auto flex-1 min-h-0">
                     {calculateQueueIngredients.map((ingredient) => (
                       <div
                         key={ingredient.id_nb}
@@ -1102,18 +1109,13 @@ function Craft({
               ) : (
                 selectedItem && (
                   <div className="flex flex-col h-full">
-                    <div className="text-left mb-2 text-sm flex-shrink-0">
-                      Crafting:
+                    {/* TOP HALF: crafted item display */}
+                    <div className="flex-1 flex flex-col items-center justify-end min-h-0 pb-16">
                       {appConfig?.flags?.includes(AppConfigFlag.DebugCraft) && (
-                        <span className="select-text">
+                        <div className="text-xs text-neutral-500 select-text mb-1">
                           {selectedItem.id_nb}
-                        </span>
+                        </div>
                       )}
-                    </div>
-                    <div className="flex justify-start items-center text-white mb-2 flex-shrink-0">
-                      <div className="text-sm p-2 text-center w-12">
-                        {countToCraft}
-                      </div>
                       <Tooltip
                         overlayClassName="pop-in pointer-events-none"
                         destroyTooltipOnHide={true}
@@ -1131,68 +1133,70 @@ function Craft({
                           style={{
                             background: getItemImageUrl2(
                               selectedItem?.item?.model,
-                              1.5,
+                              2,
                             ),
                           }}
-                          className="mr-px rounded-lg cursor-pointer border border-transparent w-[48px] h-[48px]"
+                          className="rounded-lg cursor-pointer border border-neutral-600 w-[64px] h-[64px]"
                         ></div>
                       </Tooltip>
-                      <div className="relative text-base w-[210px] whitespace-nowrap">
-                        <div
-                          className={`relative bg-neutfral-800 h-8 z-0 w-full rounded-md`}
-                        >
+                      <div className="relative text-lg w-full px-6 mt-3">
+                        <div className="relative bg-neutral-800/60 h-9 z-0 w-full rounded-md">
                           <div
                             className="absolute inset-0 bg-blue-500 bg-opacity-50 h-full rounded-md"
                             style={{ width: percentage + "%" }}
                           ></div>
                         </div>
-                        <div className="absolute inset-0 pl-2 z-10 text-left ysabeauBold">
-                          <div>{selectedItem.name}</div>
+                        <div className="absolute inset-0 px-6 z-10 flex items-center justify-center ysabeauBold">
+                          {countToCraft > 1 ? `${countToCraft}x ` : ""}
+                          {selectedItem.name}
                         </div>
                       </div>
                     </div>
-                    <div className="w-full flex justify-between items-center mb-2 flex-shrink-0">
-                      <div className="text-left text-sm">Ingredients:</div>
-                      <DAoCGold price={totalIngredientsPrice || 0} />
-                    </div>
-                    <div className="flex justify-start content-start flex-wrap gap-1 overflow-y-auto flex-1">
-                      {selectedRecipe?.ingredients.map((ingredient) => (
-                        <div
-                          key={ingredient.id_nb}
-                          className={`${getIngredientClassName(
-                            ingredient,
-                          )} flex justify-start items-center rounded-md h-[48px]`}
-                        >
+                    {/* BOTTOM HALF: ingredients */}
+                    <div className="flex-1 flex flex-col min-h-0 border-t border-neutral-800/50 pt-2">
+                      <div className="w-full flex justify-between items-center mb-2 flex-shrink-0">
+                        <div className="text-left text-sm">Ingredients:</div>
+                        <DAoCGold price={totalIngredientsPrice || 0} />
+                      </div>
+                      <div className="flex justify-start content-start flex-wrap gap-1 overflow-y-auto flex-1 min-h-0">
+                        {selectedRecipe?.ingredients.map((ingredient) => (
                           <div
-                            style={{
-                              background: getItemImageUrl2(
-                                ingredient?.info?.model || 1,
-                                1.5,
-                              ),
-                            }}
-                            className="relative mr-px rounded-lg cursor-pointer border border-transparent w-[48px] h-[48px]"
-                          ></div>
+                            key={ingredient.id_nb}
+                            className={`${getIngredientClassName(
+                              ingredient,
+                            )} flex justify-start items-center rounded-md h-[48px]`}
+                          >
+                            <div
+                              style={{
+                                background: getItemImageUrl2(
+                                  ingredient?.info?.model || 1,
+                                  1.5,
+                                ),
+                              }}
+                              className="relative mr-px rounded-lg cursor-pointer border border-transparent w-[48px] h-[48px]"
+                            ></div>
 
-                          <div className="text-left pl-1 leading-none rounded-md bg-neutral-800 border border-black h-[48px] flex justify-center items-start flex-col min-w-[145px]">
-                            <div className="ysabeauBold text-xs">
-                              {ingredient.info?.name}
-                            </div>
-                            <div className="w-full flex justify-between items-center">
-                              <div className="text-xs">
-                                {ingredient.currentCount}/{ingredient.needed}
+                            <div className="text-left pl-1 leading-none rounded-md bg-neutral-800 border border-black h-[48px] flex justify-center items-start flex-col min-w-[145px]">
+                              <div className="ysabeauBold text-xs">
+                                {ingredient.info?.name}
                               </div>
-                              <DAoCGold
-                                price={
-                                  (ingredient.info?.price || 0) *
-                                  (ingredient.needed - ingredient.currentCount)
-                                }
-                              />
+                              <div className="w-full flex justify-between items-center">
+                                <div className="text-xs">
+                                  {ingredient.currentCount}/{ingredient.needed}
+                                </div>
+                                <DAoCGold
+                                  price={
+                                    (ingredient.info?.price || 0) *
+                                    (ingredient.needed -
+                                      ingredient.currentCount)
+                                  }
+                                />
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      ))}
-                    </div>
-                    {/*<div className="max-h-[100px] text-xs overflow-y-scroll">
+                        ))}
+                      </div>
+                      {/*<div className="max-h-[100px] text-xs overflow-y-scroll">
                       <div>Debug</div>
                       <br/>
                       craftQueueLength: {craftQueue.length}
@@ -1205,113 +1209,117 @@ function Craft({
                       <br/>
                       ingreds {JSON.stringify(selectedRecipe?.ingredients)}
                     </div>*/}
+                    </div>
+                    {/* end bottom half */}
                   </div>
                 )
               )}
             </div>
-          </div>
-          <div className="flex justify-end items-center w-full h-[35px] relative mt-7 mb-1">
-            {buyError && (
-              <div
-                onClick={() => setBuyError("")}
-                className="absolute w-[300px] left-[80px] top-[-55px] text-sm rounded-md bg-neutral-800 border border-neutral-600 px-4 py-2"
-              >
-                <div className="text-red-500">{buyError}</div>
-              </div>
-            )}
-            <div className=" flex justify-start items-center">
-              <button
-                className=""
-                onClick={(e) =>
-                  setCountToCraft((a) => Math.max(1, a - (e.shiftKey ? 10 : 1)))
-                }
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  strokeWidth={1.5}
-                  stroke="currentColor"
-                  className="w-6 h-6"
+            <div className="flex justify-end items-center w-full px-3 pb-2 relative shrink-0">
+              {buyError && (
+                <div
+                  onClick={() => setBuyError("")}
+                  className="absolute w-[300px] left-[80px] bottom-[45px] text-sm rounded-md bg-neutral-800 border border-neutral-600 px-4 py-2"
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M15.75 19.5 8.25 12l7.5-7.5"
-                  />
-                </svg>
-              </button>
-              <input
-                //onFocus={() => setWindowHasFocus(true)}
-                //onBlur={() => setWindowHasFocus(false)}
-                onChange={(e) => setCountToCraft(e.target.valueAsNumber)}
-                value={countToCraft}
-                type="number"
-                min={1}
-                max={999}
-                className="w-[40px] text-center bg-neutral-600 border border-black active:outline-none outline-none"
-              />
+                  <div className="text-red-500">{buyError}</div>
+                </div>
+              )}
+              <div className=" flex justify-start items-center">
+                <button
+                  className=""
+                  onClick={(e) =>
+                    setCountToCraft((a) =>
+                      Math.max(1, a - (e.shiftKey ? 10 : 1)),
+                    )
+                  }
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    strokeWidth={1.5}
+                    stroke="currentColor"
+                    className="w-6 h-6"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M15.75 19.5 8.25 12l7.5-7.5"
+                    />
+                  </svg>
+                </button>
+                <input
+                  //onFocus={() => setWindowHasFocus(true)}
+                  //onBlur={() => setWindowHasFocus(false)}
+                  onChange={(e) => setCountToCraft(e.target.valueAsNumber)}
+                  value={countToCraft}
+                  type="number"
+                  min={1}
+                  max={999}
+                  className="w-[40px] text-center bg-neutral-600 border border-black active:outline-none outline-none"
+                />
+                <button
+                  onClick={(e) =>
+                    setCountToCraft((a) =>
+                      Math.min(999, a + (e.shiftKey ? 10 : 1)),
+                    )
+                  }
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    strokeWidth={1.5}
+                    stroke="currentColor"
+                    className="w-6 h-6"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="m8.25 4.5 7.5 7.5-7.5 7.5"
+                    />
+                  </svg>
+                </button>
+                <button
+                  onClick={onClickMax}
+                  className="ml-2 px-2 py-1 bg-neutral-700 hover:bg-neutral-600 border border-neutral-500 rounded text-xs text-white"
+                  title="Set to maximum craftable amount"
+                >
+                  Max
+                </button>
+              </div>
               <button
-                onClick={(e) =>
-                  setCountToCraft((a) =>
-                    Math.min(999, a + (e.shiftKey ? 10 : 1)),
+                disabled={
+                  isBuyButtonDisabled
+                } /*calculateQueueIngredients.every((a: any) => a.currentCount >= a.needed)}*/
+                onClick={() =>
+                  onBuyIngredients(
+                    craftQueue,
+                    calculateQueueIngredients,
+                    buyIngredients,
+                    refetchInventory,
+                    setBuyError,
+                    selectedRecipe,
                   )
                 }
+                className="ml-4 px-4 py-1 baseButton text-xs"
               >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  strokeWidth={1.5}
-                  stroke="currentColor"
-                  className="w-6 h-6"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="m8.25 4.5 7.5 7.5-7.5 7.5"
-                  />
-                </svg>
+                Buy Ingredients
               </button>
-              <button
-                onClick={onClickMax}
-                className="ml-2 px-2 py-1 bg-neutral-700 hover:bg-neutral-600 border border-neutral-500 rounded text-xs text-white"
-                title="Set to maximum craftable amount"
+              <DAoCButton
+                disabled={!isBuyButtonDisabled}
+                onClick={() => onClickCraft()}
+                className="ml-4 w-32"
               >
-                Max
-              </button>
+                {isProcessingQueue
+                  ? "Cancel Queue"
+                  : craftQueue.length > 0
+                    ? "Craft Queue"
+                    : craftingItem
+                      ? "Cancel"
+                      : "Craft"}
+              </DAoCButton>
             </div>
-            <button
-              disabled={
-                isBuyButtonDisabled
-              } /*calculateQueueIngredients.every((a: any) => a.currentCount >= a.needed)}*/
-              onClick={() =>
-                onBuyIngredients(
-                  craftQueue,
-                  calculateQueueIngredients,
-                  buyIngredients,
-                  refetchInventory,
-                  setBuyError,
-                  selectedRecipe,
-                )
-              }
-              className="ml-4 px-4 py-1 baseButton text-xs"
-            >
-              Buy Ingredients
-            </button>
-            <DAoCButton
-              disabled={!isBuyButtonDisabled}
-              onClick={() => onClickCraft()}
-              className="ml-4 w-32"
-            >
-              {isProcessingQueue
-                ? "Cancel Queue"
-                : craftQueue.length > 0
-                  ? "Craft Queue"
-                  : craftingItem
-                    ? "Cancel"
-                    : "Craft"}
-            </DAoCButton>
           </div>
         </div>
       )}

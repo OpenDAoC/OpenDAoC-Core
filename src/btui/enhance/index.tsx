@@ -857,6 +857,12 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
 
   return (
     <div className="w-full pr-1 text-white mt-[42px] ">
+      <div
+        data-tauri-drag-region
+        className="absolute top-0 left-[11px] right-0 flex justify-start items-center pt-3 pb-2 gap-12 h-[42px]"
+      >
+        <div className="text-lg font-bold ysabeauBold -mt-2 ml-3">Enhance</div>
+      </div>
       {bulkStatus && (
         <div className="mb-3 rounded-lg border border-[#6a4d24] bg-[#1a130d] px-3 py-2 text-sm text-[#f7deb0]">
           {bulkStatus}

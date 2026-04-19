@@ -361,6 +361,10 @@ input[type="number"] {
   background: url(/client/bg_152pn.jpg);
   background-size: cover;
 }
+.bg_craft_enhance {
+  background: url(/client/craft_enhance.png);
+  background-size: 100% 100%;
+}
 
 .alignMiddle {
   top: 50%;
