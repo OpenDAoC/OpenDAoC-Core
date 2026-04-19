@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Blackthorn.GS;
+using DOL.GS.Styles;
 using Blackthorn.GS.Tasks;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -1087,6 +1088,19 @@ namespace DOL.GS
 
         public override void UseSlot(int slot, int type)
         {
+            if (IsRecording && type > 0)
+            {
+                lock (Inventory.Lock)
+                {
+                    DbInventoryItem useItem = Inventory.GetItem((eInventorySlot)slot);
+                    if (useItem != null && (useItem.SpellID > 0 || useItem.SpellID1 > 0))
+                    {
+                        RecordItemCharge(useItem, type);
+                        return;
+                    }
+                }
+            }
+
             base.UseSlot(slot, type);
 
             lock (Inventory.Lock)
@@ -2348,6 +2362,13 @@ namespace DOL.GS
         public List<Spell> SpellMacros = new List<Spell>();
         public MacroSpecialization MacroSpecialization = null;
         public List<DBCharacterXRealmHonorSkill> RealmHonorSkills = new List<DBCharacterXRealmHonorSkill>();
+
+        public bool IsRecording { get; private set; }
+        private readonly List<string> _recordedSteps = new();
+        private ushort _recordingFirstIcon;
+
+        private const int MaxMacroSteps = 13;
+        private const int MaxMacros = 15;
  
         public override async Task LoadFromDatabaseAsync(DataObject obj)
         {
@@ -2355,13 +2376,9 @@ namespace DOL.GS
             await base.LoadFromDatabaseAsync(obj);
 
             OnQuestsChanged();
-            /*
             Macros = GameServer.Database.SelectObjects<DBMacro>(DB.Column("PlayerID").IsEqualTo(ObjectId)).ToList();
-            Console.WriteLine($"Loaded {Macros.Count} macros for {ObjectId}");
             LoadMacroData();
 
-            RealmHonorSkills = GameServer.Database.SelectObjects<DBCharacterXRealmHonorSkill>(DB.Column("Character_ID").IsEqualTo(ObjectID)).ToList();
-            */
             if (this is FakePlayer == false)
             {
                 ExploreList = GameServer.Database.SelectObjects<DBPlayerExplored>(DB.Column("PlayerID").IsEqualTo(this.DBCharacter.ObjectId)).Select(a => a.EntityID).ToList();
@@ -2493,18 +2510,15 @@ namespace DOL.GS
             SpellMacros = new List<Spell>();
             foreach (var macro in Macros.OrderBy(a => a.CreationDate))
             {
-                int tooltipId = Client.LastMacroToolTipID++; 
-                //MacroSpell spell = new MacroSpell(macro.Name, 100000 + tooltipId, (ushort)macro.Icon, 1 + SpellMacros.Count, tooltipId, eSpellType.Macro);
+                int tooltipId = Client.LastMacroToolTipID++;
                 MacroSpell spell = new MacroSpell(macro.Name, 100000 + SpellMacros.Count, (ushort)macro.Icon, 1 + SpellMacros.Count, tooltipId, eSpellType.Macro);
                 spell.Macro = macro;
                 SpellMacros.Add(spell);
-            } 
-            if (Macros.Count > 0)
-            {
-                MacroSpecialization = new MacroSpecialization("Macros", "Macros", 1);
             }
-
-            Console.WriteLine($"Player loaded, has {Macros.Count} macros {SpellMacros.Count} SpellMacros");
+            if (Macros.Count > 0)
+                MacroSpecialization = new MacroSpecialization("Macros", "Macros", 1);
+            else
+                MacroSpecialization = null;
         }
         public void AddMacroTemplate(DBMacroTemplate template)
         {
@@ -2527,15 +2541,130 @@ namespace DOL.GS
             this.LoadMacroData();
             this.Out.SendUpdatePlayerSkills(true);
         }
+
+        public void CancelRecording()
+        {
+            if (!IsRecording)
+            {
+                Out.SendMessage("[Macro] You are currently not recording.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+            IsRecording = false;
+            _recordedSteps.Clear();
+            _recordingFirstIcon = 0;
+            Out.SendMessage("[Macro] Recording cancelled.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        public void StartRecording()
+        {
+            if (Macros.Count >= MaxMacros)
+            {
+                Out.SendMessage($"[Macro] You have reached the maximum of {MaxMacros} macros. Delete one before recording a new one.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+            _recordedSteps.Clear();
+            _recordingFirstIcon = 0;
+            IsRecording = true;
+            Out.SendMessage($"[Macro] Recording started. Max {MaxMacroSteps} total steps. Type any command, cast a spell, use a style, ability or item charge to record it. Type /macros save <name> when done.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        public void RecordSpell(Spell spell, SpellLine line)
+        {
+            if (_recordedSteps.Count >= MaxMacroSteps) { Out.SendMessage($"[Macro] Maximum {MaxMacroSteps} steps reached.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
+            if (_recordingFirstIcon == 0)
+                _recordingFirstIcon = spell.Icon;
+            _recordedSteps.Add($"spell|{line.KeyName}|{spell.ID}");
+            Out.SendMessage($"[Macro] Step {_recordedSteps.Count}/{MaxMacroSteps}: {spell.Name} recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        public void RecordStyle(Style style)
+        {
+            if (_recordedSteps.Count >= MaxMacroSteps) { Out.SendMessage($"[Macro] Maximum {MaxMacroSteps} steps reached.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
+            _recordedSteps.Add($"style|{style.ID}");
+            Out.SendMessage($"[Macro] Step {_recordedSteps.Count}/{MaxMacroSteps}: {style.Name} recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        public void RecordAbility(Ability ability)
+        {
+            if (_recordedSteps.Count >= MaxMacroSteps) { Out.SendMessage($"[Macro] Maximum {MaxMacroSteps} steps reached.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
+            _recordedSteps.Add($"ability|{ability.KeyName}");
+            Out.SendMessage($"[Macro] Step {_recordedSteps.Count}/{MaxMacroSteps}: {ability.Name} recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        public void RecordItemCharge(DbInventoryItem item, int type)
+        {
+            if (_recordedSteps.Count >= MaxMacroSteps) { Out.SendMessage($"[Macro] Maximum {MaxMacroSteps} steps reached.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
+            _recordedSteps.Add($"itemcharge|{item.Id_nb}|{type}");
+            Out.SendMessage($"[Macro] Step {_recordedSteps.Count}/{MaxMacroSteps}: {item.Name} (charge {type}) recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        public void RecordCommand(string cmd)
+        {
+            if (string.IsNullOrWhiteSpace(cmd)) { Out.SendMessage("[Macro] Cannot record an empty command.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
+            if (_recordedSteps.Count >= MaxMacroSteps) { Out.SendMessage($"[Macro] Maximum {MaxMacroSteps} steps reached.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
+            if (cmd[0] != '/')
+                cmd = "/" + cmd;
+            _recordedSteps.Add($"cmd|{cmd}");
+            Out.SendMessage($"[Macro] Step {_recordedSteps.Count}/{MaxMacroSteps}: Command '{cmd}' recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        public bool SaveRecording(string name, out string error)
+        {
+            if (!IsRecording) { error = "You are not recording. Use /macros record to start."; return false; }
+            if (_recordedSteps.Count == 0) { error = "Nothing recorded yet. You need at least 1 action before saving."; return false; }
+            if (string.IsNullOrWhiteSpace(name)) { error = "Please provide a name: /macros save <name>"; return false; }
+
+            if (Macros.Exists(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase)))
+            {
+                error = $"A macro named '{name}' already exists. Delete it first with /macros delete {name}";
+                return false;
+            }
+
+            int stepCount = _recordedSteps.Count;
+            string command = string.Join('\n', _recordedSteps);
+            IsRecording = false;
+            _recordedSteps.Clear();
+            _recordingFirstIcon = 0;
+
+            var macro = new DBMacro()
+            {
+                PlayerID = ObjectId,
+                Name = name,
+                Command = command,
+                Icon = _recordingFirstIcon > 0 ? _recordingFirstIcon : 14347,
+                IconType = 0,
+                CreationDate = DateTime.UtcNow
+            };
+            GameServer.Database.AddObject(macro);
+            Macros.Add(macro);
+            LoadMacroData();
+            Out.SendUpdatePlayerSkills(true);
+            Out.SendMessage($"[Macro] '{name}' saved with {stepCount} step(s).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            error = null;
+            return true;
+        }
+
+        public void DeleteMacro(string name)
+        {
+            var macro = Macros.Find(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (macro == null)
+            {
+                Out.SendMessage($"[Macro] No macro named '{name}' found.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                return;
+            }
+            Macros.Remove(macro);
+            GameServer.Database.DeleteObject(macro);
+            LoadMacroData();
+            Out.SendUpdatePlayerSkills(true);
+            Out.SendMessage($"[Macro] '{name}' deleted.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
         public override IList<Specialization> GetSpecList()
         {
             var basebase = base.GetSpecList();
             if (MacroSpecialization != null)
-            {
-                //basebase.Add(MacroSpecialization);
-            }
+                basebase.Add(MacroSpecialization);
             return basebase;
-
         }
         public virtual void OnChangeRegion(ushort newRegionId)
         {

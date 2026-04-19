@@ -17,6 +17,25 @@ namespace DOL.GS.PacketHandler.Client.v168
             string command = packet.ReadString(255);
             client.Player.TempProperties.SetProperty(LAST_USED_COMMAND_KEY, command);
 
+            // Intercept commands during macro recording (client sends & prefix, normalize back to /)
+            if (client.Player is BTPlayer recPlayer && recPlayer.IsRecording)
+            {
+                string normalized = command.Length > 0 && command[0] == '&' ? "/" + command[1..] : command;
+                if (!normalized.StartsWith("/macros", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    // Block emote commands — look up the handler by original & prefix and check its type
+                    ScriptMgr.GameCommand gameCmd = ScriptMgr.GetCommand(command);
+                    if (gameCmd?.m_cmdHandler is DOL.GS.Commands.EmoteCommandHandler ||
+                        gameCmd?.m_cmdHandler is DOL.GS.Commands.HorseEmoteCommandHandler)
+                    {
+                        recPlayer.Out.SendMessage("[Macro] Emote commands cannot be recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        return;
+                    }
+                    recPlayer.RecordCommand(normalized);
+                    return;
+                }
+            }
+
             if (!ScriptMgr.HandleCommand(client, command))
             {
                 if (command.Length > 0 && command[0] == '&')

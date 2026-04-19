@@ -18,13 +18,16 @@
  */
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using DOL.GS.Styles;
 
 namespace DOL.GS.Spells
 {
     /// <summary>
-    /// Shears strength buff 
+    /// Executes a macro: a recorded sequence of spells, styles, abilities, item charges, and commands.
     /// </summary>
     [SpellHandlerAttribute(eSpellType.Macro)]
     public class Macro : SpellHandler
@@ -34,56 +37,179 @@ namespace DOL.GS.Spells
         }
 
 
-        public override bool CanCastWhileSitting
+        public override bool CanCastWhileSitting => true;
+
+        public override string ShortDescription
         {
             get
             {
-                return true;
+                MacroSpell macroSpell = Spell as MacroSpell;
+                if (macroSpell?.Macro == null || string.IsNullOrWhiteSpace(macroSpell.Macro.Command))
+                    return "Empty macro.";
+
+                var sb = new System.Text.StringBuilder();
+                int i = 1;
+                foreach (string line in macroSpell.Macro.Command.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    string name = ResolveStepName(line.Trim());
+                    sb.Append($"{i++}. {name}\n");
+                }
+                return sb.ToString().TrimEnd();
             }
         }
-        public override void OnDirectEffect(GameLiving target)
-        {
-            Console.WriteLine($"Macro OnDirectEffect");
 
-            base.OnDirectEffect(target);
+        private string ResolveStepName(string step)
+        {
+            string[] parts = step.Split('|');
+
+            if (parts.Length >= 3 && parts[0] == "spell" && int.TryParse(parts[2], out int spellId))
+            {
+                if (Caster is BTPlayer player)
+                {
+                    foreach (var pair in player.GetAllUsableListSpells())
+                    {
+                        if (pair.Item1.KeyName != parts[1]) continue;
+                        foreach (Skill sk in pair.Item2)
+                            if (sk is Spell sp && sp.ID == spellId)
+                                return sp.Name;
+                    }
+                }
+                return $"Spell (line '{parts[1]}', ID {spellId})";
+            }
+
+            if (parts.Length == 2 && parts[0] == "style" && int.TryParse(parts[1], out int styleId))
+            {
+                if (Caster is BTPlayer player)
+                {
+                    Style style = player.styleComponent.GetStyleList().Find(s => s.ID == styleId);
+                    if (style != null) return style.Name;
+                }
+                return $"Style (ID {styleId})";
+            }
+
+            if (parts.Length == 2 && parts[0] == "ability")
+            {
+                if (Caster is BTPlayer player)
+                    return player.GetAbility(parts[1])?.Name ?? parts[1];
+                return parts[1];
+            }
+
+            if (parts.Length == 3 && parts[0] == "itemcharge" && int.TryParse(parts[2], out int chargeType))
+            {
+                if (Caster is BTPlayer player)
+                {
+                    var item = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).FirstOrDefault(i => i.Id_nb == parts[1]);
+                    if (item != null) return $"{item.Name} (charge {chargeType})";
+                }
+                return $"Item '{parts[1]}' (charge {chargeType})";
+            }
+
+            if (step.StartsWith("cmd|", StringComparison.Ordinal))
+                return step[4..];
+
+            return step;
         }
         public override bool StartSpell(GameLiving target)
         {
-            Console.WriteLine($"Macro StartSpell id: " + this.Spell.ID);
-
             MacroSpell macroSpell = Spell as MacroSpell;
+            DBMacro macro = macroSpell?.Macro;
+            if (macro == null) return true;
 
-            DBMacro macro = macroSpell.Macro;
-            if (macro == null)
+            if (Caster is not BTPlayer player) return true;
+
+            if (string.IsNullOrWhiteSpace(macro.Command))
             {
-                Console.WriteLine($"Macor no exist " + this.Spell.CustomParamsDictionary.Count);
+                player.Out.SendMessage($"Macro '{macro.Name}' has no recorded steps.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return true;
             }
-            Console.WriteLine($"Exists " + macro.ObjectId + " - " + macro.Command);
 
-
-            if (Caster is BTPlayer player)
+            foreach (string line in macro.Command.Split('\n', StringSplitOptions.RemoveEmptyEntries))
             {
-                if (string.IsNullOrEmpty(macro.Command) || macro.Command.Length < 3)
-                {
-                    player.Out.SendMessage($"'{macro.Command}' is not a valid macro", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
-                    return true;
-                }
-                foreach (string line in macro.Command.Split('\n'))
-                {
-                    Console.WriteLine($"Line: {line}");
-                    try
-                    {
-                        ScriptMgr.HandleCommand(player.Client, line.Replace("/", "&"));
-                    }
-                    catch (Exception ex)
-                    {
-                        player.Out.SendMessage($"Something went wrong executing the command: '{line}'", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
-                    }
-                }
+                string step = line.Trim();
+                string[] parts = step.Split('|');
 
+                if (parts.Length >= 3 && parts[0] == "spell" && int.TryParse(parts[2], out int spellId))
+                    ExecuteSpellStep(player, parts[1], spellId);
+                else if (parts.Length == 2 && parts[0] == "style" && int.TryParse(parts[1], out int styleId))
+                    ExecuteStyleStep(player, styleId);
+                else if (parts.Length == 2 && parts[0] == "ability")
+                    ExecuteAbilityStep(player, parts[1]);
+                else if (parts.Length == 3 && parts[0] == "itemcharge" && int.TryParse(parts[2], out int chargeType))
+                    ExecuteItemChargeStep(player, parts[1], chargeType);
+                else if (step.StartsWith("cmd|", StringComparison.Ordinal))
+                    ExecuteCommandStep(player, step[4..]);
+                else if (parts.Length == 2 && int.TryParse(parts[1], out int legacyLevel))
+                    ExecuteSpellStep(player, parts[0], legacyLevel); // legacy format: lineKey|spellLevel
+                else
+                {
+                    // Arbitrary slash-command step
+                    string toSend = step.Length > 0 && step[0] == '/' ? "&" + step[1..] : step;
+                    try { ScriptMgr.HandleCommand(player.Client, toSend); }
+                    catch { player.Out.SendMessage($"Macro error on step: '{step}'", eChatType.CT_System, eChatLoc.CL_SystemWindow); }
+                }
             }
             return true;
+        }
+
+        private static void ExecuteSpellStep(BTPlayer player, string lineKey, int spellId)
+        {
+            foreach (var pair in player.GetAllUsableListSpells())
+            {
+                if (pair.Item1.KeyName != lineKey) continue;
+                foreach (Skill sk in pair.Item2)
+                {
+                    if (sk is Spell spell && spell.ID == spellId)
+                    {
+                        player.CastSpell(spell, pair.Item1);
+                        return;
+                    }
+                }
+            }
+            player.Out.SendMessage($"Macro: spell (ID {spellId}) not found in line '{lineKey}'.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        private static void ExecuteStyleStep(BTPlayer player, int styleId)
+        {
+            Style style = player.styleComponent.GetStyleList().Find(s => s.ID == styleId);
+            if (style == null)
+            {
+                player.Out.SendMessage($"Macro: style (ID {styleId}) not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+            player.styleComponent.ExecuteWeaponStyle(style);
+        }
+
+        private static void ExecuteAbilityStep(BTPlayer player, string keyName)
+        {
+            Ability ability = player.GetAbility(keyName);
+            if (ability == null)
+            {
+                player.Out.SendMessage($"Macro: ability '{keyName}' not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+            player.castingComponent.RequestUseAbility(ability);
+        }
+
+        private static void ExecuteItemChargeStep(BTPlayer player, string idNb, int chargeType)
+        {
+            foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+            {
+                if (item.Id_nb != idNb) continue;
+                if (chargeType == 1 && item.SpellID == 0) continue;
+                if (chargeType == 2 && item.SpellID1 == 0) continue;
+                player.UseSlot(item.SlotPosition, chargeType);
+                return;
+            }
+            player.Out.SendMessage($"Macro: item '{idNb}' not found in inventory.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        private static void ExecuteCommandStep(BTPlayer player, string cmd)
+        {
+            // Commands are stored with a leading '/' but ScriptMgr.HandleCommand expects '&'.
+            // Only swap the leading character to avoid corrupting '/' inside the command text.
+            string toSend = cmd.Length > 0 && cmd[0] == '/' ? "&" + cmd[1..] : cmd;
+            try { ScriptMgr.HandleCommand(player.Client, toSend); }
+            catch { player.Out.SendMessage($"Macro error on command: '{cmd}'", eChatType.CT_System, eChatLoc.CL_SystemWindow); }
         }
     }
 }
