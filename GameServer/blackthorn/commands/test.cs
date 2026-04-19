@@ -78,6 +78,23 @@ namespace DOL.GS.Commands
                         UpdateItemPrices.StartScript(items);
                         break;
                     }*/
+                case "myquests":
+                {
+                    foreach (var quest in player.QuestList.Keys)
+                    {
+
+                        if (quest is DQRewardQ dataQuest)
+                        {
+                            string tetext = quest.Name += "\n";
+                            foreach (var goal in dataQuest.Goals)
+                            {
+                                tetext += $"{goal.Current}/{goal.Target} - {goal.Description}";
+                            }
+                            player.Out.SendMessage(tetext, eChatType.CT_Action, eChatLoc.CL_ChatWindow);
+                        }
+                    }
+                    break;
+                }
                 case "icq":
                 IntroductionToCraftingQuest.InitializeIntroductionToCraftingQuest();
                 player.Out.SendMessage($"Done", eChatType.CT_Staff, eChatLoc.CL_PopupWindow);
@@ -142,22 +159,6 @@ namespace DOL.GS.Commands
                         player.MoveTo(randomNpc.CurrentRegionID, randomNpc.X, randomNpc.Y, randomNpc.Z, 100);
                         break;
                     }
-                case "recipe":
-                    if (player.TargetObject == null)
-                    {
-
-                        player.Out.SendMessage($"need target", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                        return;
-                    }
-                    Recipe selection = CraftRecipe.SelectRecipeForPlayer(player, player.TargetObject.Level);
-                    if (selection == null || selection.Product == null)
-                    {
-                        player.Out.SendMessage($"no recipe to give", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                        return;
-                    }
-
-                    CraftRecipe.GiveRecipeToPlayer(player, selection);
-                    break;
                 case "jump":
                     player.MoveTo(player.TargetObject.CurrentRegionID, player.TargetObject.X, player.TargetObject.Y, player.TargetObject.Z, player.TargetObject.Heading);
                     break;
