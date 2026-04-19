@@ -1051,6 +1051,12 @@ namespace Blackthorn.GS
 
         public void NotifyItsOver(GameObject killer = null)
         {
+            ushort zoneId = CurrentZone?.ID ?? Camp?.Members?.FirstOrDefault(m => m?.CurrentZone != null)?.CurrentZone?.ID ?? 0;
+            if (zoneId > 0 && Camp != null)
+            {
+                EchoService.Instance.RemoveEchoCampMarkerForClearedCamp(zoneId, Camp);
+            }
+
             foreach (GamePlayer pl in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
                 pl.Out.SendSpellEffectAnimation(this, this, 1315, 0, false, 1);
