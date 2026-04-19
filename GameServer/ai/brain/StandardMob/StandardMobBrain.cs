@@ -112,7 +112,9 @@ namespace DOL.AI.Brain
                     player.Out.SendSpellEffectAnimation(Body, Body, effectId, 0, false, 1);
                 }
             }
-
+            /*
+             *
+             * empty - disabling echo messages 19th april, as they're now on the map
             if (this.Body.CurrentZone != null && this.Body.Realm == 0 && this.Body.EchoCamp != null)
             {
                 foreach (GamePlayer player in this.Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE * 8))
@@ -132,7 +134,7 @@ namespace DOL.AI.Brain
                         player.TempProperties.SetProperty(tempPropKey, GameLoop.GameLoopTime);
                     }
                 }
-            }
+            } */
 
             if (this.Body.QuestsPartOf.Count > 0 && m_totalThinks % 2 == 0)
             {
