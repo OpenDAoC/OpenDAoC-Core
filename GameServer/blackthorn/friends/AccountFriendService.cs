@@ -1117,6 +1117,24 @@ namespace DOL.GS
 			string latestCharacterName = GetLatestCharacter(account)?.Name;
 			return string.IsNullOrWhiteSpace(latestCharacterName) ? "Unknown player" : latestCharacterName;
 		}
+
+		/// <summary>
+		/// Pushes a Type 18 AccountHomeUpdate to every friend that has an open WebSocket.
+		/// Friendship rows are always written in both directions (A→B and B→A) by AddFriendship,
+		/// so account.Friends already contains the complete symmetric set — no reverse lookup needed.
+		/// Cost: O(friend_count), typically well under 100 entries. Zero DB calls.
+		/// </summary>
+		public static void NotifyFriendsOfPresenceChange(string accountName)
+		{
+			if (string.IsNullOrWhiteSpace(accountName))
+				return;
+
+			foreach (DbFriend row in GetFriendRows(accountName))
+				BlackthornWebSocket.PushAccountHomeUpdate(row.FriendAccountName);
+
+			// Refresh the changing player's own launcher view.
+			BlackthornWebSocket.PushAccountHomeUpdate(accountName);
+		}
 	}
 
 	internal sealed class AccountHomeDto
