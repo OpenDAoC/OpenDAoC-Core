@@ -1373,34 +1373,10 @@ namespace Blackthorn.GS
 
             foreach (var stepDraft in draft.Steps)
             {
-                foreach (var triggerDraft in stepDraft.Triggers)
-                {
-                    triggerDraft.Trigger.ObjectId = Guid.NewGuid().ToString();
-                    triggerDraft.Trigger.OwnerType = "quest_step";
-                    triggerDraft.Trigger.OwnerID = stepDraft.Step.ID.ToString();
-                    triggerDraft.Trigger.Target ??= "";
-                    if (!string.IsNullOrEmpty(triggerDraft.Trigger.CustomActionPredicate))
-                    {
-                        triggerDraft.Trigger.CustomActionPredicate = triggerDraft.Trigger.CustomActionPredicate.Replace("{stepid}", stepDraft.Step.ID.ToString());
-                    }
-
-                    GameServer.Database.AddObject(triggerDraft.Trigger);
-
-                    foreach (var result in triggerDraft.Results)
-                    {
-                        result.ObjectId = Guid.NewGuid().ToString();
-                        result.TriggerID = triggerDraft.Trigger.ObjectId;
-                        if (result.Type == ETriggerResult.AdvanceQuestStep.GetStringValue())
-                        {
-                            result.Data = stepDraft.Step.ID.ToString();
-                        }
-                        GameServer.Database.AddObject(result);
-                    }
-
-                    Trigger trigger = new Trigger(triggerDraft.Trigger, triggerDraft.Results);
-                    trigger.Load();
-                    TriggerManager.AddTrigger(trigger);
-                }
+                stepDraft.Step.TriggersJson = DQRewardQ.SerializeStepTriggers(
+                    stepDraft.Step.ID,
+                    stepDraft.Triggers.Select(triggerDraft => (triggerDraft.Trigger, (IEnumerable<DBTriggerResult>)triggerDraft.Results)));
+                GameServer.Database.SaveObject(stepDraft.Step);
             }
 
             questId = dbQuest.ID;

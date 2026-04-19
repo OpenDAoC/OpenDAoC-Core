@@ -518,8 +518,8 @@ namespace DOL.GS
         /// </summary>
         public bool CastSequenceAutoUpgrade
         {
-            get { return (DBCharacter != null ? DBCharacter.RPFlag : true); }
-            set { if (DBCharacter != null) DBCharacter.RPFlag = value; }
+            get { return (DBCharacter != null ? DBCharacter.CastSequenceAutoUpgrade : true); }
+            set { if (DBCharacter != null) DBCharacter.CastSequenceAutoUpgrade = value; }
         }
 
         /// <summary>
@@ -11485,27 +11485,20 @@ namespace DOL.GS
                 return DOLDB<DbCharacterXRewardQuest>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID)).ContinueWith(task2 =>
                 {
                     var characterDataQuests = task2.Result;
-                    var innerTasks = characterDataQuests.Select(characterQuest => DOLDB<DBRewardQuest>.FindObjectByKeyAsync(characterQuest.DataQuestID)
-                        .ContinueWith(dbDataQuestTask =>
+                    return characterDataQuests
+                        .Select(characterQuest =>
                         {
-                            var dbDataQuest = dbDataQuestTask.Result;
-
-                            if (dbDataQuest == null)
-                                return null;
-
-                            var characterQuestInfo = characterDataQuests.FirstOrDefault(a => a.DataQuestID == dbDataQuest.ID);
-                            List<DBRewardQuestStep> steps = DQRewardStepsCache.Where(a => a.QuestID == dbDataQuest.ID).ToList();
-
-                            var baseQuest = DataQuestCache.FirstOrDefault(a => a.ID == dbDataQuest.ID);
-
+                            var baseQuest = DataQuestCache.FirstOrDefault(quest => quest != null && quest.ID == characterQuest.DataQuestID);
                             if (baseQuest == null)
+                            {
                                 return null;
+                            }
 
-                            return QuestManager.GetDQRewardQ(this as BTPlayer, baseQuest, dbDataQuest.ClassType, characterQuestInfo);
-                        })).ToArray();
-
-                    return Task.WhenAll(innerTasks);
-                }).Unwrap();
+                            return QuestManager.GetDQRewardQ(this as BTPlayer, baseQuest, baseQuest.DBDataQuest?.ClassType, characterQuest);
+                        })
+                        .Where(quest => quest != null)
+                        .ToArray();
+                });
             }
 
             void HandleWorldPosition()

@@ -35,6 +35,13 @@ namespace DOL.GS.Quests
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private const string FinishCommandHintTempKeyPrefix = "QUEST_FINISH_HINT_SENT_";
         private const int InFieldQuestMaxBubblePercent = 50;
+        private const string QuestStepOwnerType = "quest_step";
+
+        private sealed class RewardQuestStepTriggerRecord
+        {
+            public DBTrigger Trigger { get; set; }
+            public List<DBTriggerResult> Results { get; set; } = new();
+        }
 
         protected int m_step = 1;
         protected DBRewardQuest m_dataQuest = null;
@@ -664,21 +671,131 @@ namespace DOL.GS.Quests
             get;
             set;
         }
+
+        public static string SerializeStepTriggers(int stepId, IEnumerable<(DBTrigger Trigger, IEnumerable<DBTriggerResult> Results)> triggerData)
+        {
+            if (triggerData == null)
+            {
+                return null;
+            }
+
+            List<RewardQuestStepTriggerRecord> records = triggerData
+                .Where(entry => entry.Trigger != null)
+                .Select(entry => NormalizeStepTriggerRecord(stepId, entry.Trigger, entry.Results))
+                .ToList();
+
+            if (records.Count == 0)
+            {
+                return null;
+            }
+
+            return JsonConvert.SerializeObject(records);
+        }
+
+        public static List<Trigger> DeserializeStepTriggers(int stepId, string triggersJson)
+        {
+            if (string.IsNullOrWhiteSpace(triggersJson))
+            {
+                return new List<Trigger>();
+            }
+
+            try
+            {
+                List<RewardQuestStepTriggerRecord> records = JsonConvert.DeserializeObject<List<RewardQuestStepTriggerRecord>>(triggersJson) ?? new List<RewardQuestStepTriggerRecord>();
+                List<Trigger> triggers = new List<Trigger>(records.Count);
+
+                foreach (RewardQuestStepTriggerRecord record in records)
+                {
+                    if (record?.Trigger == null)
+                    {
+                        continue;
+                    }
+
+                    RewardQuestStepTriggerRecord normalizedRecord = NormalizeStepTriggerRecord(stepId, record.Trigger, record.Results);
+                    Trigger trigger = new Trigger(normalizedRecord.Trigger, normalizedRecord.Results);
+                    trigger.Load();
+                    triggers.Add(trigger);
+                }
+
+                return triggers;
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Failed to deserialize step triggers for step {stepId}", ex);
+                return new List<Trigger>();
+            }
+        }
+
+        private static RewardQuestStepTriggerRecord NormalizeStepTriggerRecord(int stepId, DBTrigger sourceTrigger, IEnumerable<DBTriggerResult> sourceResults)
+        {
+            string stepIdString = stepId.ToString();
+            DBTrigger normalizedTrigger = new DBTrigger
+            {
+                ObjectId = string.IsNullOrWhiteSpace(sourceTrigger?.ObjectId) ? Guid.NewGuid().ToString() : sourceTrigger.ObjectId,
+                OwnerType = string.IsNullOrWhiteSpace(sourceTrigger?.OwnerType) ? QuestStepOwnerType : sourceTrigger.OwnerType,
+                OwnerID = stepIdString,
+                Type = sourceTrigger?.Type,
+                Target = sourceTrigger?.Target ?? string.Empty,
+                PlayerPredicate = sourceTrigger?.PlayerPredicate,
+                CustomActionPredicate = ReplaceStepToken(sourceTrigger?.CustomActionPredicate, stepIdString),
+                Metadata = sourceTrigger?.Metadata,
+                Chance = sourceTrigger?.Chance ?? 0,
+                AllowAdd = true,
+            };
+
+            List<DBTriggerResult> normalizedResults = (sourceResults ?? Enumerable.Empty<DBTriggerResult>())
+                .Where(result => result != null)
+                .Select(result => new DBTriggerResult
+                {
+                    ObjectId = string.IsNullOrWhiteSpace(result.ObjectId) ? Guid.NewGuid().ToString() : result.ObjectId,
+                    TriggerID = normalizedTrigger.ObjectId,
+                    Type = result.Type,
+                    Data = NormalizeTriggerResultData(result.Type, result.Data, stepIdString),
+                    Data2 = ReplaceStepToken(result.Data2, stepIdString),
+                    AllowAdd = true,
+                })
+                .ToList();
+
+            return new RewardQuestStepTriggerRecord
+            {
+                Trigger = normalizedTrigger,
+                Results = normalizedResults,
+            };
+        }
+
+        private static string NormalizeTriggerResultData(string resultType, string data, string stepId)
+        {
+            string normalizedData = ReplaceStepToken(data, stepId);
+            if (BTUtils.TriggerResultFromString(resultType) == ETriggerResult.AdvanceQuestStep && string.IsNullOrWhiteSpace(normalizedData))
+            {
+                return stepId;
+            }
+
+            return normalizedData;
+        }
+
+        private static string ReplaceStepToken(string value, string stepId)
+        {
+            return string.IsNullOrEmpty(value) ? value : value.Replace("{stepid}", stepId);
+        }
+
         public void LoadTriggers()
         {
             if (WorldMgr.GetAllNPCs().Count == 0) return;
             this.TriggersLoaded = true;
             foreach (DQRQuestGoal goal in Goals)
             {
-                goal.Triggers = new List<Trigger>();
+                List<Trigger> embeddedTriggers = DeserializeStepTriggers(goal.ID, goal.TriggersJson);
+                goal.Triggers = embeddedTriggers;
 
-
-
-                foreach (var kvp in TriggerManager.Triggers[ETriggerOwnerType.QuestStep].ToList())
+                if (goal.Triggers.Count == 0 && string.IsNullOrWhiteSpace(goal.TriggersJson))
                 {
-                    var validTriggers = kvp.Value.Where(a => a != null && a.OwnerIDInt == goal.ID).ToList();
+                    foreach (var kvp in TriggerManager.Triggers[ETriggerOwnerType.QuestStep].ToList())
+                    {
+                        var validTriggers = kvp.Value.Where(a => a != null && a.OwnerIDInt == goal.ID).ToList();
 
-                    goal.Triggers.AddRange(validTriggers);
+                        goal.Triggers.AddRange(validTriggers);
+                    }
                 }
 
                 List<GameNPC> worldNPCs = WorldMgr.GetAllNPCs();

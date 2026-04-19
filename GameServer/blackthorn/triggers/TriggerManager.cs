@@ -226,5 +226,36 @@ namespace Blackthorn.GS
                 IDXTrigger.AddOrUpdate(trigger.DBTrigger.ObjectId, trigger, (key, oldValue) => trigger);
             }
         }
+
+        public static void RemoveTriggers(Func<Trigger, bool> predicate)
+        {
+            if (predicate == null)
+            {
+                return;
+            }
+
+            lock (_addTriggerLock)
+            {
+                foreach (var ownerActions in Triggers.Values)
+                {
+                    foreach (var action in ownerActions.Keys.ToList())
+                    {
+                        ownerActions[action].RemoveAll(trigger => trigger == null || predicate(trigger));
+                        if (ownerActions[action].Count == 0)
+                        {
+                            ownerActions.Remove(action);
+                        }
+                    }
+                }
+
+                foreach (var triggerEntry in IDXTrigger.ToArray())
+                {
+                    if (triggerEntry.Value == null || predicate(triggerEntry.Value))
+                    {
+                        IDXTrigger.TryRemove(triggerEntry.Key, out _);
+                    }
+                }
+            }
+        }
     }
 }

@@ -14,6 +14,7 @@ using System.Threading.Tasks;
 using DOL.GS.Keeps;
 using System.Diagnostics;
 using Blackthorn.GS;
+using System.IO;
 
 namespace DOL.GS
 {
@@ -753,16 +754,22 @@ namespace DOL.GS
 			Stopwatch watch = new Stopwatch();
 			watch.Start();
 			List<DBRewardQuestStep> loadedSteps = GameServer.Database.SelectAllObjects<DBRewardQuestStep>().ToList();
+			List<DBRewardQuestReward> loadedRewards = GameServer.Database.SelectAllObjects<DBRewardQuestReward>().ToList();
+			List<DBRewardQuest> loadedQuests = GameServer.Database.SelectAllObjects<DBRewardQuest>().ToList();
+			List<JsonQuestLoader.ImportedQuestDefinition> importedQuests = JsonQuestLoader.LoadAllQuests(loadedQuests.Select(quest => quest.ID));
+			loadedSteps.AddRange(importedQuests.SelectMany(quest => quest.Steps));
+			loadedRewards.AddRange(importedQuests.SelectMany(quest => quest.Rewards));
+
 			lock (_dqRewardStepsCacheLock)
 			{
 				m_dqRewardQStepsCache = loadedSteps;
 			}
-            log.Info($"FillDataQuestCache loaded {loadedSteps.Count} steps");
+		    log.Info($"FillDataQuestCache loaded {loadedSteps.Count} steps");
 			lock (_questRewardCacheLock)
 			{
-				m_questRewardCache = GameServer.Database.SelectAllObjects<DBRewardQuestReward>().ToList();
+				m_questRewardCache = loadedRewards;
 			}
-            foreach (DBRewardQuest quest in GameServer.Database.SelectAllObjects<DBRewardQuest>())
+		    foreach (DBRewardQuest quest in loadedQuests.Concat(importedQuests.Select(importedQuest => importedQuest.Quest)))
             {
                 if (count == 0 || count % 25 == 0)
                 {
@@ -861,50 +868,18 @@ namespace DOL.GS
 				}
 			}
 
+            var steps = GameServer.Database.SelectObjects<DBRewardQuestStep>(DB.Column("QuestID").IsEqualTo(id)).ToList();
+
 			if (existingQuest != null)
 			{
-                var dbTriggerResults = GameServer.Database.SelectAllObjects<DBTriggerResult>();
-                foreach (var goal in existingQuest.Goals)
-                {
-					var existingTriggers = goal.Triggers;
-					var newDbTriggers = GameServer.Database.SelectObjects<DBTrigger>(DB.Column("OwnerType").IsEqualTo($"quest_step").And(DB.Column("OwnerID").IsEqualTo(goal.ID)));
-					foreach (DBTrigger dbTrigger in newDbTriggers)
+				Dictionary<int, DBRewardQuestStep> stepsById = steps.ToDictionary(step => step.ID, step => step);
+				foreach (var goal in existingQuest.Goals)
+				{
+					if (stepsById.TryGetValue(goal.ID, out DBRewardQuestStep refreshedStep) && !string.IsNullOrWhiteSpace(refreshedStep.TriggersJson))
 					{
-
-                        List<DBTriggerResult> results = dbTriggerResults.Where(a => a.TriggerID == dbTrigger.ObjectId).ToList();
-
-                        Trigger trigger = new Trigger(dbTrigger, results);
-                        trigger.Load();
-						 
-                        TriggerManager.IDXTrigger.TryGetValue(dbTrigger.ObjectId, out Trigger existingTrigger);
-						if (existingTrigger != null)
-						{
-							existingTrigger.PlayerAction = trigger.PlayerAction;
-							existingTrigger.PlayerPredicate = trigger.PlayerPredicate;
-                            existingTrigger.ActionPredicate = trigger.ActionPredicate;
-                            existingTrigger.TriggerResults = trigger.TriggerResults;
-							existingTrigger.DBTriggerResults = trigger.DBTriggerResults;
-							existingTrigger.LoadedPredicate = false;
-							existingTrigger.DBTrigger = trigger.DBTrigger;
-
-                        } else
-                        {
-                            TriggerManager.AddTrigger(trigger);
-						}
-                    }
-					var newDbTriggersIds = newDbTriggers.Select(a => a.ObjectId).ToList();
-					foreach (var existingTrigger in goal.Triggers)
-					{
-						if (newDbTriggersIds.Contains(existingTrigger.DBTrigger.ObjectId))
-						{
-							continue;
-						}
-						//we need to delete these triggers
-						existingTrigger.DisabledMessage = $"no longer exists";
+						goal.Triggers = DQRewardQ.DeserializeStepTriggers(refreshedStep.ID, refreshedStep.TriggersJson);
 					}
-
-
-                } 
+				}
             }
 			lock (_questRewardCacheLock)
 			{
@@ -913,7 +888,6 @@ namespace DOL.GS
 
 				m_questRewardCache.AddRange(GameServer.Database.SelectObjects<DBRewardQuestReward>(DB.Column("QuestID").IsEqualTo(id)));
 			}
-            var steps = GameServer.Database.SelectObjects<DBRewardQuestStep>(DB.Column("QuestID").IsEqualTo(id)).ToList();
 
 			lock (_dqRewardStepsCacheLock)
 			{

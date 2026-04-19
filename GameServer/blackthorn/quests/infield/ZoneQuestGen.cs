@@ -24,6 +24,7 @@ namespace Blackthorn.GS
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod()?.DeclaringType);
 
         private const string CreatorName = "ZoneQuestGen";
+        private const int BookOfSecretsItemModel = 499;
         private const int MinQuestCountPerZone = 17;
         private static int _isRunning;
         private static readonly ConcurrentDictionary<ushort, byte> _zoneGenerationInFlight = new();
@@ -269,25 +270,37 @@ namespace Blackthorn.GS
         private static bool TryGetQuestZoneId(DQRewardQ quest, out ushort zoneId)
         {
             zoneId = 0;
-            if (quest?.DBDataQuest == null || quest.DBDataQuest.Metadata == null)
+            if (!TryGetQuestMetadata(quest, out QuestMetadata metadata))
+            {
+                return false;
+            }
+
+            if (metadata.ZoneID > 0)
+            {
+                zoneId = (ushort)metadata.ZoneID;
+                return true;
+            }
+
+            return false;
+        }
+
+        private static bool TryGetQuestMetadata(DQRewardQ quest, out QuestMetadata metadata)
+        {
+            metadata = null;
+            if (quest?.DBDataQuest?.Metadata == null)
             {
                 return false;
             }
 
             try
             {
-                QuestMetadata metadata = JsonConvert.DeserializeObject<QuestMetadata>(quest.DBDataQuest.Metadata.ToString());
-                if (metadata != null && metadata.ZoneID > 0)
-                {
-                    zoneId = (ushort)metadata.ZoneID;
-                    return true;
-                }
+                metadata = JsonConvert.DeserializeObject<QuestMetadata>(quest.DBDataQuest.Metadata.ToString());
+                return metadata != null;
             }
             catch
             {
+                return false;
             }
-
-            return false;
         }
 
         private static ZoneTargetPool BuildZoneTargetPool(Zone zone)
@@ -362,16 +375,23 @@ namespace Blackthorn.GS
                 giverNameToUse = $"the spirits of {objective.Target.CurrentZone.Description}";
             }
             ZoneQuestNarrative narrative = await BuildNarrative(
-                fallbackName: objective.IsNamed ? "Named Hunt" : "Camp Purge",
-                fallbackStory: objective.IsNamed
-                    ? $"A dangerous named enemy stalks {zone.Description}. Hunt down {objective.DisplayName}."
-                    : $"Hostile forces have formed a camp in {zone.Description}. Clear out {objective.KillCount} {objective.DisplayName}.",
+                fallbackName: objective.IsBookRecovery ? "Forbidden Pages" : (objective.IsNamed ? "Named Hunt" : "Camp Purge"),
+                fallbackStory: objective.IsBookRecovery
+                    ? $"Rumors say the {objective.DisplayName} of {zone.Description} are hiding {objective.BookItemName}. Slay them until the book turns up."
+                    : objective.IsNamed
+                        ? $"A dangerous named enemy stalks {zone.Description}. Hunt down {objective.DisplayName}."
+                        : $"Hostile forces have formed a camp in {zone.Description}. Clear out {objective.KillCount} {objective.DisplayName}.",
                 giverName: giverNameToUse,
                 zoneName: zone.Description,
                 raceName: "adventurer",
-                targetName: objective.DisplayName,
-                count: objective.KillCount,
+                targetName: objective.IsBookRecovery ? objective.BookItemName : objective.DisplayName,
+                count: objective.IsBookRecovery ? 1 : objective.KillCount,
                 firstStepTarget: objective.Target);
+
+            if (objective.IsBookRecovery)
+            {
+                await PopulateBookDelveDescription(objective);
+            }
 
             return PersistQuest(
                 zone: zone,
@@ -397,16 +417,23 @@ namespace Blackthorn.GS
             }
 
             ZoneQuestNarrative narrative = await BuildNarrative(
-                fallbackName: objective.IsNamed ? "Wanted Enemy" : "Camp Cleanup",
-                fallbackStory: objective.IsNamed
-                    ? $"{giver.Name} needs help eliminating {objective.DisplayName} in {zone.Description}."
-                    : $"{giver.Name} needs help clearing a {objective.DisplayName} camp in {zone.Description}.",
+                fallbackName: objective.IsBookRecovery ? "Hidden Ledger" : (objective.IsNamed ? "Wanted Enemy" : "Camp Cleanup"),
+                fallbackStory: objective.IsBookRecovery
+                    ? $"{giver.Name} believes the {objective.DisplayName} in {zone.Description} are carrying {objective.BookItemName}. Keep killing them until the book drops."
+                    : objective.IsNamed
+                        ? $"{giver.Name} needs help eliminating {objective.DisplayName} in {zone.Description}."
+                        : $"{giver.Name} needs help clearing a {objective.DisplayName} camp in {zone.Description}.",
                 giverName: giver.Name,
                 zoneName: zone.Description,
                 raceName: ((eRace)giver.Race).ToString(),
-                targetName: objective.DisplayName,
-                count: objective.KillCount,
+                targetName: objective.IsBookRecovery ? objective.BookItemName : objective.DisplayName,
+                count: objective.IsBookRecovery ? 1 : objective.KillCount,
                 firstStepTarget: objective.Target);
+
+            if (objective.IsBookRecovery)
+            {
+                await PopulateBookDelveDescription(objective);
+            }
 
             return PersistQuest(
                 zone: zone,
@@ -440,17 +467,37 @@ namespace Blackthorn.GS
                 .Where(objective => objective != null && IsRecommendedLevelAllowed(objective.RecommendedLevel, usedLevels))
                 .ToList();
 
+            List<ZoneQuestObjective> bookObjectives = pool.CampGroups
+                .Select(camp =>
+                {
+                    GameNPC target = camp.FirstOrDefault();
+                    if (target == null)
+                    {
+                        return null;
+                    }
+
+                    return ZoneQuestObjective.CreateBookRecovery(target, camp.Key);
+                })
+                .Where(objective => objective != null && IsRecommendedLevelAllowed(objective.RecommendedLevel, usedLevels))
+                .ToList();
+
             List<ZoneQuestObjective> namedObjectives = pool.NamedTargets
                 .Select(named => named == null ? null : new ZoneQuestObjective(named, named.Name, 1, isNamed: true))
                 .Where(objective => objective != null && IsRecommendedLevelAllowed(objective.RecommendedLevel, usedLevels))
                 .ToList();
 
             bool canPickCamp = campObjectives.Count > 0;
+            bool canPickBook = bookObjectives.Count > 0;
             bool canPickNamed = namedObjectives.Count > 0;
 
-            if (!canPickCamp && !canPickNamed)
+            if (!canPickCamp && !canPickBook && !canPickNamed)
             {
                 return null;
+            }
+
+            if (canPickBook && Util.Chance(18))
+            {
+                return bookObjectives[Util.Random(0, bookObjectives.Count - 1)];
             }
 
             bool pickCamp = canPickCamp && (!canPickNamed || Util.Chance(80));
@@ -766,10 +813,11 @@ namespace Blackthorn.GS
                 GiverName = questGiver.Name,
                 GiverZone = questZone?.Description ?? zone.Description,
                 MobType = objective.DisplayName,
-                Tier = recommendedLevel
+                Tier = recommendedLevel,
             };
 
             DateTime createdAt = DateTime.UtcNow;
+            DateTime endTime = DateTime.MinValue;
 
             DBRewardQuest dbQuest = new DBRewardQuest
             {
@@ -787,6 +835,7 @@ namespace Blackthorn.GS
                 FinishType = (int)eQuestFinishType.Button,
                 Type = (int)EQuestType.DynamicTimed,
                 StartTime = createdAt,
+                EndTime = endTime,
                 LastTimeRowUpdated = createdAt,
                 Metadata = JsonConvert.SerializeObject(metadata),
                 UUID = Guid.NewGuid().ToString("N"),
@@ -794,7 +843,9 @@ namespace Blackthorn.GS
                 Creator = CreatorName,
                 FinishInternalIDs = questGiver.InternalID,
                 Category = "",
-                ClassType = isAreaQuest ? typeof(AreaQuest).FullName : "",
+                ClassType = isAreaQuest
+                    ? typeof(AreaQuest).FullName
+                    : "",
                 CustomDesign = ""
             };
 
@@ -832,6 +883,7 @@ namespace Blackthorn.GS
             step.Index = 1;
             GameServer.Database.AddObject(step);
 
+            List<DBTriggerResult> triggerResults = new();
             DBTrigger trigger = new DBTrigger
             {
                 ObjectId = Guid.NewGuid().ToString(),
@@ -842,20 +894,34 @@ namespace Blackthorn.GS
                 CustomActionPredicate = $"args => args.Target.Name == \"{EscapePredicateString(objective.Target.Name)}\"",
                 AllowAdd = true
             };
-            GameServer.Database.AddObject(trigger);
-
-            DBTriggerResult result = new DBTriggerResult
+            if (objective.IsBookRecovery)
             {
-                ObjectId = Guid.NewGuid().ToString(),
-                TriggerID = trigger.ObjectId,
-                Type = ETriggerResult.AdvanceQuestStep.GetStringValue(),
-                Data = step.ID.ToString()
-            };
-            GameServer.Database.AddObject(result);
+                DBTriggerResult result = new DBTriggerResult
+                {
+                    ObjectId = Guid.NewGuid().ToString(),
+                    TriggerID = trigger.ObjectId,
+                    Type = ETriggerResult.CustomClass.GetStringValue(),
+                    Data = typeof(TriggerResultHandler_InFieldBookDrop).FullName,
+                    Data2 = $"{objective.BookItemTemplateId}|{step.ID}"
+                };
+                triggerResults.Add(result);
+            }
+            else
+            {
+                DBTriggerResult result = new DBTriggerResult
+                {
+                    ObjectId = Guid.NewGuid().ToString(),
+                    TriggerID = trigger.ObjectId,
+                    Type = ETriggerResult.AdvanceQuestStep.GetStringValue(),
+                    Data = step.ID.ToString()
+                };
+                triggerResults.Add(result);
+            }
 
-            Trigger loadedTrigger = new Trigger(trigger, new List<DBTriggerResult> { result });
-            loadedTrigger.Load();
-            TriggerManager.AddTrigger(loadedTrigger);
+            step.TriggersJson = DQRewardQ.SerializeStepTriggers(
+                step.ID,
+                new[] { (trigger, (IEnumerable<DBTriggerResult>)triggerResults) });
+            GameServer.Database.SaveObject(step);
 
             bool refreshed = GameObject.RefreshQuest(dbQuest.ID);
             if (!refreshed)
@@ -873,14 +939,17 @@ namespace Blackthorn.GS
 
         private static DBRewardQuestStep BuildKillStep(ZoneQuestObjective objective)
         {
-            Zone targetZone = objective.Target.CurrentZone;
-            int xOffset = targetZone != null ? objective.Target.X - targetZone.XOffset : 0;
-            int yOffset = targetZone != null ? objective.Target.Y - targetZone.YOffset : 0;
+            GameNPC mapReference = objective.Target;
+            Zone targetZone = mapReference?.CurrentZone;
+            int xOffset = targetZone != null && mapReference != null ? mapReference.X - targetZone.XOffset : 0;
+            int yOffset = targetZone != null && mapReference != null ? mapReference.Y - targetZone.YOffset : 0;
             int zoneId = targetZone?.ID ?? 0;
 
-            string description = objective.IsNamed
-                ? $"Defeat {objective.DisplayName}."
-                : $"Clear {objective.KillCount} {objective.DisplayName} from their camp.";
+            string description = objective.IsBookRecovery
+                ? $"Slay {objective.DisplayName} until you find {objective.BookItemName}."
+                : objective.IsNamed
+                    ? $"Defeat {objective.DisplayName}."
+                    : $"Clear {objective.KillCount} {objective.DisplayName} from their camp.";
 
             return new DBRewardQuestStep
             {
@@ -890,7 +959,8 @@ namespace Blackthorn.GS
                 XOffset = xOffset,
                 YOffset = yOffset,
                 ZoneID = zoneId,
-                TargetRegionID = objective.Target.CurrentRegionID
+                TargetRegionID = objective.Target.CurrentRegionID,
+                CollectItemTemplate = objective.BookItemTemplateId ?? string.Empty
             };
         }
 
@@ -955,6 +1025,101 @@ namespace Blackthorn.GS
             return (value ?? string.Empty).Replace("\\", "\\\\").Replace("\"", "\\\"");
         }
 
+        private static async Task PopulateBookDelveDescription(ZoneQuestObjective objective)
+        {
+            if (objective == null || !objective.IsBookRecovery || string.IsNullOrWhiteSpace(objective.BookItemTemplateId))
+            {
+                return;
+            }
+
+            DbItemTemplate bookItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(objective.BookItemTemplateId);
+            if (bookItem == null)
+            {
+                return;
+            }
+
+            string fallbackDescription = $"A weathered volume filled with fearful accounts of {objective.DisplayName}, their habits, and the hard-won secrets torn from their dead.";
+            string description = fallbackDescription;
+
+            try
+            {
+                QuestInfo generated = await QuestGenBase.GenerateQuestInfo(
+                    objective.BookItemName,
+                    objective.Target?.CurrentZone?.Description ?? "the wilds",
+                    "scribe",
+                    objective.DisplayName,
+                    1,
+                    "kill",
+                    objective.Target,
+                    maxStoryChars: 170);
+
+                if (!string.IsNullOrWhiteSpace(generated?.story))
+                {
+                    description = Truncate(generated.story.Trim(), 255);
+                }
+            }
+            catch (Exception ex)
+            {
+                log.Warn($"ZoneQuestGen book delve fallback used for {objective.BookItemName}: {ex.Message}");
+            }
+
+            bookItem.AllowUpdate = true;
+            bookItem.Description = description;
+            GameServer.Database.SaveObject(bookItem);
+        }
+
+        private static DbItemTemplate GetOrCreateQuestItem(string itemId, string itemName, int model)
+        {
+            DbItemTemplate existingItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(itemId);
+            if (existingItem != null)
+            {
+                return existingItem;
+            }
+
+            DbItemTemplate item = new DbItemTemplate
+            {
+                AllowUpdate = true,
+                Id_nb = itemId,
+                Name = itemName,
+                Level = 1,
+                Model = model,
+                MaxCount = 100,
+                Object_Type = (int)eObjectType.GenericItem,
+                Item_Type = (int)eInventorySlot.FirstBackpack,
+                Weight = 1,
+                Quality = 100,
+                Price = 0,
+                IsDropable = true,
+                IsPickable = true,
+                IsTradable = true,
+            };
+
+            GameServer.Database.AddObject(item);
+            return item;
+        }
+
+        private static string SanitizeIdentifierFragment(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return "unknown";
+            }
+
+            char[] sanitizedChars = value
+                .Trim()
+                .ToLowerInvariant()
+                .Select(character => char.IsLetterOrDigit(character) ? character : '_')
+                .ToArray();
+
+            string sanitized = new string(sanitizedChars).Trim('_');
+            while (sanitized.Contains("__"))
+            {
+                sanitized = sanitized.Replace("__", "_");
+            }
+
+            return string.IsNullOrWhiteSpace(sanitized) ? "unknown" : sanitized;
+        }
+
         private sealed class ZoneTargetPool
         {
             public ZoneTargetPool(List<IGrouping<string, GameNPC>> campGroups, List<GameNPC> namedTargets)
@@ -980,11 +1145,29 @@ namespace Blackthorn.GS
                 RecommendedLevel = Math.Max(1, targetLevel + (isNamed ? 1 : 0));
             }
 
+            private ZoneQuestObjective(GameNPC target, string displayName, int killCount, bool isNamed, string bookItemName, string bookItemTemplateId)
+                : this(target, displayName, killCount, isNamed)
+            {
+                BookItemName = bookItemName;
+                BookItemTemplateId = bookItemTemplateId;
+            }
+
+            public static ZoneQuestObjective CreateBookRecovery(GameNPC target, string displayName)
+            {
+                string bookItemName = $"{displayName}'s Book of Secrets";
+                string itemId = $"quest_zone_book_{SanitizeIdentifierFragment(displayName)}";
+                DbItemTemplate bookItem = GetOrCreateQuestItem(itemId, bookItemName, BookOfSecretsItemModel);
+                return new ZoneQuestObjective(target, displayName, 1, isNamed: false, bookItemName, bookItem?.Id_nb);
+            }
+
             public GameNPC Target { get; }
             public string DisplayName { get; }
             public int KillCount { get; }
             public bool IsNamed { get; }
             public int RecommendedLevel { get; }
+            public string BookItemName { get; }
+            public string BookItemTemplateId { get; }
+            public bool IsBookRecovery => !string.IsNullOrWhiteSpace(BookItemTemplateId);
         }
 
         private sealed class ZoneQuestNarrative
