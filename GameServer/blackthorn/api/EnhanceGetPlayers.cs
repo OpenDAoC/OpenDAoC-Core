@@ -136,6 +136,33 @@ namespace DOL.GS
     }
     public class EnhanceItem : AppInventoryItem
     {
+        private static EnhancementPreviewResponse BuildEnhancementPreview(BTPlayer enhancerPlayer, BTPlayer targetPlayer, DbInventoryItem item, eCraftingSkill craftSkill)
+        {
+            if (item == null || !AbstractCraftingSkill.IsEnhancementSkill(craftSkill))
+                return null;
+
+            AbstractCraftingSkill selectedCraftSkill = CraftingMgr.getSkillbyEnum(craftSkill);
+            if (selectedCraftSkill == null)
+                return null;
+
+            return selectedCraftSkill.PreviewEnhancement(enhancerPlayer, new GameInventoryItem(item), true, true, targetPlayer);
+        }
+
+        private static eCraftingSkill GetPrimaryEnhancementSkill(DbInventoryItem item)
+        {
+            if (item == null)
+                return eCraftingSkill.NoCrafting;
+
+            eCraftingSkill itemCraftSkill = CraftingMgr.GetCraftingSkill(item);
+            if (!EnhanceGetPlayers.IsPrimaryEnhancementSkill(itemCraftSkill))
+                return eCraftingSkill.NoCrafting;
+
+            if (itemCraftSkill == eCraftingSkill.SpellCrafting || itemCraftSkill == eCraftingSkill.Alchemy)
+                return eCraftingSkill.NoCrafting;
+
+            return itemCraftSkill;
+        }
+
         public EnhancementPreviewResponse primaryEnhancementPreview
         {
             get;set;
@@ -171,10 +198,6 @@ namespace DOL.GS
         public EnhanceItem(DbInventoryItem item, BTPlayer player, BTPlayer targetPlayer, eCraftingSkill selectedSkill):
             base(item)
         {
-            AbstractCraftingSkill selectedCraftSkill = CraftingMgr.getSkillbyEnum(selectedSkill);
-            if (selectedCraftSkill == null)
-                return;
-
             if (!EnhanceGetPlayers.IsPrimaryEnhancementSkill(selectedSkill) && !EnhanceGetPlayers.IsSecondaryEnhancementSkill(selectedSkill))
                 return;
               
@@ -206,11 +229,14 @@ namespace DOL.GS
                     progress = $"{itemData.SecondaryQualityAssessmentXP / 100.0:F1}/{QualityAssessmentService.GetPointsNeededForCompletion(item.Level)}"
                 };
             }
-            GameInventoryItem previewItem = new GameInventoryItem(item);
-            if (EnhanceGetPlayers.IsPrimaryEnhancementSkill(selectedSkill))
+            if ((itemData?.EnhancementType ?? 0) == 0)
             {
-                if ((itemData?.EnhancementType ?? 0) == 0)
-                    primaryEnhancementPreview = selectedCraftSkill.PreviewEnhancement(player, previewItem, true, true, targetPlayer);
+                eCraftingSkill primarySkill = GetPrimaryEnhancementSkill(item);
+                if (primarySkill != eCraftingSkill.NoCrafting)
+                    primaryEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, primarySkill);
+
+                secondaryEnhancementSpellcraftPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.SpellCrafting);
+                secondaryEnhancementAlchemyPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.Alchemy);
             }
         }
     }

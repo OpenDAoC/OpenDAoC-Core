@@ -5,6 +5,7 @@ using DOL.Events;
 using DOL.GS.API;
 using DOL.GS.GameEvents;
 using DOL.GS.PacketHandler;
+using DOL.GS.Quests;
 using DOL.GS.SalvageCalc;
 using DOL.GS.ServerProperties;
 using DOL.Language;
