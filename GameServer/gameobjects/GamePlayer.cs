@@ -962,6 +962,7 @@ namespace DOL.GS
                 _owner.Quit(true);
                 // [BT] Disabled I guess?
                 // CraftingProgressMgr.FlushAndSaveInstance(_owner);
+                AccountFriendService.NotifyFriendsOfPresenceChange(_owner.Client.Account.Name);
                 _owner.SaveIntoDatabase();
 
                 // Unload ELO cache
@@ -1305,6 +1306,9 @@ namespace DOL.GS
                         log.InfoFormat($"Linkdead player {_playerOwner.Name}({_playerOwner.Client.Account.Name}) was auto-released from death!");
                 }
 
+                // Capture account name before LinkDeathQuit() in case Client is modified during disconnect.
+                string linkDeathAccountName = _playerOwner.Client.Account.Name;
+
                 try
                 {
                     _playerOwner.SaveIntoDatabase();
@@ -1312,6 +1316,9 @@ namespace DOL.GS
                 finally
                 {
                     _playerOwner.Client.LinkDeathQuit();
+                    // Notify after LinkDeathQuit so the player is already removed from ClientService
+                    // when friends' browsers re-fetch /account/home and check presence.
+                    AccountFriendService.NotifyFriendsOfPresenceChange(linkDeathAccountName);
                 }
 
                 return 0;

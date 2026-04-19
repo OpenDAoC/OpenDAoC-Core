@@ -110,6 +110,8 @@ namespace DOL.GS.PacketHandler.Client.v168
                 return;
             }
 
+            AccountFriendService.NotifyFriendsOfPresenceChange(player.Client.Account.Name);
+
             // this is bind stuff
             // make sure that players don't start dead when coming in
             // that's important since if client moves the player it requests player creation
