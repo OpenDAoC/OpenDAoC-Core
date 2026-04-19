@@ -149,30 +149,12 @@ namespace DOL.GS
                     {
                         semaphore.Dispose();
                     }
-                    token = keyToRemove; // Set token for AccountTokens cleanup below
+                    token = keyToRemove;
                 }
             }
 
-            // Clean up from AccountTokens dictionary - find and remove account entries with this token
             if (!string.IsNullOrEmpty(token))
             {
-                var accountsToRemove = BlackthornLauncher.BlackthornWebSocket.AccountTokens
-                    .Where(kvp => kvp.Value == token)
-                    .Select(kvp => kvp.Key)
-                    .ToList();
-
-                foreach (var account in accountsToRemove)
-                {
-                    BlackthornLauncher.BlackthornWebSocket.AccountTokens.TryRemove(account, out _);
-                    log.Info($"Removed account token for {account} on WebSocket close");
-                    log.Info($"Removed account token for {account} on WebSocket close");
-                    log.Info($"Removed account token for {account} on WebSocket close");
-                }
-
-                // Clean up from TokenXAccount dictionary
-                BlackthornLauncher.BlackthornWebSocket.TokenXAccount.TryRemove(token, out _);
-
-                // Clean up from TokenXPlayer dictionary to prevent memory leak of player references
                 BlackthornLauncher.BlackthornWebSocket.TokenXPlayer.TryRemove(token, out _);
             }
         }
@@ -333,16 +315,6 @@ namespace DOL.GS
                     semToDispose.Dispose();
                 }
 
-                // Clean up token mappings to prevent memory leak
-                var accountsToRemove = BlackthornLauncher.BlackthornWebSocket.AccountTokens
-                    .Where(kvp => kvp.Value == token)
-                    .Select(kvp => kvp.Key)
-                    .ToList();
-                foreach (var account in accountsToRemove)
-                {
-                    BlackthornLauncher.BlackthornWebSocket.AccountTokens.TryRemove(account, out _);
-                }
-                BlackthornLauncher.BlackthornWebSocket.TokenXAccount.TryRemove(token, out _);
                 BlackthornLauncher.BlackthornWebSocket.TokenXPlayer.TryRemove(token, out _);
 
                 webSocket.Abort();
@@ -358,16 +330,6 @@ namespace DOL.GS
                     semToDispose.Dispose();
                 }
 
-                // Clean up token mappings to prevent memory leak
-                var accountsToRemove = BlackthornLauncher.BlackthornWebSocket.AccountTokens
-                    .Where(kvp => kvp.Value == token)
-                    .Select(kvp => kvp.Key)
-                    .ToList();
-                foreach (var account in accountsToRemove)
-                {
-                    BlackthornLauncher.BlackthornWebSocket.AccountTokens.TryRemove(account, out _);
-                }
-                BlackthornLauncher.BlackthornWebSocket.TokenXAccount.TryRemove(token, out _);
                 BlackthornLauncher.BlackthornWebSocket.TokenXPlayer.TryRemove(token, out _);
 
                 return false;

@@ -56,7 +56,6 @@ namespace DOL.GS
 			if (!base.Interact(player))
 				return false;
 
-			//player.Out.SendMessage($"{BlackthornWebSocket.AccountTokens.Count} accounttotkens", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
 			string token = BlackthornWebSocket.GetPlayerToken(player);
             if (string.IsNullOrEmpty(token))
             {

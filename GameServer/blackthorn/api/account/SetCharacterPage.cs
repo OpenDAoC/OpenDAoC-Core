@@ -38,9 +38,7 @@ namespace DOL.GS
 				// Try to get the in-memory GameClient first (player is connected / at char select).
 				// If not connected, fall back to a DB load — this is the only case where a DB
 				// call is needed and it's unavoidable since the data isn't cached offline.
-				string token = BlackthornWebSocket.GetAccountToken(accountName);
-				BlackthornWebSocket.TokenXPlayer.TryGetValue(token ?? string.Empty, out BTPlayer btPlayer);
-				GameClient client = btPlayer?.Client;
+				GameClient client = ClientService.Instance.GetClientFromAccountName(accountName);
 
 				DbAccount account = client?.Account ?? GameServer.Database.FindObjectByKey<DbAccount>(accountName);
 				if (account == null)

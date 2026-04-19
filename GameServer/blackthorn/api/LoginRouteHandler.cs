@@ -8,9 +8,10 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Dynamic;
-using System.IdentityModel.Tokens.Jwt;
 using System.IO;
 using System.Linq;
+using System.Net.WebSockets;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace DOL.GS.API.Routes
@@ -22,6 +23,7 @@ namespace DOL.GS.API.Routes
     public class LoginRouteHandler : IAPIRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private const int MinimumVersion = 8002;
 
         /// <summary>
         /// Handles the login request
@@ -30,31 +32,21 @@ namespace DOL.GS.API.Routes
         {
             try
             {
-                
-                if (!string.IsNullOrEmpty(ServerProperties.Properties.LAUNCHER_ERROR))
+                if (await TryWriteLauncherErrorAsync(c))
                 {
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = ServerProperties.Properties.LAUNCHER_ERROR
-                    });
                     return;
                 }
-                string ipAddress = c.Request.Headers["X-Forwarded-For"].FirstOrDefault()?.Split(',').FirstOrDefault()?.Trim()
-                    ?? c.Request.Headers["X-Real-IP"].FirstOrDefault()
-                    ?? c.Connection.RemoteIpAddress?.ToString()
-                    ?? "unknown";
+
+                string ipAddress = GetIpAddress(c);
 
                 using var reader = new StreamReader(c.Request.Body);
                 var body = await reader.ReadToEndAsync();
-                // As well as a bound model
                 dynamic request = JsonConvert.DeserializeObject<ExpandoObject>(body);
                 string username = null;
                 string password = null;
                 string accessToken = null;
                 int number;
                 string version = "";
-
 
                 bool creatingCharacter = false;
                 try
@@ -72,113 +64,24 @@ namespace DOL.GS.API.Routes
                     accessToken = request.accessToken;
                 }
                 catch { }
-                
-                // If accessToken is provided, validate it
-                if (!string.IsNullOrEmpty(accessToken))
-                {
-                    try
-                    {
-                        var json = JwtBuilder.Create()
-                            .WithAlgorithm(ApiHost.algorithm)
-                            .MustVerifySignature()
-                            .Decode<IDictionary<string, object>>(accessToken);
-                        
-                        username = json["account"].ToString().ToLower();
-                        
-                        // Find account by username
-                        DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(username);
-                        if (account != null && account.AccessToken == accessToken)
-                        {
-                            // Valid access token - proceed with login
-                            var newToken = JwtBuilder.Create()
-                                .WithAlgorithm(ApiHost.algorithm)
-                                .AddClaim("exp", DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds())
-                                .AddClaim("account", username)
-                                .AddClaim("version", version)
-                                .Encode();
-                            
-                            BlackthornWebSocket.AccountTokens.AddOrUpdate(username.ToLower(), newToken, (key, oldValue) =>
-                            {
-                                if (!string.IsNullOrEmpty(oldValue) && oldValue != newToken)
-                                {
-                                    log.Debug($"Cleaning up old token for {username} during access token login");
-                                    BlackthornWebSocket.TokenXAccount.TryRemove(oldValue, out _);
-                                    BlackthornWebSocket.TokenXPlayer.TryRemove(oldValue, out _);
-                                    if (BTWebSocketServer.AllOpenSockets.TryRemove(oldValue, out var oldSocket))
-                                    {
-                                        try
-                                        {
-                                            if (oldSocket != null && oldSocket.State == System.Net.WebSockets.WebSocketState.Open)
-                                            {
-                                                oldSocket.CloseAsync(System.Net.WebSockets.WebSocketCloseStatus.NormalClosure,
-                                                    "New login supersedes this connection",
-                                                    System.Threading.CancellationToken.None).Wait(1000);
-                                            }
-                                            oldSocket?.Dispose();
-                                        }
-                                        catch (Exception ex)
-                                        {
-                                            log.Error($"Error disposing old WebSocket during access token login: {ex.Message}");
-                                        }
-                                    }
-                                }
-                                return newToken;
-                            });
-                            BlackthornWebSocket.TokenXAccount.AddOrUpdate(newToken, username, (key, oldValue) => username);
-                             
-                            number = rand.Next(1000, 9999);
-                            BTCache.Set($"{username.ToLower()}_otp", () => number.ToString(), 180);
-                            Launcher.UpdateAccountVersion(username, Launcher.ParseVersion(version));
-                            log.Info($"[LauncherVersion] AccessToken path: stored version '{version}' -> {Launcher.ParseVersion(version)} for {username}");
 
-                            log.Info($"API Login Attempt - Access token login successful for {username}");
-                            await c.Response.WriteAsJsonAsync(new
-                            {
-                                success = true,
-                                token = newToken,
-                                accessToken = accessToken,
-                                username = username,
-                                accountHome = AccountFriendService.GetAccountHome(username),
-                                otp = number
-                            });
-                            return;
-                        }
-                        else
-                        {
-                            log.Info($"API Login Attempt - Invalid access token for {username}");
-                            await c.Response.WriteAsJsonAsync(new
-                            {
-                                success = false,
-                                error = "Invalid access token"
-                            });
-                            return;
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        log.Info($"API Login Attempt - Access token validation failed: {ex.Message}");
-                        await c.Response.WriteAsJsonAsync(new
-                        {
-                            success = false,
-                            error = "Invalid access token"
-                        });
-                        return;
-                    }
+                if (await TryHandleAccessTokenLoginAsync(c, accessToken, version, rand))
+                {
+                    return;
                 }
-                
+
                 // Normal username/password login
                 username = request.username;
                 username = username.ToLower();
                 password = request.password;
-                 
-                const int MINIMUM_VERSION = 8002; // equivalent to version 0.8.2
+
                 if (string.IsNullOrEmpty(version))
                 {
                     version = "0.0.0";
                 }
 
                 int numberVersion = Launcher.ParseVersion(version);
-                if (numberVersion < MINIMUM_VERSION)
+                if (numberVersion < MinimumVersion)
                 {
                     await c.Response.WriteAsJsonAsync(new
                     {
@@ -225,51 +128,10 @@ namespace DOL.GS.API.Routes
                     return;
                 }
                 DbAccount playerAccount = GameServer.Database.FindObjectByKey<DbAccount>(username);
-                var token = JwtBuilder.Create()
-                     .WithAlgorithm(ApiHost.algorithm)
-                     .AddClaim("exp", DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds())
-                     .AddClaim("account", username)
-                     .AddClaim("version", version)
-                     .AddClaim("privLevel", playerAccount != null ? playerAccount.PrivLevel : 1)
-                     .Encode();
 
                 Launcher.UpdateAccountVersion(username, numberVersion);
                 log.Info($"[LauncherVersion] Password path: stored version '{version}' -> {numberVersion} for {username}");
 
-                BlackthornWebSocket.AccountTokens.AddOrUpdate(username.ToLower(), token, (key, oldValue) =>
-                {
-                    // Clean up the old token from other dictionaries when replacing with new token
-                    if (!string.IsNullOrEmpty(oldValue) && oldValue != token)
-                    {
-                        log.Debug($"Cleaning up old token for {username} during login (old token being replaced)");
-
-                        // Remove old token from reverse lookup dictionaries
-                        BlackthornWebSocket.TokenXAccount.TryRemove(oldValue, out _);
-                        BlackthornWebSocket.TokenXPlayer.TryRemove(oldValue, out _);
-
-                        // Close and remove old WebSocket connection
-                        if (BTWebSocketServer.AllOpenSockets.TryRemove(oldValue, out var oldSocket))
-                        {
-                            try
-                            {
-                                if (oldSocket != null && oldSocket.State == System.Net.WebSockets.WebSocketState.Open)
-                                {
-                                    oldSocket.CloseAsync(System.Net.WebSockets.WebSocketCloseStatus.NormalClosure,
-                                        "New login supersedes this connection",
-                                        System.Threading.CancellationToken.None).Wait(1000);
-                                }
-                                oldSocket?.Dispose();
-                            }
-                            catch (Exception ex)
-                            {
-                                log.Error($"Error disposing old WebSocket during login: {ex.Message}");
-                            }
-                        }
-                    }
-                    return token;
-                });
-                BlackthornWebSocket.TokenXAccount.AddOrUpdate(token, username, (key, oldValue) => username);
-                 
                 number = rand.Next(1000, 9999);
 
                 BTCache.Set($"{username.ToLower()}_otp", () => number.ToString(), 180);
@@ -282,10 +144,7 @@ namespace DOL.GS.API.Routes
                     });
                     return;
                 }
-                if (playerAccount != null)
-                {
-                    
-                }
+
                 if (playerAccount == null)
                 {
                     TimeSpan timeSpan;
@@ -361,22 +220,14 @@ namespace DOL.GS.API.Routes
 
 
                     log.Info($"API Login Attempt - New account {username}");
-                    
-                    // Create access token for new account
-                    var newAccessToken = JwtBuilder.Create()
-                        .WithAlgorithm(ApiHost.algorithm)
-                        .AddClaim("exp", DateTimeOffset.UtcNow.AddYears(10).ToUnixTimeSeconds())
-                        .AddClaim("account", username)
-                        .Encode();
-                    
-                    playerAccount.AccessToken = newAccessToken;
-                    GameServer.Database.SaveObject(playerAccount);
+
+                    string newAccessToken = RotateAccessToken(playerAccount, version, "during account creation");
                     
                     await c.Response.WriteAsJsonAsync(new
                     {
                         success = true,
                         newAcccount = true,
-                        token,
+                        token = newAccessToken,
                         accessToken = newAccessToken,
                         accountHome = AccountFriendService.GetAccountHome(playerAccount.Name),
                         otp = number
@@ -422,20 +273,12 @@ namespace DOL.GS.API.Routes
                 }
 
 
-                // Create or update access token for existing account
-                var existingAccessToken = JwtBuilder.Create()
-                    .WithAlgorithm(ApiHost.algorithm)
-                    .AddClaim("exp", DateTimeOffset.UtcNow.AddYears(10).ToUnixTimeSeconds())
-                    .AddClaim("account", username)
-                    .Encode();
-                
-                playerAccount.AccessToken = existingAccessToken;
-                GameServer.Database.SaveObject(playerAccount);
+                string existingAccessToken = RotateAccessToken(playerAccount, version, "during login");
 
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = true,
-                    token,
+                    token = existingAccessToken,
                     accessToken = existingAccessToken,
                     accountHome = AccountFriendService.GetAccountHome(playerAccount.Name),
                     createdCharacter = charCreationCharacter?.Name,
@@ -454,6 +297,150 @@ namespace DOL.GS.API.Routes
                     success = false,
                     message = "An error occurred while processing your request"
                 });
+            }
+        }
+
+        private static async Task<bool> TryWriteLauncherErrorAsync(HttpContext context)
+        {
+            if (string.IsNullOrEmpty(ServerProperties.Properties.LAUNCHER_ERROR))
+            {
+                return false;
+            }
+
+            await context.Response.WriteAsJsonAsync(new
+            {
+                success = false,
+                error = ServerProperties.Properties.LAUNCHER_ERROR
+            });
+            return true;
+        }
+
+        private static string GetIpAddress(HttpContext context)
+        {
+            return context.Request.Headers["X-Forwarded-For"].FirstOrDefault()?.Split(',').FirstOrDefault()?.Trim()
+                ?? context.Request.Headers["X-Real-IP"].FirstOrDefault()
+                ?? context.Connection.RemoteIpAddress?.ToString()
+                ?? "unknown";
+        }
+
+        private static async Task<bool> TryHandleAccessTokenLoginAsync(HttpContext context, string accessToken, string version, Random rand)
+        {
+            if (string.IsNullOrEmpty(accessToken))
+            {
+                return false;
+            }
+
+            if (!BlackthornJwtHelper.TryDecode(accessToken, out BlackthornJwtClaims accessClaims, out string accessTokenError))
+            {
+                log.Info($"API Login Attempt - Access token validation failed: {accessTokenError}");
+                await WriteInvalidAccessTokenAsync(context);
+                return true;
+            }
+
+            string username = accessClaims.AccountName;
+            DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(username);
+            if (account == null || account.AccessToken != accessToken)
+            {
+                log.Info($"API Login Attempt - Invalid access token for {username}");
+                await WriteInvalidAccessTokenAsync(context);
+                return true;
+            }
+
+            string updatedAccessToken = RotateAccessToken(account, version, "during access token login");
+
+            int number = rand.Next(1000, 9999);
+            BTCache.Set($"{username.ToLower()}_otp", () => number.ToString(), 180);
+            Launcher.UpdateAccountVersion(username, Launcher.ParseVersion(version));
+            log.Info($"[LauncherVersion] AccessToken path: stored version '{version}' -> {Launcher.ParseVersion(version)} for {username}");
+
+            log.Info($"API Login Attempt - Access token login successful for {username}");
+            await context.Response.WriteAsJsonAsync(new
+            {
+                success = true,
+                token = updatedAccessToken,
+                accessToken = updatedAccessToken,
+                username = username,
+                accountHome = AccountFriendService.GetAccountHome(username),
+                otp = number
+            });
+            return true;
+        }
+
+        private static async Task WriteInvalidAccessTokenAsync(HttpContext context)
+        {
+            await context.Response.WriteAsJsonAsync(new
+            {
+                success = false,
+                error = "Invalid access token"
+            });
+        }
+
+        private static string CreateAccessToken(string username, string version, uint? privLevel)
+        {
+            var builder = JwtBuilder.Create()
+                .WithAlgorithm(ApiHost.algorithm)
+                .AddClaim("exp", DateTimeOffset.UtcNow.AddYears(10).ToUnixTimeSeconds())
+                .AddClaim("account", username)
+                .AddClaim("version", version);
+
+            if (privLevel.HasValue)
+            {
+                builder.AddClaim("privLevel", privLevel.Value);
+            }
+
+            return builder.Encode();
+        }
+
+        private static string RotateAccessToken(DbAccount account, string version, string cleanupReason)
+        {
+            string oldAccessToken = account.AccessToken;
+            string newAccessToken = CreateAccessToken(account.Name, version, account.PrivLevel);
+
+            account.AccessToken = newAccessToken;
+            GameServer.Database.SaveObject(account);
+            SyncConnectedClientAccessToken(account.Name, newAccessToken);
+
+            if (!string.IsNullOrEmpty(oldAccessToken) && oldAccessToken != newAccessToken)
+            {
+                log.Debug($"Cleaning up old token for {account.Name} {cleanupReason}");
+                CleanupSupersededToken(oldAccessToken, cleanupReason);
+            }
+
+            return newAccessToken;
+        }
+
+        private static void SyncConnectedClientAccessToken(string accountName, string accessToken)
+        {
+            GameClient client = ClientService.Instance.GetClientFromAccountName(accountName);
+            if (client?.Account != null)
+            {
+                client.Account.AccessToken = accessToken;
+            }
+        }
+
+        private static void CleanupSupersededToken(string oldToken, string cleanupReason)
+        {
+            BlackthornWebSocket.TokenXPlayer.TryRemove(oldToken, out _);
+            if (!BTWebSocketServer.AllOpenSockets.TryRemove(oldToken, out var oldSocket))
+            {
+                return;
+            }
+
+            try
+            {
+                if (oldSocket != null && oldSocket.State == WebSocketState.Open)
+                {
+                    oldSocket.CloseAsync(
+                        WebSocketCloseStatus.NormalClosure,
+                        "New login supersedes this connection",
+                        CancellationToken.None).Wait(1000);
+                }
+
+                oldSocket?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error disposing old WebSocket {cleanupReason}: {ex.Message}");
             }
         }
     }
