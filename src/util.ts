@@ -200,22 +200,27 @@ export const getItemImageUrl2 = (itemModel: number, scale: number) => {
         700 + page * 100
       }.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
     }
+    if (page === 3) {
+      return `url(/icons/items/itm3_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+    }
     if (page === 5) {
-      return `url(/icons/items/itm_1300.bmp) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+      return `url(/icons/items/itm1300.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
     }
     if (page === 9) {
       return `url(/icons/items/WPN_900.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
     }
     if (page === 12) {
-      return `url(/icons/items/itm_1200.bmp) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+      return `url(/icons/items/itm1_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
     }
     if (page === 13) {
-      return `url(/icons/items/itm_1300.bmp) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+      return `url(/icons/items/itm1300.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+    }
+    if (page === 14) {
+      return `url(/icons/items/itm14_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
     }
     if (page === 25) {
       return `url(/icons/items/WPN_1100.bmp) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
     }
-
     //return `url(${itmpage1}) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`
     if (page === 1) {
       return `url(/icons/items/itm1_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
