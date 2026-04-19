@@ -326,14 +326,14 @@ function Bugs() {
     <BTUIWindow
       width={SIZE.Width}
       height={SIZE.Height}
-      containerClassName={`bg_61p w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
+      containerClassName={`bg_bug w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
       type={WindowType.Craft}
       onWebsocketMessage={onWebsocketMessage}
     >
       <div id="mainBTdUI">
         <ToastContainer position="top-right" autoClose={3000} />
         <div
-          className={`pl-[15px] pr-[15px] h-[740px] select-none pt-[15px] select-none overflow-y-auto text-white text-base flex flex-col justify-start items-start gap-4`}
+          className={`pl-[15px] pr-[15px] h-[790px] select-none pt-[25px] pb-[15px] text-white text-base flex flex-col justify-start items-start gap-4`}
         >
           <button
             data-tauri-drag-region
@@ -344,9 +344,9 @@ function Bugs() {
             className="absolute right-[0px] top-0 w-[30px] h-[30px]"
           ></button>
 
-          <div className="flex justify-start items-start gap-2 w-full ysabeau h-full">
-            <div className="border border-black border-opacity-50 rounded-md w-full h-full">
-              <div className="flex justify-between items-center px-2 bg-black rounded-t-md">
+          <div className="flex justify-start items-start gap-2 w-full ysabeau flex-1 min-h-0">
+            <div className="border border-black border-opacity-50 rounded-md w-full h-full flex flex-col">
+              <div className="flex justify-between items-center px-2 bg-black rounded-t-md flex-shrink-0">
                 <div className="flex items-center gap-2">
                   {selectedBugId !== null && (
                     <button
@@ -369,7 +369,7 @@ function Bugs() {
                   </button>
                 )}
               </div>
-              <div className="p-4 w-full bg-neutral-900/30 rounded-b-md">
+              <div className="p-4 w-full bg-neutral-900/30 rounded-b-md flex-1 min-h-0 overflow-y-auto">
                 {selectedBugId !== null && (
                   <BugDetails
                     bugId={selectedBugId}

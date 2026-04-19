@@ -336,6 +336,10 @@ input[type="number"] {
   background: url(/client/bg_61p.jpg);
   background-size: cover;
 }
+.bg_bug {
+  background: url(/client/bug.png);
+  background-size: 100% 100%;
+}
 .bg_61pN {
   background: url(/client/bg_61pn.jpg);
   background-size: cover;
