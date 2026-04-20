@@ -921,6 +921,7 @@ namespace Blackthorn.GS
             step.TriggersJson = DQRewardQ.SerializeStepTriggers(
                 step.ID,
                 new[] { (trigger, (IEnumerable<DBTriggerResult>)triggerResults) });
+            step.Dirty = true;
             GameServer.Database.SaveObject(step);
 
             bool refreshed = GameObject.RefreshQuest(dbQuest.ID);
@@ -1224,7 +1225,6 @@ namespace Blackthorn.GS
                                 }
                                 if (questObjective.LocalTownController == null)
                                 {
-                                    Console.WriteLine($"No town");
                                     continue;
                                 }
 
