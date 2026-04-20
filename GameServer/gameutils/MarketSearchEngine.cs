@@ -29,6 +29,7 @@ namespace DOL.GS
         private readonly Dictionary<bool, HashSet<DbInventoryItem>> _byCrafted = new();
         private readonly Dictionary<bool, HashSet<DbInventoryItem>> _byVisual = new();
         private readonly Dictionary<string, HashSet<DbInventoryItem>> _byOwner = new();
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public int ItemCount
         {
@@ -49,8 +50,14 @@ namespace DOL.GS
 
         public bool AddItem(DbInventoryItem item)
         {
-            _lock.EnterWriteLock();
+            if (item?.OwnerID == null)
+            {
+                return false;
+            }
+            log.Info($"MarketSearchEngine - AddItem - {item.ObjectId}");
 
+
+            _lock.EnterWriteLock();
             try
             {
                 IndexKeys keys = GetIndexKeys(item);
