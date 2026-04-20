@@ -1,6 +1,25 @@
 import { ExplorationPolygon } from "../api/player";
 
 const DISC_STORAGE_PREFIX = "fog_disc_zone_";
+export const EXPLORATION_POLYGONS_CACHE_CLEARED_EVENT =
+  "bt:exploration-polygons-cache-cleared";
+
+export function clearExplorationPolygonsCache(): void {
+  try {
+    for (let index = localStorage.length - 1; index >= 0; index -= 1) {
+      const key = localStorage.key(index);
+      if (key?.startsWith(DISC_STORAGE_PREFIX)) {
+        localStorage.removeItem(key);
+      }
+    }
+  } catch {
+    // Storage access failures are non-fatal.
+  }
+
+  window.dispatchEvent(
+    new CustomEvent(EXPLORATION_POLYGONS_CACHE_CLEARED_EVENT),
+  );
+}
 
 export function pointInPolygon(
   px: number,

@@ -6,6 +6,7 @@ import {
 } from "../api/player";
 import { MapZone } from "../../models/MapZone";
 import {
+  EXPLORATION_POLYGONS_CACHE_CLEARED_EVENT,
   loadDiscoveredIds,
   pointInPolygon,
   saveDiscoveredIds,
@@ -220,6 +221,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   // undefined on every zone change so the discovery effect can't run against
   // stale polygons from the previous zone (stale-closure race condition).
   const polygonsZoneRef = useRef<number | undefined>(undefined);
+  const polygonFetchesRef = useRef<Map<number, Promise<void>>>(new Map());
   const polygonsByZoneRef = useRef<Map<number, ExplorationPolygon[]>>(
     new Map(),
   );
@@ -294,52 +296,66 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
     zoneId: number,
     checkTeleport = false,
   ): Promise<void> => {
-    return getExplorationPolygons(zoneId).then((data) => {
-      // Discard if player has already switched to a different zone
-      if (currentZoneRef.current !== zoneId) return;
-      // Zone has no fog-of-war data — mark as loaded with zero polygons so
-      // the overlay is not shown.
-      if (!data?.success) {
+    const inFlight = polygonFetchesRef.current.get(zoneId);
+    if (inFlight) {
+      return inFlight;
+    }
+
+    const request = getExplorationPolygons(zoneId)
+      .then((data) => {
+        // Discard if player has already switched to a different zone
+        if (currentZoneRef.current !== zoneId) return;
+        // Zone has no fog-of-war data — mark as loaded with zero polygons so
+        // the overlay is not shown.
+        if (!data?.success) {
+          setPolygonsLoadedForZone(zoneId);
+          polygonsZoneRef.current = zoneId;
+          return;
+        }
+        const ids = getLocalIds(zoneId);
+        const merged = (data.polygons ?? []).map((p) => ({
+          ...p,
+          discovered: p.discovered || ids.has(p.npcId),
+        }));
+        polygonsByZoneRef.current.set(zoneId, merged);
+        setPolygons(merged);
         setPolygonsLoadedForZone(zoneId);
         polygonsZoneRef.current = zoneId;
-        return;
-      }
-      const ids = getLocalIds(zoneId);
-      const merged = (data.polygons ?? []).map((p) => ({
-        ...p,
-        discovered: p.discovered || ids.has(p.npcId),
-      }));
-      polygonsByZoneRef.current.set(zoneId, merged);
-      setPolygons(merged);
-      setPolygonsLoadedForZone(zoneId);
-      polygonsZoneRef.current = zoneId;
 
-      // Teleport check: player may already be standing in an undiscovered polygon
-      // when the zone loads, without any movement to trigger the discovery effect.
-      if (checkTeleport && !discoveringRef.current) {
-        const px = playerXRef.current;
-        const py = playerYRef.current;
-        if (px != null && py != null) {
-          const entered = merged.find(
-            (p) => !p.discovered && pointInPolygon(px, py, p.points),
-          );
-          if (entered) {
-            discoveringRef.current = true;
-            addLocalId(zoneId, entered.npcId);
-            setPolygons((prev) =>
-              prev.map((p) =>
-                p.npcId === entered.npcId ? { ...p, discovered: true } : p,
-              ),
+        // Teleport check: player may already be standing in an undiscovered polygon
+        // when the zone loads, without any movement to trigger the discovery effect.
+        if (checkTeleport && !discoveringRef.current) {
+          const px = playerXRef.current;
+          const py = playerYRef.current;
+          if (px != null && py != null) {
+            const entered = merged.find(
+              (p) => !p.discovered && pointInPolygon(px, py, p.points),
             );
-            discoverArea(entered.npcId).finally(() => {
-              fetchPolygons(zoneId).finally(() => {
-                discoveringRef.current = false;
+            if (entered) {
+              discoveringRef.current = true;
+              addLocalId(zoneId, entered.npcId);
+              setPolygons((prev) =>
+                prev.map((p) =>
+                  p.npcId === entered.npcId ? { ...p, discovered: true } : p,
+                ),
+              );
+              discoverArea(entered.npcId).finally(() => {
+                fetchPolygons(zoneId).finally(() => {
+                  discoveringRef.current = false;
+                });
               });
-            });
+            }
           }
         }
-      }
-    });
+      })
+      .finally(() => {
+        if (polygonFetchesRef.current.get(zoneId) === request) {
+          polygonFetchesRef.current.delete(zoneId);
+        }
+      });
+
+    polygonFetchesRef.current.set(zoneId, request);
+    return request;
   };
 
   useEffect(() => {
@@ -372,6 +388,31 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
       fetchPolygons(currentMap.ZoneID, !cachedPolygons);
     });
   }, [currentMap?.ZoneID]);
+
+  useEffect(() => {
+    const handleCacheCleared = () => {
+      discoveringRef.current = false;
+      currentZoneRef.current = undefined;
+      polygonsZoneRef.current = undefined;
+      localDiscoveredIds.current.clear();
+      polygonFetchesRef.current.clear();
+      polygonsByZoneRef.current.clear();
+      hideTooltip();
+      setPolygons([]);
+      setPolygonsLoadedForZone(undefined);
+    };
+
+    window.addEventListener(
+      EXPLORATION_POLYGONS_CACHE_CLEARED_EVENT,
+      handleCacheCleared,
+    );
+    return () => {
+      window.removeEventListener(
+        EXPLORATION_POLYGONS_CACHE_CLEARED_EVENT,
+        handleCacheCleared,
+      );
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -530,8 +571,8 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
             filter="url(#polygon-border-soften)"
             stroke={
               poly.discovered
-                ? "rgba(255,255,255,0.2)"
-                : "rgba(255,255,255,0.12)"
+                ? "rgba(255,255,255,0.03)"
+                : "rgba(255,255,255,0.02)"
             }
             strokeWidth="1.6"
             strokeLinejoin="round"
@@ -548,7 +589,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
           top: 0,
           left: 0,
           zIndex: 1,
-          pointerEvents: "none",
+          pointerEvents: "visiblePainted",
         }}
         onMouseLeave={scheduleHideTooltip}
       >
@@ -583,7 +624,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
             left: hoveredPolygon.x,
             zIndex: 99999,
             width: 262,
-            pointerEvents: "none",
+            pointerEvents: "auto",
             overflow: "hidden",
             border: "1px solid rgba(231, 191, 113, 0.42)",
             borderRadius: 14,
@@ -604,6 +645,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
             style={{
               position: "absolute",
               inset: 0,
+              pointerEvents: "none",
               background:
                 "radial-gradient(circle at top right, rgba(255,196,92,0.18), transparent 34%), radial-gradient(circle at bottom left, rgba(87,142,255,0.12), transparent 28%)",
             }}

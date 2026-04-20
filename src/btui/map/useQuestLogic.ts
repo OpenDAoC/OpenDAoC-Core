@@ -1,14 +1,9 @@
-import { useState, useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Quest, MapMarker } from "../../models/Quest";
 import { QuestCategory } from "../journal";
 import { MapZone } from "../../models/MapZone";
-import {
-  ExplorationPolygon,
-  getExplorationPolygons,
-  getQuestMapMarkers,
-} from "../api/player";
+import { getQuestMapMarkers } from "../api/player";
 import { MapMarkerType } from "../components/MapMarker";
-import { getDiscoveredPolygons, pointInPolygon } from "./exploration";
 
 interface UseQuestLogicProps {
   quests: Quest[] | undefined;
@@ -30,42 +25,21 @@ export const useQuestLogic = ({
   const [selectedMarker, setSelectedMarker] = useState<MapMarker | undefined>(
     undefined,
   );
-  const [discoveredPolygons, setDiscoveredPolygons] = useState<
-    ExplorationPolygon[]
-  >([]);
 
-  useEffect(() => {
-    const zoneId = playerInfo?.zoneId;
+  const isQuestInZone = (quest: Quest, zoneId?: number) => {
     if (!zoneId) {
-      setDiscoveredPolygons([]);
-      return;
+      return false;
     }
 
-    let disposed = false;
+    if (quest.zoneId === zoneId) {
+      return true;
+    }
 
-    getExplorationPolygons(zoneId)
-      .then((data) => {
-        if (disposed || !data?.success) {
-          if (!disposed) {
-            setDiscoveredPolygons([]);
-          }
-          return;
-        }
-
-        setDiscoveredPolygons(
-          getDiscoveredPolygons(zoneId, data.polygons ?? []),
-        );
-      })
-      .catch(() => {
-        if (!disposed) {
-          setDiscoveredPolygons([]);
-        }
-      });
-
-    return () => {
-      disposed = true;
-    };
-  }, [playerInfo?.zoneId]);
+    return quest.markers.some(
+      (marker) =>
+        marker.type === MapMarkerType.QuestAccept && marker.zoneId === zoneId,
+    );
+  };
 
   const visibleQuests = useMemo(() => {
     if (!quests) {
@@ -75,7 +49,8 @@ export const useQuestLogic = ({
     const playerLevel = playerInfo?.level ?? 0;
     const playerZoneId = playerInfo?.zoneId;
     const currentQuests: Quest[] = [];
-    const unlockedAreaQuests: Quest[] = [];
+    const currentZoneQuests: Quest[] = [];
+    const otherQuests: Quest[] = [];
     const addedQuestIds = new Set<number>();
 
     const addQuest = (target: Quest[], quest: Quest) => {
@@ -114,59 +89,58 @@ export const useQuestLogic = ({
         continue;
       }
 
-      if (!playerZoneId || discoveredPolygons.length === 0) {
-        continue;
-      }
-
-      const isInUnlockedArea = cleanedQuest.markers.some(
-        (marker) =>
-          marker.type === MapMarkerType.QuestAccept &&
-          marker.zoneId === playerZoneId &&
-          discoveredPolygons.some((polygon) =>
-            pointInPolygon(marker.x, marker.y, polygon.points),
-          ),
-      );
-
-      if (isInUnlockedArea) {
-        addQuest(unlockedAreaQuests, cleanedQuest);
+      if (isQuestInZone(cleanedQuest, playerZoneId)) {
+        addQuest(currentZoneQuests, cleanedQuest);
+      } else {
+        addQuest(otherQuests, cleanedQuest);
       }
     }
 
-    return [...currentQuests, ...unlockedAreaQuests];
-  }, [
-    discoveredPolygons,
-    onlyShowMyQuests,
-    playerInfo?.level,
-    playerInfo?.zoneId,
-    quests,
-  ]);
+    return [...currentQuests, ...currentZoneQuests, ...otherQuests];
+  }, [onlyShowMyQuests, playerInfo?.level, playerInfo?.zoneId, quests]);
 
   const questCategories = useMemo(() => {
-    const currentQuests = visibleQuests.filter(
+    const activeQuests = visibleQuests.filter(
       (quest) => !!quest.playerHas && !quest.isFinished,
     );
-    const unlockedAreaQuests = visibleQuests.filter(
-      (quest) => !quest.playerHas || quest.isFinished,
+    const currentZoneQuests = visibleQuests.filter(
+      (quest) =>
+        !(quest.playerHas && !quest.isFinished) &&
+        isQuestInZone(quest, playerInfo?.zoneId),
+    );
+    const otherQuests = visibleQuests.filter(
+      (quest) =>
+        !(quest.playerHas && !quest.isFinished) &&
+        !isQuestInZone(quest, playerInfo?.zoneId),
     );
 
     const newCategories: QuestCategory[] = [];
 
-    if (currentQuests.length > 0) {
+    if (activeQuests.length > 0) {
       newCategories.push({
         name: "Current Quests",
-        quests: currentQuests,
+        quests: activeQuests,
       });
     }
 
-    if (unlockedAreaQuests.length > 0) {
+    if (currentZoneQuests.length > 0) {
       newCategories.push({
-        name: `Unlocked Areas${playerInfo?.zoneName ? ` - ${playerInfo.zoneName}` : ""}`,
-        quests: unlockedAreaQuests,
+        name: playerInfo?.zoneName
+          ? `Current Zone - ${playerInfo.zoneName}`
+          : "Current Zone",
+        quests: currentZoneQuests,
+      });
+    }
+
+    if (otherQuests.length > 0) {
+      newCategories.push({
+        name: "Other Quests",
+        quests: otherQuests,
       });
     }
 
     return newCategories;
-  }, [playerInfo?.zoneName, visibleQuests]);
+  }, [playerInfo?.zoneId, playerInfo?.zoneName, visibleQuests]);
 
   const selectedQuest: Quest | undefined = useMemo(() => {
     return quests?.find((a) => a.id === selectedQuestId);
@@ -193,7 +167,7 @@ export const useQuestLogic = ({
     } else {
       setQuestMapMarkers([]);
     }
-  }, [selectedQuestId]);
+  }, [realmXZones, selectedQuestId, setOverrideMapZone]);
 
   const onSelectQuest = (quest: Quest) => {
     setSelectedMarker(undefined);

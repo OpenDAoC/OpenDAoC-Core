@@ -25,6 +25,7 @@ import {
   SettingsPanel,
 } from "./login/LoginViews";
 import { renderWebShellPage } from "./login/webShellPages";
+import { clearExplorationPolygonsCache } from "./btui/map/exploration";
 
 const isdev = true;
 
@@ -135,11 +136,21 @@ function Login() {
     }
   }, []);
 
+  const returnToLogin = () => {
+    clearExplorationPolygonsCache();
+    setState("ready to login");
+  };
+
+  const logoutToLogin = () => {
+    localStorage.removeItem("accessToken");
+    returnToLogin();
+  };
+
   // Listen for client state updates from websocket
   useListen("clientstateupdate", (wspayload: any) => {
     console.log("Client state update:", wspayload);
     if (wspayload.payload === 5 || wspayload.payload === 6) {
-      setState("ready to login");
+      returnToLogin();
     }
   });
 
@@ -206,6 +217,7 @@ function Login() {
       console.warn(
         "[Login] WS auth rejected — clearing token, returning to login",
       );
+      clearExplorationPolygonsCache();
       setState("ready to login");
       setAutoLoginStatus("failed");
       setError("Your session expired. Please log in again.");
@@ -328,10 +340,7 @@ function Login() {
             gamePath={config.gamePath}
             onOpenSetGamePath={openSetGamePath}
             onOpenSettings={() => setState("settings")}
-            onLogout={() => {
-              localStorage.removeItem("accessToken");
-              setState("ready to login");
-            }}
+            onLogout={logoutToLogin}
             onMinimize={minimize}
             onClose={close}
           />
@@ -355,10 +364,7 @@ function Login() {
               gamePath={config.gamePath}
               onOpenSetGamePath={openSetGamePath}
               onOpenSettings={() => setState("settings")}
-              onLogout={() => {
-                localStorage.removeItem("accessToken");
-                setState("ready to login");
-              }}
+              onLogout={logoutToLogin}
               onMinimize={minimize}
               onClose={close}
             />
