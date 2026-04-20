@@ -336,6 +336,15 @@ input[type="number"] {
   background: url(/client/bg_61p.jpg);
   background-size: cover;
 }
+.bg_bug {
+  background: url(/client/bug.png);
+  background-size: 100% 100%;
+}
+.bg_bug_cover {
+  background: url(/client/bug.png);
+  background-size: cover;
+  background-position: top center;
+}
 .bg_61pN {
   background: url(/client/bg_61pn.jpg);
   background-size: cover;
@@ -351,6 +360,10 @@ input[type="number"] {
 .bg_152p {
   background: url(/client/bg_152pn.jpg);
   background-size: cover;
+}
+.bg_craft_enhance {
+  background: url(/client/craft_enhance.png);
+  background-size: 100% 100%;
 }
 
 .alignMiddle {

@@ -12,42 +12,37 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { useClientStore } from "../../store/clientStore";
 import { useEffect, useState } from "react";
-import Salvage from "../salvage";
 import { useListen } from "../../hooks/useListen";
 import Enhance from "../enhance";
 import { websocketService } from "../../services/websocketService";
 import { isTauri } from "../../http/http";
 
-type CraftTab = "Craft" | "Salvage" | "Enhance";
+type CraftTab = "Craft" | "Enhance";
 
 const readSelectedTab = (): CraftTab => {
   const rawTab = localStorage.getItem("Tab");
   if (!rawTab) {
-    return "Enhance";
+    return "Craft";
   }
 
   try {
     const parsed = JSON.parse(rawTab);
-    if (
-      parsed?.tab === "Craft" ||
-      parsed?.tab === "Salvage" ||
-      parsed?.tab === "Enhance"
-    ) {
+    if (parsed?.tab === "Craft" || parsed?.tab === "Enhance") {
       return parsed.tab;
     }
   } catch (error) {
     console.warn("[Craft Cont] Failed to parse Tab localStorage", error);
   }
 
-  return "Enhance";
+  return "Craft";
 };
 
 function CraftContainer() {
   const [selectedTab, setSelectedTab] = useState<CraftTab>(readSelectedTab);
 
   const SIZE = {
-    Width: 461,
-    Height: 790,
+    Width: 850,
+    Height: 580,
   };
 
   const { inventoryItems, refetchInventory } = usePlayerInventory();
@@ -62,6 +57,13 @@ function CraftContainer() {
   useEffect(() => {
     if (!isTauri) {
       websocketService.checkConnected();
+    }
+    // Clear stale window scale stored from the old smaller craft window
+    // so the new 1000×657 window always opens at scale 1.
+    const scaleKey = `btuiWindowScale:${WindowType[WindowType.Craft]}`;
+    const stored = localStorage.getItem(scaleKey);
+    if (stored && Number(stored) < 0.9) {
+      localStorage.removeItem(scaleKey);
     }
   }, []);
 
@@ -118,19 +120,29 @@ function CraftContainer() {
   useListen("btwebsocketmessage", handlebtwebsocketmessage);
   const onWebsocketMessage = (_message: any) => {};
 
+  const BUTTON_BAR_H = 40;
+
   return (
     <BTUIWindow
       width={SIZE.Width}
       height={SIZE.Height}
-      containerClassName={`w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
+      containerClassName={`bg_craft_enhance w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
+      style={{ width: `${SIZE.Width}px`, height: `${SIZE.Height}px` }}
       type={WindowType.Craft}
       onWebsocketMessage={onWebsocketMessage}
     >
-      <div className="ysabeau w-full">
+      <div
+        className="ysabeau relative select-none text-white"
+        style={{ width: `${SIZE.Width}px`, height: `${SIZE.Height}px` }}
+      >
+        {/* Content area: full height minus button bar */}
         <div
-          className={`text-sm relative pl-[11px] pr-[34px] bg_61p w-[461px] h-[756px] select-none  overflow-y-auto  text-white text-base flex flex-col justify-start items-start gap-4`}
+          className="absolute inset-x-0 top-0 pl-[11px] pr-[34px] overflow-hidden"
+          style={{ bottom: `${BUTTON_BAR_H}px` }}
         >
-          <div className={`w-full ${selectedTab === "Craft" ? "" : "hidden"}`}>
+          <div
+            className={`w-full h-full ${selectedTab === "Craft" ? "" : "hidden"}`}
+          >
             <Craft
               playerInfo={playerInfo}
               updatePlayerInfo={refetch}
@@ -141,19 +153,7 @@ function CraftContainer() {
             />
           </div>
           <div
-            className={`w-full ${selectedTab === "Salvage" ? "" : "hidden"}`}
-          >
-            <Salvage
-              playerInfo={playerInfo}
-              updatePlayerInfo={refetch}
-              chosenCraftSkill={chosenCraftSkill}
-              setChosenCraftSkill={setChosenCraftSkill}
-              inventoryItems={inventoryItems}
-              refetchInventory={refetchInventory}
-            />
-          </div>
-          <div
-            className={`w-full ${selectedTab === "Enhance" ? "" : "hidden"}`}
+            className={`w-full h-full ${selectedTab === "Enhance" ? "" : "hidden"}`}
           >
             <Enhance
               playerInfo={playerInfo}
@@ -164,33 +164,27 @@ function CraftContainer() {
               refetchInventory={refetchInventory}
             />
           </div>
-          {/* <Craft playerInfo={playerInfo} updatePlayerInfo={refetchPlayerInfo} chosenCraftSkill={chosenCraftSkill} setChosenCraftSkill={setChosenCraftSkill} inventoryItems={inventoryItems} refetchInventory={refetchInventory} />*/}
         </div>
 
-        <div className="px-4 flex justify-start items-center">
+        {/* Tab button bar pinned to the bottom */}
+        <div
+          className="absolute inset-x-0 bottom-0 flex justify-start items-end pb-1 pl-2 pr-2.5"
+          style={{ height: `${BUTTON_BAR_H}px` }}
+        >
           <DAoCButton
             disabled={selectedTab === "Craft"}
             onClick={() => setSelectedTab("Craft")}
-            className="w-32 rounded-b-lg ysabeauBold"
+            className="w-32 ysabeauBold"
           >
             Craft
-          </DAoCButton>
-
-          <DAoCButton
-            disabled={selectedTab === "Salvage"}
-            onClick={() => setSelectedTab("Salvage")}
-            className="ml-2 w-32 rounded-b-lg ysabeauBold"
-          >
-            Salvage
           </DAoCButton>
           <DAoCButton
             disabled={selectedTab === "Enhance"}
             onClick={() => setSelectedTab("Enhance")}
-            className="ml-2 w-32 rounded-b-lg ysabeauBold"
+            className="ml-2 w-32 ysabeauBold"
           >
             Enhance
           </DAoCButton>
-          {/*<DAoCButton onClick={() => { openWindow({ WindowName: "Enhance" }) }} className='ml-4 w-32 rounded-b-lg ysabeauBold'>Enhance</DAoCButton>*/}
         </div>
       </div>
     </BTUIWindow>

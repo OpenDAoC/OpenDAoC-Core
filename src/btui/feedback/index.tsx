@@ -24,7 +24,7 @@ function Feedback() {
 
   const SIZE = {
     Width: 461,
-    Height: 640,
+    Height: 790,
   };
 
   const onWebsocketMessage = (wsMessage: any) => {
@@ -73,13 +73,13 @@ function Feedback() {
     <BTUIWindow
       width={SIZE.Width}
       height={SIZE.Height}
-      containerClassName={`bg_61p w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
+      containerClassName={`bg_bug w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
       type={WindowType.Craft}
       onWebsocketMessage={onWebsocketMessage}
     >
       <div id="mainBTdUI">
         <ToastContainer position="top-right" autoClose={3000} />
-        <div className="pl-[15px] pr-[15px] h-[590px] select-none pt-[15px] overflow-y-auto text-white text-base flex flex-col justify-start items-start gap-4">
+        <div className="pl-[15px] pr-[15px] h-[790px] select-none pt-[25px] pb-[15px] text-white text-base flex flex-col justify-start items-start gap-4">
           <button
             data-tauri-drag-region
             className="absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move"
@@ -89,12 +89,12 @@ function Feedback() {
             className="absolute right-[0px] top-0 w-[30px] h-[30px]"
           ></button>
 
-          <div className="flex justify-start items-start gap-2 w-full ysabeau h-full">
-            <div className="border border-black border-opacity-50 rounded-md w-full h-full">
-              <div className="flex justify-between items-center px-2 bg-black rounded-t-md">
+          <div className="flex justify-start items-start gap-2 w-full ysabeau flex-1 min-h-0">
+            <div className="border border-black border-opacity-50 rounded-md w-full h-full flex flex-col">
+              <div className="flex justify-between items-center px-2 bg-black rounded-t-md flex-shrink-0">
                 <div className="text-center ysabeauBold text-lg">Feedback</div>
               </div>
-              <div className="p-4 w-full bg-neutral-900/30 rounded-b-md">
+              <div className="p-4 w-full bg-neutral-900/30 rounded-b-md flex-1 min-h-0 overflow-y-auto">
                 {!isSubmitted ? (
                   <div className="flex flex-col gap-4 w-full bg-neutral-900/50 p-4 rounded-md border border-neutral-700 shadow-md">
                     <div className="text-sm text-amber-100/90">
