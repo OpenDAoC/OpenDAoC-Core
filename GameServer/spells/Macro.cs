@@ -66,12 +66,20 @@ namespace DOL.GS.Spells
             {
                 if (Caster is BTPlayer player)
                 {
+                    // List-caster spell lines.
                     foreach (var pair in player.GetAllUsableListSpells())
                     {
                         if (pair.Item1.KeyName != parts[1]) continue;
                         foreach (Skill sk in pair.Item2)
                             if (sk is Spell sp && sp.ID == spellId)
                                 return sp.Name;
+                    }
+
+                    // Hybrid-caster spell lines (Cleric, Friar, etc.).
+                    foreach (var (skill, related) in player.GetAllUsableSkills())
+                    {
+                        if (skill is Spell sp && sp.ID == spellId && related is SpellLine sl && sl.KeyName == parts[1])
+                            return sp.Name;
                     }
                 }
                 return $"Spell (line '{parts[1]}', ID {spellId})";
@@ -153,6 +161,7 @@ namespace DOL.GS.Spells
 
         private static void ExecuteSpellStep(BTPlayer player, string lineKey, int spellId)
         {
+            // List-caster spell lines.
             foreach (var pair in player.GetAllUsableListSpells())
             {
                 if (pair.Item1.KeyName != lineKey) continue;
@@ -165,6 +174,17 @@ namespace DOL.GS.Spells
                     }
                 }
             }
+
+            // Hybrid-caster spell lines (Cleric, Friar, etc.).
+            foreach (var (skill, related) in player.GetAllUsableSkills())
+            {
+                if (skill is Spell spell && spell.ID == spellId && related is SpellLine sl && sl.KeyName == lineKey)
+                {
+                    player.CastSpell(spell, sl);
+                    return;
+                }
+            }
+
             player.Out.SendMessage($"Macro: spell (ID {spellId}) not found in line '{lineKey}'.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
