@@ -63,17 +63,22 @@ export async function buyQueueIngredients(
   buyIngredients: any,
   refetchInventory: any,
   setBuyError: any,
+  buyFull = false,
 ) {
-  const missingIngredients = calculateQueueIngredients
-    .filter((ing) => ing.needed > ing.currentCount)
-    .map((ing) => ({
-      id_nb: ing.id_nb,
-      count: ing.needed - ing.currentCount,
-    }));
+  const ingredients = buyFull
+    ? calculateQueueIngredients
+        .filter((ing) => ing.needed > 0)
+        .map((ing) => ({ id_nb: ing.id_nb, count: ing.needed }))
+    : calculateQueueIngredients
+        .filter((ing) => ing.needed > ing.currentCount)
+        .map((ing) => ({
+          id_nb: ing.id_nb,
+          count: ing.needed - ing.currentCount,
+        }));
 
-  if (missingIngredients.length === 0) return;
+  if (ingredients.length === 0) return;
 
-  const { error } = await buyIngredients(missingIngredients);
+  const { error } = await buyIngredients(ingredients);
   if (error) {
     setBuyError(error);
     return;
@@ -90,8 +95,9 @@ export async function onBuyIngredients(
   refetchInventory: any,
   setBuyError: any,
   selectedRecipe: any,
+  buyFull = false,
 ) {
-  console.log("[Craft] onBuyIngredients");
+  console.log("[Craft] onBuyIngredients", { buyFull });
 
   // If queue has items, buy queue ingredients
   if (craftQueue.length > 0) {
@@ -100,6 +106,7 @@ export async function onBuyIngredients(
       buyIngredients,
       refetchInventory,
       setBuyError,
+      buyFull,
     );
     return;
   }
@@ -109,7 +116,7 @@ export async function onBuyIngredients(
   const { error } = await buyIngredients(
     selectedRecipe?.ingredients.map((a: any) => ({
       id_nb: a.id_nb,
-      count: a.needed - a.currentCount,
+      count: buyFull ? a.needed : a.needed - a.currentCount,
     })),
   );
   if (error) {

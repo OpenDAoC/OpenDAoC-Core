@@ -832,7 +832,7 @@ function Craft({
           <div className="w-[380px] shrink-0 flex flex-col h-full border-r border-neutral-800/50">
             <div
               data-tauri-drag-region
-              className="flex justify-start items-center pt-3 pb-2 pr-0 shrink-0 gap-35"
+              className="relative flex justify-start items-center pt-3 pb-2 shrink-0 w-full"
             >
               <Tooltip
                 overlayClassName="pop-in pointer-events-none"
@@ -846,7 +846,7 @@ function Craft({
                 }
               >
                 <div
-                  className="text-lg font-bold ysabeauBold -mt-3 ml-3"
+                  className="text-lg font-bold ysabeauBold -mt-3 ml-3 shrink-0"
                   onClick={() => {
                     refetchManualCraftCategories();
                     refetchInventory();
@@ -855,39 +855,34 @@ function Craft({
                   Craft
                 </div>
               </Tooltip>
-              <div className="flex items-start gap-2 -mt-2">
-                <Menu as="div" className="relative inline-block text-left">
-                  <div>
-                    <MenuButton className="inline-flex w-full justify-center items-center rounded-md text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75">
-                      <div>{getCraftSkillName(chosenCraftSkill)}</div>
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        strokeWidth={1.5}
-                        stroke="currentColor"
-                        className="ml-1 w-4 h-4"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="m19.5 8.25-7.5 7.5-7.5-7.5"
-                        />
-                      </svg>
-                    </MenuButton>
-                  </div>
-                  {/* <Transition
-                                        as="div"
-                                        key={"transition-frag-craft-2"}
-                                        enter="transition ease-out duration-100"
-                                        enterFrom="transform opacity-0 scale-95"
-                                        enterTo="transform opacity-100 scale-100"
-                                        leave="transition ease-in duration-75"
-                                        leaveFrom="transform opacity-100 scale-100"
-                                        leaveTo="transform opacity-0 scale-95"
-                                    > */}
-                  <MenuItems className="absolute left-0 mt-2 w-32 origin-top-left divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none">
-                    <div className="px-1 py-1 text-white ">
+              {/* Skill name + progress bar pinned together at the right edge */}
+              <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-2">
+                <Menu
+                  as="div"
+                  className="relative"
+                  style={{ width: "fit-content" }}
+                >
+                  <MenuButton className="inline-flex items-center rounded-md text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75">
+                    <span className="block max-w-[150px] overflow-hidden whitespace-nowrap text-ellipsis">
+                      {getCraftSkillName(chosenCraftSkill)}
+                    </span>
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      strokeWidth={1.5}
+                      stroke="currentColor"
+                      className="ml-1 w-4 h-4 shrink-0"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="m19.5 8.25-7.5 7.5-7.5-7.5"
+                      />
+                    </svg>
+                  </MenuButton>
+                  <MenuItems className="absolute right-0 mt-2 w-32 origin-top-right divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none z-50">
+                    <div className="px-1 py-1 text-white">
                       {craftSkills.map((skill: CraftSkill, key) => (
                         <MenuItem key={`${key}-${skill.name}-${skill.value}`}>
                           {({}) => (
@@ -905,11 +900,9 @@ function Craft({
                       ))}
                     </div>
                   </MenuItems>
-                  {/* </Transition> */}
                 </Menu>
-
-                <div className="bg-neutral-900 relative w-[100px] h-6 rounded-md overflow-hidden mt-0.5">
-                  <div className="absolute inset-0 text-sm mt-px z-50">
+                <div className="bg-neutral-900 w-[100px] h-6 rounded-md overflow-hidden relative shrink-0">
+                  <div className="absolute inset-0 text-sm mt-px z-50 text-center">
                     {getCraftSkill(playerInfo, chosenCraftSkill)}/1100
                   </div>
                   <div
@@ -923,7 +916,6 @@ function Craft({
                   ></div>
                 </div>
               </div>
-              {/* end right group */}
             </div>
             <input
               className="px-2 mx-2 my-1 bg-neutral-800 focus:outline-none shrink-0"
@@ -1158,7 +1150,7 @@ function Craft({
                         <div className="text-left text-sm">Ingredients:</div>
                         <DAoCGold price={totalIngredientsPrice || 0} />
                       </div>
-                      <div className="grid grid-cols-2 gap-1 content-start">
+                      <div className="grid grid-cols-2 gap-1 content-start overflow-y-auto min-h-0">
                         {selectedRecipe?.ingredients.map((ingredient) => (
                           <div
                             key={ingredient.id_nb}
@@ -1288,24 +1280,43 @@ function Craft({
                   Max
                 </button>
               </div>
-              <button
-                disabled={
-                  isBuyButtonDisabled
-                } /*calculateQueueIngredients.every((a: any) => a.currentCount >= a.needed)}*/
-                onClick={() =>
-                  onBuyIngredients(
-                    craftQueue,
-                    calculateQueueIngredients,
-                    buyIngredients,
-                    refetchInventory,
-                    setBuyError,
-                    selectedRecipe,
-                  )
-                }
-                className="ml-4 px-4 py-1 baseButton text-xs"
-              >
-                Buy Ingredients
-              </button>
+              <div className="ml-4 flex flex-col gap-1">
+                <button
+                  disabled={isBuyButtonDisabled}
+                  onClick={() =>
+                    onBuyIngredients(
+                      craftQueue,
+                      calculateQueueIngredients,
+                      buyIngredients,
+                      refetchInventory,
+                      setBuyError,
+                      selectedRecipe,
+                    )
+                  }
+                  className="px-4 py-1 baseButton text-xs"
+                  title="Buy only what you are missing from your inventory"
+                >
+                  Buy Missing
+                </button>
+                <button
+                  disabled={craftQueue.length === 0 && !selectedRecipe}
+                  onClick={() =>
+                    onBuyIngredients(
+                      craftQueue,
+                      calculateQueueIngredients,
+                      buyIngredients,
+                      refetchInventory,
+                      setBuyError,
+                      selectedRecipe,
+                      true,
+                    )
+                  }
+                  className="px-4 py-1 baseButton text-xs"
+                  title="Buy the full required amount regardless of inventory"
+                >
+                  Buy
+                </button>
+              </div>
               <DAoCButton
                 disabled={!isBuyButtonDisabled}
                 onClick={() => onClickCraft()}
