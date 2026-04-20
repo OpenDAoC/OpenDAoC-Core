@@ -856,12 +856,12 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
   );
 
   return (
-    <div className="w-full pr-1 text-white mt-[42px] ">
+    <div className="w-full pr-1 text-white mt-[37px] ">
       <div
         data-tauri-drag-region
         className="absolute top-0 left-[11px] right-0 flex justify-start items-center pt-3 pb-2 gap-12 h-[42px]"
       >
-        <div className="text-lg font-bold ysabeauBold -mt-3 ml-3">Enhance</div>
+        <div className="text-lg font-bold ysabeauBold -mt-4 ml-3">Enhance</div>
       </div>
       {bulkStatus && (
         <div className="mb-3 rounded-lg border border-[#6a4d24] bg-[#1a130d] px-3 py-2 text-sm text-[#f7deb0]">
@@ -881,7 +881,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
       )}
 
       <section
-        className="h-[550px] overflow-hidden rounded-2xl border border-[#5b4926] bg-[linear-gradient(180deg,rgba(28,22,16,0.98),rgba(13,13,13,0.96))] shadow-[0_16px_38px_rgba(0,0,0,0.42)]"
+        className="h-[503px] overflow-hidden border border-[#5b4926] bg-[linear-gradient(180deg,rgba(28,22,16,0.98),rgba(13,13,13,0.96))] shadow-[0_16px_38px_rgba(0,0,0,0.42)] -mr-[26px]"
         style={{
           backgroundImage:
             "radial-gradient(circle at top, rgba(194,149,78,0.08), transparent 30%), url('/client/card.jpg')",
@@ -896,8 +896,8 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
 
         {!error && !chosenItem && (
           <div className="flex h-full flex-col overflow-y-auto p-3">
-            <div className="mb-3 flex items-start justify-between gap-3 border-b border-[#5b4926]/60 pb-3">
-              <div className="min-w-0 flex-1">
+            <div className="relative mb-3 border-b border-[#5b4926]/60 pb-3 text-center">
+              <div className="min-w-0">
                 <div className="text-[16px] ysabeauBold text-[#f6dfb2]">
                   Enhance
                 </div>
@@ -923,7 +923,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                   getEnhanceGroups();
                 }}
                 disabled={isRefreshDisabled || singleBusy || !!bulkBusyPlayer}
-                className={`flex shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-colors ${
+                className={`absolute right-0 top-0 flex shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-colors ${
                   isRefreshDisabled || singleBusy || !!bulkBusyPlayer
                     ? "cursor-not-allowed border-neutral-700 bg-neutral-900 text-neutral-500"
                     : "border-[#7d6332] bg-[#21170f] text-[#f7deb0] hover:bg-[#2b1e13]"
@@ -1149,15 +1149,15 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
             </div>
 
             <div className="rounded-2xl border border-[#5b4926] bg-[rgba(12,12,12,0.7)] px-4 py-5 shadow-[0_10px_30px_rgba(0,0,0,0.22)]">
-              <div className="flex items-center gap-4">
+              <div className="relative flex items-center">
                 <div
                   style={{
                     background: getItemImageUrl2(chosenItem.item.model || 1, 2),
                   }}
-                  className="h-[64px] w-[64px] shrink-0 border border-transparent"
+                  className="absolute left-0 h-[64px] w-[64px] shrink-0 border border-transparent"
                 ></div>
 
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 w-full text-center">
                   <div className="text-lg font-bold text-white">
                     {chosenItem.item.name}
                   </div>
