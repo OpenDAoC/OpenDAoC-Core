@@ -138,6 +138,7 @@ interface SpellcraftEffectPreview {
 interface ChosenEnhancement {
   player: string;
   item: ItemToEnhance;
+  skill: eCraftingSkill;
 }
 
 interface ActiveEnhancementTimer {
@@ -183,22 +184,44 @@ const grantsCompletionXpForSelection = (
   playerName !== playerInfo?.name ||
   isPrimaryEnhancementSelection(skill, playerInfo);
 
-const getEnhancementOptions = (
+const getAllEnhancementOptions = (
   item?: ItemToEnhance,
 ): EnhancePreviewResponse[] => {
   if (!item) return [];
 
-  const options: EnhancePreviewResponse[] = [];
-
-  if (item.primaryEnhancementPreview?.preview && !item.primaryEnhancement) {
-    options.push(item.primaryEnhancementPreview);
-  }
-
-  return options;
+  return [
+    item.primaryEnhancementPreview,
+    item.secondaryEnhancementSpellcraftPreview,
+    item.secondaryEnhancementAlchemyPreview,
+  ].filter(
+    (option): option is EnhancePreviewResponse =>
+      !!option?.preview && !!option?.skill && !item.primaryEnhancement,
+  );
 };
 
-const getPrimaryEnhancementOption = (item?: ItemToEnhance) =>
-  getEnhancementOptions(item)[0];
+const getEnhancementOptionsForSkill = (
+  item?: ItemToEnhance,
+  skill?: eCraftingSkill,
+) => {
+  const options = getAllEnhancementOptions(item);
+  if (skill == null || skill === eCraftingSkill.NoCrafting) {
+    return options;
+  }
+
+  return options.filter((option) => option.skill === skill);
+};
+
+const getPreferredEnhancementOption = (
+  item?: ItemToEnhance,
+  skill?: eCraftingSkill,
+) =>
+  getEnhancementOptionsForSkill(item, skill)[0] ||
+  getAllEnhancementOptions(item)[0];
+
+const getEnhancementTypeLabels = (item?: ItemToEnhance) =>
+  getAllEnhancementOptions(item).map((option) =>
+    getCraftSkillName(option.skill || eCraftingSkill.NoCrafting),
+  );
 
 const getCrafterQaSkillReward = (option?: EnhancePreviewResponse) =>
   option?.preview?.crafterSkillPointsOnCompletion || 0;
@@ -225,8 +248,8 @@ const getItemSlotLabel = (slot?: number) => {
   return EQUIPPED_SLOT_LABELS[slot] || `Slot ${slot}`;
 };
 
-const getEligibleItems = (items: ItemToEnhance[]) =>
-  items.filter((item) => getEnhancementOptions(item).length > 0);
+const getEligibleItems = (items: ItemToEnhance[], skill: eCraftingSkill) =>
+  items.filter((item) => getEnhancementOptionsForSkill(item, skill).length > 0);
 
 const getSpellcraftEffects = (tier?: number): SpellcraftEffectPreview[] => {
   if (!tier || tier < 1) {
@@ -278,8 +301,11 @@ const getSpellcraftEffects = (tier?: number): SpellcraftEffectPreview[] => {
   return effects;
 };
 
-const getPotentialBenefitBadges = (item?: ItemToEnhance) => {
-  const option = getPrimaryEnhancementOption(item);
+const getPotentialBenefitBadges = (
+  item?: ItemToEnhance,
+  preferredSkill?: eCraftingSkill,
+) => {
+  const option = getPreferredEnhancementOption(item, preferredSkill);
   const preview = option?.preview;
   if (!option || !preview) return [];
 
@@ -315,7 +341,7 @@ const getPotentialBenefitBadges = (item?: ItemToEnhance) => {
 };
 
 const getItemStatusSummary = (item: ItemToEnhance) => {
-  if (getEnhancementOptions(item).length > 0) {
+  if (getAllEnhancementOptions(item).length > 0) {
     return undefined;
   }
 
@@ -337,13 +363,17 @@ const getItemStatusSummary = (item: ItemToEnhance) => {
 const getFirstPreviewError = (item?: ItemToEnhance) => {
   if (!item) return undefined;
 
-  return [item.primaryEnhancementPreview?.error].find((value) => !!value);
+  return [
+    item.primaryEnhancementPreview?.error,
+    item.secondaryEnhancementSpellcraftPreview?.error,
+    item.secondaryEnhancementAlchemyPreview?.error,
+  ].find((value) => !!value);
 };
 
 export function ItemToEnhanceError(item: ItemToEnhance) {
   if (!item) return undefined;
 
-  if (getEnhancementOptions(item).length > 0) {
+  if (getAllEnhancementOptions(item).length > 0) {
     return undefined;
   }
 
@@ -394,13 +424,17 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
   const [lastRefreshTime, setLastRefreshTime] = useState<number>(0);
   const [remainingCooldown, setRemainingCooldown] = useState<number>(0);
   const [isRefreshDisabled, setIsRefreshDisabled] = useState<boolean>(false);
+  const activeEnhancementSkill = getActiveEnhancementSkill(
+    chosenCraftSkill,
+    playerInfo,
+  );
 
   useEffect(() => {
     getEnhanceGroups(true);
   }, [chosenCraftSkill]);
 
   useEffect(() => {
-    let intervalId: NodeJS.Timeout | null = null;
+    let intervalId: ReturnType<typeof setInterval> | null = null;
 
     if (isRefreshDisabled && remainingCooldown > 0) {
       intervalId = setInterval(() => {
@@ -503,7 +537,10 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
             return undefined;
           }
 
-          const refreshedOption = getEnhancementOptions(refreshedItem)[0];
+          const refreshedOption = getPreferredEnhancementOption(
+            refreshedItem,
+            current.skill,
+          );
           if (!refreshedOption) {
             setIsComplete(false);
             return undefined;
@@ -512,6 +549,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
           return {
             player: refreshedGroup.name,
             item: refreshedItem,
+            skill: refreshedOption.skill || current.skill,
           };
         });
       },
@@ -519,19 +557,21 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
   };
 
   const onClickItem = (player: string, item: ItemToEnhance) => {
-    const defaultOption = getEnhancementOptions(item)[0];
-    if (!defaultOption) return;
+    const defaultOption = getPreferredEnhancementOption(
+      item,
+      activeEnhancementSkill,
+    );
+    if (!defaultOption?.skill) return;
 
     setEnhanceError("");
     setIsComplete(false);
-    setChosenItem({ player, item });
+    setChosenItem({ player, item, skill: defaultOption.skill });
   };
 
-  const selectedOption = getEnhancementOptions(chosenItem?.item)[0];
-  const activeEnhancementSkill = getActiveEnhancementSkill(
-    chosenCraftSkill,
-    playerInfo,
-  );
+  const selectedOptions = getAllEnhancementOptions(chosenItem?.item);
+  const selectedOption =
+    selectedOptions.find((option) => option.skill === chosenItem?.skill) ||
+    selectedOptions[0];
   const selectedAllowsCompletionXp =
     chosenItem && selectedOption
       ? grantsCompletionXpForSelection(
@@ -589,7 +629,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
       return;
     }
 
-    const eligibleItems = getEligibleItems(group.items);
+    const eligibleItems = getEligibleItems(group.items, activeEnhancementSkill);
     if (eligibleItems.length === 0) {
       setBulkStatus(
         `${group.name} has no equipped or backpack items ready for enhancement.`,
@@ -599,12 +639,17 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
 
     const materialBlockedItem = eligibleItems.find(
       (item) =>
-        !!getEnhancementMaterialError(getPrimaryEnhancementOption(item)),
+        !!getEnhancementMaterialError(
+          getPreferredEnhancementOption(item, activeEnhancementSkill),
+        ),
     );
     if (materialBlockedItem) {
       setBulkStatus(
         getEnhancementMaterialError(
-          getPrimaryEnhancementOption(materialBlockedItem),
+          getPreferredEnhancementOption(
+            materialBlockedItem,
+            activeEnhancementSkill,
+          ),
         ) || "Missing materials for enhancement.",
       );
       return;
@@ -846,7 +891,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
   const visibleGroups = enhanceGroups
     .map((group) => ({
       ...group,
-      items: getEligibleItems(group.items),
+      items: getEligibleItems(group.items, activeEnhancementSkill),
     }))
     .filter((group) => group.items.length > 0);
 
@@ -1043,8 +1088,16 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                     <DisclosurePanel className="px-1 pb-1 pt-2 text-sm text-gray-500">
                       {group.items.map((item, itemKey) => {
                         const itemError = ItemToEnhanceError(item);
-                        const optionBadges = getEnhancementOptions(item);
-                        const benefitBadges = getPotentialBenefitBadges(item);
+                        const optionBadges = getEnhancementOptionsForSkill(
+                          item,
+                          activeEnhancementSkill,
+                        );
+                        const benefitBadges = getPotentialBenefitBadges(
+                          item,
+                          activeEnhancementSkill,
+                        );
+                        const enhancementTypeBadges =
+                          getEnhancementTypeLabels(item);
                         const slotLabel = EQUIPPED_SLOT_LABELS[item.slot];
                         const isSelectable =
                           !itemError && optionBadges.length > 0;
@@ -1099,6 +1152,18 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                                 {getItemStatusSummary(item) && (
                                   <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] uppercase tracking-[0.18em] text-neutral-400">
                                     <span>{getItemStatusSummary(item)}</span>
+                                  </div>
+                                )}
+                                {enhancementTypeBadges.length > 0 && (
+                                  <div className="mt-1.5 flex flex-wrap gap-1">
+                                    {enhancementTypeBadges.map((badge) => (
+                                      <span
+                                        key={`${item.objectId}-type-${badge}`}
+                                        className="rounded-full border border-[#735a2f] bg-[#1f160f] px-2 py-0.5 text-[9px] uppercase tracking-[0.18em] text-[#f7deb0]"
+                                      >
+                                        {badge}
+                                      </span>
+                                    ))}
                                   </div>
                                 )}
                                 {benefitBadges.length > 0 && (
@@ -1176,6 +1241,51 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
               </div>
 
               <div className="mt-4 rounded-xl border border-[#4d3f28] bg-[rgba(15,13,10,0.72)] px-3 py-3 text-[11px] leading-relaxed text-neutral-300">
+                {selectedOptions.length > 1 && (
+                  <div className="mb-4 rounded-xl border border-[#5b4926] bg-[rgba(11,11,11,0.72)] px-3 py-3">
+                    <div className="text-[10px] uppercase tracking-[0.22em] text-[#f2d39e]">
+                      Enhancement Type
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {selectedOptions.map((option) => {
+                        const isSelected =
+                          option.skill === selectedOption?.skill;
+
+                        return (
+                          <button
+                            key={`${chosenItem.item.objectId}-${option.skill}`}
+                            type="button"
+                            disabled={singleBusy || !!bulkBusyPlayer}
+                            onClick={() => {
+                              if (!option.skill) return;
+                              setChosenItem((current) =>
+                                current
+                                  ? {
+                                      ...current,
+                                      skill: option.skill || current.skill,
+                                    }
+                                  : current,
+                              );
+                              setEnhanceError("");
+                              setIsComplete(false);
+                            }}
+                            className={`rounded-full border px-3 py-1.5 text-[10px] uppercase tracking-[0.18em] transition-colors ${
+                              isSelected
+                                ? "border-[#b98a3f] bg-[#2a1d10] text-[#f7deb0]"
+                                : singleBusy || !!bulkBusyPlayer
+                                  ? "cursor-not-allowed border-neutral-700 bg-neutral-900 text-neutral-500"
+                                  : "border-[#5b4926] bg-[rgba(20,20,20,0.75)] text-neutral-300 hover:border-[#8a6830] hover:text-[#f7deb0]"
+                            }`}
+                          >
+                            {getCraftSkillName(
+                              option.skill || eCraftingSkill.NoCrafting,
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
                 <div className="text-[10px] uppercase tracking-[0.22em] text-[#f2d39e]">
                   On Completion
                 </div>
