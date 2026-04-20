@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import "./../shared.css";
 import "./../components/tooltip.css";
 
@@ -413,7 +413,15 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
   const [isComplete, setIsComplete] = useState<boolean>(false);
   const [error, setError] = useState<string>("");
   const [enhanceError, setEnhanceError] = useState<string>("");
-  const [bulkStatus, setBulkStatus] = useState<string>("");
+  const [bulkStatus, setBulkStatusRaw] = useState<string>("");
+  const bulkStatusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const setBulkStatus = useCallback((msg: string) => {
+    setBulkStatusRaw(msg);
+    if (bulkStatusTimerRef.current) clearTimeout(bulkStatusTimerRef.current);
+    if (msg) {
+      bulkStatusTimerRef.current = setTimeout(() => setBulkStatusRaw(""), 5000);
+    }
+  }, []);
   const [bulkBusyPlayer, setBulkBusyPlayer] = useState<string>("");
   const [singleBusy, setSingleBusy] = useState<boolean>(false);
   const [activeTimer, setActiveTimer] = useState<
@@ -584,12 +592,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
   const enhanceItem = () => {
     if (!chosenItem?.item || !selectedOption?.skill) return;
 
-    const materialError = getEnhancementMaterialError(selectedOption);
-    if (materialError) {
-      setEnhanceError(materialError);
-      return;
-    }
-
+    setEnhanceError("");
     setBulkStatus("");
     setSingleBusy(true);
     startEnhancementTimer(
@@ -637,6 +640,10 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
       return;
     }
 
+    setBulkBusyPlayer(group.name);
+    setBulkStatus("");
+    setEnhanceError("");
+
     const materialBlockedItem = eligibleItems.find(
       (item) =>
         !!getEnhancementMaterialError(
@@ -644,6 +651,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
         ),
     );
     if (materialBlockedItem) {
+      setBulkBusyPlayer("");
       setBulkStatus(
         getEnhancementMaterialError(
           getPreferredEnhancementOption(
@@ -655,9 +663,6 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
       return;
     }
 
-    setBulkBusyPlayer(group.name);
-    setBulkStatus("");
-    setEnhanceError("");
     startEnhancementTimer(
       `Enhancing ${eligibleItems.length} item${eligibleItems.length === 1 ? "" : "s"}`,
       `${group.name} • ${eligibleItems.length} queued`,
@@ -763,7 +768,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
     if (!preview?.procValues) return <></>;
 
     return (
-      <div className="w-full overflow-y-scroll max-h-[300px]">
+      <div className="w-full overflow-y-auto max-h-[300px]">
         {Object.keys(preview.procValues).map((key) => renderProc(preview, key))}
       </div>
     );
@@ -793,7 +798,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
         <div className="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-left text-xs text-amber-100">
           Receives 1 random spell from the list below while equipped.
         </div>
-        <div className="w-full overflow-y-scroll max-h-[300px]">
+        <div className="w-full overflow-y-auto max-h-[300px]">
           {spellcraftEffects.map((effect) => (
             <div className="mt-1 w-full" key={effect.name}>
               <div className="flex items-center gap-2 rounded-lg border border-neutral-600 bg-neutral-900 p-2 text-left">
@@ -908,23 +913,6 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
       >
         <div className="text-lg font-bold ysabeauBold -mt-4 ml-3">Enhance</div>
       </div>
-      {bulkStatus && (
-        <div className="mb-3 rounded-lg border border-[#6a4d24] bg-[#1a130d] px-3 py-2 text-sm text-[#f7deb0]">
-          {bulkStatus}
-        </div>
-      )}
-
-      {activeTimer && (
-        <div className="mb-3">
-          <EnhanceTimer
-            title={activeTimer.title}
-            detail={activeTimer.detail}
-            progress={timerProgress}
-            secondsRemaining={timerSecondsRemaining}
-          />
-        </div>
-      )}
-
       <section
         className="h-[503px] overflow-hidden border border-[#5b4926] bg-[linear-gradient(180deg,rgba(28,22,16,0.98),rgba(13,13,13,0.96))] shadow-[0_16px_38px_rgba(0,0,0,0.42)] -mr-[26px]"
         style={{
@@ -941,6 +929,21 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
 
         {!error && !chosenItem && (
           <div className="flex h-full flex-col overflow-y-auto p-3">
+            {activeTimer && (
+              <div className="mb-3">
+                <EnhanceTimer
+                  title={activeTimer.title}
+                  detail={activeTimer.detail}
+                  progress={timerProgress}
+                  secondsRemaining={timerSecondsRemaining}
+                />
+              </div>
+            )}
+            {bulkStatus && (
+              <div className="mb-3 rounded-lg border border-[#6a4d24] bg-[#1a130d] px-3 py-2 text-sm text-red-400">
+                {bulkStatus}
+              </div>
+            )}
             <div className="relative mb-3 border-b border-[#5b4926]/60 pb-3 text-center">
               <div className="min-w-0">
                 <div className="text-[16px] ysabeauBold text-[#f6dfb2]">

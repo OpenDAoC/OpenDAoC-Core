@@ -1150,7 +1150,7 @@ function Craft({
                         <div className="text-left text-sm">Ingredients:</div>
                         <DAoCGold price={totalIngredientsPrice || 0} />
                       </div>
-                      <div className="grid grid-cols-2 gap-1 content-start">
+                      <div className="grid grid-cols-2 gap-1 content-start overflow-y-auto min-h-0">
                         {selectedRecipe?.ingredients.map((ingredient) => (
                           <div
                             key={ingredient.id_nb}
