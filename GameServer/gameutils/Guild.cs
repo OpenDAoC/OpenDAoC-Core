@@ -493,6 +493,12 @@ namespace DOL.GS
 			}
 		}
 
+		public long CurrentWeekRps
+		{
+			get { return this.m_DBguild.CurrentWeekRps; }
+			set { this.m_DBguild.CurrentWeekRps = value; }
+		}
+
 		public long BountyPoints
 		{
 			get 

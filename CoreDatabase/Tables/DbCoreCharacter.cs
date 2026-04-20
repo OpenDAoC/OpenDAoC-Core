@@ -197,6 +197,8 @@ namespace DOL.Database
         private int m_currentWeekDeathsPvP;
         private int m_lastWeekDeathsPvP;
 
+        private int m_currentWeekSoloKills;
+
         private long m_currentMonthRps;
         private long m_lastMonthRps;
         private int m_currentMonthDeathsPvP;
@@ -1984,6 +1986,16 @@ namespace DOL.Database
 		{
 			get { return m_lastWeekDeathsPvP; }
 			set { m_lastWeekDeathsPvP = value; Dirty = true; }
+		}
+
+		/// <summary>
+		/// Amount of solo kills this week
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int CurrentWeekSoloKills
+		{
+			get { return m_currentWeekSoloKills; }
+			set { m_currentWeekSoloKills = value; Dirty = true; }
 		}
 
 		/// <summary>

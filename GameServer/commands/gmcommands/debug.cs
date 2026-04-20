@@ -124,6 +124,26 @@ namespace DOL.GS.Commands
 						break;
 					}
 
+					case "achievements":
+					{
+						string sub = args.Length >= 3 ? args[2].ToLower() : "status";
+						switch (sub)
+						{
+							case "status":
+								DisplayMessage(client, AchievementGuardService.Instance.GetDebugInfo());
+								break;
+							case "reset":
+							// Runs the exact same path as the Monday RolloverSchedulerService callback:
+							// CommitWeek (in-memory + NPC reset) then async DB rollover for all characters.
+							AchievementGuardService.ResetWeeklyRps();
+							DisplayMessage(client, "[AchievementGuard] Full weekly reset triggered — DB rollover running in background.");
+								break;
+							default:
+								DisplayMessage(client, "Usage: /debug achievements [status|reset]");
+								break;
+						}
+						break;
+					}
 					default:
 						DisplaySyntax(client);
 						break;
