@@ -1417,16 +1417,24 @@ namespace DOL.GS
                             {
                                 maxForLevel = (int)((double)weapon.Level);
                                 addedStatValue = (int)(addedStatUtilityValue / 2);
+                                int maxAddedStatValue = (int)((double)weapon.Level * 0.35);
+                                addedStatValue = Math.Min(maxAddedStatValue, addedStatValue);
                             }
                             else if (valid == eProperty.MaxHealth)
                             {
                                 maxForLevel = (int)((double)weapon.Level * 1.5);
                                 addedStatValue = (int)(addedStatUtilityValue / 0.25);
+                                int maxAddedStatValue = (int)((double)weapon.Level);
+                                addedStatValue = Math.Min(maxAddedStatValue, addedStatValue);
                             }
                             else if (valid >= eProperty.Skill_First && valid <= eProperty.Skill_Last)
                             {
                                 maxForLevel = (int)((double)weapon.Level * 1.1);
                                 addedStatValue = (int)(addedStatUtilityValue / 2);
+
+								int maxAddedStatValue = (int)((double)weapon.Level * 0.3);
+								addedStatValue = Math.Min(maxAddedStatValue, addedStatValue);
+                                
                             }
                             else
                             {
