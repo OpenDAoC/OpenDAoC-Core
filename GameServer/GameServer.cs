@@ -27,6 +27,7 @@ using DOL.GS.Quests;
 using DOL.GS.ServerProperties;
 using DOL.GS.ServerRules;
 using DOL.GS.Services;
+using DOL.GS.Versioning;
 using DOL.Language;
 using DOL.Logging;
 using DOL.Mail;
@@ -274,6 +275,10 @@ namespace DOL.GS
 
 			if (!LoggerManager.Initialize(logConfig.FullName))
 				return;
+
+			Logger startupLogger = LoggerManager.Create(typeof(GameServer));
+			if (startupLogger.IsInfoEnabled)
+				startupLogger.Info($"Starting {ApplicationVersion.ServiceName} version {ApplicationVersion.Value}");
 
 			//Create the instance
 			m_instance = new GameServer(config);
