@@ -1995,10 +1995,11 @@ namespace DOL.GS
                         Dirty = true
                     });
                 }
-                if (Level > 35)
+                // Here was a bug that player had 30x of them and couldnt group
+                /*if (Level > 35)
                 {
                     RealmWideTaskManager.GiveRealmWideTaskToPlayer(this);
-                }
+                }*/
                 var participant = FrontierCashoutService.GetParticipant(this.Name);
                 if (participant != null)
                 {
