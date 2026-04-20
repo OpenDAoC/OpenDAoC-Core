@@ -204,7 +204,7 @@ const getEnhancementOptionsForSkill = (
   skill?: eCraftingSkill,
 ) => {
   const options = getAllEnhancementOptions(item);
-  if (!skill || skill === eCraftingSkill.NoCrafting) {
+  if (skill == null || skill === eCraftingSkill.NoCrafting) {
     return options;
   }
 
@@ -434,7 +434,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
   }, [chosenCraftSkill]);
 
   useEffect(() => {
-    let intervalId: NodeJS.Timeout | null = null;
+    let intervalId: ReturnType<typeof setInterval> | null = null;
 
     if (isRefreshDisabled && remainingCooldown > 0) {
       intervalId = setInterval(() => {
