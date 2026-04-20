@@ -439,7 +439,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
 
   useEffect(() => {
     getEnhanceGroups(true);
-  }, [chosenCraftSkill]);
+  }, []);
 
   useEffect(() => {
     let intervalId: ReturnType<typeof setInterval> | null = null;
@@ -521,47 +521,45 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
       playerInfo,
     );
 
-    httpGet(`enhance/get-players?craftSkillValue=${selectedSkill}`).then(
-      (response) => {
-        if (response.error) {
-          setError(response.error);
-          return;
+    httpGet(`enhance/get-players`).then((response) => {
+      if (response.error) {
+        setError(response.error);
+        return;
+      }
+
+      setError("");
+      setEnhanceGroups(response.players);
+      setChosenItem((current) => {
+        if (!current) return current;
+
+        const refreshedGroup = response.players.find(
+          (group: ItemToEnhanceGroup) => group.name === current.player,
+        );
+        const refreshedItem = refreshedGroup?.items.find(
+          (item: ItemToEnhance) => item.objectId === current.item.objectId,
+        );
+
+        if (!refreshedGroup || !refreshedItem) {
+          setIsComplete(false);
+          return undefined;
         }
 
-        setError("");
-        setEnhanceGroups(response.players);
-        setChosenItem((current) => {
-          if (!current) return current;
+        const refreshedOption = getPreferredEnhancementOption(
+          refreshedItem,
+          current.skill,
+        );
+        if (!refreshedOption) {
+          setIsComplete(false);
+          return undefined;
+        }
 
-          const refreshedGroup = response.players.find(
-            (group: ItemToEnhanceGroup) => group.name === current.player,
-          );
-          const refreshedItem = refreshedGroup?.items.find(
-            (item: ItemToEnhance) => item.objectId === current.item.objectId,
-          );
-
-          if (!refreshedGroup || !refreshedItem) {
-            setIsComplete(false);
-            return undefined;
-          }
-
-          const refreshedOption = getPreferredEnhancementOption(
-            refreshedItem,
-            current.skill,
-          );
-          if (!refreshedOption) {
-            setIsComplete(false);
-            return undefined;
-          }
-
-          return {
-            player: refreshedGroup.name,
-            item: refreshedItem,
-            skill: refreshedOption.skill || current.skill,
-          };
-        });
-      },
-    );
+        return {
+          player: refreshedGroup.name,
+          item: refreshedItem,
+          skill: refreshedOption.skill || current.skill,
+        };
+      });
+    });
   };
 
   const onClickItem = (player: string, item: ItemToEnhance) => {
@@ -1066,7 +1064,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                             event.stopPropagation();
                             enhanceItems(group);
                           }}
-                          className={`rounded-lg border px-3 py-1.5 text-[11px] uppercase tracking-[0.18em] transition-colors ${
+                          className={`rounded-lg border px-3 py-1.5 text-[11px] uppercase tracking-[0.18em] ${
                             !!bulkBusyPlayer ||
                             singleBusy ||
                             group.items.length === 0 ||
@@ -1132,7 +1130,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                                 !isSelectable || singleBusy || !!bulkBusyPlayer
                               }
                               onClick={() => onClickItem(group.name, item)}
-                              className={`mb-2 flex w-full items-center gap-2.5 rounded-[16px] border px-2.5 py-2 text-left transition-all ${
+                              className={`mb-2 flex w-full items-center gap-2.5 rounded-[16px] border px-2.5 py-2 text-left ${
                                 isSelectable && !singleBusy && !bulkBusyPlayer
                                   ? "border-[#62502d] bg-[rgba(11,11,11,0.86)] text-white hover:border-[#b28641] hover:bg-[rgba(20,20,20,0.95)]"
                                   : "border-neutral-800 bg-[rgba(10,10,10,0.65)] text-white/35"
@@ -1276,7 +1274,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                               setEnhanceError("");
                               setIsComplete(false);
                             }}
-                            className={`rounded-full border px-3 py-1.5 text-[10px] uppercase tracking-[0.18em] transition-colors ${
+                            className={`rounded-full border px-3 py-1.5 text-[10px] uppercase tracking-[0.18em] ${
                               isSelected
                                 ? "border-[#b98a3f] bg-[#2a1d10] text-[#f7deb0]"
                                 : singleBusy || !!bulkBusyPlayer
