@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using DOL.GS.Metrics.Meters;
+using DOL.GS.Versioning;
 using DOL.Logging;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
@@ -34,7 +35,9 @@ public static class MeterRegistry
         ];
 
         MeterProviderBuilder builder = Sdk.CreateMeterProviderBuilder()
-            .ConfigureResource(resource => resource.AddService("GameServer"))
+            .ConfigureResource(resource => resource.AddService(
+                serviceName: ApplicationVersion.ServiceName,
+                serviceVersion: ApplicationVersion.Value))
             .AddRuntimeInstrumentation()
             .AddView(instrumentName: "daoc.packet.handler.duration", new ExplicitBucketHistogramConfiguration() { Boundaries = packetDurationBoundaries })
             .AddOtlpExporter((options, readerOptions) =>
