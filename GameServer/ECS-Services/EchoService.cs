@@ -906,7 +906,6 @@ namespace DOL.GS
         /// </summary>
         public void OnCampMobTakingDamage(DOLEvent e, object sender, EventArgs args)
         {
-            log.Info($"OnCampMobTakingDamage");
             if (sender is GameNPC mob && mob.EchoCamp != null && args is TakeDamageEventArgs damageArgs)
             {
                 // Extract the attacker
@@ -914,7 +913,6 @@ namespace DOL.GS
                 if (attacker == null)
                     return;
 
-                log.Info($"OnCampMobTakingDamage 22");
                 // Find the player contributor
                 GamePlayer contributingPlayer = null;
                 if (attacker is GamePlayer player)
