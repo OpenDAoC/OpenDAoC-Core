@@ -1280,24 +1280,43 @@ function Craft({
                   Max
                 </button>
               </div>
-              <button
-                disabled={
-                  isBuyButtonDisabled
-                } /*calculateQueueIngredients.every((a: any) => a.currentCount >= a.needed)}*/
-                onClick={() =>
-                  onBuyIngredients(
-                    craftQueue,
-                    calculateQueueIngredients,
-                    buyIngredients,
-                    refetchInventory,
-                    setBuyError,
-                    selectedRecipe,
-                  )
-                }
-                className="ml-4 px-4 py-1 baseButton text-xs"
-              >
-                Buy Ingredients
-              </button>
+              <div className="ml-4 flex flex-col gap-1">
+                <button
+                  disabled={isBuyButtonDisabled}
+                  onClick={() =>
+                    onBuyIngredients(
+                      craftQueue,
+                      calculateQueueIngredients,
+                      buyIngredients,
+                      refetchInventory,
+                      setBuyError,
+                      selectedRecipe,
+                    )
+                  }
+                  className="px-4 py-1 baseButton text-xs"
+                  title="Buy only what you are missing from your inventory"
+                >
+                  Buy Missing
+                </button>
+                <button
+                  disabled={craftQueue.length === 0 && !selectedRecipe}
+                  onClick={() =>
+                    onBuyIngredients(
+                      craftQueue,
+                      calculateQueueIngredients,
+                      buyIngredients,
+                      refetchInventory,
+                      setBuyError,
+                      selectedRecipe,
+                      true,
+                    )
+                  }
+                  className="px-4 py-1 baseButton text-xs"
+                  title="Buy the full required amount regardless of inventory"
+                >
+                  Buy
+                </button>
+              </div>
               <DAoCButton
                 disabled={!isBuyButtonDisabled}
                 onClick={() => onClickCraft()}
