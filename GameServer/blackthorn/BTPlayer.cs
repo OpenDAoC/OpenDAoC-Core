@@ -2515,10 +2515,7 @@ namespace DOL.GS
                 spell.Macro = macro;
                 SpellMacros.Add(spell);
             }
-            if (Macros.Count > 0)
-                MacroSpecialization = new MacroSpecialization("Macros", "Macros", 1);
-            else
-                MacroSpecialization = null;
+            MacroSpecialization = new MacroSpecialization("Macros", "Macros", 1);
         }
         public void AddMacroTemplate(DBMacroTemplate template)
         {
