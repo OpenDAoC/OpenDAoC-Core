@@ -896,7 +896,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
   const visibleGroups = enhanceGroups
     .map((group) => ({
       ...group,
-      items: getEligibleItems(group.items, activeEnhancementSkill),
+      items: getEligibleItems(group.items, eCraftingSkill.NoCrafting),
     }))
     .filter((group) => group.items.length > 0);
 
@@ -953,16 +953,20 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                   {totalReadyItems} ready piece
                   {totalReadyItems === 1 ? "" : "s"}
                 </div>
+                {/*
                 <div className="mt-1 text-[11px] text-neutral-300">
                   Selected enhancement skill:{" "}
                   {getCraftSkillName(activeEnhancementSkill)}
                 </div>
                 <div className="mt-1 text-[11px] text-neutral-400">
                   Primary craft: {playerInfo?.craftSkill || "Unselected"}
+                </div>*/}
+                <div className="mt-1 text-[11px] text-neutral-400">
+                  Enhance items to increase their level and quality. Each
+                  enhanced item needs to be leveled to gain its full benefits.
                 </div>
                 <div className="mt-1 text-[11px] text-neutral-400">
-                  Only items with a live enhancement opportunity for the
-                  selected skill are shown.
+                  Only items with a live enhancement opportunity are shown.
                 </div>
               </div>
 
@@ -1093,7 +1097,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                         const itemError = ItemToEnhanceError(item);
                         const optionBadges = getEnhancementOptionsForSkill(
                           item,
-                          activeEnhancementSkill,
+                          eCraftingSkill.NoCrafting,
                         );
                         const benefitBadges = getPotentialBenefitBadges(
                           item,
