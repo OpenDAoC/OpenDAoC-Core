@@ -1339,11 +1339,11 @@ namespace DOL.GS
                 }
 
                 eProperty propertyToAdd = eProperty.Undefined;
-				/*if (player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(response.Preview.Tier, weapon)) != default(eProperty))
+				if (player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(response.Preview.Tier, weapon)) != default(eProperty))
 				{
 					propertyToAdd = player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(response.Preview.Tier, weapon));
 					previewProperties.Add(propertyToAdd);
-                }*/
+                }
 
 				//double div = (double)(4 + preview.EffectiveTierDifference);
 				//double div = (double)(preview.EffectiveTierDifference * 2);
