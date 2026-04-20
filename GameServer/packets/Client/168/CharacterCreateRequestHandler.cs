@@ -899,6 +899,12 @@ namespace DOL.GS.PacketHandler.Client.v168
                 GameServer.Database.AddObject(customParam);
 
             GameServer.Database.AddObject(backupCharacter);
+
+            // Delete macros belonging to this character.
+            var macros = GameServer.Database.SelectObjects<DBMacro>(DB.Column("PlayerID").IsEqualTo(character.ObjectId));
+            if (macros?.Count > 0)
+                GameServer.Database.DeleteObject(macros);
+
             GameServer.Database.DeleteObject(character);
 
             // Do we really have to do this?

@@ -158,6 +158,18 @@ namespace DOL.GS
             bool checkLos = true,
             bool isCastSequenceSpell = false)
         {
+            // [BT] Macro recorder intercept
+            if (Owner is BTPlayer recPlayer && recPlayer.IsRecording)
+            {
+                if (spell is MacroSpell)
+                {
+                    recPlayer.Out.SendMessage("[Macro] You cannot use a macro while recording.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return false;
+                }
+                recPlayer.RecordSpell(spell, spellLine);
+                return false;
+            }
+
             GamePlayer losChecker = checkLos && spell.RequiresLosCheck() ? GetLosChecker(target) : null;
             return RequestCastSpellInternal(spell, spellLine, spellCastingAbilityHandler, target, losChecker, isCastSequenceSpell);
         }
@@ -278,6 +290,13 @@ namespace DOL.GS
 
         public void RequestUseAbility(Ability ability)
         {
+            // [BT] Macro recorder intercept
+            if (Owner is BTPlayer recPlayer && recPlayer.IsRecording)
+            {
+                recPlayer.RecordAbility(ability);
+                return;
+            }
+
             // Always allowed. The handler will check if the ability can be used or not.
             lock (_startSkillRequestsLock)
             {

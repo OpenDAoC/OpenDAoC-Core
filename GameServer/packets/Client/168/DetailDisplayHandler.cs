@@ -966,6 +966,12 @@ namespace DOL.GS.PacketHandler.Client.v168
 									break;
 								}
 							}
+
+							// [BT] Fallback: look up MacroSpells in the player's spellbook by InternalID.
+							if (spell == null && client.Player is BTPlayer btPlayer)
+							{
+								spell = btPlayer.SpellMacros.Find(s => s.InternalID == objectId);
+							}
 						}
 
 						client.Out.SendDelveInfo(DelveSpell(client, spell), "hmmspellsnew");
