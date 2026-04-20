@@ -262,6 +262,12 @@ namespace DOL.GS.Commands
 
                         // If the character is logged in, remove them from the game
                         KickCharacter(cha);
+
+                        // Delete macros belonging to this character.
+                        var macros = GameServer.Database.SelectObjects<DBMacro>(DB.Column("PlayerID").IsEqualTo(cha.ObjectId));
+                        if (macros?.Count > 0)
+                            GameServer.Database.DeleteObject(macros);
+
                         GameServer.Database.DeleteObject(cha);
 
 						// todo Make Audit work

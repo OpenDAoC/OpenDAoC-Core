@@ -1088,14 +1088,14 @@ namespace DOL.GS
 
         public override void UseSlot(int slot, int type)
         {
-            if (IsRecording && type > 0)
+            if (IsRecording && type == 0)
             {
                 lock (Inventory.Lock)
                 {
                     DbInventoryItem useItem = Inventory.GetItem((eInventorySlot)slot);
-                    if (useItem != null && (useItem.SpellID > 0 || useItem.SpellID1 > 0))
+                    if (useItem != null)
                     {
-                        RecordItemCharge(useItem, type);
+                        RecordItemUse(useItem);
                         return;
                     }
                 }
@@ -1103,15 +1103,25 @@ namespace DOL.GS
 
             base.UseSlot(slot, type);
 
-            lock (Inventory.Lock)
+            if (!IsRecording)
             {
-                DbInventoryItem useItem = Inventory.GetItem((eInventorySlot)slot);
-
-                if (useItem != null)
+                lock (Inventory.Lock)
                 {
-                    OnDoAction(EPlayerAction.UseItem, new UseItemEventArgs(useItem));
+                    DbInventoryItem useItem = Inventory.GetItem((eInventorySlot)slot);
+                    if (useItem != null)
+                        OnDoAction(EPlayerAction.UseItem, new UseItemEventArgs(useItem));
                 }
             }
+        }
+
+        protected override void UseItemCharge(DbInventoryItem useItem, int type)
+        {
+            if (IsRecording)
+            {
+                RecordItemCharge(useItem, type);
+                return;
+            }
+            base.UseItemCharge(useItem, type);
         }
         public override void Notify(DOLEvent e, object sender, EventArgs args)
         {
@@ -2592,7 +2602,17 @@ namespace DOL.GS
         {
             if (_recordedSteps.Count >= MaxMacroSteps) { Out.SendMessage($"[Macro] Maximum {MaxMacroSteps} steps reached.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
             _recordedSteps.Add($"itemcharge|{item.Id_nb}|{type}");
-            Out.SendMessage($"[Macro] Step {_recordedSteps.Count}/{MaxMacroSteps}: {item.Name} (charge {type}) recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            int chargeSpellId = type == 2 ? item.SpellID1 : item.SpellID;
+            Spell chargeSpell = chargeSpellId > 0 ? SkillBase.GetSpellByID(chargeSpellId) : null;
+            string chargeName = chargeSpell?.Name ?? item.Name;
+            Out.SendMessage($"[Macro] Step {_recordedSteps.Count}/{MaxMacroSteps}: Use {chargeName} (Charge) recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        public void RecordItemUse(DbInventoryItem item)
+        {
+            if (_recordedSteps.Count >= MaxMacroSteps) { Out.SendMessage($"[Macro] Maximum {MaxMacroSteps} steps reached.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
+            _recordedSteps.Add($"useitem|{item.Id_nb}");
+            Out.SendMessage($"[Macro] Step {_recordedSteps.Count}/{MaxMacroSteps}: Use {item.Name} recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         public void RecordCommand(string cmd)

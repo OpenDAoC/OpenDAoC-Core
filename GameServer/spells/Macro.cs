@@ -102,14 +102,31 @@ namespace DOL.GS.Spells
                 return parts[1];
             }
 
+            if (parts.Length == 2 && parts[0] == "useitem")
+            {
+                if (Caster is BTPlayer player)
+                {
+                    var item = player.Inventory.EquippedItems.FirstOrDefault(i => i.Id_nb == parts[1])
+                        ?? player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).FirstOrDefault(i => i.Id_nb == parts[1]);
+                    if (item != null) return $"Use {item.Name}";
+                }
+                return $"Use '{parts[1]}'";
+            }
+
             if (parts.Length == 3 && parts[0] == "itemcharge" && int.TryParse(parts[2], out int chargeType))
             {
                 if (Caster is BTPlayer player)
                 {
-                    var item = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).FirstOrDefault(i => i.Id_nb == parts[1]);
-                    if (item != null) return $"{item.Name} (charge {chargeType})";
+                    var item = player.Inventory.EquippedItems.FirstOrDefault(i => i.Id_nb == parts[1]);
+                    if (item != null)
+                    {
+                        int chargeSpellId = chargeType == 2 ? item.SpellID1 : item.SpellID;
+                        Spell chargeSpell = chargeSpellId > 0 ? SkillBase.GetSpellByID(chargeSpellId) : null;
+                        string chargeName = chargeSpell?.Name ?? item.Name;
+                        return chargeName;
+                    }
                 }
-                return $"Item '{parts[1]}' (charge {chargeType})";
+                return $"Use charge '{parts[1]}'";
             }
 
             if (step.StartsWith("cmd|", StringComparison.Ordinal))
@@ -142,6 +159,8 @@ namespace DOL.GS.Spells
                     ExecuteStyleStep(player, styleId);
                 else if (parts.Length == 2 && parts[0] == "ability")
                     ExecuteAbilityStep(player, parts[1]);
+                else if (parts.Length == 2 && parts[0] == "useitem")
+                    ExecuteItemUseStep(player, parts[1]);
                 else if (parts.Length == 3 && parts[0] == "itemcharge" && int.TryParse(parts[2], out int chargeType))
                     ExecuteItemChargeStep(player, parts[1], chargeType);
                 else if (step.StartsWith("cmd|", StringComparison.Ordinal))
@@ -210,9 +229,21 @@ namespace DOL.GS.Spells
             player.castingComponent.RequestUseAbility(ability);
         }
 
+        private static void ExecuteItemUseStep(BTPlayer player, string idNb)
+        {
+            DbInventoryItem found = player.Inventory.EquippedItems.FirstOrDefault(i => i.Id_nb == idNb)
+                ?? player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).FirstOrDefault(i => i.Id_nb == idNb);
+            if (found != null)
+            {
+                player.UseSlot(found.SlotPosition, 0);
+                return;
+            }
+            player.Out.SendMessage($"Macro: item '{idNb}' not found in inventory.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
         private static void ExecuteItemChargeStep(BTPlayer player, string idNb, int chargeType)
         {
-            foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+            foreach (DbInventoryItem item in player.Inventory.EquippedItems)
             {
                 if (item.Id_nb != idNb) continue;
                 if (chargeType == 1 && item.SpellID == 0) continue;
@@ -220,7 +251,7 @@ namespace DOL.GS.Spells
                 player.UseSlot(item.SlotPosition, chargeType);
                 return;
             }
-            player.Out.SendMessage($"Macro: item '{idNb}' not found in inventory.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"Macro: item '{idNb}' not found in equipped items.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         private static void ExecuteCommandStep(BTPlayer player, string cmd)
