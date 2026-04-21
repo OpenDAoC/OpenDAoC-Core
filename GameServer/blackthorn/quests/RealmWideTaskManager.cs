@@ -241,6 +241,7 @@ namespace Blackthorn.GS
                     var existingQuest = btPlayer.QuestList.Keys.FirstOrDefault(q => q is RealmWideTask) as RealmWideTask;
                     if (existingQuest != null)
                     {
+                        existingQuest.CharDataQuest.Count = 0;
                         existingQuest.AbortQuest();
                     }
                     GiveRealmWideTaskToPlayer(player as BTPlayer);
