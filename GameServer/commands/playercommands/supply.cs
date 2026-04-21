@@ -159,8 +159,8 @@ namespace DOL.GS.Commands
 			SupplyCurrency.RemoveSupplies(player, toDeposit);
 			KeepSupplyStorage.AddSupplies(keep, toDeposit);
 
-			// Award contribution for supplying the keep
-			if (player is BTPlayer btPlayer)
+			// Only award contribution for supplies the player actually brought in.
+			if (player is BTPlayer btPlayer && btPlayer.FrontierParticipant.RecordKeepSupplyDeposit(toDeposit) > 0)
 				FrontierParticipationService.PlayerSuppliesKeep(btPlayer);
 
 			player.Out.SendMessage($"You deposited {toDeposit} supplies to {keep.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -354,6 +354,9 @@ namespace DOL.GS.Commands
 
 			KeepSupplyStorage.RemoveSupplies(keep, toWithdraw);
 			SupplyCurrency.AddSupplies(player, toWithdraw);
+
+			if (player is BTPlayer btPlayer)
+				btPlayer.FrontierParticipant.RecordKeepSupplyWithdrawal(toWithdraw);
 
 			player.Out.SendMessage($"You withdrew {toWithdraw} supplies from {keep.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}
