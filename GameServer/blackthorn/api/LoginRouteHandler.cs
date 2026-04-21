@@ -52,7 +52,7 @@ namespace DOL.GS.API.Routes
                 try
                 {
                     version = request.version;
-                    creatingCharacter = request.creatingCharacter;
+                   // creatingCharacter = request.creatingCharacter;
                 }
                 catch (Exception e)
                 {

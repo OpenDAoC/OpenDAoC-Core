@@ -603,6 +603,7 @@ namespace DOL.GS
         private int _guardKills;
         private int _mobKills;
         private int _totalEffort;
+        private int _keepSupplyWithdrawalBalance;
         private long _personalBountyPool;
         private long _stealableBountyPool;
 
@@ -630,6 +631,11 @@ namespace DOL.GS
         public int TotalEffort
         {
             get { lock (_lock) return _totalEffort; }
+        }
+
+        public int KeepSupplyWithdrawalBalance
+        {
+            get { lock (_lock) return _keepSupplyWithdrawalBalance; }
         }
 
         public long PersonalBountyPool
@@ -672,6 +678,31 @@ namespace DOL.GS
             lock (_lock)
             {
                 _totalEffort = Math.Min(_totalEffort + amount, 100);
+            }
+        }
+
+        public void RecordKeepSupplyWithdrawal(int amount)
+        {
+            lock (_lock)
+            {
+                if (amount <= 0)
+                    return;
+
+                _keepSupplyWithdrawalBalance += amount;
+            }
+        }
+
+        public int RecordKeepSupplyDeposit(int amount)
+        {
+            lock (_lock)
+            {
+                if (amount <= 0)
+                    return 0;
+
+                int amountOffsetByWithdrawals = Math.Min(amount, _keepSupplyWithdrawalBalance);
+                _keepSupplyWithdrawalBalance -= amountOffsetByWithdrawals;
+
+                return amount - amountOffsetByWithdrawals;
             }
         }
 
