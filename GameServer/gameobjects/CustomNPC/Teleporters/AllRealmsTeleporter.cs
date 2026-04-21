@@ -134,7 +134,7 @@ namespace DOL.GS
 					if (!ServerProperties.Properties.DISABLE_TUTORIAL && player.Level <= 15)
 						sRet.Append("[Hafheim] (Levels 1-9)\n");
 					sRet.Append("[Mularn] (Levels 10-14)\n[Fort Veldon] (Levels 15-19)\n");
-					sRet.Append("[Audliten] (Levels 20-24)\n[Huginfell] (Levels 25-29)\n[Fort Atla] (Levels 30-34)\n");
+					sRet.Append("[Audliten] (Levels 20-24)\n[Huginfel] (Levels 25-29)\n[Fort Atla] (Levels 30-34)\n");
 					sRet.Append("[Gna Faste] (Levels 35+)\n[Vindsaul Faste] (Levels 35+)\n[Raumarik] (Levels 45+)\n[Malmohus] (Levels 45+)\n");
 					sRet.Append("[Kobold Undercity]");
 					SayTo(player, sRet.ToString());
@@ -311,7 +311,7 @@ namespace DOL.GS
 				case "MULARN":
 				case "FORT VELDON":
 				case "AUDLITEN":
-				case "HUGINFELL":
+				case "HUGINFEL":
 				case "FORT ATLA":
 				case "GNA FASTE":
 				case "RAUMARIK":

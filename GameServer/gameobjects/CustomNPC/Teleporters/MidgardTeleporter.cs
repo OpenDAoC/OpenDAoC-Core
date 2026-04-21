@@ -32,7 +32,7 @@ namespace DOL.GS
 		private readonly List<string> _unlockableMidgardLocations = new List<string>
 		{
 			"Mularn", "Vasudheim", "Fort Atla", "Haggerfel", "Galplen",
-			"Fort Veldon", "Audliten", "Gna Faste", "Huginfell",
+			"Fort Veldon", "Audliten", "Gna Faste", "Huginfel",
 			"West Skona", "Vanern Swamp Encampment", "Raumarik Encampment"
 		};
 
@@ -103,7 +103,7 @@ namespace DOL.GS
 				case "fort veldon":
 				case "audliten":
 				case "gna faste":
-				case "huginfell":
+				case "huginfel":
 					return player.Level >= 10;
 				
 				// Midgard - Level 20 locations
