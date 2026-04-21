@@ -11441,7 +11441,6 @@ namespace DOL.GS
             // Prepare the tasks.
             var moneyForRealmTask = DOLDB<DbAccountXMoney>.SelectObjectAsync(DB.Column("AccountID").IsEqualTo(Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo(Realm)));
             var inventoryTask = Inventory.StartLoadFromDatabaseTask(InternalID);
-            var craftingForRealmTask = DOLDB<DbAccountXCrafting>.SelectObjectAsync(DB.Column("AccountID").IsEqualTo(AccountName).And(DB.Column("Realm").IsEqualTo(Realm)));
             var scriptedQuestsTask = DOLDB<DbQuest>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID));
             var dataQuestsTask = LoadDataQuestsAsync();
             var factionRelationsTask = DOLDB<DbFactionAggroLevel>.SelectObjectsAsync(DB.Column("CharacterID").IsEqualTo(ObjectId));
@@ -11461,7 +11460,7 @@ namespace DOL.GS
             HandleMoney(await moneyForRealmTask);
             HandleInventory(await inventoryTask);
             HandleCharacterSkills();
-            HandleCraftingSkills(await craftingForRealmTask);
+            HandleCraftingSkills();
             HandleQuests(await scriptedQuestsTask, await dataQuestsTask);
             FactionMgr.LoadAllAggroToFaction(this, await factionRelationsTask);
             HandleTasks(await tasksTask);
@@ -11795,189 +11794,73 @@ namespace DOL.GS
             {
                 return Enum.IsDefined(typeof(eCraftingSkill), craftingSkillToCheck);
             }
+
+            bool TryParseCraftingSkillId(string key, out int craftingSkillId)
+            {
+                if (int.TryParse(key, out craftingSkillId))
+                    return true;
+
+                craftingSkillId = key switch
+                {
+                    "WeaponCrafting" => (int)eCraftingSkill.WeaponCrafting,
+                    "ArmorCrafting" => (int)eCraftingSkill.ArmorCrafting,
+                    "SiegeCrafting" => (int)eCraftingSkill.SiegeCrafting,
+                    "Alchemy" => (int)eCraftingSkill.Alchemy,
+                    "MetalWorking" => (int)eCraftingSkill.MetalWorking,
+                    "LeatherCrafting" => (int)eCraftingSkill.LeatherCrafting,
+                    "ClothWorking" => (int)eCraftingSkill.ClothWorking,
+                    "GemCutting" => (int)eCraftingSkill.GemCutting,
+                    "HerbalCrafting" => (int)eCraftingSkill.HerbalCrafting,
+                    "Tailoring" => (int)eCraftingSkill.Tailoring,
+                    "Fletching" => (int)eCraftingSkill.Fletching,
+                    "SpellCrafting" => (int)eCraftingSkill.SpellCrafting,
+                    "WoodWorking" => (int)eCraftingSkill.WoodWorking,
+                    "BasicCrafting" => (int)eCraftingSkill.BasicCrafting,
+                    _ => 0
+                };
+
+                return craftingSkillId != 0;
+            }
+
             Dictionary<eCraftingSkill, int> GetCraftDict(DbCoreCharacter character)
             {
                 Dictionary<eCraftingSkill, int> skills = new Dictionary<eCraftingSkill, int>();
+
                 foreach (string skill in Util.SplitCSV(character.SerializedCraftingSkills))
                 {
                     string[] values = skill.Split('|');
-                    //Load by crafting skill name
-                    if (values[0].Length > 3)
-                    {
-                        int i = 0;
-                        switch (values[0])
-                        {
-                            case "WeaponCrafting": i = 1; break;
-                            case "ArmorCrafting": i = 2; break;
-                            case "SiegeCrafting": i = 3; break;
-                            case "Alchemy": i = 4; break;
-                            case "MetalWorking": i = 6; break;
-                            case "LeatherCrafting": i = 7; break;
-                            case "ClothWorking": i = 8; break;
-                            case "GemCutting": i = 9; break;
-                            case "HerbalCrafting": i = 10; break;
-                            case "Tailoring": i = 11; break;
-                            case "Fletching": i = 12; break;
-                            case "SpellCrafting": i = 13; break;
-                            case "WoodWorking": i = 14; break;
-                            case "BasicCrafting": i = 15; break;
+                    if (values.Length < 2 || !TryParseCraftingSkillId(values[0], out int craftingSkillId))
+                        continue;
 
-                        }
-                        if (!skills.ContainsKey((eCraftingSkill)i))
-                        {
-                            if (IsCraftingSkillDefined(Convert.ToInt32(values[0])))
-                            {
-                                if (DOL.GS.ServerProperties.Properties.CRAFTING_MAX_SKILLS)
-                                    skills.Add((eCraftingSkill)i, AbstractCraftingSkill.subSkillCap);
-                                else
-                                    skills.Add((eCraftingSkill)i, Convert.ToInt32(values[1]));
-                            }
-                            else
-                            {
-                                log.Error("Tried to load invalid CraftingSkill :" + values[0]);
-                            }
-                        }
-                    }
-                    //Load by number
-                    else if (!skills.ContainsKey((eCraftingSkill)Convert.ToInt32(values[0])))
+                    if (!IsCraftingSkillDefined(craftingSkillId))
                     {
-                        if (IsCraftingSkillDefined(Convert.ToInt32(values[0])))
-                        {
-                            if (DOL.GS.ServerProperties.Properties.CRAFTING_MAX_SKILLS)
-                                skills.Add((eCraftingSkill)Convert.ToInt32(values[0]), AbstractCraftingSkill.subSkillCap);
-                            else
-                                skills.Add((eCraftingSkill)Convert.ToInt32(values[0]), Convert.ToInt32(values[1]));
-                        }
-                        else
-                        {
-                            log.Error("Tried to load invalid CraftingSkill :" + values[0]);
-                        }
+                        log.Error("Tried to load invalid CraftingSkill :" + values[0]);
+                        continue;
                     }
+
+                    eCraftingSkill craftingSkill = (eCraftingSkill)craftingSkillId;
+                    if (skills.ContainsKey(craftingSkill))
+                        continue;
+
+                    int skillValue = DOL.GS.ServerProperties.Properties.CRAFTING_MAX_SKILLS
+                        ? AbstractCraftingSkill.subSkillCap
+                        : Convert.ToInt32(values[1]);
+
+                    skills.Add(craftingSkill, skillValue);
                 }
+
                 return skills;
             }
-            void HandleCraftingSkills(DbAccountXCrafting craftingForRealm)
-            {
-                m_craftingForRealm = craftingForRealm;
-                lock (_craftingLock)
-				{
-                    m_craftingSkills = new Dictionary<eCraftingSkill, int>();
-                    foreach (var character in Client.Account.Characters.Where(a => a.Realm == DBCharacter.Realm))
-                    {
-                        var otherCharacterSkills = GetCraftDict(character);
-                        foreach (var skill in otherCharacterSkills)
-                        {
-                            //if (skill.Value >= 1500 && character.Name != this.Name) continue;
-                            if (!m_craftingSkills.ContainsKey(skill.Key))
-                            {
-                                m_craftingSkills.Add(skill.Key, skill.Value);
-                            }
-                            else if (skill.Value > m_craftingSkills[skill.Key])
-                            {
-                                m_craftingSkills[skill.Key] = skill.Value;
-                            }
-                        }
-                    }
 
+            void HandleCraftingSkills()
+            {
+                lock (_craftingLock)
+                {
+                    m_craftingSkills = GetCraftDict(DBCharacter);
                 }
 
                 SetPrimaryCraftingSkill(GetInitialPrimaryCraftingSkill());
-
-                DbAccountXCrafting accountCrafting = EnsureCraftingForRealm();
-                if (accountCrafting != null)
-                    accountCrafting.SerializedCraftingSkills = SerializeCraftingSkills();
-                /*
-                if (craftingForRealm == null)
-                {
-                    DbAccountXCrafting newCrafting = new()
-                    {
-                        AccountId = this.AccountName,
-                        Realm = (int) this.Realm,
-                        CraftingPrimarySkill = 15
-                    };
-                    GameServer.Database.AddObject(newCrafting);
-                    craftingForRealm = newCrafting;
-                }
-                try
-                {
-                    CraftingPrimarySkill = (eCraftingSkill) craftingForRealm.CraftingPrimarySkill;
-
-
-                    lock (_craftingLock)
-                    {
-                        foreach (string skill in Util.SplitCSV(craftingForRealm.SerializedCraftingSkills))
-                        {
-                            string[] values = skill.Split('|');
-
-                            if (values[0].Length > 3)
-                            {
-                                // Load by crafting skill name.
-                                int i = 0;
-
-                                switch (values[0])
-                                {
-                                    case "WeaponCrafting": i = 1; break;
-                                    case "ArmorCrafting": i = 2; break;
-                                    case "SiegeCrafting": i = 3; break;
-                                    case "Alchemy": i = 4; break;
-                                    case "MetalWorking": i = 6; break;
-                                    case "LeatherCrafting": i = 7; break;
-                                    case "ClothWorking": i = 8; break;
-                                    case "GemCutting": i = 9; break;
-                                    case "HerbalCrafting": i = 10; break;
-                                    case "Tailoring": i = 11; break;
-                                    case "Fletching": i = 12; break;
-                                    case "SpellCrafting": i = 13; break;
-                                    case "WoodWorking": i = 14; break;
-                                    case "BasicCrafting": i = 15; break;
-                                }
-
-                                if (!m_craftingSkills.ContainsKey((eCraftingSkill)i))
-                                {
-                                    if (IsCraftingSkillDefined(Convert.ToInt32(values[0])))
-                                    {
-                                        if (Properties.CRAFTING_MAX_SKILLS)
-                                            m_craftingSkills.Add((eCraftingSkill) Convert.ToInt32(values[0]), Properties.CRAFTING_MAX_SKILLS_AMOUNT);
-                                        else
-                                            m_craftingSkills.Add((eCraftingSkill) i, Convert.ToInt32(values[1]));
-                                    }
-                                    else
-                                    {
-                                        if (log.IsErrorEnabled)
-                                            log.Error($"Tried to load invalid CraftingSkill: {values[0]}");
-                                    }
-                                }
-                            }
-                            else if (!m_craftingSkills.ContainsKey((eCraftingSkill) Convert.ToInt32(values[0])))
-                            {
-                                // Load by ID.
-                                if (IsCraftingSkillDefined(Convert.ToInt32(values[0])))
-                                {
-                                    if (Properties.CRAFTING_MAX_SKILLS)
-                                        m_craftingSkills.Add((eCraftingSkill) Convert.ToInt32(values[0]), Properties.CRAFTING_MAX_SKILLS_AMOUNT);
-                                    else
-                                        m_craftingSkills.Add((eCraftingSkill) Convert.ToInt32(values[0]), Convert.ToInt32(values[1]));
-                                }
-                                else
-                                {
-                                    if (log.IsErrorEnabled)
-                                        log.Error($"Tried to load invalid CraftingSkill: {values[0]}");
-                                }
-                            }
-                        }
-                    }
-                }
-                catch (Exception e)
-                {
-                    if (log.IsErrorEnabled)
-                        log.Error($"{Name}: error in loading playerCraftingSkills => {DBCharacter.SerializedCraftingSkills}", e);
-                }
-
-                bool IsCraftingSkillDefined(int craftingSkillToCheck)
-                {
-                    return Enum.IsDefined(typeof(eCraftingSkill), craftingSkillToCheck);
-                }*/
-        }
+            }
 
         void HandleQuests(IList<DbQuest> scriptedQuests, DQRewardQ[] dataQuests)
             {
@@ -12355,13 +12238,6 @@ namespace DOL.GS
             DBCharacter.CraftingPrimarySkill = (byte)CraftingPrimarySkill;
             DBCharacter.SerializedCraftingSkills = serializedCraftingSkills;
 
-            DbAccountXCrafting accountCrafting = EnsureCraftingForRealm();
-            if (accountCrafting != null)
-            {
-                PersistPrimaryCraftingMetadata();
-                accountCrafting.SerializedCraftingSkills = serializedCraftingSkills;
-                GameServer.Database.SaveObject(accountCrafting);
-            }
 		}
 
         #endregion
@@ -13285,8 +13161,6 @@ namespace DOL.GS
         /// </summary>
         protected eCraftingSkill m_craftingPrimarySkill = 0;
 
-        protected DbAccountXCrafting m_craftingForRealm;
-
         private static readonly TimeSpan PrimaryCraftingSkillChangeCooldown = TimeSpan.FromHours(24);
 
         /// <summary>
@@ -13308,22 +13182,15 @@ namespace DOL.GS
 
         private eCraftingSkill GetInitialPrimaryCraftingSkill()
         {
-            eCraftingSkill legacyPrimarySkill = eCraftingSkill.BasicCrafting;
+            eCraftingSkill playerPrimarySkill = eCraftingSkill.BasicCrafting;
 
             if (DBCharacter != null && Enum.IsDefined(typeof(eCraftingSkill), DBCharacter.CraftingPrimarySkill))
-                legacyPrimarySkill = (eCraftingSkill)DBCharacter.CraftingPrimarySkill;
+                playerPrimarySkill = (eCraftingSkill)DBCharacter.CraftingPrimarySkill;
 
-            if (legacyPrimarySkill == eCraftingSkill.NoCrafting)
-                legacyPrimarySkill = eCraftingSkill.BasicCrafting;
+            if (playerPrimarySkill == eCraftingSkill.NoCrafting)
+                playerPrimarySkill = eCraftingSkill.BasicCrafting;
 
-            if (m_craftingForRealm == null)
-                return legacyPrimarySkill;
-
-            eCraftingSkill accountPrimarySkill = Enum.IsDefined(typeof(eCraftingSkill), m_craftingForRealm.CraftingPrimarySkill)
-                ? (eCraftingSkill)m_craftingForRealm.CraftingPrimarySkill
-                : eCraftingSkill.NoCrafting;
-
-            return accountPrimarySkill == eCraftingSkill.NoCrafting ? legacyPrimarySkill : accountPrimarySkill;
+            return playerPrimarySkill;
         }
 
         private string SerializeCraftingSkills()
@@ -13346,40 +13213,6 @@ namespace DOL.GS
 
                 return builder.ToString();
             }
-        }
-
-        private DbAccountXCrafting EnsureCraftingForRealm()
-        {
-            if (m_craftingForRealm != null)
-                return m_craftingForRealm;
-
-            if (Client?.Account == null)
-                return null;
-
-            m_craftingForRealm = DOLDB<DbAccountXCrafting>.SelectObject(DB.Column("AccountID").IsEqualTo(AccountName).And(DB.Column("Realm").IsEqualTo(Realm)));
-            if (m_craftingForRealm != null)
-                return m_craftingForRealm;
-
-            m_craftingForRealm = new DbAccountXCrafting
-            {
-                AccountId = AccountName,
-                Realm = (int)Realm,
-                CraftingPrimarySkill = (int)(CraftingPrimarySkill == eCraftingSkill.NoCrafting ? GetInitialPrimaryCraftingSkill() : CraftingPrimarySkill),
-                SerializedCraftingSkills = SerializeCraftingSkills(),
-                LastPrimarySkillChange = DateTime.MinValue
-            };
-
-            GameServer.Database.AddObject(m_craftingForRealm);
-            return m_craftingForRealm;
-        }
-
-        private void PersistPrimaryCraftingMetadata()
-        {
-            DbAccountXCrafting accountCrafting = EnsureCraftingForRealm();
-            if (accountCrafting == null)
-                return;
-
-            accountCrafting.CraftingPrimarySkill = (int)CraftingPrimarySkill;
         }
 
         public virtual bool IsLegendaryCraftingSkill(eCraftingSkill skill)
@@ -13436,14 +13269,13 @@ namespace DOL.GS
                 return false;
             }
 
-            DbAccountXCrafting accountCrafting = EnsureCraftingForRealm();
             eCraftingSkill currentPrimarySkill = CraftingPrimarySkill;
             bool isSwitchingFromEstablishedPrimary = currentPrimarySkill != eCraftingSkill.NoCrafting && currentPrimarySkill != eCraftingSkill.BasicCrafting;
             bool legendaryPrimarySkill = IsLegendaryCraftingSkill(currentPrimarySkill);
 
             if (isSwitchingFromEstablishedPrimary && !legendaryPrimarySkill)
             {
-                DateTime lastChange = accountCrafting?.LastPrimarySkillChange ?? DateTime.MinValue;
+                DateTime lastChange = DBCharacter?.LastPrimaryCraftingSkillChange ?? DateTime.MinValue;
                 if (lastChange != DateTime.MinValue)
                 {
                     TimeSpan remaining = lastChange.Add(PrimaryCraftingSkillChangeCooldown) - DateTime.UtcNow;
@@ -13474,13 +13306,14 @@ namespace DOL.GS
                 return false;
             }
 
-            if (accountCrafting != null)
+            if (DBCharacter != null)
             {
                 if (isSwitchingFromEstablishedPrimary)
-                    accountCrafting.LastPrimarySkillChange = DateTime.UtcNow;
+                    DBCharacter.LastPrimaryCraftingSkillChange = DateTime.UtcNow;
+                else
+                    DBCharacter.LastPrimaryCraftingSkillChange = DateTime.MinValue;
 
-                PersistPrimaryCraftingMetadata();
-                GameServer.Database.SaveObject(accountCrafting);
+                GameServer.Database.SaveObject(DBCharacter);
             }
 
             return true;
@@ -13495,10 +13328,6 @@ namespace DOL.GS
 
             if (DBCharacter != null)
                 DBCharacter.CraftingPrimarySkill = (byte)primaryCraftingSkill;
-
-            DbAccountXCrafting accountCrafting = EnsureCraftingForRealm();
-            if (accountCrafting != null)
-                PersistPrimaryCraftingMetadata();
 
             if (sendUpdates)
             {

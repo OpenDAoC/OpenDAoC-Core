@@ -107,6 +107,7 @@ namespace DOL.Database
 			this.LastFreeLevel = character.LastFreeLevel;
 			this.LastFreeLeveled = character.LastFreeLeveled;
 			this.LastName = character.LastName;
+			this.LastPrimaryCraftingSkillChange = character.LastPrimaryCraftingSkillChange;
 			this.LastPlayed = character.LastPlayed;
 			this.Level = character.Level;
 			this.LipSize = character.LipSize;

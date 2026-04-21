@@ -132,6 +132,7 @@ namespace DOL.Database
 		private int m_respecBought; // /respec buy
 		private bool m_safetyFlag;
 		private int m_craftingPrimarySkill;
+		private DateTime m_lastPrimaryCraftingSkillChange;
 		private bool m_cancelStyle;
 		private bool m_isAnonymous;
 
@@ -1596,6 +1597,20 @@ namespace DOL.Database
 			{
 				Dirty = true;
 				m_craftingPrimarySkill = value;
+			}
+		}
+
+		/// <summary>
+		/// Gets/sets the last time this character changed primary crafting skill
+		/// </summary>
+		[DataElement(AllowDbNull = true)]
+		public DateTime LastPrimaryCraftingSkillChange
+		{
+			get { return m_lastPrimaryCraftingSkillChange; }
+			set
+			{
+				Dirty = true;
+				m_lastPrimaryCraftingSkillChange = value;
 			}
 		}
 
