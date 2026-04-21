@@ -335,7 +335,7 @@ namespace DOL.GS.Scripts
                             "[Mularn]\n" +
                             "[Fort Veldon]\n" +
                             "[Audliten]\n" +
-                            "[Huginfell]\n" +
+                            "[Huginfel]\n" +
                             "[Fort Atla]\n" +
                             "[West Skona]");
                         return false;
