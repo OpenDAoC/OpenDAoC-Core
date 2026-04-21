@@ -368,10 +368,15 @@ namespace DOL.GS
                 }
             }
 
-            if (!preview.procValues.ContainsKey(procType))
+            if (preview?.procValues == null || !preview.procValues.ContainsKey(procType))
             {
-                playerWithItemBeingEnhanced.Out.SendMessage($"Something went wrong getting proc values for {procType}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                return null;
+                string msg = $"Unable to resolve enhancement proc values for {procType}. {enhancerPlayer.Name} - level {enhancerPlayer.Level} - itemLevel - {weapon.Level}";
+                log.Error($"EnhancementManager - Alchemy - {msg}");
+                playerWithItemBeingEnhanced.Out.SendMessage(msg, eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                return new EnhancementResult
+                {
+                    Error = msg
+                };
             }
             procValue = preview.procValues[procType];
             Console.WriteLine($"ProcValue was {procValue}");
@@ -412,9 +417,13 @@ namespace DOL.GS
             }
             if (procSpell == null)
             {
-                string msg = $"Can't find proc spell for value {procValue} procTYpe {procType} EnhancementSpells {EnhancementSpells.Count}";
+                string msg = $"Can't find proc spell for value {procValue} procType {procType} EnhancementSpells {EnhancementSpells.Count}";
                 log.Error($"EnhancementManager - Alchemy - {msg}");
                 playerWithItemBeingEnhanced.Debug(msg);
+                return new EnhancementResult
+                {
+                    Error = "No valid alchemy proc was available for this enhancement"
+                };
             }
             weapon.ProcSpellID = procSpell.SpellID;
             weapon.LevelRequirement = weapon.Level - 4; 
