@@ -261,6 +261,11 @@ namespace Blackthorn.GS
                     return;
                 }
 
+                if (Objective == null)
+                {
+                    log.Error($"GroupTaskQuest {Quest.QuestPlayer.Name} has null objective on kill");
+                    return;
+                }
                 if (Objective.MatchesMob(btPlayer, npc))
                 {
                     this.Quest.AdvanceQuestStep();
