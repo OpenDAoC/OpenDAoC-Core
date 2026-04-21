@@ -22,6 +22,10 @@
 .oldStyle3 {
   font-family: "OldStyle3";
 }
+html,
+body {
+  overflow: hidden;
+}
 body {
   font-family: "Ysabeau";
   display: flex;

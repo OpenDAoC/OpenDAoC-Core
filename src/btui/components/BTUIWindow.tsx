@@ -111,6 +111,9 @@ export default function BTUIWindow({
   const [windowScale, setWindowScale] = useState<number>(1);
   const containerRef = useRef<HTMLDivElement>(null);
   const windowScaleRef = useRef(windowScale);
+  // RAF throttle refs for smooth resize
+  const rafRef = useRef<number | null>(null);
+  const pendingScaleRef = useRef<number | null>(null);
 
   useEffect(() => {
     console.log("[BTUIWindow] Location changed", window.location);
@@ -366,9 +369,11 @@ export default function BTUIWindow({
           await getCurrentWebviewWindow().setSize(
             new LogicalSize(scaledWidth, scaledHeight),
           );
-          // Show the window now that its size is correct. For an already-visible
-          // window (e.g. scale change) this is a no-op.
-          await getCurrentWebviewWindow().show();
+          // Only show() on first open — skipping it during resize avoids an
+          // extra round-trip IPC call on every drag frame.
+          if (!initialised) {
+            await getCurrentWebviewWindow().show();
+          }
           // Mark content as visible (removes opacity-0 placeholder class).
           setInitialised(true);
           // Apply WS_EX_NOACTIVATE now that WebView2 has rendered at least once.
@@ -471,12 +476,32 @@ export default function BTUIWindow({
         Math.min(MAX_SCALE, resizeStartRef.current.scale + scaleDelta),
       );
 
-      setWindowScale(newScale);
+      // Throttle state updates (and Tauri setSize IPC calls) to one per
+      // animation frame instead of every mousemove (~100-200/sec).
+      pendingScaleRef.current = newScale;
+      if (rafRef.current === null) {
+        rafRef.current = requestAnimationFrame(() => {
+          rafRef.current = null;
+          if (pendingScaleRef.current !== null) {
+            setWindowScale(pendingScaleRef.current);
+            pendingScaleRef.current = null;
+          }
+        });
+      }
     },
     [width],
   );
 
   const handleResizeEnd = useCallback(() => {
+    // Cancel any pending RAF and flush the last scale value immediately
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    if (pendingScaleRef.current !== null) {
+      setWindowScale(pendingScaleRef.current);
+      pendingScaleRef.current = null;
+    }
     setIsResizing(false);
     if (resizeStartRef.current) {
       // Save the scale when resize ends using the ref for current value
@@ -504,9 +529,13 @@ export default function BTUIWindow({
     [handleResizeMove, handleResizeEnd],
   );
 
-  // Cleanup resize listeners on unmount
+  // Cleanup resize listeners and pending RAF on unmount
   useEffect(() => {
     return () => {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
       document.removeEventListener("mousemove", handleResizeMove);
       document.removeEventListener("mouseup", handleResizeEnd);
     };
