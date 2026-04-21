@@ -469,11 +469,10 @@ namespace DOL.GS
             var existingQuest = player.QuestList.Keys.OfType<TaskmasterQuest>().FirstOrDefault();
             if (existingQuest != null)
             {
-                Console.WriteLine($"Exisin..2);");
                 return;
             }
 
-            Console.WriteLine($"Give new quest");
+            log.Info($"Giving taskmaster quest to {player.Name}");
             // Give the taskmaster quest
             player.GiveQuest(TaskmasterQuest.TASKMASTER_QUEST_ID, false, true);
         }

@@ -1367,6 +1367,16 @@ namespace DOL.GS
 				};
             }
 
+			EnhancementPreviewResponse previewResponse = PreviewEnhancement(enhancerPlayer, weapon, false, true, playerWithItemBeingEnhanced);
+			if (!string.IsNullOrEmpty(previewResponse?.Error))
+			{
+				return new EnhancementResult()
+				{
+					Error = previewResponse.Error
+				};
+			}
+
+			EnhancementPreview preview = previewResponse?.Preview ?? new EnhancementPreview();
 			bool requiresMaterials = RequiresEnhancementMaterials(enhancerPlayer, playerWithItemBeingEnhanced, eSkill);
 
 			// Calculate materials needed (2x salvage value)
@@ -1400,15 +1410,38 @@ namespace DOL.GS
             }
 			DiscordGatewayService.SendMessage($"{enhancerPlayer.Name} enhanced {playerWithItemBeingEnhanced.Name}'s {weapon.Name}"); 
 
-			return CompleteEnhancementInstantly(enhancerPlayer, playerWithItemBeingEnhanced, weapon, secondarySkills, materialsNeeded, requiresMaterials ? salvageReturn.ID : null);
+			return CompleteEnhancementInstantly(enhancerPlayer, playerWithItemBeingEnhanced, weapon, secondarySkills, preview, materialsNeeded, requiresMaterials ? salvageReturn.ID : null);
         }
 
-        private EnhancementResult CompleteEnhancementInstantly(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, GameInventoryItem weapon, List<eCraftingSkill> secondarySkills, int materialsNeeded, string materialId)
+        private EnhancementResult CompleteEnhancementInstantly(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, GameInventoryItem weapon, List<eCraftingSkill> secondarySkills, EnhancementPreview preview, int materialsNeeded, string materialId)
         {
 			//TODO: Determine if/when this is actually called.
             try
             {
-                // Remove materials from inventory
+				// Preserve the original slot so equipped items stay equipped after enhancement.
+				eInventorySlot originalSlot = (eInventorySlot)weapon.SlotPosition;
+
+                // Create enhanced version
+                DbItemUnique unique = new DbItemUnique(weapon.Template);
+                DbItemData itemData = weapon.GetItemData();
+                
+                // Apply enhancement effects
+                EnhancementResult enhanceResult = EnhanceItem(enhancerPlayer, playerWithItemBeingEnhanced, preview, unique, weapon);
+                if (enhanceResult == null)
+                {
+                    return new EnhancementResult
+                    {
+                        Success = false,
+                        Error = "Enhancement failed"
+                    };
+                }
+
+                if (!string.IsNullOrEmpty(enhanceResult.Error))
+                {
+                    return enhanceResult;
+                }
+
+                // Remove materials from inventory only after the enhancement step succeeds.
                 int removedSoFar = 0;
                 var materialsInInventory = enhancerPlayer.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
                     .Where(item => item.Id_nb == materialId)
@@ -1422,19 +1455,8 @@ namespace DOL.GS
                     if (removedSoFar >= materialsNeeded) break;
                 }
 
-				// Preserve the original slot so equipped items stay equipped after enhancement.
-				eInventorySlot originalSlot = (eInventorySlot)weapon.SlotPosition;
-
-				// Remove the original weapon
+				// Replace the original item only after the enhanced version is fully prepared.
 				playerWithItemBeingEnhanced.Inventory.RemoveItem(weapon);
-
-                // Create enhanced version
-                DbItemUnique unique = new DbItemUnique(weapon.Template);
-                DbItemData itemData = weapon.GetItemData();
-                
-                // Apply enhancement effects
-                EnhancementPreview preview = new EnhancementPreview();
-                EnhancementResult enhanceResult = EnhanceItem(enhancerPlayer, playerWithItemBeingEnhanced, preview, unique, weapon);
 
                 // Add enhancement description
                 if (unique.Description == null)
@@ -1477,7 +1499,8 @@ namespace DOL.GS
 				enhancerPlayer.OnDoAction(EPlayerAction.EnhanceItem, new EnhanceEventArgs(newItem, enhancerPlayer, playerWithItemBeingEnhanced, eSkill));
 
                 enhancerPlayer.Out.SendMessage($"You have successfully enhanced {weapon.Name}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return new EnhancementResult { Success = true };
+                enhanceResult.Success = true;
+                return enhanceResult;
             }
             catch (Exception ex)
             {
