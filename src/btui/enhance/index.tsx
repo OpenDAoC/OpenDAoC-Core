@@ -410,6 +410,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
     console.debug("Updated State", config);
   }, [config]);
 
+  const [showHowTo, setShowHowTo] = useState<boolean>(false);
   const [isComplete, setIsComplete] = useState<boolean>(false);
   const [error, setError] = useState<string>("");
   const [enhanceError, setEnhanceError] = useState<string>("");
@@ -909,7 +910,9 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
         data-tauri-drag-region
         className="absolute top-0 left-[11px] right-0 flex justify-start items-center pt-3 pb-2 gap-12 h-[42px]"
       >
-        <div className="text-lg font-bold ysabeauBold -mt-4 ml-3">Enhance</div>
+        <div className="flex items-center gap-2 -mt-3 ml-3">
+          <div className="text-lg font-bold ysabeauBold">Enhance</div>
+        </div>
       </div>
       <section
         className="h-[503px] overflow-hidden border border-[#5b4926] bg-[linear-gradient(180deg,rgba(28,22,16,0.98),rgba(13,13,13,0.96))] shadow-[0_16px_38px_rgba(0,0,0,0.42)] -mr-[26px]"
@@ -919,6 +922,95 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
           backgroundSize: "cover",
         }}
       >
+        {/* How To overlay */}
+        {showHowTo && (
+          <div
+            className="fixed inset-0 z-50 flex items-start justify-center"
+            style={{ background: "rgba(8,6,4,0.88)" }}
+            onClick={() => setShowHowTo(false)}
+          >
+            <div
+              className="mt-10 w-[60%] rounded-2xl border border-[#5b4926] bg-[rgba(20,15,9,0.98)] px-4 py-4 text-white shadow-[0_12px_40px_rgba(0,0,0,0.7)]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="mb-4 flex items-center justify-between">
+                <div className="text-[13px] font-bold uppercase tracking-[0.22em] text-[#f6dfb2]">
+                  How Enhancement Works
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowHowTo(false)}
+                  className="text-neutral-400 hover:text-white transition-colors"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                    className="size-4"
+                  >
+                    <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
+                  </svg>
+                </button>
+              </div>
+
+              <div className="space-y-3 text-[12px] leading-relaxed">
+                <div className="rounded-xl border border-[#4d3f28] bg-[rgba(15,12,8,0.8)] px-4 py-3">
+                  <div className="mb-1 text-[10px] uppercase tracking-[0.2em] text-[#f2d39e]">
+                    What items can be enhanced?
+                  </div>
+                  <div className="text-neutral-300">
+                    Any <span className="text-white">armor or weapon</span> at
+                    level 1–48 that hasn't been enhanced yet.
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-[#4d3f28] bg-[rgba(15,12,8,0.8)] px-4 py-3">
+                  <div className="mb-1 text-[10px] uppercase tracking-[0.2em] text-[#f2d39e]">
+                    Skill requirement
+                  </div>
+                  <div className="text-neutral-300">
+                    You need crafting skill to match the item level. Level 30
+                    requires <span className="text-white">300 skill</span>,
+                    level 40 requires <span className="text-white">500</span>,
+                    level 45 requires <span className="text-white">600</span>,
+                    and level 48 requires{" "}
+                    <span className="text-white">660</span>.
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-[#4d3f28] bg-[rgba(15,12,8,0.8)] px-4 py-3">
+                  <div className="mb-1 text-[10px] uppercase tracking-[0.2em] text-[#f2d39e]">
+                    Materials
+                  </div>
+                  <div className="text-neutral-300">
+                    Enhancing items costs the material the item salvages into.
+                    You can buy those at a merchant.
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-[#4d3f28] bg-[rgba(15,12,8,0.8)] px-4 py-3">
+                  <div className="mb-1 text-[10px] uppercase tracking-[0.2em] text-[#f2d39e]">
+                    After enhancing
+                  </div>
+                  <div className="text-neutral-300">
+                    <span className="text-white">Equip the item</span> and kill
+                    green+ monsters. The item builds progress and unlocks its
+                    bonuses once complete.
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowHowTo(false)}
+                className="mt-5 w-full rounded-lg border border-[#7d6332] bg-[#21170f] py-2 text-[11px] uppercase tracking-[0.2em] text-[#f7deb0] hover:bg-[#2b1e13] transition-colors"
+              >
+                Got it
+              </button>
+            </div>
+          </div>
+        )}
+
         {error && (
           <div className="flex h-full items-center justify-center px-8 text-red-400">
             <div className="text-center text-lg">{error}</div>
@@ -942,9 +1034,28 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                 {bulkStatus}
               </div>
             )}
-            <div className="relative mb-3 border-b border-[#5b4926]/60 pb-3 text-center">
+            <div className="relative mb-3 border-b border-[#5b4926]/60 pb-1 pt-4 text-center">
+              <button
+                type="button"
+                onClick={() => setShowHowTo(true)}
+                className="absolute left-0 top-0 flex items-center gap-1 rounded-full border border-[#5b4926] bg-[#1a130d] px-2.5 py-1 text-[9px] uppercase tracking-[0.18em] transition-colors hover:bg-[#261b10] text-[#f7deb0]"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  className="size-3"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+                How To
+              </button>
               <div className="min-w-0">
-                <div className="text-[16px] ysabeauBold text-[#f6dfb2]">
+                <div className="mt-3 text-[16px] ysabeauBold text-[#f6dfb2]">
                   Enhance
                 </div>
                 <div className="mt-1 text-[10px] uppercase tracking-[0.2em] text-neutral-400">
