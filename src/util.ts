@@ -163,20 +163,108 @@ export const getConLevel = (mobLevel: number, playerLevel: number) => {
   if (diff <= -5) return "daoc-green";
   return "daoc-grey";
 };
-export const renderSpellIcon = (iconLocation: number, div: number = 1) => {
+
+// ── Canonical icon rendering system ──────────────────────────────────────────
+
+export type IconVersion = "old" | "new";
+
+/** Maps borderId (from icon_data.json) to an inset box-shadow color. */
+export const BORDER_COLOR: Record<number, string> = {
+  [-1]: "rgba(255,255,255,0.25)",
+  0: "#00ff00",
+  1: "#00ffff",
+  2: "#ffff00",
+  3: "#ff00ff",
+};
+
+/**
+ * Resolves the sprite-sheet BMP path for a given iconLocation.
+ * Pages 0–400   → /icons/spells/spl_*.bmp   (old) | /icons/spells/new/  (new)
+ * Pages 500–800 → /icons/styles/cbt_*.bmp   (old) | /icons/styles/new/  (new)
+ * Page 1800     → spl_1800.bmp
+ * Page 1600     → skl_1600.bmp (new only)
+ */
+export const resolveSheet = (
+  baseIconId: number,
+  version: IconVersion = "old",
+): string | null => {
+  const page = Math.floor(baseIconId / 100) * 100;
+  const prefix = version === "new" ? "/icons/spells/new" : "/icons/spells";
+  const cbtPrefix = version === "new" ? "/icons/styles/new" : "/icons/styles";
+
+  if (page >= 0 && page <= 400) return `${prefix}/spl_${page}.bmp`;
+  if (page >= 500 && page <= 800) return `${cbtPrefix}/cbt_${page}.bmp`;
+  if (page === 1800) return `${prefix}/spl_1800.bmp`;
+  if (page === 1600 && version === "new")
+    return `/icons/spells/new/skl_1600.bmp`;
+  return null;
+};
+
+/**
+ * Returns a CSS `background` shorthand string that slices one icon cell from its
+ * sprite sheet. Each sheet is a 10×10 grid; `size` is the cell edge in pixels.
+ * Returns null when the iconLocation maps to no known sheet.
+ */
+export const iconBgCss = (
+  baseIconId: number,
+  size: number = 64,
+  version: IconVersion = "old",
+): string | null => {
+  const sheet = resolveSheet(baseIconId, version);
+  if (!sheet) return null;
+  const loc = baseIconId % 100;
+  const col = loc % 10;
+  const row = Math.floor(loc / 10);
+  return `url(${sheet}) -${col * size}px -${row * size}px/${size * 10}px ${size * 10}px`;
+};
+
+export const renderItemIcon = (iconLocation: number, sizeInPx: number = 32) => {
+  const scale = sizeInPx / 32;
   let page = Math.floor(iconLocation / 100);
-  let loc = iconLocation - page * 100;
-  let x = loc * 64;
-  let y = Math.floor(loc / 10) * 64;
+  const loc = iconLocation - page * 100;
+  const x = loc * (32 * scale);
+  const y = Math.floor(loc / 10) * (32 * scale);
+  const sheetSize = 320 * scale;
 
-  x *= div;
-  y *= div;
+  if (page !== 0 && page > 51) page *= 100;
 
-  if (page !== 0) {
-    page *= 100;
-  }
-  const size = 640 * div;
-  return `url(/icons/spells/spl_${page}.bmp) -${x}px -${y}px/${size}px ${size}px`;
+  if (page === 2)
+    return `url(/icons/items/WPN_${700 + page * 100}.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+  if (page === 3)
+    return `url(/icons/items/itm3_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+  if (page === 5)
+    return `url(/icons/items/itm1300.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+  if (page === 9)
+    return `url(/icons/items/WPN_900.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+  if (page === 12)
+    return `url(/icons/items/itm1_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+  if (page === 13)
+    return `url(/icons/items/itm1300.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+  if (page === 14)
+    return `url(/icons/items/itm14_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+  if (page === 25)
+    return `url(/icons/items/WPN_1100.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+  if (page === 1)
+    return `url(/icons/items/itm1_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+  return `url(/icons/items/itm${page}_b.bmp) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+};
+
+// Style icons: iconLocation from icon_data.json is already in 500–899 range → cbt_*.bmp.
+// renderStyleIcon is kept for any call sites that pass the raw server icon index (0–399);
+// add 500 to land in the correct cbt page range.
+export const renderStyleIcon = (
+  iconLocation: number,
+  sizeInPx: number = 32,
+): string => {
+  return iconBgCss(iconLocation + 500, sizeInPx) ?? "";
+};
+
+// Spell icons: iconLocation from icon_data.json is in 0–1800 range → spl_*.bmp.
+export const renderSpellIcon = (
+  iconLocation: number,
+  sizeInPx: number = 32,
+): string => {
+  return iconBgCss(iconLocation, sizeInPx) ?? "";
 };
 export const getItemImageUrl2 = (itemModel: number, scale: number) => {
   const icon = icons.find((a) => a.itemModelId === itemModel);
