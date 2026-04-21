@@ -1,7 +1,10 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
+using DOL.GS.RealmAbilities;
 using DOL.GS.Styles;
 using Microsoft.AspNetCore.Http;
 
@@ -10,13 +13,24 @@ namespace DOL.GS
     [APIRoute(APIMethod.GET, "/macros/editor-data", "Get macro editor catalog", runOnGameLoop: true)]
     public class GetMacroEditorData : InGameRouteHandler
     {
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
             await base.HandleRequest(c, taskCompletionSource);
             if (Player == null)
                 return;
 
-            await c.Response.WriteAsJsonAsync(MacroEditorDataSerializer.Serialize(Player));
+            try
+            {
+                await c.Response.WriteAsJsonAsync(MacroEditorDataSerializer.Serialize(Player));
+            }
+            catch (Exception ex)
+            {
+                log.Error("MacroEditorData: failed to serialize", ex);
+                if (!c.Response.HasStarted)
+                    await c.Response.WriteAsJsonAsync(new { success = false, error = "Failed to load macro data" });
+            }
         }
     }
 
@@ -28,8 +42,9 @@ namespace DOL.GS
             var skillSnapshot = player.GetAllUsableSkills(true);
             var activeSpecId = player.SpecIdBeforeSwitching;
 
-            var spells = spellSnapshot
-                .SelectMany(tuple => tuple.Item2.OfType<Spell>().Select(spell => new MacroEditorSkillDto
+            // List-caster spells (Wizard, Sorcerer, etc.) come from GetAllUsableListSpells.
+            var spellsFromListLines = spellSnapshot
+                .SelectMany(tuple => tuple.Item2.OfType<Spell>().Where(spell => spell is not MacroSpell).Select(spell => new MacroEditorSkillDto
                 {
                     id = spell.ID,
                     name = spell.Name,
@@ -38,7 +53,26 @@ namespace DOL.GS
                     lineKey = tuple.Item1.KeyName,
                     lineName = tuple.Item1.Name,
                     category = tuple.Item1.Spec
-                }))
+                }));
+
+            // Hybrid-caster spells (Friar, Cleric, Druid, etc.) come from GetAllUsableSkills
+            // where Item1 is a Spell and Item2 is a SpellLine (not a Specialization).
+            var spellsFromHybridLines = skillSnapshot
+                .Where(tuple => tuple.Item1 is Spell && tuple.Item1 is not MacroSpell && tuple.Item2 is SpellLine)
+                .Select(tuple => (spell: (Spell)tuple.Item1, line: (SpellLine)tuple.Item2))
+                .Select(t => new MacroEditorSkillDto
+                {
+                    id = t.spell.ID,
+                    name = t.spell.Name,
+                    icon = t.spell.Icon,
+                    level = t.spell.Level,
+                    lineKey = t.line.KeyName,
+                    lineName = t.line.Name,
+                    category = t.line.Spec
+                });
+
+            var spells = spellsFromListLines
+                .Concat(spellsFromHybridLines)
                 .GroupBy(spell => new { spell.id, spell.lineKey })
                 .Select(group => group.First())
                 .OrderBy(spell => spell.name)
@@ -46,15 +80,16 @@ namespace DOL.GS
                 .ToList();
 
             var abilities = skillSnapshot
-                .Where(tuple => tuple.Item1 is Ability)
-                .Select(tuple => tuple.Item1 as Ability)
-                .Where(ability => ability != null)
+                .Select(tuple => tuple.Item1)
+                .OfType<Ability>()
+                .Where(ability => ability is TimedRealmAbility || SkillBase.GetAbilityActionHandler(ability.KeyName) != null)
                 .Select(ability => new MacroEditorSkillDto
                 {
                     id = ability.ID,
                     name = ability.Name,
                     icon = ability.Icon,
                     level = ability.Level,
+                    lineKey = ability.KeyName,
                     category = ability.Spec
                 })
                 .GroupBy(ability => ability.id)
@@ -78,6 +113,50 @@ namespace DOL.GS
                 .OrderBy(style => style.name)
                 .ToList();
 
+            var charges = new List<MacroEditorChargeDto>();
+            var chargeEffectsLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
+            if (chargeEffectsLine != null)
+            {
+                foreach (var item in player.Inventory.EquippedItems)
+                {
+                    if (item == null) continue;
+                    if (item.SpellID > 0)
+                    {
+                        var spell = SkillBase.FindSpell(item.SpellID, chargeEffectsLine);
+                        if (spell != null)
+                            charges.Add(new MacroEditorChargeDto
+                            {
+                                itemId = item.Id_nb,
+                                chargeIndex = 1,
+                                spellName = spell.Name,
+                                icon = (int)spell.Icon
+                            });
+                    }
+                    if (item.SpellID1 > 0)
+                    {
+                        var spell = SkillBase.FindSpell(item.SpellID1, chargeEffectsLine);
+                        if (spell != null)
+                            charges.Add(new MacroEditorChargeDto
+                            {
+                                itemId = item.Id_nb,
+                                chargeIndex = 2,
+                                spellName = spell.Name,
+                                icon = (int)spell.Icon
+                            });
+                    }
+                }
+            }
+
+            var items = player.Inventory.EquippedItems
+                .Where(item => item != null)
+                .Select(item => new MacroEditorItemDto
+                {
+                    id = item.Id_nb,
+                    name = item.Name,
+                    icon = item.Model
+                })
+                .ToList();
+
             return new
             {
                 success = true,
@@ -95,7 +174,9 @@ namespace DOL.GS
                     .ToList(),
                 abilities,
                 spells,
-                styles
+                styles,
+                charges,
+                items
             };
         }
     }
@@ -118,5 +199,20 @@ namespace DOL.GS
         public int icon { get; set; }
         public string command { get; set; }
         public bool dirty { get; set; }
+    }
+
+    internal class MacroEditorChargeDto
+    {
+        public string itemId { get; set; }
+        public int chargeIndex { get; set; }
+        public string spellName { get; set; }
+        public int icon { get; set; }
+    }
+
+    internal class MacroEditorItemDto
+    {
+        public string id { get; set; }
+        public string name { get; set; }
+        public int icon { get; set; }
     }
 }
