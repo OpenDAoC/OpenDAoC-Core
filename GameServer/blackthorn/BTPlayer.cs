@@ -2593,7 +2593,7 @@ namespace DOL.GS
             _recordedSteps.Clear();
             _recordingFirstIcon = 0;
             IsRecording = true;
-            Out.SendMessage($"[Macro] Recording started. Max {MaxMacroSteps} total steps. Type any command, cast a spell, use a style, ability or item charge to record it. Type /macros save <name> when done.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            Out.SendMessage($"[Macro] Recording started. Type any command, cast a spell, use a style, ability or item charge to record it. Type /macros save <name> when done.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         public void RecordSpell(Spell spell, SpellLine line)
@@ -2602,21 +2602,21 @@ namespace DOL.GS
             if (_recordingFirstIcon == 0)
                 _recordingFirstIcon = spell.Icon;
             _recordedSteps.Add($"spell|{line.KeyName}|{spell.ID}");
-            Out.SendMessage($"[Macro] Step {_recordedSteps.Count}/{MaxMacroSteps}: {spell.Name} recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            Out.SendMessage($"[Macro] {_recordedSteps.Count}. {spell.Name} recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         public void RecordStyle(Style style)
         {
             if (_recordedSteps.Count >= MaxMacroSteps) { Out.SendMessage($"[Macro] Maximum {MaxMacroSteps} steps reached.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
             _recordedSteps.Add($"style|{style.ID}");
-            Out.SendMessage($"[Macro] Step {_recordedSteps.Count}/{MaxMacroSteps}: {style.Name} recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            Out.SendMessage($"[Macro] {_recordedSteps.Count}. {style.Name} recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         public void RecordAbility(Ability ability)
         {
             if (_recordedSteps.Count >= MaxMacroSteps) { Out.SendMessage($"[Macro] Maximum {MaxMacroSteps} steps reached.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
             _recordedSteps.Add($"ability|{ability.KeyName}");
-            Out.SendMessage($"[Macro] Step {_recordedSteps.Count}/{MaxMacroSteps}: {ability.Name} recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            Out.SendMessage($"[Macro] {_recordedSteps.Count}. {ability.Name} recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         public void RecordItemCharge(DbInventoryItem item, int type)
@@ -2626,14 +2626,14 @@ namespace DOL.GS
             int chargeSpellId = type == 2 ? item.SpellID1 : item.SpellID;
             Spell chargeSpell = chargeSpellId > 0 ? SkillBase.GetSpellByID(chargeSpellId) : null;
             string chargeName = chargeSpell?.Name ?? item.Name;
-            Out.SendMessage($"[Macro] Step {_recordedSteps.Count}/{MaxMacroSteps}: Use {chargeName} (Charge) recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            Out.SendMessage($"[Macro] {_recordedSteps.Count}. Use {chargeName} (Charge) recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         public void RecordItemUse(DbInventoryItem item)
         {
             if (_recordedSteps.Count >= MaxMacroSteps) { Out.SendMessage($"[Macro] Maximum {MaxMacroSteps} steps reached.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
             _recordedSteps.Add($"useitem|{item.Id_nb}");
-            Out.SendMessage($"[Macro] Step {_recordedSteps.Count}/{MaxMacroSteps}: Use {item.Name} recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            Out.SendMessage($"[Macro] {_recordedSteps.Count}. Use {item.Name} recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         public void RecordCommand(string cmd)
@@ -2643,13 +2643,13 @@ namespace DOL.GS
             if (cmd[0] != '/')
                 cmd = "/" + cmd;
             _recordedSteps.Add($"cmd|{cmd}");
-            Out.SendMessage($"[Macro] Step {_recordedSteps.Count}/{MaxMacroSteps}: Command '{cmd}' recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            Out.SendMessage($"[Macro] {_recordedSteps.Count}. Command '{cmd}' recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         public bool SaveRecording(string name, out string error)
         {
             if (!IsRecording) { error = "You are not recording. Use /macros record to start."; return false; }
-            if (_recordedSteps.Count == 0) { error = "Nothing recorded yet. You need at least 1 action before saving."; return false; }
+            if (_recordedSteps.Count <= 1) { error = "You need at least 2 actions before saving."; return false; }
             if (string.IsNullOrWhiteSpace(name)) { error = "Please provide a name: /macros save <name>"; return false; }
 
             if (Macros.Exists(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase)))
@@ -2687,7 +2687,7 @@ namespace DOL.GS
             var macro = Macros.Find(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase));
             if (macro == null)
             {
-                Out.SendMessage($"[Macro] No macro named '{name}' found.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                Out.SendMessage($"[Macro] No macro named '{name}' found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
             Macros.Remove(macro);
