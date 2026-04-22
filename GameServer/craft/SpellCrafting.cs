@@ -608,13 +608,16 @@ namespace DOL.GS
 		{
 			int sourceHash = StringComparer.Ordinal.GetHashCode(sourceKey ?? sourceName ?? string.Empty) & int.MaxValue;
 			int spellId = SpellcraftEnhancementBaseSpellId + (sourceHash % 10000) * 10 + spec.Slot;
+			eSpellType spellType = spec.SpellType is eSpellType.SpeedEnhancement
+				? eSpellType.SpellcraftSpeedEnhancement
+				: spec.SpellType;
 
 			return new DbSpell
 			{
 				SpellID = spellId,
 				Name = $"{spec.Name} {sourceName}",
 				Target = "Group",
-				Type = spec.SpellType.ToString(),
+				Type = spellType.ToString(),
 				Damage = spec.Damage,
 				DamageType = spec.DamageType,
 				Value = spec.Value,

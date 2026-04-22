@@ -61,6 +61,7 @@ namespace DOL.GS
                 case eSpellType.SpeedOfTheRealm:
                 case eSpellType.SpeedEnhancement:
                 case eSpellType.SpeedGem:
+                case eSpellType.SpellcraftSpeedEnhancement:
                     return eEffect.MovementSpeedBuff;
                 case eSpellType.HealOverTime:
                     return eEffect.HealOverTime;

@@ -169,6 +169,7 @@ namespace DOL.GS
         SputinsLegacyRezz,
         DashingDefense,
         BlissfulIgnorance,
+        LoadTest,
         BattleYellTaunt,
 
 
