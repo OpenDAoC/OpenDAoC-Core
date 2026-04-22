@@ -104,13 +104,14 @@ namespace DOL.GS.Spells
 
             if (parts.Length == 2 && parts[0] == "useitem")
             {
-                if (Caster is BTPlayer player)
+                return parts[1] switch
                 {
-                    var item = player.Inventory.EquippedItems.FirstOrDefault(i => i.Id_nb == parts[1])
-                        ?? player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).FirstOrDefault(i => i.Id_nb == parts[1]);
-                    if (item != null) return $"Use {item.Name}";
-                }
-                return $"Use '{parts[1]}'";
+                    "righthand" => "Use RightHand",
+                    "lefthand"  => "Use LeftHand",
+                    "twohand"   => "Use TwoHanded",
+                    "ranged"    => "Use Ranged",
+                    _           => $"Use '{parts[1]}'"
+                };
             }
 
             if (parts.Length == 3 && parts[0] == "itemcharge" && int.TryParse(parts[2], out int chargeType))
@@ -229,16 +230,18 @@ namespace DOL.GS.Spells
             player.castingComponent.RequestUseAbility(ability);
         }
 
-        private static void ExecuteItemUseStep(BTPlayer player, string idNb)
+        private static void ExecuteItemUseStep(BTPlayer player, string slotKey)
         {
-            DbInventoryItem found = player.Inventory.EquippedItems.FirstOrDefault(i => i.Id_nb == idNb)
-                ?? player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).FirstOrDefault(i => i.Id_nb == idNb);
-            if (found != null)
+            switch (slotKey)
             {
-                player.UseSlot(found.SlotPosition, 0);
-                return;
+                case "righthand":
+                case "lefthand":  player.SwitchWeapon(eActiveWeaponSlot.Standard);  break;
+                case "twohand":   player.SwitchWeapon(eActiveWeaponSlot.TwoHanded); break;
+                case "ranged":    player.SwitchWeapon(eActiveWeaponSlot.Distance);  break;
+                default:
+                    player.Out.SendMessage($"Macro: unknown weapon slot '{slotKey}'.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    break;
             }
-            player.Out.SendMessage($"Macro: item '{idNb}' not found in inventory.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         private static void ExecuteItemChargeStep(BTPlayer player, string idNb, int chargeType)

@@ -1097,14 +1097,50 @@ namespace DOL.GS
             {
                 lock (Inventory.Lock)
                 {
-                    DbInventoryItem useItem = Inventory.GetItem((eInventorySlot)slot);
-                    if (useItem != null)
+                    if (type == 0)
                     {
-                        if (type == 0)
-                            RecordItemUse(useItem);
+                        // Weapon slot uses are recorded as slot type (not item id) so macros work with any equipped weapon.
+                        // Supports both clicking an equipped weapon slot AND clicking a weapon in the backpack.
+                        eInventorySlot invSlot = (eInventorySlot)slot;
+                        if (invSlot == eInventorySlot.RightHandWeapon || invSlot == eInventorySlot.LeftHandWeapon)
+                        {
+                            RecordWeaponSlotUse("righthand", "RightHand");
+                        }
+                        else if (invSlot == eInventorySlot.TwoHandWeapon)
+                        {
+                            RecordWeaponSlotUse("twohand", "TwoHanded");
+                        }
+                        else if (invSlot == eInventorySlot.DistanceWeapon)
+                        {
+                            RecordWeaponSlotUse("ranged", "Ranged");
+                        }
                         else
-                            RecordItemCharge(useItem, type);
+                        {
+                            // Backpack slot — derive weapon type from Item_Type of the item.
+                            DbInventoryItem useItem = Inventory.GetItem(invSlot);
+                            if (useItem != null && useItem.Item_Type == Slot.RIGHTHAND)
+                                RecordWeaponSlotUse("righthand", "RightHand");
+                            else if (useItem != null && useItem.Item_Type == Slot.LEFTHAND)
+                                RecordWeaponSlotUse("lefthand", "LeftHand"); // left-hand weapons switch to standard slot
+                            else if (useItem != null && useItem.Item_Type == Slot.TWOHAND)
+                                RecordWeaponSlotUse("twohand", "TwoHanded");
+                            else if (useItem != null && useItem.Item_Type == Slot.RANGED)
+                                RecordWeaponSlotUse("ranged", "Distance");
+                            else if (useItem != null && (useItem.SpellID > 0 || useItem.SpellID1 > 0))
+                                RecordItemCharge(useItem, useItem.SpellID > 0 ? 1 : 2);
+                            else
+                                Out.SendMessage("[Macro] Only weapons can be recorded as item uses. You can also record items by clicking the item or charge.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        }
                         return;
+                    }
+                    else
+                    {
+                        DbInventoryItem useItem = Inventory.GetItem((eInventorySlot)slot);
+                        if (useItem != null)
+                        {
+                            RecordItemCharge(useItem, type);
+                            return;
+                        }
                     }
                 }
             }
@@ -2633,11 +2669,11 @@ namespace DOL.GS
             Out.SendMessage($"[Macro] {_recordedSteps.Count}. Use {chargeName} (Charge) recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
-        public void RecordItemUse(DbInventoryItem item)
+        private void RecordWeaponSlotUse(string slotKey, string displayName)
         {
             if (_recordedSteps.Count >= MaxMacroSteps) { Out.SendMessage($"[Macro] Maximum {MaxMacroSteps} steps reached.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
-            _recordedSteps.Add($"useitem|{item.Id_nb}");
-            Out.SendMessage($"[Macro] {_recordedSteps.Count}. Use {item.Name} recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            _recordedSteps.Add($"useitem|{slotKey}");
+            Out.SendMessage($"[Macro] {_recordedSteps.Count}. Use {displayName} recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         public void RecordCommand(string cmd)
