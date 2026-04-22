@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import {
   eDamageType,
   eObjectType,
-  getConLevel,
+  getItemConLevel,
   getItemImageUrl2,
   getPropertyLineText,
 } from "../../util";
@@ -39,7 +39,7 @@ export default function ItemTooltip({ item, showIcon, playerLevel }: Props) {
       typeName: "default",
       isArmor: false,
     };
-    newItemInfo.nameColor = getConLevel(item.level, playerLevel);
+    newItemInfo.nameColor = getItemConLevel(item.level, playerLevel);
 
     if (item) {
       if (

@@ -2,7 +2,7 @@ import { InventoryItem } from "../auctionhouse/types";
 import {
   eDamageType,
   eObjectType,
-  getConLevel,
+  getItemConLevel,
   getItemImageUrl2,
   getPropertyLineText,
 } from "../../util";
@@ -59,7 +59,7 @@ export default function ItemDetailsPanel({
     }
   };
 
-  const nameColor = getConLevel(item.level, playerLevel);
+  const nameColor = getItemConLevel(item.level, playerLevel);
 
   // Collect all bonuses
   const bonuses: string[] = [];
