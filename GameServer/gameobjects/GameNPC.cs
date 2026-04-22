@@ -1870,6 +1870,7 @@ namespace DOL.GS
                 foreach (DQRewardQ quest in RewardQuestList)
                 { 
 					if (quest == null) return false;
+					if (quest is AreaQuest) return false;
 					if (QuestsPartOf.Any(a => a.ID == quest.ID)) return false;
 					
                     if (quest.CheckQuestQualification(this, player))
@@ -1897,6 +1898,10 @@ namespace DOL.GS
 
                 if (pair.Key is DQRewardQ dqrQuest && dqrQuest.CurrentGoal != null)
                 {
+					if (dqrQuest is AreaQuest)
+					{
+						continue;
+					}
                     if (dqrQuest != null && dqrQuest.CheckGoalsCompleted() && dqrQuest.FinisherInternalIDs.Contains(this.InternalID))
                     {
                         return true;
