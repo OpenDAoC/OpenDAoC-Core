@@ -12,7 +12,9 @@ namespace DOL.GS
     public class TriggerResultHandler_InFieldBookDrop : TriggerResultHandler
     {
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(MethodBase.GetCurrentMethod()?.DeclaringType);
-        private const int DropChancePercent = 10;
+        private const int DefaultDropChancePercent = 10;
+        private const int LowLevelDropChancePercent = 20;
+        private const int LowLevelThreshold = 20;
 
         public override void Handle(BTPlayer player, Trigger trigger, EventArgs args, string data)
         {
@@ -42,7 +44,7 @@ namespace DOL.GS
             }
 
             killedMob.TempProperties.SetProperty(processedKey, true);
-            if (!Util.Chance(DropChancePercent))
+            if (!Util.Chance(GetDropChancePercent(sourceQuest)))
             {
                 return;
             }
@@ -76,6 +78,14 @@ namespace DOL.GS
 
             itemTemplateId = parts[0]?.Trim();
             return !string.IsNullOrWhiteSpace(itemTemplateId) && int.TryParse(parts[1], out questStepId) && questStepId > 0;
+        }
+
+        private static int GetDropChancePercent(DQRewardQ sourceQuest)
+        {
+            int recommendedLevel = sourceQuest?.DBDataQuest?.RecommendedLevel ?? 0;
+            return recommendedLevel > 0 && recommendedLevel < LowLevelThreshold
+                ? LowLevelDropChancePercent
+                : DefaultDropChancePercent;
         }
 
         private static void GiveBookToPlayer(BTPlayer player, DbItemTemplate itemTemplate, string targetName)
