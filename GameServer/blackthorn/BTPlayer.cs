@@ -803,6 +803,11 @@ namespace DOL.GS
 
             base.OnZoneChanged(oldZone, newZone);
 
+            if (newZone?.IsDungeon == true)
+            {
+                DiscoverArea.TryDiscoverDungeonZone(this, newZone, out _);
+            }
+
             if (newZone?.ZoneRegion.ID == 238)
             { 
                 IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
@@ -2406,8 +2411,23 @@ namespace DOL.GS
                         max = grp.Count()
                     };
                 }
+
+                foreach (Zone dungeonZone in WorldMgr.Zones.Values.Where(zone => zone != null && zone.IsDungeon))
+                {
+                    string dungeonZoneKey = DiscoverArea.GetDungeonZoneExploreKey(dungeonZone.ID);
+                    this.ExploreZones[dungeonZone.ID] = new ExploreZoneProgress()
+                    {
+                        current = ExploreList.Contains(dungeonZoneKey) ? 1 : 0,
+                        max = 1
+                    };
+                }
                 
                 LoadParticipantData();
+
+                if (CurrentZone?.IsDungeon == true)
+                {
+                    DiscoverArea.TryDiscoverDungeonZone(this, CurrentZone, out _);
+                }
             }
         }
 

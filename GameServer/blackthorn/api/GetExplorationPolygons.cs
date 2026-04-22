@@ -165,6 +165,7 @@ namespace DOL.GS
     {
         private const double ZoneBounds = 65536.0;
         private const long LevelCacheSeconds = 60;
+        internal const string DungeonZoneKeyPrefix = "zonedb_";
 
         private static readonly object CacheLock = new();
         private static Dictionary<ushort, ExplorationZonePolygonCacheEntry> _zonePolygonCacheByZone = new();
@@ -240,6 +241,11 @@ namespace DOL.GS
                 };
             }
 
+            if (zone.IsDungeon)
+            {
+                return BuildDungeonZonePolygonCache(zone);
+            }
+
             var zoneSites = ExplorationAreaControllerNPC.Areas
                 .Where(npc => npc.CurrentZone?.ID == zoneId && npc.Brain is NPCAreaBrain areaBrain && areaBrain.AggroRange >= 1000)
                 .ToList();
@@ -297,6 +303,46 @@ namespace DOL.GS
             {
                 ZoneId = zoneId,
                 Polygons = polygons.ToArray()
+            };
+        }
+
+        private static ExplorationZonePolygonCacheEntry BuildDungeonZonePolygonCache(Zone zone)
+        {
+            int zoneWidth = zone.Width > 0 ? zone.Width : (int)ZoneBounds;
+            int zoneHeight = zone.Height > 0 ? zone.Height : (int)ZoneBounds;
+            var cellPoints = new[]
+            {
+                new VoronoiComputer.Pt(0, 0),
+                new VoronoiComputer.Pt(zoneWidth, 0),
+                new VoronoiComputer.Pt(zoneWidth, zoneHeight),
+                new VoronoiComputer.Pt(0, zoneHeight),
+            };
+
+            var polygon = new ExplorationPolygonDefinition
+            {
+                NpcId = $"{DungeonZoneKeyPrefix}{zone.ID}",
+                Name = zone.Description,
+                AggroRange = 0,
+                CenterX = zoneWidth / 2,
+                CenterY = zoneHeight / 2,
+                MinX = 0,
+                MaxX = zoneWidth,
+                MinY = 0,
+                MaxY = zoneHeight,
+                Cell = cellPoints,
+                Points = cellPoints
+                    .Select(point => new PolygonPointDto
+                    {
+                        x = (int)Math.Round(point.X),
+                        y = (int)Math.Round(point.Y)
+                    })
+                    .ToArray()
+            };
+
+            return new ExplorationZonePolygonCacheEntry
+            {
+                ZoneId = zone.ID,
+                Polygons = new[] { polygon }
             };
         }
 
