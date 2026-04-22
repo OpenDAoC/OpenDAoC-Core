@@ -117,13 +117,13 @@ namespace DOL.GS.Spells
             {
                 if (Caster is BTPlayer player)
                 {
-                    var item = player.Inventory.EquippedItems.FirstOrDefault(i => i.Id_nb == parts[1]);
+                    var item = player.Inventory.EquippedItems.FirstOrDefault(i => i.Id_nb == parts[1])
+                        ?? player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).FirstOrDefault(i => i.Id_nb == parts[1]);
                     if (item != null)
                     {
                         int chargeSpellId = chargeType == 2 ? item.SpellID1 : item.SpellID;
                         Spell chargeSpell = chargeSpellId > 0 ? SkillBase.GetSpellByID(chargeSpellId) : null;
-                        string chargeName = chargeSpell?.Name ?? item.Name;
-                        return chargeName;
+                        return $"Use {chargeSpell?.Name ?? item.Name}";
                     }
                 }
                 return $"Use charge '{parts[1]}'";
@@ -243,15 +243,12 @@ namespace DOL.GS.Spells
 
         private static void ExecuteItemChargeStep(BTPlayer player, string idNb, int chargeType)
         {
-            foreach (DbInventoryItem item in player.Inventory.EquippedItems)
-            {
-                if (item.Id_nb != idNb) continue;
-                if (chargeType == 1 && item.SpellID == 0) continue;
-                if (chargeType == 2 && item.SpellID1 == 0) continue;
-                player.UseSlot(item.SlotPosition, chargeType);
-                return;
-            }
-            player.Out.SendMessage($"Macro: item '{idNb}' not found in equipped items.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            DbInventoryItem found = player.Inventory.EquippedItems.FirstOrDefault(i => i.Id_nb == idNb)
+                ?? player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).FirstOrDefault(i => i.Id_nb == idNb);
+
+            if (found == null) { player.Out.SendMessage($"Macro: item '{idNb}' not found in inventory.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
+
+            player.UseSlot(found.SlotPosition, chargeType);
         }
 
         private static void ExecuteCommandStep(BTPlayer player, string cmd)

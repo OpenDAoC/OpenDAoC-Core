@@ -1093,14 +1093,17 @@ namespace DOL.GS
 
         public override void UseSlot(int slot, int type)
         {
-            if (IsRecording && type == 0)
+            if (IsRecording)
             {
                 lock (Inventory.Lock)
                 {
                     DbInventoryItem useItem = Inventory.GetItem((eInventorySlot)slot);
                     if (useItem != null)
                     {
-                        RecordItemUse(useItem);
+                        if (type == 0)
+                            RecordItemUse(useItem);
+                        else
+                            RecordItemCharge(useItem, type);
                         return;
                     }
                 }
@@ -1128,6 +1131,7 @@ namespace DOL.GS
             }
             base.UseItemCharge(useItem, type);
         }
+
         public override void Notify(DOLEvent e, object sender, EventArgs args)
         {
             base.Notify(e, sender, args);
