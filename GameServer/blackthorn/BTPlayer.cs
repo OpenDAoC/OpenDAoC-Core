@@ -2689,7 +2689,7 @@ namespace DOL.GS
         public bool SaveRecording(string name, out string error)
         {
             if (!IsRecording) { error = "You are not recording. Use /macros record to start."; return false; }
-            if (_recordedSteps.Count <= 1) { error = "You need at least 2 actions before saving."; return false; }
+            if (_recordedSteps.Count <= 0) { error = "You need at least 1 action before saving."; return false; }
             if (string.IsNullOrWhiteSpace(name)) { error = "Please provide a name: /macros save <name>"; return false; }
 
             if (Macros.Exists(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase)))

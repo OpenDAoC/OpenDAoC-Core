@@ -117,7 +117,10 @@ namespace DOL.GS
             var chargeEffectsLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
             if (chargeEffectsLine != null)
             {
-                foreach (var item in player.Inventory.EquippedItems)
+                var chargeItems = player.Inventory.EquippedItems
+                    .Concat(player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+                    .Where(item => item != null);
+                foreach (var item in chargeItems)
                 {
                     if (item == null) continue;
                     if (item.SpellID > 0)
