@@ -481,8 +481,7 @@ export const resolveSheet = (
   if (page >= 0 && page <= 400) return `${prefix}/spl_${page}.bmp`;
   if (page >= 500 && page <= 800) return `${cbtPrefix}/cbt_${page}.bmp`;
   if (page === 1800) return `${prefix}/spl_1800.bmp`;
-  if (page === 1600 && version === "new")
-    return `/icons/spells/new/skl_1600.bmp`;
+  if (page === 1600) return `/icons/spells/SKL_1600.bmp`;
   return null;
 };
 

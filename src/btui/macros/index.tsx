@@ -194,7 +194,8 @@ const getSkillIconLocation = (
     );
   }
   // abilities: fall back to skill.icon as a spellId lookup
-  return icon_data.find((e) => e.spellId === skill.icon)?.iconLocation;
+  return icon_data.find((e) => e.iconId === skill.icon && e.type === "other")
+    ?.iconLocation;
 };
 
 const getSkillIconBackground = (
