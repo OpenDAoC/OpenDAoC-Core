@@ -832,7 +832,7 @@ function Craft({
           <div className="w-[380px] shrink-0 flex flex-col h-full border-r border-neutral-800/50">
             <div
               data-tauri-drag-region
-              className="relative flex justify-start items-center pt-3 pb-2 shrink-0 w-full"
+              className="relative flex justify-start items-center pt-1 pb-2 shrink-0 w-full"
             >
               <Tooltip
                 overlayClassName="pop-in pointer-events-none"
@@ -846,7 +846,7 @@ function Craft({
                 }
               >
                 <div
-                  className="text-lg font-bold ysabeauBold -mt-3 ml-3 shrink-0"
+                  className="text-lg font-bold ysabeauBold -mt-0 ml-3 shrink-0"
                   onClick={() => {
                     refetchManualCraftCategories();
                     refetchInventory();
@@ -856,14 +856,14 @@ function Craft({
                 </div>
               </Tooltip>
               {/* Skill name + progress bar pinned together at the right edge */}
-              <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-2">
+              <div className="absolute right-2 top-[40%] -translate-y-1/2 flex items-center gap-2">
                 <Menu
                   as="div"
                   className="relative"
                   style={{ width: "fit-content" }}
                 >
                   <MenuButton className="inline-flex items-center rounded-md text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75">
-                    <span className="block max-w-[150px] overflow-hidden whitespace-nowrap text-ellipsis">
+                    <span className="leading-none max-w-[150px] overflow-hidden whitespace-nowrap text-ellipsis">
                       {getCraftSkillName(chosenCraftSkill)}
                     </span>
                     <svg
@@ -901,7 +901,7 @@ function Craft({
                     </div>
                   </MenuItems>
                 </Menu>
-                <div className="bg-neutral-900 w-[100px] h-6 rounded-md overflow-hidden relative shrink-0">
+                <div className="bg-neutral-900 w-[100px] h-6 rounded-md overflow-hidden relative shrink-0 mt-1">
                   <div className="absolute inset-0 text-sm mt-px z-50 text-center">
                     {getCraftSkill(playerInfo, chosenCraftSkill)}/1100
                   </div>
