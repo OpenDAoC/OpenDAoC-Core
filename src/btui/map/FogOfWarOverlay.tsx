@@ -232,6 +232,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   const monsterComposition = hoveredPolygon?.polygon?.tooltip?.monsters
     ? getMonsterComposition(hoveredPolygon.polygon.tooltip.monsters)
     : null;
+  const isDungeonZone = currentMap?.ZoneType === "dungeon";
 
   const clearHideTooltipTimeout = () => {
     if (hideTooltipTimeoutRef.current != null) {
@@ -360,6 +361,18 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
 
   useEffect(() => {
     if (!currentMap) return;
+
+    if (currentMap.ZoneType === "dungeon") {
+      currentZoneRef.current = currentMap.ZoneID;
+      discoveringRef.current = false;
+      polygonsZoneRef.current = currentMap.ZoneID;
+      polygonFetchesRef.current.delete(currentMap.ZoneID);
+      hideTooltip();
+      setPolygons([]);
+      setPolygonsLoadedForZone(currentMap.ZoneID);
+      return;
+    }
+
     currentZoneRef.current = currentMap.ZoneID;
     // Do NOT reset localDiscoveredIds here — the per-zone Map persists across
     // zone switches so coming back to a zone still has optimistic-discovery
@@ -387,7 +400,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
     fetchPolygons(currentMap.ZoneID, !cachedPolygons).catch(() => {
       fetchPolygons(currentMap.ZoneID, !cachedPolygons);
     });
-  }, [currentMap?.ZoneID]);
+  }, [currentMap?.ZoneID, currentMap?.ZoneType]);
 
   useEffect(() => {
     const handleCacheCleared = () => {
@@ -469,6 +482,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   );
 
   if (!currentMap) return null;
+  if (isDungeonZone) return null;
   if (polygonsLoadedForZone === currentMap.ZoneID && polygons.length === 0)
     return null;
 

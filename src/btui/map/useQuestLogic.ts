@@ -41,6 +41,21 @@ export const useQuestLogic = ({
     );
   };
 
+  const getQuestZoneName = (quest: Quest) => {
+    const resolvedZoneId =
+      quest.markers.find((marker) => marker.zoneId != null)?.zoneId ??
+      quest.zoneId;
+
+    if (resolvedZoneId != null) {
+      return (
+        realmXZones.find((zone) => zone.ZoneID === resolvedZoneId)?.ZoneName ??
+        quest.zone
+      );
+    }
+
+    return quest.zone;
+  };
+
   const visibleQuests = useMemo(() => {
     if (!quests) {
       return [];
@@ -133,14 +148,30 @@ export const useQuestLogic = ({
     }
 
     if (otherQuests.length > 0) {
-      newCategories.push({
-        name: "Other Quests",
-        quests: otherQuests,
-      });
+      const otherQuestCategories = new Map<string, Quest[]>();
+
+      for (const quest of otherQuests) {
+        const zoneName = getQuestZoneName(quest) || "Other Quests";
+        const existing = otherQuestCategories.get(zoneName);
+
+        if (existing) {
+          existing.push(quest);
+          continue;
+        }
+
+        otherQuestCategories.set(zoneName, [quest]);
+      }
+
+      for (const [name, categoryQuests] of otherQuestCategories) {
+        newCategories.push({
+          name,
+          quests: categoryQuests,
+        });
+      }
     }
 
     return newCategories;
-  }, [playerInfo?.zoneId, playerInfo?.zoneName, visibleQuests]);
+  }, [playerInfo?.zoneId, playerInfo?.zoneName, realmXZones, visibleQuests]);
 
   const selectedQuest: Quest | undefined = useMemo(() => {
     return quests?.find((a) => a.id === selectedQuestId);
