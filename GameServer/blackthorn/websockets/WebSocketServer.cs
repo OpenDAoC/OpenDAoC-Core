@@ -190,9 +190,8 @@ namespace DOL.GS
                             byte[] bytesToSend = Encoding.UTF8.GetBytes("pong");
                             await webSocket.SendAsync(new ArraySegment<byte>(bytesToSend, 0, bytesToSend.Length), WebSocketMessageType.Text, true, CancellationToken.None);
                         }
-                        else if (handlers.ContainsKey(baseMessage.Type))
+                        else if (handlers.TryGetValue(baseMessage.Type, out WebSocketMessageHandler handler))
                         {
-                            WebSocketMessageHandler handler = handlers[baseMessage.Type];
                             try
                             {
                                 string toSend = handler.Handle(webSocket, baseMessage.Data);
