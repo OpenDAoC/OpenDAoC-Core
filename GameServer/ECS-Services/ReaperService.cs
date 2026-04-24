@@ -48,12 +48,6 @@ namespace DOL.GS
                 if (Diagnostics.CheckServiceObjectCount)
                     Interlocked.Increment(ref Instance.EntityCount);
 
-                // [BT]
-                using (var measure = BTUtils.MeasurePerformance($"ReaperService_ProcessDeath", 8))
-                {
-                    livingBeingKilled.Killed.ProcessDeath(livingBeingKilled.Killer, measure);
-                }
-
                 TickMonitor monitor = new();
                 livingBeingKilled.Killed.ProcessDeath(livingBeingKilled.Killer);
 
