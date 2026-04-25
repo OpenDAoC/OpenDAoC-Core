@@ -836,9 +836,11 @@ namespace DOL.GS
             TaskmasterQuest.InitializeTaskmasterQuest();
             GroupTaskQuest.InitializeGroupTaskQuest();
 			BackupStyleTutorialQuest.InitializeBackupStyleTutorialQuest();
-            log.Info($"Loading crafting quests	");
+			log.Info($"Loading crafting quests	");
             EnhancementTutorialQuest.InitializeEnhancementTutorialQuest();
             IntroductionToCraftingQuest.InitializeIntroductionToCraftingQuest();
+            RestedExperienceTutorialQuest.InitializeRestedExperienceTutorialQuest();
+            IntroductionToThidrankiQuest.InitializeIntroductionToThidrankiQuest();
             // Initialize the quest in database on first access
             RealmWideTask.InitializeRealmWideTask();
             watch.Stop();
