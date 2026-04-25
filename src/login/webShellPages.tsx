@@ -8,7 +8,7 @@ import InventoryWindow from "../btui/inventory";
 import ItemDatabaseWindow from "../btui/itemdatabase";
 import MapPage from "../btui/map";
 import TemplateBuilderContainer from "../btui/templatebuilder/container";
-import Macros, { Macro } from "../btui/macros";
+import Sequences, { Sequence } from "../btui/macros";
 
 export interface WebShellPageDefinition {
   label: string;
@@ -58,9 +58,9 @@ export const WEB_SHELL_PAGES: WebShellPageDefinition[] = [
     Component: CharacterCustomiser,
   },
   {
-    label: "Macros",
-    path: "/btui/macros",
-    Component: Macros,
+    label: "Sequences",
+    path: "/btui/sequences",
+    Component: Sequences,
   },
   {
     label: "Inventory",

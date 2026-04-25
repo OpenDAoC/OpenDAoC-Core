@@ -8,7 +8,7 @@ import RouterErrorBoundary from "./components/RouterErrorBoundary";
 import "./services/errorReportingService"; // Initialize error reporting service
 import Login from "./Login";
 import { invoke } from "@tauri-apps/api/core";
-import Macros from "./btui/macros";
+import Sequences from "./btui/macros";
 import Journal from "./btui/journal";
 import Map from "./btui/map";
 import BTMenu from "./btui/menu";
@@ -130,8 +130,8 @@ const router = createBrowserRouter([
     errorElement: <RouterErrorBoundary />,
   },
   {
-    path: "/btui/macros",
-    element: isTauri ? <Macros /> : <Login />,
+    path: "/btui/sequences",
+    element: isTauri ? <Sequences /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {

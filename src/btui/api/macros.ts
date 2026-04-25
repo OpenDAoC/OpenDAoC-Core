@@ -1,27 +1,30 @@
 import { httpPost } from "../../http/http";
-import { Macro } from "../macros";
+import { Sequence } from "../macros";
 
-export interface CreateMacroResponse {
+export interface CreateSequenceResponse {
   success?: boolean;
   objectId?: string;
   error?: string;
 }
 
-export const createMacro = async (
-  currentMacro: Macro,
-): Promise<CreateMacroResponse> => {
-  return (await httpPost(`macros/create`, currentMacro)) as CreateMacroResponse;
+export const createSequence = async (
+  currentSequence: Sequence,
+): Promise<CreateSequenceResponse> => {
+  return (await httpPost(
+    `macros/create`,
+    currentSequence,
+  )) as CreateSequenceResponse;
 };
 
-export interface DeleteMacroResponse {
+export interface DeleteSequenceResponse {
   success?: boolean;
   error?: string;
 }
 
-export const deleteMacro = async (
+export const deleteSequence = async (
   objectId: string,
-): Promise<DeleteMacroResponse> => {
+): Promise<DeleteSequenceResponse> => {
   return (await httpPost(`macros/delete`, {
     objectId,
-  })) as DeleteMacroResponse;
+  })) as DeleteSequenceResponse;
 };

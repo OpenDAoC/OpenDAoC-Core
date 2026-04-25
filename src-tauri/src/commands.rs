@@ -399,9 +399,9 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
         "Basic" => {
             url = "/btui/basic".to_string();
         }
-        "Macros" => {
-            url = "/btui/macros".to_string();
-            type_str = "Macros";
+        "Sequences" => {
+            url = "/btui/sequences".to_string();
+            type_str = "Sequences";
         }
          "Menu" => {
              url = "/btui/menu".to_string();
@@ -581,7 +581,8 @@ pub async fn open_webview_window(app: AppHandle, dto: OpenWindowDto, extra_data:
     .decorations(false)
     .resizable(false)
     .visible(false) // Start HIDDEN to configure before showing
-    .shadow(false);
+    .shadow(false)
+    .disable_drag_drop_handler(); // Required: allows HTML5 drag-and-drop within the webview on Windows
 
     if !init_script.is_empty() {
         builder = builder.initialization_script(&init_script);

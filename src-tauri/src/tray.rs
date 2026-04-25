@@ -174,8 +174,8 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
         INVENTORY_WINDOW_NAME => {
             process_window_hide_show(app.clone(), INVENTORY_WINDOW_NAME);
         }
-        MACROS_WINDOW_NAME => {
-            process_window_hide_show(app.clone(), MACROS_WINDOW_NAME);
+        SEQUENCES_WINDOW_NAME => {
+            process_window_hide_show(app.clone(), SEQUENCES_WINDOW_NAME);
         }
         LAUNCHER_WINDOW_NAME => {
             process_window_hide_show(app.clone(), LAUNCHER_WINDOW_NAME);
@@ -195,7 +195,7 @@ impl Tray {
             .text(TRAY_REALM_WAR_MAP, "Show BT UI Realm War Map")
             .text(TRAY_ENHANCE, "Show BT UI Enhance")
             .text(TRAY_CRAFTING, "Show BT UI Crafting")
-            .text(TRAY_MACROS, "Show BT UI Macros")
+            .text(TRAY_SEQUENCES, "Show BT UI Sequences")
             .text(TRAY_HIDE_ALL, "Hide all windows");
         #[cfg(debug_assertions)]
         {
@@ -209,6 +209,7 @@ impl Tray {
                 .text(TRAY_OPEN_DEVTOOLS_MARKET, "Open Devtools (Market window)")
                 //.text(TRAY_OPEN_DEVTOOLS_ENHANCE, "Open Devtools (Enhance window)")
                 .text(TRAY_OPEN_DEVTOOLS_BUG_REPORT, "Open Devtools (Bugs window)")
+                .text(TRAY_OPEN_DEVTOOLS_SEQUENCES, "Open Devtools (Sequence window)")
                 .text(
                     TRAY_OPEN_DEVTOOLS_LAUNCHER,
                     "Open Devtools (Launcher window)",
@@ -258,8 +259,8 @@ impl Tray {
                 // find the settings window and show it
                 hide_show(CRAFTING_WINDOW_NAME, app);
             }
-            TRAY_MACROS => {
-                hide_show(MACROS_WINDOW_NAME, app);
+            TRAY_SEQUENCES => {
+                hide_show(SEQUENCES_WINDOW_NAME, app);
             }
             TRAY_HIDE_ALL => {
                 // find the settings window and show it
@@ -303,6 +304,14 @@ impl Tray {
             }
             TRAY_OPEN_DEVTOOLS_BUG_REPORT => {
                 let window = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
+                #[cfg(debug_assertions)]
+                {
+                    window.open_devtools();
+                }
+                window.show().unwrap();
+            }
+            TRAY_OPEN_DEVTOOLS_SEQUENCES => {
+                let window = app.get_webview_window(SEQUENCES_WINDOW_NAME).unwrap();
                 #[cfg(debug_assertions)]
                 {
                     window.open_devtools();
@@ -412,10 +421,10 @@ fn process_window_hide_show(app: AppHandle, window_needed: &str) {
 
             set_current_window(app.state::<CurrentWindow>(), 4);
         }
-        MACROS_WINDOW_NAME => {
+        SEQUENCES_WINDOW_NAME => {
             let _ = app.emit(
                 "open-window",
-                "{\"Type\":4,\"Data\":{\"WindowName\":\"Macros\"}}",
+                "{\"Type\":4,\"Data\":{\"WindowName\":\"Sequences\"}}",
             );
 
             set_current_window(app.state::<CurrentWindow>(), 4);

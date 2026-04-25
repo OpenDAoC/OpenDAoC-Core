@@ -76,7 +76,7 @@ export enum WindowType {
   Menu,
   RealmHonor,
   Salvage,
-  Macros,
+  Sequences,
   MiniMenu,
   DelveWindow,
   ItemDatabase,
