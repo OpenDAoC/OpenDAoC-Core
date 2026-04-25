@@ -69,13 +69,7 @@ namespace DOL.GS
                 WindowName = "MarketExplorer"
             };
 
-            dynamic msg = new
-            {
-                Type = BTWebSocketMessageType.OpenWindow,
-                Data = iii
-            };
-            string str = JsonConvert.SerializeObject(msg);
-            BTWebSocketServer.SendTo(token, str);
+            BlackthornWebSocket.PushOpenWindow(token, iii);
 
            // player.Out.SendMessage($"trying to open window:) {DateTime.UtcNow.Minute}:{DateTime.UtcNow.Second}:{DateTime.UtcNow.Millisecond}", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
             return true;

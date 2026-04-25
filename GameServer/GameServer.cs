@@ -286,9 +286,6 @@ namespace DOL.GS
 		#endregion
 
 		#region Start
-		Task webServerTask = null;
-
-
         DOL.GS.API.ApiHost WebServer = null;
         /// <summary>
         /// Starts the server
@@ -602,17 +599,6 @@ namespace DOL.GS
 
                     discordClient.SendToDiscordAsync(message);
                 }
-
-                webServerTask = new Task(() => BTWebSocketServer.StartWebSocketServer());
-                webServerTask.Start();
-                /*
-				WebSocketServer = new WebSocketServer("ws://localhost");
-
-                WebSocketServer.AddWebSocketService<BlackthornLauncher.BlackthornWebSocket>("/launcher");
-
-                WebSocketServer.Start();*/
-                log.Info($"WebSocketServer created");
-
                 System.Diagnostics.Debug.WriteLine($"Auto start path {ServerProperties.Properties.AUTO_START_GAME_PATH}");
 
                 if (!string.IsNullOrEmpty(ServerProperties.Properties.AUTO_START_GAME_PATH))

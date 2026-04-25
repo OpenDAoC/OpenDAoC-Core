@@ -421,27 +421,8 @@ namespace DOL.GS.API.Routes
         private static void CleanupSupersededToken(string oldToken, string cleanupReason)
         {
             BlackthornWebSocket.TokenXPlayer.TryRemove(oldToken, out _);
-            if (!BTWebSocketServer.AllOpenSockets.TryRemove(oldToken, out var oldSocket))
-            {
-                return;
-            }
 
-            try
-            {
-                if (oldSocket != null && oldSocket.State == WebSocketState.Open)
-                {
-                    oldSocket.CloseAsync(
-                        WebSocketCloseStatus.NormalClosure,
-                        "New login supersedes this connection",
-                        CancellationToken.None).Wait(1000);
-                }
-
-                oldSocket?.Dispose();
-            }
-            catch (Exception ex)
-            {
-                log.Error($"Error disposing old WebSocket {cleanupReason}: {ex.Message}");
-            }
+            log.Info($"Removed superseded launcher token mapping ({cleanupReason})");
         }
     }
 }

@@ -11,6 +11,7 @@ using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.Database;
+using DOL.GS.API.Realtime;
 using DOL.GS.API.RateLimiting;
 using DOL.GS.Metrics.Meters;
 using DOL.GS.PacketHandler.Client.v168;
@@ -25,6 +26,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
@@ -52,6 +54,14 @@ namespace DOL.GS.API
             });
 
             services.AddControllers();
+
+            services.AddSignalR()
+                .AddMessagePackProtocol(options =>
+                {
+                    options.SerializerOptions = MessagePack.MessagePackSerializerOptions.Standard
+                        .WithResolver(MessagePack.Resolvers.ContractlessStandardResolver.Instance)
+                        .WithSecurity(MessagePack.MessagePackSecurity.UntrustedData);
+                });
         }
         static RSA privRSA = null;
         static RSA pubRSA = null;
@@ -88,6 +98,16 @@ namespace DOL.GS.API
                         .AllowAnyHeader();
                     });
             });
+
+            builder.Services.AddControllers();
+            builder.Services.AddSignalR()
+                .AddMessagePackProtocol(options =>
+                {
+                    options.SerializerOptions = MessagePack.MessagePackSerializerOptions.Standard
+                        .WithResolver(MessagePack.Resolvers.ContractlessStandardResolver.Instance)
+                        .WithSecurity(MessagePack.MessagePackSecurity.UntrustedData);
+                });
+
             //builder.WebHost.ConfigureKestrel(options => options.ListenLocalhost(9874));
             builder.WebHost.UseUrls("http://0.0.0.0:5000/");
             
@@ -104,6 +124,7 @@ namespace DOL.GS.API
                 options.ExcludedPaths.Add("/guild");
                 options.ExcludedPaths.Add("/admin");
                 options.ExcludedPaths.Add("/launchererrors/report");
+                options.ExcludedPaths.Add("/launcherhub");
                 options.ExcludedPaths.Add("/map/request-dynamic");
 
                 // Configure endpoint-specific limits
@@ -139,6 +160,8 @@ namespace DOL.GS.API
             // Add rate limiting middleware
             api.UseRateLimiting();
 
+            LauncherSignalRNotifier.Configure(api.Services.GetRequiredService<IHubContext<LauncherHub, ILauncherHubClient>>());
+
             // Load and register all API routes using the attribute-based system
             APIRouteMgr.LoadAPIRoutes();
             APIRouteMgr.RegisterRoutes(api);
@@ -164,6 +187,7 @@ namespace DOL.GS.API
             api.MapPost("/bugs/{ticketId}/vote", async c => await VoteOnTicket.Handle(c));
             api.MapPost("/bugs/{bugId}/edit", async c => await EditBug.Handle(c));
             api.MapPost("/feedback/report", async c => await ReportFeedback.Handle(c));
+            api.MapHub<LauncherHub>("/launcherhub");
             
             // Discord webhook endpoint for thread messages
             // Discord webhook endpoint removed - now using Discord Gateway API instead
@@ -298,6 +322,10 @@ namespace DOL.GS.API
     }
     public class AppInventoryItem
     {
+        public AppInventoryItem()
+        {
+        }
+
         public string id_nb
         {
             get;

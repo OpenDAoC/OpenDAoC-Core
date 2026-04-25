@@ -57,14 +57,7 @@ namespace DOL.GS.Commands
                 Scale = scale
             };
 
-            dynamic msg = new
-            {
-                Type = BTWebSocketMessageType.OpenWindow,
-                Data = dto
-            };
-
-            string str = JsonConvert.SerializeObject(msg);
-            BTWebSocketServer.SendTo(token, str);
+            BlackthornWebSocket.PushOpenWindow(token, dto);
         }
     }
 }

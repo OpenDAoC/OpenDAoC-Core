@@ -119,12 +119,7 @@ namespace DOL.GS.Commands
                 player.Out.SendMessage("Please reconnect to the server using the Blackthorn Launcher", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                 return;
             }
-            dynamic msg = new
-            {
-                Type = BTWebSocketMessageType.OpenWindow,
-                Data = new WebSocketMessageDto_OpenWindow() { WindowName = "Macros" }
-            };
-            BTWebSocketServer.SendTo(token, JsonConvert.SerializeObject(msg));
+            BlackthornWebSocket.PushOpenWindow(token, new WebSocketMessageDto_OpenWindow() { WindowName = "Macros" });
         }
     }
 }

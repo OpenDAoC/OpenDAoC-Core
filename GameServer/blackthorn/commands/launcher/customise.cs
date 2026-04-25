@@ -79,15 +79,8 @@ namespace DOL.GS.Commands
                 WindowName = "Customise",
                 Scale = scale
             };
-
-            dynamic msg = new
-            {
-                Type = BTWebSocketMessageType.OpenWindow,
-                Data = iii
-            };
             Console.WriteLine($"Sending Customise Window: {JsonConvert.SerializeObject(iii)}");
-            string str = JsonConvert.SerializeObject(msg);
-            BTWebSocketServer.SendTo(token, str);
+            BlackthornWebSocket.PushOpenWindow(token, iii);
         }
     }
 }

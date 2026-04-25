@@ -1,0 +1,72 @@
+using DOL.GS.API;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace DOL.GS.API.Realtime
+{
+    public interface ILauncherHubClient
+    {
+        Task ClientStateUpdated(ClientStateUpdateMessage message);
+        Task SpecSwapUpdated(SpecSwapUpdateMessage message);
+        Task RefetchQuests();
+        Task AccountHomeUpdated();
+        Task InventoryUpdated();
+        Task PartialInventoryUpdated(PartialInventoryUpdateMessage message);
+        Task OpenWindowRequested(OpenWindowUpdateMessage message);
+        Task CurrentCraftQueueUpdated(CurrentCraftQueueUpdateMessage message);
+        Task QuestProgressUpdated(QuestProgressUpdateMessage message);
+        Task ServerMessage(string messageJson);
+    }
+
+    public sealed class ClientStateUpdateMessage
+    {
+        public int State { get; set; }
+    }
+
+    public sealed class SpecSwapUpdateMessage
+    {
+        public string CharacterName { get; set; }
+        public int PreviousSpecSwapId { get; set; }
+        public int NewSpecSwapId { get; set; }
+    }
+
+    public sealed class QuestProgressStepUpdateMessage
+    {
+        public int StepId { get; set; }
+        public int Current { get; set; }
+        public int Max { get; set; }
+        public bool IsActive { get; set; }
+    }
+
+    public sealed class QuestProgressUpdateMessage
+    {
+        public int QuestId { get; set; }
+        public int CurrentStepId { get; set; }
+        public List<int> ActiveStepIds { get; set; }
+        public bool IsComplete { get; set; }
+        public List<QuestProgressStepUpdateMessage> Steps { get; set; }
+    }
+
+    public sealed class PartialInventorySlotUpdateMessage
+    {
+        public int Slot { get; set; }
+        public AppInventoryItem Item { get; set; }
+    }
+
+    public sealed class PartialInventoryUpdateMessage
+    {
+        public List<PartialInventorySlotUpdateMessage> Updates { get; set; }
+    }
+
+    public sealed class OpenWindowUpdateMessage
+    {
+        public string WindowName { get; set; }
+        public int Scale { get; set; }
+        public string ExtraDataJson { get; set; }
+    }
+
+    public sealed class CurrentCraftQueueUpdateMessage
+    {
+        public List<string> Idnbs { get; set; }
+    }
+}

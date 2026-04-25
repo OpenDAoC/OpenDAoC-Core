@@ -45,7 +45,7 @@ namespace DOL.GS.Commands
                 Data = openLink
             };
             string str = JsonConvert.SerializeObject(msg);
-            BTWebSocketServer.SendTo(token, str);
+            _ = BlackthornWebSocket.SendToLauncherAsync(token, str);
         }
     }
 }

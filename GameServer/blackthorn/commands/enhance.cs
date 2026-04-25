@@ -60,13 +60,7 @@ namespace DOL.GS.Commands
                 WindowName = "Enhance"
             };
 
-            dynamic msg = new
-            {
-                Type = BTWebSocketMessageType.OpenWindow,
-                Data = iii
-            };
-            string str = JsonConvert.SerializeObject(msg);
-            BTWebSocketServer.SendTo(token, str);
+            BlackthornWebSocket.PushOpenWindow(token, iii);
 
 
         }
