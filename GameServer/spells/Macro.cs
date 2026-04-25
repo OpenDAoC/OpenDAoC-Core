@@ -235,9 +235,21 @@ namespace DOL.GS.Spells
             switch (slotKey)
             {
                 case "righthand":
-                case "lefthand":  player.SwitchWeapon(eActiveWeaponSlot.Standard);  break;
-                case "twohand":   player.SwitchWeapon(eActiveWeaponSlot.TwoHanded); break;
-                case "ranged":    player.SwitchWeapon(eActiveWeaponSlot.Distance);  break;
+                case "lefthand":
+                    if (player.ActiveWeaponSlot == eActiveWeaponSlot.Standard) return;
+                    if (player.Inventory.GetItem(eInventorySlot.RightHandWeapon) == null) return;
+                    player.SwitchWeapon(eActiveWeaponSlot.Standard);
+                    break;
+                case "twohand":
+                    if (player.ActiveWeaponSlot == eActiveWeaponSlot.TwoHanded) return;
+                    if (player.Inventory.GetItem(eInventorySlot.TwoHandWeapon) == null) return;
+                    player.SwitchWeapon(eActiveWeaponSlot.TwoHanded);
+                    break;
+                case "ranged":
+                    if (player.ActiveWeaponSlot == eActiveWeaponSlot.Distance) return;
+                    if (player.Inventory.GetItem(eInventorySlot.DistanceWeapon) == null) return;
+                    player.SwitchWeapon(eActiveWeaponSlot.Distance);
+                    break;
                 default:
                     player.Out.SendMessage($"Macro: unknown weapon slot '{slotKey}'.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     break;
