@@ -1,0 +1,190 @@
+{
+  "id": "midgard_lore_50_the_wolf_throne",
+  "questId": 9350,
+  "name": "Lore of Midgard: The Wolf Throne",
+  "category": "lore/midgard",
+  "realm": 2,
+  "questDependency": "Lore of Midgard: The Winter Name",
+  "storytext": "Raumarik revealed the new ambition plainly. The stolen verse is no longer content to haunt or teach from the margins. It wants a seat. Varulvhamn is the right final chamber for that desire because there kingship there is already savage, ceremonial, and close to hunger. Jarl Uffenlong understands that a false throne is hardest to refuse when it looks, to frightened eyes, like strength that has already won. He sends you not merely to survive the werewolf court, but to name Midgard's answer there before the wolf-lords can settle their claim into a law of teeth and winter. If the chain is to close properly, Midgard must refuse the false throne from within its own hall.",
+  "summary": "Take Jarl Uffenlong's command to Varulvhamn, stand at the dungeon threshold, name Midgard's rightful high seat, break the royal and elite guards of the wolf-court, and return with the last judgment of the chain.",
+  "acceptText": "Go down into Varulvhamn. Begin at its threshold, where courts are entered and challenged properly. Name Midgard's answer there, then press into the hall and break the guards who would make the wolf-court seem settled and rightful. When you return, you will speak not for yourself alone, but for the whole chain we have now heard.",
+  "finishText": "Jarl Uffenlong says the verse has spent itself in its clearest form: a false throne claiming Midgard's harsh virtues without Midgard's proper order. The answer is now equally clear. Midgard keeps its own high seat by keeping duty in order and refusing every strength that asks to be obeyed without right.",
+  "minLevel": 50,
+  "maxLevel": 50,
+  "recommendedLevel": 50,
+  "moneyReward": 7000,
+  "expReward": 0,
+  "repeatable": false,
+  "startObject": {
+    "Name": "Jarl Uffenlong",
+    "RegionID": 101
+  },
+  "metadata": {
+    "realmName": "Midgard",
+    "tier": 50,
+    "chapterRole": "the false throne is refused",
+    "overarchingStory": "A stolen doom-verse is moving through Midgard's roads, cairns, snowfields, bogs, and frontier stones, teaching the land to speak of kin-duty, burial-duty, and ward-speech before Midgard answers for itself.",
+    "route": "Jordheim -> Varulvhamn -> Jordheim",
+    "databaseAnchors": {
+      "cityRegionId": 101,
+      "dungeonRegionId": 127,
+      "zones": [ "Jordheim", "Varulvhamn" ],
+      "areas": [ "Varulvhamn Entrance" ],
+      "mobs": [ "werewolf royal guard", "werewolf elite guard" ],
+      "npcs": [ "Jarl Uffenlong" ],
+      "items": [ "Carved_Tablet,_1_of_3" ]
+    }
+  },
+  "steps": [
+    {
+      "stepId": "midgard-lore-50-jarl",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Hear Jarl Uffenlong give the chain's final charge.",
+      "targetCount": 1,
+      "npcName": "Jarl Uffenlong",
+      "regionId": 101,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "The verse wants a seat now. Good. Seats can be challenged. Go to Varulvhamn and deny the wolf-court before it learns to sound inevitable. But do not go as a butcher only. Go as Midgard's answer. If you accept that burden, answer me with [Midgard keeps the high seat]."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Jarl Uffenlong turns the whole chain into one last public refusal. The final Midgard chapter is about denying false kingship, not merely surviving it."
+        }
+      ]
+    },
+    {
+      "stepId": "midgard-lore-50-whisper-jarl",
+      "order": 2,
+      "type": "whisper_to_npc",
+      "description": "Give Jarl Uffenlong the answer he demands before you descend.",
+      "targetCount": 1,
+      "npcName": "Jarl Uffenlong",
+      "regionId": 101,
+      "phrase": "Midgard keeps the high seat.",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then take the rune-tablet and make the wolves hear it."
+        }
+      ]
+    },
+    {
+      "stepId": "midgard-lore-50-tablet",
+      "order": 3,
+      "type": "receive_item_from_npc",
+      "description": "Receive the rune-tablet from Jarl Uffenlong.",
+      "targetCount": 1,
+      "npcName": "Jarl Uffenlong",
+      "regionId": 101,
+      "itemId": "Carved_Tablet,_1_of_3"
+    },
+    {
+      "stepId": "midgard-lore-50-entrance",
+      "order": 4,
+      "type": "travel_to_area",
+      "description": "Reach the Varulvhamn Entrance and stand where the wolf-court begins.",
+      "targetCount": 1,
+      "areaName": "Varulvhamn Entrance",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The threshold feels formal in the worst way, as if every claw-mark and arch below expects obedience before it expects blood."
+        }
+      ]
+    },
+    {
+      "stepId": "midgard-lore-50-varulvhamn",
+      "order": 5,
+      "type": "travel_to_zone",
+      "description": "Descend into Varulvhamn and go far enough in to hear the wolf-court's answer.",
+      "targetCount": 1,
+      "zoneName": "Varulvhamn",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Varulvhamn feels less like a den than a hall pretending it has always had the right to rule."
+        }
+      ]
+    },
+    {
+      "stepId": "midgard-lore-50-use-tablet",
+      "order": 6,
+      "type": "use_item",
+      "description": "Raise the rune-tablet before a wolf-court muster of werewolf royal guards.",
+      "targetCount": 1,
+      "itemId": "Carved_Tablet,_1_of_3",
+      "regionId": 127,
+      "prerequisite": {
+        "type": "BeNearMonsters",
+        "monster": "werewolf royal guard",
+        "minCount": 4,
+        "failMessage": "You must stand before a wolf-court muster of royal guards to force Varulvhamn's answer."
+      },
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The tablet's answer is met by a low ceremonial growl from every side. The wolves hear challenge as if it were court custom, not intrusion."
+        }
+      ]
+    },
+    {
+      "stepId": "midgard-lore-50-royal-guards",
+      "order": 7,
+      "type": "kill_enemies",
+      "description": "Defeat werewolf royal guards upholding the false high seat.",
+      "targetCount": 4,
+      "mobName": "werewolf royal guard",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "These guards do not fight for hunger. They fight for legitimacy, which makes them the clearest proof yet of what the stolen verse wanted all along."
+        }
+      ]
+    },
+    {
+      "stepId": "midgard-lore-50-elite-guards",
+      "order": 8,
+      "type": "kill_enemies",
+      "description": "Defeat werewolf elite guards holding the wolf-court's inner claim together.",
+      "targetCount": 4,
+      "mobName": "werewolf elite guard",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "With the elite guards broken, the wolf-court's strength sounds like appetite again rather than law."
+        }
+      ]
+    },
+    {
+      "stepId": "midgard-lore-50-return-tablet",
+      "order": 9,
+      "type": "give_item_to_npc",
+      "description": "Return the rune-tablet to Jarl Uffenlong in Jordheim.",
+      "targetCount": 1,
+      "npcName": "Jarl Uffenlong",
+      "regionId": 101,
+      "itemId": "Carved_Tablet,_1_of_3",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then the verse has spent itself in the shape it wanted most: a throne without right. Good. That shape can be refused clearly. Midgard has heard every chapter now, and the answer remains the same from path to hall: what is ours we keep in order, and what would rule us falsely we name and break."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The Midgard chain closes on a final refusal of false authority. The whole realm's answer is now one coherent order kept on purpose."
+        }
+      ]
+    }
+  ]
+}

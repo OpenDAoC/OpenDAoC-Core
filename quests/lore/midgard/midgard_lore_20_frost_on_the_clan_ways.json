@@ -1,0 +1,180 @@
+{
+  "id": "midgard_lore_20_frost_on_the_clan_way",
+  "questId": 9320,
+  "name": "Lore of Midgard: Frost on the Clan Way",
+  "category": "lore/midgard",
+  "realm": 2,
+  "questDependency": "Lore of Midgard: Seithr Beneath the Coast",
+  "storytext": "Freydis sent the warning north because the clan-way is where Midgard's duties become visible. People can argue about omens, tombs, and strange wind. They cannot argue about whether the road to kin must hold through winter. Uppland is therefore the next true test. If the stolen verse has reached the clan-way, it will try to do more than frighten travelers. It will try to turn Midgard's own obligations against it, making cold, confusion, and false guidance seem natural. Jarrhon has long watched Svasud Faste and knows how a real winter feels. He will know whether this one has started answering to something older.",
+  "summary": "Carry Freydis's warning to Svasud Faste, take Jarrhon's measure of the clan-way, swear to keep it, and break the first cold things gathering there.",
+  "acceptText": "Go to Svasud Faste. Tell Jarrhon what Freydis uncovered on Gotar's coast, then help him judge whether the clan-way is being turned by the same stolen verse. If it is, break the first creatures answering it before the road begins teaching fear to the living.",
+  "finishText": "Jarrhon says the proof is enough for a first judgment. The clan-way is not merely under weather. It is being addressed, and some of the cold has begun answering back with purpose. He warns that the next chapter will be worse, because once winter learns names it stops being only weather.",
+  "minLevel": 20,
+  "maxLevel": 24,
+  "recommendedLevel": 20,
+  "moneyReward": 1900,
+  "expReward": 0,
+  "repeatable": false,
+  "startObject": {
+    "Name": "Freydis",
+    "RegionID": 240
+  },
+  "metadata": {
+    "realmName": "Midgard",
+    "tier": 20,
+    "chapterRole": "the clan-way is tested",
+    "overarchingStory": "A stolen doom-verse is moving through Midgard's roads, cairns, snowfields, bogs, and frontier stones, teaching the land to speak of kin-duty, burial-duty, and ward-speech before Midgard answers for itself.",
+    "route": "Gotar -> Uppland",
+    "databaseAnchors": {
+      "overlandRegionId": 240,
+      "zones": [ "Gotar", "Uppland" ],
+      "areas": [ "Svasud Faste Bind Stone" ],
+      "mobs": [ "snow imp", "cold light" ],
+      "npcs": [ "Freydis", "Jarrhon", "Freydis's Apprentice" ]
+    }
+  },
+  "steps": [
+    {
+      "stepId": "midgard-lore-20-freydis-sendoff",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Hear Freydis explain why the chain must now be carried to the clan-way.",
+      "targetCount": 1,
+      "npcName": "Freydis",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "On Gotar's coast, the stolen verse learned how to spread. In Uppland it will try to learn how to matter. A clan-way carries more than feet. It carries obligation, and winter makes obligation hard enough without a dark lesson helping it. Go to Jarrhon near Svasud Faste. If the cold has started answering by intent, he will have seen it first."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The story now moves from burial corruption to clan duty. Uppland will test whether the false verse can make Midgard's own road-obligations feel hostile."
+        }
+      ]
+    },
+    {
+      "stepId": "midgard-lore-20-svasud-faste",
+      "order": 2,
+      "type": "travel_to_area",
+      "description": "Reach Svasud Faste Bind Stone and take the clan-way's first measure.",
+      "targetCount": 1,
+      "areaName": "Svasud Faste Bind Stone",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The faste does not feel panicked. It feels braced. That is often how Midgard looks just before ordinary hardship turns into a remembered test."
+        }
+      ]
+    },
+    {
+      "stepId": "midgard-lore-20-jarrhon",
+      "order": 3,
+      "type": "talk_to_npc",
+      "description": "Tell Jarrhon what Freydis learned on Gotar's coast.",
+      "targetCount": 1,
+      "npcName": "Jarrhon",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then what I feared has caught up to us. The cold is still cold, but it has started choosing its moments too well. Travelers lose the path where they should know it best, and weak lights keep luring folk one ridge farther than good sense allows. We will need more than blades here. We will need the proper answer kept alive."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Jarrhon confirms that the clan-way is being tested intelligently, not simply battered by bad weather."
+        }
+      ]
+    },
+    {
+      "stepId": "midgard-lore-20-apprentice",
+      "order": 4,
+      "type": "talk_to_npc",
+      "description": "Hear Freydis's Apprentice explain what answer the clan-way still understands.",
+      "targetCount": 1,
+      "npcName": "Freydis's Apprentice",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "A road is not kept by stone alone. It is kept by people agreeing not to abandon one another. If this false verse is trying to unmake that, answer it in the plainest words possible. If you accept that burden, tell me [I will keep the clan-way]."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The apprentice turns the chapter into a lived duty. The answer to the false verse is not mystery alone, but remembered obligation spoken aloud."
+        }
+      ]
+    },
+    {
+      "stepId": "midgard-lore-20-apprentice-whisper",
+      "order": 5,
+      "type": "whisper_to_npc",
+      "description": "Give Freydis's Apprentice the answer they ask of you.",
+      "targetCount": 1,
+      "npcName": "Freydis's Apprentice",
+      "regionId": 240,
+      "phrase": "I will keep the clan-way.",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Good. Then go prove it where the cold has started pretending to guide. Break what is gathering near the way, and we will see whether this chapter answers to winter or to something wearing winter's face."
+        }
+      ]
+    },
+    {
+      "stepId": "midgard-lore-20-snow-imps",
+      "order": 6,
+      "type": "kill_enemies",
+      "description": "Defeat snow imps troubling the clan-way approaches.",
+      "targetCount": 6,
+      "mobName": "snow imp",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The lesser cold-creatures are not ranging randomly. They gather where a traveler would hesitate, multiplying uncertainty rather than pursuing simple hunger."
+        }
+      ]
+    },
+    {
+      "stepId": "midgard-lore-20-cold-lights",
+      "order": 7,
+      "type": "kill_enemies",
+      "description": "Disperse cold lights drawing travelers off the proper way.",
+      "targetCount": 5,
+      "mobName": "cold light",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "These lights do not merely drift. They tempt. The same bad lesson that stirred tomb-listeners is now trying to make Midgard's own road-memory lead folk astray."
+        }
+      ]
+    },
+    {
+      "stepId": "midgard-lore-20-jarrhon-return",
+      "order": 8,
+      "type": "talk_to_npc",
+      "description": "Return to Jarrhon with proof of how the clan-way is being tested.",
+      "targetCount": 1,
+      "npcName": "Jarrhon",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "That is enough for a first judgment. The road is still ours, but the cold has begun to learn names and habits. That means the next chapter will be harsher. Once winter starts speaking in familiar voices, men and dead alike begin mistaking it for truth."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Jarrhon carries the chain forward. The next task is no longer just keeping the road, but separating the living and the dead when winter starts naming them together."
+        }
+      ]
+    }
+  ]
+}

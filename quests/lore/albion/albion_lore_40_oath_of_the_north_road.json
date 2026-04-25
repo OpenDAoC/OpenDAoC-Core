@@ -1,0 +1,207 @@
+{
+  "id": "albion_lore_40_oath_of_the_north_road",
+  "questId": 9240,
+  "name": "Lore of Albion: Oath of the North Road",
+  "category": "lore/albion",
+  "realm": 1,
+  "questDependency": "Lore of Albion: Seal Beneath the Barrows",
+  "storytext": "The seal from Stonehenge Barrows convinces Master Gerol that Albion's dead are being counted, not merely disturbed. First the marsh remembered passage; then the tomb remembered household. The next question is whether the land still remembers public oath: the spoken claim by which Albion once named, kept, and justified its roads. For that test he sends you north with a carved church tablet older than most of Albion's keeps, to the Snowdonia pass where Brother Alfred and Sir Defi still keep a hard little chapel-watch. If the pass answers to tablet and oath alike, then whatever stirs against Albion is not blind corruption, but something ancient enough to challenge name, duty, and right in the proper order.",
+  "summary": "Carry Gerol's carved tablet into Snowdonia, learn the old pass-blessing from Brother Alfred, clear the hostile watchers, sound the narrowing before the hollow dead, and return with proof of how the north road answered.",
+  "acceptText": "Take this tablet and bear it with the care due an oath. The Barrows proved that the dead still remember household. Now I must know whether the road itself still remembers formal claim. Go north into Snowdonia. Brother Alfred will teach you how the pass was once named, Sir Defi will tell you what presses it now, and you will let the tablet answer where the road narrows before the hollow dead. Then come back and tell me whether Albion's name still carries weight in the land.",
+  "finishText": "Master Gerol says the north answered not with peace but recognition. The pass did not deny Albion's claim; it acknowledged it and answered with challenge. What comes next will not be a local grievance, but a contest over whether Albion still deserves the roads, duties, and authorities it inherited.",
+  "minLevel": 40,
+  "maxLevel": 44,
+  "recommendedLevel": 40,
+  "moneyReward": 4500,
+  "expReward": 0,
+  "repeatable": false,
+  "startObject": {
+    "Name": "Master Gerol",
+    "RegionID": 239
+  },
+  "metadata": {
+    "realmName": "Albion",
+    "tier": 40,
+    "chapterRole": "public oath tested",
+    "overarchingStory": "Albion's king's peace is being challenged piece by piece in the realm's own old language of road, stone, household, and oath.",
+    "route": "Salisbury Plains -> Snowdonia -> Salisbury Plains",
+    "databaseAnchors": {
+      "overlandRegionId": 239,
+      "zones": [ "Salisbury Plains", "Snowdonia" ],
+      "mobs": [ "shadowhunter", "hollow man" ],
+      "npcs": [ "Master Gerol", "Brother Alfred", "Sir Defi" ],
+      "items": [ "Carved_Tablet,_1_of_3" ]
+    }
+  },
+  "steps": [
+    {
+      "stepId": "albion-lore-40-gerol-tablet",
+      "order": 1,
+      "type": "receive_item_from_npc",
+      "description": "Receive Master Gerol's carved tablet and hear why it must be carried north.",
+      "targetCount": 1,
+      "npcName": "Master Gerol",
+      "regionId": 239,
+      "itemId": "Carved_Tablet,_1_of_3",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "This tablet was carried when roads were blessed before they were taxed and claimed before they were defended. Passage answered in Avalon. Household answered in the Barrows. Now the north must tell us whether public oath still lives strongly enough to be challenged."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Gerol frames this chapter as the next direct test in the chain: after passage and household comes public claim, to be tried in Snowdonia."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-40-travel-north",
+      "order": 2,
+      "type": "travel_to_zone",
+      "description": "Travel to Snowdonia and find the chapel-watch above the narrowing of the high road.",
+      "targetCount": 1,
+      "zoneName": "Snowdonia",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Snowdonia feels harsher than Cornwall or the marsh, but cleaner in its challenge. This is a place where claim must be spoken aloud and held against resistance."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-40-brother-alfred",
+      "order": 3,
+      "type": "talk_to_npc",
+      "description": "Speak with Brother Alfred and ask how the north road was once named and blessed.",
+      "targetCount": 1,
+      "npcName": "Brother Alfred",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "This chapel stands because the pass never truly ceased being argued over. Once, travelers halted here, the tablet was raised, and the road was named aloud so stone, crown, and escort all knew one another. A road not named is only ground. A road named under oath becomes a charge."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Brother Alfred makes the chain explicit: the tablet is not a charm, but a sign of public claim. To test the pass properly, you must clear the watchers and then sound the narrowing where the hollow dead gather."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-40-clear-high-road",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat shadowhunters crowding the Snowdonia high road and the chapel approach.",
+      "targetCount": 6,
+      "mobName": "shadowhunter",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The shadowhunters are not merely lurking on the road. They are screening it, as if something deeper in the pass expects the challenge to come only after the lesser watchers are cleared away."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-40-use-tablet",
+      "order": 5,
+      "type": "use_item",
+      "description": "Raise the carved tablet near a hollow-man camp where the Snowdonia pass narrows and let it answer the land.",
+      "targetCount": 1,
+      "itemId": "Carved_Tablet,_1_of_3",
+      "prerequisite": {
+        "type": "BeNearMonsters",
+        "monster": "hollow man",
+        "minCount": 5,
+        "failMessage": "You must be near a camp of at least 5 hollow men to use this tablet."
+      },
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The tablet warms in your hand and answers with a bell-clear note. The mountains throw it back like a formal challenge, and the hollow camp stirs all at once, as if the pass has understood the claim and summoned its denial."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-40-answering-shades",
+      "order": 6,
+      "type": "kill_enemies",
+      "description": "Defeat hollow men roused by the tablet's answering call.",
+      "targetCount": 5,
+      "mobName": "hollow man",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The hollow men come as an answer rather than an ambush. Whatever lies on the road here still recognizes challenge, sequence, and reply."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-40-road-oath",
+      "order": 7,
+      "type": "whisper_to_npc",
+      "description": "Return to Brother Alfred and speak the old north-road oath that answered in the pass.",
+      "targetCount": 1,
+      "npcName": "Brother Alfred",
+      "regionId": 239,
+      "phrase": "By stone, by crown, by road, I keep the peace.",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "That is it. Not the oldest wording, perhaps, but close enough that the chapel answered in me when you spoke it. The road did not refuse your claim. It heard it, and the hollow dead answered in due order."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Brother Alfred confirms that Snowdonia answered as a lawful pass once would: first naming, then challenge, then reply. The road still recognizes the old structure of claim."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-40-sir-defi",
+      "order": 8,
+      "type": "talk_to_npc",
+      "description": "Tell Sir Defi what answered at the pass and hear what that means for Snowdonia.",
+      "targetCount": 1,
+      "npcName": "Sir Defi",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then the wild is not blind in its malice. It knows what it challenges. Good. Better an enemy that declares itself than rot that pretends to be weather. If the pass answered in order, then something ancient enough to hate Albion properly is waking against it."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Sir Defi reframes the whole chain: this is no scattered haunting. It is a realm-scale argument over whether Albion still deserves to name and hold its inherited roads."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-40-return-gerol",
+      "order": 9,
+      "type": "give_item_to_npc",
+      "description": "Return the carved tablet to Master Gerol.",
+      "targetCount": 1,
+      "npcName": "Master Gerol",
+      "regionId": 239,
+      "itemId": "Carved_Tablet,_1_of_3",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "The tablet was recognized, not rejected. That is the graver truth. First the marsh remembered passage, then the Barrows remembered household, and now the north remembers public oath. Albion's old order still exists in the land strongly enough to be challenged piece by piece."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Master Gerol now sees the chain as a deliberate reassembly of Albion's old order: road, stone, border, settled lane, counter-law, passage, household, oath. The story has become a direct contest over whether Albion still deserves its inherited pattern of peace."
+        }
+      ]
+    }
+  ]
+}

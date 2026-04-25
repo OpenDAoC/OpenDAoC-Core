@@ -1,0 +1,175 @@
+{
+  "id": "midgard_lore_25_names_in_the_snow",
+  "questId": 9325,
+  "name": "Lore of Midgard: Names in the Snow",
+  "category": "lore/midgard",
+  "realm": 2,
+  "questDependency": "Lore of Midgard: Frost on the Clan Way",
+  "storytext": "Jarrhon's first judgment was grim but incomplete. Uppland's cold is not only testing direction. It is beginning to mix names that should never be confused: the living who still owe duties, the dead who have already been given theirs, and the lost who are dangerous precisely because both conditions blur together around them. In Norse telling, snow can preserve and reveal, but it can also erase the difference between tracks. That is what the stolen verse is trying to do here. It wants Midgard to lose the clean distinction between what must be carried forward and what must be laid to rest.",
+  "summary": "Learn the next reading from Jarrhon and a Skald of Midgard, swear you know the living from the dead, and break the snow-bound things proving the boundary is under attack.",
+  "acceptText": "Stay with the work in Uppland. Jarrhon says the chapter is deepening, not ending. Speak with him, then with a Skald of Midgard who can give the matter its older words. After that, go out and prove whether the snow is truly trying to keep the living and the dead in one verse.",
+  "finishText": "Jarrhon nods only once when you finish. He says the boundary is still holding, but only because people are answering it on purpose. The next chapter will be harsher still. When the wind itself starts carrying the names, the realm will need more than vigilance. It will need memory made stubborn.",
+  "minLevel": 25,
+  "maxLevel": 29,
+  "recommendedLevel": 25,
+  "moneyReward": 2600,
+  "expReward": 0,
+  "repeatable": false,
+  "startObject": {
+    "Name": "Jarrhon",
+    "RegionID": 240
+  },
+  "metadata": {
+    "realmName": "Midgard",
+    "tier": 25,
+    "chapterRole": "the boundary of names",
+    "overarchingStory": "A stolen doom-verse is moving through Midgard's roads, cairns, snowfields, bogs, and frontier stones, teaching the land to speak of kin-duty, burial-duty, and ward-speech before Midgard answers for itself.",
+    "route": "Uppland",
+    "databaseAnchors": {
+      "overlandRegionId": 240,
+      "zones": [ "Uppland" ],
+      "areas": [ "Svasud Faste Bind Stone" ],
+      "mobs": [ "half-frozen madman", "northern light", "flurry" ],
+      "npcs": [ "Jarrhon", "Skald of Midgard" ]
+    }
+  },
+  "steps": [
+    {
+      "stepId": "midgard-lore-25-jarrhon-briefing",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Ask Jarrhon what new danger the clan-way chapter has uncovered.",
+      "targetCount": 1,
+      "npcName": "Jarrhon",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "The cold has moved past misdirection. Now it is trying to confuse belonging itself. Folk vanish where they should be found, and the things that rise afterward feel neither wholly living nor properly dead. That is how a realm starts forgetting what duties go in which direction. Hear a skald next. This chapter needs older words than mine."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Jarrhon sharpens the question: Uppland is now testing whether Midgard can still tell the living, the dead, and the lost apart when winter speaks too well."
+        }
+      ]
+    },
+    {
+      "stepId": "midgard-lore-25-skald",
+      "order": 2,
+      "type": "talk_to_npc",
+      "description": "Hear a Skald of Midgard give the old words for what is happening in the snow.",
+      "targetCount": 1,
+      "npcName": "Skald of Midgard",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Snow is honest when it keeps a footprint and dishonest when it hides the second one beneath it. What you are facing is dishonesty made weather. The verse moving through Midgard wants the living to answer like ghosts and the dead to be treated like unfinished obligations. If you understand that, answer me with [I know the living from the dead]."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The skald names the chapter's real threat: a collapse of proper distinctions between living duty, dead memory, and winter loss."
+        }
+      ]
+    },
+    {
+      "stepId": "midgard-lore-25-skald-whisper",
+      "order": 3,
+      "type": "whisper_to_npc",
+      "description": "Give the skald the answer he demands.",
+      "targetCount": 1,
+      "npcName": "Skald of Midgard",
+      "regionId": 240,
+      "phrase": "I know the living from the dead.",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then go prove the boundary still has defenders. Strike what winter has already bent wrong, and return to Jarrhon with facts strong enough to become the next verse."
+        }
+      ]
+    },
+    {
+      "stepId": "midgard-lore-25-madmen",
+      "order": 4,
+      "type": "kill_enemies",
+      "description": "Defeat half-frozen madmen caught between road-memory and winter ruin.",
+      "targetCount": 5,
+      "mobName": "half-frozen madman",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "These unfortunates feel like evidence, not origin. They are what happens when the false verse is allowed to settle into human fear and unfinished duty."
+        }
+      ]
+    },
+    {
+      "stepId": "midgard-lore-25-northern-lights",
+      "order": 5,
+      "type": "kill_enemies",
+      "description": "Break northern lights carrying the names farther across the snow.",
+      "targetCount": 5,
+      "mobName": "northern light",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The lights do not merely dazzle. They relay. The chapter's warning now moves through the sky as if winter itself were memorizing the wrong song."
+        }
+      ]
+    },
+    {
+      "stepId": "midgard-lore-25-flurries",
+      "order": 6,
+      "type": "kill_enemies",
+      "description": "Scatter flurries gathering where names and tracks become hardest to trust.",
+      "targetCount": 4,
+      "mobName": "flurry",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Even the smallest snow-sign now behaves like a participant. The false verse is no longer using winter. It is teaching winter how to answer."
+        }
+      ]
+    },
+    {
+      "stepId": "midgard-lore-25-jarrhon-judgment",
+      "order": 7,
+      "type": "talk_to_npc",
+      "description": "Return to Jarrhon and tell him how the snow is carrying the verse.",
+      "targetCount": 1,
+      "npcName": "Jarrhon",
+      "regionId": 240,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "So that is the shape of it. First the path, then the grave, then the clan-way, and now the snow itself helping the confusion along. If Midgard is to hold, the living will have to keep the dead by name instead of letting winter do it badly for them. If you accept that, answer me with [The living keep the dead by name]."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Jarrhon turns the whole chain so far into a single lesson: Midgard must keep its own distinctions alive, or the false verse will rewrite them in frost."
+        }
+      ]
+    },
+    {
+      "stepId": "midgard-lore-25-jarrhon-whisper",
+      "order": 8,
+      "type": "whisper_to_npc",
+      "description": "Give Jarrhon the answer that binds this chapter's lesson.",
+      "targetCount": 1,
+      "npcName": "Jarrhon",
+      "regionId": 240,
+      "phrase": "The living keep the dead by name.",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Good. Hold to that. The next chapter will be worse, because the wind is already learning to sing what the snow only carried."
+        }
+      ]
+    }
+  ]
+}
