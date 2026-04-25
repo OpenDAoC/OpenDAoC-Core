@@ -11,6 +11,8 @@ import { useGetQuests } from "../../hooks/useGetQuests";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { WindowType } from "../../util";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
+import { useIconVersion } from "../hooks/useIconVersion";
+import IconVersionPicker from "../components/IconVersionPicker";
 import { MapZone } from "../../models/MapZone";
 import { MapMarkerType } from "../components/MapMarker";
 import { MapMarker, Quest } from "../../models/Quest";
@@ -48,6 +50,7 @@ function Map() {
   const { setEntityInfluences, getInfluence, refetchEntityInfluences } =
     useEntityInfluences();
   const { playerInfo, setPlayerInfo } = usePlayerInfo();
+  const { showPicker, setIconVersion } = useIconVersion();
   const { inventoryItems } = usePlayerInventory();
 
   // Fetch entity influences data when component loads
@@ -263,6 +266,7 @@ function Map() {
         height: `${windowSize.Height}px`,
       }}
     >
+      {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
       <div id="mainBTUI">
         {/* Right border overlay — bg_152pn.jpg is 1000×657 (full window size),
             but when quests are hidden the window is only 610px wide so the CSS

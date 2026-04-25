@@ -10,6 +10,7 @@ import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { WindowType, getItemImageUrl2 } from "../../util";
 import { useIconVersion } from "../hooks/useIconVersion";
+import IconVersionPicker from "../components/IconVersionPicker";
 import {
   moveVaultItemsToBackpack,
   salvageItems,
@@ -47,7 +48,7 @@ function InventoryWindow() {
   };
 
   const { playerInfo } = usePlayerInfo();
-  const { iconVersion } = useIconVersion();
+  const { iconVersion, showPicker, setIconVersion } = useIconVersion();
   const [viewingVault, setViewingVault] = useState(false);
   const { inventoryItems, refetchInventory } = usePlayerInventory(viewingVault);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -469,6 +470,7 @@ function InventoryWindow() {
 
   return (
     <>
+      {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
       <BTUIWindow
         width={SIZE.Width}
         height={SIZE.Height}

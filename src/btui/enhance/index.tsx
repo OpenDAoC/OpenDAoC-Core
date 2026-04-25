@@ -7,6 +7,7 @@ import "react-toastify/dist/ReactToastify.css";
 import icon_data from "../../data/icon_data.json";
 import DAoCButton from "../components/DAoCButton";
 import { useIconVersion } from "../hooks/useIconVersion";
+import IconVersionPicker from "../components/IconVersionPicker";
 import {
   Disclosure,
   DisclosureButton,
@@ -391,7 +392,7 @@ export function ItemToEnhanceError(item: ItemToEnhance) {
 }
 
 function Enhance({ playerInfo, chosenCraftSkill }: Props) {
-  const { iconVersion } = useIconVersion();
+  const { iconVersion, showPicker, setIconVersion } = useIconVersion();
   const [chosenItem, setChosenItem] = useState<ChosenEnhancement | undefined>(
     undefined,
   );
@@ -914,6 +915,7 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
 
   return (
     <div className="w-full pr-1 text-white mt-[37px] ">
+      {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
       <div
         data-tauri-drag-region
         className="absolute top-0 left-[11px] right-0 flex justify-start items-center pt-3 pb-2 gap-12 h-[42px]"
