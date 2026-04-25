@@ -3,9 +3,13 @@ import { WEB_SHELL_PAGES } from "../../login/webShellPages";
 
 interface Props {
   onNavigate?: () => void;
+  asDropdown?: boolean;
 }
 
-export default function WebHamburgerMenuOptions({ onNavigate }: Props) {
+export default function WebHamburgerMenuOptions({
+  onNavigate,
+  asDropdown,
+}: Props) {
   const navigate = useNavigate();
 
   const handleNavigate = (path: string) => {
@@ -15,12 +19,20 @@ export default function WebHamburgerMenuOptions({ onNavigate }: Props) {
 
   return (
     <>
-      <div className=" h-[230px] text-sm  g-black    min-w-[250px] ">
+      <div
+        className={
+          asDropdown
+            ? "absolute right-0 top-full text-sm bg-black w-[200px] shadow-lg border border-neutral-800 rounded-bl-md z-50"
+            : ""
+        }
+      >
         <div className="p-2">
           <div className="px-4 py-2 text-gray-400 text-xs font-semibold uppercase tracking-wider">
             Navigation
           </div>
-          <nav className="flex gap-2 flex-wrap">
+          <nav
+            className={asDropdown ? "flex flex-col" : "flex gap-2 flex-wrap"}
+          >
             {WEB_SHELL_PAGES.map((page) => (
               <button
                 key={page.path}
