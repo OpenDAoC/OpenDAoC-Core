@@ -254,6 +254,13 @@ namespace DOL.GS
                     if (!string.Equals(npc.GetType().FullName, targetClass, StringComparison.OrdinalIgnoreCase))
                         return false;
                 }
+                if (startObjectCriteria.ContainsKey("AssignableClassType"))
+                {
+                    string targetClass = startObjectCriteria["AssignableClassType"].ToString();
+                    Type classType = ResolveType(targetClass);
+                    if (classType == null || !classType.IsAssignableFrom(npc.GetType()))
+                        return false;
+                }
 
                 // If we get here, all specified criteria matched
                 return true;
@@ -318,6 +325,14 @@ namespace DOL.GS
                     if (!string.Equals(classType, targetClass, StringComparison.OrdinalIgnoreCase))
                         return false;
                 }
+                if (startObjectCriteria.ContainsKey("AssignableClassType"))
+                {
+                    string targetClass = startObjectCriteria["AssignableClassType"].ToString();
+                    Type assignableClassType = ResolveType(targetClass);
+                    Type npcType = ResolveType(classType);
+                    if (assignableClassType == null || npcType == null || !assignableClassType.IsAssignableFrom(npcType))
+                        return false;
+                }
 
                 // If we get here, all specified criteria matched
                 return true;
@@ -328,6 +343,25 @@ namespace DOL.GS
             }
 
             return false;
+        }
+
+        private static Type ResolveType(string typeName)
+        {
+            if (string.IsNullOrWhiteSpace(typeName))
+                return null;
+
+            Type type = Type.GetType(typeName, false, true);
+            if (type != null)
+                return type;
+
+            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                type = assembly.GetType(typeName, false, true);
+                if (type != null)
+                    return type;
+            }
+
+            return null;
         }
 
         public static DbItemData GetItemData(this DbInventoryItem item)

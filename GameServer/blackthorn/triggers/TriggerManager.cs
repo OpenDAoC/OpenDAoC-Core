@@ -40,6 +40,7 @@ namespace Blackthorn.GS
             { EPlayerAction.LevelUp, typeof(LevelUpEventArgs) },
             { EPlayerAction.InteractWithNPC, typeof(InteractWithEventArgs) },
             { EPlayerAction.ChangeRegion, typeof(MoveToEventArgs) },
+            { EPlayerAction.ChangeZone, typeof(ChangeZoneEventArgs) },
             { EPlayerAction.ChooseCraftSkill, typeof(ChooseCraftingSkillEventArgs) },
             { EPlayerAction.CraftItem, typeof(ChooseCraftingSkillEventArgs) }, // Correct this if needed
             { EPlayerAction.EnhanceItem, typeof(EnhanceEventArgs) },

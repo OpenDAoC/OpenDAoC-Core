@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Collections.Concurrent;
 using Newtonsoft.Json;
 using BlackthornLauncher;
@@ -16,7 +15,7 @@ namespace DOL.GS
     /// <summary>
     /// Handler for processing dialog responses from clients
     /// </summary>
-    public class DialogResponseHandler : WebSocketMessageHandler
+    public static class DialogResponseHandler
     {
         // Dictionary to store registered callbacks for dialog responses
         private static ConcurrentDictionary<string, DialogResponseCallback> _callbacks = 
@@ -25,10 +24,9 @@ namespace DOL.GS
         /// <summary>
         /// Handles incoming dialog response messages
         /// </summary>
-        /// <param name="webSocket">The WebSocket connection</param>
+        /// <param name="token">The access token associated with the launcher connection</param>
         /// <param name="data">The message data</param>
-        /// <returns>Response to send back to the client, if any</returns>
-        public override string Handle(System.Net.WebSockets.WebSocket webSocket, string data)
+        public static void Handle(string token, string data)
         {
             try
             {
@@ -37,29 +35,13 @@ namespace DOL.GS
                 
                 if (response == null)
                 {
-                    return null;
-                }
-
-                // Find the player associated with this WebSocket
-                string token = null;
-                foreach (var pair in BTWebSocketServer.AllOpenSockets)
-                {
-                    if (pair.Value == webSocket)
-                    {
-                        token = pair.Key;
-                        break;
-                    }
-                }
-
-                if (string.IsNullOrEmpty(token))
-                {
-                    return null;
+                    return;
                 }
 
                 BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(token);
                 if (player == null)
                 {
-                    return null;
+                    return;
                 }
 
                 // If there's a callback registered for this dialog, invoke it
@@ -73,13 +55,10 @@ namespace DOL.GS
                         _callbacks.TryRemove(response.CallbackId, out _);
                     }
                 }
-
-                return null;
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"Error handling dialog response: {ex.Message}");
-                return null;
             }
         }
 

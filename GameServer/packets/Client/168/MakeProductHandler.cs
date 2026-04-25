@@ -29,7 +29,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                 Data = iii
             };
             string str = JsonConvert.SerializeObject(msg);
-            bool usingLauncherUI =  BTWebSocketServer.SendTo(token, str).Result;
+            bool usingLauncherUI = BlackthornWebSocket.SendToLauncherAsync(token, str).Result;
             if (!usingLauncherUI)
             {
                 client.Player.CraftItem(ItemID);

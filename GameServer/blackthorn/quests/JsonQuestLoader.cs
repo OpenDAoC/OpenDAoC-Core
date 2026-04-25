@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using DOL.Database;
 using DOL.GS;
 using DOL.GS.Quests;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace Blackthorn.GS
 {
@@ -15,6 +17,7 @@ namespace Blackthorn.GS
 
 		private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 		private static readonly object SyncRoot = new();
+		private static readonly Lazy<Dictionary<string, IJsonQuestCustomStep>> CustomStepRegistry = new(CreateCustomStepRegistry);
 		private static Dictionary<string, ImportedQuestDefinition> _loadedByFilePath = new(StringComparer.OrdinalIgnoreCase);
 
 		public sealed class ImportedQuestDefinition
@@ -31,6 +34,9 @@ namespace Blackthorn.GS
 		{
 			[JsonProperty("id")]
 			public string Id { get; set; }
+
+			[JsonProperty("questId")]
+			public int QuestId { get; set; }
 
 			[JsonProperty("name")]
 			public string Name { get; set; }
@@ -53,6 +59,9 @@ namespace Blackthorn.GS
 			[JsonProperty("maxLevel")]
 			public int MaxLevel { get; set; }
 
+			[JsonProperty("recommendedLevel")]
+			public int RecommendedLevel { get; set; }
+
 			[JsonProperty("moneyReward")]
 			public long MoneyReward { get; set; }
 
@@ -62,11 +71,35 @@ namespace Blackthorn.GS
 			[JsonProperty("repeatable")]
 			public bool Repeatable { get; set; }
 
+			[JsonProperty("category")]
+			public string Category { get; set; }
+
+			[JsonProperty("realm")]
+			public int Realm { get; set; }
+
+			[JsonProperty("questDependency")]
+			public string QuestDependency { get; set; }
+
+			[JsonProperty("startQuestOnFinish")]
+			public int StartQuestOnFinish { get; set; }
+
+			[JsonProperty("finishType")]
+			public int FinishType { get; set; }
+
+			[JsonProperty("startObject")]
+			public Dictionary<string, object> StartObject { get; set; }
+
 			[JsonProperty("startNpcIds")]
 			public List<string> StartNpcIds { get; set; } = new();
 
+			[JsonProperty("startNpcNames")]
+			public List<string> StartNpcNames { get; set; } = new();
+
 			[JsonProperty("finishNpcIds")]
 			public List<string> FinishNpcIds { get; set; } = new();
+
+			[JsonProperty("metadata")]
+			public JObject Metadata { get; set; }
 
 			[JsonProperty("steps")]
 			public List<JsonQuestStepFile> Steps { get; set; } = new();
@@ -92,14 +125,65 @@ namespace Blackthorn.GS
 			[JsonProperty("npcId")]
 			public string NpcId { get; set; }
 
+			[JsonProperty("npcName")]
+			public string NpcName { get; set; }
+
+			[JsonProperty("npcClassType")]
+			public string NpcClassType { get; set; }
+
+			[JsonProperty("npcAssignableClassType")]
+			public string NpcAssignableClassType { get; set; }
+
+			[JsonProperty("regionId")]
+			public int RegionId { get; set; }
+
+			[JsonProperty("zoneId")]
+			public int ZoneId { get; set; }
+
+			[JsonProperty("zoneName")]
+			public string ZoneName { get; set; }
+
+			[JsonProperty("areaName")]
+			public string AreaName { get; set; }
+
 			[JsonProperty("mobName")]
 			public string MobName { get; set; }
 
 			[JsonProperty("itemId")]
 			public string ItemId { get; set; }
 
+			[JsonProperty("phrase")]
+			public string Phrase { get; set; }
+
+			[JsonProperty("prerequisite")]
+			public JsonQuestStepPrerequisiteFile Prerequisite { get; set; }
+
+			[JsonProperty("triggerResults")]
+			public List<JsonQuestTriggerResultFile> TriggerResults { get; set; } = new();
+
 			[JsonProperty("triggers")]
 			public List<JsonQuestTriggerFile> Triggers { get; set; } = new();
+		}
+
+		private sealed class JsonQuestStepPrerequisiteFile
+		{
+			[JsonProperty("type")]
+			public string Type { get; set; }
+
+			[JsonProperty("monster")]
+			public string Monster { get; set; }
+
+			[JsonProperty("areaName")]
+			public string AreaName { get; set; }
+
+			[JsonProperty("minCount")]
+			public int MinCount { get; set; }
+
+			[JsonProperty("radius")]
+			public int Radius { get; set; }
+
+			[JsonProperty("failMessage")]
+			public string FailMessage { get; set; }
 		}
 
 		private sealed class JsonQuestTriggerFile
@@ -251,19 +335,19 @@ namespace Blackthorn.GS
 				return false;
 			}
 
-			int questId = ResolveQuestId(filePath, rawQuest.Id, occupiedQuestIds, batchLoadedByFilePath, snapshot);
-			List<string> startNpcIds = NormalizeNpcIds(rawQuest.StartNpcIds);
-			if (startNpcIds.Count == 0)
+			int questId = ResolveQuestId(filePath, rawQuest.Id, rawQuest.QuestId, occupiedQuestIds, batchLoadedByFilePath, snapshot);
+			Dictionary<string, object> startObject = BuildStartObject(rawQuest);
+			if (startObject.Count == 0)
 			{
-				error = "Quest must define at least one startNpcIds entry.";
+				error = "Quest must define startObject, startNpcIds, or startNpcNames.";
 				return false;
 			}
 
 			List<string> finishNpcIds = NormalizeNpcIds(rawQuest.FinishNpcIds);
-			if (finishNpcIds.Count == 0)
-			{
-				finishNpcIds = startNpcIds;
-			}
+			int recommendedLevel = rawQuest.RecommendedLevel > 0
+				? rawQuest.RecommendedLevel
+				: (rawQuest.MinLevel + rawQuest.MaxLevel) / 2;
+			JObject metadata = BuildMetadata(rawQuest);
 
 			var quest = new DBRewardQuest
 			{
@@ -278,16 +362,17 @@ namespace Blackthorn.GS
 				MaxCount = rawQuest.Repeatable ? (ushort)0 : (ushort)1,
 				MinLevel = ToByte(rawQuest.MinLevel, 1),
 				MaxLevel = ToByte(rawQuest.MaxLevel, 50),
-				RecommendedLevel = ToByte((rawQuest.MinLevel + rawQuest.MaxLevel) / 2, rawQuest.MinLevel),
+				RecommendedLevel = ToByte(recommendedLevel, rawQuest.MinLevel),
 				RewardMoney = rawQuest.MoneyReward,
 				RewardXP = rawQuest.ExpReward,
-				StartObject = JsonConvert.SerializeObject(new Dictionary<string, object>
-				{
-					["InternalID"] = string.Join(",", startNpcIds),
-				}),
-				FinishInternalIDs = string.Join(",", finishNpcIds),
+				QuestDependency = NormalizeOptionalText(rawQuest.QuestDependency),
+				StartQuestOnFinish = rawQuest.StartQuestOnFinish,
+				StartObject = JsonConvert.SerializeObject(startObject),
+				FinishInternalIDs = finishNpcIds.Count == 0 ? null : string.Join(",", finishNpcIds),
+				FinishType = rawQuest.FinishType > 0 ? rawQuest.FinishType : (int)eQuestFinishType.Button,
 				EndTime = DateTime.UtcNow.AddYears(25),
-				Category = "json",
+				Category = string.IsNullOrWhiteSpace(rawQuest.Category) ? "json" : rawQuest.Category.Trim(),
+				Metadata = metadata.HasValues ? metadata.ToString(Formatting.None) : null,
 				AllowAdd = true,
 			};
 
@@ -311,11 +396,14 @@ namespace Blackthorn.GS
 		{
 			int stepId = checked(questId * StepIdMultiplier + Math.Max(1, rawStep.Order));
 			int targetCount = Math.Max(1, rawStep.TargetCount);
-			List<StepTriggerDefinition> triggerDefinitions = BuildStepTriggerDefinitions(stepId, rawStep);
+			JsonQuestCustomStepDefinition customStepDefinition = BuildCustomStepDefinition(stepId, rawStep);
+			List<StepTriggerDefinition> triggerDefinitions = customStepDefinition != null
+				? BuildCustomStepTriggerDefinitions(stepId, rawStep, customStepDefinition)
+				: BuildStepTriggerDefinitions(stepId, rawStep);
 			string primaryTarget = triggerDefinitions
 				.Select(definition => definition.Trigger?.Target)
 				.FirstOrDefault(target => !string.IsNullOrWhiteSpace(target)) ?? string.Empty;
-			DQRQuestGoal.GoalType goalType = InferGoalType(triggerDefinitions);
+			DQRQuestGoal.GoalType goalType = customStepDefinition?.GoalType ?? InferGoalType(triggerDefinitions);
 
 			DBRewardQuestStep step = new DBRewardQuestStep
 			{
@@ -336,11 +424,135 @@ namespace Blackthorn.GS
 			return step;
 		}
 
+		private static JsonQuestCustomStepDefinition BuildCustomStepDefinition(int stepId, JsonQuestStepFile rawStep)
+		{
+			string customStepName = GetCustomStepName(rawStep?.Type);
+			if (string.IsNullOrWhiteSpace(customStepName))
+			{
+				return null;
+			}
+
+			if (!CustomStepRegistry.Value.TryGetValue(customStepName, out IJsonQuestCustomStep customStep))
+			{
+				throw new InvalidOperationException($"Unsupported custom quest step type '{rawStep.Type}'. No backend handler was registered for '{customStepName}'.");
+			}
+
+			JsonQuestCustomStepContext context = new()
+			{
+				StepId = stepId,
+				Name = customStepName,
+				Type = rawStep.Type?.Trim(),
+				Order = Math.Max(1, rawStep.Order),
+				Description = NormalizeOptionalText(rawStep.Description),
+				TargetCount = Math.Max(1, rawStep.TargetCount),
+				RawStep = JObject.FromObject(rawStep),
+			};
+
+			JsonQuestCustomStepDefinition definition = customStep.Build(context);
+			if (definition?.Triggers == null || definition.Triggers.Count == 0)
+			{
+				throw new InvalidOperationException($"Custom quest step '{rawStep.Type}' must return at least one trigger.");
+			}
+
+			return definition;
+		}
+
+		private static List<StepTriggerDefinition> BuildCustomStepTriggerDefinitions(int stepId, JsonQuestStepFile rawStep, JsonQuestCustomStepDefinition customStepDefinition)
+		{
+			string stepPlayerPredicate = BuildStepPrerequisitePlayerPredicate(rawStep);
+			return customStepDefinition.Triggers.Select(triggerDefinition =>
+			{
+				if (string.IsNullOrWhiteSpace(triggerDefinition?.TriggerType))
+				{
+					throw new InvalidOperationException($"Custom quest step '{rawStep.Type}' produced a trigger without a type.");
+				}
+
+				return CreateTypedTrigger(
+					stepId,
+					triggerDefinition.TriggerType.Trim(),
+					triggerDefinition.Target ?? string.Empty,
+					NormalizeOptionalText(triggerDefinition.CustomActionPredicate),
+					BuildCustomStepResults(rawStep, triggerDefinition),
+					CombinePlayerPredicates(stepPlayerPredicate, NormalizeOptionalText(triggerDefinition.PlayerPredicate)),
+					BuildTriggerMetadata(rawStep, triggerDefinition.Metadata));
+			}).ToList();
+		}
+
+		private static List<DBTriggerResult> BuildCustomStepResults(JsonQuestStepFile rawStep, JsonQuestCustomTriggerDefinition customTriggerDefinition)
+		{
+			DBTriggerResult[] customResults = (customTriggerDefinition.Results ?? new List<JsonQuestCustomTriggerResultDefinition>())
+				.Select(result => new DBTriggerResult
+				{
+					ObjectId = Guid.NewGuid().ToString(),
+					Type = NormalizeTriggerResultType(result.Type),
+					Data = NormalizeOptionalText(result.Data),
+					Data2 = NormalizeOptionalText(result.Data2),
+					AllowAdd = true,
+				})
+				.ToArray();
+
+			return BuildTypedStepResults(rawStep, customResults);
+		}
+
+		private static string GetCustomStepName(string stepType)
+		{
+			if (string.IsNullOrWhiteSpace(stepType))
+			{
+				return null;
+			}
+
+			string normalizedType = stepType.Trim();
+			if (!normalizedType.StartsWith("custom:", StringComparison.OrdinalIgnoreCase))
+			{
+				return null;
+			}
+
+			string customStepName = normalizedType.Substring("custom:".Length).Trim();
+			if (string.IsNullOrWhiteSpace(customStepName))
+			{
+				throw new InvalidOperationException($"Custom quest step type '{stepType}' must include a backend handler name after 'custom:'.");
+			}
+
+			return customStepName;
+		}
+
+		private static Dictionary<string, IJsonQuestCustomStep> CreateCustomStepRegistry()
+		{
+			Dictionary<string, IJsonQuestCustomStep> registry = new(StringComparer.OrdinalIgnoreCase);
+
+			foreach (Type type in Assembly.GetExecutingAssembly().GetTypes())
+			{
+				if (type.IsAbstract || type.IsInterface || !typeof(IJsonQuestCustomStep).IsAssignableFrom(type))
+				{
+					continue;
+				}
+
+				JsonQuestCustomStepAttribute attribute = type.GetCustomAttribute<JsonQuestCustomStepAttribute>();
+				if (attribute == null)
+				{
+					continue;
+				}
+
+				if (type.GetConstructor(Type.EmptyTypes) == null)
+				{
+					throw new InvalidOperationException($"Custom quest step '{type.FullName}' must declare a public parameterless constructor.");
+				}
+
+				IJsonQuestCustomStep instance = (IJsonQuestCustomStep)Activator.CreateInstance(type);
+				if (!registry.TryAdd(attribute.Name, instance))
+				{
+					throw new InvalidOperationException($"Duplicate JSON custom quest step handler '{attribute.Name}' was registered.");
+				}
+			}
+
+			return registry;
+		}
+
 		private static List<StepTriggerDefinition> BuildStepTriggerDefinitions(int stepId, JsonQuestStepFile rawStep)
 		{
 			if (!string.IsNullOrWhiteSpace(rawStep.Type))
 			{
-				return BuildLegacyStepTriggerDefinitions(stepId, rawStep);
+				return BuildTypedStepTriggerDefinitions(stepId, rawStep);
 			}
 
 			if (rawStep.Triggers != null && rawStep.Triggers.Count > 0)
@@ -348,7 +560,7 @@ namespace Blackthorn.GS
 				return rawStep.Triggers.Select(trigger => BuildTriggerDefinition(stepId, rawStep, trigger)).ToList();
 			}
 
-			return BuildLegacyStepTriggerDefinitions(stepId, rawStep);
+			return BuildTypedStepTriggerDefinitions(stepId, rawStep);
 		}
 
 		private static StepTriggerDefinition BuildTriggerDefinition(int stepId, JsonQuestStepFile rawStep, JsonQuestTriggerFile rawTrigger)
@@ -376,9 +588,11 @@ namespace Blackthorn.GS
 				OwnerID = stepId.ToString(),
 				Type = triggerType,
 				Target = rawTrigger.Target?.Trim() ?? string.Empty,
-				PlayerPredicate = NormalizeOptionalText(rawTrigger.PlayerPredicate),
+				PlayerPredicate = CombinePlayerPredicates(
+					NormalizeOptionalText(rawTrigger.PlayerPredicate),
+					BuildStepPrerequisitePlayerPredicate(rawStep)),
 				CustomActionPredicate = NormalizeOptionalText(rawTrigger.CustomActionPredicate),
-				Metadata = NormalizeOptionalText(rawTrigger.Metadata),
+				Metadata = BuildTriggerMetadata(rawStep, rawTrigger.Metadata),
 				Chance = Math.Max(0, rawTrigger.Chance),
 				AllowAdd = true,
 			};
@@ -399,7 +613,7 @@ namespace Blackthorn.GS
 				throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' trigger '{triggerType}' contains an empty result definition.");
 			}
 
-			string resultType = rawResult.Type?.Trim();
+			string resultType = NormalizeTriggerResultType(rawResult.Type);
 			if (string.IsNullOrWhiteSpace(resultType))
 			{
 				throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' trigger '{triggerType}' has a result without a type.");
@@ -416,49 +630,114 @@ namespace Blackthorn.GS
 			};
 		}
 
-		private static List<StepTriggerDefinition> BuildLegacyStepTriggerDefinitions(int stepId, JsonQuestStepFile rawStep)
+		private static List<StepTriggerDefinition> BuildTypedStepTriggerDefinitions(int stepId, JsonQuestStepFile rawStep)
 		{
+			string stepPlayerPredicate = BuildStepPrerequisitePlayerPredicate(rawStep);
+			string stepMetadata = BuildTriggerMetadata(rawStep);
 			string normalizedType = rawStep.Type?.Trim().ToLowerInvariant();
 			if (string.IsNullOrWhiteSpace(normalizedType))
 			{
 				throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' must define triggers.");
 			}
 
+			ValidateTypedStepRealmRules(rawStep, normalizedType);
+
 			switch (normalizedType)
 			{
 				case "kill_enemies":
 					return new List<StepTriggerDefinition>
 					{
-						CreateLegacyTrigger(
+						CreateTypedTrigger(
 							stepId,
 							EPlayerAction.KillMob.GetStringValue(),
 							GetKillEnemyTarget(rawStep),
-								$"args => args.Target.Name == \"{EscapePredicateString(ResolveLegacyTarget(GetKillEnemyTarget(rawStep)))}\"",
-							new[] { CreateAdvanceQuestStepResult() })
+							BuildKillEnemyPredicate(rawStep),
+							BuildTypedStepResults(rawStep, CreateAdvanceQuestStepResult()),
+							stepPlayerPredicate,
+							stepMetadata)
 					};
 
 				case "talk_to_npc":
 				case "return_to_npc":
 					return new List<StepTriggerDefinition>
 					{
-						CreateLegacyTrigger(
+						CreateTypedTrigger(
 							stepId,
 							EPlayerAction.InteractWithNPC.GetStringValue(),
-							RequireNpcId(rawStep),
-							$"args => args.Target.InternalID == \"{EscapePredicateString(RequireNpcId(rawStep))}\"",
-							new[] { CreateAdvanceQuestStepResult() })
+							GetNpcTargetLabel(rawStep),
+							BuildNpcPredicate(rawStep),
+							BuildTypedStepResults(rawStep, CreateAdvanceQuestStepResult()),
+							stepPlayerPredicate,
+							stepMetadata)
+					};
+
+				case "whisper_to_npc":
+					return new List<StepTriggerDefinition>
+					{
+						CreateTypedTrigger(
+							stepId,
+							EPlayerAction.WhisperToNPC.GetStringValue(),
+							GetNpcTargetLabel(rawStep),
+							BuildNpcWhisperPredicate(rawStep),
+							BuildTypedStepResults(rawStep, CreateAdvanceQuestStepResult()),
+							stepPlayerPredicate,
+							stepMetadata)
+					};
+
+				case "receive_item_from_npc":
+					return new List<StepTriggerDefinition>
+					{
+						CreateTypedTrigger(
+							stepId,
+							EPlayerAction.InteractWithNPC.GetStringValue(),
+							GetNpcTargetLabel(rawStep),
+							BuildNpcPredicate(rawStep),
+							BuildTypedStepResults(
+								rawStep,
+								new DBTriggerResult
+								{
+									ObjectId = Guid.NewGuid().ToString(),
+									Type = ETriggerResult.GiveItem.GetStringValue(),
+									Data = RequireItemId(rawStep),
+									AllowAdd = true,
+								},
+								CreateAdvanceQuestStepResult()),
+							stepPlayerPredicate,
+							stepMetadata)
+					};
+
+				case "recover_item_from_enemy":
+					return new List<StepTriggerDefinition>
+					{
+						CreateTypedTrigger(
+							stepId,
+							EPlayerAction.KillMob.GetStringValue(),
+							GetKillEnemyTarget(rawStep),
+							BuildKillEnemyPredicate(rawStep),
+							BuildTypedStepResults(
+								rawStep,
+								new DBTriggerResult
+								{
+									ObjectId = Guid.NewGuid().ToString(),
+									Type = ETriggerResult.GiveItem.GetStringValue(),
+									Data = RequireItemId(rawStep),
+									AllowAdd = true,
+								},
+								CreateAdvanceQuestStepResult()),
+							stepPlayerPredicate,
+							stepMetadata)
 					};
 
 				case "give_item_to_npc":
 					return new List<StepTriggerDefinition>
 					{
-						CreateLegacyTrigger(
+						CreateTypedTrigger(
 							stepId,
 							EPlayerAction.GiveItemToNPC.GetStringValue(),
-							RequireNpcId(rawStep),
-							$"args => args.Target.InternalID == \"{EscapePredicateString(RequireNpcId(rawStep))}\" && args.Item.Id_nb == \"{EscapePredicateString(RequireItemId(rawStep))}\"",
-							new[]
-							{
+							GetNpcTargetLabel(rawStep),
+							$"args => {BuildNpcPredicateBody(rawStep)} && args.Item.Id_nb == \"{EscapePredicateString(RequireItemId(rawStep))}\"",
+							BuildTypedStepResults(
+								rawStep,
 								CreateAdvanceQuestStepResult(),
 								new DBTriggerResult
 								{
@@ -466,19 +745,61 @@ namespace Blackthorn.GS
 									Type = ETriggerResult.DestroyItem.GetStringValue(),
 									Data = RequireItemId(rawStep),
 									AllowAdd = true,
-								}
-							})
+								}),
+							stepPlayerPredicate,
+							stepMetadata)
 					};
 
 				case "use_item":
 					return new List<StepTriggerDefinition>
 					{
-						CreateLegacyTrigger(
+						CreateTypedTrigger(
 							stepId,
 							EPlayerAction.UseItem.GetStringValue(),
 							RequireItemId(rawStep),
 							$"args => args.Item.Id_nb == \"{EscapePredicateString(RequireItemId(rawStep))}\"",
-							new[] { CreateAdvanceQuestStepResult() })
+							BuildTypedStepResults(rawStep, CreateAdvanceQuestStepResult()),
+							stepPlayerPredicate,
+							stepMetadata)
+					};
+
+				case "travel_to_region":
+					return new List<StepTriggerDefinition>
+					{
+						CreateTypedTrigger(
+							stepId,
+							EPlayerAction.ChangeRegion.GetStringValue(),
+							RequireRegionId(rawStep).ToString(),
+							$"args => args.RegionId == {RequireRegionId(rawStep)}",
+							BuildTypedStepResults(rawStep, CreateAdvanceQuestStepResult()),
+							stepPlayerPredicate,
+							stepMetadata)
+					};
+
+				case "travel_to_zone":
+					return new List<StepTriggerDefinition>
+					{
+						CreateTypedTrigger(
+							stepId,
+							EPlayerAction.ChangeZone.GetStringValue(),
+							GetZoneTargetLabel(rawStep),
+							BuildZonePredicate(rawStep),
+							BuildTypedStepResults(rawStep, CreateAdvanceQuestStepResult()),
+							stepPlayerPredicate,
+							stepMetadata)
+					};
+
+				case "travel_to_area":
+					return new List<StepTriggerDefinition>
+					{
+						CreateTypedTrigger(
+							stepId,
+							EPlayerAction.EnterNPCArea.GetStringValue(),
+							GetAreaTargetLabel(rawStep),
+							BuildAreaPredicate(rawStep),
+							BuildTypedStepResults(rawStep, CreateAdvanceQuestStepResult()),
+							stepPlayerPredicate,
+							stepMetadata)
 					};
 
 				default:
@@ -486,9 +807,156 @@ namespace Blackthorn.GS
 			}
 		}
 
-		private static StepTriggerDefinition CreateLegacyTrigger(int stepId, string triggerType, string targetValue, string customActionPredicate, IEnumerable<DBTriggerResult> results)
+		private static void ValidateTypedStepRealmRules(JsonQuestStepFile rawStep, string normalizedType)
 		{
-			string resolvedTarget = ResolveLegacyTarget(targetValue);
+			switch (normalizedType)
+			{
+				case "talk_to_npc":
+				case "return_to_npc":
+				case "whisper_to_npc":
+				case "receive_item_from_npc":
+				case "give_item_to_npc":
+					ValidateFriendlyNpcTarget(rawStep);
+					return;
+
+				case "kill_enemies":
+				case "recover_item_from_enemy":
+					ValidateHostileMobTarget(rawStep);
+					return;
+			}
+		}
+
+		private static void ValidateFriendlyNpcTarget(JsonQuestStepFile rawStep)
+		{
+			if (!string.IsNullOrWhiteSpace(rawStep.NpcId))
+			{
+				DbMob npc = GameServer.Database.FindObjectByKey<DbMob>(rawStep.NpcId.Trim());
+				if (npc == null)
+				{
+					throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' references npcId '{rawStep.NpcId}' but no matching mob was found.");
+				}
+
+				if (npc.Realm <= 0)
+				{
+					throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' targets '{npc.Name}' as an interactable NPC, but that mob has Realm {npc.Realm} and is treated as a monster.");
+				}
+
+				return;
+			}
+
+			if (string.IsNullOrWhiteSpace(rawStep.NpcName))
+			{
+				return;
+			}
+
+			var filter = DB.Column("Name").IsEqualTo(rawStep.NpcName.Trim());
+			if (rawStep.RegionId > 0)
+			{
+				filter = filter.And(DB.Column("Region").IsEqualTo(rawStep.RegionId));
+			}
+
+			IList<DbMob> matchingMobs = DOLDB<DbMob>.SelectObjects(filter);
+			if (matchingMobs == null || matchingMobs.Count == 0)
+			{
+				throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' targets NPC '{rawStep.NpcName}' but no matching mob was found in the expected DB scope.");
+			}
+
+			if (!matchingMobs.Any(mob => mob.Realm > 0))
+			{
+				throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' targets '{rawStep.NpcName}' as an interactable NPC, but every matching mob has Realm 0 and is treated as a monster.");
+			}
+		}
+
+		private static void ValidateHostileMobTarget(JsonQuestStepFile rawStep)
+		{
+			if (string.IsNullOrWhiteSpace(rawStep.MobName) && string.IsNullOrWhiteSpace(rawStep.NpcId))
+			{
+				return;
+			}
+
+			if (!string.IsNullOrWhiteSpace(rawStep.NpcId))
+			{
+				DbMob mob = GameServer.Database.FindObjectByKey<DbMob>(rawStep.NpcId.Trim());
+				if (mob == null)
+				{
+					throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' references mob id '{rawStep.NpcId}' but no matching mob was found.");
+				}
+
+				if (mob.Realm != 0)
+				{
+					throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' targets '{mob.Name}' as a kill target, but that mob has Realm {mob.Realm} and is treated as an NPC.");
+				}
+
+				return;
+			}
+
+			var filter = DB.Column("Name").IsEqualTo(rawStep.MobName.Trim());
+			if (rawStep.RegionId > 0)
+			{
+				filter = filter.And(DB.Column("Region").IsEqualTo(rawStep.RegionId));
+			}
+
+			IList<DbMob> matchingMobs = DOLDB<DbMob>.SelectObjects(filter);
+			if (matchingMobs == null || matchingMobs.Count == 0)
+			{
+				throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' targets monster '{rawStep.MobName}' but no matching mob was found in the expected DB scope.");
+			}
+
+			if (!matchingMobs.Any(mob => mob.Realm == 0))
+			{
+				throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' targets '{rawStep.MobName}' as a kill target, but every matching mob has Realm greater than 0 and is treated as an NPC.");
+			}
+		}
+
+		private static List<DBTriggerResult> BuildTypedStepResults(JsonQuestStepFile rawStep, params DBTriggerResult[] defaultResults)
+		{
+			List<DBTriggerResult> results = new();
+			if (rawStep.TriggerResults != null && rawStep.TriggerResults.Count > 0)
+			{
+				results.AddRange(rawStep.TriggerResults.Select(result => BuildTriggerResult(null, rawStep, rawStep.Type, result)));
+			}
+
+			if (ShouldAddDefaultAreaTravelMessage(rawStep, results))
+			{
+				results.Insert(0, CreateDefaultAreaTravelMessageResult(rawStep));
+			}
+
+			if (defaultResults != null && defaultResults.Length > 0)
+			{
+				results.AddRange(defaultResults);
+			}
+
+			return results;
+		}
+
+		private static bool ShouldAddDefaultAreaTravelMessage(JsonQuestStepFile rawStep, List<DBTriggerResult> existingResults)
+		{
+			if (!string.Equals(rawStep?.Type?.Trim(), "travel_to_area", StringComparison.OrdinalIgnoreCase))
+			{
+				return false;
+			}
+
+			return !existingResults.Any(result => string.Equals(result.Type, ETriggerResult.SendMessage.GetStringValue(), StringComparison.OrdinalIgnoreCase));
+		}
+
+		private static DBTriggerResult CreateDefaultAreaTravelMessageResult(JsonQuestStepFile rawStep)
+		{
+			string areaName = GetAreaTargetLabel(rawStep);
+			string message = $"You reach {areaName}. Study what this place is telling you before you move on.";
+
+			return new DBTriggerResult
+			{
+				ObjectId = Guid.NewGuid().ToString(),
+				Type = ETriggerResult.SendMessage.GetStringValue(),
+				Data = "CT_Important",
+				Data2 = message,
+				AllowAdd = true,
+			};
+		}
+
+		private static StepTriggerDefinition CreateTypedTrigger(int stepId, string triggerType, string targetValue, string customActionPredicate, IEnumerable<DBTriggerResult> results, string playerPredicate = null, string metadata = null)
+		{
+			string resolvedTarget = ResolveTypedTarget(targetValue);
 
 			DBTrigger trigger = new DBTrigger
 			{
@@ -497,7 +965,9 @@ namespace Blackthorn.GS
 				OwnerID = stepId.ToString(),
 				Type = triggerType,
 				Target = resolvedTarget,
+				PlayerPredicate = NormalizeOptionalText(playerPredicate),
 				CustomActionPredicate = customActionPredicate,
+				Metadata = NormalizeOptionalText(metadata),
 				AllowAdd = true,
 			};
 
@@ -528,6 +998,167 @@ namespace Blackthorn.GS
 				Type = ETriggerResult.AdvanceQuestStep.GetStringValue(),
 				AllowAdd = true,
 			};
+		}
+
+		private static string BuildStepPrerequisitePlayerPredicate(JsonQuestStepFile rawStep)
+		{
+			if (rawStep?.Prerequisite == null)
+			{
+				return null;
+			}
+
+			string normalizedType = rawStep.Prerequisite.Type?.Trim().Replace("_", string.Empty).Replace("-", string.Empty).ToLowerInvariant();
+			switch (normalizedType)
+			{
+				case "benearmonsters":
+					return BuildBeNearMonstersPrerequisite(rawStep);
+				case "beinarea":
+					return BuildBeInAreaPrerequisite(rawStep);
+				default:
+					throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' has unsupported prerequisite type '{rawStep.Prerequisite.Type}'.");
+			}
+		}
+
+		private static string BuildBeNearMonstersPrerequisite(JsonQuestStepFile rawStep)
+		{
+			JsonQuestStepPrerequisiteFile prerequisite = rawStep.Prerequisite;
+			if (string.IsNullOrWhiteSpace(prerequisite.Monster))
+			{
+				throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' prerequisite 'BeNearMonsters' must define monster.");
+			}
+
+			if (prerequisite.MinCount <= 0)
+			{
+				throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' prerequisite 'BeNearMonsters' must define minCount greater than 0.");
+			}
+
+			int radius = prerequisite.Radius > 0 ? prerequisite.Radius : 5000;
+			string monsterName = EscapePredicateString(prerequisite.Monster.Trim());
+
+			return
+				$@"player => {{
+					int count = 0;
+					foreach (GameNPC npc in player.GetNPCsInRadius({radius}))
+					{{
+						if (npc == null || !npc.IsAlive)
+						{{
+							continue;
+						}}
+
+						if (!string.Equals(npc.Name, ""{monsterName}"", StringComparison.OrdinalIgnoreCase))
+						{{
+							continue;
+						}}
+
+						if (!GameServer.ServerRules.IsAllowedToAttack(player, npc, true))
+						{{
+							continue;
+						}}
+
+						if (npc is GameTrainingDummy || npc is GameGuard || npc is GameKeepGuard)
+						{{
+							continue;
+						}}
+
+						count++;
+						if (count >= {prerequisite.MinCount})
+						{{
+							return true;
+						}}
+					}}
+
+					return false;
+				}}";
+		}
+
+		private static string BuildBeInAreaPrerequisite(JsonQuestStepFile rawStep)
+		{
+			JsonQuestStepPrerequisiteFile prerequisite = rawStep.Prerequisite;
+			if (string.IsNullOrWhiteSpace(prerequisite.AreaName))
+			{
+				throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' prerequisite 'BeInArea' must define areaName.");
+			}
+
+			int radius = prerequisite.Radius > 0 ? prerequisite.Radius : 5000;
+			string areaName = EscapePredicateString(prerequisite.AreaName.Trim());
+			string regionClause = rawStep.RegionId > 0
+				? $@"if (area.CurrentRegionID != {rawStep.RegionId})
+						{{
+							continue;
+						}}"
+				: string.Empty;
+
+			return
+				$@"player => {{
+					foreach (GameNPC npc in player.GetNPCsInRadius({radius}))
+					{{
+						if (npc is not NPCArea area)
+						{{
+							continue;
+						}}
+
+						if (!string.Equals(area.Name, ""{areaName}"", StringComparison.OrdinalIgnoreCase))
+						{{
+							continue;
+						}}
+
+						{regionClause}
+
+						return true;
+					}}
+
+					return false;
+				}}";
+		}
+
+		private static string CombinePlayerPredicates(string left, string right)
+		{
+			if (string.IsNullOrWhiteSpace(left))
+			{
+				return NormalizeOptionalText(right);
+			}
+
+			if (string.IsNullOrWhiteSpace(right))
+			{
+				return NormalizeOptionalText(left);
+			}
+
+			return $"player => ({left})(player) && ({right})(player)";
+		}
+
+		private static string BuildTriggerMetadata(JsonQuestStepFile rawStep, string existingMetadata = null)
+		{
+			string failMessage = NormalizeOptionalText(rawStep?.Prerequisite?.FailMessage);
+			if (string.IsNullOrWhiteSpace(failMessage))
+			{
+				return NormalizeOptionalText(existingMetadata);
+			}
+
+			JObject metadataObject = TryParseMetadataObject(existingMetadata) ?? new JObject();
+			if (!string.IsNullOrWhiteSpace(existingMetadata) && !metadataObject.HasValues)
+			{
+				metadataObject["rawMetadata"] = existingMetadata.Trim();
+			}
+
+			metadataObject["prerequisiteFailMessage"] = failMessage;
+			return metadataObject.ToString(Formatting.None);
+		}
+
+		private static JObject TryParseMetadataObject(string metadata)
+		{
+			if (string.IsNullOrWhiteSpace(metadata))
+			{
+				return null;
+			}
+
+			try
+			{
+				return JObject.Parse(metadata);
+			}
+			catch (JsonException)
+			{
+				return null;
+			}
 		}
 
 		private static DQRQuestGoal.GoalType InferGoalType(IEnumerable<StepTriggerDefinition> triggerDefinitions)
@@ -563,6 +1194,13 @@ namespace Blackthorn.GS
 				return DQRQuestGoal.GoalType.Kill;
 			}
 
+			if (triggerTypes.Contains(EPlayerAction.ChangeRegion.GetStringValue()) ||
+				triggerTypes.Contains(EPlayerAction.ChangeZone.GetStringValue()) ||
+				triggerTypes.Contains(EPlayerAction.EnterNPCArea.GetStringValue()))
+			{
+				return DQRQuestGoal.GoalType.Search;
+			}
+
 			return DQRQuestGoal.GoalType.Unknown;
 		}
 
@@ -586,6 +1224,16 @@ namespace Blackthorn.GS
 			return rawStep.ItemId.Trim();
 		}
 
+		private static string RequirePhrase(JsonQuestStepFile rawStep)
+		{
+			if (string.IsNullOrWhiteSpace(rawStep.Phrase))
+			{
+				throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' must define phrase.");
+			}
+
+			return rawStep.Phrase.Trim();
+		}
+
 		private static string GetKillEnemyTarget(JsonQuestStepFile rawStep)
 		{
 			return string.IsNullOrWhiteSpace(rawStep.MobName)
@@ -593,7 +1241,151 @@ namespace Blackthorn.GS
 				: rawStep.MobName.Trim();
 		}
 
-		private static string ResolveLegacyTarget(string value)
+		private static string BuildKillEnemyPredicate(JsonQuestStepFile rawStep)
+		{
+			string enemyName = EscapePredicateString(ResolveTypedTarget(GetKillEnemyTarget(rawStep)));
+			return $"args => args.Target != null && args.Target.Realm == 0 && string.Equals(args.Target.Name, \"{enemyName}\", StringComparison.OrdinalIgnoreCase)";
+		}
+
+		private static string GetNpcTargetLabel(JsonQuestStepFile rawStep)
+		{
+			if (!string.IsNullOrWhiteSpace(rawStep.NpcId))
+			{
+				return rawStep.NpcId.Trim();
+			}
+
+			if (!string.IsNullOrWhiteSpace(rawStep.NpcName))
+			{
+				return rawStep.NpcName.Trim();
+			}
+
+			if (!string.IsNullOrWhiteSpace(rawStep.NpcAssignableClassType))
+			{
+				return rawStep.NpcAssignableClassType.Trim();
+			}
+
+			if (!string.IsNullOrWhiteSpace(rawStep.NpcClassType))
+			{
+				return rawStep.NpcClassType.Trim();
+			}
+
+			throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' must define npcId, npcName, npcClassType, or npcAssignableClassType.");
+		}
+
+		private static string BuildNpcPredicate(JsonQuestStepFile rawStep)
+		{
+			return $"args => {BuildNpcPredicateBody(rawStep)}";
+		}
+
+		private static string BuildNpcWhisperPredicate(JsonQuestStepFile rawStep)
+		{
+			return
+				$"args => {BuildNpcPredicateBody(rawStep)} && string.Equals((args.Text ?? string.Empty).Trim(), \"{EscapePredicateString(RequirePhrase(rawStep))}\", StringComparison.OrdinalIgnoreCase)";
+		}
+
+		private static string BuildNpcPredicateBody(JsonQuestStepFile rawStep)
+		{
+			List<string> clauses = new();
+			clauses.Add("args.Target != null");
+			clauses.Add("args.Target.Realm > 0");
+
+			if (!string.IsNullOrWhiteSpace(rawStep.NpcId))
+			{
+				clauses.Add($"args.Target.InternalID == \"{EscapePredicateString(rawStep.NpcId.Trim())}\"");
+			}
+
+			if (!string.IsNullOrWhiteSpace(rawStep.NpcName))
+			{
+				clauses.Add($"string.Equals(args.Target.Name, \"{EscapePredicateString(rawStep.NpcName.Trim())}\", StringComparison.OrdinalIgnoreCase)");
+			}
+
+			if (!string.IsNullOrWhiteSpace(rawStep.NpcClassType))
+			{
+				clauses.Add($"args.Target.GetType().FullName == \"{EscapePredicateString(rawStep.NpcClassType.Trim())}\"");
+			}
+
+			if (!string.IsNullOrWhiteSpace(rawStep.NpcAssignableClassType))
+			{
+				clauses.Add($"args.Target is {rawStep.NpcAssignableClassType.Trim()}");
+			}
+
+			if (rawStep.RegionId > 0)
+			{
+				clauses.Add($"args.Target.CurrentRegionID == {rawStep.RegionId}");
+			}
+
+			if (clauses.Count == 0)
+			{
+				throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' must define an NPC target.");
+			}
+
+			return string.Join(" && ", clauses);
+		}
+
+		private static int RequireRegionId(JsonQuestStepFile rawStep)
+		{
+			if (rawStep.RegionId <= 0)
+			{
+				throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' must define regionId.");
+			}
+
+			return rawStep.RegionId;
+		}
+
+		private static string GetZoneTargetLabel(JsonQuestStepFile rawStep)
+		{
+			if (rawStep.ZoneId > 0)
+			{
+				return rawStep.ZoneId.ToString();
+			}
+
+			if (!string.IsNullOrWhiteSpace(rawStep.ZoneName))
+			{
+				return rawStep.ZoneName.Trim();
+			}
+
+			throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' must define zoneId or zoneName.");
+		}
+
+		private static string GetAreaTargetLabel(JsonQuestStepFile rawStep)
+		{
+			if (!string.IsNullOrWhiteSpace(rawStep.AreaName))
+			{
+				return rawStep.AreaName.Trim();
+			}
+
+			throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' must define areaName.");
+		}
+
+		private static string BuildZonePredicate(JsonQuestStepFile rawStep)
+		{
+			if (rawStep.ZoneId > 0)
+			{
+				return $"args => args.NewZone != null && args.NewZone.ID == {rawStep.ZoneId}";
+			}
+
+			return $"args => args.NewZone != null && string.Equals(args.NewZone.Description, \"{EscapePredicateString(rawStep.ZoneName.Trim())}\", StringComparison.OrdinalIgnoreCase)";
+		}
+
+		private static string BuildAreaPredicate(JsonQuestStepFile rawStep)
+		{
+			string areaName = EscapePredicateString(GetAreaTargetLabel(rawStep));
+			List<string> clauses = new()
+			{
+				"args.Area != null",
+				$"string.Equals(args.Area.Name, \"{areaName}\", StringComparison.OrdinalIgnoreCase)",
+				"(args.Area is ExploratonAreaControllerNPC || args.Area is ExplorationAreaControllerNPC)"
+			};
+
+			if (rawStep.RegionId > 0)
+			{
+				clauses.Add($"args.Area.CurrentRegionID == {rawStep.RegionId}");
+			}
+
+			return $"args => {string.Join(" && ", clauses)}";
+		}
+
+		private static string ResolveTypedTarget(string value)
 		{
 			if (string.IsNullOrWhiteSpace(value))
 			{
@@ -604,9 +1396,83 @@ namespace Blackthorn.GS
 			return targetNpc?.Name ?? value.Trim();
 		}
 
+		private static Dictionary<string, object> BuildStartObject(JsonQuestFile rawQuest)
+		{
+			Dictionary<string, object> startObject = rawQuest.StartObject != null
+				? new Dictionary<string, object>(rawQuest.StartObject, StringComparer.OrdinalIgnoreCase)
+				: new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+
+			List<string> startNpcIds = NormalizeNpcIds(rawQuest.StartNpcIds);
+			if (startNpcIds.Count > 0)
+			{
+				startObject["InternalID"] = string.Join(",", startNpcIds);
+			}
+
+			List<string> startNpcNames = NormalizeNpcIds(rawQuest.StartNpcNames);
+			if (startNpcNames.Count == 1)
+			{
+				startObject["Name"] = startNpcNames[0];
+			}
+
+			return startObject
+				.Where(pair => pair.Value != null && !string.IsNullOrWhiteSpace(pair.Value.ToString()))
+				.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase);
+		}
+
+		private static JObject BuildMetadata(JsonQuestFile rawQuest)
+		{
+			JObject metadata = rawQuest.Metadata != null
+				? new JObject(rawQuest.Metadata)
+				: new JObject();
+
+			if (rawQuest.Realm > 0)
+			{
+				metadata["Realm"] = rawQuest.Realm;
+			}
+
+			if (!string.IsNullOrWhiteSpace(rawQuest.Category))
+			{
+				metadata["Category"] = rawQuest.Category.Trim();
+			}
+
+			return metadata;
+		}
+
 		private static string NormalizeOptionalText(string value)
 		{
 			return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+		}
+
+		private static string NormalizeTriggerResultType(string value)
+		{
+			if (string.IsNullOrWhiteSpace(value))
+			{
+				return null;
+			}
+
+			string normalized = value.Trim();
+			string alias = normalized.Replace("_", string.Empty).Replace("-", string.Empty).ToLowerInvariant();
+			switch (alias)
+			{
+				case "npcsay":
+					return ETriggerResult.NPCSay.GetStringValue();
+				case "sendmessage":
+					return ETriggerResult.SendMessage.GetStringValue();
+				case "advancequeststep":
+					return ETriggerResult.AdvanceQuestStep.GetStringValue();
+			}
+
+			foreach (ETriggerResult result in Enum.GetValues(typeof(ETriggerResult)))
+			{
+				string stringValue = result.GetStringValue();
+				if (string.Equals(stringValue, normalized, StringComparison.OrdinalIgnoreCase) ||
+					string.Equals(result.ToString(), normalized, StringComparison.OrdinalIgnoreCase))
+				{
+					return stringValue;
+				}
+			}
+
+			throw new InvalidOperationException($"Unsupported trigger result type '{value}'.");
 		}
 
 		private static bool TryReadQuestFile(string filePath, out JsonQuestFile rawQuest, out string error)
@@ -664,10 +1530,26 @@ namespace Blackthorn.GS
 		private static int ResolveQuestId(
 			string filePath,
 			string sourceQuestId,
+			int explicitQuestId,
 			HashSet<int> occupiedQuestIds,
 			IDictionary<string, ImportedQuestDefinition> batchLoadedByFilePath,
 			LoaderSnapshot snapshot)
 		{
+			if (explicitQuestId > 0)
+			{
+				if (!IsUsableQuestId(explicitQuestId))
+				{
+					throw new InvalidOperationException($"JSON quest ID {explicitQuestId} is outside the client-supported reward quest range.");
+				}
+
+				if (occupiedQuestIds.Contains(explicitQuestId))
+				{
+					throw new InvalidOperationException($"JSON quest ID {explicitQuestId} is already occupied.");
+				}
+
+				return explicitQuestId;
+			}
+
 			int preferredId = GetPreferredQuestId(filePath, sourceQuestId, batchLoadedByFilePath, snapshot);
 			if (IsUsableQuestId(preferredId) && !occupiedQuestIds.Contains(preferredId))
 			{
