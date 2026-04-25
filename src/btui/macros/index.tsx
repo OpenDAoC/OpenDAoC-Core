@@ -578,6 +578,45 @@ function Macros() {
   const currentMacroSlotSkills = currentMacroSlots.map((slot) =>
     getSkillForMacroLine(slot, searchableActionItems),
   );
+  const filledSlotCount = currentMacro
+    ? getMacroLines(currentMacro.command).length
+    : 0;
+  const dirtyMacroCount = existingMacros.filter((macro) => macro.dirty).length;
+  const activeSlotValue = currentMacroSlots[activeSlotIndex] ?? "";
+  const activeSkill = currentMacroSlotSkills[activeSlotIndex];
+  const activeSlotTone = activeSlotValue
+    ? getLineTone(activeSlotValue)
+    : "Open";
+  const activeSlotToneColor =
+    activeSlotTone === "Spell"
+      ? "text-sky-300 border-sky-500/40 bg-sky-950/40"
+      : activeSlotTone === "Ability"
+        ? "text-emerald-300 border-emerald-500/40 bg-emerald-950/40"
+        : activeSlotTone === "Style"
+          ? "text-orange-300 border-orange-500/40 bg-orange-950/40"
+          : activeSlotTone === "Charge"
+            ? "text-violet-300 border-violet-500/40 bg-violet-950/40"
+            : activeSlotTone === "Item"
+              ? "text-amber-300 border-amber-500/40 bg-amber-950/40"
+              : activeSlotTone === "Command"
+                ? "text-rose-300 border-rose-500/40 bg-rose-950/40"
+                : "text-neutral-300 border-neutral-500/30 bg-neutral-900/70";
+  const activeSlotLabel = activeSlotValue
+    ? activeSkill?.name ||
+      getDisplayTextForMacroLine(
+        activeSlotValue,
+        searchableActionItems,
+        charges,
+        items,
+      )
+    : "Choose an action or command for this slot";
+  const activeSlotIconBackground = getSlotIconBackground(
+    activeSlotValue,
+    activeSkill,
+    items,
+    charges,
+    52,
+  );
 
   const filteredMacros = existingMacros.filter((macro) => {
     const query = deferredMacroSearch.trim().toLowerCase();
@@ -948,59 +987,133 @@ function Macros() {
                 Loading macro editor...
               </div>
             )}
-
             {!isLoading && pageTab === "macros" && (
-              <div className="flex-1 flex gap-4 min-h-0">
-                <section className="w-[260px] shrink-0 rounded-xl border border-neutral-700/50 bg-neutral-900/50 p-3 flex flex-col min-h-0">
-                  <div className="flex items-center justify-between mb-3 shrink-0">
-                    <span className="text-[10px] font-semibold uppercase tracking-widest text-neutral-300">
-                      My Macros
-                    </span>
-                    <DAoCButton
-                      className="py-2.5 px-3 text-sm"
-                      onClick={() => void onCreateMacro()}
-                    >
-                      + New
-                    </DAoCButton>
+              <div className="flex-1 flex flex-col gap-3 min-h-0">
+                <section className="shrink-0 rounded-2xl border border-amber-400/20 bg-[linear-gradient(135deg,rgba(10,10,10,0.92),rgba(28,18,8,0.9))] px-4 py-3 shadow-[0_18px_50px_rgba(0,0,0,0.35)]">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-semibold uppercase tracking-[0.3em] text-amber-200/80">
+                        Macro Workshop
+                      </div>
+                      <div className="mt-1 text-2xl font-semibold text-white">
+                        {currentMacro?.name || "Build cleaner combat sequences"}
+                      </div>
+                      <div className="mt-1 text-sm text-neutral-400">
+                        Assemble up to {MACRO_SLOT_COUNT} steps, swap icons, and
+                        tune each slot without losing the overall flow.
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 shrink-0">
+                      <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-right min-w-[92px]">
+                        <div className="text-[10px] uppercase tracking-[0.2em] text-neutral-500">
+                          Library
+                        </div>
+                        <div className="mt-1 text-xl font-semibold text-white">
+                          {existingMacros.length}
+                        </div>
+                        <div className="text-[11px] text-neutral-400">
+                          saved macros
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-right min-w-[92px]">
+                        <div className="text-[10px] uppercase tracking-[0.2em] text-neutral-500">
+                          Filled
+                        </div>
+                        <div className="mt-1 text-xl font-semibold text-white">
+                          {filledSlotCount}
+                        </div>
+                        <div className="text-[11px] text-neutral-400">
+                          of {MACRO_SLOT_COUNT} slots
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-right min-w-[92px]">
+                        <div className="text-[10px] uppercase tracking-[0.2em] text-neutral-500">
+                          Focus
+                        </div>
+                        <div className="mt-1 text-xl font-semibold text-white">
+                          {activeSlotIndex + 1}
+                        </div>
+                        <div className="text-[11px] text-neutral-400">
+                          active slot
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                  <input
-                    value={macroSearch}
-                    onChange={(event) => setMacroSearch(event.target.value)}
-                    placeholder="Search…"
-                    className="mb-3 shrink-0 bg-neutral-950/70 border border-neutral-700/60 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-amber-400/60 placeholder-neutral-500"
-                  />
-                  <div className="flex-1 overflow-y-auto flex flex-col gap-1.5 pr-0.5 min-h-0">
-                    {filteredMacros.map((macro) => {
-                      const lines = getMacroLines(macro.command);
-                      const isSelected =
-                        currentMacro?.objectId === macro.objectId;
-                      return (
-                        <div
-                          key={macro.objectId}
-                          className={`group relative rounded-lg border transition-all ${
-                            isSelected
-                              ? "border-amber-400/60 bg-amber-950/25 shadow-[0_0_8px_rgba(251,191,36,0.1)]"
-                              : "border-neutral-800/60 bg-neutral-900/40 hover:border-neutral-600/60"
-                          }`}
-                        >
+                  <div className="mt-3 flex items-center gap-3">
+                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-black/40">
+                      <div
+                        className="h-full rounded-full bg-[linear-gradient(90deg,rgba(251,191,36,0.95),rgba(249,115,22,0.85))] transition-all"
+                        style={{
+                          width: `${(filledSlotCount / MACRO_SLOT_COUNT) * 100}%`,
+                        }}
+                      />
+                    </div>
+                    <div className="text-xs text-neutral-400">
+                      {filledSlotCount === 0
+                        ? "No actions assigned yet"
+                        : `${filledSlotCount} slot${filledSlotCount === 1 ? "" : "s"} ready`}
+                    </div>
+                  </div>
+                </section>
+
+                <div className="flex-1 flex gap-4 min-h-0">
+                  <section className="w-[236px] shrink-0 rounded-2xl border border-neutral-700/50 bg-[linear-gradient(180deg,rgba(22,22,24,0.94),rgba(10,10,10,0.82))] p-3 flex flex-col min-h-0 shadow-[0_10px_35px_rgba(0,0,0,0.25)]">
+                    <div className="flex items-center justify-between mb-3 shrink-0">
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.25em] text-neutral-300">
+                        My Macros
+                      </span>
+                      <DAoCButton
+                        className="py-1 px-2.5 text-xs"
+                        onClick={() => void onCreateMacro()}
+                      >
+                        + New
+                      </DAoCButton>
+                    </div>
+                    <div className="mb-3 shrink-0 rounded-xl border border-white/8 bg-black/20 p-2">
+                      <input
+                        value={macroSearch}
+                        onChange={(event) => setMacroSearch(event.target.value)}
+                        placeholder="Search macros..."
+                        className="w-full bg-neutral-950/70 border border-neutral-700/60 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-amber-400/60 placeholder-neutral-500"
+                      />
+                      <div className="mt-2 flex items-center justify-between px-1 text-[11px] text-neutral-500">
+                        <span>{filteredMacros.length} shown</span>
+                        <span>{dirtyMacroCount} unsaved</span>
+                      </div>
+                    </div>
+                    <div className="flex-1 overflow-y-auto flex flex-col gap-1.5 pr-0.5 min-h-0">
+                      {filteredMacros.map((macro) => {
+                        const lines = getMacroLines(macro.command);
+                        const isSelected =
+                          currentMacro?.objectId === macro.objectId;
+                        return (
                           <button
+                            key={macro.objectId}
                             onClick={() => setSelectedMacroId(macro.objectId)}
-                            className="text-left w-full px-2.5 py-2"
+                            className={`text-left rounded-xl border px-2.5 py-2.5 transition-all ${
+                              isSelected
+                                ? "border-amber-400/60 bg-amber-950/25 shadow-[0_0_8px_rgba(251,191,36,0.1)]"
+                                : "border-neutral-800/60 bg-neutral-900/40 hover:border-neutral-600/60"
+                            }`}
                           >
-                            <div className="flex items-center gap-2 pr-5">
-                              <div
-                                className="w-[28px] h-[28px] rounded-md shrink-0 border border-neutral-700/50 bg-neutral-800"
-                                style={{
-                                  background: getIconBackground(
-                                    macro.icon,
-                                    28,
-                                    iconVersion,
-                                  ),
-                                }}
-                              />
+                            <div className="flex items-center gap-2">
+                              <div className="relative shrink-0">
+                                <div
+                                  className="w-[28px] h-[28px] rounded-md border border-neutral-700/50 bg-neutral-800"
+                                  style={{
+                                    background: getIconBackground(
+                                      macro.icon,
+                                      28,
+                                    ),
+                                  }}
+                                />
+                                {macro.dirty && (
+                                  <div className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border border-neutral-950 bg-amber-400" />
+                                )}
+                              </div>
                               <div className="min-w-0 flex-1">
                                 <div
-                                  className={`text-sm font-semibold truncate ${
+                                  className={`text-xs font-semibold truncate ${
                                     isSelected
                                       ? "text-amber-200"
                                       : "text-neutral-200"
@@ -1008,194 +1121,194 @@ function Macros() {
                                 >
                                   {macro.name}
                                 </div>
-                                <div className="text-xs text-neutral-400 truncate">
+                                <div className="text-[10px] text-neutral-400 truncate">
                                   {lines.length} action
                                   {lines.length !== 1 ? "s" : ""}
-                                  {macro.dirty ? " · unsaved" : ""}
+                                  {macro.dirty ? " - unsaved" : ""}
                                 </div>
                               </div>
                             </div>
                           </button>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              void onDeleteMacro(macro.objectId!);
-                            }}
-                            className="absolute right-1.5 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 w-[18px] h-[18px] rounded flex items-center justify-center text-neutral-500 hover:text-red-400 hover:bg-neutral-700/80 transition-all text-sm leading-none"
-                            title="Delete macro"
-                          >
-                            ×
-                          </button>
+                        );
+                      })}
+                      {filteredMacros.length === 0 && (
+                        <div className="rounded-lg border border-dashed border-neutral-700/40 p-4 text-xs text-neutral-400 text-center">
+                          No macros found.
                         </div>
-                      );
-                    })}
-                    {filteredMacros.length === 0 && (
-                      <div className="rounded-lg border border-dashed border-neutral-700/40 p-4 text-xs text-neutral-400 text-center">
-                        No macros found.
-                      </div>
-                    )}
-                  </div>
-                </section>
-
-                <section className="w-[280px] shrink-0 flex flex-col gap-2.5 min-h-0">
-                  {!currentMacro ? (
-                    <div className="flex-1 rounded-xl border border-dashed border-neutral-700/40 flex items-center justify-center">
-                      <div className="text-center text-neutral-400 text-sm px-8">
-                        Select or create a macro to begin building your
-                        sequence.
-                      </div>
+                      )}
                     </div>
-                  ) : (
-                    <>
-                      {/* Macro header */}
-                      <div className="rounded-xl border border-neutral-700/50 bg-neutral-900/50 px-3 py-2.5 flex items-center gap-3 shrink-0">
-                        <button
-                          onClick={() => {
-                            setIconSearch("");
-                            setIsChangingIcon(true);
-                          }}
-                          title="Change icon"
-                          className="w-[46px] h-[46px] rounded-lg border border-neutral-700/60 bg-neutral-800 shrink-0 hover:border-amber-400/50 transition-colors"
-                          style={{
-                            background: getIconBackground(
-                              currentMacro.icon,
-                              46,
-                              iconVersion,
-                            ),
-                            imageRendering: "pixelated",
-                          }}
-                        />
-                        <div className="flex-1 min-w-0">
-                          <input
-                            value={currentMacro.name}
-                            onChange={(event) =>
-                              updateMacro(currentMacro.objectId, (macro) => ({
-                                ...macro,
-                                name: event.target.value,
-                                dirty: true,
-                              }))
-                            }
-                            className="bg-transparent text-base font-semibold focus:outline-none w-full text-neutral-100"
-                          />
-                          <div className="text-xs text-neutral-400 uppercase tracking-widest mt-0.5">
-                            {getMacroLines(currentMacro.command).length} actions
-                            {currentMacro.dirty ? " · unsaved" : ""}
-                          </div>
+                  </section>
+
+                  <section className="w-[300px] shrink-0 flex flex-col gap-2.5 min-h-0">
+                    {!currentMacro ? (
+                      <div className="flex-1 rounded-xl border border-dashed border-neutral-700/40 flex items-center justify-center">
+                        <div className="text-center text-neutral-400 text-sm px-8">
+                          Select or create a macro to begin building your
+                          sequence.
                         </div>
-                        <DAoCButton
-                          className="py-2.5 px-3 text-sm"
-                          onClick={() => void saveCurrentMacro()}
-                        >
-                          Save
-                        </DAoCButton>
                       </div>
-
-                      {/* Sequence slots */}
-                      <div className="flex-1 rounded-xl border border-neutral-700/50 bg-neutral-900/50 p-3 flex flex-col min-h-0">
-                        <div className="text-[10px] uppercase tracking-widest text-neutral-300 mb-2 shrink-0">
-                          Execution Sequence
+                    ) : (
+                      <>
+                        <div className="rounded-2xl border border-neutral-700/50 bg-[linear-gradient(180deg,rgba(24,24,28,0.96),rgba(14,14,18,0.82))] px-3 py-3 flex items-center gap-3 shrink-0 shadow-[0_10px_35px_rgba(0,0,0,0.22)]">
+                          <button
+                            onClick={() =>
+                              setIsChangingIcon((current) => !current)
+                            }
+                            className="relative w-[46px] h-[46px] rounded-lg border border-neutral-700/60 bg-neutral-800 shrink-0 hover:border-amber-400/50 transition-colors"
+                            style={{
+                              background: getIconBackground(
+                                currentMacro.icon,
+                                46,
+                              ),
+                            }}
+                          >
+                            {isChangingIcon && (
+                              <div className="absolute left-0 top-[56px] z-20 w-[360px] rounded-xl border border-neutral-700 bg-neutral-950 p-4 shadow-2xl">
+                                <div className="flex items-center justify-between mb-3">
+                                  <div className="text-sm font-semibold">
+                                    Choose Icon
+                                  </div>
+                                  <button
+                                    onClick={() => setIsChangingIcon(false)}
+                                    className="text-xs text-neutral-400 hover:text-white"
+                                  >
+                                    Close
+                                  </button>
+                                </div>
+                                <div className="max-h-[240px] overflow-y-auto grid grid-cols-5 gap-2 pr-1">
+                                  {ICON_CHOICES.map((spell) => (
+                                    <button
+                                      key={spell.spellId}
+                                      onClick={() => {
+                                        updateMacro(
+                                          currentMacro.objectId,
+                                          (macro) => ({
+                                            ...macro,
+                                            icon: spell.spellId,
+                                            dirty: true,
+                                          }),
+                                        );
+                                        setIsChangingIcon(false);
+                                      }}
+                                      className="w-[56px] h-[56px] rounded-md border border-neutral-700 bg-neutral-900"
+                                      style={{
+                                        background: renderSpellIcon(
+                                          spell.iconLocation,
+                                          56 / 64,
+                                        ),
+                                      }}
+                                    />
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </button>
+                          <div className="flex-1 min-w-0">
+                            <div className="mb-1 flex items-center gap-2">
+                              <span className="rounded-full border border-amber-400/30 bg-amber-950/40 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-200">
+                                Slot {activeSlotIndex + 1}
+                              </span>
+                              <span className="text-[10px] uppercase tracking-[0.2em] text-neutral-500">
+                                {filledSlotCount} of {MACRO_SLOT_COUNT} assigned
+                              </span>
+                            </div>
+                            <input
+                              value={currentMacro.name}
+                              onChange={(event) =>
+                                updateMacro(currentMacro.objectId, (macro) => ({
+                                  ...macro,
+                                  name: event.target.value,
+                                  dirty: true,
+                                }))
+                              }
+                              className="bg-transparent text-sm font-semibold focus:outline-none w-full text-neutral-100"
+                            />
+                            <div className="text-[10px] text-neutral-400 uppercase tracking-widest mt-0.5">
+                              {filledSlotCount} actions
+                              {currentMacro.dirty ? " - unsaved" : ""}
+                            </div>
+                            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-black/30">
+                              <div
+                                className="h-full rounded-full bg-[linear-gradient(90deg,rgba(251,191,36,0.95),rgba(250,204,21,0.7))] transition-all"
+                                style={{
+                                  width: `${(filledSlotCount / MACRO_SLOT_COUNT) * 100}%`,
+                                }}
+                              />
+                            </div>
+                          </div>
+                          <DAoCButton
+                            className="py-1.5 px-3 text-xs shrink-0"
+                            onClick={() => void saveCurrentMacro()}
+                          >
+                            Save
+                          </DAoCButton>
                         </div>
-                        <div className="flex-1 overflow-y-auto flex flex-col gap-1 pr-0.5 min-h-0">
-                          {currentMacroSlots
-                            .slice(0, visibleSlotCount)
-                            .map((slot, index) => {
-                              const skill = currentMacroSlotSkills[index];
-                              const isActive = activeSlotIndex === index;
-                              const isFilled = !!slot;
-                              const tone = isFilled ? getLineTone(slot) : null;
-                              const toneColor =
-                                tone === "Spell"
-                                  ? "text-sky-400"
-                                  : tone === "Ability"
-                                    ? "text-emerald-400"
-                                    : tone === "Style"
-                                      ? "text-orange-400"
-                                      : tone === "Charge"
-                                        ? "text-purple-400"
-                                        : tone === "Item"
-                                          ? "text-amber-400"
-                                          : tone === "Command"
-                                            ? "text-neutral-300"
-                                            : "text-neutral-400";
 
-                              return (
-                                <div
-                                  key={index}
-                                  draggable
-                                  onDragStart={(e) => {
-                                    dragTypeRef.current = "slot";
-                                    dragSkillRef.current = null;
-                                    setDragSlotIndex(index);
-                                    e.dataTransfer.effectAllowed = "move";
-                                    document.documentElement.style.cursor =
-                                      "grabbing";
-                                  }}
-                                  onDragOver={(e) => {
-                                    e.preventDefault();
-                                    e.dataTransfer.dropEffect =
-                                      dragTypeRef.current === "skill"
-                                        ? "copy"
-                                        : "move";
-                                    setDragOverSlotIndex(index);
-                                  }}
-                                  onDragLeave={() => setDragOverSlotIndex(null)}
-                                  onDrop={(e) => {
-                                    e.preventDefault();
-                                    if (
-                                      dragTypeRef.current === "skill" &&
-                                      dragSkillRef.current
-                                    ) {
-                                      assignActionToSlot(
-                                        dragSkillRef.current,
-                                        index,
-                                      );
-                                    } else if (
-                                      dragTypeRef.current === "slot" &&
-                                      dragSlotIndex !== null &&
-                                      dragSlotIndex !== index
-                                    ) {
-                                      reorderSlots(dragSlotIndex, index);
-                                    }
-                                    setDragSlotIndex(null);
-                                    setDragOverSlotIndex(null);
-                                    dragTypeRef.current = null;
-                                    dragSkillRef.current = null;
-                                  }}
-                                  onDragEnd={() => {
-                                    setDragSlotIndex(null);
-                                    setDragOverSlotIndex(null);
-                                    dragTypeRef.current = null;
-                                    dragSkillRef.current = null;
-                                    document.documentElement.style.cursor = "";
-                                  }}
-                                  onClick={() => setActiveSlotIndex(index)}
-                                  className={`flex items-center gap-3 rounded-lg px-3 py-2 border transition-all group text-left cursor-grab active:cursor-grabbing select-none ${
-                                    dragOverSlotIndex === index &&
-                                    dragSlotIndex !== index
-                                      ? "border-amber-400/60 bg-amber-950/20"
-                                      : isActive
-                                        ? "border-amber-400/70 bg-amber-950/25 shadow-[0_0_10px_rgba(251,191,36,0.1)]"
+                        <div className="flex-1 rounded-2xl border border-neutral-700/50 bg-[linear-gradient(180deg,rgba(20,20,22,0.98),rgba(12,12,14,0.82))] p-3 flex flex-col min-h-0 shadow-[0_10px_35px_rgba(0,0,0,0.2)]">
+                          <div className="mb-3 shrink-0 rounded-xl border border-white/8 bg-black/20 p-2.5">
+                            <div className="flex items-center justify-between gap-3">
+                              <div>
+                                <div className="text-[10px] uppercase tracking-[0.25em] text-neutral-300">
+                                  Execution Sequence
+                                </div>
+                                <div className="mt-1 text-xs text-neutral-400">
+                                  Active slot receives anything you click in the
+                                  library.
+                                </div>
+                              </div>
+                              <div
+                                className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] ${activeSlotToneColor}`}
+                              >
+                                {activeSlotTone}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex-1 overflow-y-auto flex flex-col gap-1 pr-0.5 min-h-0">
+                            {currentMacroSlots
+                              .slice(0, visibleSlotCount)
+                              .map((slot, index) => {
+                                const skill = currentMacroSlotSkills[index];
+                                const isActive = activeSlotIndex === index;
+                                const isFilled = !!slot;
+                                const tone = isFilled
+                                  ? getLineTone(slot)
+                                  : null;
+                                const toneColor =
+                                  tone === "Spell"
+                                    ? "text-sky-400"
+                                    : tone === "Ability"
+                                      ? "text-emerald-400"
+                                      : tone === "Style"
+                                        ? "text-orange-400"
+                                        : tone === "Charge"
+                                          ? "text-purple-400"
+                                          : tone === "Item"
+                                            ? "text-amber-400"
+                                            : tone === "Command"
+                                              ? "text-neutral-300"
+                                              : "text-neutral-400";
+
+                                return (
+                                  <button
+                                    key={index}
+                                    onClick={() => setActiveSlotIndex(index)}
+                                    className={`flex items-center gap-3 rounded-xl px-3 py-2.5 border transition-all group text-left ${
+                                      isActive
+                                        ? "border-amber-400/70 bg-[linear-gradient(90deg,rgba(69,43,8,0.72),rgba(37,24,10,0.38))] shadow-[0_0_14px_rgba(251,191,36,0.12)]"
                                         : isFilled
                                           ? "border-neutral-700/60 bg-neutral-800/40 hover:border-neutral-600"
                                           : "border-dashed border-neutral-700/40 bg-transparent hover:border-neutral-600/50"
-                                  } ${dragSlotIndex === index ? "opacity-40" : ""}`}
-                                >
-                                  <div
-                                    className={`w-[24px] h-[24px] rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
-                                      isActive
-                                        ? "bg-amber-400 text-neutral-900"
-                                        : "bg-neutral-800 text-neutral-300"
                                     }`}
                                   >
-                                    {index + 1}
-                                  </div>
-                                  {skill?.builderType === "weapons" ? (
-                                    <div className="w-[40px] h-[40px] rounded-md shrink-0 bg-neutral-800 border border-neutral-700/60 flex items-center justify-center text-[13px] font-bold text-yellow-400">
-                                      {WEAPON_SLOTS.find(
-                                        (w) => w.slot === skill.weaponSlot,
-                                      )?.symbol ?? "W"}
+                                    <div
+                                      className={`w-[24px] h-[24px] rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                                        isActive
+                                          ? "bg-amber-400 text-neutral-900"
+                                          : "bg-neutral-800 text-neutral-300"
+                                      }`}
+                                    >
+                                      {index + 1}
                                     </div>
-                                  ) : (
                                     <div
                                       className="w-[40px] h-[40px] rounded-md shrink-0 bg-neutral-800/60"
                                       style={{
@@ -1205,7 +1318,6 @@ function Macros() {
                                           items,
                                           charges,
                                           40,
-                                          iconVersion,
                                         ),
                                         boxShadow: skill
                                           ? `inset 0 0 0 2px ${BORDER_COLOR[getSkillBorderId(skill)] ?? BORDER_COLOR[-1]}`
@@ -1213,250 +1325,246 @@ function Macros() {
                                         imageRendering: "pixelated",
                                       }}
                                     />
-                                  )}
-                                  {isFilled ? (
-                                    <div className="flex-1 min-w-0">
-                                      <div className="text-xs font-medium truncate text-neutral-100">
-                                        {skill?.name ||
-                                          getDisplayTextForMacroLine(
-                                            slot,
-                                            searchableActionItems,
-                                            charges,
-                                            items,
-                                          )}
+                                    {isFilled ? (
+                                      <div className="flex-1 min-w-0">
+                                        <div className="text-xs font-medium truncate text-neutral-100">
+                                          {skill?.name ||
+                                            getDisplayTextForMacroLine(
+                                              slot,
+                                              searchableActionItems,
+                                              charges,
+                                              items,
+                                            )}
+                                        </div>
+                                        <div
+                                          className={`text-[9px] uppercase tracking-wide ${toneColor}`}
+                                        >
+                                          {tone}
+                                        </div>
                                       </div>
-                                      <div
-                                        className={`text-[9px] uppercase tracking-wide ${toneColor}`}
+                                    ) : (
+                                      <div className="flex-1 text-xs text-neutral-400 italic">
+                                        Empty - click an action to assign
+                                      </div>
+                                    )}
+                                    {isFilled && (
+                                      <button
+                                        onClick={(event) => {
+                                          event.stopPropagation();
+                                          clearSlot(index);
+                                        }}
+                                        className="opacity-0 group-hover:opacity-100 w-[18px] h-[18px] rounded flex items-center justify-center text-neutral-500 hover:text-white hover:bg-neutral-700/80 transition-all shrink-0 text-sm leading-none"
                                       >
-                                        {tone}
-                                      </div>
-                                    </div>
-                                  ) : (
-                                    <div className="flex-1 text-xs text-neutral-400 italic">
-                                      Empty — click an action to assign
-                                    </div>
-                                  )}
-                                  {isFilled && (
-                                    <button
-                                      onClick={(event) => {
-                                        event.stopPropagation();
-                                        clearSlot(index);
-                                      }}
-                                      title="Remove from sequence"
-                                      className="opacity-0 group-hover:opacity-100 w-[18px] h-[18px] rounded flex items-center justify-center text-red-500/70 hover:text-red-400 hover:bg-neutral-700/80 transition-all shrink-0 text-sm leading-none"
-                                    >
-                                      ×
-                                    </button>
+                                        x
+                                      </button>
+                                    )}
+                                  </button>
+                                );
+                              })}
+
+                            {visibleSlotCount < MACRO_SLOT_COUNT && (
+                              <button
+                                onClick={() => {
+                                  const next = visibleSlotCount;
+                                  setVisibleSlotCount(visibleSlotCount + 1);
+                                  setActiveSlotIndex(next);
+                                }}
+                                className="flex items-center gap-3 rounded-lg px-3 py-2 border border-dashed border-neutral-700/30 text-neutral-400 hover:text-neutral-200 hover:border-neutral-500/60 transition-all text-xs mt-0.5"
+                              >
+                                <div className="w-[24px] h-[24px] rounded-full flex items-center justify-center text-sm font-light shrink-0 bg-neutral-800/60 text-neutral-400">
+                                  +
+                                </div>
+                                <span>Add slot</span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </section>
+
+                  <section className="flex-1 flex flex-col gap-2.5 min-w-0 min-h-0">
+                    <div className="rounded-2xl border border-neutral-700/50 bg-[linear-gradient(180deg,rgba(20,20,24,0.97),rgba(10,10,14,0.86))] px-3 py-3 shrink-0 shadow-[0_10px_35px_rgba(0,0,0,0.2)]">
+                      <div className="mb-3 rounded-xl border border-white/8 bg-black/20 p-2.5">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="text-[10px] font-semibold uppercase tracking-[0.25em] text-neutral-300">
+                              Assigning To Slot {activeSlotIndex + 1}
+                            </div>
+                            <div className="mt-1 text-sm font-medium text-white truncate">
+                              {activeSlotLabel}
+                            </div>
+                          </div>
+                          <div
+                            className="h-[52px] w-[52px] shrink-0 rounded-xl border border-neutral-700/60 bg-neutral-900/70"
+                            style={{
+                              background: activeSlotIconBackground,
+                              boxShadow: activeSkill
+                                ? `inset 0 0 0 2px ${BORDER_COLOR[getSkillBorderId(activeSkill)] ?? BORDER_COLOR[-1]}`
+                                : "inset 0 0 0 1px rgba(255,255,255,0.08)",
+                              imageRendering: "pixelated",
+                            }}
+                          />
+                        </div>
+                      </div>
+                      <div className="flex items-center mb-2">
+                        <span className="text-[10px] font-semibold uppercase tracking-widest text-neutral-300">
+                          Action Library
+                        </span>
+                      </div>
+                      <div className="flex gap-1.5 mb-2.5">
+                        {(
+                          [
+                            "all",
+                            "spells",
+                            "abilities",
+                            "styles",
+                            "command",
+                          ] as const
+                        ).map((tab) => (
+                          <button
+                            key={tab}
+                            onClick={() => setBuilderTab(tab)}
+                            className={`px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wide border transition-all ${
+                              builderTab === tab
+                                ? tab === "spells"
+                                  ? "border-sky-500/60 bg-sky-950/40 text-sky-300"
+                                  : tab === "abilities"
+                                    ? "border-emerald-500/60 bg-emerald-950/40 text-emerald-300"
+                                    : tab === "styles"
+                                      ? "border-orange-500/60 bg-orange-950/40 text-orange-300"
+                                      : tab === "command"
+                                        ? "border-rose-500/60 bg-rose-950/40 text-rose-300"
+                                        : "border-amber-400/60 bg-amber-950/30 text-amber-300"
+                                : "border-neutral-700/50 bg-neutral-900/40 text-neutral-400 hover:text-neutral-200 hover:border-neutral-600"
+                            }`}
+                          >
+                            {tab === "all"
+                              ? "All"
+                              : tab === "command"
+                                ? "Command"
+                                : BUILDER_LABELS[
+                                    tab as Exclude<ActionBuilderTab, "command">
+                                  ] + "s"}
+                          </button>
+                        ))}
+                      </div>
+                      {builderTab !== "command" && (
+                        <input
+                          value={builderSearch}
+                          onChange={(event) =>
+                            setBuilderSearch(event.target.value)
+                          }
+                          placeholder="Search actions..."
+                          className="w-full bg-neutral-950/70 border border-neutral-700/60 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-amber-400/60 placeholder-neutral-500"
+                        />
+                      )}
+                    </div>
+
+                    {builderTab === "command" ? (
+                      <div className="flex-1 rounded-2xl border border-neutral-700/50 bg-[linear-gradient(180deg,rgba(20,20,24,0.97),rgba(10,10,14,0.86))] p-4 flex flex-col gap-3 shadow-[0_10px_35px_rgba(0,0,0,0.2)]">
+                        <div className="text-[10px] uppercase tracking-widest text-neutral-300">
+                          Custom Command
+                        </div>
+                        <div className="text-xs text-neutral-400">
+                          Enter a raw command to assign to slot{" "}
+                          {activeSlotIndex + 1}.
+                        </div>
+                        <textarea
+                          value={commandInput}
+                          onChange={(e) => setCommandInput(e.target.value)}
+                          placeholder="e.g. /face\n/stick"
+                          rows={4}
+                          className="w-full bg-neutral-950/70 border border-neutral-700/60 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-rose-400/60 placeholder-neutral-500 resize-none font-mono"
+                        />
+                        <DAoCButton
+                          className="py-1.5 px-4 text-xs self-end"
+                          onClick={() => {
+                            const text = commandInput.trim();
+                            if (!text || !currentMacro?.objectId) return;
+                            const nextSlots = [...currentMacroSlots];
+                            nextSlots[activeSlotIndex] = `cmd|${text}`;
+                            updateMacro(currentMacro.objectId, (macro) => ({
+                              ...macro,
+                              command: buildMacroCommand(
+                                nextSlots.filter((s) => s.length > 0),
+                              ),
+                              dirty: true,
+                            }));
+                            setCommandInput("");
+                          }}
+                        >
+                          Assign
+                        </DAoCButton>
+                      </div>
+                    ) : (
+                      <div className="flex-1 rounded-2xl border border-neutral-700/50 bg-[linear-gradient(180deg,rgba(20,20,24,0.97),rgba(10,10,14,0.86))] p-3 flex flex-col min-h-0 shadow-[0_10px_35px_rgba(0,0,0,0.2)]">
+                        <div className="flex-1 overflow-y-auto flex flex-col gap-1.5 pr-0.5 min-h-0">
+                          {filteredActionItems.map((skill, skillIndex) => {
+                            const typeBadgeStyle =
+                              skill.builderType === "spells"
+                                ? "border-sky-700/60 bg-sky-950/40 text-sky-400"
+                                : skill.builderType === "abilities"
+                                  ? "border-emerald-700/60 bg-emerald-950/40 text-emerald-400"
+                                  : "border-orange-700/60 bg-orange-950/40 text-orange-400";
+
+                            return (
+                              <button
+                                key={`${skill.builderType}-${skillIndex}-${skill.id}-${skill.lineKey || skill.name}`}
+                                onClick={() => assignActionToSlot(skill)}
+                                className="flex items-center gap-3 rounded-xl border border-neutral-800/60 bg-neutral-900/40 px-3 py-2.5 hover:border-amber-400/30 hover:bg-amber-950/10 transition-all text-left"
+                              >
+                                <div className="relative w-[38px] h-[38px] shrink-0">
+                                  <div
+                                    className="w-full h-full rounded-md bg-neutral-800"
+                                    style={{
+                                      background:
+                                        getSkillIconBackground(skill, 38) ??
+                                        "#1a1a1a",
+                                      boxShadow: `inset 0 0 0 2px ${BORDER_COLOR[getSkillBorderId(skill)] ?? BORDER_COLOR[-1]}`,
+                                      imageRendering: "pixelated",
+                                    }}
+                                  />
+                                  {skill.builderType === "spells" && (
+                                    <SpellBadgeOverlay
+                                      spellId={skill.id}
+                                      size={38}
+                                    />
                                   )}
                                 </div>
-                              );
-                            })}
-
-                          {visibleSlotCount < MACRO_SLOT_COUNT && (
-                            <button
-                              onClick={() => {
-                                const next = visibleSlotCount;
-                                setVisibleSlotCount(visibleSlotCount + 1);
-                                setActiveSlotIndex(next);
-                              }}
-                              className="flex items-center gap-3 rounded-lg px-3 py-2 border border-dashed border-neutral-700/30 text-neutral-400 hover:text-neutral-200 hover:border-neutral-500/60 transition-all text-xs mt-0.5"
-                            >
-                              <div className="w-[24px] h-[24px] rounded-full flex items-center justify-center text-sm font-light shrink-0 bg-neutral-800/60 text-neutral-400">
-                                +
-                              </div>
-                              <span>Add slot</span>
-                            </button>
+                                <div className="flex-1 min-w-0">
+                                  <div className="text-sm font-medium truncate text-neutral-100">
+                                    {skill.name}
+                                  </div>
+                                  <div className="text-[11px] text-neutral-400 truncate">
+                                    {skill.lineName || skill.category || ""}
+                                  </div>
+                                </div>
+                                <div
+                                  className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-wide ${typeBadgeStyle}`}
+                                >
+                                  {
+                                    BUILDER_LABELS[
+                                      skill.builderType as Exclude<
+                                        ActionBuilderTab,
+                                        "command"
+                                      >
+                                    ]
+                                  }
+                                </div>
+                              </button>
+                            );
+                          })}
+                          {filteredActionItems.length === 0 && (
+                            <div className="rounded-lg border border-dashed border-neutral-700/40 px-4 py-12 text-center text-sm text-neutral-400">
+                              No actions match your search.
+                            </div>
                           )}
                         </div>
                       </div>
-                    </>
-                  )}
-                </section>
-
-                {/* ── RIGHT: Action Library ── */}
-                <section className="flex-1 flex flex-col gap-2.5 min-w-0 min-h-0">
-                  {/* Filters + search */}
-                  <div className="rounded-xl border border-neutral-700/50 bg-neutral-900/50 px-3 py-2.5 shrink-0">
-                    <div className="flex items-center mb-2">
-                      <span className="text-[10px] font-semibold uppercase tracking-widest text-neutral-300">
-                        Action Library
-                      </span>
-                    </div>
-                    <div className="flex gap-1.5 mb-2.5">
-                      {(
-                        [
-                          "spells",
-                          "styles",
-                          "abilities",
-                          "weapons",
-                          "charges",
-                          "command",
-                        ] as const
-                      ).map((tab) => (
-                        <button
-                          key={tab}
-                          onClick={() => setBuilderTab(tab)}
-                          className={`px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wide border transition-all ${
-                            builderTab === tab
-                              ? tab === "spells"
-                                ? "border-sky-500/60 bg-sky-950/40 text-sky-300"
-                                : tab === "abilities"
-                                  ? "border-emerald-500/60 bg-emerald-950/40 text-emerald-300"
-                                  : tab === "styles"
-                                    ? "border-orange-500/60 bg-orange-950/40 text-orange-300"
-                                    : tab === "weapons"
-                                      ? "border-yellow-500/60 bg-yellow-950/40 text-yellow-300"
-                                      : tab === "charges"
-                                        ? "border-purple-500/60 bg-purple-950/40 text-purple-300"
-                                        : "border-rose-500/60 bg-rose-950/40 text-rose-300"
-                              : "border-neutral-700/50 bg-neutral-900/40 text-neutral-400 hover:text-neutral-200 hover:border-neutral-600"
-                          }`}
-                        >
-                          {tab === "command"
-                            ? "Command"
-                            : tab === "charges"
-                              ? "Charges"
-                              : BUILDER_LABELS[
-                                  tab as Exclude<ActionBuilderTab, "command">
-                                ] + "s"}
-                        </button>
-                      ))}
-                    </div>
-                    {builderTab !== "command" && (
-                      <input
-                        value={builderSearch}
-                        onChange={(event) =>
-                          setBuilderSearch(event.target.value)
-                        }
-                        placeholder="Search actions…"
-                        className="w-full bg-neutral-950/70 border border-neutral-700/60 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-amber-400/60 placeholder-neutral-500"
-                      />
                     )}
-                  </div>
-
-                  {/* Skill list or Command input */}
-                  {builderTab === "command" ? (
-                    <div className="flex-1 rounded-xl border border-neutral-700/50 bg-neutral-900/50 p-4 flex flex-col gap-3">
-                      <div className="text-[10px] uppercase tracking-widest text-neutral-300">
-                        Custom Command
-                      </div>
-                      <div className="text-xs text-neutral-400">
-                        Enter a raw command to assign to slot{" "}
-                        {activeSlotIndex + 1}.
-                      </div>
-                      <textarea
-                        value={commandInput}
-                        onChange={(e) => setCommandInput(e.target.value)}
-                        placeholder="e.g. /face\n/stick"
-                        rows={4}
-                        className="w-full bg-neutral-950/70 border border-neutral-700/60 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-rose-400/60 placeholder-neutral-500 resize-none font-mono"
-                      />
-                      <DAoCButton
-                        className="py-3 px-4 text-sm self-end"
-                        onClick={() => {
-                          const text = commandInput.trim();
-                          if (!text || !currentMacro?.objectId) return;
-                          const nextSlots = [...currentMacroSlots];
-                          nextSlots[activeSlotIndex] = `cmd|${text}`;
-                          updateMacro(currentMacro.objectId, (macro) => ({
-                            ...macro,
-                            command: buildMacroCommand(
-                              nextSlots.filter((s) => s.length > 0),
-                            ),
-                            dirty: true,
-                          }));
-                          setCommandInput("");
-                        }}
-                      >
-                        Assign
-                      </DAoCButton>
-                    </div>
-                  ) : (
-                    <div className="flex-1 rounded-xl border border-neutral-700/50 bg-neutral-900/50 p-3 flex flex-col min-h-0">
-                      <div className="flex-1 overflow-y-auto flex flex-col gap-1.5 pr-0.5 min-h-0">
-                        {filteredActionItems.map((skill, skillIndex) => {
-                          return (
-                            <div
-                              key={`${skill.builderType}-${skillIndex}-${skill.id}-${skill.lineKey || skill.name}`}
-                              role="button"
-                              tabIndex={0}
-                              draggable
-                              onDragStart={(e) => {
-                                dragTypeRef.current = "skill";
-                                dragSkillRef.current = skill;
-                                setDragSlotIndex(null);
-                                e.dataTransfer.effectAllowed = "copy";
-                                e.dataTransfer.setData(
-                                  "text/plain",
-                                  `skill:${skill.id}`,
-                                );
-                                document.documentElement.style.cursor =
-                                  "grabbing";
-                              }}
-                              onDragEnd={() => {
-                                dragTypeRef.current = null;
-                                dragSkillRef.current = null;
-                                setDragOverSlotIndex(null);
-                                document.documentElement.style.cursor = "";
-                              }}
-                              onClick={() => assignActionToSlot(skill)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter" || e.key === " ")
-                                  assignActionToSlot(skill);
-                              }}
-                              className="flex items-center gap-3 rounded-lg border border-neutral-800/60 bg-neutral-900/40 px-3 py-2 hover:border-amber-400/30 hover:bg-amber-950/10 transition-all text-left cursor-grab active:cursor-grabbing select-none"
-                            >
-                              <div className="relative w-[38px] h-[38px] shrink-0">
-                                {skill.builderType === "weapons" ? (
-                                  <div className="w-full h-full rounded-md bg-neutral-800 border border-neutral-700/60 flex items-center justify-center text-[11px] font-bold text-yellow-400">
-                                    {WEAPON_SLOTS.find(
-                                      (w) => w.slot === skill.weaponSlot,
-                                    )?.symbol ?? "W"}
-                                  </div>
-                                ) : (
-                                  <>
-                                    <div
-                                      className="w-full h-full rounded-md bg-neutral-800"
-                                      style={{
-                                        background:
-                                          getSkillIconBackground(
-                                            skill,
-                                            38,
-                                            iconVersion,
-                                          ) ?? "#1a1a1a",
-                                        boxShadow: `inset 0 0 0 2px ${BORDER_COLOR[getSkillBorderId(skill)] ?? BORDER_COLOR[-1]}`,
-                                        imageRendering: "pixelated",
-                                      }}
-                                    />
-                                    {skill.builderType === "spells" && (
-                                      <SpellBadgeOverlay
-                                        spellId={skill.id}
-                                        size={38}
-                                      />
-                                    )}
-                                  </>
-                                )}
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <div className="text-sm font-medium truncate text-neutral-100">
-                                  {skill.name}
-                                </div>
-                                <div className="text-[11px] text-neutral-400 truncate">
-                                  {skill.lineName || skill.category || ""}
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                        {filteredActionItems.length === 0 && (
-                          <div className="rounded-lg border border-dashed border-neutral-700/40 px-4 py-12 text-center text-sm text-neutral-400">
-                            No actions match your search.
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </section>
+                  </section>
+                </div>
               </div>
             )}
 

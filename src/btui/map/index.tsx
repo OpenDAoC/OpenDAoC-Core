@@ -2,17 +2,14 @@ import "./../shared.css";
 import "./../components/tooltip.css";
 import { useEntityInfluences } from "../../hooks/useEntityInfluences";
 import zoneData from "../../data/zone_data.json";
-import staticMapMarkers from "../../data/static_map_markers.json";
 
 import "react-toastify/dist/ReactToastify.css";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import BTUIWindow from "../components/BTUIWindow";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { useGetQuests } from "../../hooks/useGetQuests";
-import DetailedQuest from "../components/DetailedQuest";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { WindowType } from "../../util";
-import { QuestCategory } from "../journal";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { MapZone } from "../../models/MapZone";
 import { MapMarkerType } from "../components/MapMarker";
@@ -27,25 +24,23 @@ import {
   getQuestMapMarkers,
 } from "../api/player";
 import SelectedMapMarker from "../components/SelectedMapMarker";
-import DetailedQuestNew from "../components/DetailedQuestNew";
 import { useLocalStorage } from "@uidotdev/usehooks";
-import DetailedQuestMobslaying from "../components/DetailedQuestMobslaying";
-import DetailedQuestMobslayingContainer from "../components/DetailedQuestMobslayingContainer";
 import {
   FULL_SIZE,
   ONLY_MAP_SIZE,
   ADJACENT_ZONE_IDS_BY_ZONE_ID,
 } from "./MapConstants";
-import MapRenderer from "./MapRenderer";
-import QuestPanel from "./QuestPanel";
-import MapControls from "./MapControls";
-import QuestDetailView from "./QuestDetailView";
-import RightSidePanel from "./RightSidePanel";
 import { useMapWebsocket } from "./useMapWebsocket";
 import { useMapPanZoom } from "./useMapPanZoom";
 import { useMapMarkers } from "./useMapMarkers";
 import { useQuestLogic } from "./useQuestLogic";
 import { useZoneData } from "./useZoneData";
+
+const MapRenderer = lazy(() => import("./MapRenderer"));
+const QuestPanel = lazy(() => import("./QuestPanel"));
+const MapControls = lazy(() => import("./MapControls"));
+const QuestDetailView = lazy(() => import("./QuestDetailView"));
+const RightSidePanel = lazy(() => import("./RightSidePanel"));
 
 function Map() {
   console.log("[Map] Render");
@@ -171,6 +166,12 @@ function Map() {
 
   const onWebsocketMessage = (_message: any) => {};
 
+  const renderLoadingState = () => (
+    <div className="flex h-[560px] w-full items-center justify-center ysabeau text-xl text-[#f4e5b1]">
+      Loading map...
+    </div>
+  );
+
   useEffect(() => {
     if (customRightSide === "echoes") {
       getEchoesOfZone(playerInfo?.zoneId || 0).then((data) => {
@@ -294,105 +295,107 @@ function Map() {
             className="absolute right-[0px] top-0 w-[30px] h-[30px]"
           ></button>
 
-          <div className="flex justify-start items-start gap-2 w-full ysabeau">
-            <div className="border border-black border-opacity-50 rounded-md">
-              <MapControls
-                showingFrontiers={showingFrontiers}
-                showRealmOverview={showRealmOverview}
-                playerInfo={playerInfo}
-                currentMap={currentMap}
-                showQuestsPanel={showQuestsPanel}
-                setShowQuestsPanel={setShowQuestsPanel}
-                showAreaRegions={showAreaRegions}
-                setShowAreaRegions={setShowAreaRegions}
-                showAreaLabels={showAreaLabels}
-                setShowAreaLabels={setShowAreaLabels}
-                setShowRealmOverview={setShowRealmOverview}
-                setOverrideMapZone={setOverrideMapZone}
-                onSelectMap={onSelectMap}
-                playerZones={playerZones}
-                centerOverviewOnPlayer={centerOverviewOnPlayer}
-              />
-              {!playerInfo ? (
-                "Awaiting Player Info"
-              ) : (
-                <MapRenderer
-                  showRealmOverview={showRealmOverview}
+          <Suspense fallback={renderLoadingState()}>
+            <div className="flex justify-start items-start gap-2 w-full ysabeau">
+              <div className="border border-black border-opacity-50 rounded-md">
+                <MapControls
                   showingFrontiers={showingFrontiers}
+                  showRealmOverview={showRealmOverview}
                   playerInfo={playerInfo}
                   currentMap={currentMap}
-                  allZones={allZones}
-                  mapMarkersToDraw={mapMarkersToDraw}
-                  mapTransform={mapTransform}
-                  isDragging={isDragging}
-                  onSelectMap={onSelectMap}
-                  onSelectMarker={onSelectMarker}
-                  dragDistance={dragDistance}
-                  handleMouseDown={handleMouseDown}
-                  handleMouseMove={handleMouseMove}
-                  handleMouseUp={handleMouseUp}
-                  handleMouseLeave={handleMouseLeave}
-                  handleWheel={handleWheel}
-                  setMapTransform={setMapTransform}
+                  showQuestsPanel={showQuestsPanel}
+                  setShowQuestsPanel={setShowQuestsPanel}
                   showAreaRegions={showAreaRegions}
+                  setShowAreaRegions={setShowAreaRegions}
                   showAreaLabels={showAreaLabels}
-                  quests={quests}
-                  selectedQuest={selectedQuest}
-                  questMapMarkers={questMapMarkers}
-                  connectedZones={connectedZones}
+                  setShowAreaLabels={setShowAreaLabels}
+                  setShowRealmOverview={setShowRealmOverview}
+                  setOverrideMapZone={setOverrideMapZone}
+                  onSelectMap={onSelectMap}
+                  playerZones={playerZones}
+                  centerOverviewOnPlayer={centerOverviewOnPlayer}
+                />
+                {!playerInfo ? (
+                  "Awaiting Player Info"
+                ) : (
+                  <MapRenderer
+                    showRealmOverview={showRealmOverview}
+                    showingFrontiers={showingFrontiers}
+                    playerInfo={playerInfo}
+                    currentMap={currentMap}
+                    allZones={allZones}
+                    mapMarkersToDraw={mapMarkersToDraw}
+                    mapTransform={mapTransform}
+                    isDragging={isDragging}
+                    onSelectMap={onSelectMap}
+                    onSelectMarker={onSelectMarker}
+                    dragDistance={dragDistance}
+                    handleMouseDown={handleMouseDown}
+                    handleMouseMove={handleMouseMove}
+                    handleMouseUp={handleMouseUp}
+                    handleMouseLeave={handleMouseLeave}
+                    handleWheel={handleWheel}
+                    setMapTransform={setMapTransform}
+                    showAreaRegions={showAreaRegions}
+                    showAreaLabels={showAreaLabels}
+                    quests={quests}
+                    selectedQuest={selectedQuest}
+                    questMapMarkers={questMapMarkers}
+                    connectedZones={connectedZones}
+                  />
+                )}
+              </div>
+              {showQuestsPanel &&
+                (!selectedQuestId || selectedQuestId <= 0) &&
+                !customRightSide &&
+                !selectedMarker && (
+                  <QuestPanel
+                    questCategories={questCategories}
+                    selectedQuestId={selectedQuestId}
+                    onlyShowMyQuests={onlyShowMyQuests}
+                    setOnlyShowMyQuests={setOnlyShowMyQuests}
+                    onSelectQuest={onSelectQuest}
+                    isFetching={isFetching}
+                    isFetched={isFetched}
+                    refetchQuests={refetchQuests}
+                    playerInfo={playerInfo}
+                    zoneExploreProgress={zoneExploreProgress}
+                  />
+                )}
+              {showQuestsPanel &&
+                selectedQuestId >= 0 &&
+                selectedQuest &&
+                !selectedMarker &&
+                selectedQuest && (
+                  <div className="w-[420px] border border border-black border-opacity-50 rounded-md mt-[35pfx] overflow-hidden flex flex-col justify-start items-start">
+                    <QuestDetailView
+                      selectedQuest={selectedQuest}
+                      refetchQuests={refetchQuests}
+                      onClickBack={handleQuestBack}
+                      inventoryItems={inventoryItems}
+                      questMapMarkers={questMapMarkers}
+                      onSelectQuest={onSelectQuest}
+                      playerInfo={playerInfo}
+                      allZones={allZones}
+                      allQuests={quests || []}
+                      setOverrideMapZone={setOverrideMapZone}
+                    />
+                  </div>
+                )}
+              {showQuestsPanel && (selectedMarker || customRightSide) && (
+                <RightSidePanel
+                  customRightSide={customRightSide}
+                  selectedMarker={selectedMarker}
+                  echoesOfZone={echoesOfZone}
+                  lootRecommendations={lootRecommendations}
+                  playerInfo={playerInfo}
+                  getInfluence={getInfluence}
+                  setCustomRightSide={setCustomRightSide}
+                  setSelectedMarker={setSelectedMarker}
                 />
               )}
             </div>
-            {showQuestsPanel &&
-              (!selectedQuestId || selectedQuestId <= 0) &&
-              !customRightSide &&
-              !selectedMarker && (
-                <QuestPanel
-                  questCategories={questCategories}
-                  selectedQuestId={selectedQuestId}
-                  onlyShowMyQuests={onlyShowMyQuests}
-                  setOnlyShowMyQuests={setOnlyShowMyQuests}
-                  onSelectQuest={onSelectQuest}
-                  isFetching={isFetching}
-                  isFetched={isFetched}
-                  refetchQuests={refetchQuests}
-                  playerInfo={playerInfo}
-                  zoneExploreProgress={zoneExploreProgress}
-                />
-              )}
-            {showQuestsPanel &&
-              selectedQuestId >= 0 &&
-              selectedQuest &&
-              !selectedMarker &&
-              selectedQuest && (
-                <div className="w-[420px] border border border-black border-opacity-50 rounded-md mt-[35pfx] overflow-hidden flex flex-col justify-start items-start">
-                  <QuestDetailView
-                    selectedQuest={selectedQuest}
-                    refetchQuests={refetchQuests}
-                    onClickBack={handleQuestBack}
-                    inventoryItems={inventoryItems}
-                    questMapMarkers={questMapMarkers}
-                    onSelectQuest={onSelectQuest}
-                    playerInfo={playerInfo}
-                    allZones={allZones}
-                    allQuests={quests || []}
-                    setOverrideMapZone={setOverrideMapZone}
-                  />
-                </div>
-              )}
-            {showQuestsPanel && (selectedMarker || customRightSide) && (
-              <RightSidePanel
-                customRightSide={customRightSide}
-                selectedMarker={selectedMarker}
-                echoesOfZone={echoesOfZone}
-                lootRecommendations={lootRecommendations}
-                playerInfo={playerInfo}
-                getInfluence={getInfluence}
-                setCustomRightSide={setCustomRightSide}
-                setSelectedMarker={setSelectedMarker}
-              />
-            )}
-          </div>
+          </Suspense>
         </div>
       </div>
     </BTUIWindow>

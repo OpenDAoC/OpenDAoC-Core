@@ -4,11 +4,33 @@ const DISC_STORAGE_PREFIX = "fog_disc_zone_";
 export const EXPLORATION_POLYGONS_CACHE_CLEARED_EVENT =
   "bt:exploration-polygons-cache-cleared";
 
-export function clearExplorationPolygonsCache(): void {
+function normalizePlayerName(playerName?: string): string | undefined {
+  const normalized = playerName?.trim().toLowerCase();
+  return normalized ? encodeURIComponent(normalized) : undefined;
+}
+
+function getDiscoveredIdsStorageKey(
+  zoneId: number,
+  playerName?: string,
+): string | null {
+  const normalizedPlayerName = normalizePlayerName(playerName);
+  if (!normalizedPlayerName) {
+    return null;
+  }
+
+  return `${DISC_STORAGE_PREFIX}${normalizedPlayerName}_${zoneId}`;
+}
+
+export function clearExplorationPolygonsCache(playerName?: string): void {
+  const normalizedPlayerName = normalizePlayerName(playerName);
+  const keyPrefix = normalizedPlayerName
+    ? `${DISC_STORAGE_PREFIX}${normalizedPlayerName}_`
+    : DISC_STORAGE_PREFIX;
+
   try {
     for (let index = localStorage.length - 1; index >= 0; index -= 1) {
       const key = localStorage.key(index);
-      if (key?.startsWith(DISC_STORAGE_PREFIX)) {
+      if (key?.startsWith(keyPrefix)) {
         localStorage.removeItem(key);
       }
     }
@@ -40,9 +62,17 @@ export function pointInPolygon(
   return inside;
 }
 
-export function loadDiscoveredIds(zoneId: number): Set<string> {
+export function loadDiscoveredIds(
+  zoneId: number,
+  playerName?: string,
+): Set<string> {
+  const storageKey = getDiscoveredIdsStorageKey(zoneId, playerName);
+  if (!storageKey) {
+    return new Set();
+  }
+
   try {
-    const raw = localStorage.getItem(`${DISC_STORAGE_PREFIX}${zoneId}`);
+    const raw = localStorage.getItem(storageKey);
     if (!raw) return new Set();
     return new Set(JSON.parse(raw) as string[]);
   } catch {
@@ -50,12 +80,18 @@ export function loadDiscoveredIds(zoneId: number): Set<string> {
   }
 }
 
-export function saveDiscoveredIds(zoneId: number, ids: Set<string>): void {
+export function saveDiscoveredIds(
+  zoneId: number,
+  ids: Set<string>,
+  playerName?: string,
+): void {
+  const storageKey = getDiscoveredIdsStorageKey(zoneId, playerName);
+  if (!storageKey) {
+    return;
+  }
+
   try {
-    localStorage.setItem(
-      `${DISC_STORAGE_PREFIX}${zoneId}`,
-      JSON.stringify(Array.from(ids)),
-    );
+    localStorage.setItem(storageKey, JSON.stringify(Array.from(ids)));
   } catch {
     // Storage quota errors are non-fatal.
   }
@@ -64,8 +100,9 @@ export function saveDiscoveredIds(zoneId: number, ids: Set<string>): void {
 export function getDiscoveredPolygons(
   zoneId: number,
   polygons: ExplorationPolygon[],
+  playerName?: string,
 ): ExplorationPolygon[] {
-  const localIds = loadDiscoveredIds(zoneId);
+  const localIds = loadDiscoveredIds(zoneId, playerName);
   return polygons.filter(
     (polygon) => polygon.discovered || localIds.has(polygon.npcId),
   );

@@ -15,6 +15,8 @@
   "dependencies": {
     "@fortawesome/react-fontawesome": "^3.0.2",
     "@headlessui/react": "^2.2.7",
+    "@microsoft/signalr": "^10.0.0",
+    "@microsoft/signalr-protocol-msgpack": "^10.0.0",
     "@tailwindcss/postcss": "^4.1.12",
     "@tailwindcss/vite": "^4.1.12",
     "@tanstack/react-query": "^5.85.5",
@@ -59,6 +61,7 @@
     "autoprefixer": "^10.4.21",
     "husky": "^9.1.7",
     "lint-staged": "^16.2.7",
+    "playwright": "^1.55.0",
     "postcss": "^8.5.6",
     "prettier": "^3.6.2",
     "react": "^19.1.1",

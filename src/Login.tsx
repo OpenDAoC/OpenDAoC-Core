@@ -11,6 +11,7 @@ import { useListen } from "./hooks/useListen";
 import { useLoginConfig } from "./login/useLoginConfig";
 import { useLoginActions, LoginState } from "./login/useLoginActions";
 import { useCheckForUpdates } from "./login/useCheckForUpdates";
+import { signalRService } from "./services/signalRService";
 import { websocketService } from "./services/websocketService";
 import KeyBindingsPanel from "./login/KeyBindingsPanel";
 import {
@@ -137,6 +138,9 @@ function Login() {
   }, []);
 
   const returnToLogin = () => {
+    signalRService.disconnect().catch((error) => {
+      console.warn("Failed to disconnect SignalR:", error);
+    });
     clearExplorationPolygonsCache();
     setState("ready to login");
   };
@@ -217,6 +221,9 @@ function Login() {
       console.warn(
         "[Login] WS auth rejected — clearing token, returning to login",
       );
+      signalRService.disconnect().catch((error) => {
+        console.warn("Failed to disconnect SignalR:", error);
+      });
       clearExplorationPolygonsCache();
       setState("ready to login");
       setAutoLoginStatus("failed");

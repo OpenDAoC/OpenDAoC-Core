@@ -5,19 +5,20 @@ import DAoCButton from "../components/DAoCButton";
 
 import "react-toastify/dist/ReactToastify.css";
 import BTUIWindow from "../components/BTUIWindow";
-import Craft from ".";
 import { MessageType } from "../../websockets/MessageType";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { useClientStore } from "../../store/clientStore";
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { useListen } from "../../hooks/useListen";
-import Enhance from "../enhance";
 import { websocketService } from "../../services/websocketService";
 import { isTauri } from "../../http/http";
 
 type CraftTab = "Craft" | "Enhance";
+
+const Craft = lazy(() => import("."));
+const Enhance = lazy(() => import("../enhance"));
 
 const readSelectedTab = (): CraftTab => {
   const rawTab = localStorage.getItem("Tab");
@@ -39,6 +40,12 @@ const readSelectedTab = (): CraftTab => {
 
 function CraftContainer() {
   const [selectedTab, setSelectedTab] = useState<CraftTab>(readSelectedTab);
+  const [loadedTabs, setLoadedTabs] = useState<Record<CraftTab, boolean>>(
+    () => ({
+      Craft: true,
+      Enhance: readSelectedTab() === "Enhance",
+    }),
+  );
 
   const SIZE = {
     Width: 850,
@@ -83,6 +90,17 @@ function CraftContainer() {
   }, []);
 
   useEffect(() => {
+    setLoadedTabs((current) =>
+      current[selectedTab]
+        ? current
+        : {
+            ...current,
+            [selectedTab]: true,
+          },
+    );
+  }, [selectedTab]);
+
+  useEffect(() => {
     if (!playerInfo) return;
 
     if (
@@ -122,6 +140,12 @@ function CraftContainer() {
 
   const BUTTON_BAR_H = 40;
 
+  const renderLoadingState = () => (
+    <div className="flex h-full items-center justify-center text-xl text-[#f4e5b1]">
+      Loading {selectedTab.toLowerCase()}...
+    </div>
+  );
+
   return (
     <BTUIWindow
       width={SIZE.Width}
@@ -140,30 +164,36 @@ function CraftContainer() {
           className="absolute inset-x-0 top-0 pl-[11px] pr-[34px] overflow-hidden"
           style={{ bottom: `${BUTTON_BAR_H}px` }}
         >
-          <div
-            className={`w-full h-full ${selectedTab === "Craft" ? "" : "hidden"}`}
-          >
-            <Craft
-              playerInfo={playerInfo}
-              updatePlayerInfo={refetch}
-              chosenCraftSkill={chosenCraftSkill}
-              setChosenCraftSkill={setChosenCraftSkill}
-              inventoryItems={inventoryItems}
-              refetchInventory={refetchInventory}
-            />
-          </div>
-          <div
-            className={`w-full h-full ${selectedTab === "Enhance" ? "" : "hidden"}`}
-          >
-            <Enhance
-              playerInfo={playerInfo}
-              updatePlayerInfo={refetch}
-              chosenCraftSkill={chosenCraftSkill}
-              setChosenCraftSkill={setChosenCraftSkill}
-              inventoryItems={inventoryItems}
-              refetchInventory={refetchInventory}
-            />
-          </div>
+          <Suspense fallback={renderLoadingState()}>
+            {loadedTabs.Craft ? (
+              <div
+                className={`w-full h-full ${selectedTab === "Craft" ? "" : "hidden"}`}
+              >
+                <Craft
+                  playerInfo={playerInfo}
+                  updatePlayerInfo={refetch}
+                  chosenCraftSkill={chosenCraftSkill}
+                  setChosenCraftSkill={setChosenCraftSkill}
+                  inventoryItems={inventoryItems}
+                  refetchInventory={refetchInventory}
+                />
+              </div>
+            ) : null}
+            {loadedTabs.Enhance ? (
+              <div
+                className={`w-full h-full ${selectedTab === "Enhance" ? "" : "hidden"}`}
+              >
+                <Enhance
+                  playerInfo={playerInfo}
+                  updatePlayerInfo={refetch}
+                  chosenCraftSkill={chosenCraftSkill}
+                  setChosenCraftSkill={setChosenCraftSkill}
+                  inventoryItems={inventoryItems}
+                  refetchInventory={refetchInventory}
+                />
+              </div>
+            ) : null}
+          </Suspense>
         </div>
 
         {/* Tab button bar pinned to the bottom */}

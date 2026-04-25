@@ -98,7 +98,11 @@ const QuestDetailView: React.FC<QuestDetailViewProps> = ({
 
           return [
             zoneId,
-            getDiscoveredPolygons(zoneId, response.polygons ?? []),
+            getDiscoveredPolygons(
+              zoneId,
+              response.polygons ?? [],
+              playerInfo?.name,
+            ),
           ] as const;
         } catch (error) {
           console.error(

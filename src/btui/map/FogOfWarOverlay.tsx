@@ -11,6 +11,7 @@ import {
   pointInPolygon,
   saveDiscoveredIds,
 } from "./exploration";
+import { usePlayerInfo } from "../components/PlayerInfoProvider";
 
 const MAP_PX = 588;
 const ZONE_UNITS = 65536;
@@ -190,6 +191,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   playerMapAreaWidth,
   playerMapAreaHeight,
 }) => {
+  const { playerInfo } = usePlayerInfo();
   const [polygons, setPolygons] = useState<ExplorationPolygon[]>([]);
   const [polygonsLoadedForZone, setPolygonsLoadedForZone] = useState<
     number | undefined
@@ -206,13 +208,16 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   const localDiscoveredIds = useRef<Map<number, Set<string>>>(new Map());
   const getLocalIds = (zoneId: number): Set<string> => {
     if (!localDiscoveredIds.current.has(zoneId))
-      localDiscoveredIds.current.set(zoneId, loadDiscoveredIds(zoneId));
+      localDiscoveredIds.current.set(
+        zoneId,
+        loadDiscoveredIds(zoneId, playerInfo?.name),
+      );
     return localDiscoveredIds.current.get(zoneId)!;
   };
   const addLocalId = (zoneId: number, npcId: string): void => {
     const ids = getLocalIds(zoneId);
     ids.add(npcId);
-    saveDiscoveredIds(zoneId, ids);
+    saveDiscoveredIds(zoneId, ids, playerInfo?.name);
   };
   // Tracks which zone the component is currently showing — used to discard
   // fetchPolygons responses that arrive after the player switched zones.
@@ -225,6 +230,10 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   const polygonsByZoneRef = useRef<Map<number, ExplorationPolygon[]>>(
     new Map(),
   );
+  useEffect(() => {
+    localDiscoveredIds.current.clear();
+  }, [playerInfo?.name]);
+
   // Latest player position stored in refs so the zone-change fetch can do
   // an immediate teleport check without needing extra effect dependencies.
   const playerXRef = useRef<number | undefined>(undefined);

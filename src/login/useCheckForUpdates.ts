@@ -5,6 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { platform } from "@tauri-apps/plugin-os";
 import { getVersion } from "@tauri-apps/api/app";
 import { isTauri } from "../http/http";
+import { shouldSkipLauncherAutoUpdate } from "../config";
 
 const LAUNCHER_MANIFEST_URL = "https://patch.blackthorn-daoc.com/launcher.json";
 
@@ -32,6 +33,11 @@ export function useCheckForUpdates(_params: UseCheckForUpdatesParams) {
 
   const checkForUpdates = async (): Promise<void> => {
     if (!isTauri) return;
+    if (shouldSkipLauncherAutoUpdate()) {
+      console.log("[Updater] skipped launcher auto-update for local API");
+      return;
+    }
+
     try {
       const response = await fetch(LAUNCHER_MANIFEST_URL);
       if (!response.ok) {

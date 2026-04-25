@@ -9,6 +9,7 @@ import { isTauri, httpGet, httpPost } from "../http/http";
 import { setAuthToken } from "../util";
 import { useClientStore } from "../store/clientStore";
 import { usePlayerInfo } from "../btui/components/PlayerInfoProvider";
+import { signalRService } from "../services/signalRService";
 import { websocketService } from "../services/websocketService";
 import * as path from "@tauri-apps/api/path";
 
@@ -256,6 +257,12 @@ export function useLoginActions({
             "Failed to connect to game server. Run the launcher as administrator.",
           );
           return false;
+        }
+
+        try {
+          await signalRService.connect(token);
+        } catch (error) {
+          console.warn("Failed to connect to SignalR:", error);
         }
 
         setState("logged in");
