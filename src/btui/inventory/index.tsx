@@ -9,6 +9,7 @@ import { InventoryItem } from "../auctionhouse";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { WindowType, getItemImageUrl2 } from "../../util";
+import { useIconVersion } from "../hooks/useIconVersion";
 import {
   moveVaultItemsToBackpack,
   salvageItems,
@@ -46,6 +47,7 @@ function InventoryWindow() {
   };
 
   const { playerInfo } = usePlayerInfo();
+  const { iconVersion } = useIconVersion();
   const [viewingVault, setViewingVault] = useState(false);
   const { inventoryItems, refetchInventory } = usePlayerInventory(viewingVault);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -375,7 +377,13 @@ function InventoryWindow() {
             >
               <div
                 className="w-[16px] h-[16px] rounded"
-                style={{ background: getItemImageUrl2(material.model, 0.5) }}
+                style={{
+                  background: getItemImageUrl2(
+                    material.model,
+                    0.5,
+                    iconVersion,
+                  ),
+                }}
               ></div>
               <div className="flex-1 truncate text-left">{material.name}</div>
               <div className="text-neutral-300">x{material.count}</div>
@@ -625,7 +633,11 @@ function InventoryWindow() {
                                 isBeingSalvaged ? "animate-pulse" : ""
                               }`}
                               style={{
-                                background: getItemImageUrl2(item.model, 0.75),
+                                background: getItemImageUrl2(
+                                  item.model,
+                                  0.75,
+                                  iconVersion,
+                                ),
                               }}
                             ></div>
                           </Tooltip>

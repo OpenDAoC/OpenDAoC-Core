@@ -10,6 +10,7 @@ import ConfirmDialog from "./ConfirmDialog";
 import { useState } from "react";
 import { Quest, QuestStep } from "../../models/Quest";
 import { usePlayerInfo } from "./PlayerInfoProvider";
+import { useIconVersion } from "../hooks/useIconVersion";
 
 interface Props {
   quest?: Quest;
@@ -25,6 +26,7 @@ export default function DetailedQuestNew({
   onClickBack,
 }: Props) {
   const { playerInfo } = usePlayerInfo();
+  const { iconVersion } = useIconVersion();
   const currentStep = quest?.steps?.find(
     (step) => step.id === quest?.currentStepId,
   );
@@ -77,6 +79,7 @@ export default function DetailedQuestNew({
                                   background: getItemImageUrl2(
                                     trashloot.model,
                                     1,
+                                    iconVersion,
                                   ),
                                 }}
                                 className="mr-1 rounded-lg cursor-pointer border border-transparent w-[33px] h-[32px]"

@@ -11,6 +11,7 @@ import {
   getRealmName,
 } from "../../util";
 import DAoCButton from "../components/DAoCButton";
+import { useIconVersion } from "../hooks/useIconVersion";
 
 import "react-toastify/dist/ReactToastify.css";
 import { useInterval } from "../../hooks/useInterval";
@@ -51,6 +52,7 @@ const CraftItemButton = React.memo(
     onAddToQueue: (item: CraftRecipe, count: number) => void;
     categoryName?: string;
   }) => {
+    const { iconVersion } = useIconVersion();
     const displayName = categoryName
       ? item.name.replace(" " + categoryName, "")
       : item.name;
@@ -87,6 +89,7 @@ const CraftItemButton = React.memo(
                 background: getItemImageUrl2(
                   item?.item?.model,
                   categoryName ? 0.75 : 1,
+                  iconVersion,
                 ),
               }}
               className={`mr-1 rounded-lg cursor-pointer border border-transparent ${
@@ -132,6 +135,7 @@ function Craft({
   playerInfo,
   updatePlayerInfo,
 }: Props) {
+  const { iconVersion } = useIconVersion();
   const [selectedItem, setSelectedItem] = useState<CraftRecipe | undefined>(
     undefined,
   ); //craftData[0]);
@@ -1030,6 +1034,7 @@ function Craft({
                               background: getItemImageUrl2(
                                 queueItem?.item?.item?.model,
                                 0.675,
+                                iconVersion,
                               ),
                             }}
                             className="rounded-lg cursor-pointer border border-transparent w-[24px] h-[24px]"
@@ -1070,13 +1075,14 @@ function Craft({
                             background: getItemImageUrl2(
                               ingredient?.info?.model || 1,
                               1.5,
+                              iconVersion,
                             ),
                           }}
                           className="relative mr-px rounded-lg cursor-pointer border border-transparent w-[48px] h-[48px]"
                         ></div>
 
-                        <div className="text-left pl-1 leading-none rounded-md bg-neutral-800 border border-black h-[48px] flex justify-center items-start flex-col min-w-[145px]">
-                          <div className="ysabeauBold text-xs">
+                        <div className="text-left pl-1 leading-none rounded-md bg-neutral-800 border border-black h-[48px] flex justify-center items-start flex-col flex-1 min-w-0 overflow-hidden">
+                          <div className="ysabeauBold text-xs truncate w-full">
                             {ingredient.info?.name}
                           </div>
                           <div className="w-full flex justify-between items-center">
@@ -1126,6 +1132,7 @@ function Craft({
                             background: getItemImageUrl2(
                               selectedItem?.item?.model,
                               2,
+                              iconVersion,
                             ),
                           }}
                           className="rounded-lg cursor-pointer border border-neutral-600 w-[64px] h-[64px]"
@@ -1163,13 +1170,14 @@ function Craft({
                                 background: getItemImageUrl2(
                                   ingredient?.info?.model || 1,
                                   1.5,
+                                  iconVersion,
                                 ),
                               }}
                               className="relative mr-px rounded-lg cursor-pointer border border-transparent w-[48px] h-[48px]"
                             ></div>
 
-                            <div className="text-left pl-1 leading-none rounded-md bg-neutral-800 border border-black h-[48px] flex justify-center items-start flex-col min-w-[145px]">
-                              <div className="ysabeauBold text-xs">
+                            <div className="text-left pl-1 leading-none rounded-md bg-neutral-800 border border-black h-[48px] flex justify-center items-start flex-col flex-1 min-w-0 overflow-hidden">
+                              <div className="ysabeauBold text-xs truncate w-full">
                                 {ingredient.info?.name}
                               </div>
                               <div className="w-full flex justify-between items-center">

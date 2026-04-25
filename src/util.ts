@@ -500,7 +500,7 @@ export const iconBgCss = (
   const loc = baseIconId % 100;
   const col = loc % 10;
   const row = Math.floor(loc / 10);
-  return `url(${sheet}) -${col * size}px -${row * size}px/${size * 10}px ${size * 10}px`;
+  return `url(${sheet}) -${col * size}px -${row * size}px/${size * 10}px ${size * 10}px border-box`;
 };
 
 export const renderItemIcon = (iconLocation: number, sizeInPx: number = 32) => {
@@ -552,7 +552,12 @@ export const renderSpellIcon = (
 ): string => {
   return iconBgCss(iconLocation, sizeInPx, version) ?? "";
 };
-export const getItemImageUrl2 = (itemModel: number, scale: number) => {
+export const getItemImageUrl2 = (
+  itemModel: number,
+  scale: number,
+  version: "old" | "new" = "old",
+) => {
+  const dir = version === "new" ? "/icons/items/new" : "/icons/items";
   const icon = icons.find((a) => a.itemModelId === itemModel);
   if (icon) {
     let page = Math.floor(icon.iconLocation / 100);
@@ -570,36 +575,36 @@ export const getItemImageUrl2 = (itemModel: number, scale: number) => {
     let sheetSize = 320 * scale;
 
     if (page === 2) {
-      return `url(/icons/items/WPN_${
+      return `url(${dir}/WPN_${
         700 + page * 100
-      }.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+      }.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
     }
     if (page === 3) {
-      return `url(/icons/items/itm3_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+      return `url(${dir}/itm3_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
     }
     if (page === 5) {
-      return `url(/icons/items/itm1300.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+      return `url(${dir}/itm1300.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
     }
     if (page === 9) {
-      return `url(/icons/items/WPN_900.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+      return `url(${dir}/WPN_900.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
     }
     if (page === 12) {
-      return `url(/icons/items/itm1_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+      return `url(${dir}/itm1_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
     }
     if (page === 13) {
-      return `url(/icons/items/itm1300.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+      return `url(${dir}/itm1300.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
     }
     if (page === 14) {
-      return `url(/icons/items/itm14_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+      return `url(${dir}/itm14_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
     }
     if (page === 25) {
-      return `url(/icons/items/WPN_1100.bmp) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+      return `url(${dir}/WPN_1100.bmp) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
     }
     //return `url(${itmpage1}) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`
     if (page === 1) {
-      return `url(/icons/items/itm1_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+      return `url(${dir}/itm1_b.jpg) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
     }
-    return `url(/icons/items/itm${page}_b.bmp) -${x}px -${y}px/${sheetSize}px ${sheetSize}px`;
+    return `url(${dir}/itm${page}_b.bmp) -${x}px -${y}px/${sheetSize}px ${sheetSize}px border-box`;
   }
   return "";
 };

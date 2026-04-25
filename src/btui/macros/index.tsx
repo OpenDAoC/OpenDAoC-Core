@@ -22,6 +22,8 @@ import {
 import DAoCButton from "../components/DAoCButton";
 import BTUIWindow from "../components/BTUIWindow";
 import ConfirmDialog from "../components/ConfirmDialog";
+import IconVersionPicker from "../components/IconVersionPicker";
+import { useIconVersion } from "../hooks/useIconVersion";
 import {
   getMacroEditorData,
   MacroEditorCharge,
@@ -118,7 +120,7 @@ const getSkillBorderId = (skill: BuilderSkillOption): number => {
   return icon_data.find((e) => e.spellId === skill.icon)?.borderId ?? -1;
 };
 
-const ICON_VERSION_KEY = "bt_macro_icon_version";
+// ICON_VERSION_KEY moved to useIconVersion hook (bt_icon_version)
 
 const DEFAULT_ICON = 14347;
 const MACRO_SLOT_COUNT = 13;
@@ -516,17 +518,7 @@ function Macros() {
   const [dragOverSlotIndex, setDragOverSlotIndex] = useState<number | null>(
     null,
   );
-  const [iconVersion, setIconVersion] = useState<IconVersion>(() =>
-    localStorage.getItem(ICON_VERSION_KEY) === "new" ? "new" : "old",
-  );
-
-  const toggleIconVersion = () => {
-    setIconVersion((v) => {
-      const next: IconVersion = v === "old" ? "new" : "old";
-      localStorage.setItem(ICON_VERSION_KEY, next);
-      return next;
-    });
-  };
+  const { iconVersion, setIconVersion, showPicker } = useIconVersion();
   const dragTypeRef = useRef<"slot" | "skill" | null>(null);
   const dragSkillRef = useRef<BuilderSkillOption | null>(null);
 
@@ -861,6 +853,7 @@ function Macros() {
       authStatus={authStatus}
     >
       <div id="mainBTUI">
+        {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
         {/* Right border overlay — bg_152p cover-scales to 1151×756 on this container,
             clipping the right 59px. This div pins the right edge of the frame image. */}
         <div
@@ -912,35 +905,6 @@ function Macros() {
               >
                 Popular Macros
               </DAoCButton>
-              {/* Icon style toggle */}
-              <button
-                onClick={toggleIconVersion}
-                title={
-                  iconVersion === "new"
-                    ? "Switch to classic icons"
-                    : "Switch to new icons"
-                }
-                className="ml-auto flex items-center gap-2 rounded-lg border border-neutral-700/60 bg-neutral-900/60 px-3 py-1.5 hover:border-neutral-500/60 transition-colors cursor-pointer select-none focus:outline-none"
-              >
-                <span
-                  className={`text-[11px] font-medium transition-colors ${iconVersion === "old" ? "text-neutral-100" : "text-neutral-500"}`}
-                >
-                  Classic
-                </span>
-                {/* track */}
-                <div
-                  className={`relative w-[34px] h-[18px] shrink-0 rounded-full overflow-hidden transition-colors duration-200 ${iconVersion === "new" ? "bg-amber-500" : "bg-neutral-600"}`}
-                >
-                  <span
-                    className={`absolute top-[2px] h-[14px] w-[14px] rounded-full bg-white shadow-sm transition-all duration-200 ${iconVersion === "new" ? "left-[18px]" : "left-[2px]"}`}
-                  />
-                </div>
-                <span
-                  className={`text-[11px] font-medium transition-colors ${iconVersion === "new" ? "text-amber-300" : "text-neutral-500"}`}
-                >
-                  New
-                </span>
-              </button>
             </div>
 
             {isLoading && (

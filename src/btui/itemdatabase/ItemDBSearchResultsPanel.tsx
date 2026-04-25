@@ -3,6 +3,7 @@ import ItemTooltip from "../components/ItemTooltip";
 import { getItemImageUrl2 } from "../../util";
 import { InventoryItem } from "../auctionhouse/types";
 import ItemDetailsPanel from "./ItemDetailsPanel";
+import { useIconVersion } from "../hooks/useIconVersion";
 
 interface ItemDBSearchResultsPanelProps {
   visible: boolean;
@@ -34,6 +35,7 @@ export default function ItemDBSearchResultsPanel({
   onSort,
   onZoneClick,
 }: ItemDBSearchResultsPanelProps) {
+  const { iconVersion } = useIconVersion();
   return (
     <div
       className={`flex-grow overflow-hidden h-[418px] rounded-md flex ${visible ? "block" : "hidden"}`}
@@ -118,7 +120,7 @@ export default function ItemDBSearchResultsPanel({
                 >
                   <div
                     style={{
-                      background: getItemImageUrl2(item?.model, 1),
+                      background: getItemImageUrl2(item?.model, 1, iconVersion),
                     }}
                     className="mr-1 cursor-pointer border border-transparent w-[32px] h-[32px]"
                   ></div>

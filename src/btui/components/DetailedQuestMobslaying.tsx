@@ -11,6 +11,7 @@ import { useState, useEffect, useMemo } from "react";
 import { MapMarker, Quest, QuestStep } from "../../models/Quest";
 import { MapZone } from "../../models/MapZone";
 import { usePlayerInfo } from "./PlayerInfoProvider";
+import { useIconVersion } from "../hooks/useIconVersion";
 
 interface Props {
   quest?: Quest;
@@ -33,6 +34,7 @@ export default function DetailedQuestMobslaying({
   questMapMarkers,
 }: Props) {
   const { playerInfo } = usePlayerInfo();
+  const { iconVersion } = useIconVersion();
   const mapMarkersByZone = useMemo(() => {
     const groups = groupByKey(questMapMarkers, "zoneId");
     const keys = Object.keys(groups);
@@ -288,7 +290,11 @@ export default function DetailedQuestMobslaying({
                         <div className="flex flex-col items-center">
                           <div
                             style={{
-                              background: getItemImageUrl2(reward.model, 1.5),
+                              background: getItemImageUrl2(
+                                reward.model,
+                                1.5,
+                                iconVersion,
+                              ),
                             }}
                             className="relative mr-px rounded-lg cursor-pointer border border-neutral-600 w-[48px] h-[48px]"
                           />
@@ -347,7 +353,11 @@ export default function DetailedQuestMobslaying({
                           >
                             <div
                               style={{
-                                background: getItemImageUrl2(reward.model, 1.5),
+                                background: getItemImageUrl2(
+                                  reward.model,
+                                  1.5,
+                                  iconVersion,
+                                ),
                               }}
                               className={`relative mr-px rounded-lg w-[48px] h-[48px] border-2 ${
                                 isSelected

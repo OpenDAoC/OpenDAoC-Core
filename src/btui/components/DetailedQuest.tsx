@@ -11,6 +11,7 @@ import ConfirmDialog from "./ConfirmDialog";
 import { useState, useEffect } from "react";
 import { Quest, QuestStep } from "../../models/Quest";
 import { usePlayerInfo } from "./PlayerInfoProvider";
+import { useIconVersion } from "../hooks/useIconVersion";
 
 interface Props {
   quest?: Quest;
@@ -26,6 +27,7 @@ export default function DetailedQuest({
   onClickBack,
 }: Props) {
   const { playerInfo } = usePlayerInfo();
+  const { iconVersion } = useIconVersion();
   const renderStepDescription = (step: QuestStep) => {
     if (true) {
       return (
@@ -51,7 +53,11 @@ export default function DetailedQuest({
                     <div className="flex justify-start items-center">
                       <div
                         style={{
-                          background: getItemImageUrl2(trashloot.model, 1),
+                          background: getItemImageUrl2(
+                            trashloot.model,
+                            1,
+                            iconVersion,
+                          ),
                         }}
                         className="mr-1 rounded-lg cursor-pointer border border-transparent w-[33px] h-[32px]"
                       ></div>
@@ -340,7 +346,11 @@ export default function DetailedQuest({
                         <div className="flex flex-col items-center">
                           <div
                             style={{
-                              background: getItemImageUrl2(reward.model, 1.5),
+                              background: getItemImageUrl2(
+                                reward.model,
+                                1.5,
+                                iconVersion,
+                              ),
                             }}
                             className="relative mr-px rounded-lg cursor-pointer border border-neutral-600 w-[48px] h-[48px]"
                           />
@@ -399,7 +409,11 @@ export default function DetailedQuest({
                           >
                             <div
                               style={{
-                                background: getItemImageUrl2(reward.model, 1.5),
+                                background: getItemImageUrl2(
+                                  reward.model,
+                                  1.5,
+                                  iconVersion,
+                                ),
                               }}
                               className={`relative mr-px rounded-lg w-[48px] h-[48px] border-2 ${
                                 isSelected
