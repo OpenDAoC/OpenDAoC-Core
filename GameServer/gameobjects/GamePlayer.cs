@@ -11856,7 +11856,24 @@ namespace DOL.GS
             {
                 lock (_craftingLock)
                 {
-                    m_craftingSkills = GetCraftDict(DBCharacter);
+                    m_craftingSkills = new Dictionary<eCraftingSkill, int>();
+
+                    IEnumerable<DbCoreCharacter> accountCharacters = Client?.Account?.Characters?
+                        .Where(character => character != null && character.Realm == DBCharacter.Realm)
+                        ?? Enumerable.Empty<DbCoreCharacter>();
+
+                    foreach (DbCoreCharacter character in accountCharacters)
+                    {
+                        Dictionary<eCraftingSkill, int> characterSkills = GetCraftDict(character);
+                        foreach (KeyValuePair<eCraftingSkill, int> skill in characterSkills)
+                        {
+                            if (!m_craftingSkills.TryGetValue(skill.Key, out int currentValue) || skill.Value > currentValue)
+                                m_craftingSkills[skill.Key] = skill.Value;
+                        }
+                    }
+
+                    if (m_craftingSkills.Count == 0)
+                        m_craftingSkills = GetCraftDict(DBCharacter);
                 }
 
                 SetPrimaryCraftingSkill(GetInitialPrimaryCraftingSkill());
