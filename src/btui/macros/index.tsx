@@ -17,6 +17,7 @@ import {
   BORDER_COLOR,
   getItemImageUrl2,
   WindowType,
+  type IconVersion,
 } from "../../util";
 import DAoCButton from "../components/DAoCButton";
 import BTUIWindow from "../components/BTUIWindow";
@@ -116,6 +117,8 @@ const getSkillBorderId = (skill: BuilderSkillOption): number => {
   // abilities: look up by skill.icon as spellId
   return icon_data.find((e) => e.spellId === skill.icon)?.borderId ?? -1;
 };
+
+const ICON_VERSION_KEY = "bt_macro_icon_version";
 
 const DEFAULT_ICON = 14347;
 const MACRO_SLOT_COUNT = 13;
@@ -234,12 +237,16 @@ const getEditableMacroSlots = (command: string) => {
   );
 };
 
-const getIconBackground = (spellId?: number, sizeInPx: number = 32) => {
+const getIconBackground = (
+  spellId?: number,
+  sizeInPx: number = 32,
+  version: IconVersion = "old",
+) => {
   const location = icon_data.find(
     (icon) => icon.spellId === spellId,
   )?.iconLocation;
   if (location === undefined) return undefined;
-  return iconBgCss(location, sizeInPx) ?? undefined;
+  return iconBgCss(location, sizeInPx, version) ?? undefined;
 };
 
 // Returns iconLocation from icon_data.json for any skill type.
@@ -259,17 +266,25 @@ const getSkillIconLocation = (
       (skill.iconLocation !== undefined ? skill.iconLocation + 500 : undefined)
     );
   }
-  // abilities: fall back to skill.icon as a spellId lookup
-  return icon_data.find((e) => e.iconId === skill.icon && e.type === "other")
-    ?.iconLocation;
+  // abilities: skill.icon from the server is a spellId — look it up in the
+  // regular spell entries first. Fall back to iconId lookup in "other" entries
+  // for abilities that use a raw ability-icon ID instead.
+  return (
+    icon_data.find((e) => e.spellId === skill.icon)?.iconLocation ??
+    (icon_data as any[]).find(
+      (e) => e.iconId === skill.icon && e.type === "other",
+    )?.iconLocation
+  );
 };
 
 const getSkillIconBackground = (
   skill: BuilderSkillOption,
   sizeInPx: number,
+  version: IconVersion = "old",
 ) => {
   const location = getSkillIconLocation(skill);
-  if (location !== undefined) return iconBgCss(location, sizeInPx) ?? undefined;
+  if (location !== undefined)
+    return iconBgCss(location, sizeInPx, version) ?? undefined;
   return undefined;
 };
 
@@ -280,8 +295,9 @@ const getSlotIconBackground = (
   items: MacroEditorItem[],
   charges: MacroEditorCharge[],
   sizeInPx: number,
+  version: IconVersion = "old",
 ): string | undefined => {
-  if (skill) return getSkillIconBackground(skill, sizeInPx);
+  if (skill) return getSkillIconBackground(skill, sizeInPx, version);
   const trimmed = slot.trim();
   const itemScale = sizeInPx / 32;
   // useitem|itemId — item.icon is a model ID, look up via icon_data.json
@@ -500,6 +516,17 @@ function Macros() {
   const [dragOverSlotIndex, setDragOverSlotIndex] = useState<number | null>(
     null,
   );
+  const [iconVersion, setIconVersion] = useState<IconVersion>(() =>
+    localStorage.getItem(ICON_VERSION_KEY) === "new" ? "new" : "old",
+  );
+
+  const toggleIconVersion = () => {
+    setIconVersion((v) => {
+      const next: IconVersion = v === "old" ? "new" : "old";
+      localStorage.setItem(ICON_VERSION_KEY, next);
+      return next;
+    });
+  };
   const dragTypeRef = useRef<"slot" | "skill" | null>(null);
   const dragSkillRef = useRef<BuilderSkillOption | null>(null);
 
@@ -885,6 +912,35 @@ function Macros() {
               >
                 Popular Macros
               </DAoCButton>
+              {/* Icon style toggle */}
+              <button
+                onClick={toggleIconVersion}
+                title={
+                  iconVersion === "new"
+                    ? "Switch to classic icons"
+                    : "Switch to new icons"
+                }
+                className="ml-auto flex items-center gap-2 rounded-lg border border-neutral-700/60 bg-neutral-900/60 px-3 py-1.5 hover:border-neutral-500/60 transition-colors cursor-pointer select-none focus:outline-none"
+              >
+                <span
+                  className={`text-[11px] font-medium transition-colors ${iconVersion === "old" ? "text-neutral-100" : "text-neutral-500"}`}
+                >
+                  Classic
+                </span>
+                {/* track */}
+                <div
+                  className={`relative w-[34px] h-[18px] shrink-0 rounded-full overflow-hidden transition-colors duration-200 ${iconVersion === "new" ? "bg-amber-500" : "bg-neutral-600"}`}
+                >
+                  <span
+                    className={`absolute top-[2px] h-[14px] w-[14px] rounded-full bg-white shadow-sm transition-all duration-200 ${iconVersion === "new" ? "left-[18px]" : "left-[2px]"}`}
+                  />
+                </div>
+                <span
+                  className={`text-[11px] font-medium transition-colors ${iconVersion === "new" ? "text-amber-300" : "text-neutral-500"}`}
+                >
+                  New
+                </span>
+              </button>
             </div>
 
             {isLoading && (
@@ -935,7 +991,11 @@ function Macros() {
                               <div
                                 className="w-[28px] h-[28px] rounded-md shrink-0 border border-neutral-700/50 bg-neutral-800"
                                 style={{
-                                  background: getIconBackground(macro.icon, 28),
+                                  background: getIconBackground(
+                                    macro.icon,
+                                    28,
+                                    iconVersion,
+                                  ),
                                 }}
                               />
                               <div className="min-w-0 flex-1">
@@ -1000,6 +1060,7 @@ function Macros() {
                             background: getIconBackground(
                               currentMacro.icon,
                               46,
+                              iconVersion,
                             ),
                             imageRendering: "pixelated",
                           }}
@@ -1144,6 +1205,7 @@ function Macros() {
                                           items,
                                           charges,
                                           40,
+                                          iconVersion,
                                         ),
                                         boxShadow: skill
                                           ? `inset 0 0 0 2px ${BORDER_COLOR[getSkillBorderId(skill)] ?? BORDER_COLOR[-1]}`
@@ -1357,8 +1419,11 @@ function Macros() {
                                       className="w-full h-full rounded-md bg-neutral-800"
                                       style={{
                                         background:
-                                          getSkillIconBackground(skill, 38) ??
-                                          "#1a1a1a",
+                                          getSkillIconBackground(
+                                            skill,
+                                            38,
+                                            iconVersion,
+                                          ) ?? "#1a1a1a",
                                         boxShadow: `inset 0 0 0 2px ${BORDER_COLOR[getSkillBorderId(skill)] ?? BORDER_COLOR[-1]}`,
                                         imageRendering: "pixelated",
                                       }}
@@ -1492,7 +1557,11 @@ function Macros() {
                   <div
                     className="w-[36px] h-[36px] rounded-md border border-neutral-700 shrink-0"
                     style={{
-                      background: getIconBackground(currentMacro.icon, 36),
+                      background: getIconBackground(
+                        currentMacro.icon,
+                        36,
+                        iconVersion,
+                      ),
                       imageRendering: "pixelated",
                     }}
                   />
@@ -1549,7 +1618,11 @@ function Macros() {
                             : "border-neutral-700/60 hover:border-amber-400/50 hover:scale-110"
                         }`}
                         style={{
-                          background: renderSpellIcon(spell.iconLocation, 52),
+                          background: renderSpellIcon(
+                            spell.iconLocation,
+                            52,
+                            iconVersion,
+                          ),
                           imageRendering: "pixelated",
                         }}
                       />

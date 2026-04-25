@@ -481,7 +481,7 @@ export const resolveSheet = (
   if (page >= 0 && page <= 400) return `${prefix}/spl_${page}.bmp`;
   if (page >= 500 && page <= 800) return `${cbtPrefix}/cbt_${page}.bmp`;
   if (page === 1800) return `${prefix}/spl_1800.bmp`;
-  if (page === 1600) return `/icons/spells/skl_1600.bmp`;
+  if (page === 1600) return `${prefix}/skl_1600.bmp`;
   return null;
 };
 
@@ -548,8 +548,9 @@ export const renderStyleIcon = (
 export const renderSpellIcon = (
   iconLocation: number,
   sizeInPx: number = 32,
+  version: IconVersion = "old",
 ): string => {
-  return iconBgCss(iconLocation, sizeInPx) ?? "";
+  return iconBgCss(iconLocation, sizeInPx, version) ?? "";
 };
 export const getItemImageUrl2 = (itemModel: number, scale: number) => {
   const icon = icons.find((a) => a.itemModelId === itemModel);
