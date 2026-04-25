@@ -787,7 +787,7 @@ namespace Blackthorn.GS
 
             int targetLevel = objective.Target.LevelToUse > 0 ? objective.Target.LevelToUse : objective.Target.Level;
             int recommendedLevel = Math.Max(1, targetLevel + (objective.IsNamed ? 1 : 0));
-            long rewardXp = CalculateRewardXp(targetLevel, objective.KillCount, objective.IsNamed, isAreaQuest);
+            long rewardXp = CalculateRewardXp(targetLevel, objective.KillCount, objective.IsNamed, isAreaQuest, objective.IsBookRecovery);
             long rewardMoney = CalculateRewardMoney(targetLevel, objective.KillCount, objective.IsNamed);
             ushort questZoneId = objective.Target.CurrentZone?.ID ?? zone.ID;
             if (questZoneId == 0)
@@ -923,7 +923,7 @@ namespace Blackthorn.GS
                 new[] { (trigger, (IEnumerable<DBTriggerResult>)triggerResults) });
             step.Dirty = true;
             GameServer.Database.SaveObject(step);
-
+                
             bool refreshed = GameObject.RefreshQuest(dbQuest.ID);
             if (!refreshed)
             {
@@ -965,13 +965,21 @@ namespace Blackthorn.GS
             };
         }
 
-        private static long CalculateRewardXp(int targetLevel, int killCount, bool isNamed, bool isAreaQuest)
+        private static long CalculateRewardXp(int targetLevel, int killCount, bool isNamed, bool isAreaQuest, bool isBookRecovery)
         {
             long baseExp = GameServer.ServerRules.GetExperienceForLiving(Math.Max(1, targetLevel));
-            double countMultiplier = Math.Max(1.0, killCount);
+            double countMultiplier = isBookRecovery
+                ? GetExpectedBookRecoveryKillCount(targetLevel)
+                : Math.Max(1.0, killCount);
             double namedMultiplier = isNamed ? 4 : 1.0;
             double areaMultiplier = isAreaQuest ? 3: 3;
             return (long)(baseExp * countMultiplier * namedMultiplier * areaMultiplier);
+        }
+
+        private static double GetExpectedBookRecoveryKillCount(int targetLevel)
+        {
+            int dropChancePercent = targetLevel > 0 && targetLevel < 20 ? 20 : 10;
+            return Math.Max(1.0, 100.0 / dropChancePercent);
         }
 
         private static long CalculateRewardMoney(int targetLevel, int killCount, bool isNamed)

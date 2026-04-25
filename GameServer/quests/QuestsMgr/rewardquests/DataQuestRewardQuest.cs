@@ -2353,6 +2353,65 @@ namespace DOL.GS.Quests
         /// <summary>
         /// Finish the quest and update the player quest list
         /// </summary>
+        private bool ConsumeQuestCollectionItems()
+        {
+            if (m_questPlayer == null || Goals == null || Goals.Count == 0)
+            {
+                return false;
+            }
+
+            Dictionary<string, int> remainingItemsByTemplate = Goals
+                .Where(goal => goal != null && !string.IsNullOrWhiteSpace(goal.CollectionItemTemplate))
+                .GroupBy(goal => goal.CollectionItemTemplate)
+                .ToDictionary(group => group.Key, group => group.Count(), StringComparer.OrdinalIgnoreCase);
+
+            if (remainingItemsByTemplate.Count == 0)
+            {
+                return false;
+            }
+
+            bool removedAny = false;
+            foreach (DbInventoryItem item in m_questPlayer.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).ToList())
+            {
+                if (item == null || string.IsNullOrWhiteSpace(item.Id_nb))
+                {
+                    continue;
+                }
+
+                if (!remainingItemsByTemplate.TryGetValue(item.Id_nb, out int remainingCount) || remainingCount <= 0)
+                {
+                    continue;
+                }
+
+                if (!m_questPlayer.Inventory.RemoveItem(item))
+                {
+                    continue;
+                }
+
+                removedAny = true;
+                if (remainingCount == 1)
+                {
+                    remainingItemsByTemplate.Remove(item.Id_nb);
+                }
+                else
+                {
+                    remainingItemsByTemplate[item.Id_nb] = remainingCount - 1;
+                }
+
+                if (remainingItemsByTemplate.Count == 0)
+                {
+                    break;
+                }
+            }
+
+            if (removedAny)
+            {
+                m_questPlayer.Inventory.CommitChanges();
+            }
+
+            return removedAny;
+        }
+
         public virtual bool FinishQuest(GameObject obj)
         {
             if (m_questPlayer == null || m_charQuest == null || !m_charQuest.IsPersisted) return false;
@@ -2366,36 +2425,41 @@ namespace DOL.GS.Quests
             List<string> screenMsgsToShow = new List<string>();
             lock (m_questPlayer.Inventory.Lock)
             {
+                const string xpError = "Your XP is turned off, you must turn it on to complete this quest!";
+                const string rpError = "Your RP is turned off, you must turn it on to complete this quest!";
+
+                long effectiveRewardXP = EffectiveRewardXP(m_questPlayer);
+                if (effectiveRewardXP > 0)
+                {
+                    if (!m_questPlayer.GainXP)
+                    {
+                        QuestPlayer.Out.SendMessage(xpError, eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
+                        return false;
+                    }
+                    else if (RewardRP > 0 && !m_questPlayer.GainRP)
+                    {
+                        QuestPlayer.Out.SendMessage(rpError, eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
+                        return false;
+                    }
+                }
+
+                if (RewardRP > 0 && !m_questPlayer.GainRP)
+                {
+                    QuestPlayer.Out.SendMessage(rpError, eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
+                    return false;
+                }
+
+                ConsumeQuestCollectionItems();
+
                 if (m_questPlayer.Inventory.IsSlotsFree(m_finalRewards.Count + m_optionalRewardChoice.Count, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
                 {
-                    const string xpError = "Your XP is turned off, you must turn it on to complete this quest!";
-                    const string rpError = "Your RP is turned off, you must turn it on to complete this quest!";
-
-                    long effectiveRewardXP = EffectiveRewardXP(m_questPlayer);
                     if (effectiveRewardXP > 0)
                     {
-                        if (!m_questPlayer.GainXP) // deny finishing quest if xp or rp is turned off for player
-                        {
-                            QuestPlayer.Out.SendMessage(xpError, eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
-                            return false;
-                        }
-                        else if (RewardRP > 0 && !m_questPlayer.GainRP)
-                        {
-                            QuestPlayer.Out.SendMessage(rpError, eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
-                            return false;
-                        }
-
                         m_questPlayer.GainExperience(eXPSource.Quest, effectiveRewardXP);
                     }
 
                     if (RewardRP > 0)
                     {
-                        if (!m_questPlayer.GainRP)
-                        {
-                            QuestPlayer.Out.SendMessage(rpError, eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
-                            return false;
-                        }
-
                         m_questPlayer.GainRealmPoints(RewardRP);
                     }
 
