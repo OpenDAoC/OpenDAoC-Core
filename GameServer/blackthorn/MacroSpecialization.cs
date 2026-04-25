@@ -11,7 +11,7 @@ namespace DOL.GS
         SpellLine m_line = null;
         public MacroSpecialization(string keyname, string displayname, ushort icon) : base(keyname, displayname, icon)
         {
-            m_line = new SpellLine("Macros", "Macros", "Macros", true);
+            m_line = new SpellLine("Sequence", "Sequence", "Sequence", true);
         }
         public override bool Trainable
         {

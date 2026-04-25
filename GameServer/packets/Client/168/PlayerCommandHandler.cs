@@ -21,14 +21,14 @@ namespace DOL.GS.PacketHandler.Client.v168
             if (client.Player is BTPlayer recPlayer && recPlayer.IsRecording)
             {
                 string normalized = command.Length > 0 && command[0] == '&' ? "/" + command[1..] : command;
-                if (!normalized.StartsWith("/macros", System.StringComparison.OrdinalIgnoreCase))
+                if (!normalized.StartsWith("/sequence", System.StringComparison.OrdinalIgnoreCase))
                 {
                     // Block emote commands — look up the handler by original & prefix and check its type
                     ScriptMgr.GameCommand gameCmd = ScriptMgr.GetCommand(command);
                     if (gameCmd?.m_cmdHandler is DOL.GS.Commands.EmoteCommandHandler ||
                         gameCmd?.m_cmdHandler is DOL.GS.Commands.HorseEmoteCommandHandler)
                     {
-                        recPlayer.Out.SendMessage("[Macro] Emote commands cannot be recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        recPlayer.Out.SendMessage("[Sequence] Emote commands cannot be recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return;
                     }
                     recPlayer.RecordCommand(normalized);
