@@ -170,6 +170,7 @@ namespace DOL.GS
         DashingDefense,
         BlissfulIgnorance,
         LoadTest,
+        LoadTestHeal,
         BattleYellTaunt,
 
 
