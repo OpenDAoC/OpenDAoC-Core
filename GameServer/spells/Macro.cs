@@ -104,26 +104,27 @@ namespace DOL.GS.Spells
 
             if (parts.Length == 2 && parts[0] == "useitem")
             {
-                if (Caster is BTPlayer player)
+                return parts[1] switch
                 {
-                    var item = player.Inventory.EquippedItems.FirstOrDefault(i => i.Id_nb == parts[1])
-                        ?? player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).FirstOrDefault(i => i.Id_nb == parts[1]);
-                    if (item != null) return $"Use {item.Name}";
-                }
-                return $"Use '{parts[1]}'";
+                    "righthand" => "Use RightHand",
+                    "lefthand"  => "Use LeftHand",
+                    "twohand"   => "Use TwoHanded",
+                    "ranged"    => "Use Ranged",
+                    _           => $"Use '{parts[1]}'"
+                };
             }
 
             if (parts.Length == 3 && parts[0] == "itemcharge" && int.TryParse(parts[2], out int chargeType))
             {
                 if (Caster is BTPlayer player)
                 {
-                    var item = player.Inventory.EquippedItems.FirstOrDefault(i => i.Id_nb == parts[1]);
+                    var item = player.Inventory.EquippedItems.FirstOrDefault(i => i.Id_nb == parts[1])
+                        ?? player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).FirstOrDefault(i => i.Id_nb == parts[1]);
                     if (item != null)
                     {
                         int chargeSpellId = chargeType == 2 ? item.SpellID1 : item.SpellID;
                         Spell chargeSpell = chargeSpellId > 0 ? SkillBase.GetSpellByID(chargeSpellId) : null;
-                        string chargeName = chargeSpell?.Name ?? item.Name;
-                        return chargeName;
+                        return $"Use {chargeSpell?.Name ?? item.Name}";
                     }
                 }
                 return $"Use charge '{parts[1]}'";
@@ -229,29 +230,40 @@ namespace DOL.GS.Spells
             player.castingComponent.RequestUseAbility(ability);
         }
 
-        private static void ExecuteItemUseStep(BTPlayer player, string idNb)
+        private static void ExecuteItemUseStep(BTPlayer player, string slotKey)
         {
-            DbInventoryItem found = player.Inventory.EquippedItems.FirstOrDefault(i => i.Id_nb == idNb)
-                ?? player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).FirstOrDefault(i => i.Id_nb == idNb);
-            if (found != null)
+            switch (slotKey)
             {
-                player.UseSlot(found.SlotPosition, 0);
-                return;
+                case "righthand":
+                case "lefthand":
+                    if (player.ActiveWeaponSlot == eActiveWeaponSlot.Standard) return;
+                    if (player.Inventory.GetItem(eInventorySlot.RightHandWeapon) == null) return;
+                    player.SwitchWeapon(eActiveWeaponSlot.Standard);
+                    break;
+                case "twohand":
+                    if (player.ActiveWeaponSlot == eActiveWeaponSlot.TwoHanded) return;
+                    if (player.Inventory.GetItem(eInventorySlot.TwoHandWeapon) == null) return;
+                    player.SwitchWeapon(eActiveWeaponSlot.TwoHanded);
+                    break;
+                case "ranged":
+                    if (player.ActiveWeaponSlot == eActiveWeaponSlot.Distance) return;
+                    if (player.Inventory.GetItem(eInventorySlot.DistanceWeapon) == null) return;
+                    player.SwitchWeapon(eActiveWeaponSlot.Distance);
+                    break;
+                default:
+                    player.Out.SendMessage($"Macro: unknown weapon slot '{slotKey}'.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    break;
             }
-            player.Out.SendMessage($"Macro: item '{idNb}' not found in inventory.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         private static void ExecuteItemChargeStep(BTPlayer player, string idNb, int chargeType)
         {
-            foreach (DbInventoryItem item in player.Inventory.EquippedItems)
-            {
-                if (item.Id_nb != idNb) continue;
-                if (chargeType == 1 && item.SpellID == 0) continue;
-                if (chargeType == 2 && item.SpellID1 == 0) continue;
-                player.UseSlot(item.SlotPosition, chargeType);
-                return;
-            }
-            player.Out.SendMessage($"Macro: item '{idNb}' not found in equipped items.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            DbInventoryItem found = player.Inventory.EquippedItems.FirstOrDefault(i => i.Id_nb == idNb)
+                ?? player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).FirstOrDefault(i => i.Id_nb == idNb);
+
+            if (found == null) { player.Out.SendMessage($"Macro: item '{idNb}' not found in inventory.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
+
+            player.UseSlot(found.SlotPosition, chargeType);
         }
 
         private static void ExecuteCommandStep(BTPlayer player, string cmd)
