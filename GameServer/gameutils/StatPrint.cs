@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using BlackthornLauncher;
 using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.GS.PerformanceStatistics;
@@ -152,7 +153,10 @@ namespace DOL.GS
                 stats.AppendLine($"  {"GC �� (0/1/2):".PadRight(PADDING)} {gen0Delta} / {gen1Delta} / {gen2Delta}");
 
                 stats.AppendLine("[Blackthorn]");
-                stats.AppendLine($"  {"WebSocket connections:".PadRight(PADDING)} {BTWebSocketServer.AllOpenSockets.Count}");
+                int signalRConnectionCount = BlackthornWebSocket.GetActiveLauncherConnectionCount();
+                int signalRTokenCount = BlackthornWebSocket.GetConnectedLauncherTokens().Count;
+                stats.AppendLine($"  {"SignalR clients:".PadRight(PADDING)} {signalRConnectionCount}");
+                stats.AppendLine($"  {"SignalR launcher tokens:".PadRight(PADDING)} {signalRTokenCount}");
 
                 log.Info(stats.ToString());
                 Thread.CurrentThread.Priority = oldPriority;
