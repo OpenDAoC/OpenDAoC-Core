@@ -280,13 +280,13 @@ namespace DOL.GS
                         // check primary enhancement
                         if (singleSelfEnhanceDropAdded == false && item.ItemData.AccountEnhancedBy == player.AccountName)
                         {
-                            singleSelfEnhanceDropAdded = true;
+                            //singleSelfEnhanceDropAdded = true;
                             enhancedItems.Add(item);
                         }
                         // check secondary enhancement
                         else if (singleSelfEnhanceDropAdded == false && item.ItemData.AccountSecondaryEnhancedBy == player.AccountName)
                         {
-                            singleSelfEnhanceDropAdded = true;
+                            //singleSelfEnhanceDropAdded = true;
                             enhancedItems.Add(item);
                         }
                         // now add the item drops enhanced by other players, checking the primary and then secondary enhancement

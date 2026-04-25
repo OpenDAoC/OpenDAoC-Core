@@ -891,7 +891,7 @@ namespace DOL.GS
 			foreach (DbFriend friend in GetFriendRows(actorAccount.Name))
 			{
 				AppendFriendActivity(
-					friend.AccountName,
+					friend.FriendAccountName,
 					actorAccount.Name,
 					eventType,
 					message,
