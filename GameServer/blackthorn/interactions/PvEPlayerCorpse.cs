@@ -135,13 +135,10 @@ namespace Blackthorn.GS
                     }
                 }
 
-                if (enemy.Brain is StandardMobBrain b && b.HasAggro) continue; 
-                if (!GameServer.ServerRules.IsAllowedToAttack(enemy, player, true))
-                { 
-                }
-                else
-                { 
-                }
+                if (enemy.Brain is StandardMobBrain b && b.HasAggro) continue;
+                if (!GameServer.ServerRules.IsAllowedToAttack(enemy, player, true)) continue;
+                if (enemy.Faction != null && enemy.Faction.GetStandingToFaction(player) is Faction.Standing.FRIENDLY) continue;
+
                 brain.AddToAggroList(player, 10);
                 brain.FSM.SetCurrentState(eFSMStateType.AGGRO);
                 //npc.WalkTo(new Point3D(npc.X, npc.Y, npc.Z), npc.MaxSpeed);
