@@ -11,7 +11,8 @@ namespace DOL.GS
         private Dictionary<GameObject, List<SpellWaitingForLosCheck>> _spellsWaitingForLosCheck = new();
         private Lock _spellsWaitingForLosCheckLock = new();
 
-        private bool IsCasterGuardOrImmobile => _npcOwner is GuardCaster || _npcOwner.MaxSpeedBase == 0;
+        private bool IsCasterGuardOrImmobile => (_npcOwner is GuardCaster || _npcOwner.MaxSpeedBase == 0)
+            && _npcOwner.Brain is not RelicSquadGuardBrain;
 
         public NpcCastingComponent(GameNPC npcOwner) : base(npcOwner)
         {

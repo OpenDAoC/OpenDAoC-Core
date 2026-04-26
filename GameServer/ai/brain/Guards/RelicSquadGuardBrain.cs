@@ -33,6 +33,16 @@ namespace DOL.AI.Brain
 
         public override void Think()
         {
+            // Pin SpawnPoint to the guard's OWN current position before the FSM runs.
+            // IsNearSpawn checks IsWithinRadius(SpawnPoint, 25). If SpawnPoint were pinned to
+            // the formation slot instead, a guard that is trailing behind the moving leader
+            // (even by 30+ units) would see !IsNearSpawn → RETURN_TO_SPAWN → ClearAggroList()
+            // every single tick, and CheckProximityAggro() would never be reached.
+            // By pinning to the guard's own coords, IsNearSpawn is always true, so IDLE always
+            // proceeds to CheckProximityAggro(). Formation movement is handled after base.Think().
+            if (Leader != null && Leader.IsAlive && Leader.ObjectState == GameObject.eObjectState.Active)
+                Body.SpawnPoint = new Point3D(Body.X, Body.Y, Body.Z);
+
             base.Think();
 
             // If we have aggro or are in combat, let the base brain handle it
@@ -45,9 +55,7 @@ namespace DOL.AI.Brain
 
             // Ensure guard speed matches leader speed
             if (Body.MaxSpeedBase != Leader.MaxSpeedBase)
-            {
                 Body.MaxSpeedBase = Leader.MaxSpeedBase;
-            }
 
             // Calculate target formation position relative to leader
             int targetX = Leader.X + FormationOffsetX;
@@ -66,43 +74,20 @@ namespace DOL.AI.Brain
                 return;
             }
 
-            // If leader is moving, we should follow to maintain formation
             if (Leader.IsMoving)
             {
-                // Calculate movement speed based on distance - go faster when catching up
-                short moveSpeed;
-                if (distanceSquared > CATCH_UP_DISTANCE * CATCH_UP_DISTANCE)
-                {
-                    // Far behind, use catch-up speed
-                    moveSpeed = (short)(Leader.MaxSpeed * CATCH_UP_SPEED_MULTIPLIER);
-                }
-                else
-                {
-                    // Close enough, match leader speed
-                    moveSpeed = (short)Leader.MaxSpeed;
-                }
+                short moveSpeed = distanceSquared > CATCH_UP_DISTANCE * CATCH_UP_DISTANCE
+                    ? (short)(Leader.MaxSpeed * CATCH_UP_SPEED_MULTIPLIER)
+                    : (short)Leader.MaxSpeed;
 
-                // Always move to formation position when leader is moving
-                // This ensures continuous updates and tight formation
                 Body.WalkTo(new Point3D(targetX, targetY, targetZ), moveSpeed);
             }
             else
             {
-                // Leader is stationary
-                // If we're not in formation position, move to it
                 if (distanceSquared > FOLLOW_DISTANCE_CHECK * FOLLOW_DISTANCE_CHECK)
-                {
-                    if (!Body.IsMoving)
-                    {
-                        Body.WalkTo(new Point3D(targetX, targetY, targetZ), (short)Leader.MaxSpeed);
-                    }
-                }
-                else
-                {
-                    // We're in position and leader is stopped, so we should stop too
-                    if (Body.IsMoving)
-                        Body.StopFollowing();
-                }
+                    Body.WalkTo(new Point3D(targetX, targetY, targetZ), (short)Leader.MaxSpeed);
+                else if (Body.IsMoving)
+                    Body.StopFollowing();
             }
         }
     }
