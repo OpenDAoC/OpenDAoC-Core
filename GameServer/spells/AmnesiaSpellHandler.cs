@@ -63,5 +63,24 @@ namespace DOL.GS.Spells
             if (Spell.CastTime == 0)
                 target.StartInterruptTimer(target.SpellInterruptDuration, AttackData.eAttackType.Spell, Caster);
         }
+
+        public override void ApplyEffectOnTarget(GameLiving target)
+        {
+            // When the caster's group is more than twice the size of the target's group,
+            // amnesia should not put the smaller group into combat (they keep their speed buffs).
+            if (Caster is GamePlayer casterPlayer && target is GamePlayer targetPlayer)
+            {
+                int casterGroupSize = casterPlayer.Group?.MemberCount ?? 1;
+                int targetGroupSize = targetPlayer.Group?.MemberCount ?? 1;
+
+                if (targetGroupSize <= casterGroupSize / 2.0)
+                {
+                    OnDirectEffect(target);
+                    return;
+                }
+            }
+
+            base.ApplyEffectOnTarget(target);
+        }
     }
 }
