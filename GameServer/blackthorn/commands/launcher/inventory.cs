@@ -26,11 +26,10 @@ using Newtonsoft.Json;
 namespace DOL.GS.Commands
 {
     [Cmd(
-        "&inventory",
-        new string[] { "&invent" },
+        "&bagpack",
         ePrivLevel.Player,
-        "inventory.",
-        "inventory"
+        "bagpack.",
+        "bagpack"
         )]
     public class InventoryWindowCommandHandler : AbstractCommandHandler, ICommandHandler
     {
