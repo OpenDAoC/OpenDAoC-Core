@@ -905,182 +905,192 @@ namespace DOL.GS
         { 
             if (TriggerManager.Triggers == null) return false;
 
+            PerformanceMeasurer ownedMeasure = null;
             if (measure == null)
             {
-                measure = new PerformanceMeasurer($"OnDoAction_{action.GetStringValue()}", 30);
+                ownedMeasure = BTUtils.MeasurePerformance($"OnDoAction_{action.GetStringValue()}", 30);
+                measure = ownedMeasure;
             }
-            measure?.Start($"StaticFunctionsAndQuests");
-            TriggerManager.TryStaticFunctions(action, this, eventArgs);
-            foreach (var quest in CurrentQuests)
-            {
-                if (quest is BlackthornQuest btQuest)
-                {
-                    foreach (BlackthornQuestStep btQuestStep in btQuest.Goals)
-                    {
-                        if ((btQuest.CurrentGoal != null && btQuestStep.ID == btQuest.CurrentGoal.ID) || btQuestStep.IsActive)
-                        {
-                            btQuestStep.OnDoAction(action, eventArgs);
 
-                            switch (action)
+            try
+            {
+                measure?.Start($"StaticFunctionsAndQuests");
+                TriggerManager.TryStaticFunctions(action, this, eventArgs);
+                foreach (var quest in CurrentQuests)
+                {
+                    if (quest is BlackthornQuest btQuest)
+                    {
+                        foreach (BlackthornQuestStep btQuestStep in btQuest.Goals)
+                        {
+                            if ((btQuest.CurrentGoal != null && btQuestStep.ID == btQuest.CurrentGoal.ID) || btQuestStep.IsActive)
                             {
-                                case EPlayerAction.KillPlayer:
-                                    btQuestStep.OnKillPlayer(eventArgs as EnemyKilledEventArgs);
-                                    break;
-                                case EPlayerAction.KillMob:
-                                    btQuestStep.OnKillMob(eventArgs as EnemyKilledEventArgs);
-                                    break;
-                                case EPlayerAction.GroupLeaderKillMob:
-                                    btQuestStep.OnGroupLeaderKillMob(eventArgs as EnemyKilledEventArgs);
-                                    break;
-                                case EPlayerAction.InteractWithNPC:
-                                    btQuestStep.OnInteractWithNPC(eventArgs as InteractWithEventArgs);
-                                    break;
-                                case EPlayerAction.GiveItemToNPC:
-                                    btQuestStep.OnGiveItemToNPC(eventArgs as ReceiveItemEventArgs);
-                                    break;
-                                case EPlayerAction.Say:
-                                    btQuestStep.OnSay(eventArgs as SayEventArgs);
-                                    break;
-                                case EPlayerAction.WhisperToNPC:
-                                    btQuestStep.OnWhisperWithNPC(eventArgs as WhisperEventArgs);
-                                    break;
-                                case EPlayerAction.GiveItemToPlayer:
-                                    btQuestStep.OnGiveItemToPlayer(eventArgs as ReceiveItemEventArgs);
-                                    break;
-                                case EPlayerAction.LootItem:
-                                    btQuestStep.OnLootItem(eventArgs as LootItemEventArgs);
-                                    break;
+                                btQuestStep.OnDoAction(action, eventArgs);
+
+                                switch (action)
+                                {
+                                    case EPlayerAction.KillPlayer:
+                                        btQuestStep.OnKillPlayer(eventArgs as EnemyKilledEventArgs);
+                                        break;
+                                    case EPlayerAction.KillMob:
+                                        btQuestStep.OnKillMob(eventArgs as EnemyKilledEventArgs);
+                                        break;
+                                    case EPlayerAction.GroupLeaderKillMob:
+                                        btQuestStep.OnGroupLeaderKillMob(eventArgs as EnemyKilledEventArgs);
+                                        break;
+                                    case EPlayerAction.InteractWithNPC:
+                                        btQuestStep.OnInteractWithNPC(eventArgs as InteractWithEventArgs);
+                                        break;
+                                    case EPlayerAction.GiveItemToNPC:
+                                        btQuestStep.OnGiveItemToNPC(eventArgs as ReceiveItemEventArgs);
+                                        break;
+                                    case EPlayerAction.Say:
+                                        btQuestStep.OnSay(eventArgs as SayEventArgs);
+                                        break;
+                                    case EPlayerAction.WhisperToNPC:
+                                        btQuestStep.OnWhisperWithNPC(eventArgs as WhisperEventArgs);
+                                        break;
+                                    case EPlayerAction.GiveItemToPlayer:
+                                        btQuestStep.OnGiveItemToPlayer(eventArgs as ReceiveItemEventArgs);
+                                        break;
+                                    case EPlayerAction.LootItem:
+                                        btQuestStep.OnLootItem(eventArgs as LootItemEventArgs);
+                                        break;
+                                }
                             }
                         }
-                    }
                     
-                } else
-                {
+                    } else
+                    {
                     
-                }
-            }
-
-            // Handle mob type tasks (standalone, no quest system)
-            if (action == EPlayerAction.KillMob && eventArgs is EnemyKilledEventArgs killArgs)
-            {
-                if (killArgs.Target is GameNPC npc)
-                {
-                    MobTypeTaskHandler.OnMobKilled(this, npc);
-
-                    if (npc.EchoCamp != null)
-                    {
-                        int toKill = 0;
-                        int size = npc.EchoCamp.Members.Count;
-                        EchoCampNPC campNpc = npc.EchoCamp.NPC;
-                        foreach (GameNPC onpc in npc.EchoCamp.Members)
-                        {
-                            if (onpc.IsAlive)
-                            {
-                                toKill += 1;
-                            }
-                        } 
-                        if (size > 0 && campNpc != null)
-                        {
-                            if (toKill == 0)
-                            {
-                                Out.SendMessage($"The haunting power binding the curse fades into nothing.", eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
-                                campNpc.NotifyItsOver();
-                            }
-                            else
-                            {
-                                Out.SendMessage($"The haunting power of the curse diminishes: {(size - toKill)}/{size}", eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
-                            }
-                        }
-                    }
-
-                    foreach (DQRewardQ questTemplate in npc.QuestsPartOf)
-                    {
-
-                        if (!questTemplate.IsActive) continue;
-                        if (!(questTemplate is AreaQuest)) continue;
-
-                        DQRewardQ existingQuest = QuestList.Keys
-                            .OfType<DQRewardQ>()
-                            .FirstOrDefault(q => q.ID == questTemplate.ID);
-
-                        if (existingQuest is AreaQuest existingAreaQuest)
-                        {
-                            continue;
-                        }
-
-                        if (!questTemplate.CheckQuestQualification(npc, this))
-                        {
-                            continue;
-                        }
-
-                        this.GiveQuest(questTemplate.ID, isSilent: true);
-
-                        DQRewardQ grantedQuest = this.QuestList.Keys
-                            .OfType<DQRewardQ>()
-                            .FirstOrDefault(q => q.ID == questTemplate.ID);
-
-                        if (grantedQuest is AreaQuest grantedAreaQuest)
-                        {
-                            //grantedAreaQuest.SetAreaActive(true);
-                            //grantedCount++;
-                        }
-                    }
-
-
-                }
-            }
-
-            measure?.End($"StaticFunctionsAndQuests");
-
-            bool anyTriggered = false;
-
-            measure?.Start($"AllPlayers");
-
-            if (TriggerManager.TryGetTriggers(ETriggerOwnerType.AllPlayers, action, out var temp))
-            {
-                foreach (Trigger trigger in  temp.ToList())
-                    anyTriggered |= TryTriggerTrigger(trigger, eventArgs, measure);
-            }
-
-            measure?.End($"AllPlayers");
-            measure?.Start($"QuestStep");
-
-            foreach (var bq in QuestList.Keys)
-            {
-                if (bq is DQRewardQ quest)
-                {
-                    quest.RefreshActiveGoals();
-                    foreach (var goal in quest.Goals)
-                    {
-                        if (quest.CanProcessGoal(goal))
-                        {
-                            foreach (var trigger in goal.Triggers)
-                            {
-                                if (trigger.PlayerAction != action) continue;
-                                anyTriggered |= TryTriggerTrigger(trigger, eventArgs, measure);
-                            }
-                        }
                     }
                 }
-            }
-            /*
-            Stopwatch oldIdeaWatch = Stopwatch.StartNew();
-            
-            if (TriggerManager.TryGetTriggers(ETriggerOwnerType.QuestStep, action, out temp))
-            {
-                Out.SendMessage($"temp is {temp.Count} long", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                foreach (Trigger trigger in temp.ToList())
+
+                // Handle mob type tasks (standalone, no quest system)
+                if (action == EPlayerAction.KillMob && eventArgs is EnemyKilledEventArgs killArgs)
                 {
-                    if (CurrentQuestStepIDs.Contains(trigger.OwnerIDInt))
+                    if (killArgs.Target is GameNPC npc)
+                    {
+                        MobTypeTaskHandler.OnMobKilled(this, npc);
+
+                        if (npc.EchoCamp != null)
+                        {
+                            int toKill = 0;
+                            int size = npc.EchoCamp.Members.Count;
+                            EchoCampNPC campNpc = npc.EchoCamp.NPC;
+                            foreach (GameNPC onpc in npc.EchoCamp.Members)
+                            {
+                                if (onpc.IsAlive)
+                                {
+                                    toKill += 1;
+                                }
+                            } 
+                            if (size > 0 && campNpc != null)
+                            {
+                                if (toKill == 0)
+                                {
+                                    Out.SendMessage($"The haunting power binding the curse fades into nothing.", eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
+                                    campNpc.NotifyItsOver();
+                                }
+                                else
+                                {
+                                    Out.SendMessage($"The haunting power of the curse diminishes: {(size - toKill)}/{size}", eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
+                                }
+                            }
+                        }
+
+                        foreach (DQRewardQ questTemplate in npc.QuestsPartOf)
+                        {
+
+                            if (!questTemplate.IsActive) continue;
+                            if (!(questTemplate is AreaQuest)) continue;
+
+                            DQRewardQ existingQuest = QuestList.Keys
+                                .OfType<DQRewardQ>()
+                                .FirstOrDefault(q => q.ID == questTemplate.ID);
+
+                            if (existingQuest is AreaQuest existingAreaQuest)
+                            {
+                                continue;
+                            }
+
+                            if (!questTemplate.CheckQuestQualification(npc, this))
+                            {
+                                continue;
+                            }
+
+                            this.GiveQuest(questTemplate.ID, isSilent: true);
+
+                            DQRewardQ grantedQuest = this.QuestList.Keys
+                                .OfType<DQRewardQ>()
+                                .FirstOrDefault(q => q.ID == questTemplate.ID);
+
+                            if (grantedQuest is AreaQuest grantedAreaQuest)
+                            {
+                                //grantedAreaQuest.SetAreaActive(true);
+                                //grantedCount++;
+                            }
+                        }
+
+
+                    }
+                }
+
+                measure?.End($"StaticFunctionsAndQuests");
+
+                bool anyTriggered = false;
+
+                measure?.Start($"AllPlayers");
+
+                if (TriggerManager.TryGetTriggers(ETriggerOwnerType.AllPlayers, action, out var temp))
+                {
+                    foreach (Trigger trigger in  temp.ToList())
                         anyTriggered |= TryTriggerTrigger(trigger, eventArgs, measure);
                 }
+
+                measure?.End($"AllPlayers");
+                measure?.Start($"QuestStep");
+
+                foreach (var bq in QuestList.Keys)
+                {
+                    if (bq is DQRewardQ quest)
+                    {
+                        quest.RefreshActiveGoals();
+                        foreach (var goal in quest.Goals)
+                        {
+                            if (quest.CanProcessGoal(goal))
+                            {
+                                foreach (var trigger in goal.Triggers)
+                                {
+                                    if (trigger.PlayerAction != action) continue;
+                                    anyTriggered |= TryTriggerTrigger(trigger, eventArgs, measure);
+                                }
+                            }
+                        }
+                    }
+                }
+                /*
+                Stopwatch oldIdeaWatch = Stopwatch.StartNew();
+            
+                if (TriggerManager.TryGetTriggers(ETriggerOwnerType.QuestStep, action, out temp))
+                {
+                    Out.SendMessage($"temp is {temp.Count} long", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    foreach (Trigger trigger in temp.ToList())
+                    {
+                        if (CurrentQuestStepIDs.Contains(trigger.OwnerIDInt))
+                            anyTriggered |= TryTriggerTrigger(trigger, eventArgs, measure);
+                    }
+                }
+                oldIdeaWatch.Stop();
+                Out.SendMessage($"Took {oldIdeaWatch.ElapsedMilliseconds}ms for old, ", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);*/
+
+                measure?.End($"QuestStep");
+
+                return anyTriggered;
             }
-            oldIdeaWatch.Stop();
-            Out.SendMessage($"Took {oldIdeaWatch.ElapsedMilliseconds}ms for old, ", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);*/
-
-            measure?.End($"QuestStep");
-
-            return anyTriggered;
+            finally
+            {
+                ownedMeasure?.Dispose();
+            }
         }
 
         public bool TryTriggerTrigger(Trigger trigger, EventArgs eventArgs, PerformanceMeasurer measure)
