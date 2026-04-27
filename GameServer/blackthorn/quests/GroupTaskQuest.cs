@@ -245,6 +245,20 @@ namespace Blackthorn.GS
         }
 
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        private bool TryResolveObjective(BTPlayer btPlayer)
+        {
+            if (Objective != null)
+                return true;
+
+            Objective = GroupQuest?.Objective ?? btPlayer?.Group?.GroupTaskQuest?.Objective;
+            if (Objective == null)
+                return false;
+
+            Target = Objective.TargetCount;
+            return true;
+        }
+
         public override void OnGroupLeaderKillMob(EnemyKilledEventArgs args)
         {
             if (Current >= Target) return;
@@ -261,9 +275,11 @@ namespace Blackthorn.GS
                     return;
                 }
 
-                if (Objective == null)
+                if (!TryResolveObjective(btPlayer))
                 {
-                    log.Error($"GroupTaskQuest {Quest.QuestPlayer.Name} has null objective on kill");
+                    log.Error($"GroupTaskQuest {Quest.QuestPlayer.Name} has null objective on kill; aborting stale quest instance");
+                    GroupQuest.AbortQuest();
+                    btPlayer.OnQuestsChanged();
                     return;
                 }
                 if (Objective.MatchesMob(btPlayer, npc))
