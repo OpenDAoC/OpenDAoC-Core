@@ -18,6 +18,12 @@ namespace DOL.GS.SkillHandler
 		/// <param name="player"></param>
 		public void Execute(Specialization spec, GamePlayer player)
 		{
+			if (player is BTPlayer btPlayer && btPlayer.IsRecording)
+			{
+				btPlayer.RecordSpec(Specs.Stealth, "Stealth");
+				return;
+			}
+
 			bool isStealthed = player.IsStealthed;
 
 			// Can't stealth while in combat
