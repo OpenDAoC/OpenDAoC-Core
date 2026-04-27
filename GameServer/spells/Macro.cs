@@ -39,6 +39,11 @@ namespace DOL.GS.Spells
 
         public override bool CanCastWhileSitting => true;
 
+        // The sequence container itself must not unstealth the caster.
+        // Each individual step (e.g. Crit Shot, melee attack) handles its own stealth logic.
+        public override bool UnstealthCasterOnStart => false;
+        public override bool UnstealthCasterOnFinish => false;
+
         public override string ShortDescription
         {
             get
@@ -102,6 +107,9 @@ namespace DOL.GS.Spells
                 return parts[1];
             }
 
+            if (parts.Length == 2 && parts[0] == "spec")
+                return parts[1];
+
             if (parts.Length == 2 && parts[0] == "useitem")
             {
                 return parts[1] switch
@@ -160,6 +168,8 @@ namespace DOL.GS.Spells
                     ExecuteStyleStep(player, styleId);
                 else if (parts.Length == 2 && parts[0] == "ability")
                     ExecuteAbilityStep(player, parts[1]);
+                else if (parts.Length == 2 && parts[0] == "spec")
+                    ExecuteSpecStep(player, parts[1]);
                 else if (parts.Length == 2 && parts[0] == "useitem")
                     ExecuteItemUseStep(player, parts[1]);
                 else if (parts.Length == 3 && parts[0] == "itemcharge" && int.TryParse(parts[2], out int chargeType))
@@ -228,6 +238,17 @@ namespace DOL.GS.Spells
                 return;
             }
             player.castingComponent.RequestUseAbility(ability);
+        }
+
+        private static void ExecuteSpecStep(BTPlayer player, string keyName)
+        {
+            ISpecActionHandler handler = SkillBase.GetSpecActionHandler(keyName);
+            if (handler == null)
+            {
+                player.Out.SendMessage($"Sequence: spec handler '{keyName}' not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+            handler.Execute(null, player);
         }
 
         private static void ExecuteItemUseStep(BTPlayer player, string slotKey)
