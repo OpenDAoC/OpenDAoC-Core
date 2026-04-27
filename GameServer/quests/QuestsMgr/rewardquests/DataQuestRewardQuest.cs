@@ -2544,6 +2544,7 @@ namespace DOL.GS.Quests
                 m_questPlayer.AvailableQuestIndexes.Enqueue(qindex);
             }
             m_questPlayer.Out.SendQuestListUpdate();
+            (m_questPlayer as BTPlayer)?.OnQuestsChanged();
 
             bool addq = true;
 
