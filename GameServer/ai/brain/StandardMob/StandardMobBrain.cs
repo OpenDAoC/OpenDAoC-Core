@@ -80,7 +80,6 @@ namespace DOL.AI.Brain
 
         #region AI
 
-        long lastEchoEffectTime = 0;
         long m_totalThinks = 0;
         public override void Think()
         {
@@ -99,18 +98,6 @@ namespace DOL.AI.Brain
             if (!Body.AfterAddToWorldHook)
             {
                 Body.OnAfterAddToWorld();
-            }
-            if (this.Body != null && this.Body.EchoCamp != null && GameLoop.GameLoopTime - lastEchoEffectTime > 6000)
-            {
-                lastEchoEffectTime = GameLoop.GameLoopTime;
-                ushort effectId = 3422; 
-                foreach (GamePlayer player in Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                {
-                    //fire dd 11262
-                    //pom 11257
-                    //end regen 11218 
-                    player.Out.SendSpellEffectAnimation(Body, Body, effectId, 0, false, 1);
-                }
             }
             /*
              *
