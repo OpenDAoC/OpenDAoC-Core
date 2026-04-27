@@ -107,10 +107,11 @@ namespace DOL.GS
 		{
 			get 
 			{ 
-				if (EchoCamp != null)
+				// Disabled
+				/*if (EchoCamp != null)
 				{
 					return (byte)(m_size * 2);
-				}
+				}*/
 				return m_size; 
 			}
 			set
@@ -3593,11 +3594,6 @@ namespace DOL.GS
 			{
 				if (CurrentZone == null) return 0;
 				if (m_respawnInterval < 0) return m_respawnInterval;
-
-				if (EchoCamp != null)
-				{
-					return 1000 * 60 * 100;
-				}
 
 				int nearbyPlayers = m_PlayersInRadiusCache.GetOrUpdate(() =>
 				{
