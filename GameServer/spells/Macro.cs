@@ -45,7 +45,7 @@ namespace DOL.GS.Spells
             {
                 MacroSpell macroSpell = Spell as MacroSpell;
                 if (macroSpell?.Macro == null || string.IsNullOrWhiteSpace(macroSpell.Macro.Command))
-                    return "Empty macro.";
+                    return "Empty sequence."; 
 
                 var sb = new System.Text.StringBuilder();
                 int i = 1;
@@ -145,7 +145,7 @@ namespace DOL.GS.Spells
 
             if (string.IsNullOrWhiteSpace(macro.Command))
             {
-                player.Out.SendMessage($"Macro '{macro.Name}' has no recorded steps.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage($"Sequence '{macro.Name}' has no recorded steps.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return true;
             }
 
@@ -173,7 +173,7 @@ namespace DOL.GS.Spells
                     // Arbitrary slash-command step
                     string toSend = step.Length > 0 && step[0] == '/' ? "&" + step[1..] : step;
                     try { ScriptMgr.HandleCommand(player.Client, toSend); }
-                    catch { player.Out.SendMessage($"Macro error on step: '{step}'", eChatType.CT_System, eChatLoc.CL_SystemWindow); }
+                    catch { player.Out.SendMessage($"Sequence error on step: '{step}'", eChatType.CT_System, eChatLoc.CL_SystemWindow); }
                 }
             }
             return true;
@@ -205,7 +205,7 @@ namespace DOL.GS.Spells
                 }
             }
 
-            player.Out.SendMessage($"Macro: spell (ID {spellId}) not found in line '{lineKey}'.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"Sequence: spell (ID {spellId}) not found in line '{lineKey}'.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         private static void ExecuteStyleStep(BTPlayer player, int styleId)
@@ -213,7 +213,7 @@ namespace DOL.GS.Spells
             Style style = player.styleComponent.GetStyleList().Find(s => s.ID == styleId);
             if (style == null)
             {
-                player.Out.SendMessage($"Macro: style (ID {styleId}) not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"Sequence: style (ID {styleId}) not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
             player.styleComponent.ExecuteWeaponStyle(style);
@@ -224,7 +224,7 @@ namespace DOL.GS.Spells
             Ability ability = player.GetAbility(keyName);
             if (ability == null)
             {
-                player.Out.SendMessage($"Macro: ability '{keyName}' not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"Sequence: ability '{keyName}' not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
             player.castingComponent.RequestUseAbility(ability);
@@ -251,7 +251,7 @@ namespace DOL.GS.Spells
                     player.SwitchWeapon(eActiveWeaponSlot.Distance);
                     break;
                 default:
-                    player.Out.SendMessage($"Macro: unknown weapon slot '{slotKey}'.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage($"Sequence: unknown weapon slot '{slotKey}'.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     break;
             }
         }
@@ -261,7 +261,7 @@ namespace DOL.GS.Spells
             DbInventoryItem found = player.Inventory.EquippedItems.FirstOrDefault(i => i.Id_nb == idNb)
                 ?? player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).FirstOrDefault(i => i.Id_nb == idNb);
 
-            if (found == null) { player.Out.SendMessage($"Macro: item '{idNb}' not found in inventory.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
+            if (found == null) { player.Out.SendMessage($"Sequence: item '{idNb}' not found in inventory.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
 
             player.UseSlot(found.SlotPosition, chargeType);
         }
@@ -272,7 +272,7 @@ namespace DOL.GS.Spells
             // Only swap the leading character to avoid corrupting '/' inside the command text.
             string toSend = cmd.Length > 0 && cmd[0] == '/' ? "&" + cmd[1..] : cmd;
             try { ScriptMgr.HandleCommand(player.Client, toSend); }
-            catch { player.Out.SendMessage($"Macro error on command: '{cmd}'", eChatType.CT_System, eChatLoc.CL_SystemWindow); }
+            catch { player.Out.SendMessage($"Sequence error on command: '{cmd}'", eChatType.CT_System, eChatLoc.CL_SystemWindow); }
         }
     }
 }

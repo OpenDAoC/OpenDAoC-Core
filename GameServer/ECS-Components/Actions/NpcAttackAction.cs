@@ -16,7 +16,8 @@ namespace DOL.GS
         private bool _wasMeleeWeaponSwitchForced; // Used to prevent NPCs from switching to their ranged weapon automatically if they explicitly switched to a melee weapon during combat.
 
         private static int LosCheckInterval => Properties.CHECK_LOS_DURING_RANGED_ATTACK_MINIMUM_INTERVAL;
-        private bool IsArcherGuardOrImmobile => _npcOwner is GuardArcher || _npcOwner.MaxSpeedBase == 0;
+        private bool IsArcherGuardOrImmobile => (_npcOwner is GuardArcher || _npcOwner.MaxSpeedBase == 0)
+            && _npcOwner.Brain is not RelicSquadGuardBrain;
 
         public NpcAttackAction(GameNPC owner) : base(owner)
         {

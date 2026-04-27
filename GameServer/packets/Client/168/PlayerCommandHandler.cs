@@ -21,14 +21,17 @@ namespace DOL.GS.PacketHandler.Client.v168
             if (client.Player is BTPlayer recPlayer && recPlayer.IsRecording)
             {
                 string normalized = command.Length > 0 && command[0] == '&' ? "/" + command[1..] : command;
-                if (!normalized.StartsWith("/macros", System.StringComparison.OrdinalIgnoreCase))
+                string cmdKey = normalized.Split(' ')[0];
+                if (cmdKey.Length > 0 && cmdKey[0] == '/') cmdKey = "&" + cmdKey[1..];
+                ScriptMgr.GameCommand guessedCmd = ScriptMgr.GuessCommand(cmdKey, (ePrivLevel)client.Account.PrivLevel);
+                if (guessedCmd?.m_cmd.Equals("&sequence", System.StringComparison.OrdinalIgnoreCase) != true)
                 {
                     // Block emote commands — look up the handler by original & prefix and check its type
                     ScriptMgr.GameCommand gameCmd = ScriptMgr.GetCommand(command);
                     if (gameCmd?.m_cmdHandler is DOL.GS.Commands.EmoteCommandHandler ||
                         gameCmd?.m_cmdHandler is DOL.GS.Commands.HorseEmoteCommandHandler)
                     {
-                        recPlayer.Out.SendMessage("[Macro] Emote commands cannot be recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        recPlayer.Out.SendMessage("[Sequence] Emote commands cannot be recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return;
                     }
                     recPlayer.RecordCommand(normalized);
