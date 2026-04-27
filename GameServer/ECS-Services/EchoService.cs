@@ -27,6 +27,17 @@ namespace DOL.GS
         //LifedrainProc = 5,
     }
 
+    /// <summary>
+    /// Visual/atmospheric effect applied to all mobs in an echo camp.
+    /// Exactly one is chosen randomly per camp at spawn time.
+    /// </summary>
+    public enum EchoCampEffect : byte
+    {
+        Ghost = 0,       // GHOST flag — mobs appear translucent
+        SpellEffect = 1, // Looping spell effect aura (id 3422) pulsed every 6 s
+        GiantSize = 2,   // Mobs rendered at double their normal size
+    }
+
     public sealed class EchoService : GameServiceBase
     {
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
@@ -286,12 +297,21 @@ namespace DOL.GS
                 {
                     mob.EchoCamp = null;
                     mob.GuildName = string.Empty;
+                    if (camp.Effect == EchoCampEffect.Ghost)
+                        mob.Flags &= ~GameNPC.eFlags.GHOST;
+                    if (camp.Effect == EchoCampEffect.GiantSize)
+                    {
+                        mob.Size = mob.TempProperties.GetProperty("EchoOriginalSize", mob.Size);
+                        mob.TempProperties.RemoveProperty("EchoOriginalSize");
+                    }
                     // Restore original roaming range and standard ROAMING FSM state
                     if (mob.Brain is StandardMobBrain smb)
                     {
                         mob.RoamingRange = mob.TempProperties.GetProperty("EchoOriginalRoamingRange", mob.RoamingRange);
                         mob.TempProperties.RemoveProperty("EchoOriginalRoamingRange");
                         smb.FSM.Add(new StandardMobState_ROAMING(smb));
+                        smb.FSM.SetCurrentState(eFSMStateType.IDLE);
+                        mob.StopMoving();
                     }
                     GameEventMgr.RemoveHandler(mob, GameLivingEvent.Dying, _campMobDyingHandler);
                     GameEventMgr.RemoveHandler(mob, GameLivingEvent.TakeDamage, _campMobTakingDamageHandler);
@@ -382,9 +402,9 @@ namespace DOL.GS
             {
                 var center = remaining[0];
 
-                // Collect ALL mobs within CAMP_RADIUS regardless of name or type
+                // Collect mobs within CAMP_RADIUS that are within ±3 levels of the center mob
                 var neighbors = remaining
-                    .Where(m => m.IsWithinRadius(center, CAMP_RADIUS))
+                    .Where(m => m.IsWithinRadius(center, CAMP_RADIUS) && Math.Abs(m.Level - center.Level) <= 3)
                     .ToList();
 
                 // Determine min/max mob count from the average level of the cluster
@@ -745,6 +765,8 @@ namespace DOL.GS
                 // across spawn cycles, causing the "Lost Soul immediately despawns" bug.
                 var camp = new EchoCamp(sourceCamp.Name, activeMembers, sourceCamp.Type);
                 camp.SourceCampId = sourceCamp.Id;
+                camp.Effect = (EchoCampEffect)Util.Random(0, 2);
+                camp.Effect = (EchoCampEffect)Util.Random(0, 2);
 
                 if (!TryGetCampSpawnPosition(reference, 300, out int x, out int y, out int z))
                 {
@@ -813,10 +835,19 @@ namespace DOL.GS
                 camp.SpawnTime = GameLoop.GameLoopTime;
                 camp.LastActivityTime = GameLoop.GameLoopTime;
 
-                foreach (var mob in camp.Members)
+                int memberCount = camp.Members.Count;
+                for (int mi = 0; mi < memberCount; mi++)
                 {
+                    var mob = camp.Members[mi];
                     mob.EchoCamp = camp;
                     mob.GuildName = "Accursed Soul";
+                    if (camp.Effect == EchoCampEffect.Ghost)
+                        mob.Flags |= GameNPC.eFlags.GHOST;
+                    if (camp.Effect == EchoCampEffect.GiantSize)
+                    {
+                        mob.TempProperties.SetProperty("EchoOriginalSize", mob.Size);
+                        mob.Size = (byte)Math.Min(255, mob.Size * 2);
+                    }
                     // Inject circle-walk state into the mob's brain so it ritualistically
                     // orbits the camp center while idle, regardless of mob name/type.
                     if (mob.Brain is StandardMobBrain smb)
@@ -824,8 +855,12 @@ namespace DOL.GS
                         mob.TempProperties.SetProperty("EchoOriginalRoamingRange", mob.RoamingRange);
                         if (mob.RoamingRange <= 0)
                             mob.RoamingRange = CAMP_RADIUS / 2;
-                        smb.FSM.Add(new EchoCampCircleState(smb, camp.CenterX, camp.CenterY, camp.CenterZ,
-                            Util.Random(0, EchoCampCircleState.WAYPOINT_COUNT - 1)));
+                        // Evenly distribute mobs around the circle: mob i starts at (i/n) of the full rotation
+                        double startAngleFraction = (double)mi / memberCount;
+                        bool hasSpellEffect = camp.Effect == EchoCampEffect.SpellEffect;
+                        smb.FSM.Add(new EchoCampCircleState(smb, camp, startAngleFraction, hasSpellEffect));
+                        smb.FSM.SetCurrentState(eFSMStateType.ROAMING); // Force orbit immediately, skip WAKING_UP→IDLE transition
+                        smb.Start(); // Always call — ServiceObjectStore.Add is idempotent; re-registers dormant brains
                     }
                     GameEventMgr.AddHandler(mob, GameLivingEvent.Dying, _campMobDyingHandler);
                     GameEventMgr.AddHandler(mob, GameLivingEvent.TakeDamage, _campMobTakingDamageHandler);
@@ -1043,6 +1078,16 @@ namespace DOL.GS
 
                         mob.EchoCamp.NPC.NotifyItsOver(mob.EchoCamp.LastKiller);
                     }
+                }
+
+                // If this mob dies before reaching its home position, count it as arrived
+                // so the remaining alive mobs are not blocked waiting for it.
+                if (!mob.EchoCamp.OrbitReady &&
+                    mob.Brain?.FSM?.GetState(eFSMStateType.ROAMING) is EchoCampCircleState cs &&
+                    !cs.HasArrived)
+                {
+                    if (Interlocked.Increment(ref mob.EchoCamp.MobsAtHome) >= mob.EchoCamp.Members.Count)
+                        mob.EchoCamp.OrbitReady = true;
                 }
             }
         }
@@ -1486,6 +1531,7 @@ namespace DOL.GS
             public string Id { get; }
             public EchoCampNPC NPC { get; set; }
             public EchoCampType Type { get; set; }
+            public EchoCampEffect Effect { get; set; } = EchoCampEffect.Ghost;
 
             public int CenterX { get; }
             public int CenterY { get; }
@@ -1501,6 +1547,12 @@ namespace DOL.GS
             public GameObject LastKiller { get; set; } = null; // Track the player who got the last kill
             public HashSet<string> RewardedPlayers { get; } = new HashSet<string>(); // Track players who received exploration item rewards
             public HashSet<string> Contributors { get; } = new HashSet<string>(); // Track players who participated in killing camp mobs
+
+            // Set to true once all members have reached their home position on the circle.
+            // Written via Interlocked + volatile to be safe across concurrent brain ticks.
+            public int MobsAtHome;       // incremented atomically per mob
+            public volatile bool OrbitReady;
+
             public EchoCamp(string name, List<GameNPC> members, EchoCampType type)
             {
                 Name = name;
@@ -1561,50 +1613,81 @@ namespace DOL.GS
         }
     }
 
-    /// <summary>
-    /// Replaces the standard ROAMING FSM state for echo-camp-linked mobs.
-    /// Makes mobs slowly circle the camp center while idle, giving a ritualistic appearance.
-    /// Injected on link, replaced with StandardMobState_ROAMING on unlink.
-    /// </summary>
     public class EchoCampCircleState : StandardMobState
     {
-        public const int WAYPOINT_COUNT = 8;
         private const int CIRCLE_RADIUS = 600;
+        private const int ARRIVAL_THRESHOLD_SQ = 150 * 150;
+        private const ushort SPELL_EFFECT_ID = 3422;
+        private const int SPELL_EFFECT_INTERVAL_MS = 6000;
+        private const double ORBIT_STEP_RADIANS = Math.PI / 3.0; // 60° per step, chord ≈ 600 u, ~9.5 s walk
 
-        // Pre-computed waypoints — calculated once at construction, reused every tick.
-        private readonly Point3D[] _waypoints;
-        private int _waypointIndex;
+        private readonly EchoService.EchoCamp _camp;
+        private readonly double _startAngleFraction;
+        private readonly bool _hasSpellEffect;
+        private long _lastEffectTime;
+        private bool _onCircle;
+        private double _currentAngle;
 
-        public EchoCampCircleState(StandardMobBrain brain, int centerX, int centerY, int centerZ, int startIndex)
+        public bool HasArrived => _onCircle;
+
+        public EchoCampCircleState(StandardMobBrain brain, EchoService.EchoCamp camp,
+            double startAngleFraction, bool hasSpellEffect)
             : base(brain)
         {
             StateType = eFSMStateType.ROAMING;
-            _waypointIndex = startIndex % WAYPOINT_COUNT;
-
-            _waypoints = new Point3D[WAYPOINT_COUNT];
-            for (int i = 0; i < WAYPOINT_COUNT; i++)
-            {
-                double angle = i * (2.0 * Math.PI / WAYPOINT_COUNT);
-                _waypoints[i] = new Point3D(
-                    centerX + (int)(Math.Cos(angle) * CIRCLE_RADIUS),
-                    centerY + (int)(Math.Sin(angle) * CIRCLE_RADIUS),
-                    centerZ);
-            }
+            _camp = camp;
+            _startAngleFraction = startAngleFraction;
+            _hasSpellEffect = hasSpellEffect;
         }
 
         public override void Think()
         {
-            // Yield when in combat — the FSM will transition to AGGRO separately
             if (_brain.HasAggro || _brain.Body.InCombat)
                 return;
 
-            // Only issue a new move command when the mob has stopped
-            if (!_brain.Body.IsMoving)
+            long now = GameLoop.GameLoopTime;
+
+            if (_hasSpellEffect && now - _lastEffectTime > SPELL_EFFECT_INTERVAL_MS)
             {
-                short speed = (short)Math.Max(50, _brain.Body.MaxSpeedBase / 3);
-                _brain.Body.PathTo(_waypoints[_waypointIndex], speed);
-                _waypointIndex = (_waypointIndex + 1) % WAYPOINT_COUNT;
+                _lastEffectTime = now;
+                foreach (GamePlayer player in _brain.Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                    player.Out.SendSpellEffectAnimation(_brain.Body, _brain.Body, SPELL_EFFECT_ID, 0, false, 1);
             }
+
+            if (_brain.Body.IsMoving)
+                return;
+
+            short speed = (short)Math.Max(50, _brain.Body.MaxSpeedBase / 3);
+
+            if (!_onCircle)
+            {
+                double homeAngle = _startAngleFraction * 2.0 * Math.PI;
+                float hx = _camp.CenterX + (float)(Math.Cos(homeAngle) * CIRCLE_RADIUS);
+                float hy = _camp.CenterY + (float)(Math.Sin(homeAngle) * CIRCLE_RADIUS);
+                float dx = _brain.Body.X - hx;
+                float dy = _brain.Body.Y - hy;
+                if (dx * dx + dy * dy <= ARRIVAL_THRESHOLD_SQ)
+                {
+                    _onCircle = true;
+                    _currentAngle = homeAngle;
+                    if (Interlocked.Increment(ref _camp.MobsAtHome) >= _camp.Members.Count)
+                        _camp.OrbitReady = true;
+                }
+                else
+                {
+                    _brain.Body.WalkTo(new Vector3(hx, hy, _camp.CenterZ), speed);
+                }
+                return;
+            }
+
+            if (!_camp.OrbitReady)
+                return;
+
+            _currentAngle += ORBIT_STEP_RADIANS;
+            _brain.Body.WalkTo(new Vector3(
+                _camp.CenterX + (float)(Math.Cos(_currentAngle) * CIRCLE_RADIUS),
+                _camp.CenterY + (float)(Math.Sin(_currentAngle) * CIRCLE_RADIUS),
+                _camp.CenterZ), speed);
         }
     }
 }
