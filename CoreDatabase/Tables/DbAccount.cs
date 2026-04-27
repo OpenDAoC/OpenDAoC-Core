@@ -37,6 +37,7 @@ namespace DOL.Database
 		private string m_displayName;
 		private string m_friendStatusText;
 		private DateTime m_friendStatusUpdatedAt;
+		private bool m_friendPrivacyMode;
 
         // Lock object for thread-safe access to achievements and badges
         private readonly object m_achievementsLock = new object();
@@ -372,6 +373,13 @@ namespace DOL.Database
 		{
 			get { return m_friendStatusUpdatedAt; }
 			set { Dirty = true; m_friendStatusUpdatedAt = value; }
+		}
+
+		[DataElement(AllowDbNull = false)]
+		public bool FriendPrivacyMode
+		{
+			get { return m_friendPrivacyMode; }
+			set { Dirty = true; m_friendPrivacyMode = value; }
 		}
 
 [Relation(LocalField = "Name", RemoteField = "AccountName", AutoLoad = true, AutoDelete = true)]

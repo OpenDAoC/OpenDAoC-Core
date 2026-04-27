@@ -35,6 +35,7 @@ namespace DOL.GS
 				accountName = account.Name,
 				displayName = GetDisplayName(account),
 				requiresDisplayName = string.IsNullOrWhiteSpace(GetDisplayName(account)),
+				privacyMode = IsPrivacyModeEnabled(account),
 				characterPage = characterPage,
 				status = BuildAccountStatus(account),
 				friends = BuildFriendSummaries(account),
@@ -101,6 +102,27 @@ namespace DOL.GS
 					: $"{GetEffectiveDisplayName(account)} updated their status: {normalizedStatusText}",
 				GetOnlinePlayerForAccount(account.Name));
 
+			return true;
+		}
+
+		public static bool TrySetPrivacyMode(string accountName, bool privacyMode, out string error)
+		{
+			error = string.Empty;
+			DbAccount account = GetAccount(accountName);
+			if (account == null)
+			{
+				error = "Account not found.";
+				return false;
+			}
+
+			if (!EnsureDisplayNameConfigured(account, out error))
+			{
+				return false;
+			}
+
+			account.FriendPrivacyMode = privacyMode;
+			GameServer.Database.SaveObject(account);
+			NotifyFriendsOfPresenceChange(account.Name);
 			return true;
 		}
 
@@ -410,7 +432,9 @@ namespace DOL.GS
 			TrackActivityForFriends(
 				player.Client.Account.Name,
 				"online",
-				$"{GetEffectiveDisplayName(player.Client.Account)} entered the game as {player.Name} in {player.CurrentZone?.Description ?? "Unknown"}.",
+				IsPrivacyModeEnabled(player.Client.Account)
+					? $"{GetEffectiveDisplayName(player.Client.Account)} is online."
+					: $"{GetEffectiveDisplayName(player.Client.Account)} entered the game as {player.Name} in {GetLauncherZoneName(player.CurrentZone, "Unknown")}.",
 				player);
 		}
 
@@ -427,7 +451,9 @@ namespace DOL.GS
 				TrackActivityForFriends(
 					player.Client.Account.Name,
 					"level_milestone",
-					$"{GetEffectiveDisplayName(player.Client.Account)} reached level {milestoneLevel} as {player.Name}.",
+					IsPrivacyModeEnabled(player.Client.Account)
+						? $"{GetEffectiveDisplayName(player.Client.Account)} reached level {milestoneLevel}."
+						: $"{GetEffectiveDisplayName(player.Client.Account)} reached level {milestoneLevel} as {player.Name}.",
 					player);
 			}
 		}
@@ -474,7 +500,9 @@ namespace DOL.GS
 			{
 				string summary = friend.isFavorite ? "[Favorite] " : string.Empty;
 				summary += friend.isOnline
-					? $"Online as {friend.characterName} in {friend.zoneName} ({friend.className})"
+					? friend.privacyMode
+						? "Online"
+						: $"Online as {friend.characterName} in {friend.zoneName} ({friend.className})"
 					: friend.cardSubtitle;
 				player.Out.SendMessage($"{friend.displayName}: {summary}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
@@ -503,6 +531,21 @@ namespace DOL.GS
 					BTPlayer onlinePlayer = GetOnlinePlayerForAccount(friendAccount.Name);
 					DbCoreCharacter latestCharacter = GetLatestCharacter(friendAccount);
 					FriendStatusDto status = BuildAccountStatus(friendAccount);
+					bool privacyMode = IsPrivacyModeEnabled(friendAccount);
+					string zoneName = GetLauncherZoneName(onlinePlayer?.CurrentZone);
+					string characterName = onlinePlayer?.Name ?? latestCharacter?.Name ?? string.Empty;
+					string className = onlinePlayer?.CharacterClass?.Name ?? GetClassName(latestCharacter?.Class ?? 0);
+					int classId = onlinePlayer?.CharacterClass?.ID ?? latestCharacter?.Class ?? 0;
+					int level = onlinePlayer?.Level ?? latestCharacter?.Level ?? 0;
+
+					if (privacyMode)
+					{
+						characterName = string.Empty;
+						zoneName = string.Empty;
+						className = string.Empty;
+						classId = 0;
+						level = 0;
+					}
 
 					return new FriendSummaryDto
 					{
@@ -511,14 +554,17 @@ namespace DOL.GS
 						displayName = GetEffectiveDisplayName(friendAccount),
 						isFavorite = friendRow.IsFavorite,
 						isOnline = onlinePlayer != null,
-						characterName = onlinePlayer?.Name ?? latestCharacter?.Name ?? string.Empty,
-						zoneName = onlinePlayer?.CurrentZone?.Description ?? string.Empty,
-						className = onlinePlayer?.CharacterClass?.Name ?? GetClassName(latestCharacter?.Class ?? 0),
-						classId = onlinePlayer?.CharacterClass?.ID ?? latestCharacter?.Class ?? 0,
-						level = onlinePlayer?.Level ?? latestCharacter?.Level ?? 0,
+						privacyMode = privacyMode,
+						characterName = characterName,
+						zoneName = zoneName,
+						className = className,
+						classId = classId,
+						level = level,
 						status = status,
-						cardSubtitle = onlinePlayer != null
-							? $"{onlinePlayer.Name} · {onlinePlayer.CharacterClass?.Name} · {onlinePlayer.CurrentZone?.Description}"
+						cardSubtitle = privacyMode
+							? onlinePlayer != null ? "Online" : "Offline"
+							: onlinePlayer != null
+							? $"{onlinePlayer.Name} · {onlinePlayer.CharacterClass?.Name} · {zoneName}"
 							: latestCharacter != null
 								? $"Last seen on {latestCharacter.Name} · {GetClassName(latestCharacter.Class)}"
 								: "No recent character information."
@@ -885,8 +931,14 @@ namespace DOL.GS
 			}
 
 			string characterName = actorPlayer?.Name ?? GetLatestCharacter(actorAccount)?.Name ?? string.Empty;
-			string zoneName = actorPlayer?.CurrentZone?.Description ?? string.Empty;
+			string zoneName = GetLauncherZoneName(actorPlayer?.CurrentZone);
 			string className = actorPlayer?.CharacterClass?.Name ?? string.Empty;
+			if (IsPrivacyModeEnabled(actorAccount))
+			{
+				characterName = string.Empty;
+				zoneName = string.Empty;
+				className = string.Empty;
+			}
 
 			foreach (DbFriend friend in GetFriendRows(actorAccount.Name))
 			{
@@ -900,6 +952,16 @@ namespace DOL.GS
 					className,
 					DateTime.UtcNow);
 			}
+		}
+
+		private static string GetLauncherZoneName(Zone zone, string fallback = "")
+		{
+			if (zone == null)
+			{
+				return fallback;
+			}
+
+			return zone.IsRvR ? "Frontiers" : zone.Description;
 		}
 
 		private static void TrackDirectActivity(string accountName, string friendAccountName, string eventType, string message)
@@ -969,14 +1031,18 @@ namespace DOL.GS
 				}
 
 				DbAccount friendAccount = GetAccount(activity.friendAccountName);
+				bool privacyMode = IsPrivacyModeEnabled(friendAccount);
 				return new FriendActivityDto
 				{
 					friendDisplayName = GetEffectiveDisplayName(friendAccount),
 					eventType = activity.eventType,
-					message = activity.message,
-					characterName = activity.characterName,
-					zoneName = activity.zoneName,
-					className = activity.className,
+					message = privacyMode && activity.eventType == "online"
+						? $"{GetEffectiveDisplayName(friendAccount)} is online."
+						: activity.message,
+					privacyMode = privacyMode,
+					characterName = privacyMode ? string.Empty : activity.characterName,
+					zoneName = privacyMode ? string.Empty : activity.zoneName,
+					className = privacyMode ? string.Empty : activity.className,
 					createdAt = activity.createdAt
 				};
 			}
@@ -1083,6 +1149,11 @@ namespace DOL.GS
 			return !string.IsNullOrWhiteSpace(GetDisplayName(account));
 		}
 
+		private static bool IsPrivacyModeEnabled(DbAccount account)
+		{
+			return account?.FriendPrivacyMode == true;
+		}
+
 		private static bool EnsureDisplayNameConfigured(DbAccount account, out string error)
 		{
 			error = string.Empty;
@@ -1142,6 +1213,7 @@ namespace DOL.GS
 		public string accountName { get; set; }
 		public string displayName { get; set; }
 		public bool requiresDisplayName { get; set; }
+		public bool privacyMode { get; set; }
 		public int characterPage { get; set; } = 1;
 		public FriendStatusDto status { get; set; }
 		public List<FriendSummaryDto> friends { get; set; } = new List<FriendSummaryDto>();
@@ -1156,6 +1228,7 @@ namespace DOL.GS
 		public string displayName { get; set; }
 		public bool isFavorite { get; set; }
 		public bool isOnline { get; set; }
+		public bool privacyMode { get; set; }
 		public string characterName { get; set; }
 		public string zoneName { get; set; }
 		public string className { get; set; }
@@ -1185,6 +1258,7 @@ namespace DOL.GS
 		public string friendDisplayName { get; set; }
 		public string eventType { get; set; }
 		public string message { get; set; }
+		public bool privacyMode { get; set; }
 		public string characterName { get; set; }
 		public string zoneName { get; set; }
 		public string className { get; set; }

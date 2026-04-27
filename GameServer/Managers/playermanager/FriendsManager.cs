@@ -248,12 +248,18 @@ namespace DOL.GS.Friends
 					 .Where(kv => kv.Key != null && !kv.Key.IsAnonymous && kv.Key.Realm == player.Realm).Select(kv => kv.Key))
 			{
 				offlineFriends.Remove(friend.Name);
+				var zoneLabel = friend.CurrentZone == null
+					? string.Empty
+					: friend.CurrentZone.IsRvR
+						? "Frontiers"
+						: friend.CurrentZone.Description;
+
 				player.Out.SendMessage(string.Format("F,{0},{1},{2},{3},\"{4}\"",
 					index++,
 					friend.Name,
 					friend.Level,
 					friend.CharacterClass.ID,
-					friend.CurrentZone == null ? string.Empty : friend.CurrentZone.Description),
+					zoneLabel),
 					eChatType.CT_SocialInterface, eChatLoc.CL_SystemWindow);
 			}
 
