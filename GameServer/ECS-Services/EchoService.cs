@@ -743,7 +743,7 @@ namespace DOL.GS
                 }
 
                 var activeMembers = sourceCamp.Members
-                    .Where(mob => mob != null && mob.IsAlive && mob.ObjectState == GameObject.eObjectState.Active && mob.CurrentZone?.ID == zoneId)
+                    .Where(mob => mob != null && mob.IsAlive && mob.ObjectState == GameObject.eObjectState.Active && mob.CurrentZone?.ID == zoneId && !mob.IsNamed)
                     .ToList();
 
                 if (activeMembers.Count == 0)
