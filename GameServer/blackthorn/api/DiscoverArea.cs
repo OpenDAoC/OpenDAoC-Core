@@ -80,10 +80,9 @@ namespace DOL.GS
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
             await base.HandleRequest(c, taskCompletionSource);
-            string btToken = c.Request.Headers["BT"];
-            if (string.IsNullOrEmpty(btToken))
+
+            if (c.Response.HasStarted || Player == null)
             {
-                await c.Response.WriteAsJsonAsync(new { success = false, error = "no auth" });
                 return;
             }
 
