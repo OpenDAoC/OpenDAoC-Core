@@ -401,7 +401,11 @@ export default function BTUIWindow({
   useEffect(() => {
     try {
       if (isInExecutable()) {
-        if ((!isGameWindowActive && !isBTUIWindowActive) || isClosed) {
+        if (
+          (!isGameWindowActive && !isBTUIWindowActive) ||
+          isClosed ||
+          !isIngame
+        ) {
           //getCurrentWebviewWindow().minimize()
           console.log("[BTUIWindow] ignore cursor!");
           getCurrentWebviewWindow().setIgnoreCursorEvents(true);
@@ -411,7 +415,7 @@ export default function BTUIWindow({
         }
       }
     } catch (e) {}
-  }, [isGameWindowActive, isClosed]);
+  }, [isGameWindowActive, isClosed, isIngame]);
 
   const [contextMenu, setContextMenu] = useState<{
     x: number;
