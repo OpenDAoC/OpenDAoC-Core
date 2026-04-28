@@ -57,5 +57,15 @@ namespace DOL.GS
 				m_xpValue = value;
 			}
 		}
+
+		public override void SaveIntoDatabase()
+		{
+			// Gravestones use the owning player's character id as InternalID so the
+			// region can find them. They are runtime-only objects, not WorldObject rows.
+		}
+
+		public override void DeleteFromDatabase()
+		{
+		}
 	}
 }

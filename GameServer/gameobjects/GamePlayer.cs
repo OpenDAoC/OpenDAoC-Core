@@ -66,10 +66,63 @@ namespace DOL.GS
         }
 
         public byte DownLevelTo = 0;
+        private readonly Dictionary<string, byte> _staticEncounterLevels = new();
+
+        public byte StaticEncounterLevel
+        {
+            get
+            {
+                lock (_staticEncounterLevels)
+                {
+                    return _staticEncounterLevels.Count == 0 ? (byte)0 : _staticEncounterLevels.Values.Max();
+                }
+            }
+        }
+
+        public virtual void ApplyStaticEncounterLevel(GameNPC source, byte level)
+        {
+            if (source == null || level <= 0)
+                return;
+
+            lock (_staticEncounterLevels)
+            {
+                _staticEncounterLevels[GetStaticEncounterLevelSourceKey(source)] = level;
+            }
+        }
+
+        public virtual void RemoveStaticEncounterLevel(GameNPC source)
+        {
+            if (source == null)
+                return;
+
+            lock (_staticEncounterLevels)
+            {
+                _staticEncounterLevels.Remove(GetStaticEncounterLevelSourceKey(source));
+            }
+        }
+
+        public virtual void ClearStaticEncounterLevels()
+        {
+            lock (_staticEncounterLevels)
+            {
+                _staticEncounterLevels.Clear();
+            }
+        }
+
+        private static string GetStaticEncounterLevelSourceKey(GameNPC source)
+        {
+            return !string.IsNullOrEmpty(source.InternalID)
+                ? source.InternalID
+                : $"{source.GetType().FullName}:{source.ObjectID}";
+        }
+
         public virtual byte BolsterLevel
         {
             get
             {
+                byte staticEncounterLevel = StaticEncounterLevel;
+                if (staticEncounterLevel > 0) return staticEncounterLevel;
+
                 if (CurrentRegionID == 238) return 35; //thidranki
 
                 if (ShouldApplyOFBolster()) return 50; //old frontiers
@@ -1880,8 +1933,6 @@ namespace DOL.GS
 
                     GameGravestone gravestone = new GameGravestone(this, lostExp);
                     gravestone.AddToWorld();
-                    gravestone.LoadedFromScript = false;
-                    gravestone.SaveIntoDatabase();
                     character.GravestoneRegion = gravestone.CurrentRegionID;
                     character.HasGravestone = true;
                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Release.GraveErected"), eChatType.CT_YourDeath, eChatLoc.CL_SystemWindow);
@@ -13538,7 +13589,7 @@ namespace DOL.GS
 
             lock (_craftingLock)
             {
-                if (m_craftingSkills.ContainsKey(skill))
+                if (!m_craftingSkills.ContainsKey(skill))
                 {
                     AbstractCraftingSkill craftingSkill = CraftingMgr.getSkillbyEnum(skill);
                     if (craftingSkill != null)
@@ -15569,11 +15620,14 @@ namespace DOL.GS
 
             CreateStatistics();
 
-            m_combatTimer = new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(_ =>
-            {
-                Out.SendUpdateMaxSpeed();
-                return 0;
-            }));
+			m_combatTimer = new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(_ =>
+			{
+				if (!InCombat)
+					SpellCrafting.RefreshEquippedSpellcraftEnhancementBuffs(this);
+
+				Out.SendUpdateMaxSpeed();
+				return 0;
+			}));
 
             m_holdBreathTimer = new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(_ =>
             {
@@ -15714,6 +15768,7 @@ namespace DOL.GS
         {
             get
             {
+                if (StaticEncounterLevel > 0) return EBolsterType.StaticEncounter;
                 if (this.CurrentRegionID == 238) return EBolsterType.Thidranki;
                 if (ShouldApplyOFBolster()) return EBolsterType.OldFrontiers;
                 if (DownLevelTo > 0) return EBolsterType.DownLevel;
@@ -15836,7 +15891,8 @@ namespace DOL.GS
         None = 0,
         Thidranki = 1,
         DownLevel = 2,
-        OldFrontiers = 3
+        OldFrontiers = 3,
+        StaticEncounter = 4
     }
 
     public class PlayerObjectCache
