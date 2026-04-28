@@ -93,17 +93,23 @@ namespace DOL.GS
             GameInventoryItem item = GameInventoryItem.Create(itemTemplate);
             item.AllowAdd = true;
 
-            if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, item))
+            player.Inventory.BeginChanges();
+            try
             {
-                player.CreateItemOnTheGround(item);
-                player.Out.SendMessage($"Your inventory is full, {itemTemplate.Name} has been placed on the ground.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, item))
+                {
+                    player.CreateItemOnTheGround(item);
+                    player.Out.SendMessage($"Your inventory is full, {itemTemplate.Name} has been placed on the ground.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                }
+                else
+                {
+                    player.Out.SendMessage($"You recover {itemTemplate.Name} from {targetName}.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                }
             }
-            else
+            finally
             {
-                player.Out.SendMessage($"You recover {itemTemplate.Name} from {targetName}.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                player.Inventory.CommitChanges();
             }
-
-            player.Inventory.CommitChanges();
         }
 
         private static void AdvanceQuestForGroup(BTPlayer sourcePlayer, DQRewardQ sourceQuest, int completedStepId, string itemName, string targetName)
