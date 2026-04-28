@@ -296,6 +296,56 @@ namespace DOL.GS
 			}
 		}
 
+		public static void RefreshEquippedSpellcraftEnhancementBuffs(GamePlayer player)
+		{
+			if (player?.Inventory?.EquippedItems == null)
+				return;
+
+			SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
+			if (spellLine == null)
+				return;
+
+			foreach (DbInventoryItem item in player.Inventory.EquippedItems)
+			{
+				if (!TryGetSpellcraftEnhancementTier(item, out _))
+					continue;
+
+				foreach (Spell spell in GetSpellcraftEnhancementSpells(item))
+				{
+					ECSGameSpellEffect existingEffect = player.effectListComponent
+						.GetSpellEffects()
+						.FirstOrDefault(effect => effect.SpellHandler?.Spell?.ID == spell.ID);
+
+					if (existingEffect != null)
+					{
+						if (existingEffect.IsDisabled && !HasActiveConflictingEffect(player, existingEffect))
+							existingEffect.Enable();
+
+						continue;
+					}
+
+					spell.Duration = ushort.MaxValue * 1000;
+					ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, spell, spellLine);
+					spellHandler?.StartSpell(player, item);
+				}
+			}
+		}
+
+		private static bool HasActiveConflictingEffect(GamePlayer player, ECSGameSpellEffect spellcraftEffect)
+		{
+			foreach (ECSGameSpellEffect effect in player.effectListComponent.GetSpellEffects(spellcraftEffect.EffectType))
+			{
+				if (effect == spellcraftEffect || !effect.IsActive)
+					continue;
+
+				if (effect.SpellHandler?.HasConflictingEffectWith(spellcraftEffect.SpellHandler) == true ||
+					spellcraftEffect.SpellHandler?.HasConflictingEffectWith(effect.SpellHandler) == true)
+					return true;
+			}
+
+			return false;
+		}
+
 		public static void ApplySpellcraftEnhancementBuffs(GamePlayer player, int tier, string sourceName, string sourceKey)
 		{
 			if (player == null || tier < 1)
