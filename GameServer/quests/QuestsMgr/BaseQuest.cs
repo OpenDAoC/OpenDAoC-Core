@@ -261,7 +261,7 @@ namespace DOL.GS.Quests
 		}
 
 		Dictionary<int, QuestStepInteraction> m_interactions = new Dictionary<int, QuestStepInteraction>();
-		const int INTERACT_Items_RESPAWN_SECONDS = 120;
+		const int INTERACT_ITEM_RESPAWN_SECONDS = 120;
 
 		/// <summary>
 		/// Add an interact item associated with a step for this quest
@@ -305,7 +305,8 @@ namespace DOL.GS.Quests
 						if (GiveItem(player, info.itemResult, false))
 						{
 							player.Out.SendMessage(info.interactText, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							staticItem.RemoveFromWorld(INTERACT_Items_RESPAWN_SECONDS);
+							staticItem.RemoveFromWorld();
+							staticItem.StartRespawn(INTERACT_ITEM_RESPAWN_SECONDS);
 							OnObjectInteract(info);
 						}
 					}
