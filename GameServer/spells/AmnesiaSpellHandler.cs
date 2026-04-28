@@ -73,7 +73,7 @@ namespace DOL.GS.Spells
                 int casterGroupSize = casterPlayer.Group?.MemberCount ?? 1;
                 int targetGroupSize = targetPlayer.Group?.MemberCount ?? 1;
 
-                if (targetGroupSize <= casterGroupSize / 2.0)
+                if (targetGroupSize < casterGroupSize / 2.0)
                 {
                     OnDirectEffect(target);
                     return;
