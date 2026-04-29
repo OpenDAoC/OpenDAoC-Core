@@ -2209,6 +2209,19 @@ namespace DOL.GS
         public override void OnRevive(DOLEvent e, object sender, EventArgs args)
         {
             base.OnRevive(e, sender, args);
+
+            if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
+            {
+                int thidRRCap = Properties.Old_Thid_MaxRealmLevel;
+                if (Level >= 36 || RealmLevel >= thidRRCap)
+                {
+                    Out.SendMessage("You have exceeded the maximum allowed level or realm rank in Thidranki. You have been moved to your bind point.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    log.Info($"Player {Name} (ID: {ObjectId}) revived in Thidranki over cap (Level={Level}, RR={RealmLevel}). Moving to bind point.");
+                    MoveToBind();
+                    return;
+                }
+            }
+
             if (Bolstered)
             {
                 IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
