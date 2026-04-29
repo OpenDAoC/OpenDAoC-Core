@@ -1994,9 +1994,15 @@ namespace DOL.GS
                     this.BTPlayerType = BTPlayerType.LoadTestWizard;
                 }
 
-                if (CurrentZone != null && CurrentZone.ID == 299)
+                if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
                 {
-                    CheckBattlegroundRealmLevelCap(Properties.Old_Thid_MaxRealmLevel);
+                    int thidRRCap = Properties.Old_Thid_MaxRealmLevel;
+                    if (Level >= 36 || RealmLevel > thidRRCap)
+                    {
+                        Out.SendMessage("You have exceeded the maximum allowed level or realm rank in Thidranki. You have been moved to your bind point.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                        log.Info($"Player {Name} (ID: {ObjectId}) logged in to Thidranki over cap (Level={Level}, RR={RealmLevel}). Moving to bind point.");
+                        MoveToBind();
+                    }
                 }
 
                 var doneOrInProgressDbQuestIds = this.GetFinishedQuests().Where(a => a is DQRewardQ).Select(a => a as DQRewardQ).Select(a => a.DBDataQuest.ID).ToList();
@@ -2211,14 +2217,12 @@ namespace DOL.GS
             // Check if player is in Thidranki and has reached level 36+
             if (CurrentZone != null && CurrentZone.ID == 299 && Level >= 36 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
             {
-                // Send initial warning message to player
-                Out.SendMessage("You have exceeded the maximum level allowed in Thidranki! You will be removed in 30 minutes.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
-                
-                // Log the event
-                log.Info($"Player {Name} (ID: {ObjectId}) reached level {Level} in Thidranki. Starting 30-minute removal countdown.");
-                
-                // Start the removal timer - first warning at 10 minutes (20 min remaining)
-                _thidrankiRemovalTimer = new ThidrankiRemovalTimer(this);
+                if (_thidrankiRemovalTimer == null)
+                {
+                    Out.SendMessage("You have exceeded the maximum level allowed in Thidranki! You will be removed in 30 minutes.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    log.Info($"Player {Name} (ID: {ObjectId}) reached level {Level} in Thidranki. Starting removal countdown.");
+                    _thidrankiRemovalTimer = new ThidrankiRemovalTimer(this);
+                }
             }
 
             if (Bolstered)
@@ -2389,20 +2393,18 @@ namespace DOL.GS
             _thidrankiRemovalTimer?.Stop();
             _thidrankiRemovalTimer = null;
 
-            // Check if player is level 36+ in Thidranki and update their position to bind point
-            // We don't teleport them now to avoid interrupting the quit process
-            if (CurrentZone != null && CurrentZone.ID == 299 && Level >= 36)
+            if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
             {
-                Out.SendMessage("Your journey in Thidranki has come to an end, and new adventures await you in the frontiers. You will respawn at your bind point.", eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
-                log.Info($"Player {Name} (ID: {ObjectId}) is level {Level} in Thidranki on quit. Setting position to bind point.");
-
-                // Update the player's stored position to their bind point without actually moving them
-                // This way when they log back in, they'll be at their bind point
-                DBCharacter.Xpos = BindXpos;
-                DBCharacter.Ypos = BindYpos;
-                DBCharacter.Zpos = BindZpos;
-                DBCharacter.Region = BindRegion;
-                DBCharacter.Direction = BindHeading;
+                int thidRRCap = Properties.Old_Thid_MaxRealmLevel;
+                if (Level >= 36 || RealmLevel > thidRRCap)
+                {
+                    log.Info($"Player {Name} (ID: {ObjectId}) quit in Thidranki over cap (Level={Level}, RR={RealmLevel}). Setting position to bind point.");
+                    DBCharacter.Xpos = BindXpos;
+                    DBCharacter.Ypos = BindYpos;
+                    DBCharacter.Zpos = BindZpos;
+                    DBCharacter.Region = BindRegion;
+                    DBCharacter.Direction = BindHeading;
+                }
             }
 
             return base.Quit(forced);
@@ -2414,6 +2416,18 @@ namespace DOL.GS
             ResetGroupSizeCache();
 
             base.Release(releaseCommand, forced);
+
+            if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
+            {
+                int thidRRCap = Properties.Old_Thid_MaxRealmLevel;
+                if (Level >= 36 || RealmLevel > thidRRCap)
+                {
+                    Out.SendMessage("You have exceeded the maximum allowed level or realm rank in Thidranki. You have been moved to your bind point.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    log.Info($"Player {Name} (ID: {ObjectId}) released in Thidranki over cap (Level={Level}, RR={RealmLevel}). Moving to bind point.");
+                    MoveToBind();
+                }
+            }
+
             if (Bolstered)
             {
                 IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
