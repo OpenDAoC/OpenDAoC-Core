@@ -844,15 +844,6 @@ namespace Blackthorn.GS
                 VisualMob = null;
             }
 
-            //Clean up event handlers
-            if (Camp != null)
-            {
-                foreach (var mob in Camp.Members)
-                {
-                    GameEventMgr.RemoveHandler(mob, GameLivingEvent.Dying, new DOLEventHandler(EchoService.Instance.OnCampMobDying));
-                }
-            }
-
             Camp = null;
             base.Delete();
         }
