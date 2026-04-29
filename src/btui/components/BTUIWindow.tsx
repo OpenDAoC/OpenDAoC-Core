@@ -247,8 +247,22 @@ export default function BTUIWindow({
     if (isTauri) {
       const unlisten = listen(
         "update-scale",
-        (event: { payload?: { scale?: number } }) => {
+        async (event: { payload?: { scale?: number } }) => {
           if (event.payload && typeof event.payload.scale === "number") {
+            const nextScale = clampWindowScale(event.payload.scale);
+            // Resize the OS window BEFORE updating React scale state so that
+            // the CSS transform and the OS window frame change atomically.
+            // Without this, the CSS transform fires first (next render) while
+            // setSize is still an async IPC call, producing a frame where the
+            // content is larger/smaller than the window frame.
+            if (isInExecutable() && width && height) {
+              await getCurrentWebviewWindow().setSize(
+                new LogicalSize(
+                  Math.floor(width * nextScale),
+                  Math.floor(height * nextScale),
+                ),
+              );
+            }
             changeScale(event.payload.scale);
           }
         },
