@@ -65,7 +65,6 @@ namespace DOL.GS
                 }*/
                 //dataQuest.LoadTriggers(); dont do this, bad perf
 
-                var allMapMarkers = dataQuest.Goals.SelectMany(a => a.MapMarkers).ToList();
                 BTUIQuest btQuest = new BTUIQuest(dataQuest, player.Level);
                 /*
                 Console.WriteLine("@@@@@@@@@@@@@@@@@@");
@@ -183,6 +182,10 @@ namespace DOL.GS
                     {
                         continue;
                     }
+                    if (!quest.IsAllowedForRealm(realm))
+                    {
+                        continue;
+                    }
                     stage = 1;
 
                     BTUIQuest availableQuest = new BTUIQuest(quest, playerLevel);
@@ -195,8 +198,10 @@ namespace DOL.GS
                     {
                         quest.Givers = new List<GameObject>();
                     }
-                    //Currently we don't include quests which give 0 exp
-                    if (availableQuest.ExpReward <= 0) continue;
+                    // Currently we don't include rewardless quests, but tasks still need to surface.
+                    if (availableQuest.ExpReward <= 0 && !string.Equals(availableQuest.Type, "task", StringComparison.OrdinalIgnoreCase)) continue;
+
+                    bool isAreaQuest = quest is AreaQuest || string.Equals(quest.DBDataQuest?.ClassType, typeof(AreaQuest).FullName, StringComparison.Ordinal);
 
                     stage = 3;
                     foreach (var giver in quest.Givers)
@@ -217,7 +222,12 @@ namespace DOL.GS
                             y = giver.Y - (giver.CurrentZone.YOffset),
                             z = giver.Z,
                             zoneId = giver.CurrentZone.ID,
-                            questId = quest.ID
+                            questId = quest.ID,
+                            metadata = isAreaQuest ? new
+                            {
+                                isAreaQuest = true,
+                                questType = "AreaQuest"
+                            } : null
                         });
                     }
                     stage = 6;
@@ -238,9 +248,9 @@ namespace DOL.GS
                         if (quest.StartCriteria != null && quest.StartCriteria.Count == 1)
                         {
                             log.Info($"getAvailableQuests startCriteria fix for {quest.Name}");
-                            if (quest.StartCriteria.ContainsKey("InternalID"))
+                            if (BTUtils.TryGetStartCriteriaValue(quest.StartCriteria, "InternalID", out object internalIdValue))
                             {
-                                string internalId = quest.StartCriteria["InternalID"].ToString();
+                                string internalId = internalIdValue.ToString();
                                 foreach (string id in internalId.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()))
                                 {
                                     GameNPC npc = WorldMgr.GetNPCByInternalID(id);
@@ -265,7 +275,6 @@ namespace DOL.GS
                     stage = 10;
                     if (quest.Givers.Count > 0)
                     {
-                        bool isAreaQuest = quest is AreaQuest || string.Equals(quest.DBDataQuest?.ClassType, typeof(AreaQuest).FullName, StringComparison.Ordinal);
                         string desc = $"Talk to {quest.Givers[0]?.Name} to start the quest";
 
                         if (isAreaQuest)
@@ -440,6 +449,7 @@ namespace DOL.GS
             ActiveStepIds = quest.GetActiveGoalIds();
             IsLocked = quest.IsLocked; 
             ExpReward = quest.ExperiencePercent(playerLevel);
+            ExperienceReward = quest.EffectiveRewardXPForLevel(playerLevel);
             MoneyReward = quest.RewardMoney;
             RewardBP = quest.DBDataQuest.RewardBP;
             RewardRP = quest.DBDataQuest.RewardRP;
@@ -454,6 +464,8 @@ namespace DOL.GS
             MaxLevel = quest.MaxLevel;
             RecommendedLevel = quest.DBDataQuest.RecommendedLevel;
             CustomDesign = quest.CustomDesign; 
+            Type = quest.RewardQuestType;
+            IsAreaQuest = quest is AreaQuest || string.Equals(quest.DBDataQuest?.ClassType, typeof(AreaQuest).FullName, StringComparison.Ordinal);
 
             Zone = quest.Zone?.Description;
             ZoneId = quest.Zone?.ID ?? 0;
@@ -513,15 +525,32 @@ namespace DOL.GS
                     }
                 }
             }
-            Markers = quest.Markers.ToList();
-            var activeMarkers = quest.Goals.Where(g => g.IsActive).SelectMany(g => g.MapMarkers ?? new List<BTUIMapMarker>()).ToList();
-            if (activeMarkers.Count > 0)
+            Markers = quest.MarkersForRead.ToList();
+            bool addedActiveMarkers = false;
+            foreach (DQRQuestGoal goal in quest.Goals.Where(g => g.IsActive))
             {
-                Markers.AddRange(activeMarkers);
+                if (goal.MapMarkers == null || goal.MapMarkers.Count == 0)
+                {
+                    continue;
+                }
+
+                Markers.AddRange(goal.MapMarkers);
+                addedActiveMarkers = true;
             }
-            else if (quest.CurrentGoal?.MapMarkers != null)
+            if (!addedActiveMarkers && quest.CurrentGoal?.MapMarkers != null)
             {
                 Markers.AddRange(quest.CurrentGoal.MapMarkers);
+            }
+            if (IsAreaQuest)
+            {
+                foreach (BTUIMapMarker marker in Markers.Where(m => m.type == EMapMarkerType.QuestAccept.GetStringValue()))
+                {
+                    marker.metadata ??= new
+                    {
+                        isAreaQuest = true,
+                        questType = "AreaQuest"
+                    };
+                }
             }
 
         }
@@ -570,6 +599,11 @@ namespace DOL.GS
             set;
         }
         public float ExpReward
+        {
+            get;
+            set;
+        }
+        public long ExperienceReward
         {
             get;
             set;
@@ -640,6 +674,16 @@ namespace DOL.GS
             set;
         }
         public string CustomDesign
+        {
+            get;
+            set;
+        }
+        public string Type
+        {
+            get;
+            set;
+        }
+        public bool IsAreaQuest
         {
             get;
             set;
