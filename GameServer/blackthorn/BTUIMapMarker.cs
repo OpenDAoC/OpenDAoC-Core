@@ -107,5 +107,17 @@ namespace Blackthorn.GS
 
         [StringValue("EchoCamp")]
         EchoCamp = 12,
+
+        [StringValue("ClassTrainer")]
+        ClassTrainer = 13,
+
+        [StringValue("PoisonMerchant")]
+        PoisonMerchant = 14,
+
+        [StringValue("ArrowMerchant")]
+        ArrowMerchant = 15,
+
+        [StringValue("Gravestone")]
+        Gravestone = 16,
     }
 }
