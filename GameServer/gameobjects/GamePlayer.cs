@@ -1935,6 +1935,7 @@ namespace DOL.GS
                     gravestone.AddToWorld();
                     character.GravestoneRegion = gravestone.CurrentRegionID;
                     character.HasGravestone = true;
+                    (this as BTPlayer)?.WebSocket?.SendAllMapObjects();
                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Release.GraveErected"), eChatType.CT_YourDeath, eChatLoc.CL_SystemWindow);
                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Release.ReturnToPray"), eChatType.CT_YourDeath, eChatLoc.CL_SystemWindow);
                 }
@@ -2162,6 +2163,12 @@ namespace DOL.GS
 
                 gravestone.XPValue = 0;
                 gravestone.Delete();
+                if (DBCharacter != null)
+                {
+                    DBCharacter.HasGravestone = false;
+                    DBCharacter.GravestoneRegion = 0;
+                }
+                (this as BTPlayer)?.WebSocket?.SendAllMapObjects();
                 m_prayAction = null;
                 return 0;
             }), 5000);
@@ -11502,7 +11509,6 @@ namespace DOL.GS
 
             //[BT] stuff
             var mobTypeTaskProgress = DOLDB<DbCharacterXTaskProgress>.SelectObjectAsync(DB.Column("Character_ID").IsEqualTo(InternalID).And(DB.Column("Task").IsEqualTo("MobType")));
-            var firstTimeMobKillsTask = DOLDB<DbCharacterXMobKill>.SelectObjectsAsync(DB.Column("CharacterID").IsEqualTo(InternalID));
 
             SetCharacterClass(DBCharacter.Class);
             HandleWorldPosition();
@@ -11519,7 +11525,7 @@ namespace DOL.GS
             HandleLoginRewards(await loginRewardsTask);
             HandleStats(); // Should be done after loading gear, abilities, buffs.
             HandleTitles(); // Should be done after loading crafting skills.
-            HandleFirstTimeMobKills(await firstTimeMobKillsTask);
+            HandleFirstTimeMobKills();
             HandleMobTypeTaskProgress(await mobTypeTaskProgress);
 
             // No need to do this if the account has already been loaded
@@ -12098,19 +12104,30 @@ namespace DOL.GS
             }
 
             //bt
-            void HandleFirstTimeMobKills(IList<DbCharacterXMobKill> mobKills)
+            void HandleFirstTimeMobKills()
             {
                 lock (m_mobKillLock)
                 {
                     m_firstTimeMobKills.Clear();
-                    m_unsavedMobKills.Clear();
 
-                    if (mobKills != null && mobKills.Count > 0)
+                    List<string> mobKills;
+
+                    try
                     {
-                        foreach (var kill in mobKills)
-                        {
-                            m_firstTimeMobKills.Add(kill.MobName);
-                        }
+                        mobKills = RedisManager.GetList(GetFirstTimeMobKillsRedisKey());
+                    }
+                    catch (Exception ex)
+                    {
+                        if (log.IsWarnEnabled)
+                            log.Warn($"Failed to load First Blood mob kills for player {Name} from Redis.", ex);
+
+                        mobKills = [];
+                    }
+
+                    if (mobKills.Count > 0)
+                    {
+                        foreach (string kill in mobKills)
+                            m_firstTimeMobKills.Add(kill);
 
                         if (log.IsDebugEnabled)
                             log.Debug($"Loaded {mobKills.Count} first-time mob kills for player {Name}");
@@ -12261,18 +12278,7 @@ namespace DOL.GS
                 m_mobTypeTaskProgress.Progress = JsonConvert.SerializeObject(MobTypeTaskProgressItems);
                 GameServer.Database.SaveObject(m_mobTypeTaskProgress);
 
-                // Save first-time mob kills to database
-                lock (m_mobKillLock)
-                {
-                    if (m_unsavedMobKills.Count > 0)
-                    {
-                        if (log.IsDebugEnabled)
-                            log.Debug($"Saving {m_unsavedMobKills.Count} first-time mob kills for player {Name}");
-
-                        GameServer.Database.AddObject(m_unsavedMobKills);
-                        m_unsavedMobKills.Clear();
-                    }
-                }
+                // First Blood kills are stored in Redis and loaded into a per-player cache on login.
 
                 var achievements = Client.Account.GetAchievementsSnapshot();
                 foreach (var achievement in achievements)
@@ -12861,12 +12867,6 @@ namespace DOL.GS
         private HashSet<string> m_firstTimeMobKills = new HashSet<string>();
 
         /// <summary>
-        /// List of mob kills that have not yet been saved to the database
-        /// Cleared after successful save in SaveIntoDatabase()
-        /// </summary>
-        private List<DbCharacterXMobKill> m_unsavedMobKills = new List<DbCharacterXMobKill>();
-
-        /// <summary>
         /// Lock for thread-safe access to mob kill tracking
         /// </summary>
         private readonly object m_mobKillLock = new object();
@@ -12903,32 +12903,46 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Record that this player has killed a mob with the given name
-        /// Marks the kill as dirty for the next database save cycle
-        /// Thread-safe operation
+        /// Record that this player has killed a mob with the given name.
+        /// Persists to Redis and keeps the local cache hot for gameplay lookups.
         /// </summary>
         /// <param name="name">The exact name of the mob</param>
         public void AddPlayerKilledMob(string name)
         {
+            bool added = false;
+
             lock (m_mobKillLock)
             {
                 // Add to in-memory cache
                 if (m_firstTimeMobKills.Add(name))
                 {
-                    // Only create DB record if this is truly a new kill
-                    DbCharacterXMobKill killRecord = new DbCharacterXMobKill()
-                    {
-                        CharacterID = this.InternalID,
-                        MobName = name,
-                        KillDate = DateTime.UtcNow
-                    };
-
-                    m_unsavedMobKills.Add(killRecord);
+                    added = true;
 
                     if (log.IsDebugEnabled)
-                        log.Debug($"Player {Name} first-time kill recorded: {name} (unsaved kills: {m_unsavedMobKills.Count})");
+                        log.Debug($"Player {Name} first-time kill recorded: {name}");
                 }
             }
+
+            if (added)
+                SaveFirstTimeMobKillToRedis(name);
+        }
+
+        private void SaveFirstTimeMobKillToRedis(string name)
+        {
+            try
+            {
+                RedisManager.AddToListUniqueFront(GetFirstTimeMobKillsRedisKey(), name);
+            }
+            catch (Exception ex)
+            {
+                if (log.IsWarnEnabled)
+                    log.Warn($"Failed to save First Blood mob kill '{name}' for player {Name} to Redis.", ex);
+            }
+        }
+
+        private string GetFirstTimeMobKillsRedisKey()
+        {
+            return $"FIRST_MOB_KILLS_{InternalID}";
         }
 
         /// <summary>

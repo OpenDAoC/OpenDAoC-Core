@@ -145,6 +145,7 @@ namespace Blackthorn.GS
         static bool setupDeleteLootTemplates = false;
         static bool setupExplorationManager = false;
         static bool setupFilledQuests = false;
+        static bool setupMapMarkerCaches = false;
         private static async void OnElapsed(object sender, ElapsedEventArgs e)
         {
             log.Info($"QuestGenTimer fired");
@@ -161,6 +162,13 @@ namespace Blackthorn.GS
                 setupFilledQuests = true;
                 GameObject.FillDataQuestCache();
                 log.Info($"Filled quests!"); 
+            }
+            if (!setupMapMarkerCaches)
+            {
+                log.Info($"Populating map marker caches!");
+                BTPlayer.PopulateMapMarkerCaches();
+                setupMapMarkerCaches = true;
+                log.Info($"Populated map marker caches!");
             }
 
             //Crappy workaround, but I only want tasks to spawn after the server is open
