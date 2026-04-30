@@ -51,9 +51,11 @@ namespace DOL.Database
         private string m_allowedClasses;
         private string m_classType;
         private byte m_numberOfOptionalRewards;
+        private byte m_realm;
 
         private int m_rewardType;
         private string m_reward;
+        private string m_rewardQuestType = "quest";
 
         private int m_startQuestIdOnFinish;
 
@@ -262,6 +264,16 @@ namespace DOL.Database
         }
 
         /// <summary>
+        /// Realm that may start this quest. 0 means all realms.
+        /// </summary>
+        [DataElement(AllowDbNull = false)]
+        public byte Realm
+        {
+            get { return m_realm; }
+            set { m_realm = value; Dirty = true; }
+        }
+
+        /// <summary>
         /// Code that can be used for various quest activities		
         /// </summary>
         [DataElement(AllowDbNull = true)]
@@ -282,6 +294,16 @@ namespace DOL.Database
         {
             get { return m_reward; }
             set { m_reward = value; Dirty = true; }
+        }
+
+        /// <summary>
+        /// Whether this reward quest row represents a quest or a task.
+        /// </summary>
+        [DataElement(AllowDbNull = true, Varchar = 16)]
+        public string RewardQuestType
+        {
+            get { return string.IsNullOrWhiteSpace(m_rewardQuestType) ? "quest" : m_rewardQuestType; }
+            set { m_rewardQuestType = string.IsNullOrWhiteSpace(value) ? "quest" : value; Dirty = true; }
         }
         //m_startQuestIdOnFinish
         [DataElement(AllowDbNull = true)]

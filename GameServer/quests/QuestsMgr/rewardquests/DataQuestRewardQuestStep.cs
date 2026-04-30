@@ -216,7 +216,7 @@ namespace DOL.GS.Quests
 
             // Copy collections
             Triggers = new List<Trigger>(sourceGoal.Triggers);
-            MapMarkers = new List<BTUIMapMarker>(sourceGoal.MapMarkers);
+            MapMarkers = sourceGoal.MapMarkers;
         }
         
         public virtual string BTUIStepDescription

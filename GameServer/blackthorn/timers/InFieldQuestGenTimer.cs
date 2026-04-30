@@ -45,7 +45,7 @@ namespace Blackthorn.GS
                 log.Info($"InFieldQuestGenTimer, server isnt running yet");
                 return;
             }
-            ZoneQuestGen.Tick();
+            ZoneTaskGen.Tick();
 
 
         }

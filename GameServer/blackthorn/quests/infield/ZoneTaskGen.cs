@@ -17,13 +17,14 @@ using System.Threading.Tasks;
 namespace Blackthorn.GS
 {
     /// <summary>
-    /// Zone-wide quest generation that keeps a baseline of area + NPC quests per zone.
+    /// Zone-wide task generation that keeps a baseline of area + NPC tasks per zone.
     /// </summary>
-    public static class ZoneQuestGen
+    public static class ZoneTaskGen
     {
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod()?.DeclaringType);
 
-        private const string CreatorName = "ZoneQuestGen";
+        private const string CreatorName = "ZoneTaskGen";
+        private static readonly string[] CreatorNames = { CreatorName, "ZoneQuestGen" };
         private const int BookOfSecretsItemModel = 499;
         private const int MinQuestCountPerZone = 17;
         private static int _isRunning;
@@ -96,7 +97,7 @@ namespace Blackthorn.GS
                             {
                                 areaCreated++;
                                 questsCreated++;
-                                log.Debug($"ZoneQuestGen area quest generated in {questSw.ElapsedMilliseconds}ms for zone {zone.Description} ({zone.ID})");
+                                log.Debug($"ZoneTaskGen area task generated in {questSw.ElapsedMilliseconds}ms for zone {zone.Description} ({zone.ID})");
                             }
                         }
                         else
@@ -108,23 +109,23 @@ namespace Blackthorn.GS
                             {
                                 npcCreated++;
                                 questsCreated++;
-                                log.Debug($"ZoneQuestGen NPC quest generated in {questSw.ElapsedMilliseconds}ms for zone {zone.Description} ({zone.ID})");
+                                log.Debug($"ZoneTaskGen NPC task generated in {questSw.ElapsedMilliseconds}ms for zone {zone.Description} ({zone.ID})");
                             }
                         }
 
                         if (areaCreated > 0 || npcCreated > 0)
                         {
-                            log.Info($"ZoneQuestGen created {areaCreated} area + {npcCreated} NPC quests in zone {zone.Description} ({zone.ID})");
+                            log.Info($"ZoneTaskGen created {areaCreated} area + {npcCreated} NPC tasks in zone {zone.Description} ({zone.ID})");
                         }
                     }
                     catch (Exception ex)
                     {
-                        log.Error($"ZoneQuestGen failed in zone {zone?.Description} ({zone?.ID}): {ex.Message}", ex);
+                        log.Error($"ZoneTaskGen failed in zone {zone?.Description} ({zone?.ID}): {ex.Message}", ex);
                     }
                     finally
                     {
                         zoneSw.Stop();
-                        log.Debug($"ZoneQuestGen zone {zone.Description} ({zone.ID}) processed in {zoneSw.ElapsedMilliseconds}ms");
+                        log.Debug($"ZoneTaskGen zone {zone.Description} ({zone.ID}) processed in {zoneSw.ElapsedMilliseconds}ms");
                         _zoneGenerationInFlight.TryRemove(zone.ID, out _);
                     }
 
@@ -135,7 +136,7 @@ namespace Blackthorn.GS
             {
                 totalSw.Stop();
                 Interlocked.Exchange(ref _isRunning, 0);
-                log.Debug($"ZoneQuestGen tick complete: {zonesChecked} zones checked, {questsCreated} quests created, total={totalSw.ElapsedMilliseconds}ms");
+                log.Debug($"ZoneTaskGen tick complete: {zonesChecked} zones checked, {questsCreated} tasks created, total={totalSw.ElapsedMilliseconds}ms");
             }
         }
 
@@ -155,7 +156,7 @@ namespace Blackthorn.GS
                 return false;
             }
 
-            if (zone.IsRvR || zone.ZoneRegion.IsHousing || zone.ZoneRegion.IsCapitalCity)
+            if (zone.ZoneRegion.IsHousing || zone.ZoneRegion.IsCapitalCity)
             {
                 return false;
             }
@@ -242,7 +243,7 @@ namespace Blackthorn.GS
             return quest != null
                 && quest.DBDataQuest != null
                 && quest.IsActive
-                && string.Equals(quest.DBDataQuest.Creator, CreatorName, StringComparison.Ordinal);
+                && CreatorNames.Contains(quest.DBDataQuest.Creator);
         }
 
         private static HashSet<int> GetActiveRecommendedLevelsForZone(ushort zoneId)
@@ -572,7 +573,7 @@ namespace Blackthorn.GS
             }
             catch (Exception ex)
             {
-                log.Error($"ZoneQuestGen failed to create area starter near {target?.Name}: {ex.Message}", ex);
+                log.Error($"ZoneTaskGen failed to create area starter near {target?.Name}: {ex.Message}", ex);
                 return null;
             }
         }*/
@@ -739,7 +740,7 @@ namespace Blackthorn.GS
             }
             catch (Exception ex)
             {
-                log.Warn($"ZoneQuestGen AI narrative fallback used: {ex.Message}");
+                log.Warn($"ZoneTaskGen AI narrative fallback used: {ex.Message}");
             }
 
             return new ZoneQuestNarrative(resultName, resultStory);
@@ -788,18 +789,18 @@ namespace Blackthorn.GS
             int targetLevel = objective.Target.LevelToUse > 0 ? objective.Target.LevelToUse : objective.Target.Level;
             int recommendedLevel = Math.Max(1, targetLevel + (objective.IsNamed ? 1 : 0));
             long rewardXp = CalculateRewardXp(targetLevel, objective.KillCount, objective.IsNamed, isAreaQuest, objective.IsBookRecovery);
-            long rewardMoney = CalculateRewardMoney(targetLevel, objective.KillCount, objective.IsNamed);
+            long rewardMoney = isAreaQuest ? 0 : CalculateRewardMoney(targetLevel, objective.KillCount, objective.IsNamed);
             ushort questZoneId = objective.Target.CurrentZone?.ID ?? zone.ID;
             if (questZoneId == 0)
             {
-                log.Warn($"ZoneQuestGen skipping quest due to unresolved quest zone. target={objective.Target?.Name}, loopZone={zone?.ID}");
+                log.Warn($"ZoneTaskGen skipping task due to unresolved quest zone. target={objective.Target?.Name}, loopZone={zone?.ID}");
                 return false;
             }
 
             HashSet<int> usedLevels = GetActiveRecommendedLevelsForZone(questZoneId);
             if (!IsRecommendedLevelAllowed(recommendedLevel, usedLevels))
             {
-                log.Debug($"ZoneQuestGen skipped quest in zone {questZoneId} because recommended level {recommendedLevel} is already in use.");
+                log.Debug($"ZoneTaskGen skipped task in zone {questZoneId} because recommended level {recommendedLevel} is already in use.");
                 return false;
             }
 
@@ -830,10 +831,12 @@ namespace Blackthorn.GS
                 MinLevel = (byte)Math.Max(1, recommendedLevel - 3),
                 MaxLevel = (byte)Math.Min(65, recommendedLevel + 4),
                 RecommendedLevel = (byte)Math.Min(65, recommendedLevel),
+                Realm = zone.IsRvR ? (byte)questGiver.Realm : (byte)0,
                 RewardMoney = rewardMoney,
                 RewardXP = rewardXp,
                 FinishType = (int)eQuestFinishType.Button,
                 Type = (int)EQuestType.DynamicTimed,
+                RewardQuestType = "task",
                 StartTime = createdAt,
                 EndTime = endTime,
                 LastTimeRowUpdated = createdAt,
@@ -855,7 +858,9 @@ namespace Blackthorn.GS
                 return false;
             }
 
-            List<DbItemTemplate> optionalItemRewards = BuildOptionalItemRewards(objective.Target);
+            List<DbItemTemplate> optionalItemRewards = isAreaQuest
+                ? new List<DbItemTemplate>()
+                : BuildOptionalItemRewards(objective.Target);
             if (optionalItemRewards.Count > 0)
             {
                 dbQuest.NumberOfOptionalRewards = 1;
@@ -927,7 +932,7 @@ namespace Blackthorn.GS
             bool refreshed = GameObject.RefreshQuest(dbQuest.ID);
             if (!refreshed)
             {
-                log.Warn($"ZoneQuestGen could not refresh quest {dbQuest.ID}");
+                log.Warn($"ZoneTaskGen could not refresh task {dbQuest.ID}");
                 return false;
             }
 
@@ -1069,7 +1074,7 @@ namespace Blackthorn.GS
             }
             catch (Exception ex)
             {
-                log.Warn($"ZoneQuestGen book delve fallback used for {objective.BookItemName}: {ex.Message}");
+                log.Warn($"ZoneTaskGen book delve fallback used for {objective.BookItemName}: {ex.Message}");
             }
 
             bookItem.AllowUpdate = true;
@@ -1200,7 +1205,7 @@ namespace Blackthorn.GS
                 {
                     bool sentToPlayer = false;
 
-                    foreach (DQRewardQ quest in ZoneQuestGen.GetActiveGeneratedZoneQuests(player.CurrentZone.ID))
+                    foreach (DQRewardQ quest in ZoneTaskGen.GetActiveGeneratedZoneQuests(player.CurrentZone.ID))
                     {
                         if (!(quest is AreaQuest)) continue;
 

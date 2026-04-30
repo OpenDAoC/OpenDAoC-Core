@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -100,6 +101,9 @@ namespace Blackthorn.GS
 
 			[JsonProperty("metadata")]
 			public JObject Metadata { get; set; }
+
+			[JsonProperty("itemsToCreate")]
+			public List<JObject> ItemsToCreate { get; set; } = new();
 
 			[JsonProperty("steps")]
 			public List<JsonQuestStepFile> Steps { get; set; } = new();
@@ -248,6 +252,9 @@ namespace Blackthorn.GS
 			Dictionary<string, ImportedQuestDefinition> loadedByFilePath = new(StringComparer.OrdinalIgnoreCase);
 			List<ImportedQuestDefinition> loadedQuests = new();
 
+			//temporary disable
+			return loadedQuests;
+			
 			if (!Directory.Exists(questDirectory))
 			{
 				lock (SyncRoot)
@@ -335,6 +342,8 @@ namespace Blackthorn.GS
 				return false;
 			}
 
+			EnsureItemsToCreate(rawQuest);
+
 			int questId = ResolveQuestId(filePath, rawQuest.Id, rawQuest.QuestId, occupiedQuestIds, batchLoadedByFilePath, snapshot);
 			Dictionary<string, object> startObject = BuildStartObject(rawQuest);
 			if (startObject.Count == 0)
@@ -390,6 +399,164 @@ namespace Blackthorn.GS
 			};
 
 			return true;
+		}
+
+		private static void EnsureItemsToCreate(JsonQuestFile rawQuest)
+		{
+			if (rawQuest?.ItemsToCreate == null || rawQuest.ItemsToCreate.Count == 0)
+			{
+				return;
+			}
+
+			string questIdentifier = !string.IsNullOrWhiteSpace(rawQuest.Id)
+				? rawQuest.Id.Trim()
+				: rawQuest.Name?.Trim();
+			if (string.IsNullOrWhiteSpace(questIdentifier))
+			{
+				throw new InvalidOperationException("Quest defines itemsToCreate but has no id or name for generated item PackageID ownership.");
+			}
+
+			string packageId = $"json_generated_{questIdentifier}";
+			foreach (JObject rawItem in rawQuest.ItemsToCreate.Where(item => item != null))
+			{
+				string itemId = GetItemTemplateId(rawItem);
+				if (string.IsNullOrWhiteSpace(itemId))
+				{
+					throw new InvalidOperationException($"Quest '{rawQuest.Id ?? rawQuest.Name}' defines an item in itemsToCreate without id_nb or id.");
+				}
+
+				DbItemTemplate existingItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(itemId);
+				if (existingItem != null)
+				{
+					if (!IsJsonGeneratedPackage(existingItem.PackageID))
+					{
+						throw new InvalidOperationException($"Quest '{rawQuest.Id ?? rawQuest.Name}' cannot create item '{itemId}' because that id_nb already exists with PackageID '{existingItem.PackageID}' and is not JSON-generated.");
+					}
+
+					continue;
+				}
+
+				DbItemTemplate item = BuildItemTemplate(rawItem, itemId, packageId);
+				GameServer.Database.AddObject(item);
+				log.Info($"Created JSON quest item template '{item.Id_nb}' for quest '{rawQuest.Id ?? rawQuest.Name}'.");
+			}
+		}
+
+		private static bool IsJsonGeneratedPackage(string packageId)
+		{
+			return !string.IsNullOrWhiteSpace(packageId)
+				&& packageId.StartsWith("json_generated_", StringComparison.Ordinal);
+		}
+
+		private static string GetItemTemplateId(JObject rawItem)
+		{
+			foreach (string propertyName in new[] { "id_nb", "Id_nb", "id", "Id" })
+			{
+				JToken token = rawItem.GetValue(propertyName, StringComparison.OrdinalIgnoreCase);
+				string value = token?.Type == JTokenType.Null ? null : token?.ToString();
+				if (!string.IsNullOrWhiteSpace(value))
+				{
+					return value.Trim();
+				}
+			}
+
+			return null;
+		}
+
+		private static DbItemTemplate BuildItemTemplate(JObject rawItem, string itemId, string packageId)
+		{
+			DbItemTemplate item = new()
+			{
+				AllowUpdate = true,
+				Id_nb = itemId,
+				PackageID = packageId
+			};
+
+			foreach (JProperty property in rawItem.Properties())
+			{
+				string propertyName = NormalizeItemTemplatePropertyName(property.Name);
+				if (string.Equals(propertyName, nameof(DbItemTemplate.Id_nb), StringComparison.OrdinalIgnoreCase)
+					|| string.Equals(propertyName, nameof(DbItemTemplate.PackageID), StringComparison.OrdinalIgnoreCase))
+				{
+					continue;
+				}
+
+				PropertyInfo targetProperty = typeof(DbItemTemplate).GetProperty(
+					propertyName,
+					BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
+				if (targetProperty == null || !targetProperty.CanWrite)
+				{
+					throw new InvalidOperationException($"itemsToCreate item '{itemId}' contains unsupported DbItemTemplate property '{property.Name}'.");
+				}
+
+				object value = ConvertItemTemplateValue(property.Value, targetProperty.PropertyType, itemId, property.Name);
+				targetProperty.SetValue(item, value);
+			}
+
+			item.AllowUpdate = false;
+			return item;
+		}
+
+		private static string NormalizeItemTemplatePropertyName(string propertyName)
+		{
+			string normalized = propertyName?.Trim();
+			if (string.IsNullOrWhiteSpace(normalized))
+			{
+				return normalized;
+			}
+
+			switch (normalized.Replace("_", string.Empty).Replace("-", string.Empty).ToLowerInvariant())
+			{
+				case "id":
+				case "idnb":
+					return nameof(DbItemTemplate.Id_nb);
+				case "objecttype":
+					return nameof(DbItemTemplate.Object_Type);
+				case "itemtype":
+					return nameof(DbItemTemplate.Item_Type);
+				default:
+					return normalized;
+			}
+		}
+
+		private static object ConvertItemTemplateValue(JToken token, Type targetType, string itemId, string propertyName)
+		{
+			Type nullableType = Nullable.GetUnderlyingType(targetType);
+			Type effectiveType = nullableType ?? targetType;
+
+			if (token == null || token.Type == JTokenType.Null)
+			{
+				if (nullableType != null || !effectiveType.IsValueType)
+				{
+					return null;
+				}
+
+				throw new InvalidOperationException($"itemsToCreate item '{itemId}' property '{propertyName}' cannot be null.");
+			}
+
+			try
+			{
+				if (effectiveType == typeof(string))
+				{
+					return token.ToString();
+				}
+
+				if (effectiveType == typeof(bool))
+				{
+					return token.Value<bool>();
+				}
+
+				if (effectiveType.IsEnum)
+				{
+					return Enum.Parse(effectiveType, token.ToString(), true);
+				}
+
+				return Convert.ChangeType(((JValue)token).Value, effectiveType, CultureInfo.InvariantCulture);
+			}
+			catch (Exception ex) when (ex is InvalidCastException || ex is FormatException || ex is OverflowException || ex is ArgumentException)
+			{
+				throw new InvalidOperationException($"itemsToCreate item '{itemId}' property '{propertyName}' could not be converted to {effectiveType.Name}.", ex);
+			}
 		}
 
 		private static DBRewardQuestStep BuildQuestStep(int questId, JsonQuestStepFile rawStep)
@@ -1014,6 +1181,8 @@ namespace Blackthorn.GS
 					return BuildBeNearMonstersPrerequisite(rawStep);
 				case "beinarea":
 					return BuildBeInAreaPrerequisite(rawStep);
+				case "beinzone":
+					return BuildBeInZonePrerequisite(rawStep);
 				default:
 					throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' has unsupported prerequisite type '{rawStep.Prerequisite.Type}'.");
 			}
@@ -1109,6 +1278,22 @@ namespace Blackthorn.GS
 
 					return false;
 				}}";
+		}
+
+		private static string BuildBeInZonePrerequisite(JsonQuestStepFile rawStep)
+		{
+			if (rawStep.ZoneId <= 0 && string.IsNullOrWhiteSpace(rawStep.ZoneName))
+			{
+				throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' prerequisite 'BeInZone' must define zoneId or zoneName on the step.");
+			}
+
+			if (rawStep.ZoneId > 0)
+			{
+				return $@"player => player.CurrentZone != null && player.CurrentZone.ID == {rawStep.ZoneId}";
+			}
+
+			string zoneName = EscapePredicateString(rawStep.ZoneName.Trim());
+			return $@"player => player.CurrentZone != null && string.Equals(player.CurrentZone.Description, ""{zoneName}"", StringComparison.OrdinalIgnoreCase)";
 		}
 
 		private static string CombinePlayerPredicates(string left, string right)
@@ -1539,7 +1724,7 @@ namespace Blackthorn.GS
 			{
 				if (!IsUsableQuestId(explicitQuestId))
 				{
-					throw new InvalidOperationException($"JSON quest ID {explicitQuestId} is outside the client-supported reward quest range.");
+			throw new InvalidOperationException($"JSON quest ID {explicitQuestId} is outside the client-supported reward quest range.");
 				}
 
 				if (occupiedQuestIds.Contains(explicitQuestId))

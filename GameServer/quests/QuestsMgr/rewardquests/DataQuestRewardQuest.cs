@@ -75,6 +75,7 @@ namespace DOL.GS.Quests
         private string m_questDependency;
         private string m_allowedClasses;
         private string m_classType;
+        private byte m_realm;
         private string m_additionalData;
         private bool m_autoComplete;
         private int m_questType;
@@ -82,6 +83,7 @@ namespace DOL.GS.Quests
         private int m_startQuestOnFinish;
         private int m_rewardType;
         private string m_reward;
+        private string m_rewardQuestType = "quest";
         private byte m_numOptionalRewardsChoice;
         private object m_playerRequirement;
         private int m_finishType;
@@ -109,9 +111,9 @@ namespace DOL.GS.Quests
             }
             set
             {
-                m_startObject = value;
+                m_startObject = NormalizeStartObjectCriteria(value);
 
-                StartCriteria = value;// JsonConvert.DeserializeObject<Dictionary<string, object>>(value);
+                StartCriteria = m_startObject;// JsonConvert.DeserializeObject<Dictionary<string, object>>(value);
 
             }
         }
@@ -120,8 +122,15 @@ namespace DOL.GS.Quests
         {
             get
             {
-                return DBDataQuest?.Creator == "InFieldQuestGen" || DBDataQuest?.Creator == "ZoneQuestGen"; 
+                return DBDataQuest?.Creator == "InFieldQuestGen"
+                    || DBDataQuest?.Creator == "ZoneQuestGen"
+                    || DBDataQuest?.Creator == "ZoneTaskGen"; 
             }
+        }
+
+        public virtual bool UsesInFieldFinishCommand
+        {
+            get { return IsInFieldQuest; }
         }
 
         public Dictionary<string, object> StartCriteria
@@ -211,6 +220,21 @@ namespace DOL.GS.Quests
 
         #region Construction
 
+        private static Dictionary<string, object> NormalizeStartObjectCriteria(Dictionary<string, object> criteria)
+        {
+            if (criteria == null)
+            {
+                return null;
+            }
+
+            if (!criteria.ContainsKey("InternalID") && criteria.TryGetValue("strInternalID", out object legacyInternalId))
+            {
+                criteria["InternalID"] = legacyInternalId;
+            }
+
+            return criteria;
+        }
+
 
         /// <summary>
         /// Create an empty Quest
@@ -225,11 +249,16 @@ namespace DOL.GS.Quests
             get;
             set;
         }
+        private static readonly List<BTUIMapMarker> s_emptyMarkers = new List<BTUIMapMarker>(0);
+        private List<BTUIMapMarker> m_markers;
+
         public List<BTUIMapMarker> Markers
         {
-            get;
-            set;
-        } = new List<BTUIMapMarker>();
+            get => m_markers ??= new List<BTUIMapMarker>();
+            set => m_markers = value;
+        }
+
+        internal IReadOnlyList<BTUIMapMarker> MarkersForRead => m_markers ?? s_emptyMarkers;
 
         public string MessageOnReceive
         {
@@ -404,6 +433,7 @@ namespace DOL.GS.Quests
                 m_questDependency = baseQuest.m_questDependency;
                 m_allowedClasses = baseQuest.m_allowedClasses;
                 m_classType = baseQuest.m_classType;
+                m_realm = baseQuest.m_realm;
                 m_additionalData = baseQuest.m_additionalData;
                 m_autoComplete = baseQuest.m_autoComplete;
                 m_questType = baseQuest.m_questType;
@@ -412,6 +442,7 @@ namespace DOL.GS.Quests
                 m_startQuestOnFinish = baseQuest.m_startQuestOnFinish;
                 m_rewardType = baseQuest.m_rewardType;
                 m_reward = baseQuest.m_reward;
+                m_rewardQuestType = baseQuest.m_rewardQuestType;
                 m_numOptionalRewardsChoice = baseQuest.m_numOptionalRewardsChoice;
                 m_playerRequirement = baseQuest.m_playerRequirement;
                 m_finishType = baseQuest.m_finishType;
@@ -449,7 +480,7 @@ namespace DOL.GS.Quests
 
                 // Copy other properties
                 Zone = baseQuest.Zone;
-                Markers = new List<BTUIMapMarker>(baseQuest.Markers);
+                Markers = baseQuest.m_markers == null ? null : new List<BTUIMapMarker>(baseQuest.m_markers);
                 Givers = new List<GameObject>(baseQuest.Givers);
 
 
@@ -506,9 +537,9 @@ namespace DOL.GS.Quests
                 var startCriteria = m_startObject;
                 
                 // Try InternalID first (most specific)
-                if (startCriteria.ContainsKey("InternalID"))
+                if (BTUtils.TryGetStartCriteriaValue(startCriteria, "InternalID", out object internalIdValue))
                 {
-                    string targetInternalID = startCriteria["InternalID"].ToString();
+                    string targetInternalID = internalIdValue.ToString();
                     foreach (string internalId in targetInternalID.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(id => id.Trim()))
                     {
                         var npc = WorldMgr.GetNPCByInternalID(internalId);
@@ -576,6 +607,7 @@ namespace DOL.GS.Quests
             m_questDependency = dataQuest.QuestDependency;
             m_allowedClasses = dataQuest.AllowedClasses;
             m_classType = dataQuest.ClassType;
+            m_realm = dataQuest.Realm;
            // m_additionalData = dataQuest.AdditionalData;
             m_autoComplete = dataQuest.Autocomplete;
             m_questType = dataQuest.Type;
@@ -611,6 +643,7 @@ namespace DOL.GS.Quests
             m_startQuestOnFinish = dataQuest.StartQuestOnFinish;
             m_rewardType = dataQuest.RewardType;
             m_reward = dataQuest.Reward;
+            m_rewardQuestType = NormalizeRewardQuestType(dataQuest);
             m_numOptionalRewardsChoice = dataQuest.NumberOfOptionalRewards;
             m_finishType = dataQuest.FinishType;
             m_position = dataQuest.Position;
@@ -828,11 +861,14 @@ namespace DOL.GS.Quests
                                     npc.AddQuestPartOf(this);
                                     this.NPCsPartOf.Add(npc);
                                 }
+                                string markerId = $"quest_step_goal_{goal.ID}";
+                                string markerName = goal.Description;
+                                string markerType = EMapMarkerType.QuestStepGoal.GetStringValue();
                                 List<BTUIMapMarker> npcMarkers = npcs.Where(a => a.CurrentZone != null).Select(npc => new BTUIMapMarker()
                                 {
-                                    id = $"quest_step_goal_{goal.ID}",
-                                    name = $"{goal.Description}",
-                                    type = EMapMarkerType.QuestStepGoal.GetStringValue(),
+                                    id = markerId,
+                                    name = markerName,
+                                    type = markerType,
                                     x = npc.X - (npc.CurrentZone.XOffset),
                                     y = npc.Y - (npc.CurrentZone.YOffset),
                                     z = npc.Z,
@@ -1177,6 +1213,11 @@ namespace DOL.GS.Quests
             get { return m_dataQuest; }
         }
 
+        public bool IsAllowedForRealm(eRealm realm)
+        {
+            return m_realm == 0 || realm == (eRealm)m_realm;
+        }
+
 
         /// <summary>
         /// The CharacterXDQRewardQ entry for the player doing this quest
@@ -1363,6 +1404,28 @@ namespace DOL.GS.Quests
             get { return m_position; }
         }
 
+        public string RewardQuestType
+        {
+            get { return string.IsNullOrWhiteSpace(m_rewardQuestType) ? "quest" : m_rewardQuestType; }
+        }
+
+        private static string NormalizeRewardQuestType(DBRewardQuest dataQuest)
+        {
+            if (!string.IsNullOrWhiteSpace(dataQuest?.RewardQuestType))
+            {
+                return dataQuest.RewardQuestType;
+            }
+
+            if (string.Equals(dataQuest?.Creator, "ZoneTaskGen", StringComparison.Ordinal)
+                || string.Equals(dataQuest?.Creator, "ZoneQuestGen", StringComparison.Ordinal)
+                || string.Equals(dataQuest?.ClassType, typeof(AreaQuest).FullName, StringComparison.Ordinal))
+            {
+                return "task";
+            }
+
+            return "quest";
+        }
+
         #endregion Properties
 
         #region Utility
@@ -1416,6 +1479,11 @@ namespace DOL.GS.Quests
         /// <returns></returns>
         public override bool CheckQuestQualification(GameObject giver, GamePlayer player)
         {
+            if (!IsAllowedForRealm(player.Realm))
+            {
+                return false;
+            }
+
             if (!IsInFieldQuest && (player.LevelToUse < m_minLevel || player.LevelToUse > m_maxLevel))
             {
                 return false;
@@ -2221,7 +2289,7 @@ namespace DOL.GS.Quests
                 return;
             }
 
-            if (!IsInFieldQuest)
+            if (!UsesInFieldFinishCommand)
             {
                 return;
             }
