@@ -71,22 +71,22 @@ namespace DOL.GS.API.Routes
             BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
             bool valid = true;
 
-            var characters = BTCache.GetOrUpdate<List<AccountCharacterDto>>(AccountName + "_characters", () =>
-            {
-                return DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("AccountName").IsEqualTo(AccountName)).OrderBy(a => a.LastPlayed).Select(A =>
-                    new AccountCharacterDto()
-                    {
-                        id = A.ObjectId,
-                        name = A.Name,
-                        level = A.Level,
-                        realm = A.Realm,
-                        classId = A.Class
-                    }).ToList();
-
-            }, 600);
-
             if (player == null && RequiresPlayerInGame)
             {
+                var characters = BTCache.GetOrUpdate<List<AccountCharacterDto>>(AccountName + "_characters", () =>
+                {
+                    return DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("AccountName").IsEqualTo(AccountName)).OrderBy(a => a.LastPlayed).Select(A =>
+                        new AccountCharacterDto()
+                        {
+                            id = A.ObjectId,
+                            name = A.Name,
+                            level = A.Level,
+                            realm = A.Realm,
+                            classId = A.Class
+                        }).ToList();
+
+                }, 600);
+
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = false,
