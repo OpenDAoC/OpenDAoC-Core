@@ -31,7 +31,7 @@ namespace DOL.GS.Scripts
         private static readonly List<string> midLocationsToCheck = new List<string>
         {
             "Svasud Faste", "Vindsaul Faste", "Jordheim", "Nalliten", "Mularn", "Haggerfel", "Vasudheim", "Fort Veldon",
-            "Audliten", "Huginfell", "Fort Atla", "Galplen", "Gna Faste", "Raumarik Encampment", "West Skona", "Vanern Swamp Encampment", "Housing"
+            "Audliten", "Huginfel", "Fort Atla", "Galplen", "Gna Faste", "Raumarik Encampment", "West Skona", "Vanern Swamp Encampment", "Housing"
         };
 
         private static readonly ConcurrentDictionary<string, HashSet<UnlockTeleporter>> unLock
@@ -200,7 +200,7 @@ namespace DOL.GS.Scripts
                 "Fort Veldon"              => $"[Fort Veldon] in Vale of Mularn ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Audliten"                 => $"[Audliten] in East Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Raumarik Encampment"      => $"[Raumarik Encampment] in West Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Huginfell"                => $"[Huginfell] in West Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Huginfel"                 => $"[Huginfel] in West Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Nalliten"                 => $"[Nalliten] in Gotar ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Gna Faste"                => $"[Gna Faste] in Myrkwood Forest ({GetSilverCostForLocation(btplayer, location)}s)",
                 "West Skona"               => $"[West Skona] in Skona Ravine ({GetSilverCostForLocation(btplayer, location)}s)",
@@ -249,6 +249,8 @@ namespace DOL.GS.Scripts
                     {
                         if (btplayer.Level >= 1 && !btplayer.ExploreList.Contains("Camelot") && unLock.TryGetValue("Camelot", out var camelotNPC))
                             foreach (var npc in camelotNPC) dbAddTeleportLocation(btplayer, npc);
+                        if (btplayer.Level >= 1 && !btplayer.ExploreList.Contains("Housing") && unLock.TryGetValue("Housing", out var housingAlbNPC))
+                            foreach (var npc in housingAlbNPC) dbAddTeleportLocation(btplayer, npc);
                         if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Castle Sauvage") && unLock.TryGetValue("Castle Sauvage", out var castleSauvNPC))
                             foreach (var npc in castleSauvNPC) dbAddTeleportLocation(btplayer, npc);
                         else if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Snowdonia Fortress") && unLock.TryGetValue("Snowdonia Fortress", out var snowFortNPC))
@@ -260,6 +262,8 @@ namespace DOL.GS.Scripts
                     {
                         if (btplayer.Level >= 1 && !btplayer.ExploreList.Contains("Jordheim") && unLock.TryGetValue("Jordheim", out var jordheimNPC))
                             foreach (var npc in jordheimNPC) dbAddTeleportLocation(btplayer, npc);
+                        if (btplayer.Level >= 1 && !btplayer.ExploreList.Contains("Housing") && unLock.TryGetValue("Housing", out var housingMidNPC))
+                            foreach (var npc in housingMidNPC) dbAddTeleportLocation(btplayer, npc);
                         if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Svasud Faste") && unLock.TryGetValue("Svasud Faste", out var svasudNPC))
                             foreach (var npc in svasudNPC) dbAddTeleportLocation(btplayer, npc);
                         else if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Vindsaul Faste") && unLock.TryGetValue("Vindsaul Faste", out var vindsaulNPC))
@@ -271,6 +275,8 @@ namespace DOL.GS.Scripts
                     {
                         if (btplayer.Level >= 1 && !btplayer.ExploreList.Contains("Tir na Nog") && unLock.TryGetValue("Tir na Nog", out var tirNaNogNPC))
                             foreach (var npc in tirNaNogNPC) dbAddTeleportLocation(btplayer, npc);
+                        if (btplayer.Level >= 1 && !btplayer.ExploreList.Contains("Housing") && unLock.TryGetValue("Housing", out var housingHibNPC))
+                            foreach (var npc in housingHibNPC) dbAddTeleportLocation(btplayer, npc);
                         if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Druim Ligen") && unLock.TryGetValue("Druim Ligen", out var druimLigenNPC))
                             foreach (var npc in druimLigenNPC) dbAddTeleportLocation(btplayer, npc);
                         else if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Druim Cain") && unLock.TryGetValue("Druim Cain", out var druimCainNPC))
@@ -522,7 +528,7 @@ namespace DOL.GS.Scripts
                             }
 
                             // Check if the house at the player's house bind location still exists
-                            ArrayList houses = (ArrayList)HouseMgr.GetHousesCloseToSpot(
+                            var houses = HouseMgr.GetHousesCloseToSpot(
                                 (ushort)btPlayer.BindHouseRegion,
                                 btPlayer.BindHouseXpos, btPlayer.BindHouseYpos, 700);
                             if (houses.Count == 0)
@@ -534,11 +540,10 @@ namespace DOL.GS.Scripts
                             }
 
                             // Check if the house at the player's house bind location contains a bind stone
-                            House targetHouse = (House)houses[0];
+                            House targetHouse = houses[0];
                             if (targetHouse != null)
                             {
-                                IDictionary<uint, DbHouseHookPointItem>
-                                    hookpointItems = targetHouse.HousepointItems;
+                                var hookpointItems = targetHouse.HousePointItems;
                                 Boolean hasBindstone = false;
 
                                 foreach (KeyValuePair<uint, DbHouseHookPointItem> targetHouseItem in hookpointItems)
@@ -699,7 +704,7 @@ namespace DOL.GS.Scripts
                             }
 
                             // Check if the house at the player's house bind location still exists
-                            ArrayList houses = (ArrayList)HouseMgr.GetHousesCloseToSpot(
+                            var houses = HouseMgr.GetHousesCloseToSpot(
                                 (ushort)btPlayer.BindHouseRegion,
                                 btPlayer.BindHouseXpos, btPlayer.BindHouseYpos, 700);
                             if (houses.Count == 0)
@@ -711,11 +716,10 @@ namespace DOL.GS.Scripts
                             }
 
                             // Check if the house at the player's house bind location contains a bind stone
-                            House targetHouse = (House)houses[0];
+                            House targetHouse = houses[0];
                             if (targetHouse != null)
                             {
-                                IDictionary<uint, DbHouseHookPointItem>
-                                    hookpointItems = targetHouse.HousepointItems;
+                                var hookpointItems = targetHouse.HousePointItems;
                                 Boolean hasBindstone = false;
 
                                 foreach (KeyValuePair<uint, DbHouseHookPointItem> targetHouseItem in hookpointItems)
@@ -877,7 +881,7 @@ namespace DOL.GS.Scripts
                             }
 
                             // Check if the house at the player's house bind location still exists
-                            ArrayList houses = (ArrayList)HouseMgr.GetHousesCloseToSpot(
+                            var houses = HouseMgr.GetHousesCloseToSpot(
                                 (ushort)btPlayer.BindHouseRegion,
                                 btPlayer.BindHouseXpos, btPlayer.BindHouseYpos, 700);
                             if (houses.Count == 0)
@@ -889,11 +893,10 @@ namespace DOL.GS.Scripts
                             }
 
                             // Check if the house at the player's house bind location contains a bind stone
-                            House targetHouse = (House)houses[0];
+                            House targetHouse = houses[0];
                             if (targetHouse != null)
                             {
-                                IDictionary<uint, DbHouseHookPointItem>
-                                    hookpointItems = targetHouse.HousepointItems;
+                                var hookpointItems = targetHouse.HousePointItems;
                                 Boolean hasBindstone = false;
 
                                 foreach (KeyValuePair<uint, DbHouseHookPointItem> targetHouseItem in hookpointItems)
@@ -1168,7 +1171,7 @@ namespace DOL.GS.Scripts
 
             if (player.Client.Account.PrivLevel > 1)
                 player.Out.SendMessage("Uni-Portal spell not found.",
-                    eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                    eChatType.CT_Items, eChatLoc.CL_SystemWindow);
 
             this.OnTeleport(player, destination);
         }

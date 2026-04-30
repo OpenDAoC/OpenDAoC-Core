@@ -73,15 +73,8 @@ namespace DOL.GS.Commands
                 WindowName = "Craft",
                 Scale = scale
             };
-
-            dynamic msg = new
-            {
-                Type = BTWebSocketMessageType.OpenWindow,
-                Data = iii
-            };
             Console.WriteLine($"Sending Craft Window: {JsonConvert.SerializeObject(iii)}");
-            string str = JsonConvert.SerializeObject(msg);
-            BTWebSocketServer.SendTo(token, str);
+            BlackthornWebSocket.PushOpenWindow(token, iii);
         }
     }
 }

@@ -3,6 +3,7 @@ using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS;
 using DOL.GS.API;
+using DOL.GS.API.Realtime;
 using DOL.GS.Quests;
 using DOL.GS.SalvageCalc;
 using Newtonsoft.Json;
@@ -34,16 +35,9 @@ namespace DOL.GS
                 try
                 {
                     string token = BlackthornWebSocket.GetPlayerToken(player);
-                    dynamic msg = new
-                    {
-                        Type = BTWebSocketMessageType.UpdateInventory,
-                        Data = new
-                        {
+                    if (string.IsNullOrEmpty(token)) return;
 
-                        }
-                    };
-                    string str = JsonConvert.SerializeObject(msg);
-                    _ = BTWebSocketServer.SendTo(token, str);
+                    _ = LauncherSignalRNotifier.NotifyInventoryUpdatedAsync(token);
                 }
                 catch (Exception ex)
                 {
@@ -64,50 +58,10 @@ namespace DOL.GS
             var slotsSnapshot = slots.ToList();
             Task.Run( () =>
             {
-                List<object> itemSlots = new List<object>();
-                foreach (eInventorySlot slot in slotsSnapshot)
-                {
-                    var item = player.Inventory.GetItem(slot);
-                    AppInventoryItem appItem = null;
-                    if (item != null)
-                    {
-                        appItem = new AppInventoryItem(item);
-                        appItem.slot = (int)slot;
-
-                        var salvageReturn = calc.GetSalvage(player, item, false);
-                        if (appItem.isTrash)
-                        {
-                            salvageReturn = trashCalc.GetSalvage(player, item);
-                        }
-                        if (!string.IsNullOrEmpty(salvageReturn.ID) && salvageReturn.Count >= 1)
-                        {
-                            DbItemTemplate materialItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(salvageReturn.ID);
-                            if (materialItem == null) continue;
-                            appItem.salvage = new AppInventoryItemSalvageReturn()
-                            {
-                                count = salvageReturn.Count,
-                                id_nb = salvageReturn.ID,
-                                model = materialItem.Model,
-                                name = materialItem.Name,
-                                craftSkill = CraftingMgr.GetSkillFriendlyName(TrashLootSalvageCalculator.GetCraftSkillForLoot(item))
-                            };
-                        }
-                    }
-
-                    itemSlots.Add(new
-                    {
-                        slot = (int)slot,
-                        item = item == null ? null : appItem
-                    });
-                }
                 string token = BlackthornWebSocket.GetPlayerToken(player);
-                dynamic msg = new
-                {
-                    Type = BTWebSocketMessageType.PartialInventoryUpdate,
-                    Data = itemSlots
-                };
-                string str = JsonConvert.SerializeObject(msg);
-                _ = BTWebSocketServer.SendTo(token, str);
+                if (string.IsNullOrEmpty(token)) return;
+
+                _ = LauncherSignalRNotifier.NotifyPartialInventoryUpdatedAsync(token, BuildPartialInventorySlotUpdates(slotsSnapshot));
             });
         }
 
@@ -119,52 +73,60 @@ namespace DOL.GS
             var slotsSnapshot = slots.ToList();
             Task.Run(() =>
             {
-                List<object> itemSlots = new List<object>();
-                foreach (eInventorySlot slot in slotsSnapshot)
-                {
-                    var item = player.Inventory.GetItem(slot);
-                    AppInventoryItem appItem = null;
-                    if (item != null)
-                    {
-                        appItem = new AppInventoryItem(item);
-                        appItem.slot = (int)slot;
-
-                        var salvageReturn = calc.GetSalvage(player, item, false);
-                        if (appItem.isTrash)
-                        {
-                            salvageReturn = trashCalc.GetSalvage(player, item);
-                        }
-                        if (!string.IsNullOrEmpty(salvageReturn.ID) && salvageReturn.Count >= 1)
-                        {
-                            DbItemTemplate materialItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(salvageReturn.ID);
-                            if (materialItem == null) continue;
-                            appItem.salvage = new AppInventoryItemSalvageReturn()
-                            {
-                                count = salvageReturn.Count,
-                                id_nb = salvageReturn.ID,
-                                model = materialItem.Model,
-                                name = materialItem.Name,
-                                craftSkill = CraftingMgr.GetSkillFriendlyName(TrashLootSalvageCalculator.GetCraftSkillForLoot(item))
-                            };
-                        }
-                    }
-
-                    itemSlots.Add(new
-                    {
-                        slot = (int)slot,
-                        item = item == null ? null : appItem
-                    });
-                }
                 string token = BlackthornWebSocket.GetPlayerToken(player);
-                dynamic msg = new
-                {
-                    Type = BTWebSocketMessageType.PartialInventoryUpdate,
-                    Data = itemSlots
-                };
-                string str = JsonConvert.SerializeObject(msg);
-                _ = BTWebSocketServer.SendTo(token, str);
+                if (string.IsNullOrEmpty(token)) return;
+
+                _ = LauncherSignalRNotifier.NotifyPartialInventoryUpdatedAsync(token, BuildPartialInventorySlotUpdates(slotsSnapshot));
             });
         }
+
+        private List<PartialInventorySlotUpdateMessage> BuildPartialInventorySlotUpdates(ICollection<eInventorySlot> slots)
+        {
+            List<PartialInventorySlotUpdateMessage> itemSlots = new List<PartialInventorySlotUpdateMessage>();
+            foreach (eInventorySlot slot in slots)
+            {
+                var item = player.Inventory.GetItem(slot);
+                AppInventoryItem appItem = null;
+                if (item != null)
+                {
+                    appItem = new AppInventoryItem(item);
+                    appItem.slot = (int)slot;
+
+                    var salvageReturn = calc.GetSalvage(player, item, false);
+                    if (appItem.isTrash)
+                    {
+                        salvageReturn = trashCalc.GetSalvage(player, item);
+                    }
+
+                    if (!string.IsNullOrEmpty(salvageReturn.ID) && salvageReturn.Count >= 1)
+                    {
+                        DbItemTemplate materialItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(salvageReturn.ID);
+                        if (materialItem == null)
+                        {
+                            continue;
+                        }
+
+                        appItem.salvage = new AppInventoryItemSalvageReturn()
+                        {
+                            count = salvageReturn.Count,
+                            id_nb = salvageReturn.ID,
+                            model = materialItem.Model,
+                            name = materialItem.Name,
+                            craftSkill = CraftingMgr.GetSkillFriendlyName(TrashLootSalvageCalculator.GetCraftSkillForLoot(item))
+                        };
+                    }
+                }
+
+                itemSlots.Add(new PartialInventorySlotUpdateMessage
+                {
+                    Slot = (int)slot,
+                    Item = appItem,
+                });
+            }
+
+            return itemSlots;
+        }
+
         public void SendUpdateClientState(eClientState state)
         {
             Task.Run(() =>
@@ -172,17 +134,9 @@ namespace DOL.GS
                 try
                 {
                     string token = BlackthornWebSocket.GetPlayerToken(player);
-                    if (token == null) return;
-                    dynamic msg = new
-                    {
-                        Type = BTWebSocketMessageType.ClientState,
-                        Data = new
-                        {
-                            state
-                        }
-                    };
-                    string str = JsonConvert.SerializeObject(msg);
-                    _ = BTWebSocketServer.SendTo(token, str);
+                    if (string.IsNullOrEmpty(token)) return;
+
+                    _ = LauncherSignalRNotifier.NotifyClientStateAsync(token, (int)state);
                 }
                 catch (Exception ex)
                 {
@@ -199,20 +153,9 @@ namespace DOL.GS
                 try
                 {
                     string token = BlackthornWebSocket.GetPlayerToken(player);
-                    if (token == null) return;
+                    if (string.IsNullOrEmpty(token)) return;
 
-                    dynamic msg = new
-                    {
-                        Type = BTWebSocketMessageType.SpecSwap,
-                        Data = new
-                        {
-                            characterName,
-                            previousSpecSwapId,
-                            newSpecSwapId
-                        }
-                    };
-                    string str = JsonConvert.SerializeObject(msg);
-                    _ = BTWebSocketServer.SendTo(token, str);
+                    _ = LauncherSignalRNotifier.NotifySpecSwapAsync(token, characterName, previousSpecSwapId, newSpecSwapId);
                 }
                 catch (Exception ex)
                 {
@@ -236,7 +179,7 @@ namespace DOL.GS
                         Data = data
                     };
                     string str = JsonConvert.SerializeObject(msg);
-                    _ = BTWebSocketServer.SendTo(token, str);
+                    _ = BlackthornWebSocket.SendToLauncherAsync(token, str);
                 }
                 catch (Exception ex)
                 {
@@ -262,7 +205,7 @@ namespace DOL.GS
                         Data = mapMarkers
                     };
                     string str = JsonConvert.SerializeObject(msg);
-                    _ = BTWebSocketServer.SendTo(token, str);
+                    _ = BlackthornWebSocket.SendToLauncherAsync(token, str);
                 }
                 catch (Exception ex)
                 {
@@ -288,7 +231,7 @@ namespace DOL.GS
                         Data = mapMarkers
                     };
                     string str = JsonConvert.SerializeObject(msg);
-                    _ = BTWebSocketServer.SendTo(token, str);
+                    _ = BlackthornWebSocket.SendToLauncherAsync(token, str);
                 }
                 catch (Exception ex)
                 {
@@ -312,7 +255,7 @@ namespace DOL.GS
                         Data = updatedMarkers
                     };
                     string str = JsonConvert.SerializeObject(msg);
-                    _ = BTWebSocketServer.SendTo(token, str);
+                    _ = BlackthornWebSocket.SendToLauncherAsync(token, str);
                 }
                 catch (Exception ex)
                 {
@@ -328,31 +271,26 @@ namespace DOL.GS
                 try
                 {
                     string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token)) return;
+
                     quest.RefreshActiveGoals();
                     var activeStepIds = quest.GetActiveGoalIds();
 
-                    var steps = quest.Goals.Select(a => new
+                    var steps = quest.Goals.Select(a => new QuestProgressStepUpdateMessage
                     {
-                        stepId = a.ID,
-                        current = a.Current,
-                        max = a.Target,
-                        isActive = a.IsActive,
-
+                        StepId = a.ID,
+                        Current = a.Current,
+                        Max = a.Target,
+                        IsActive = a.IsActive,
                     }).ToList();
-                    dynamic msg = new
-                    {
-                        Type = BTWebSocketMessageType.UpdateQuestProgress,
-                        Data = new
-                        {
-                            questId = quest.ID,
-                            currentStepId = quest.CurrentGoal.ID,
-                            activeStepIds,
-                            isComplete = quest.CheckGoalsCompleted(),
-                            steps
-                        }
-                    };
-                    string str = JsonConvert.SerializeObject(msg);
-                    _ = BTWebSocketServer.SendTo(token, str);
+
+                    _ = LauncherSignalRNotifier.NotifyQuestProgressUpdatedAsync(
+                        token,
+                        quest.ID,
+                        quest.CurrentGoal.ID,
+                        activeStepIds,
+                        quest.CheckGoalsCompleted(),
+                        steps);
                 }
                 catch (Exception ex)
                 {
@@ -369,16 +307,9 @@ namespace DOL.GS
                 try
                 {
                     string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token)) return;
 
-                    dynamic msg = new
-                    {
-                        Type = BTWebSocketMessageType.RefetchQuests,
-                        Data = new
-                        {
-                        }
-                    };
-                    string str = JsonConvert.SerializeObject(msg);
-                    _ = BTWebSocketServer.SendTo(token, str);
+                    _ = LauncherSignalRNotifier.NotifyRefetchQuestsAsync(token);
                 }
                 catch (Exception ex)
                 {
@@ -423,7 +354,7 @@ namespace DOL.GS
                     };
 
                     string str = JsonConvert.SerializeObject(msg);
-                    _ = BTWebSocketServer.SendTo(token, str);
+                    _ = BlackthornWebSocket.SendToLauncherAsync(token, str);
                 }
                 catch (Exception ex)
                 {
@@ -433,7 +364,7 @@ namespace DOL.GS
             });
         }
          
-        public void OpenWindow(string window)
+        public void OpenWindow(string window, object extraData = null)
         {
             Task.Run( () =>
             {
@@ -448,13 +379,8 @@ namespace DOL.GS
                     {
                         WindowName = window
                     };
-                    dynamic msg = new
-                    {
-                        Type = BTWebSocketMessageType.OpenWindow,
-                        Data = iii
-                    };
-                    string str = JsonConvert.SerializeObject(msg);
-                    _ = BTWebSocketServer.SendTo(token, str);
+
+                    BlackthornWebSocket.PushOpenWindow(token, iii, extraData);
                 }
                 catch (Exception ex)
                 {
@@ -470,16 +396,7 @@ namespace DOL.GS
                 try
                 {
                     string token = BlackthornWebSocket.GetPlayerToken(player);
-                    dynamic msg = new
-                    {
-                        Type = BTWebSocketMessageType.CurrentCraftQueue,
-                        Data = new
-                        {
-                            idnbs
-                        }
-                    };
-                    string str = JsonConvert.SerializeObject(msg);
-                    _ = BTWebSocketServer.SendTo(token, str);
+                    BlackthornWebSocket.PushCurrentCraftQueue(token, idnbs);
                 }
                 catch (Exception ex)
                 {

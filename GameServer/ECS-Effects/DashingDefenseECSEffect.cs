@@ -30,12 +30,12 @@ namespace DOL.GS
             if (IsDisabled && Owner.GetDistanceTo(Source) < 1000)
             {
                 Enable();
-                OwnerPlayer.Out.SendMessage($"You are now within range of {Source.Name}'s defense.", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                OwnerPlayer.Out.SendMessage($"You are now within range of {Source.Name}'s defense.", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
             }
             else if (!IsDisabled && Owner.GetDistanceTo(Source) > 1000)
             {
                 Disable();
-                OwnerPlayer.Out.SendMessage($"{Source.Name} is too far away and is unable to protect you.", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                OwnerPlayer.Out.SendMessage($"{Source.Name} is too far away and is unable to protect you.", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
             }
         }
     }

@@ -932,34 +932,16 @@ namespace Blackthorn.GS
             List<DBRewardQuestStep> insertedSteps = GameServer.Database.SelectObjectsRaw<DBRewardQuestStep>($"QuestID = {insertedQuestId}");
             foreach (var step in steps)
             {
-                foreach (DBTriggerXResults dbTriggerXResults in step.DBTriggerXResults)
+                DBRewardQuestStep newDbStep = insertedSteps.FirstOrDefault(a => a.Description == step.DBStep.Description);
+                if (newDbStep == null)
                 {
-                    dbTriggerXResults.Trigger.ObjectId = System.Guid.NewGuid().ToString();
-                    DBRewardQuestStep newDbStep = insertedSteps.FirstOrDefault(a => a.Description == step.DBStep.Description);
-                    dbTriggerXResults.Trigger.OwnerID = newDbStep.ID.ToString();
-                    dbTriggerXResults.Trigger.CustomActionPredicate = dbTriggerXResults.Trigger.CustomActionPredicate.Replace("{stepid}", newDbStep.ID.ToString());
-                    if (dbTriggerXResults.Trigger.Target == null)
-                    {
-                        dbTriggerXResults.Trigger.Target = "";
-                    }
-
-                    GameServer.Database.AddObject(dbTriggerXResults.Trigger);
-
-                    foreach (var result in dbTriggerXResults.Results)
-                    {
-                        result.ObjectId = System.Guid.NewGuid().ToString();
-                        result.TriggerID = dbTriggerXResults.Trigger.ObjectId;
-                        if (result.Type == ETriggerResult.AdvanceQuestStep.GetStringValue())
-                        {
-                            result.Data = newDbStep.ID.ToString();
-                        }
-                        GameServer.Database.AddObject(result);
-                    }
-
-                    Trigger trigger = new Trigger(dbTriggerXResults.Trigger, dbTriggerXResults.Results);
-                    trigger.Load();
-                    TriggerManager.AddTrigger(trigger);
+                    continue;
                 }
+
+                newDbStep.TriggersJson = DQRewardQ.SerializeStepTriggers(
+                    newDbStep.ID,
+                    step.DBTriggerXResults.Select(triggerData => (triggerData.Trigger, (IEnumerable<DBTriggerResult>)triggerData.Results)));
+                GameServer.Database.SaveObject(newDbStep);
             }
 
             Debug($"Generated {questName} level {dbQuest.MinLevel} - {dbQuest.MaxLevel} in {targetZone.Name}");

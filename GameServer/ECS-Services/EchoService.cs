@@ -11,6 +11,7 @@ using log4net;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Reflection;
 using System.Threading;
 using static Blackthorn.GS.EchoCampNPC;
@@ -24,6 +25,17 @@ namespace DOL.GS
         HealOverTime = 3,
         //DirectDamageProc = 4,
         //LifedrainProc = 5,
+    }
+
+    /// <summary>
+    /// Visual/atmospheric effect applied to all mobs in an echo camp.
+    /// Exactly one is chosen randomly per camp at spawn time.
+    /// </summary>
+    public enum EchoCampEffect : byte
+    {
+        Ghost = 0,       // GHOST flag — mobs appear translucent
+        SpellEffect = 1, // Looping spell effect aura (id 3422) pulsed every 6 s
+        GiantSize = 2,   // Mobs rendered at double their normal size
     }
 
     public sealed class EchoService : GameServiceBase
@@ -66,7 +78,7 @@ namespace DOL.GS
         private long _lastRotationTick = 0;
         private long _lastBroadcastTick = 0;
         private bool _initialized = false;
-        private List<(ushort zoneId, EchoCamp camp)> _campsToRemove = new();
+        private readonly List<(ushort zoneId, EchoCamp camp, bool broadcastFading)> _campsToRemove = new();
 
         // Public accessor for debug commands
         public Dictionary<ushort, List<EchoCamp>> EchoedCamps => _echoedCamps;
@@ -138,6 +150,7 @@ namespace DOL.GS
         private void CheckInactiveCamps()
         {
             long currentTime = GameLoop.GameLoopTime;
+            _campsToRemove.Clear();
 
             foreach (var kvp in _echoedCamps)
             {
@@ -146,9 +159,12 @@ namespace DOL.GS
 
                 foreach (var camp in camps)
                 {
-                    // Skip if NPC doesn't exist or is not active
+                    // Clean up camps whose Lost Soul never spawned or is already gone.
                     if (camp.NPC == null || camp.NPC.ObjectState != GameObject.eObjectState.Active)
+                    {
+                        _campsToRemove.Add((zoneId, camp, false));
                         continue;
+                    }
 
                     long timeSinceSpawn = currentTime - camp.SpawnTime;
                     long timeSinceActivity = currentTime - camp.LastActivityTime;
@@ -162,7 +178,7 @@ namespace DOL.GS
                             if (timeSinceActivity >= CAMP_COMPLETED_GRACE_PERIOD_MS)
                             {
                                 log.Info($"ExplorationManager: Completed camp '{camp.Name}' in zone {zoneId} grace period expired (30s after last interaction). Despawning...");
-                                _campsToRemove.Add((zoneId, camp));
+                                _campsToRemove.Add((zoneId, camp, false));
                             }
                         }
                         continue; // Don't apply lifespan checks to completed camps
@@ -204,7 +220,7 @@ namespace DOL.GS
                         {
                             long lifespanMinutes = timeSinceSpawn / 1000 / 60;
                             log.Info($"ExplorationManager: Camp '{camp.Name}' in zone {zoneId} has reached end of lifespan ({lifespanMinutes} minutes). Despawning...");
-                            _campsToRemove.Add((zoneId, camp));
+                            _campsToRemove.Add((zoneId, camp, true));
                         }
                         else
                         {
@@ -216,14 +232,10 @@ namespace DOL.GS
                 }
             }
 
-            foreach (var (zoneId, camp) in _campsToRemove)
+            foreach (var (zoneId, camp, broadcastFading) in _campsToRemove)
             {
-                // Only broadcast fading message if the camp expired (not cleared)
-                bool isExpired = !camp.IsCleared();
-                DespawnCamp(zoneId, camp, isExpired);
+                DespawnCamp(zoneId, camp, broadcastFading);
             }
-
-            _campsToRemove.Clear();
         }
 
         private bool IsCampInActiveCombat(EchoCamp camp)
@@ -284,6 +296,23 @@ namespace DOL.GS
                 if (mob != null)
                 {
                     mob.EchoCamp = null;
+                    mob.GuildName = string.Empty;
+                    if (camp.Effect == EchoCampEffect.Ghost)
+                        mob.Flags &= ~GameNPC.eFlags.GHOST;
+                    if (camp.Effect == EchoCampEffect.GiantSize)
+                    {
+                        mob.Size = mob.TempProperties.GetProperty("EchoOriginalSize", mob.Size);
+                        mob.TempProperties.RemoveProperty("EchoOriginalSize");
+                    }
+                    // Restore original roaming range and standard ROAMING FSM state
+                    if (mob.Brain is StandardMobBrain smb)
+                    {
+                        mob.RoamingRange = mob.TempProperties.GetProperty("EchoOriginalRoamingRange", mob.RoamingRange);
+                        mob.TempProperties.RemoveProperty("EchoOriginalRoamingRange");
+                        smb.FSM.Add(new StandardMobState_ROAMING(smb));
+                        smb.FSM.SetCurrentState(eFSMStateType.IDLE);
+                        mob.StopMoving();
+                    }
                     GameEventMgr.RemoveHandler(mob, GameLivingEvent.Dying, _campMobDyingHandler);
                     GameEventMgr.RemoveHandler(mob, GameLivingEvent.TakeDamage, _campMobTakingDamageHandler);
                 }
@@ -294,6 +323,13 @@ namespace DOL.GS
             {
                 camp.NPC.RemoveFromWorld();
                 camp.NPC.Delete();
+            }
+
+            // Remove the ritualistic center object
+            if (camp.CenterObject != null && camp.CenterObject.ObjectState == GameObject.eObjectState.Active)
+            {
+                camp.CenterObject.RemoveFromWorld();
+                camp.CenterObject = null;
             }
 
             // Remove from echoed camps list
@@ -330,6 +366,7 @@ namespace DOL.GS
                     var validMobs = mobs.Where
                     (
                          m => m.Realm == eRealm.None &&
+                         m.Level >= 10 &&  // Minimum level for echo camps
                          m.Level <= 50 &&  // Cap camps at level 50
                          m is GameKeepGuard == false &&
                          m is GameGuard == false &&
@@ -359,49 +396,50 @@ namespace DOL.GS
         private List<EchoCamp> IdentifyCamps(List<GameNPC> mobs)
         {
             var camps = new List<EchoCamp>();
-            // Group by mob name instead of model for better camp identification
-            // var mobsByModel = mobs.GroupBy(m => m.Model);
-            var mobsByName = mobs.GroupBy(m => m.Name);
+            var remaining = mobs.ToList();
 
-            foreach (var group in mobsByName)
+            while (remaining.Count > 0)
             {
-                var remaining = group.ToList();
+                var center = remaining[0];
 
-                // Get the level from the first mob in the group to determine camp size
-                if (remaining.Count == 0) continue;
-                int mobLevel = remaining[0].Level;
-                var (minMobs, maxMobs) = GetMobCountForLevel(mobLevel);
+                // Collect mobs within CAMP_RADIUS that are within ±3 levels of the center mob
+                var neighbors = remaining
+                    .Where(m => m.IsWithinRadius(center, CAMP_RADIUS) && Math.Abs(m.Level - center.Level) <= 3)
+                    .ToList();
 
-                while (remaining.Count >= minMobs)
+                // Determine min/max mob count from the average level of the cluster
+                int avgLevel = (int)neighbors.Average(m => m.Level);
+                var (minMobs, maxMobs) = GetMobCountForLevel(avgLevel);
+
+                // Trim to max size
+                if (neighbors.Count > maxMobs)
+                    neighbors = neighbors.Take(maxMobs).ToList();
+
+                if (neighbors.Count >= minMobs)
                 {
-                    var center = remaining[0];
-                    var neighbors = remaining
-                        .Where(m => m.IsWithinRadius(center, CAMP_RADIUS))
-                        //.OrderBy(_ => Util.RandomDouble()) // randomize which mobs get picked
-                        .Take(maxMobs)
-                        .ToList();
+                    // Camp name = most common mob name in the cluster
+                    string campName = neighbors
+                        .GroupBy(m => m.Name)
+                        .OrderByDescending(g => g.Count())
+                        .First().Key;
 
-                    if (neighbors.Count >= minMobs)
-                    {
-                        // Get random camp type
-                        var campTypes = Enum.GetValues(typeof(EchoCampType));
-                        var randomIndex = Util.Random(0, campTypes.Length - 1); // Explicitly use 0 to Length-1
-                        var randomType = (EchoCampType)campTypes.GetValue(randomIndex);
+                    var campTypes = Enum.GetValues(typeof(EchoCampType));
+                    var randomType = (EchoCampType)campTypes.GetValue(Util.Random(0, campTypes.Length - 1));
 
-                        var camp = new EchoCamp(group.Key, neighbors, randomType);
-                        camps.Add(camp);
-                        log.Debug($"ExplorationManager: Identified camp of {neighbors.Count} '{group.Key}' (Level {mobLevel}) at position ({center.X}, {center.Y}, {center.Z})");
-                        foreach (var member in neighbors)
-                        {
-                            remaining.Remove(member);
-                        }
-                    }
-                    else
-                    {
-                        remaining.Remove(center);
-                    }
+                    var camp = new EchoCamp(campName, neighbors, randomType);
+                    camps.Add(camp);
+                    log.Debug($"ExplorationManager: Identified spatial camp of {neighbors.Count} mobs (avg level {avgLevel}) around '{campName}' at ({center.X}, {center.Y}, {center.Z})");
+
+                    foreach (var member in neighbors)
+                        remaining.Remove(member);
+                }
+                else
+                {
+                    // Not enough mobs nearby — skip center and try the next
+                    remaining.Remove(center);
                 }
             }
+
             return camps;
         }
 
@@ -458,8 +496,9 @@ namespace DOL.GS
 
                 log.Info($"ExplorationManager: Zone {zoneId} will spawn {campsToSpawn} new echo camp(s) (currently has {currentActiveCount})");
 
-                // Only get IDs from ACTIVE camps, not all camps in the list
-                var alreadyEchoedIds = new HashSet<string>(activeEchoCamps.Select(c => c.Id));
+                // Only get IDs from ACTIVE camps, not all camps in the list.
+                // Use SourceCampId (the template Id) so dedup works even though active camps are fresh instances.
+                var alreadyEchoedIds = new HashSet<string>(activeEchoCamps.Select(c => c.SourceCampId ?? c.Id));
                 var availableCamps = camps.Where(c => !alreadyEchoedIds.Contains(c.Id)).ToList();
 
                 if (availableCamps.Count == 0)
@@ -532,8 +571,9 @@ namespace DOL.GS
 
             log.Info($"ExplorationManager: Zone {zoneId} will spawn {campsToSpawn} new echo camp(s) (currently has {currentActiveCount})");
 
-            // Only get IDs from ACTIVE camps
-            var alreadyEchoedIds = new HashSet<string>(activeEchoCamps.Select(c => c.Id));
+            // Only get IDs from ACTIVE camps.
+            // Use SourceCampId (the template Id) so dedup works even though active camps are fresh instances.
+            var alreadyEchoedIds = new HashSet<string>(activeEchoCamps.Select(c => c.SourceCampId ?? c.Id));
             var availableCamps = camps.Where(c => !alreadyEchoedIds.Contains(c.Id)).ToList();
 
             if (availableCamps.Count == 0)
@@ -691,30 +731,48 @@ namespace DOL.GS
                 _echoedCamps[zoneId] = new List<EchoCamp>();
             }
 
-            foreach (var camp in newCamps)
+            var spawnedCamps = new List<EchoCamp>();
+
+            foreach (var sourceCamp in newCamps)
             {
                 // Add null check for Members
-                if (camp.Members == null || camp.Members.Count == 0)
+                if (sourceCamp.Members == null || sourceCamp.Members.Count == 0)
                 {
-                    log.Error($"ExplorationManager: Camp '{camp.Name}' has no members, skipping");
+                    log.Error($"ExplorationManager: Camp '{sourceCamp.Name}' has no members, skipping");
                     continue;
                 }
 
-                // Validate camp members are alive and use static event handlers
-                foreach (var mob in camp.Members)
+                var activeMembers = sourceCamp.Members
+                    .Where(mob => mob != null && mob.IsAlive && mob.ObjectState == GameObject.eObjectState.Active && mob.CurrentZone?.ID == zoneId && !mob.IsNamed)
+                    .ToList();
+
+                if (activeMembers.Count == 0)
                 {
-                    if (mob != null && mob.IsAlive && mob.ObjectState == GameObject.eObjectState.Active)
-                    {
-                        mob.EchoCamp = camp;
-                        GameEventMgr.AddHandler(mob, GameLivingEvent.Dying, _campMobDyingHandler);
-                        GameEventMgr.AddHandler(mob, GameLivingEvent.TakeDamage, _campMobTakingDamageHandler);
-                    }
+                    log.Warn($"ExplorationManager: Camp '{sourceCamp.Name}' has no active members in zone {zoneId}, skipping");
+                    continue;
                 }
 
-                // Create the echo camp NPC
-                var reference = camp.Members[0];
+                var reference = activeMembers[0];
+                var (minMobs, _) = GetMobCountForLevel(reference.Level);
+                if (activeMembers.Count < minMobs)
+                {
+                    log.Warn($"ExplorationManager: Camp '{sourceCamp.Name}' only has {activeMembers.Count} active members (needs {minMobs}), skipping");
+                    continue;
+                }
 
-                GetOffsetPosition2D(reference, 300, out int x, out int y, out int z);
+                // Always create a fresh instance — never reuse the template from _zoneCamps.
+                // Reusing the template carries stale state (KillCount, ClearedBroadcastSent, etc.)
+                // across spawn cycles, causing the "Lost Soul immediately despawns" bug.
+                var camp = new EchoCamp(sourceCamp.Name, activeMembers, sourceCamp.Type);
+                camp.SourceCampId = sourceCamp.Id;
+                camp.Effect = (EchoCampEffect)Util.Random(0, 2);
+                camp.Effect = (EchoCampEffect)Util.Random(0, 2);
+
+                if (!TryGetCampSpawnPosition(reference, 300, out int x, out int y, out int z))
+                {
+                    log.Warn($"ExplorationManager: Could not find a valid Lost Soul spawn for camp '{camp.Name}' in zone {zoneId}, skipping");
+                    continue;
+                }
 
                 camp.NPC = new EchoCampNPC()
                 {
@@ -758,7 +816,13 @@ namespace DOL.GS
                         break;
                 }
 
-                camp.NPC.AddToWorld();
+                if (!camp.NPC.AddToWorld())
+                {
+                    log.Warn($"ExplorationManager: Failed to add Lost Soul for camp '{camp.Name}' at ({x}, {y}, {z}) in zone {zoneId}");
+                    camp.NPC = null;
+                    continue;
+                }
+
                 SpawnLostSoulVisual(camp.NPC);
 
                 // Use clearer flag manipulation
@@ -771,17 +835,72 @@ namespace DOL.GS
                 camp.SpawnTime = GameLoop.GameLoopTime;
                 camp.LastActivityTime = GameLoop.GameLoopTime;
 
+                int memberCount = camp.Members.Count;
+                for (int mi = 0; mi < memberCount; mi++)
+                {
+                    var mob = camp.Members[mi];
+                    mob.EchoCamp = camp;
+                    mob.GuildName = "Accursed Soul";
+                    if (camp.Effect == EchoCampEffect.Ghost)
+                        mob.Flags |= GameNPC.eFlags.GHOST;
+                    if (camp.Effect == EchoCampEffect.GiantSize)
+                    {
+                        mob.TempProperties.SetProperty("EchoOriginalSize", mob.Size);
+                        mob.Size = (byte)Math.Min(255, mob.Size * 2);
+                    }
+                    // Inject circle-walk state into the mob's brain so it ritualistically
+                    // orbits the camp center while idle, regardless of mob name/type.
+                    if (mob.Brain is StandardMobBrain smb)
+                    {
+                        mob.TempProperties.SetProperty("EchoOriginalRoamingRange", mob.RoamingRange);
+                        if (mob.RoamingRange <= 0)
+                            mob.RoamingRange = CAMP_RADIUS / 2;
+                        // Evenly distribute mobs around the circle: mob i starts at (i/n) of the full rotation
+                        double startAngleFraction = (double)mi / memberCount;
+                        bool hasSpellEffect = camp.Effect == EchoCampEffect.SpellEffect;
+                        smb.FSM.Add(new EchoCampCircleState(smb, camp, startAngleFraction, hasSpellEffect));
+                        smb.FSM.SetCurrentState(eFSMStateType.ROAMING); // Force orbit immediately, skip WAKING_UP→IDLE transition
+                        smb.Start(); // Always call — ServiceObjectStore.Add is idempotent; re-registers dormant brains
+                    }
+                    GameEventMgr.AddHandler(mob, GameLivingEvent.Dying, _campMobDyingHandler);
+                    GameEventMgr.AddHandler(mob, GameLivingEvent.TakeDamage, _campMobTakingDamageHandler);
+                }
+
+                // Spawn the ritualistic center object (model 3481) at the camp centroid
+                if (camp.Members.Count > 0)
+                {
+                    var centerObj = new GameStaticItem
+                    {
+                        Model = 3481,
+                        Name = "Echo Camp",
+                        CurrentRegionID = camp.Members[0].CurrentRegionID,
+                        X = camp.CenterX,
+                        Y = camp.CenterY,
+                        Z = camp.CenterZ,
+                        Heading = 0
+                    };
+
+                    if (centerObj.AddToWorld())
+                        camp.CenterObject = centerObj;
+                    else
+                        log.Warn($"ExplorationManager: Failed to spawn center object for camp '{camp.Name}' at ({camp.CenterX}, {camp.CenterY}, {camp.CenterZ})");
+                }
+
                 // Add to echoed camps list
                 _echoedCamps[zoneId].Add(camp);
+                spawnedCamps.Add(camp);
 
                 // Create/update map marker for this echoed camp
                 UpsertEchoCampMapMarker(zoneId, camp);
             }
 
             // Broadcast the newly created camps
-            BroadcastEchoedCamps(zoneId, newCamps);
+            if (spawnedCamps.Count > 0)
+            {
+                BroadcastEchoedCamps(zoneId, spawnedCamps);
+            }
 
-            log.Info($"ExplorationManager: Zone {zoneId} now has {_echoedCamps[zoneId].Count} total echo camps ({newCamps.Count} newly created)");
+            log.Info($"ExplorationManager: Zone {zoneId} now has {_echoedCamps[zoneId].Count} total echo camps ({spawnedCamps.Count} newly created)");
         }
 
         /// <summary>
@@ -818,29 +937,7 @@ namespace DOL.GS
                 if (camp.RewardedPlayers.Contains(player.InternalID))
                     continue;
 
-                // Check if player is eligible (either they contributed OR they're grouped with a contributor)
-                bool isEligible = false;
-
-                // Direct contributor
-                if (camp.Contributors.Contains(player.InternalID))
-                {
-                    isEligible = true;
-                }
-                // Check if player is in a group with a contributor
-                else if (player.Group != null)
-                {
-                    foreach (GamePlayer groupMember in player.Group.GetPlayersInTheGroup())
-                    {
-                        if (camp.Contributors.Contains(groupMember.InternalID))
-                        {
-                            isEligible = true;
-                            break;
-                        }
-                    }
-                }
-
-                // Skip players who didn't contribute and aren't grouped with contributors
-                if (!isEligible)
+                if (!IsPlayerEligibleForCamp(camp, player))
                     continue;
 
                 // Mark player as rewarded
@@ -923,6 +1020,7 @@ namespace DOL.GS
 
         public void OnCampMobDying(DOLEvent e, object sender, EventArgs args)
         {
+            log.Debug($"OnCampMobDying");
             if (sender is GameNPC mob && mob.EchoCamp != null)
             {
                 // Extract the killer from the event args
@@ -931,6 +1029,7 @@ namespace DOL.GS
                 {
                     killer = dyingArgs.Killer;
                 }
+                log.Debug($"OnCampMobDying echoo");
 
                 mob.EchoCamp.RecordKill(mob, killer);
 
@@ -951,15 +1050,27 @@ namespace DOL.GS
                     // Auto-trigger completion when done
                     if (mob.EchoCamp.IsCleared())
                     {
+                        // Start the grace period timer immediately — if no player interacts with
+                        // the Lost Soul, the camp will still despawn after CAMP_COMPLETED_GRACE_PERIOD_MS.
+                        // HandlePlayerBlessChoice resets UpdateActivityTime() when a player does interact.
+                        mob.EchoCamp.CompletedAndAwaitingRemoval = true;
+                        mob.EchoCamp.UpdateActivityTime();
+
+                        ushort zoneId = mob.CurrentZone?.ID ?? mob.EchoCamp.NPC?.CurrentZone?.ID ?? 0;
+
                         // Broadcast that the camp has been cleared (only once)
                         if (!mob.EchoCamp.ClearedBroadcastSent)
                         {
                             mob.EchoCamp.ClearedBroadcastSent = true;
-                            ushort zoneId = mob.CurrentZone?.ID ?? 0;
                             if (zoneId > 0)
                             {
                                 BroadcastCampCleared(zoneId, mob.EchoCamp);
                             }
+                        }
+
+                        if (zoneId > 0)
+                        {
+                            RemoveEchoCampMarkerForClearedCamp(zoneId, mob.EchoCamp);
                         }
 
                         // Reward nearby players with exploration items
@@ -968,7 +1079,27 @@ namespace DOL.GS
                         mob.EchoCamp.NPC.NotifyItsOver(mob.EchoCamp.LastKiller);
                     }
                 }
+
+                // If this mob dies before reaching its home position, count it as arrived
+                // so the remaining alive mobs are not blocked waiting for it.
+                if (!mob.EchoCamp.OrbitReady &&
+                    mob.Brain?.FSM?.GetState(eFSMStateType.ROAMING) is EchoCampCircleState cs &&
+                    !cs.HasArrived)
+                {
+                    if (Interlocked.Increment(ref mob.EchoCamp.MobsAtHome) >= mob.EchoCamp.Members.Count)
+                        mob.EchoCamp.OrbitReady = true;
+                }
             }
+        }
+
+        public void RemoveEchoCampMarkerForClearedCamp(ushort zoneId, EchoCamp camp)
+        {
+            if (zoneId == 0 || camp == null)
+            {
+                return;
+            }
+
+            RemoveEchoCampMapMarker(zoneId, camp);
         }
 
         private static void GetOffsetPosition2D(
@@ -987,6 +1118,64 @@ namespace DOL.GS
 
             // IMPORTANT: keep Z unchanged
             z = reference.Z;
+        }
+
+        private static bool TryGetCampSpawnPosition(GameNPC reference, int distance, out int x, out int y, out int z)
+        {
+            x = 0;
+            y = 0;
+            z = 0;
+
+            if (reference?.CurrentRegion == null)
+            {
+                return false;
+            }
+
+            for (int attempt = 0; attempt < 8; attempt++)
+            {
+                GetOffsetPosition2D(reference, distance, out int candidateX, out int candidateY, out int candidateZ);
+                if (TrySnapCampSpawnPosition(reference, candidateX, candidateY, candidateZ, out x, out y, out z))
+                {
+                    return true;
+                }
+            }
+
+            return TrySnapCampSpawnPosition(reference, reference.X, reference.Y, reference.Z, out x, out y, out z);
+        }
+
+        private static bool TrySnapCampSpawnPosition(GameNPC reference, int candidateX, int candidateY, int candidateZ, out int x, out int y, out int z)
+        {
+            x = candidateX;
+            y = candidateY;
+            z = candidateZ;
+
+            if (reference?.CurrentRegion == null)
+            {
+                return false;
+            }
+
+            var zone = reference.CurrentRegion.GetZone(candidateX, candidateY);
+            if (zone == null)
+            {
+                return false;
+            }
+
+            if (!zone.IsPathfindingEnabled || !PathfindingProvider.Instance.IsAvailable)
+            {
+                return true;
+            }
+
+            EDtPolyFlags[] filters = PathfindingProvider.Instance.DefaultFilters;
+            Vector3? closestPoint = PathfindingProvider.Instance.GetClosestPoint(zone, new(candidateX, candidateY, candidateZ), 128f, 128f, 256f, filters);
+            if (!closestPoint.HasValue)
+            {
+                return false;
+            }
+
+            x = (int)Math.Round(closestPoint.Value.X);
+            y = (int)Math.Round(closestPoint.Value.Y);
+            z = (int)Math.Round(closestPoint.Value.Z);
+            return true;
         }
 
         private void SpawnLostSoulVisual(EchoCampNPC lostSoul)
@@ -1030,6 +1219,34 @@ namespace DOL.GS
             lostSoul.VisualMob = visual;
         }
 
+        private static bool IsPlayerEligibleForCamp(EchoCamp camp, GamePlayer player)
+        {
+            if (camp == null || player == null)
+            {
+                return false;
+            }
+
+            if (camp.Contributors.Contains(player.InternalID))
+            {
+                return true;
+            }
+
+            if (player.Group == null)
+            {
+                return false;
+            }
+
+            foreach (GamePlayer groupMember in player.Group.GetPlayersInTheGroup())
+            {
+                if (camp.Contributors.Contains(groupMember.InternalID))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public string GetDirectionFromHeading(ushort heading)
         {
             if (heading < 0)
@@ -1060,8 +1277,11 @@ namespace DOL.GS
                 ushort zoneId = kvp.Key;
                 var camps = kvp.Value;
 
-                // Only broadcast camps that are not cleared
-                var activeCamps = camps.Where(c => !c.IsCleared()).ToList();
+                // Only broadcast camps that are not cleared and still have a live Lost Soul.
+                var activeCamps = camps.Where(c =>
+                    !c.IsCleared() &&
+                    c.NPC != null &&
+                    c.NPC.ObjectState == GameObject.eObjectState.Active).ToList();
                 if (activeCamps.Count > 0)
                 {
                     BroadcastEchoedCamps(zoneId, activeCamps);
@@ -1079,7 +1299,7 @@ namespace DOL.GS
 
             foreach (var camp in camps)
             {
-                if (camp?.Members == null || camp.Members.Count == 0 || camp.NPC == null)
+                if (camp?.Members == null || camp.Members.Count == 0 || camp.NPC == null || camp.NPC.ObjectState != GameObject.eObjectState.Active)
                     continue;
 
                 foreach (var player in players)
@@ -1290,6 +1510,17 @@ namespace DOL.GS
             {
                 _echoCampMapMarkers.RemoveAll(m => string.Equals(m.id, markerId, StringComparison.Ordinal));
             }
+
+            // Push a full map refresh to all BTPlayers in the zone so the removed marker
+            // disappears immediately without requiring a manual reload.
+            var zone = WorldMgr.GetZone(zoneId);
+            if (zone == null) return;
+
+            foreach (GamePlayer player in zone.GetPlayersOfZone())
+            {
+                if (player is BTPlayer btPlayer)
+                    btPlayer.WebSocket.SendAllMapObjects();
+            }
         }
 
         public class EchoCamp
@@ -1300,9 +1531,14 @@ namespace DOL.GS
             public string Id { get; }
             public EchoCampNPC NPC { get; set; }
             public EchoCampType Type { get; set; }
+            public EchoCampEffect Effect { get; set; } = EchoCampEffect.Ghost;
 
-            // track mobs by kill instead of by alive.
-            public HashSet<string> KilledMobIds { get; } = new HashSet<string>();
+            public int CenterX { get; }
+            public int CenterY { get; }
+            public int CenterZ { get; }
+            public GameStaticItem CenterObject { get; set; } = null;
+            public int KillCount { get; set; } = 0;
+            public string SourceCampId { get; set; } = null; // Id of the template camp in _zoneCamps this was spawned from
             public long LastActivityTime { get; set; }
             public long SpawnTime { get; set; }
             public bool CompletedAndAwaitingRemoval { get; set; } = false;
@@ -1311,6 +1547,12 @@ namespace DOL.GS
             public GameObject LastKiller { get; set; } = null; // Track the player who got the last kill
             public HashSet<string> RewardedPlayers { get; } = new HashSet<string>(); // Track players who received exploration item rewards
             public HashSet<string> Contributors { get; } = new HashSet<string>(); // Track players who participated in killing camp mobs
+
+            // Set to true once all members have reached their home position on the circle.
+            // Written via Interlocked + volatile to be safe across concurrent brain ticks.
+            public int MobsAtHome;       // incremented atomically per mob
+            public volatile bool OrbitReady;
+
             public EchoCamp(string name, List<GameNPC> members, EchoCampType type)
             {
                 Name = name;
@@ -1318,6 +1560,14 @@ namespace DOL.GS
                 Type = type;
                 SpawnTime = GameLoop.GameLoopTime;
                 LastActivityTime = GameLoop.GameLoopTime;
+
+                // Pre-calculate centroid from member spawn positions for circle-walk
+                if (members.Count > 0)
+                {
+                    CenterX = (int)members.Average(m => m.X);
+                    CenterY = (int)members.Average(m => m.Y);
+                    CenterZ = (int)members.Average(m => m.Z);
+                }
 
                 // Create a unique ID based on name and approximate location
                 if (members.Count > 0)
@@ -1340,7 +1590,7 @@ namespace DOL.GS
             {
                 if (Members.Contains(mob))
                 {
-                    KilledMobIds.Add(mob.InternalID);
+                    KillCount++;
                     LastActivityTime = GameLoop.GameLoopTime;
                     LastKiller = killer; // Store the killer for the last kill (used for Lost Soul walking to player)
                 }
@@ -1348,18 +1598,96 @@ namespace DOL.GS
 
             public int GetKillProgress()
             {
-                return KilledMobIds.Count;
+                return KillCount;
             }
 
             public bool IsCleared()
             {
-                return KilledMobIds.Count >= Members.Count;
+                return KillCount >= Members.Count;
             }
 
             public void UpdateActivityTime()
             {
                 LastActivityTime = GameLoop.GameLoopTime;
             }
+        }
+    }
+
+    public class EchoCampCircleState : StandardMobState
+    {
+        private const int CIRCLE_RADIUS = 600;
+        private const int ARRIVAL_THRESHOLD_SQ = 150 * 150;
+        private const ushort SPELL_EFFECT_ID = 3422;
+        private const int SPELL_EFFECT_INTERVAL_MS = 6000;
+        private const double ORBIT_STEP_RADIANS = Math.PI / 3.0; // 60° per step, chord ≈ 600 u, ~9.5 s walk
+
+        private readonly EchoService.EchoCamp _camp;
+        private readonly double _startAngleFraction;
+        private readonly bool _hasSpellEffect;
+        private long _lastEffectTime;
+        private bool _onCircle;
+        private double _currentAngle;
+
+        public bool HasArrived => _onCircle;
+
+        public EchoCampCircleState(StandardMobBrain brain, EchoService.EchoCamp camp,
+            double startAngleFraction, bool hasSpellEffect)
+            : base(brain)
+        {
+            StateType = eFSMStateType.ROAMING;
+            _camp = camp;
+            _startAngleFraction = startAngleFraction;
+            _hasSpellEffect = hasSpellEffect;
+        }
+
+        public override void Think()
+        {
+            if (_brain.HasAggro || _brain.Body.InCombat)
+                return;
+
+            long now = GameLoop.GameLoopTime;
+
+            if (_hasSpellEffect && now - _lastEffectTime > SPELL_EFFECT_INTERVAL_MS)
+            {
+                _lastEffectTime = now;
+                foreach (GamePlayer player in _brain.Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                    player.Out.SendSpellEffectAnimation(_brain.Body, _brain.Body, SPELL_EFFECT_ID, 0, false, 1);
+            }
+
+            if (_brain.Body.IsMoving)
+                return;
+
+            short speed = (short)Math.Max(50, _brain.Body.MaxSpeedBase / 3);
+
+            if (!_onCircle)
+            {
+                double homeAngle = _startAngleFraction * 2.0 * Math.PI;
+                float hx = _camp.CenterX + (float)(Math.Cos(homeAngle) * CIRCLE_RADIUS);
+                float hy = _camp.CenterY + (float)(Math.Sin(homeAngle) * CIRCLE_RADIUS);
+                float dx = _brain.Body.X - hx;
+                float dy = _brain.Body.Y - hy;
+                if (dx * dx + dy * dy <= ARRIVAL_THRESHOLD_SQ)
+                {
+                    _onCircle = true;
+                    _currentAngle = homeAngle;
+                    if (Interlocked.Increment(ref _camp.MobsAtHome) >= _camp.Members.Count)
+                        _camp.OrbitReady = true;
+                }
+                else
+                {
+                    _brain.Body.WalkTo(new Vector3(hx, hy, _camp.CenterZ), speed);
+                }
+                return;
+            }
+
+            if (!_camp.OrbitReady)
+                return;
+
+            _currentAngle += ORBIT_STEP_RADIANS;
+            _brain.Body.WalkTo(new Vector3(
+                _camp.CenterX + (float)(Math.Cos(_currentAngle) * CIRCLE_RADIUS),
+                _camp.CenterY + (float)(Math.Sin(_currentAngle) * CIRCLE_RADIUS),
+                _camp.CenterZ), speed);
         }
     }
 }

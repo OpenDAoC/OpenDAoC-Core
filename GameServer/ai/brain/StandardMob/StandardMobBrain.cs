@@ -1,19 +1,23 @@
-using System;
-using System.Buffers;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
 using Blackthorn.GS;
 using DOL.Database;
 using DOL.GS;
+using DOL.GS.API;
 using DOL.GS.PacketHandler;
+using DOL.GS.Quests;
 using DOL.GS.ServerProperties;
 using DOL.GS.Services;
 using DOL.GS.SkillHandler;
 using DOL.GS.Spells;
 using DOL.Language;
 using DOL.Timing;
+using log4net;
+using System;
+using System.Buffers;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using System.Threading;
 
 namespace DOL.AI.Brain
 {
@@ -27,6 +31,7 @@ namespace DOL.AI.Brain
         public const int FORCE_RETURN_WHEN_NOT_DAMAGED_FOR = 30_000;
         public const int FORCED_RETURN_IMMUNITY_DURATION = 30_000;
 
+      
         // Effective aggro reduction is calculated using an exponential decay function, starting from the distance threshold. A reduction of 2/3rd is ensured at 1500.
         private const int EFFECTIVE_AGGRO_DISTANCE_THRESHOLD = 250; // Should be higher than players' melee range.
         private static readonly double EFFECTIVE_AGGRO_EXPONENT = Math.Log(1 / 3.0) / (1500 - EFFECTIVE_AGGRO_DISTANCE_THRESHOLD);
@@ -75,33 +80,28 @@ namespace DOL.AI.Brain
 
         #region AI
 
-        long lastEchoEffectTime = 0;
+        long m_totalThinks = 0;
         public override void Think()
         {
+            m_totalThinks += 1;
+
             if (_wasMezzed && !Body.IsMezzed)
                 _lastDamagedTick = GameLoop.GameLoopTime;
 
             _wasMezzed = Body.IsMezzed;
             UpdateForcedReturnImmunity();
             FSM.Think();
+
+            #region Blackthorn Stuff
+            //None of this stuff should be in standardmobbrain.. refactor
             //empty, 24th September 2025. I'm signing this, because this is cheap code, yell at me. Slap me. Spit on me.
             if (!Body.AfterAddToWorldHook)
             {
                 Body.OnAfterAddToWorld();
             }
-            if (this.Body != null && this.Body.EchoCamp != null && GameLoop.GameLoopTime - lastEchoEffectTime > 6000)
-            {
-                lastEchoEffectTime = GameLoop.GameLoopTime;
-                ushort effectId = 3422; 
-                foreach (GamePlayer player in Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                {
-                    //fire dd 11262
-                    //pom 11257
-                    //end regen 11218 
-                    player.Out.SendSpellEffectAnimation(Body, Body, effectId, 0, false, 1);
-                }
-            }
-
+            /*
+             *
+             * empty - disabling echo messages 19th april, as they're now on the map
             if (this.Body.CurrentZone != null && this.Body.Realm == 0 && this.Body.EchoCamp != null)
             {
                 foreach (GamePlayer player in this.Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE * 8))
@@ -121,7 +121,56 @@ namespace DOL.AI.Brain
                         player.TempProperties.SetProperty(tempPropKey, GameLoop.GameLoopTime);
                     }
                 }
+            } */
+
+            if (this.Body.QuestsPartOf.Count > 0 && m_totalThinks % 2 == 0)
+            {
+                foreach (BTPlayer player in Body.GetPlayersInRadius(3000))
+                {
+                    var conDifference = ConLevels.GetConColor(player.GetCharacterConLevel(this.Body));
+                    if (conDifference >= ConColor.GREEN && (conDifference < ConColor.PURPLE || player.Group != null))
+                    {
+                        foreach (DQRewardQ questTemplate in this.Body.QuestsPartOf)
+                        {
+                            if (!questTemplate.IsActive) continue;
+                            if (!(questTemplate is AreaQuest)) continue;
+                            var tempPropKey = $"objectivee_{questTemplate.Name}";
+
+                            DQRewardQ existingQuest = player.QuestList.Keys
+                                .OfType<DQRewardQ>()
+                                .FirstOrDefault(q => q.ID == questTemplate.ID);
+
+                            if (existingQuest is AreaQuest existingAreaQuest)
+                            {
+                                continue;
+                            }
+
+                            if (!questTemplate.CheckQuestQualification(this.Body, player))
+                            {
+                                continue;
+                            }
+                            long lastMessageTime = player.TempProperties.GetProperty<long>(tempPropKey);
+                            if ((lastMessageTime == 0 || GameLoop.GameLoopTime - lastMessageTime > 1000 * 60 * 30))
+                            {
+                                ushort heading = player.GetHeading(this.Body);
+                                //string msg = $"Nearby Quest: {questTemplate.Name}, to the {EchoService.Instance.GetDirectionFromHeading(heading)}.";
+                                string msg = $"Nearby Quest Objective: {conDifference.ToString().ToLower()} {this.Body.Name} - to the {EchoService.Instance.GetDirectionFromHeading(heading)}.";
+                                player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
+                                player.TempProperties.SetProperty(tempPropKey, GameLoop.GameLoopTime);
+                            }
+                        }
+                    }
+                }
             }
+
+            //NPCs should tell players where nearby quest objectives are
+
+
+            if (m_totalThinks % 2 == 0)
+            {
+                ZoneQuestGen.SendNPCDialog(this.Body);
+            }
+            #endregion Blackthorn Stuff
         }
 
         public virtual bool CheckProximityAggro()
@@ -139,6 +188,7 @@ namespace DOL.AI.Brain
             // But this doesn't necessarily return whether or not the check was positive, only the current state (LoS checks take time).
             return HasAggro;
         }
+         
 
         /// <summary>
         /// Check for aggro against players
@@ -181,7 +231,7 @@ namespace DOL.AI.Brain
                 if (!CanAggroTarget(npc))
                     continue;
 
-                if (npc is GameTaxi or GameTrainingDummy or RoamingQuestNPC)
+                if (npc is GameTaxi or GameTrainingDummy)
                     continue;
 
                 if (npc.Brain is ControlledMobBrain controlledBrain && controlledBrain.GetPlayerOwner() is GamePlayer owner && 
@@ -409,27 +459,6 @@ namespace DOL.AI.Brain
 
             AggroList.AddOrUpdate(living, Add, Update, aggroAmount);
 
-            if (living is GamePlayer player)
-            {
-                AddPetAndSubPetsToAggroList(player);
-
-                // Add the whole group to the aggro list.
-                // This is done on every attack, but we may consider doing it only once per group, somehow.
-                if (player.Group != null)
-                {
-                    foreach (GamePlayer playerInGroup in player.Group.GetPlayersInTheGroup())
-                    {
-                        if (playerInGroup != living)
-                        {
-                            if (!AggroList.ContainsKey(playerInGroup))
-                                AggroList.TryAdd(playerInGroup, new(0));
-
-                            AddPetAndSubPetsToAggroList(playerInGroup);
-                        }
-                    }
-                }
-            }
-
             // Change state and reschedule the next think tick to improve responsiveness.
             if (FSM.GetCurrentState() != FSM.GetState(eFSMStateType.AGGRO) && HasAggro)
             {
@@ -456,36 +485,6 @@ namespace DOL.AI.Brain
                 FSM.SetCurrentState(eFSMStateType.AGGRO);
                 FSM.Think();
             }*/
-        }
-
-        private void AddPetAndSubPetsToAggroList(GamePlayer player)
-        {
-            GameNPC pet = player.ControlledBrain?.Body;
-
-            if (pet == null)
-                return;
-
-            if (!AggroList.ContainsKey(pet))
-                AggroList.TryAdd(pet, new(0));
-
-            IControlledBrain[] controlledBrains = pet.ControlledNpcList;
-
-            if (controlledBrains == null)
-                return;
-
-            foreach (IControlledBrain subPetBrain in controlledBrains)
-            {
-                if (subPetBrain == null)
-                    continue;
-
-                GameNPC subPet = subPetBrain.Body;
-
-                if (subPet == null)
-                    continue;
-
-                if (!AggroList.ContainsKey(subPet))
-                    AggroList.TryAdd(subPet, new(0));
-            }
         }
 
         public virtual void RemoveFromAggroList(GameLiving living)
@@ -866,17 +865,87 @@ namespace DOL.AI.Brain
             int damage = Math.Max(0, ad.Damage + ad.CriticalDamage);
             GameLiving attacker = ad.Attacker;
 
-            if (attacker is GameNPC NpcAttacker && NpcAttacker.Brain is ControlledMobBrain controlledBrain)
+            if (attacker is GameNPC npcAttacker && npcAttacker.Brain is ControlledMobBrain controlledBrain)
             {
                 damage = controlledBrain.ModifyDamageWithTaunt(damage);
 
                 // A pet generates 100% of the aggro from its damage; the owner receives 30% additional aggro as a tag, without reducing the pet's contribution.
                 // The pet should be added first to the aggro list in case the attack does no damage (see `AddToAggroList` implementation).
-                AddToAggroList(NpcAttacker, damage);
+                AddToAggroList(npcAttacker, damage);
+                PropagateAggroToGroupMembers(npcAttacker);
                 AddToAggroList(controlledBrain.Owner, (int) (damage * 0.3));
+                PropagateAggroToGroupMembers(controlledBrain.Owner);
+                return;
             }
-            else
-                AddToAggroList(attacker, damage);
+
+            AddToAggroList(attacker, damage);
+            PropagateAggroToGroupMembers(attacker);
+        }
+
+        private void PropagateAggroToGroupMembers(GameLiving attacker)
+        {
+            // Propagate aggro to group members and pets. This only applies to attacks, not to body pulling.
+            if (attacker is GamePlayer player)
+            {
+                // Populate the aggro list with our own pet, group members and their pets.
+                // This ensures NPCs can attack other players and pets on their way.
+
+                AddPetAndSubPetsToAggroList(player);
+
+                // This is done on every attack, but we may consider doing it only once per group, somehow.
+                if (player.Group != null)
+                {
+                    foreach (GamePlayer playerInGroup in player.Group.GetPlayersInTheGroup())
+                    {
+                        if (playerInGroup == attacker)
+                            continue;
+
+                        if (!AggroList.ContainsKey(playerInGroup))
+                            AggroList.TryAdd(playerInGroup, new(0));
+
+                        AddPetAndSubPetsToAggroList(playerInGroup);
+                    }
+                }
+            }
+            else if (attacker is GameNPC npc && npc.Brain is IControlledBrain brain)
+            {
+                // If the attacker is a pet, we also add its owner.
+                // this prevents both receiving an aggro amount of 1 if the attack is a debuff for example, ensuring the NPC attacks the pet first.
+                GamePlayer owner = brain.GetPlayerOwner();
+
+                if (!AggroList.ContainsKey(owner))
+                    AggroList.TryAdd(owner, new(0));
+            }
+        }
+
+        private void AddPetAndSubPetsToAggroList(GamePlayer player)
+        {
+            GameNPC pet = player.ControlledBrain?.Body;
+
+            if (pet == null)
+                return;
+
+            if (!AggroList.ContainsKey(pet))
+                AggroList.TryAdd(pet, new(0));
+
+            IControlledBrain[] controlledBrains = pet.ControlledNpcList;
+
+            if (controlledBrains == null)
+                return;
+
+            foreach (IControlledBrain subPetBrain in controlledBrains)
+            {
+                if (subPetBrain == null)
+                    continue;
+
+                GameNPC subPet = subPetBrain.Body;
+
+                if (subPet == null)
+                    continue;
+
+                if (!AggroList.ContainsKey(subPet))
+                    AggroList.TryAdd(subPet, new(0));
+            }
         }
 
         #endregion
@@ -1117,17 +1186,7 @@ namespace DOL.AI.Brain
             }
         }
 
-        private readonly struct NpcWithDistance
-        {
-            public readonly GameNPC Npc;
-            public readonly long DistanceSq;
-
-            public NpcWithDistance(GameNPC npc, long distanceSq)
-            {
-                Npc = npc;
-                DistanceSq = distanceSq;
-            }
-        }
+        private readonly record struct NpcWithDistance(GameNPC Npc, long DistanceSq);
 
         private class NpcDistanceComparer : IComparer<NpcWithDistance>
         {

@@ -63,12 +63,12 @@ namespace DOL.GS
             return _tickPacer.Stats.GetAverageTicks();
         }
 
-        public static void ExecuteForEach<T>(IReadOnlyList<T> items, int toExclusive, Action<T> action)
+        public static void ExecuteForEach<T>(List<T> items, int toExclusive, Action<T> action)
         {
             _threadPool.ExecuteForEach(items, toExclusive, action);
         }
 
-        public static void ExecuteForEachSharded<T>(IReadOnlyList<IReadOnlyList<T>> shards, int[] shardStartIndices, int totalCount, Action<T> action)
+        public static void ExecuteForEachSharded<T>(List<T>[] shards, int[] shardStartIndices, int totalCount, Action<T> action)
         {
             _threadPool.ExecuteForEachSharded(shards, shardStartIndices, totalCount, action);
         }
@@ -175,7 +175,7 @@ namespace DOL.GS
             AddStep(AutoGroupService.Instance, AutoGroupService.Instance.Tick);
             AddStep(LFGPostingService.Instance, LFGPostingService.Instance.Tick);
             AddStep(PredatorService.Instance, PredatorService.Instance.Tick);
-            AddStep(TaskmasterService.Instance, TaskmasterService.Instance.Tick);
+            AddStep(TaskmasterService.Instance, TaskmasterService.Instance.Tick); // [BT] disabled pending taskmaster bug patch
             AddStep(FakePlayerService.Instance, FakePlayerService.Instance.Tick);
             AddStep(BountyService.Instance, BountyService.Instance.Tick);
             AddStep(BattleGuardianService.Instance, BattleGuardianService.Instance.Tick);
@@ -187,11 +187,11 @@ namespace DOL.GS
 
 
             AddStep(ClientService.Instance, ClientService.Instance.EndTick);
+            AddStep(RolloverSchedulerService.Instance, RolloverSchedulerService.Instance.Tick);
 
-            // [BT] Disabled.
-            // AddStep(DailyQuestService.Instance, DailyQuestService.Instance.Tick);
-            // AddStep(WeeklyQuestService.Instance, WeeklyQuestService.Instance.Tick);
-            // AddStep(MonthlyQuestService.Instance, MonthlyQuestService.Instance.Tick);
+            // The following services tick via RolloverSchedulerService.
+            // PeriodicQuestService.Initialize(); [BT] Disabled.
+            HouseRentService.Initialize();
 
             GameServiceContext.Current.Value = null;
 

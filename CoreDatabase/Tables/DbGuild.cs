@@ -37,6 +37,8 @@ namespace DOL.Database
 
 		private bool m_startingGuild;
 
+		private long m_currentWeekRps;
+
 		public DbGuild()
 		{
 			m_guildname = "default guild name";
@@ -203,6 +205,13 @@ namespace DOL.Database
 				Dirty = true;
 				m_realmPoints = value;
 			}
+		}
+
+		[DataElement(AllowDbNull = false)]
+		public long CurrentWeekRps
+		{
+			get { return m_currentWeekRps; }
+			set { Dirty = true; m_currentWeekRps = value; }
 		}
 
 		[DataElement(AllowDbNull = false)]

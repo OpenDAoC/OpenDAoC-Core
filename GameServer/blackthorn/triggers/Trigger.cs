@@ -10,6 +10,7 @@ using DOL.GS.Quests;
 using DOL.GS.Scripts.discord;
 using Microsoft.CodeAnalysis.CSharp.Scripting;
 using Microsoft.CodeAnalysis.Scripting;
+using Newtonsoft.Json.Linq;
 
 namespace DOL.GS
 {
@@ -44,7 +45,7 @@ namespace DOL.GS
                 typeof(EnemyKilledEventArgs).Assembly,
                 typeof(EventArgs).Assembly
             )
-            .AddImports("System", "DOL.Events");
+            .AddImports("System", "DOL.Events", "DOL.GS", "Blackthorn.GS");
 
         // Static helper functions for common predicate patterns
         private static readonly Dictionary<string, Func<EventArgs, bool>> StaticPredicates = new Dictionary<string, Func<EventArgs, bool>>();
@@ -290,6 +291,8 @@ namespace DOL.GS
         //Mostly used for conditionals
         public List<Trigger> Children { get; set; }
 
+        private string PrerequisiteFailMessage { get; set; }
+
         /// <summary>
         /// The time when the cooldown expires (in GameLoop.GameLoopTime)
         /// </summary>
@@ -356,6 +359,26 @@ namespace DOL.GS
             }
             OwnerIDInt = ownerIDInt;
 
+            PrerequisiteFailMessage = TryGetMetadataValue("prerequisiteFailMessage");
+
+        }
+
+        private string TryGetMetadataValue(string key)
+        {
+            if (string.IsNullOrWhiteSpace(DBTrigger?.Metadata) || string.IsNullOrWhiteSpace(key))
+            {
+                return null;
+            }
+
+            try
+            {
+                JObject metadata = JObject.Parse(DBTrigger.Metadata);
+                return metadata[key]?.Value<string>();
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         public bool LoadedPredicate = false;
@@ -494,6 +517,12 @@ namespace DOL.GS
                 PlayerPredicate == null || PlayerPredicate(player);
             bool actionPredicateValid =
                 ActionPredicate == null || ActionPredicate(eventArgs);
+
+            if (!playerPredicateValid && actionPredicateValid && player != null && !string.IsNullOrWhiteSpace(PrerequisiteFailMessage))
+            {
+                player.Out.SendMessage(PrerequisiteFailMessage, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return false;
+            }
 
             if (ActionPredicate != null)
             {

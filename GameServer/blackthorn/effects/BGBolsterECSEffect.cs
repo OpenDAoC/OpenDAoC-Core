@@ -55,6 +55,9 @@ namespace DOL.GS
             {
                 return null;
             }
+
+            List<string> projectedSpecLevels = GetProjectedSpecLevelLines();
+
             var lis = new List<string>()
             {
                 $"Your level has been temporarily scaled up to Level {OwnerPlayer?.BolsterLevel} from Level {OwnerPlayer.Level}\n",
@@ -65,7 +68,31 @@ namespace DOL.GS
                 if (kvp.Value == 0) continue;
                 lis.Add($"{kvp.Value} {SkillBase.GetPropertyName(kvp.Key)}");
             }
+
+            if (projectedSpecLevels.Count > 0)
+            {
+                lis.Add("\nProjected Spec:");
+                lis.AddRange(projectedSpecLevels);
+            }
+
             return lis;
+        }
+
+        private List<string> GetProjectedSpecLevelLines()
+        {
+            if (OwnerPlayer == null || OwnerPlayer.Level <= 0 || OwnerPlayer.Level >= OwnerPlayer.BolsterLevel)
+            {
+                return new List<string>();
+            }
+
+            return OwnerPlayer.GetSpecList()
+                .Where(spec => spec.Trainable && spec.Level > 0)
+                .Select(spec =>
+                {
+                    int projectedLevel = Math.Max(1, (int)(OwnerPlayer.BolsterLevel * ((double)spec.Level / OwnerPlayer.Level)));
+                    return $"{spec.Name}: {spec.Level} -> {projectedLevel}";
+                })
+                .ToList();
         }
 
         readonly Dictionary<eProperty, int> givenAbilityBonuses = new Dictionary<eProperty, int>();

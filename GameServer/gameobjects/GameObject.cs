@@ -14,6 +14,7 @@ using System.Threading.Tasks;
 using DOL.GS.Keeps;
 using System.Diagnostics;
 using Blackthorn.GS;
+using System.IO;
 
 namespace DOL.GS
 {
@@ -179,7 +180,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Holds all areas this object is currently within
 		/// </summary>
-		public virtual IList<IArea> CurrentAreas
+		public virtual List<IArea> CurrentAreas
 		{
 			//get => CurrentZone?.GetAreasOfSpot(this);
 			get
@@ -344,7 +345,15 @@ namespace DOL.GS
             set => m_maxHealth = value;
         }
 
-        public virtual byte HealthPercent => (byte) (MaxHealth <= 0 ? 0 : Math.Clamp(Health * 100 / MaxHealth, 0, 100));
+        public virtual byte HealthPercent
+        {
+            get
+            {
+                int maxHealth = MaxHealth;
+                return (byte) (maxHealth <= 0 ? 0 : Math.Clamp(Health * 100 / maxHealth, 0, 100));
+            }
+        }
+
         public virtual byte HealthPercentGroupWindow => HealthPercent;
 
         public virtual string GetName(int article, bool firstLetterUppercase, string lang, ITranslatableObject obj)
@@ -610,8 +619,6 @@ namespace DOL.GS
 			ObjectState = eObjectState.Active;
 			m_spawnTick = GameLoop.GameLoopTime;
 
-			if (!_isDataQuestsLoaded)
-				LoadDataQuests();
 
 			return true;
 		}
@@ -747,21 +754,35 @@ namespace DOL.GS
 			Stopwatch watch = new Stopwatch();
 			watch.Start();
 			List<DBRewardQuestStep> loadedSteps = GameServer.Database.SelectAllObjects<DBRewardQuestStep>().ToList();
+			List<DBRewardQuestReward> loadedRewards = GameServer.Database.SelectAllObjects<DBRewardQuestReward>().ToList();
+			List<DBRewardQuest> loadedQuests = GameServer.Database.SelectAllObjects<DBRewardQuest>().ToList();
+			List<JsonQuestLoader.ImportedQuestDefinition> importedQuests = JsonQuestLoader.LoadAllQuests(loadedQuests.Select(quest => quest.ID));
+			loadedSteps.AddRange(importedQuests.SelectMany(quest => quest.Steps));
+			loadedRewards.AddRange(importedQuests.SelectMany(quest => quest.Rewards));
+
 			lock (_dqRewardStepsCacheLock)
 			{
 				m_dqRewardQStepsCache = loadedSteps;
 			}
-            log.Info($"FillDataQuestCache loaded {loadedSteps.Count} steps");
+		    log.Info($"FillDataQuestCache loaded {loadedSteps.Count} steps");
 			lock (_questRewardCacheLock)
 			{
-				m_questRewardCache = GameServer.Database.SelectAllObjects<DBRewardQuestReward>().ToList();
+				m_questRewardCache = loadedRewards;
 			}
-            foreach (DBRewardQuest quest in GameServer.Database.SelectAllObjects<DBRewardQuest>())
-			{
-				//if (quest.Name.Contains("Riptide") == false) continue;
-				// Since StartObject is now JSON, we need to extract potential InternalIDs for caching
-				// We'll use a simplified approach and cache all quests globally for now
-				string cacheKey = "global"; // All quests go in global cache now
+		    foreach (DBRewardQuest quest in loadedQuests.Concat(importedQuests.Select(importedQuest => importedQuest.Quest)))
+            {
+                if (count == 0 || count % 25 == 0)
+                {
+                    log.Info($"Loading quest {quest.Name}... {count} loaded");
+                }
+				if (quest.EndTime.Year <= 1)
+				{
+					continue;
+				}
+                //if (quest.Name.Contains("Riptide") == false) continue;
+                // Since StartObject is now JSON, we need to extract potential InternalIDs for caching
+                // We'll use a simplified approach and cache all quests globally for now
+                string cacheKey = "global"; // All quests go in global cache now
 				//if (quest.Name.Contains("Nature") == false) continue;
 
 				if (!newCache.TryGetValue(cacheKey, out List<DBRewardQuest> list))
@@ -793,7 +814,7 @@ namespace DOL.GS
 					}
 					catch (Exception ex)
 					{
-						log.Error($"Failed to create quest instance for ClassType '{quest.ClassType}': {ex.Message}");
+						log.Error($"Failed to create quest {quest.Name} instance for ClassType '{quest.ClassType}': {ex.Message}");
 						// Fallback to default quest type
 						DQRewardQ dq = new DQRewardQ(quest, steps);
 						newDataQuestCache.Add(dq);
@@ -811,8 +832,29 @@ namespace DOL.GS
 				_dataQuestCache = newDataQuestCache;
 			}
 
-			watch.Stop();
-            Console.WriteLine($"Filling dataquest cache done .. {watch.ElapsedMilliseconds}ms");
+			log.Info($"Loading static Blackthorn Quests");
+            TaskmasterQuest.InitializeTaskmasterQuest();
+            GroupTaskQuest.InitializeGroupTaskQuest();
+			BackupStyleTutorialQuest.InitializeBackupStyleTutorialQuest();
+			log.Info($"Loading crafting quests	");
+            EnhancementTutorialQuest.InitializeEnhancementTutorialQuest();
+            IntroductionToCraftingQuest.InitializeIntroductionToCraftingQuest();
+            RestedExperienceTutorialQuest.InitializeRestedExperienceTutorialQuest();
+            IntroductionToThidrankiQuest.InitializeIntroductionToThidrankiQuest();
+            // Initialize the quest in database on first access
+            RealmWideTask.InitializeRealmWideTask();
+            watch.Stop();
+            log.Info($"Loaded static Blackthorn Quests");
+
+
+            log.Info($"Loading quests into npcs");
+            foreach (GameNPC npc in NpcMgr.GetNPCs())
+			{
+				npc.LoadDataQuests(null);
+            }
+            log.Info($"Loaded quests into npcs");
+            //  if (!_isDataQuestsLoaded)
+            //  LoadDataQuests();
         }
 
         public static bool RefreshQuest(int id)
@@ -828,52 +870,18 @@ namespace DOL.GS
 				}
 			}
 
+            var steps = GameServer.Database.SelectObjects<DBRewardQuestStep>(DB.Column("QuestID").IsEqualTo(id)).ToList();
+
 			if (existingQuest != null)
 			{
-                var dbTriggerResults = GameServer.Database.SelectAllObjects<DBTriggerResult>();
-                foreach (var goal in existingQuest.Goals)
-                {
-					var existingTriggers = goal.Triggers;
-					var newDbTriggers = GameServer.Database.SelectObjects<DBTrigger>(DB.Column("OwnerType").IsEqualTo($"quest_step").And(DB.Column("OwnerID").IsEqualTo(goal.ID)));
-					foreach (DBTrigger dbTrigger in newDbTriggers)
+				Dictionary<int, DBRewardQuestStep> stepsById = steps.ToDictionary(step => step.ID, step => step);
+				foreach (var goal in existingQuest.Goals)
+				{
+					if (stepsById.TryGetValue(goal.ID, out DBRewardQuestStep refreshedStep) && !string.IsNullOrWhiteSpace(refreshedStep.TriggersJson))
 					{
-
-                        List<DBTriggerResult> results = dbTriggerResults.Where(a => a.TriggerID == dbTrigger.ObjectId).ToList();
-
-                        Trigger trigger = new Trigger(dbTrigger, results);
-                        trigger.Load();
-						 
-                        TriggerManager.IDXTrigger.TryGetValue(dbTrigger.ObjectId, out Trigger existingTrigger);
-						if (existingTrigger != null)
-						{
-							Console.WriteLine($"updating existing trigger {dbTrigger.CustomActionPredicate}");
-							existingTrigger.PlayerAction = trigger.PlayerAction;
-							existingTrigger.PlayerPredicate = trigger.PlayerPredicate;
-                            existingTrigger.ActionPredicate = trigger.ActionPredicate;
-                            existingTrigger.TriggerResults = trigger.TriggerResults;
-							existingTrigger.DBTriggerResults = trigger.DBTriggerResults;
-							existingTrigger.LoadedPredicate = false;
-							existingTrigger.DBTrigger = trigger.DBTrigger;
-
-                        } else
-                        {
-                            Console.WriteLine($"added existing trigger");
-                            TriggerManager.AddTrigger(trigger);
-						}
-                    }
-					var newDbTriggersIds = newDbTriggers.Select(a => a.ObjectId).ToList();
-					foreach (var existingTrigger in goal.Triggers)
-					{
-						if (newDbTriggersIds.Contains(existingTrigger.DBTrigger.ObjectId))
-						{
-							continue;
-						}
-						//we need to delete these triggers
-						existingTrigger.DisabledMessage = $"no longer exists";
+						goal.Triggers = DQRewardQ.DeserializeStepTriggers(refreshedStep.ID, refreshedStep.TriggersJson);
 					}
-
-
-                } 
+				}
             }
 			lock (_questRewardCacheLock)
 			{
@@ -882,7 +890,6 @@ namespace DOL.GS
 
 				m_questRewardCache.AddRange(GameServer.Database.SelectObjects<DBRewardQuestReward>(DB.Column("QuestID").IsEqualTo(id)));
 			}
-            var steps = GameServer.Database.SelectObjects<DBRewardQuestStep>(DB.Column("QuestID").IsEqualTo(id)).ToList();
 
 			lock (_dqRewardStepsCacheLock)
 			{
@@ -899,8 +906,34 @@ namespace DOL.GS
 				log.Error($"Quest is null when refreshing {id}");
 				return false;
 			}
-            DQRewardQ dq = new DQRewardQ(quest, steps);
-			lock (_dataQuestCacheLock)
+			DQRewardQ dq = null;// new DQRewardQ(quest, steps);
+            if (string.IsNullOrEmpty(quest.ClassType))
+            {
+                dq = new DQRewardQ(quest, steps);
+            }
+            else
+            {
+                try
+                {
+                    Type questType = Type.GetType(quest.ClassType);
+                    if (questType != null)
+                    {
+                        var questInstance = Activator.CreateInstance(questType, quest) as DQRewardQ;
+                        if (questInstance != null)
+                        {
+							dq = questInstance;
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"Failed to create quest instance for ClassType '{quest.ClassType}': {ex.Message}");
+                    // Fallback to default quest type
+                    dq = new DQRewardQ(quest, steps);
+                }
+            }
+
+            lock (_dataQuestCacheLock)
 			{
 				_dataQuestCache.RemoveAll(a => a.ID == id);
 				_dataQuestCache.Add(dq);
@@ -974,7 +1007,7 @@ namespace DOL.GS
 				{
                     obj.AddDQRewardq(quest);
 
-                    if (!quest.Givers.Contains(obj))
+                    if (obj != null && !quest.Givers.Contains(obj))
                     {
                         quest.Givers.Add(obj);
                     } 
@@ -987,7 +1020,7 @@ namespace DOL.GS
 					//DataQuestManager.Quests.AddOrUpdate(quest.ID, key => dq, (key, existingQuest) => dq);
 					obj.AddDQRewardq(quest);
 
-					if (!quest.Givers.Contains(obj))
+					if (obj != null && !quest.Givers.Contains(obj))
 					{
 						quest.Givers.Add(obj);
 					}
@@ -1187,7 +1220,7 @@ namespace DOL.GS
 				// If the cache is no longer valid or if the radius being checked is bigger than the cached radius, refresh the cache.
 				List<T> cachedList = (List<T>) cache.List;
 				cachedList.Clear();
-				CurrentRegion.GetInRadius(this, objectType, radiusToCheck, cachedList);
+				CurrentRegion.GetInRadius(this, objectType, (ushort) radiusToCheck, cachedList);
 				cache.Set(cachedList, radiusToCheck, GameLoop.GameLoopTime + 500);
 				List<T> result = GameLoop.GetListForTick<T>();
 				result.AddRange(cachedList);
@@ -1380,7 +1413,6 @@ namespace DOL.GS
 
 		static GameObject()
 		{
-			FillDataQuestCache();
 		}
 
 		/// <summary>

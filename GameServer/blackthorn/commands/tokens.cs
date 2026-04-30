@@ -47,9 +47,12 @@ namespace DOL.GS.Commands
 
         public void OnCommand(GameClient client, string[] args)
         {
-           foreach (var token in BlackthornWebSocket.AccountTokens)
+           foreach (string token in BlackthornWebSocket.GetConnectedLauncherTokens().OrderBy(currentToken => currentToken))
             {
-                client.Player.Out.SendMessage($"{token.Key} = {token.Value}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                string accountName = BlackthornJwtHelper.TryDecode(token, out BlackthornJwtClaims claims, out _)
+                    ? claims.AccountName
+                    : "<invalid>";
+                client.Player.Out.SendMessage($"{accountName} = {token}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
             }
 
         }

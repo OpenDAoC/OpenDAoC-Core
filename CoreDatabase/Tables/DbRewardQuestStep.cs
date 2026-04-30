@@ -216,5 +216,15 @@ namespace DOL.Database
             get;
             set;
         }
+
+        /// <summary>
+        /// Serialized trigger definitions owned by this quest step.
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public string TriggersJson
+        {
+            get;
+            set;
+        }
     }
 }

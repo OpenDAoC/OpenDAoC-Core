@@ -27,6 +27,7 @@ using DOL.GS.Quests;
 using DOL.GS.ServerProperties;
 using DOL.GS.ServerRules;
 using DOL.GS.Services;
+using DOL.GS.Versioning;
 using DOL.Language;
 using DOL.Logging;
 using DOL.Mail;
@@ -275,15 +276,16 @@ namespace DOL.GS
 			if (!LoggerManager.Initialize(logConfig.FullName))
 				return;
 
+			Logger startupLogger = LoggerManager.Create(typeof(GameServer));
+			if (startupLogger.IsInfoEnabled)
+				startupLogger.Info($"Starting {ApplicationVersion.ServiceName} version {ApplicationVersion.Value}");
+
 			//Create the instance
 			m_instance = new GameServer(config);
 		}
 		#endregion
 
 		#region Start
-		Task webServerTask = null;
-
-
         DOL.GS.API.ApiHost WebServer = null;
         /// <summary>
         /// Starts the server
@@ -326,7 +328,7 @@ namespace DOL.GS
 					return false;
 
 				// -----------------------------------------------------------
-				// Init Discord Client Manager (must be after Server Properties are loaded)
+				// Init Discord Client Manager
 				if (!InitComponent(InitDiscordClientManager(), "Setup Discord Client Manager"))
 					return false;
 
@@ -406,11 +408,6 @@ namespace DOL.GS
 				//---------------------------------------------------------------
 				//Try to start the npc equipment
 				if (!InitComponent(GameNpcInventoryTemplate.Init(), "Npc Equipment"))
-					return false;
-
-				//---------------------------------------------------------------
-				//Initialize item data cache (for crafted/enhanced item metadata)
-				if (!InitComponent(ItemDataCache.Init(), "Item Data Cache"))
 					return false;
 
 				//---------------------------------------------------------------
@@ -583,7 +580,7 @@ namespace DOL.GS
                 }
 
                 // Send server startup notification via Discord Webhook (independent of bot)
-                if (DiscordClientManager.TryGetClient(WebhookType.Default, out var discordClient))
+                if (DiscordClientManager.TryGetClient(WebhookType.Default, out var discordClient) && File.Exists("discord_webhooks"))
                 {
                     log.Info($"Trying to send GameServer.Start discord message");
                     var message = new DiscordMessage(
@@ -602,17 +599,6 @@ namespace DOL.GS
 
                     discordClient.SendToDiscordAsync(message);
                 }
-
-                webServerTask = new Task(() => BTWebSocketServer.StartWebSocketServer());
-                webServerTask.Start();
-                /*
-				WebSocketServer = new WebSocketServer("ws://localhost");
-
-                WebSocketServer.AddWebSocketService<BlackthornLauncher.BlackthornWebSocket>("/launcher");
-
-                WebSocketServer.Start();*/
-                log.Info($"WebSocketServer created");
-
                 System.Diagnostics.Debug.WriteLine($"Auto start path {ServerProperties.Properties.AUTO_START_GAME_PATH}");
 
                 if (!string.IsNullOrEmpty(ServerProperties.Properties.AUTO_START_GAME_PATH))
@@ -1360,7 +1346,6 @@ namespace DOL.GS
                     // Save(CraftingProgressMgr.Save, ref crafting); [BT] Unused.
                     Save(AppealMgr.Save, ref appeals);
                     Save(ExplorationKillItem.SavePendingTemplates, ref zoneXpItems);
-					Save(ItemDataCache.SaveDirtyItemData, ref itemDataCache);
 					Save(EloRatingService.SaveClassMatchups, ref eloMatchups);
 				}
 

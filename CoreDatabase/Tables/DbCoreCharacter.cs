@@ -94,9 +94,6 @@ namespace DOL.Database
 		private byte m_deathCount;
 		private int m_conLostAtDeath;
 
-		private bool m_hasGravestone;
-		private int m_gravestoneRegion;
-
 		private int m_direction;
 		private int m_maxSpeed;
 
@@ -132,6 +129,7 @@ namespace DOL.Database
 		private int m_respecBought; // /respec buy
 		private bool m_safetyFlag;
 		private int m_craftingPrimarySkill;
+		private DateTime m_lastPrimaryCraftingSkillChange;
 		private bool m_cancelStyle;
 		private bool m_isAnonymous;
 
@@ -197,6 +195,8 @@ namespace DOL.Database
         private int m_currentWeekDeathsPvP;
         private int m_lastWeekDeathsPvP;
 
+        private int m_currentWeekSoloKills;
+
         private long m_currentMonthRps;
         private long m_lastMonthRps;
         private int m_currentMonthDeathsPvP;
@@ -222,40 +222,6 @@ namespace DOL.Database
             m_castsequenceautoupgrade = true;
             m_specSwapId = 1;
         }
-
-		/// <summary>
-		/// Gets/sets if this character has xp in a gravestone
-		/// </summary>
-		[DataElement(AllowDbNull = false)]
-		public bool HasGravestone
-		{
-			get
-			{
-				return m_hasGravestone;
-			}
-			set
-			{
-				m_hasGravestone = value;
-				Dirty = true;
-			}
-		}
-
-		/// <summary>
-		/// Gets/sets the region id where the gravestone of the player is located
-		/// </summary>
-		[DataElement(AllowDbNull = false)]
-		public int GravestoneRegion
-		{
-			get
-			{
-				return m_gravestoneRegion;
-			}
-			set
-			{
-				m_gravestoneRegion = value;
-				Dirty = true;
-			}
-		}
 
 		/// <summary>
 		/// Gets/sets character constitution
@@ -1598,6 +1564,20 @@ namespace DOL.Database
 		}
 
 		/// <summary>
+		/// Gets/sets the last time this character changed primary crafting skill
+		/// </summary>
+		[DataElement(AllowDbNull = true)]
+		public DateTime LastPrimaryCraftingSkillChange
+		{
+			get { return m_lastPrimaryCraftingSkillChange; }
+			set
+			{
+				Dirty = true;
+				m_lastPrimaryCraftingSkillChange = value;
+			}
+		}
+
+		/// <summary>
 		/// the cancel style
 		/// </summary>
 		[DataElement(AllowDbNull = false)]
@@ -1984,6 +1964,16 @@ namespace DOL.Database
 		{
 			get { return m_lastWeekDeathsPvP; }
 			set { m_lastWeekDeathsPvP = value; Dirty = true; }
+		}
+
+		/// <summary>
+		/// Amount of solo kills this week
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int CurrentWeekSoloKills
+		{
+			get { return m_currentWeekSoloKills; }
+			set { m_currentWeekSoloKills = value; Dirty = true; }
 		}
 
 		/// <summary>

@@ -4,7 +4,6 @@ using System.Threading;
 using DOL.GS.PacketHandler;
 using DOL.GS.Spells;
 using DOL.Logging;
-using DOL.Timing;
 using ECS.Debug;
 
 namespace DOL.GS
@@ -51,12 +50,14 @@ namespace DOL.GS
                 if (Diagnostics.CheckServiceObjectCount)
                     Interlocked.Increment(ref Instance.EntityCount);
 
-                long startTick = MonotonicTime.NowMs;
-                TickEffect(effect);
-                long stopTick = MonotonicTime.NowMs;
+                if (!GameServiceUtils.ShouldTick(effect.GetNextTick()))
+                    return;
 
-                if (stopTick - startTick > Diagnostics.LongTickThreshold)
-                    log.Warn($"Long {Instance.ServiceName}.{nameof(TickInternal)} for {effect.Owner.Name}({effect.Owner.ObjectID}) Effect: {effect.EffectType} Time: {stopTick - startTick}ms");
+                TickMonitor monitor = new();
+                TickEffect(effect);
+
+                if (monitor.IsLongTick(out long elapsedMs) && log.IsWarnEnabled)
+                    log.Warn($"Long {Instance.ServiceName}.{nameof(TickInternal)} for {effect.Owner.Name}({effect.Owner.ObjectID}) Effect: {effect.EffectType} Time: {elapsedMs}ms");
             }
             catch (Exception e)
             {

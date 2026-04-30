@@ -114,8 +114,8 @@ namespace DOL.GS
                 return true;
             }
 
-            // No adding procs/charges to dropped weapons
-            if (!item.IsCrafted && GlobalConstants.IsWeapon(item.Object_Type))
+            // No adding procs/charges to dropped weapons or instruments
+            if (!item.IsCrafted && (GlobalConstants.IsWeapon(item.Object_Type) || GlobalConstants.IsInstrument(item.Object_Type)))
             {
                 player.Out.SendMessage("You cannot apply alchemy tinctures to dropped weapons, only crafted ones.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return true;
@@ -149,7 +149,7 @@ namespace DOL.GS
             }
 
             // If this is a crafted item that doesn't already have a proc/charge, then it's not full
-            if (item.IsCrafted && (GlobalConstants.IsArmor(item.Object_Type) || GlobalConstants.IsWeapon(item.Object_Type))
+            if (item.IsCrafted && (GlobalConstants.IsArmor(item.Object_Type) || GlobalConstants.IsWeapon(item.Object_Type) || GlobalConstants.IsInstrument(item.Object_Type))
                                && item.ProcSpellID == 0 && item.SpellID == 0)
             {
                 return false;
@@ -267,9 +267,9 @@ namespace DOL.GS
 			return item.Quality - 92;
 		}
 
-        public override EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars, bool silent = false)
+        public override EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars, bool silent = false, BTPlayer targetPlayer = null)
         {
-            EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars, silent);
+            EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars, silent, targetPlayer);
             if (!string.IsNullOrEmpty(response.Error)) return response;
             if (response.Preview != null)
             {
@@ -368,10 +368,15 @@ namespace DOL.GS
                 }
             }
 
-            if (!preview.procValues.ContainsKey(procType))
+            if (preview?.procValues == null || !preview.procValues.ContainsKey(procType))
             {
-                playerWithItemBeingEnhanced.Out.SendMessage($"Something went wrong getting proc values for {procType}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                return null;
+                string msg = $"Unable to resolve enhancement proc values for {procType}. {enhancerPlayer.Name} - level {enhancerPlayer.Level} - itemLevel - {weapon.Level}";
+                log.Error($"EnhancementManager - Alchemy - {msg}");
+                playerWithItemBeingEnhanced.Out.SendMessage(msg, eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                return new EnhancementResult
+                {
+                    Error = msg
+                };
             }
             procValue = preview.procValues[procType];
             Console.WriteLine($"ProcValue was {procValue}");
@@ -412,9 +417,13 @@ namespace DOL.GS
             }
             if (procSpell == null)
             {
-                string msg = $"Can't find proc spell for value {procValue} procTYpe {procType} EnhancementSpells {EnhancementSpells.Count}";
+                string msg = $"Can't find proc spell for value {procValue} procType {procType} EnhancementSpells {EnhancementSpells.Count}";
                 log.Error($"EnhancementManager - Alchemy - {msg}");
                 playerWithItemBeingEnhanced.Debug(msg);
+                return new EnhancementResult
+                {
+                    Error = "No valid alchemy proc was available for this enhancement"
+                };
             }
             weapon.ProcSpellID = procSpell.SpellID;
             weapon.LevelRequirement = weapon.Level - 4; 

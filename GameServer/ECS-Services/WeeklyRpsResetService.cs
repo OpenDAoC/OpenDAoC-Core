@@ -1,5 +1,6 @@
 using System;
 using DOL.Database;
+using Blackthorn.GS;
 
 namespace DOL.GS
 {
@@ -73,15 +74,24 @@ namespace DOL.GS
                     // update all characters' weekly RPS
                     try
                     {
+                        // commit week before the SQL wipes CurrentWeek* columns
+                        AchievementGuardService.Instance.CommitWeek();
+
                         string sql = @"
                                     UPDATE DbCoreCharacter
                                     SET 
                                         LastWeekRps = CurrentWeekRps,
                                         CurrentWeekRps = 0,
                                         LastWeekDeathsPvP = CurrentWeekDeathsPvP,
-                                        CurrentWeekDeathsPvP = 0
+                                        CurrentWeekDeathsPvP = 0,
+                                        CurrentWeekSoloKills = 0
                                     ";
                         GameServer.Database.ExecuteNonQuery(sql);
+
+                        // zero in-memory too, SQL doesn't touch live objects
+                        foreach (GamePlayer p in ClientService.Instance.GetPlayers())
+                            p.CurrentWeekSoloKills = 0;
+
                         lastWeeklyRpsRollover = now;
                     }
                     catch (Exception ex)

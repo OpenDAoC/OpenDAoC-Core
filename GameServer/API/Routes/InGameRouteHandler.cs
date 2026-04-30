@@ -56,9 +56,20 @@ namespace DOL.GS.API.Routes
                 return null;
             }
 
+            if (!BlackthornWebSocket.TryGetCurrentTokenClaims(btToken, out BlackthornJwtClaims claims))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    isValid = false,
+                    error = "invalid auth"
+                });
+                return null;
+            }
+
+            AccountName = claims.AccountName;
             BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
-            bool valid = BlackthornWebSocket.GetAccountNameByToken(btToken, out string accName);
-            AccountName = accName;
+            bool valid = true;
 
             var characters = BTCache.GetOrUpdate<List<AccountCharacterDto>>(AccountName + "_characters", () =>
             {

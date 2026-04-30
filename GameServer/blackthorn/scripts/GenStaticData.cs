@@ -37,8 +37,10 @@ namespace DOL.GS.GameEvents
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public static void FixBrokenWeapons(List<DbItemTemplate> items) {
-             
-            
+
+            //disabled 15th april 2026
+            return;
+
             List<DbItemTemplate> brokenItems = items.Where(a => a.SPD_ABS == 0 && ((a.Object_Type >= 2 && a.Object_Type <= 28) || a.Object_Type == 42)).ToList();
             Console.WriteLine($"Fixing {brokenItems.Count} broken weapons");
 

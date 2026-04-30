@@ -159,26 +159,24 @@ public class Player
             if (player == null)
                 return;
             var skills = new Dictionary<string,int>();
-            
-            var tradeskills = DOLDB<DbAccountXCrafting>.SelectObjects(DB.Column("AccountID").IsEqualTo(player.AccountName));
 
-            DbAccountXCrafting realmts = null;
-
-            foreach (var ts in tradeskills)
+            if (!string.IsNullOrEmpty(player.SerializedCraftingSkills))
             {
-                if (ts.Realm != player.Realm)
-                    continue;
-                realmts = ts;
-            }
-
-            realmts?.SerializedCraftingSkills.Split(';').ToList().ForEach(x =>
-            {
-                var spec = x.Split('|');
-                if (spec.Length == 2)
+                player.SerializedCraftingSkills.Split(';').ToList().ForEach(x =>
                 {
-                    skills.Add(CraftingMgr.getSkillbyEnum((eCraftingSkill)int.Parse(spec[0])).Name, int.Parse(spec[1]));
-                }
-            });
+                    var spec = x.Split('|');
+                    if (spec.Length == 2 && int.TryParse(spec[1], out int skillValue))
+                    {
+                        eCraftingSkill skillType;
+                        if (int.TryParse(spec[0], out int skillId))
+                            skillType = (eCraftingSkill)skillId;
+                        else if (!Enum.TryParse(spec[0], out skillType))
+                            return;
+
+                        skills.Add(CraftingMgr.getSkillbyEnum(skillType).Name, skillValue);
+                    }
+                });
+            }
             
             Tradeskills = skills;
         }

@@ -2,6 +2,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.Database;
@@ -10,6 +11,7 @@ using DOL.GS.API.Routes;
 using log4net;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
+using System;
 
 namespace DOL.GS
 {
@@ -17,6 +19,27 @@ namespace DOL.GS
     public class EnhanceComplete : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private const int EnhancementDurationSeconds = 3;
+        private const string ScheduledEnhancementProperty = "blackthorn_scheduled_enhancement";
+        internal const string EnhancementInterruptedError = "Enhancement was interrupted";
+
+        private sealed class ScheduledEnhancement
+        {
+            private int _completionStarted;
+
+            public BTPlayer EnhancerPlayer { get; set; }
+            public BTPlayer TargetPlayer { get; set; }
+            public GameInventoryItem Item { get; set; }
+            public AbstractCraftingSkill CraftSkill { get; set; }
+            public ECSGameTimer Timer { get; set; }
+            public TaskCompletionSource<EnhancementResult> CompletionSource { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            public bool TryBeginCompletion()
+            {
+                return Interlocked.CompareExchange(ref _completionStarted, 1, 0) == 0;
+            }
+        }
+
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
             using var reader = new StreamReader(c.Request.Body);
@@ -33,6 +56,15 @@ namespace DOL.GS
                 return;
             }
             EnhanceCompleteDto dto = JsonConvert.DeserializeObject<EnhanceCompleteDto>(body);
+            if (dto == null || string.IsNullOrWhiteSpace(dto.itemId) || string.IsNullOrWhiteSpace(dto.player))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Invalid enhancement request"
+                });
+                return;
+            }
 
             BTPlayer enhancerPlayer = BlackthornWebSocket.GetPlayerFromToken(btToken);
             if (enhancerPlayer == null)
@@ -44,7 +76,41 @@ namespace DOL.GS
                 });
                 return;
             }
-            BTPlayer playerWithItemBeingEnhanced = enhancerPlayer.GetPlayersInRadius(500).Where(a => dto.player == a.Name).FirstOrDefault() as BTPlayer;
+            BTPlayer playerWithItemBeingEnhanced = string.Equals(dto.player, enhancerPlayer.Name, StringComparison.Ordinal)
+                ? enhancerPlayer
+                : enhancerPlayer.GetPlayersInRadius(500).OfType<BTPlayer>().FirstOrDefault(a => dto.player == a.Name);
+
+            if (playerWithItemBeingEnhanced == null)
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Player not found"
+                });
+                return;
+            }
+
+            eCraftingSkill selectedSkill = dto.craftSkillValue != 0 ? dto.craftSkillValue : enhancerPlayer.CraftingPrimarySkill;
+            if (!AbstractCraftingSkill.IsEnhancementSkill(selectedSkill))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "The selected craft skill cannot be used for enhancement"
+                });
+                return;
+            }
+
+            AbstractCraftingSkill craftSkill = CraftingMgr.getSkillbyEnum(selectedSkill);
+            if (craftSkill == null)
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Invalid crafting skill"
+                });
+                return;
+            }
          
 
             DbInventoryItem dbItem = playerWithItemBeingEnhanced?.Inventory.AllItems.Where(A => A.ObjectId == dto.itemId).FirstOrDefault();
@@ -59,14 +125,159 @@ namespace DOL.GS
             }
             GameLoopService.Instance.Post(static async state =>
             {
-                var (context, taskCompletionSource, dbItem, enhancerPlayer, playerWithItemBeingEnhanced, craftSkillValue) = state;
-                AbstractCraftingSkill craftSkill = CraftingMgr.getSkillbyEnum(craftSkillValue);
-                GameInventoryItem item = dbItem as GameInventoryItem; 
-                EnhancementResult response = craftSkill.HandleEnhancement(enhancerPlayer, playerWithItemBeingEnhanced, item, EnhancementManager.GetSecondaries(craftSkillValue));
+                var (context, taskCompletionSource, dbItem, enhancerPlayer, playerWithItemBeingEnhanced, craftSkill) = state;
+                GameInventoryItem item = new GameInventoryItem(dbItem);
+                EnhancementPreviewResponse preview = craftSkill.PreviewEnhancement(enhancerPlayer, item, false, true, playerWithItemBeingEnhanced);
+                if (!string.IsNullOrEmpty(preview?.Error))
+                {
+                    await context.Response.WriteAsJsonAsync(new EnhancementResult
+                    {
+                        Success = false,
+                        Error = preview.Error
+                    });
+                    taskCompletionSource.SetResult();
+                    return;
+                }
+
+                if (TryGetMaterialError(preview, out string materialError))
+                {
+                    await context.Response.WriteAsJsonAsync(new EnhancementResult
+                    {
+                        Success = false,
+                        Error = materialError
+                    });
+                    taskCompletionSource.SetResult();
+                    return;
+                }
+
+                if (enhancerPlayer.CraftTimer != null)
+                {
+                    await context.Response.WriteAsJsonAsync(new EnhancementResult
+                    {
+                        Success = false,
+                        Error = "You are already busy with another timed action"
+                    });
+                    taskCompletionSource.SetResult();
+                    return;
+                }
+
+                enhancerPlayer.Out.SendTimerWindow($"Enhancing {item.Name}", EnhancementDurationSeconds);
+                EnhancementResult response = await ScheduleEnhancement(enhancerPlayer, playerWithItemBeingEnhanced, item, craftSkill);
                 await context.Response.WriteAsJsonAsync(response);
                 taskCompletionSource.SetResult();
-            }, (c, taskCompletionSource, dbItem, enhancerPlayer, playerWithItemBeingEnhanced, dto.craftSkillValue));
+            }, (c, taskCompletionSource, dbItem, enhancerPlayer, playerWithItemBeingEnhanced, craftSkill));
             await taskCompletionSource.Task;
+        }
+
+        internal static Task<EnhancementResult> ScheduleEnhancement(
+            BTPlayer enhancerPlayer,
+            BTPlayer targetPlayer,
+            GameInventoryItem item,
+            AbstractCraftingSkill craftSkill)
+        {
+            ScheduledEnhancement scheduledEnhancement = new()
+            {
+                EnhancerPlayer = enhancerPlayer,
+                TargetPlayer = targetPlayer,
+                Item = item,
+                CraftSkill = craftSkill,
+            };
+
+            enhancerPlayer.CraftTimer = new ECSGameTimer(enhancerPlayer)
+            {
+                Callback = new ECSGameTimer.ECSTimerCallback(FinishEnhancement)
+            };
+            scheduledEnhancement.Timer = enhancerPlayer.CraftTimer;
+            enhancerPlayer.CraftTimer.Properties.SetProperty(ScheduledEnhancementProperty, scheduledEnhancement);
+            enhancerPlayer.TempProperties.SetProperty(ScheduledEnhancementProperty, scheduledEnhancement);
+            enhancerPlayer.CraftTimer.Start(EnhancementDurationSeconds * 1000);
+
+            return scheduledEnhancement.CompletionSource.Task;
+        }
+
+        private static int FinishEnhancement(ECSGameTimer timer)
+        {
+            ScheduledEnhancement scheduledEnhancement = timer.Properties.GetProperty<ScheduledEnhancement>(ScheduledEnhancementProperty);
+            if (scheduledEnhancement == null || !scheduledEnhancement.TryBeginCompletion())
+                return 0;
+
+            BTPlayer enhancerPlayer = scheduledEnhancement.EnhancerPlayer;
+            BTPlayer targetPlayer = scheduledEnhancement.TargetPlayer;
+            GameInventoryItem item = scheduledEnhancement.Item;
+            AbstractCraftingSkill craftSkill = scheduledEnhancement.CraftSkill;
+
+            ClearScheduledEnhancement(enhancerPlayer, scheduledEnhancement);
+            timer.Stop();
+            if (enhancerPlayer != null)
+            {
+                if (ReferenceEquals(enhancerPlayer.CraftTimer, timer))
+                    enhancerPlayer.CraftTimer = null;
+
+                enhancerPlayer.Out.SendCloseTimerWindow();
+            }
+
+            if (enhancerPlayer == null || targetPlayer == null || item == null || craftSkill == null)
+            {
+                scheduledEnhancement.CompletionSource.TrySetResult(new EnhancementResult
+                {
+                    Success = false,
+                    Error = "Enhancement could not be completed"
+                });
+                return 0;
+            }
+
+            EnhancementResult result = craftSkill.HandleEnhancement(
+                enhancerPlayer,
+                targetPlayer,
+                item,
+                EnhancementManager.GetSecondaries(craftSkill.eSkill));
+
+            scheduledEnhancement.CompletionSource.TrySetResult(result ?? new EnhancementResult
+            {
+                Success = false,
+                Error = "Enhancement failed"
+            });
+            return 0;
+        }
+
+        internal static bool TryCancelScheduledEnhancement(GamePlayer player, string error = EnhancementInterruptedError)
+        {
+            ScheduledEnhancement scheduledEnhancement = player?.TempProperties.GetProperty<ScheduledEnhancement>(ScheduledEnhancementProperty, null);
+            if (scheduledEnhancement == null || !scheduledEnhancement.TryBeginCompletion())
+                return false;
+
+            ClearScheduledEnhancement(player, scheduledEnhancement);
+            scheduledEnhancement.Timer?.Stop();
+
+            return scheduledEnhancement.CompletionSource.TrySetResult(new EnhancementResult
+            {
+                Success = false,
+                Error = error
+            });
+        }
+
+        internal static bool IsInterruptedResult(EnhancementResult result)
+        {
+            return string.Equals(result?.Error, EnhancementInterruptedError, StringComparison.Ordinal);
+        }
+
+        private static void ClearScheduledEnhancement(GamePlayer player, ScheduledEnhancement scheduledEnhancement)
+        {
+            if (player?.TempProperties.GetProperty<ScheduledEnhancement>(ScheduledEnhancementProperty, null) == scheduledEnhancement)
+                player.TempProperties.RemoveProperty(ScheduledEnhancementProperty);
+        }
+
+        internal static bool TryGetMaterialError(EnhancementPreviewResponse preview, out string error)
+        {
+            error = null;
+            if (preview?.Preview == null)
+                return false;
+
+            if (preview.Preview.BarsCount >= preview.Preview.BarsNeeded)
+                return false;
+
+            error = $"You need {preview.Preview.BarsNeeded} {preview.Preview.Name} to enhance this item, but you only have {preview.Preview.BarsCount}!";
+            return true;
         }
     }
     public class EnhanceCompleteDto

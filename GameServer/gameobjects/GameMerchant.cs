@@ -321,8 +321,8 @@ namespace DOL.GS
 				{
 					itemData = new DbItemData
 					{
-						Id_nb = item.Id_nb,
-						BoughtInTown = townController.Name,
+                        ObjectId = item.ObjectId,
+                        BoughtInTown = townController.Name,
 						CraftedBy = string.Empty,
 						EnhancedBy = string.Empty,
 						IsCrafted = false
@@ -356,7 +356,7 @@ namespace DOL.GS
 				{
 					itemData = new DbItemData
 					{
-						Id_nb = item.Id_nb,
+						ObjectId = item.ObjectId,
 						BoughtInTown = townController.Name,
 						CraftedBy = string.Empty,
 						EnhancedBy = string.Empty,
@@ -1059,6 +1059,14 @@ namespace DOL.GS
 
 		public override void OnPlayerBuy(GamePlayer player, int item_slot, int number)
 		{
+			// Check if player is in buyback mode - must be handled before normal purchase logic
+			bool inBuybackMode = player.TempProperties.GetProperty<string>(BUYBACK_MODE_PROPERTY, "") == InternalID;
+			if (inBuybackMode)
+			{
+				OnPlayerBuyback(player, item_slot, number);
+				return;
+			}
+			
 			//Get the template
 			int pagenumber = item_slot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
 			int slotnumber = item_slot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;

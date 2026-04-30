@@ -1,19 +1,17 @@
 using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
-using System;
 
 namespace DOL.GS
 {
     public class DisplayModel : GameNPC
     {
         private GamePlayer m_displayedPlayer;
-        private GameNPC m_skeletonReference;
 
         public DisplayModel(GamePlayer player, DbInventoryItem item, GameNPC skeleton = null)
+            : base(CreateBrain(skeleton))
         {
             m_displayedPlayer = player;
-            m_skeletonReference = skeleton;
             //player model contains 5 bits of extra data that causes issues if used
             //for an NPC model. we do this to drop the first 5 bits and fill w/ 0s
             ushort tmpModel =  (ushort) (player.Model << 5);
@@ -61,18 +59,9 @@ namespace DOL.GS
             return false;
         }
 
-        public override bool AddToWorld()
+        private static ABrain CreateBrain(GameNPC skeleton)
         {
-            if (!base.AddToWorld())
-                return false;
-            
-            // Ensure DisplayModelBrain is set to track skeleton lifetime
-            if (m_skeletonReference != null)
-                SetOwnBrain(new DisplayModelBrain(m_skeletonReference));
-            else
-                SetOwnBrain(new DespawnerBrain()); // Fallback
-            
-            return true;
+            return skeleton != null ? new DisplayModelBrain(skeleton) : new DespawnerBrain();
         }
     }
 }

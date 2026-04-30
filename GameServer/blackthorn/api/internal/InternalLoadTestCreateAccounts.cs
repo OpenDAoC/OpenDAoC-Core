@@ -83,11 +83,13 @@ namespace DOL.GS
                 return;
             }
 
+            log.Info($"Internal load testing called for {accountsCount} accounts");
             bool madeNewStuff = false;
             for (int i = 1; i <= accountsCount; i++) 
-            {
+            { 
                 GamePlayer pl;
-                string botUsername = $"{username}botv6{i}";
+                string botUsername = $"{username}botv11{i}";
+                log.Info($"Checking {botUsername}");
                 DbAccount playerAccount = GameServer.Database.FindObjectByKey<DbAccount>(botUsername);
                 if (playerAccount == null)
                 {
@@ -103,8 +105,13 @@ namespace DOL.GS
                         Dirty = true
                     };
                     madeNewStuff = true;
-                    string botCharName = $"{username}{i}";
                     GameServer.Database.AddObject(playerAccount);
+                }
+                //Make characters that are misisng
+                List<DbCoreCharacter> characters = GameServer.Database.SelectObjects<DbCoreCharacter>(DB.Column("AccountName").IsEqualTo(botUsername)).ToList();
+                string botCharName = $"{username}{i}";
+                if (!characters.Exists(a => a.Name == botCharName))
+                {
                     string sql = string.Format(
                 $"INSERT INTO `dolcharacters`(`HasGravestone`,`GravestoneRegion`,`Constitution`,`Dexterity`,`Strength`,`Quickness`,`Intelligence`,`Piety`,`Empathy`,`Charisma`,`BountyPoints`,`RealmPoints`,`RealmLevel`,`Experience`,`MaxEndurance`,`Health`,`Mana`,`Endurance`,`Concentration`,`AccountName`,`AccountSlot`,`CreationDate`,`LastPlayed`,`Name`,`GuildID`,`Gender`,`Race`,`Level`,`Class`,`Realm`,`CreationModel`,`CurrentModel`,`Region`,`ActiveWeaponSlot`,`Xpos`,`Ypos`,`Zpos`,`BindXpos`,`BindYpos`,`BindZpos`,`BindRegion`,`BindHeading`,`BindHouseXpos`,`BindHouseYpos`,`BindHouseZpos`,`BindHouseRegion`," +
                 "`BindHouseHeading`,`DeathCount`,`ConLostAtDeath`,`Direction`,`MaxSpeed`,`Copper`,`Silver`,`Gold`,`Platinum`,`Mithril`,`SerializedCraftingSkills`,`SerializedAbilities`,`SerializedSpecs`,`SerializedRealmAbilities`,`DisabledSpells`,`DisabledAbilities`,`SerializedFriendsList`,`SerializedIgnoreList`,`IsCloakHoodUp`,`IsCloakInvisible`,`IsHelmInvisible`,`SpellQueue`,`IsLevelSecondStage`,`FlagClassName`,`Advisor`,`GuildRank`,`PlayedTime`,`DeathTime`,`RespecAmountAllSkill`,`RespecAmountSingleSkill`,`RespecAmountRealmSkill`,`RespecAmountDOL`,`RespecAmountChampionSkill`,`IsLevelRespecUsed`,`RespecBought`,`SafetyFlag`," +
@@ -112,8 +119,8 @@ namespace DOL.GS
                 "`ChampionLevel`,`ChampionExperience`,`ML`,`MLExperience`,`MLLevel`,`MLGranted`,`RPFlag`,`IgnoreStatistics`,`NotDisplayedInHerald`,`ActiveSaddleBags`,`LastTimeRowUpdated`,`DOLCharacters_ID`,`LastLevelUp`,`PlayedTimeSinceLevel`,`ReceiveROG`,`HCFlag`,`HCCompleted`,`isBoosted`,`HideSpecializationAPI`)" +
                 " VALUES('0','0','400','377','400','385','9955','400','400','400','0','0',1,171175293372,'100','652','4488','0','100','{0}','100','2000-01-01 00:00:00','2022-06-28 01:27:34','{1}','c97275ad-136f-4b36-ba4c-7b8a2cdc1a2f','1','1',50,'7','1','12352','12352','239','1','390452','748464','370','390452','748464','370','1','0','0','0','0','0','0','0','0','0','191','84','63','257','0','0','1|1;2|1;3|1;4|1;6|1;7|1;8|1;9|1;10|1;11|1;12|1;13|1;14|1;15|1','Sprint|0;Weaponry: Staves|0;AlbArmor|1;QuickCast|0','Earth Magic|1;Cold Magic|50;Fire Magic|1','','','','','','0','0','0','1','0','0','0','0','358','0','0','0','0','0','0','0','0','1','0','0','0','0','0','0','0','0','0','0','0','0','','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','1','1','1','2022-06-28 00:42:57','0','','0','0','0','0','0','0','0','0','0','0','0','0','0','0','2022-06-28 05:27:34','{2}','2022-06-28 01:27:34','358','1','0','0','0','0');",
                 botUsername, botCharName, IdGenerator.GenerateID());
+                    log.Info($"Inserted new bot accounts for {botUsername}");
                     GameServer.Database.ExecuteNonQuery(sql);
-
                 }
             }
 

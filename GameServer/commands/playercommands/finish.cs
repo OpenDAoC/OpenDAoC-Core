@@ -50,6 +50,7 @@ namespace DOL.GS.Commands
             {
                 questGiver = client.Player;
             }
+            client.Player.TempProperties.SetProperty("FinishQuestNPC", questGiver);
             client.Player.Out.SendQuestRewardWindow(questGiver, client.Player, completableQuest);
         }
 

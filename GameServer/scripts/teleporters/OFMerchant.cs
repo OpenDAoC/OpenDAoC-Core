@@ -185,6 +185,9 @@ namespace DOL.GS.Scripts
 
         public override bool Interact(GamePlayer player)
         {
+            if (!base.Interact(player))
+                return false;
+            player.TempProperties.RemoveProperty(BUYBACK_MODE_PROPERTY);
             player.Out.SendMerchantWindow(TradeItems, eMerchantWindowType.Normal);
             return true;
         }

@@ -182,7 +182,7 @@ namespace DOL.GS
                                 PlayerQueue.Add(player, (false, autogroup.GroupType));
 
                             GroupMgr.RemoveGroup(autogroup);
-                            player.Out.SendMessage($"There was an error during autogroup formation. You have been removed from the group and readded to the queue. Please file a bug report in discord with details on what happened.", eChatType.CT_YouDied, eChatLoc.CL_SystemWindow);
+                            player.Out.SendMessage($"There was an error during autogroup formation. You have been removed from the group and readded to the queue. Please file a bug report in discord with details on what happened.", eChatType.CT_YourDeath, eChatLoc.CL_SystemWindow);
                         }
                     }
                 }

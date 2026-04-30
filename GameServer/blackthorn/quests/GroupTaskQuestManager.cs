@@ -21,7 +21,6 @@ namespace Blackthorn.GS
         static GroupTaskQuestManager()
         {
             // Initialize the quest in database on first access
-            GroupTaskQuest.InitializeGroupTaskQuest();
         }
 
         static bool IsEnabledForPlayer(Group group)
@@ -626,6 +625,12 @@ namespace Blackthorn.GS
                 };
                 if (objective != null && groupQuest.CurrentGoal != null && objective.Creatures.Count > 0)
                 {
+                    if (groupQuest.CurrentGoal is Step_GroupTaskObjectives groupTaskStep)
+                    {
+                        groupTaskStep.Objective = objective;
+                        groupTaskStep.Target = objective.TargetCount;
+                    }
+
                     GameNPC creature = objective.Creatures[0];
                     groupQuest.CurrentGoal.XOffset = creature.X - creature.CurrentZone.XOffset;
                     groupQuest.CurrentGoal.YOffset = creature.Y - creature.CurrentZone.YOffset;

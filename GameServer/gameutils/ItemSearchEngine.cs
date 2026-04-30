@@ -83,6 +83,7 @@ namespace DOL.GS
 
                 foreach (GameNPC npc in NpcMgr.GetNPCs())
                 {
+                    if (npc == null) continue;
                     if (forbiddenZones.Contains(npc.CurrentRegionID)) continue;
                     if (!BTUtils.IsRegionInGame(npc.CurrentRegionID)) continue;
 

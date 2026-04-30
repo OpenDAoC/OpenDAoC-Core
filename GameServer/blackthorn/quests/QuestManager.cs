@@ -43,9 +43,9 @@ namespace Blackthorn.GS
 
         public static Type[] ValidQuestGeneratorsForQuestGiver(GameNPC questGiver)
         {
-            if (questGiver is RoamingQuestNPC)
+            if (questGiver is InvisibleQuestStarterNPC)
             {
-                // Roaming quest NPCs use InFieldQuestGen on AddToWorld.
+                // Invisible area starters use InFieldQuestGen and area auto-grant flow.
                 return Array.Empty<Type>();
             }
             /*

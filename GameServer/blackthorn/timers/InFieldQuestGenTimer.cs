@@ -1,4 +1,4 @@
-﻿using DOL.Database;
+using DOL.Database;
 using DOL.GS;
 using DOL.GS.API;
 using DOL.GS.GameEvents;
@@ -45,7 +45,7 @@ namespace Blackthorn.GS
                 log.Info($"InFieldQuestGenTimer, server isnt running yet");
                 return;
             }
-            RoamingQuestManager.Tick();
+            ZoneQuestGen.Tick();
 
 
         }

@@ -30,7 +30,6 @@ using DOL.GS.Services;
 using DOL.GS.SkillHandler;
 using DOL.GS.Spells;
 using DOL.GS.Styles;
-using DOL.GS.Utils;
 using DOL.Language;
 using DOL.Logging;
 using JNogueira.Discord.WebhookClient;
@@ -519,8 +518,8 @@ namespace DOL.GS
         /// </summary>
         public bool CastSequenceAutoUpgrade
         {
-            get { return (DBCharacter != null ? DBCharacter.RPFlag : true); }
-            set { if (DBCharacter != null) DBCharacter.RPFlag = value; }
+            get { return (DBCharacter != null ? DBCharacter.CastSequenceAutoUpgrade : true); }
+            set { if (DBCharacter != null) DBCharacter.CastSequenceAutoUpgrade = value; }
         }
 
         /// <summary>
@@ -963,6 +962,7 @@ namespace DOL.GS
                 _owner.Quit(true);
                 // [BT] Disabled I guess?
                 // CraftingProgressMgr.FlushAndSaveInstance(_owner);
+                AccountFriendService.NotifyFriendsOfPresenceChange(_owner.Client.Account.Name);
                 _owner.SaveIntoDatabase();
 
                 // Unload ELO cache
@@ -1110,6 +1110,7 @@ namespace DOL.GS
 
             if (CraftTimer != null)
             {
+                EnhanceComplete.TryCancelScheduledEnhancement(this);
                 CraftTimer.Stop();
                 CraftTimer = null;
             }
@@ -1305,6 +1306,9 @@ namespace DOL.GS
                         log.InfoFormat($"Linkdead player {_playerOwner.Name}({_playerOwner.Client.Account.Name}) was auto-released from death!");
                 }
 
+                // Capture account name before LinkDeathQuit() in case Client is modified during disconnect.
+                string linkDeathAccountName = _playerOwner.Client.Account.Name;
+
                 try
                 {
                     _playerOwner.SaveIntoDatabase();
@@ -1312,6 +1316,9 @@ namespace DOL.GS
                 finally
                 {
                     _playerOwner.Client.LinkDeathQuit();
+                    // Notify after LinkDeathQuit so the player is already removed from ClientService
+                    // when friends' browsers re-fetch /account/home and check presence.
+                    AccountFriendService.NotifyFriendsOfPresenceChange(linkDeathAccountName);
                 }
 
                 return 0;
@@ -1460,7 +1467,7 @@ namespace DOL.GS
                 bool canbindhere;
                 try
                 {
-                    canbindhere = house.HousepointItems.Any(kv => ((GameObject)kv.Value.GameObject).GetName(0, false).EndsWith("bindstone", StringComparison.OrdinalIgnoreCase));
+                    canbindhere = house.HousePointItems.Any(kv => ((GameObject)kv.Value.GameObject).GetName(0, false).EndsWith("bindstone", StringComparison.OrdinalIgnoreCase));
                 }
                 catch
                 {
@@ -1832,7 +1839,7 @@ namespace DOL.GS
                 }
             }
 
-            Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Release.YouRelease"), eChatType.CT_YouDied, eChatLoc.CL_SystemWindow);
+            Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Release.YouRelease"), eChatType.CT_YourDeath, eChatLoc.CL_SystemWindow);
             Out.SendCloseTimerWindow();
 
             if (m_releaseTimer != null)
@@ -1852,37 +1859,10 @@ namespace DOL.GS
                 lostExp -= Experience;
 
                 if (lostExp > 0)
-                {
-                    // Find old gravestone of player and remove it.
-                    if (character.HasGravestone)
-                    {
-                        Region reg = WorldMgr.GetRegion((ushort) character.GravestoneRegion);
-
-                        if (reg != null)
-                        {
-                            GameGravestone oldGrave = reg.FindGraveStone(this);
-                            if (oldGrave != null)
-                            {
-                                PvEPlayerCorpse.SpawnCorpse(oldGrave, this as BTPlayer);
-                            }
-                            oldGrave?.Delete();
-                        }
-
-                        character.HasGravestone = false;
-                    }
-
-                    GameGravestone gravestone = new GameGravestone(this, lostExp);
-                    gravestone.AddToWorld();
-                    gravestone.LoadedFromScript = false;
-                    gravestone.SaveIntoDatabase();
-                    character.GravestoneRegion = gravestone.CurrentRegionID;
-                    character.HasGravestone = true;
-                    Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Release.GraveErected"), eChatType.CT_YouDied, eChatLoc.CL_SystemWindow);
-                    Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Release.ReturnToPray"), eChatType.CT_YouDied, eChatLoc.CL_SystemWindow);
-                }
+                    GameGravestone.Create(this, lostExp);
             }
 
-            if (LevelToUse >= ServerProperties.Properties.PVE_CON_LOSS_LEVEL)
+            if (LevelToUse >= Properties.PVE_CON_LOSS_LEVEL)
             {
                 int deathConLoss = TempProperties.GetProperty<int>(DEATH_CONSTITUTION_LOSS_PROPERTY);
 
@@ -1890,7 +1870,7 @@ namespace DOL.GS
                 {
                     TotalConstitutionLostAtDeath += deathConLoss;
                     Out.SendCharStatsUpdate();
-                    Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Release.LostConstitution"), eChatType.CT_YouDied, eChatLoc.CL_SystemWindow);
+                    Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Release.LostConstitution"), eChatType.CT_YourDeath, eChatLoc.CL_SystemWindow);
                 }
             } 
             Health = MaxHealth;
@@ -1901,7 +1881,7 @@ namespace DOL.GS
             LastDeathPvP = false;
             UpdatePlayerStatus();
 
-            Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Release.SurroundingChange"), eChatType.CT_YouDied, eChatLoc.CL_SystemWindow);
+            Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Release.SurroundingChange"), eChatType.CT_YourDeath, eChatLoc.CL_SystemWindow);
 
             int oldRegion = CurrentRegionID;
 
@@ -2079,7 +2059,7 @@ namespace DOL.GS
                 cantPrayMessage = "GamePlayer.Pray.CantPrayRiding";
             else if (gravestone == null)
                 cantPrayMessage = "GamePlayer.Pray.NeedTarget";
-            else if (!gravestone.InternalID.Equals(InternalID))
+            else if (!gravestone.OwnerID.Equals(InternalID))
                 cantPrayMessage = "GamePlayer.Pray.SelectGrave";
             else if (!IsWithinRadius(gravestone, 2000))
                 cantPrayMessage = "GamePlayer.Pray.MustGetCloser";
@@ -2094,16 +2074,16 @@ namespace DOL.GS
                 return;
             }
 
-            m_prayAction = new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(_ =>
+            m_prayAction = new(this, new(_ =>
             {
-                if (gravestone.XPValue > 0)
+                long xpValue = gravestone.Consume();
+
+                if (xpValue > 0)
                 {
                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Pray.GainBack"), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    GainExperience(eXPSource.Praying, gravestone.XPValue);
+                    GainExperience(eXPSource.Praying, xpValue);
                 }
 
-                gravestone.XPValue = 0;
-                gravestone.Delete();
                 m_prayAction = null;
                 return 0;
             }), 5000);
@@ -2680,8 +2660,16 @@ namespace DOL.GS
             // Since 1.62, Augmented Acuity is supposed to increase Nightshade's power pool, but without increasing their actual stat.
             // This isn't implemented currently.
 
+            /*
+             * Current formula is within -1 to +1 mana (ignoring a few outliers) of the values displayed on Pendragon when leveling up or training.
+             * Tested between level 1 and 50, and with a mana stat between 60 and 233.
+             * This included Augmented Acuity, but no buffs as they didn't affect the feedback values.
+             * No difference between Sorcerer, Mentalist and Cleric (implying there is no power table).
+             * (Feb 2026).
+             */
+
             if (CharacterClass.ManaStat is not eStat.UNDEFINED || (eCharacterClass) CharacterClass.ID is eCharacterClass.Vampiir)
-                maxPower = Math.Max(5, level * 5 + (manaStat - 50));
+                maxPower = (int) (level * (manaStat + 145) / 41.0) + 5;
             else if (Champion && ChampionLevel > 0)
                 maxPower = 100; // This is a guess, need feedback.
 
@@ -3297,6 +3285,9 @@ namespace DOL.GS
                 // sort by Level and ID to simulate "addition" order... (try to sort your DB if you want to change this !)
                 list = m_specialization.Select(item => item.Value).OrderBy(it => it.LevelRequired).ThenBy(it => it.ID).ToList();
             }
+
+            if (SequenceSpecialization.HasVisibleSequences(this))
+                list.Add(new SequenceSpecialization());
 
             return list;
         }
@@ -3924,7 +3915,10 @@ namespace DOL.GS
             m_statistics.AddToTotalRealmPointsEarned((uint) finalAmount);
 
             if (m_guild != null && Client.Account.PrivLevel == 1)
-                m_guild.RealmPoints += finalAmount;
+            {
+                m_guild.RealmPoints     += finalAmount;
+                m_guild.CurrentWeekRps  += finalAmount;
+            }
 
             if (sendMessage && amount > 0)
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainRealmPoints.YouGet", amount.ToString()), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -5027,6 +5021,8 @@ namespace DOL.GS
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnLevelUp.StatRaise"), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
 
+            AccountFriendService.TrackLevelMilestones(this, previouslevel);
+
             CharacterClass.OnLevelUp(this, previouslevel);
             GameServer.ServerRules.OnPlayerLevelUp(this, previouslevel);
             RefreshSpecDependantSkills(true);
@@ -5502,32 +5498,32 @@ namespace DOL.GS
             switch (ad.AttackResult)
             {
                 // is done in game living because of guard
-                //case eAttackResult.Blocked : Out.SendMessage(ad.Attacker.GetName(0, true) + " attacks you and you block the blow!", eChatType.CT_Missed, eChatLoc.CL_SystemWindow); break;
+                //case eAttackResult.Blocked : Out.SendMessage(ad.Attacker.GetName(0, true) + " attacks you and you block the blow!", eChatType.CT_Action, eChatLoc.CL_SystemWindow); break;
                 case eAttackResult.Parried:
                     if (ad.Attacker is GameNPC)
-                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Parry", ad.Attacker.GetName(0, true, Client.Account.Language, (ad.Attacker as GameNPC))) + " (" + /*GetParryChance()*/ad.ParryChance.ToString("0.0") + "%)", eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Parry", ad.Attacker.GetName(0, true, Client.Account.Language, (ad.Attacker as GameNPC))) + " (" + /*GetParryChance()*/ad.ParryChance.ToString("0.0") + "%)", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
                     else
-                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Parry", ad.Attacker.GetName(0, true)) + " (" + /*GetParryChance()*/ad.ParryChance.ToString("0.0") + "%)", eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Parry", ad.Attacker.GetName(0, true)) + " (" + /*GetParryChance()*/ad.ParryChance.ToString("0.0") + "%)", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
                     break;
                 case eAttackResult.Evaded:
                     if (ad.Attacker is GameNPC)
-                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Evade", ad.Attacker.GetName(0, true, Client.Account.Language, (ad.Attacker as GameNPC))) + " (" + /*GetEvadeChance()*/ad.EvadeChance.ToString("0.0") + "%)", eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Evade", ad.Attacker.GetName(0, true, Client.Account.Language, (ad.Attacker as GameNPC))) + " (" + /*GetEvadeChance()*/ad.EvadeChance.ToString("0.0") + "%)", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
                     else
-                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Evade", ad.Attacker.GetName(0, true)) + " (" + /*GetEvadeChance()*/ad.EvadeChance.ToString("0.0") + "%)", eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Evade", ad.Attacker.GetName(0, true)) + " (" + /*GetEvadeChance()*/ad.EvadeChance.ToString("0.0") + "%)", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
                     break;
                 case eAttackResult.Fumbled:
                     if (ad.Attacker is GameNPC)
-                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Fumbled", ad.Attacker.GetName(0, true, Client.Account.Language, (ad.Attacker as GameNPC))), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Fumbled", ad.Attacker.GetName(0, true, Client.Account.Language, (ad.Attacker as GameNPC))), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
                     else
-                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Fumbled", ad.Attacker.GetName(0, true)), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Fumbled", ad.Attacker.GetName(0, true)), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
                     break;
                 case eAttackResult.Missed:
                     if (ad.AttackType == AttackData.eAttackType.Spell)
                         break;
                     if (ad.Attacker is GameNPC)
-                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Missed", ad.Attacker.GetName(0, true, Client.Account.Language, (ad.Attacker as GameNPC))) + " (" + Math.Min(ad.MissChance, 100).ToString("0.0") + "%)", eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Missed", ad.Attacker.GetName(0, true, Client.Account.Language, (ad.Attacker as GameNPC))) + " (" + Math.Min(ad.MissChance, 100).ToString("0.0") + "%)", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
                     else
-                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Missed", ad.Attacker.GetName(0, true)), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Missed", ad.Attacker.GetName(0, true)), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
                     break;
                 case eAttackResult.HitStyle:
                 case eAttackResult.HitUnstyled:
@@ -5604,6 +5600,7 @@ namespace DOL.GS
             if (IsSalvagingOrRepairing)
             {
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.InterruptedCrafting"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                EnhanceComplete.TryCancelScheduledEnhancement(this);
                 CraftTimer.Stop();
                 CraftTimer = null;
                 Out.SendCloseTimerWindow();
@@ -5674,7 +5671,7 @@ namespace DOL.GS
                         if (attackData.Attacker is GamePlayer attacker && attacker.IsAlive)
                         {
                             attacker.Out.SendMessage($"Your target is protected by a {ramType}! ({reductionPercent}% damage absorbed)",
-                                eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+                                eChatType.CT_Action, eChatLoc.CL_SystemWindow);
                         }
 
                         // Message to defender (this player)
@@ -5891,14 +5888,19 @@ namespace DOL.GS
         /// </summary>
         public override int WeaponSpecLevel(DbInventoryItem weapon)
         {
-            if (Bolstered)
-            {
-                return BolsterLevel;
-            }
 
             if (weapon == null)
                 return 0;
 
+            /*
+            if (Bolstered)
+            {
+                int baseSpecLevel = WeaponSpecLevel((eObjectType)weapon.Object_Type, weapon.SlotPosition);
+                double div = (double)baseSpecLevel / Level;
+                Console.WriteLine($"Level: {Level}. baseSpec: {baseSpecLevel} Div is {div}, returning {(int)Math.Round(div * BolsterLevel)}");
+                return (int)Math.Round(div * BolsterLevel);
+            }
+            */
             return WeaponSpecLevel((eObjectType) weapon.Object_Type, weapon.SlotPosition);
         }
 
@@ -6302,7 +6304,7 @@ namespace DOL.GS
                 messageType = eChatType.CT_Emote;
             else if (killer == null)
             {
-                messageType = eChatType.CT_PlayerDied;
+                messageType = eChatType.CT_OthersDeath;
             }
             else
             {
@@ -6311,13 +6313,13 @@ namespace DOL.GS
                     case eRealm.Albion: messageType = eChatType.CT_KilledByAlb; break;
                     case eRealm.Midgard: messageType = eChatType.CT_KilledByMid; break;
                     case eRealm.Hibernia: messageType = eChatType.CT_KilledByHib; break;
-                    default: messageType = eChatType.CT_PlayerDied; break; // killed by mob
+                    default: messageType = eChatType.CT_OthersDeath; break; // killed by mob
                 }
             }
 
             if (killer is GamePlayer && killer != this)
             {
-                ((GamePlayer)killer).Out.SendMessage(LanguageMgr.GetTranslation(((GamePlayer)killer).Client.Account.Language, "GamePlayer.Die.YouKilled", GetName(0, false)), eChatType.CT_PlayerDied, eChatLoc.CL_SystemWindow);
+                ((GamePlayer)killer).Out.SendMessage(LanguageMgr.GetTranslation(((GamePlayer)killer).Client.Account.Language, "GamePlayer.Die.YouKilled", GetName(0, false)), eChatType.CT_OthersDeath, eChatLoc.CL_SystemWindow);
                 ((GamePlayer)killer).Out.SendMessage(playerMessage, messageType, eChatLoc.CL_SystemWindow);
                 if(killer.CurrentZone.ID == 299)
                     ThidrankiParticipationService.DiesToPlayer(this as BTPlayer);
@@ -6400,7 +6402,7 @@ namespace DOL.GS
                 m_releaseTimer.Callback = new ECSGameTimer.ECSTimerCallback(ReleaseTimerCallback);
                 m_releaseTimer.Start(1000);
 
-                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Die.ReleaseToReturn"), eChatType.CT_YouDied, eChatLoc.CL_SystemWindow);
+                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Die.ReleaseToReturn"), eChatType.CT_YourDeath, eChatLoc.CL_SystemWindow);
 
                 // clear target object so no more actions can used on this target, spells, styles, attacks...
                 TargetObject = null;
@@ -6438,14 +6440,14 @@ namespace DOL.GS
                     {
                         case EGameServerType.GST_Normal:
                         {
-                            Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Die.DeadRVR"), eChatType.CT_YouDied, eChatLoc.CL_SystemWindow);
+                            Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Die.DeadRVR"), eChatType.CT_YourDeath, eChatLoc.CL_SystemWindow);
                             xpLossPercent = 0;
                             m_deathtype = eDeathType.RvR;
                             break;
                         }
                         case EGameServerType.GST_PvP:
                         {
-                            Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Die.DeadRVR"), eChatType.CT_YouDied, eChatLoc.CL_SystemWindow);
+                            Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Die.DeadRVR"), eChatType.CT_YourDeath, eChatLoc.CL_SystemWindow);
                             xpLossPercent = 0;
                             m_deathtype = eDeathType.PvP;
 
@@ -6464,16 +6466,16 @@ namespace DOL.GS
                 {
                     if (Level >= Properties.PVE_EXP_LOSS_LEVEL)
                     {
-                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Die.LoseExperience"), eChatType.CT_YouDied, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Die.LoseExperience"), eChatType.CT_YourDeath, eChatLoc.CL_SystemWindow);
                         // if this is the first death in level, you lose only half the penalty
                         switch (DeathCount)
                         {
                             case 0:
-                                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Die.DeathN1"), eChatType.CT_YouDied, eChatLoc.CL_SystemWindow);
+                                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Die.DeathN1"), eChatType.CT_YourDeath, eChatLoc.CL_SystemWindow);
                                 xpLossPercent /= 3;
                                 break;
                             case 1:
-                                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Die.DeathN2"), eChatType.CT_YouDied, eChatLoc.CL_SystemWindow);
+                                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Die.DeathN2"), eChatType.CT_YourDeath, eChatLoc.CL_SystemWindow);
                                 xpLossPercent = xpLossPercent * 2 / 3;
                                 break;
                         }
@@ -6506,7 +6508,7 @@ namespace DOL.GS
 
             // sent after buffs drop
             // GamePlayer.Die.CorpseLies:		{0} just died. {1} corpse lies on the ground.
-            Message.SystemToOthers2(this, eChatType.CT_PlayerDied, "GamePlayer.Die.CorpseLies", GetName(0, true), GetPronoun(this.Client, 1, true));
+            Message.SystemToOthers2(this, eChatType.CT_OthersDeath, "GamePlayer.Die.CorpseLies", GetName(0, true), GetPronoun(this.Client, 1, true));
 
             if (m_releaseType == eReleaseType.Duel)
             {
@@ -6694,6 +6696,7 @@ namespace DOL.GS
             if (IsSalvagingOrRepairing)
             {
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.InterruptedCrafting"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                EnhanceComplete.TryCancelScheduledEnhancement(this);
                 CraftTimer.Stop();
                 CraftTimer = null;
                 Out.SendCloseTimerWindow();
@@ -6723,7 +6726,7 @@ namespace DOL.GS
                 castTime = base.CalculateCastingTime(spellHandler);
 
             if (UseDetailedCombatLog)
-                Out.SendMessage($"Casting Speed: {castTime * 0.001:0.##}s", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+                Out.SendMessage($"Casting Speed: {castTime * 0.001:0.##}s", eChatType.CT_ResistsChanged, eChatLoc.CL_SystemWindow);
 
             return castTime;
         }
@@ -7476,7 +7479,7 @@ namespace DOL.GS
                         }
                         else if (type > 0)
                         {
-                            if (!Inventory.EquippedItems.Contains(useItem))
+                            if (!Inventory.EquippedItems.Contains(useItem) && useItem is not ExplorationKillItem)
                                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.CantUseFromBackpack"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                             else
                             {
@@ -7934,7 +7937,7 @@ namespace DOL.GS
                         return false;
                     }
 
-                    Out.SendMessage(String.Format("You use {0}.", item.GetName(0, false)), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                    Out.SendMessage(String.Format("You use {0}.", item.GetName(0, false)), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
 
                     ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(this, spell, itemSpellLine);
                     if (spellHandler == null)
@@ -8551,6 +8554,7 @@ namespace DOL.GS
             RefreshItemBonuses();
             LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
             LastPlayerActivityTime = GameLoop.GameLoopTime;
+            PeriodicQuestService.OnPlayerJoin(this);
             ClientService.Instance.OnPlayerJoin(this);
 
             // Load predator progression from database (safe if no progression exists)
@@ -8571,7 +8575,7 @@ namespace DOL.GS
 
             // Process login rewards
             ProcessLoginRewards();
-            
+
             return true;
         }
 
@@ -9083,15 +9087,16 @@ namespace DOL.GS
         /// <summary>
         /// Holds all areas this player is currently within
         /// </summary>
-        private ReaderWriterList<IArea> m_currentAreas = new ReaderWriterList<IArea>();
+        private List<IArea> _currentAreas = new();
+        private List<IArea> _areaBuffer = new();
 
         /// <summary>
         /// Holds all areas this player is currently within
         /// </summary>
-        public override IList<IArea> CurrentAreas
+        public override List<IArea> CurrentAreas
         {
-            get { return m_currentAreas; }
-            set { m_currentAreas.FreezeWhile(l => { l.Clear(); l.AddRange(value); }); }
+            get => _currentAreas;
+            set => _currentAreas = value;
         }
 
         /// <summary>
@@ -9104,16 +9109,45 @@ namespace DOL.GS
         /// </summary>
         public const int PLAYER_BASE_SPEED = 191;
 
-        public long m_areaUpdateTick = 0;
+        private long _nextAreaUpdateTick;
 
-
-        /// <summary>
-        /// Gets the tick when the areas should be updated
-        /// </summary>
-        public long AreaUpdateTick
+        public virtual void CheckAreas(Zone newZone)
         {
-            get { return m_areaUpdateTick; }
-            set { m_areaUpdateTick = value; }
+            // Uses a double-buffer swap.
+
+            if (GameLoop.GameLoopTime <= _nextAreaUpdateTick)
+                return;
+
+            List<IArea> activeAreas = CurrentAreas;
+            List<IArea> areasOfZone = CurrentRegion.GetAreasOfZone(newZone, this, true);
+
+            _areaBuffer.Clear();
+
+            for (int i = 0; i < activeAreas.Count; i++)
+            {
+                IArea area = activeAreas[i];
+
+                if (!areasOfZone.Contains(area))
+                    area.OnPlayerLeave(this);
+                else
+                    _areaBuffer.Add(area);
+            }
+
+            for (int i = 0; i < areasOfZone.Count; i++)
+            {
+                IArea area = areasOfZone[i];
+
+                if (!activeAreas.Contains(area))
+                {
+                    area.OnPlayerEnter(this);
+                    _areaBuffer.Add(area);
+                }
+            }
+
+            _areaBuffer = Interlocked.Exchange(ref _currentAreas, _areaBuffer);
+
+            const int UPDATE_INTERVAL = 2000;
+            _nextAreaUpdateTick = GameLoop.GameLoopTime + UPDATE_INTERVAL;
         }
 
         /// <summary>
@@ -9857,19 +9891,19 @@ namespace DOL.GS
             else if (itemConLevel >= ConColor.PURPLE && Level < 36)
             {
                 if (item.IsMagical)
-                    Out.SendMessage("This item is too powerful for you to benefit from its magical properties!", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                    Out.SendMessage("This item is too powerful for you to benefit from its magical properties!", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
             }
             else
             {
                 if (item.IsMagical)
-                    Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Magic", item.GetName(0, false))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                    Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Magic", item.GetName(0, false))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
 
                 if (item.Bonus1 != 0)
                 {
                     ItemBonus[(eProperty)item.Bonus1Type] += item.Bonus1;
 
                     if (item.Bonus1Type < 20)
-                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus1Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus1Type))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                 }
 
                 if (item.Bonus2 != 0)
@@ -9877,7 +9911,7 @@ namespace DOL.GS
                     ItemBonus[(eProperty)item.Bonus2Type] += item.Bonus2;
 
                     if (item.Bonus2Type < 20)
-                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus2Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus2Type))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                 }
 
                 if (item.Bonus3 != 0)
@@ -9885,7 +9919,7 @@ namespace DOL.GS
                     ItemBonus[(eProperty)item.Bonus3Type] += item.Bonus3;
 
                     if (item.Bonus3Type < 20)
-                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus3Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus3Type))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                 }
 
                 if (item.Bonus4 != 0)
@@ -9893,7 +9927,7 @@ namespace DOL.GS
                     ItemBonus[(eProperty)item.Bonus4Type] += item.Bonus4;
 
                     if (item.Bonus4Type < 20)
-                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus4Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus4Type))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                 }
 
                 if (item.Bonus5 != 0)
@@ -9901,7 +9935,7 @@ namespace DOL.GS
                     ItemBonus[(eProperty)item.Bonus5Type] += item.Bonus5;
 
                     if (item.Bonus5Type < 20)
-                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus5Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus5Type))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                 }
 
                 if (item.Bonus6 != 0)
@@ -9909,7 +9943,7 @@ namespace DOL.GS
                     ItemBonus[(eProperty)item.Bonus6Type] += item.Bonus6;
 
                     if (item.Bonus6Type < 20)
-                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus6Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus6Type))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                 }
 
                 if (item.Bonus7 != 0)
@@ -9917,7 +9951,7 @@ namespace DOL.GS
                     ItemBonus[(eProperty)item.Bonus7Type] += item.Bonus7;
 
                     if (item.Bonus7Type < 20)
-                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus7Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus7Type))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                 }
 
                 if (item.Bonus8 != 0)
@@ -9925,7 +9959,7 @@ namespace DOL.GS
                     ItemBonus[(eProperty)item.Bonus8Type] += item.Bonus8;
 
                     if (item.Bonus8Type < 20)
-                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus8Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus8Type))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                 }
 
                 if (item.Bonus9 != 0)
@@ -9933,7 +9967,7 @@ namespace DOL.GS
                     ItemBonus[(eProperty)item.Bonus9Type] += item.Bonus9;
 
                     if (item.Bonus9Type < 20)
-                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus9Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus9Type))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                 }
 
                 if (item.Bonus10 != 0)
@@ -9941,7 +9975,7 @@ namespace DOL.GS
                     ItemBonus[(eProperty)item.Bonus10Type] += item.Bonus10;
 
                     if (item.Bonus10Type < 20)
-                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus10Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus10Type))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                 }
 
                 if (item.ExtraBonus != 0)
@@ -10237,11 +10271,11 @@ namespace DOL.GS
             if (item.Item_Type is >= Slot.RIGHTHAND and <= Slot.RANGED)
             {
                 if (item.Hand == 1) // 2h
-                    Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemUnequipped.BothHandsFree", item.GetName(0, false))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                    Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemUnequipped.BothHandsFree", item.GetName(0, false))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                 else if (slot == eInventorySlot.LeftHandWeapon)
-                    Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemUnequipped.LeftHandFree", item.GetName(0, false))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                    Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemUnequipped.LeftHandFree", item.GetName(0, false))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                 else
-                    Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemUnequipped.RightHandFree", item.GetName(0, false))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                    Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemUnequipped.RightHandFree", item.GetName(0, false))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
             }
 
             if (slot == eInventorySlot.Mythical && (eInventorySlot) item.Item_Type == eInventorySlot.Mythical && item is GameMythirian mythirian)
@@ -10284,7 +10318,7 @@ namespace DOL.GS
                     ItemBonus[(eProperty) item.Bonus1Type] -= item.Bonus1;
 
                     if (item.Bonus1Type < 20)
-                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemUnequipped.Decreased", ItemBonusName(item.Bonus1Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemUnequipped.Decreased", ItemBonusName(item.Bonus1Type))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                 }
 
                 if (item.Bonus2 != 0)
@@ -10292,7 +10326,7 @@ namespace DOL.GS
                     ItemBonus[(eProperty) item.Bonus2Type] -= item.Bonus2;
 
                     if (item.Bonus2Type < 20)
-                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemUnequipped.Decreased", ItemBonusName(item.Bonus2Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemUnequipped.Decreased", ItemBonusName(item.Bonus2Type))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                 }
 
                 if (item.Bonus3 != 0)
@@ -10300,7 +10334,7 @@ namespace DOL.GS
                     ItemBonus[(eProperty) item.Bonus3Type] -= item.Bonus3;
 
                     if (item.Bonus3Type < 20)
-                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemUnequipped.Decreased", ItemBonusName(item.Bonus3Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemUnequipped.Decreased", ItemBonusName(item.Bonus3Type))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                 }
 
                 if (item.Bonus4 != 0)
@@ -10308,7 +10342,7 @@ namespace DOL.GS
                     ItemBonus[(eProperty) item.Bonus4Type] -= item.Bonus4;
 
                     if (item.Bonus4Type < 20)
-                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemUnequipped.Decreased", ItemBonusName(item.Bonus4Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemUnequipped.Decreased", ItemBonusName(item.Bonus4Type))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                 }
 
                 if (item.Bonus5 != 0)
@@ -10316,7 +10350,7 @@ namespace DOL.GS
                     ItemBonus[(eProperty) item.Bonus5Type] -= item.Bonus5;
 
                     if (item.Bonus5Type < 20)
-                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemUnequipped.Decreased", ItemBonusName(item.Bonus5Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemUnequipped.Decreased", ItemBonusName(item.Bonus5Type))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                 }
 
                 if (item.Bonus6 != 0)
@@ -10324,7 +10358,7 @@ namespace DOL.GS
                     ItemBonus[(eProperty) item.Bonus6Type] -= item.Bonus6;
 
                     if (item.Bonus6Type < 20)
-                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemUnequipped.Decreased", ItemBonusName(item.Bonus6Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemUnequipped.Decreased", ItemBonusName(item.Bonus6Type))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                 }
 
                 if (item.Bonus7 != 0)
@@ -10332,7 +10366,7 @@ namespace DOL.GS
                     ItemBonus[(eProperty) item.Bonus7Type] -= item.Bonus7;
 
                     if (item.Bonus7Type < 20)
-                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemUnequipped.Decreased", ItemBonusName(item.Bonus7Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemUnequipped.Decreased", ItemBonusName(item.Bonus7Type))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                 }
 
                 if (item.Bonus8 != 0)
@@ -10340,7 +10374,7 @@ namespace DOL.GS
                     ItemBonus[(eProperty) item.Bonus8Type] -= item.Bonus8;
 
                     if (item.Bonus8Type < 20)
-                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemUnequipped.Decreased", ItemBonusName(item.Bonus8Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemUnequipped.Decreased", ItemBonusName(item.Bonus8Type))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                 }
 
                 if (item.Bonus9 != 0)
@@ -10348,7 +10382,7 @@ namespace DOL.GS
                     ItemBonus[(eProperty) item.Bonus9Type] -= item.Bonus9;
 
                     if (item.Bonus9Type < 20)
-                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemUnequipped.Decreased", ItemBonusName(item.Bonus9Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemUnequipped.Decreased", ItemBonusName(item.Bonus9Type))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                 }
 
                 if (item.Bonus10 != 0)
@@ -10356,7 +10390,7 @@ namespace DOL.GS
                     ItemBonus[(eProperty) item.Bonus10Type] -= item.Bonus10;
 
                     if (item.Bonus10Type < 20)
-                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemUnequipped.Decreased", ItemBonusName(item.Bonus10Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemUnequipped.Decreased", ItemBonusName(item.Bonus10Type))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                 }
 
                 if (item.ExtraBonus != 0)
@@ -10679,14 +10713,14 @@ namespace DOL.GS
 
             if (source == null)
             {
-                Out.SendMessage(String.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.ReceiveItem.Receive", item.GetName(0, false))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                Out.SendMessage(String.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.ReceiveItem.Receive", item.GetName(0, false))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
             }
             else
             {
                 if (source is GameNPC)
-                    Out.SendMessage(String.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.ReceiveItem.ReceiveFrom", item.GetName(0, false), source.GetName(0, false, Client.Account.Language, (source as GameNPC)))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                    Out.SendMessage(String.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.ReceiveItem.ReceiveFrom", item.GetName(0, false), source.GetName(0, false, Client.Account.Language, (source as GameNPC)))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                 else
-                    Out.SendMessage(String.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.ReceiveItem.ReceiveFrom", item.GetName(0, false), source.GetName(0, false))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                    Out.SendMessage(String.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.ReceiveItem.ReceiveFrom", item.GetName(0, false), source.GetName(0, false))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
             }
 
             //if (source is gameplayer)
@@ -10727,45 +10761,50 @@ namespace DOL.GS
         /// <returns>true if dropped</returns>
         public virtual bool DropItem(eInventorySlot slot_pos)
         {
-            WorldInventoryItem tempItem;
-            return DropItem(slot_pos, out tempItem);
+            return DropItem(slot_pos, out _);
         }
 
         /// <summary>
         /// Called to drop an item from the Inventory to the floor
         /// and return the GameInventoryItem that is created on the floor
         /// </summary>
-        /// <param name="slot_pos">SlotPosition to drop</param>
+        /// <param name="slot">SlotPosition to drop</param>
         /// <param name="droppedItem">out GameItem that was created</param>
         /// <returns>true if dropped</returns>
-        public virtual bool DropItem(eInventorySlot slot_pos, out WorldInventoryItem droppedItem)
+        public virtual bool DropItem(eInventorySlot slot, out WorldInventoryItem droppedItem)
         {
             droppedItem = null;
-            if (slot_pos >= eInventorySlot.FirstBackpack && slot_pos <= eInventorySlot.LastBackpack)
+
+            if (slot is
+                (< eInventorySlot.FirstBackpack or > eInventorySlot.LastBackpack) and
+                (< eInventorySlot.FirstQuiver or > eInventorySlot.FourthQuiver))
             {
-                lock (Inventory.Lock)
-                {
-                    DbInventoryItem item = Inventory.GetItem(slot_pos);
-                    if (!item.IsDropable)
-                    {
-                        Out.SendMessage(item.GetName(0, true) + " can not be dropped!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                        return false;
-                    }
-
-                    if (!Inventory.RemoveItem(item)) return false;
-                    InventoryLogging.LogInventoryAction(this, "(ground)", eInventoryActionType.Other, item.Template, item.Count);
-
-                    droppedItem = CreateItemOnTheGround(item);
-
-                    if (droppedItem != null)
-                    {
-                        Notify(PlayerInventoryEvent.ItemDropped, this, new ItemDroppedEventArgs(item, droppedItem));
-                    }
-
-                    return true;
-                }
+                return false;
             }
-            return false;
+
+            DbInventoryItem item;
+
+            lock (Inventory.Lock)
+            {
+                item = Inventory.GetItem(slot);
+
+                if (!item.IsDropable)
+                {
+                    Out.SendMessage($"{item.GetName(0, true)} can not be dropped!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return false;
+                }
+
+                if (!Inventory.RemoveItem(item))
+                    return false;
+            }
+
+            InventoryLogging.LogInventoryAction(this, "(ground)", eInventoryActionType.Other, item.Template, item.Count);
+            droppedItem = CreateItemOnTheGround(item);
+
+            if (droppedItem != null)
+                Notify(PlayerInventoryEvent.ItemDropped, this, new ItemDroppedEventArgs(item, droppedItem));
+
+            return true;
         }
 
         /// <summary>
@@ -10894,18 +10933,33 @@ namespace DOL.GS
             if (floorObject is GameHouseVault && floorObject.CurrentHouse != null)
             {
                 GameHouseVault houseVault = floorObject as GameHouseVault;
-                if (houseVault.Detach(this))
+                DbItemTemplate template = GameServer.Database.FindObjectByKey<DbItemTemplate>(houseVault.TemplateID);
+
+                if (template == null)
                 {
-                    DbItemTemplate template = GameServer.Database.FindObjectByKey<DbItemTemplate>(houseVault.TemplateID);
-                    Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, GameInventoryItem.Create(template));
+                    Out.SendMessage("Couldn't pick up that house vault due to an internal error.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                DbInventoryItem inventoryItem = GameInventoryItem.Create(template);
+
+                if (Inventory.FindFirstPartiallyFullSlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack, inventoryItem) == eInventorySlot.Invalid)
+                {
+                    Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.BackpackFull"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                if (houseVault.Detach(this) && Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, inventoryItem))
+                {
                     InventoryLogging.LogInventoryAction("(HOUSE;" + floorObject.CurrentHouse.HouseNumber + ")", this, eInventoryActionType.Other, template);
                 }
+
                 return;
             }
 
             if ((floorObject is GameNPC || floorObject is GameStaticItem) && floorObject.CurrentHouse != null)
             {
-                floorObject.CurrentHouse.EmptyHookpoint(this, floorObject);
+                floorObject.CurrentHouse.EmptyHookPoint(this, floorObject);
                 return;
             }
 
@@ -11360,7 +11414,6 @@ namespace DOL.GS
             // Prepare the tasks.
             var moneyForRealmTask = DOLDB<DbAccountXMoney>.SelectObjectAsync(DB.Column("AccountID").IsEqualTo(Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo(Realm)));
             var inventoryTask = Inventory.StartLoadFromDatabaseTask(InternalID);
-            var craftingForRealmTask = DOLDB<DbAccountXCrafting>.SelectObjectAsync(DB.Column("AccountID").IsEqualTo(AccountName).And(DB.Column("Realm").IsEqualTo(Realm)));
             var scriptedQuestsTask = DOLDB<DbQuest>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID));
             var dataQuestsTask = LoadDataQuestsAsync();
             var factionRelationsTask = DOLDB<DbFactionAggroLevel>.SelectObjectsAsync(DB.Column("CharacterID").IsEqualTo(ObjectId));
@@ -11380,7 +11433,7 @@ namespace DOL.GS
             HandleMoney(await moneyForRealmTask);
             HandleInventory(await inventoryTask);
             HandleCharacterSkills();
-            HandleCraftingSkills(await craftingForRealmTask);
+            HandleCraftingSkills();
             HandleQuests(await scriptedQuestsTask, await dataQuestsTask);
             FactionMgr.LoadAllAggroToFaction(this, await factionRelationsTask);
             HandleTasks(await tasksTask);
@@ -11414,27 +11467,20 @@ namespace DOL.GS
                 return DOLDB<DbCharacterXRewardQuest>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID)).ContinueWith(task2 =>
                 {
                     var characterDataQuests = task2.Result;
-                    var innerTasks = characterDataQuests.Select(characterQuest => DOLDB<DBRewardQuest>.FindObjectByKeyAsync(characterQuest.DataQuestID)
-                        .ContinueWith(dbDataQuestTask =>
+                    return characterDataQuests
+                        .Select(characterQuest =>
                         {
-                            var dbDataQuest = dbDataQuestTask.Result;
-
-                            if (dbDataQuest == null)
-                                return null;
-
-                            var characterQuestInfo = characterDataQuests.FirstOrDefault(a => a.DataQuestID == dbDataQuest.ID);
-                            List<DBRewardQuestStep> steps = DQRewardStepsCache.Where(a => a.QuestID == dbDataQuest.ID).ToList();
-
-                            var baseQuest = DataQuestCache.FirstOrDefault(a => a.ID == dbDataQuest.ID);
-
+                            var baseQuest = DataQuestCache.FirstOrDefault(quest => quest != null && quest.ID == characterQuest.DataQuestID);
                             if (baseQuest == null)
+                            {
                                 return null;
+                            }
 
-                            return QuestManager.GetDQRewardQ(this as BTPlayer, baseQuest, dbDataQuest.ClassType, characterQuestInfo);
-                        })).ToArray();
-
-                    return Task.WhenAll(innerTasks);
-                }).Unwrap();
+                            return QuestManager.GetDQRewardQ(this as BTPlayer, baseQuest, baseQuest.DBDataQuest?.ClassType, characterQuest);
+                        })
+                        .Where(quest => quest != null)
+                        .ToArray();
+                });
             }
 
             void HandleWorldPosition()
@@ -11721,183 +11767,90 @@ namespace DOL.GS
             {
                 return Enum.IsDefined(typeof(eCraftingSkill), craftingSkillToCheck);
             }
+
+            bool TryParseCraftingSkillId(string key, out int craftingSkillId)
+            {
+                if (int.TryParse(key, out craftingSkillId))
+                    return true;
+
+                craftingSkillId = key switch
+                {
+                    "WeaponCrafting" => (int)eCraftingSkill.WeaponCrafting,
+                    "ArmorCrafting" => (int)eCraftingSkill.ArmorCrafting,
+                    "SiegeCrafting" => (int)eCraftingSkill.SiegeCrafting,
+                    "Alchemy" => (int)eCraftingSkill.Alchemy,
+                    "MetalWorking" => (int)eCraftingSkill.MetalWorking,
+                    "LeatherCrafting" => (int)eCraftingSkill.LeatherCrafting,
+                    "ClothWorking" => (int)eCraftingSkill.ClothWorking,
+                    "GemCutting" => (int)eCraftingSkill.GemCutting,
+                    "HerbalCrafting" => (int)eCraftingSkill.HerbalCrafting,
+                    "Tailoring" => (int)eCraftingSkill.Tailoring,
+                    "Fletching" => (int)eCraftingSkill.Fletching,
+                    "SpellCrafting" => (int)eCraftingSkill.SpellCrafting,
+                    "WoodWorking" => (int)eCraftingSkill.WoodWorking,
+                    "BasicCrafting" => (int)eCraftingSkill.BasicCrafting,
+                    _ => 0
+                };
+
+                return craftingSkillId != 0;
+            }
+
             Dictionary<eCraftingSkill, int> GetCraftDict(DbCoreCharacter character)
             {
                 Dictionary<eCraftingSkill, int> skills = new Dictionary<eCraftingSkill, int>();
+
                 foreach (string skill in Util.SplitCSV(character.SerializedCraftingSkills))
                 {
                     string[] values = skill.Split('|');
-                    //Load by crafting skill name
-                    if (values[0].Length > 3)
-                    {
-                        int i = 0;
-                        switch (values[0])
-                        {
-                            case "WeaponCrafting": i = 1; break;
-                            case "ArmorCrafting": i = 2; break;
-                            case "SiegeCrafting": i = 3; break;
-                            case "Alchemy": i = 4; break;
-                            case "MetalWorking": i = 6; break;
-                            case "LeatherCrafting": i = 7; break;
-                            case "ClothWorking": i = 8; break;
-                            case "GemCutting": i = 9; break;
-                            case "HerbalCrafting": i = 10; break;
-                            case "Tailoring": i = 11; break;
-                            case "Fletching": i = 12; break;
-                            case "SpellCrafting": i = 13; break;
-                            case "WoodWorking": i = 14; break;
-                            case "BasicCrafting": i = 15; break;
+                    if (values.Length < 2 || !TryParseCraftingSkillId(values[0], out int craftingSkillId))
+                        continue;
 
-                        }
-                        if (!skills.ContainsKey((eCraftingSkill)i))
-                        {
-                            if (IsCraftingSkillDefined(Convert.ToInt32(values[0])))
-                            {
-                                if (DOL.GS.ServerProperties.Properties.CRAFTING_MAX_SKILLS)
-                                    skills.Add((eCraftingSkill)i, AbstractCraftingSkill.subSkillCap);
-                                else
-                                    skills.Add((eCraftingSkill)i, Convert.ToInt32(values[1]));
-                            }
-                            else
-                            {
-                                log.Error("Tried to load invalid CraftingSkill :" + values[0]);
-                            }
-                        }
-                    }
-                    //Load by number
-                    else if (!skills.ContainsKey((eCraftingSkill)Convert.ToInt32(values[0])))
+                    if (!IsCraftingSkillDefined(craftingSkillId))
                     {
-                        if (IsCraftingSkillDefined(Convert.ToInt32(values[0])))
-                        {
-                            if (DOL.GS.ServerProperties.Properties.CRAFTING_MAX_SKILLS)
-                                skills.Add((eCraftingSkill)Convert.ToInt32(values[0]), AbstractCraftingSkill.subSkillCap);
-                            else
-                                skills.Add((eCraftingSkill)Convert.ToInt32(values[0]), Convert.ToInt32(values[1]));
-                        }
-                        else
-                        {
-                            log.Error("Tried to load invalid CraftingSkill :" + values[0]);
-                        }
+                        log.Error("Tried to load invalid CraftingSkill :" + values[0]);
+                        continue;
                     }
+
+                    eCraftingSkill craftingSkill = (eCraftingSkill)craftingSkillId;
+                    if (skills.ContainsKey(craftingSkill))
+                        continue;
+
+                    int skillValue = DOL.GS.ServerProperties.Properties.CRAFTING_MAX_SKILLS
+                        ? AbstractCraftingSkill.subSkillCap
+                        : Convert.ToInt32(values[1]);
+
+                    skills.Add(craftingSkill, skillValue);
                 }
+
                 return skills;
             }
-            void HandleCraftingSkills(DbAccountXCrafting craftingForRealm)
+
+            void HandleCraftingSkills()
             {
-                CraftingPrimarySkill = (eCraftingSkill)DBCharacter.CraftingPrimarySkill;
                 lock (_craftingLock)
-				{
+                {
                     m_craftingSkills = new Dictionary<eCraftingSkill, int>();
-                    foreach (var character in Client.Account.Characters.Where(a => a.Realm == DBCharacter.Realm))
+
+                    IEnumerable<DbCoreCharacter> accountCharacters = Client?.Account?.Characters?
+                        .Where(character => character != null && character.Realm == DBCharacter.Realm)
+                        ?? Enumerable.Empty<DbCoreCharacter>();
+
+                    foreach (DbCoreCharacter character in accountCharacters)
                     {
-                        var otherCharacterSkills = GetCraftDict(character);
-                        foreach (var skill in otherCharacterSkills)
+                        Dictionary<eCraftingSkill, int> characterSkills = GetCraftDict(character);
+                        foreach (KeyValuePair<eCraftingSkill, int> skill in characterSkills)
                         {
-                            //if (skill.Value >= 1500 && character.Name != this.Name) continue;
-                            if (!m_craftingSkills.ContainsKey(skill.Key))
-                            {
-                                m_craftingSkills.Add(skill.Key, skill.Value);
-                            }
-                            else if (skill.Value > m_craftingSkills[skill.Key])
-                            {
+                            if (!m_craftingSkills.TryGetValue(skill.Key, out int currentValue) || skill.Value > currentValue)
                                 m_craftingSkills[skill.Key] = skill.Value;
-                            }
                         }
                     }
 
-                }
-                /*
-                if (craftingForRealm == null)
-                {
-                    DbAccountXCrafting newCrafting = new()
-                    {
-                        AccountId = this.AccountName,
-                        Realm = (int) this.Realm,
-                        CraftingPrimarySkill = 15
-                    };
-                    GameServer.Database.AddObject(newCrafting);
-                    craftingForRealm = newCrafting;
-                }
-                try
-                {
-                    CraftingPrimarySkill = (eCraftingSkill) craftingForRealm.CraftingPrimarySkill;
-
-
-                    lock (_craftingLock)
-                    {
-                        foreach (string skill in Util.SplitCSV(craftingForRealm.SerializedCraftingSkills))
-                        {
-                            string[] values = skill.Split('|');
-
-                            if (values[0].Length > 3)
-                            {
-                                // Load by crafting skill name.
-                                int i = 0;
-
-                                switch (values[0])
-                                {
-                                    case "WeaponCrafting": i = 1; break;
-                                    case "ArmorCrafting": i = 2; break;
-                                    case "SiegeCrafting": i = 3; break;
-                                    case "Alchemy": i = 4; break;
-                                    case "MetalWorking": i = 6; break;
-                                    case "LeatherCrafting": i = 7; break;
-                                    case "ClothWorking": i = 8; break;
-                                    case "GemCutting": i = 9; break;
-                                    case "HerbalCrafting": i = 10; break;
-                                    case "Tailoring": i = 11; break;
-                                    case "Fletching": i = 12; break;
-                                    case "SpellCrafting": i = 13; break;
-                                    case "WoodWorking": i = 14; break;
-                                    case "BasicCrafting": i = 15; break;
-                                }
-
-                                if (!m_craftingSkills.ContainsKey((eCraftingSkill)i))
-                                {
-                                    if (IsCraftingSkillDefined(Convert.ToInt32(values[0])))
-                                    {
-                                        if (Properties.CRAFTING_MAX_SKILLS)
-                                            m_craftingSkills.Add((eCraftingSkill) Convert.ToInt32(values[0]), Properties.CRAFTING_MAX_SKILLS_AMOUNT);
-                                        else
-                                            m_craftingSkills.Add((eCraftingSkill) i, Convert.ToInt32(values[1]));
-                                    }
-                                    else
-                                    {
-                                        if (log.IsErrorEnabled)
-                                            log.Error($"Tried to load invalid CraftingSkill: {values[0]}");
-                                    }
-                                }
-                            }
-                            else if (!m_craftingSkills.ContainsKey((eCraftingSkill) Convert.ToInt32(values[0])))
-                            {
-                                // Load by ID.
-                                if (IsCraftingSkillDefined(Convert.ToInt32(values[0])))
-                                {
-                                    if (Properties.CRAFTING_MAX_SKILLS)
-                                        m_craftingSkills.Add((eCraftingSkill) Convert.ToInt32(values[0]), Properties.CRAFTING_MAX_SKILLS_AMOUNT);
-                                    else
-                                        m_craftingSkills.Add((eCraftingSkill) Convert.ToInt32(values[0]), Convert.ToInt32(values[1]));
-                                }
-                                else
-                                {
-                                    if (log.IsErrorEnabled)
-                                        log.Error($"Tried to load invalid CraftingSkill: {values[0]}");
-                                }
-                            }
-                        }
-                    }
-                }
-                catch (Exception e)
-                {
-                    if (log.IsErrorEnabled)
-                        log.Error($"{Name}: error in loading playerCraftingSkills => {DBCharacter.SerializedCraftingSkills}", e);
+                    if (m_craftingSkills.Count == 0)
+                        m_craftingSkills = GetCraftDict(DBCharacter);
                 }
 
-                bool IsCraftingSkillDefined(int craftingSkillToCheck)
-                {
-                    return Enum.IsDefined(typeof(eCraftingSkill), craftingSkillToCheck);
-                }*/
-        }
+                SetPrimaryCraftingSkill(GetInitialPrimaryCraftingSkill());
+            }
 
         void HandleQuests(IList<DbQuest> scriptedQuests, DQRewardQ[] dataQuests)
             {
@@ -12173,7 +12126,6 @@ namespace DOL.GS
                     MoneyForRealm.Mithril = Mithril;
                     GameServer.Database.SaveObject(MoneyForRealm);
                 }
-                 
 
                 SaveSkillsToCharacter();
                 DBCharacter.PlayedTime = PlayedTime;  //We have to set the PlayedTime on the character before setting the LastPlayed
@@ -12270,25 +12222,12 @@ namespace DOL.GS
 		{
 			if (DBCharacter == null)
 				return;
-             
-			DBCharacter.CraftingPrimarySkill = (byte)CraftingPrimarySkill;
 
-			string cs = "";
+            string serializedCraftingSkills = SerializeCraftingSkills();
 
-			if (CraftingPrimarySkill != eCraftingSkill.NoCrafting)
-			{
-				lock (_craftingLock)
-				{
-					foreach (KeyValuePair<eCraftingSkill, int> de in m_craftingSkills)
-					{
-						if (cs.Length > 0) cs += ";";
+            DBCharacter.CraftingPrimarySkill = (byte)CraftingPrimarySkill;
+            DBCharacter.SerializedCraftingSkills = serializedCraftingSkills;
 
-						cs += Convert.ToInt32(de.Key) + "|" + Convert.ToInt32(de.Value);
-					}
-				}
-			}
-
-			DBCharacter.SerializedCraftingSkills = cs;
 		}
 
         #endregion
@@ -12993,7 +12932,7 @@ namespace DOL.GS
             }
         }
 
-        public void RemoveFinishedQuests(Predicate<AbstractQuest> match)
+        public void RemoveFinishedQuests(Func<AbstractQuest, bool> match)
         {
             lock (_questListFinishedLock)
             {
@@ -13002,6 +12941,23 @@ namespace DOL.GS
                     AbstractQuest quest = _questListFinished[i];
 
                     if (match(quest))
+                    {
+                        _questListFinished.SwapRemoveAt(i);
+                        quest.DeleteFromDatabase();
+                    }
+                }
+            }
+        }
+
+        public void RemoveFinishedQuests<T>(Func<AbstractQuest, T, bool> match, T state)
+        {
+            lock (_questListFinishedLock)
+            {
+                for (int i = _questListFinished.Count - 1; i >= 0; i--)
+                {
+                    AbstractQuest quest = _questListFinished[i];
+
+                    if (match(quest, state))
                     {
                         _questListFinished.SwapRemoveAt(i);
                         quest.DeleteFromDatabase();
@@ -13057,6 +13013,12 @@ namespace DOL.GS
             if (!AvailableQuestIndexes.TryDequeue(out byte index))
                 index = (byte) QuestList.Count;
 
+            log.Info($"Attempting to refresh quest goals");
+            if (quest is DQRewardQ dq && dq.Goals.Count > 0 && dq.Goals.Any(a => !a.IsActive))
+            {
+                dq.RefreshActiveGoals();
+                log.Info($"Refreshed active goals for quest");
+            }
             bool addedq = QuestList.TryAdd(quest, index);
             quest.OnQuestAssigned(this);
             Out.SendQuestUpdate(quest);
@@ -13189,6 +13151,8 @@ namespace DOL.GS
         /// </summary>
         protected eCraftingSkill m_craftingPrimarySkill = 0;
 
+        private static readonly TimeSpan PrimaryCraftingSkillChangeCooldown = TimeSpan.FromHours(24);
+
         /// <summary>
         /// Get all player crafting skill and their value
         /// </summary>
@@ -13203,7 +13167,168 @@ namespace DOL.GS
         public eCraftingSkill CraftingPrimarySkill
         {
             get { return m_craftingPrimarySkill; }
-            set { m_craftingPrimarySkill = value; }
+            private set { m_craftingPrimarySkill = value; }
+        }
+
+        private eCraftingSkill GetInitialPrimaryCraftingSkill()
+        {
+            eCraftingSkill playerPrimarySkill = eCraftingSkill.BasicCrafting;
+
+            if (DBCharacter != null && Enum.IsDefined(typeof(eCraftingSkill), DBCharacter.CraftingPrimarySkill))
+                playerPrimarySkill = (eCraftingSkill)DBCharacter.CraftingPrimarySkill;
+
+            if (playerPrimarySkill == eCraftingSkill.NoCrafting)
+                playerPrimarySkill = eCraftingSkill.BasicCrafting;
+
+            return playerPrimarySkill;
+        }
+
+        private string SerializeCraftingSkills()
+        {
+            lock (_craftingLock)
+            {
+                if (m_craftingSkills.Count == 0)
+                    return string.Empty;
+
+                StringBuilder builder = new StringBuilder();
+                foreach (KeyValuePair<eCraftingSkill, int> craftingSkill in m_craftingSkills.OrderBy(entry => (int)entry.Key))
+                {
+                    if (builder.Length > 0)
+                        builder.Append(';');
+
+                    builder.Append((int)craftingSkill.Key);
+                    builder.Append('|');
+                    builder.Append(craftingSkill.Value);
+                }
+
+                return builder.ToString();
+            }
+        }
+
+        public virtual bool IsLegendaryCraftingSkill(eCraftingSkill skill)
+        {
+            if (skill == eCraftingSkill.NoCrafting || skill == eCraftingSkill.BasicCrafting)
+                return false;
+
+            return GetCraftingSkillValue(skill) >= 1000;
+        }
+
+        public virtual bool HasPrimaryCraftingBenefits(eCraftingSkill skill)
+        {
+            if (skill == eCraftingSkill.NoCrafting)
+                return false;
+
+            return CraftingPrimarySkill == skill;
+        }
+
+        public virtual bool CanAccessCraftingOrdersFor(eCraftingSkill skill)
+        {
+            return skill != eCraftingSkill.NoCrafting && CraftingPrimarySkill == skill;
+        }
+
+        public virtual long GetPrimaryCraftingRespecCost(eCraftingSkill requestedSkill)
+        {
+            eCraftingSkill currentPrimarySkill = CraftingPrimarySkill;
+            if (currentPrimarySkill == eCraftingSkill.NoCrafting || currentPrimarySkill == eCraftingSkill.BasicCrafting || currentPrimarySkill == requestedSkill)
+                return 0;
+
+            if (IsLegendaryCraftingSkill(currentPrimarySkill))
+                return 0;
+
+            int currentSkillValue = Math.Max(0, GetCraftingSkillValue(currentPrimarySkill));
+            if (currentSkillValue <= 100)
+                return 0;
+
+            return Money.GetMoney(0, 0, currentSkillValue, 0, 0);
+        }
+
+        public virtual bool TryChangePrimaryCraftingSkill(eCraftingSkill requestedSkill, out string failureMessage, out long respecCost)
+        {
+            failureMessage = string.Empty;
+            respecCost = 0;
+
+            if (!Enum.IsDefined(typeof(eCraftingSkill), requestedSkill) || requestedSkill == eCraftingSkill.NoCrafting)
+            {
+                failureMessage = "That tradeskill cannot be selected as your primary tradeskill.";
+                return false;
+            }
+
+            if (CraftingPrimarySkill == requestedSkill)
+            {
+                failureMessage = "Your primary crafting skill is already set to " + requestedSkill + ".";
+                return false;
+            }
+
+            eCraftingSkill currentPrimarySkill = CraftingPrimarySkill;
+            bool isSwitchingFromEstablishedPrimary = currentPrimarySkill != eCraftingSkill.NoCrafting && currentPrimarySkill != eCraftingSkill.BasicCrafting;
+            bool legendaryPrimarySkill = IsLegendaryCraftingSkill(currentPrimarySkill);
+
+            if (isSwitchingFromEstablishedPrimary && !legendaryPrimarySkill)
+            {
+                DateTime lastChange = DBCharacter?.LastPrimaryCraftingSkillChange ?? DateTime.MinValue;
+                if (lastChange != DateTime.MinValue)
+                {
+                    TimeSpan remaining = lastChange.Add(PrimaryCraftingSkillChangeCooldown) - DateTime.UtcNow;
+                    if (remaining > TimeSpan.Zero)
+                    {
+                        failureMessage = $"You may only switch your primary crafting skill once every 24 hours. Time remaining: {remaining.Hours:D2}h {remaining.Minutes:D2}m.";
+                        return false;
+                    }
+                }
+            }
+
+            respecCost = GetPrimaryCraftingRespecCost(requestedSkill);
+            if (respecCost > 0 && GetCurrentMoney() < respecCost)
+            {
+                failureMessage = "You need " + Money.GetString(respecCost) + " to change your primary crafting skill.";
+                return false;
+            }
+
+            if (respecCost > 0 && !RemoveMoney(respecCost))
+            {
+                failureMessage = "Unable to take the respec fee right now. Please try again.";
+                return false;
+            }
+
+            if (!SetPrimaryCraftingSkill(requestedSkill))
+            {
+                failureMessage = "Unable to update your primary crafting skill right now.";
+                return false;
+            }
+
+            if (DBCharacter != null)
+            {
+                if (isSwitchingFromEstablishedPrimary)
+                    DBCharacter.LastPrimaryCraftingSkillChange = DateTime.UtcNow;
+                else
+                    DBCharacter.LastPrimaryCraftingSkillChange = DateTime.MinValue;
+
+                GameServer.Database.SaveObject(DBCharacter);
+            }
+
+            return true;
+        }
+
+        public virtual bool SetPrimaryCraftingSkill(eCraftingSkill primaryCraftingSkill, bool sendUpdates = false, bool triggerCraftingAction = false)
+        {
+            if (!Enum.IsDefined(typeof(eCraftingSkill), primaryCraftingSkill))
+                return false;
+
+            CraftingPrimarySkill = primaryCraftingSkill;
+
+            if (DBCharacter != null)
+                DBCharacter.CraftingPrimarySkill = (byte)primaryCraftingSkill;
+
+            if (sendUpdates)
+            {
+                Out.SendUpdatePlayer();
+                Out.SendUpdateCraftingSkills();
+            }
+
+            if (triggerCraftingAction && this is BTPlayer btPlayer)
+                btPlayer.OnDoAction(EPlayerAction.CraftItem, new ChooseCraftingSkillEventArgs(CraftingPrimarySkill));
+
+            return true;
         }
 
         /// <summary>
@@ -13300,9 +13425,9 @@ namespace DOL.GS
                 {
                     speed *= Properties.CAPITAL_CITY_CRAFTING_SPEED_BONUS;
                 } 
-                else if (CurrentZone.IsOF && m_currentAreas.Count > 0)
+                else if (CurrentZone.IsOF && _currentAreas.Count > 0)
                 {
-                    foreach (var area in m_currentAreas)
+                    foreach (var area in _currentAreas)
                     {
                         if (area is KeepArea kA)
                         {
@@ -13382,7 +13507,7 @@ namespace DOL.GS
             if (skill == eCraftingSkill.NoCrafting) return false;
 
             if (CraftingPrimarySkill == eCraftingSkill.NoCrafting)
-                CraftingPrimarySkill = eCraftingSkill.BasicCrafting;
+                SetPrimaryCraftingSkill(eCraftingSkill.BasicCrafting);
 
             lock (_craftingLock)
             {
@@ -13406,7 +13531,7 @@ namespace DOL.GS
             if (skill == eCraftingSkill.NoCrafting) return false;
 
             if (CraftingPrimarySkill == eCraftingSkill.NoCrafting)
-                CraftingPrimarySkill = eCraftingSkill.BasicCrafting;
+                SetPrimaryCraftingSkill(eCraftingSkill.BasicCrafting);
 
             lock (_craftingLock)
             {
@@ -14531,6 +14656,8 @@ namespace DOL.GS
                         if (soloKill)
                         {
                             KillsAlbionSolo++;
+                            CurrentWeekSoloKills++;
+                            AchievementGuardService.Instance.TrackSoloKill(this);
                             Achieve(AchievementUtils.AchievementNames.Alb_Solo_Kills);
                         }
 
@@ -14551,6 +14678,8 @@ namespace DOL.GS
                         if (soloKill)
                         {
                             KillsHiberniaSolo++;
+                            CurrentWeekSoloKills++;
+                            AchievementGuardService.Instance.TrackSoloKill(this);
                             Achieve(AchievementUtils.AchievementNames.Hib_Solo_Kills);
                         }
 
@@ -14571,6 +14700,8 @@ namespace DOL.GS
                         if (soloKill)
                         {
                             KillsMidgardSolo++;
+                            CurrentWeekSoloKills++;
+                            AchievementGuardService.Instance.TrackSoloKill(this);
                             Achieve(AchievementUtils.AchievementNames.Mid_Solo_Kills);
                         }
 
@@ -15613,6 +15744,16 @@ namespace DOL.GS
                     m_dbCharacter.CurrentMonthRps = value;
             }
         }
+        public virtual int CurrentWeekSoloKills
+        {
+            get => m_dbCharacter?.CurrentWeekSoloKills ?? 0;
+            set
+            {
+                if (m_dbCharacter != null)
+                    m_dbCharacter.CurrentWeekSoloKills = value;
+            }
+        }
+
         private static readonly int[] ShardSkinIDArray = new[] { 62069, 62070, 62071, 62072 };
 
 

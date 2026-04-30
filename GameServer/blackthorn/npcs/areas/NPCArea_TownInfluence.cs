@@ -15,7 +15,7 @@ using System.Threading.Tasks;
 
 namespace Blackthorn.GS
 {
-    public class NPCArea_TownInfluence : NPCArea
+    public class NPCArea_TownInfluence : ExplorationAreaControllerNPC
     {
         public static List<NPCArea_TownInfluence> Towns
         {

@@ -6002,13 +6002,11 @@ namespace DOL.GS
                 case eCharacterClass.Nightshade:
                     weaponTypes.Add(eObjectType.Blades);
                     weaponTypes.Add(eObjectType.Piercing);
-                    weaponTypes.Add(eObjectType.Shield);
                     break;
                 case eCharacterClass.Ranger:
                     weaponTypes.Add(eObjectType.Blades);
                     weaponTypes.Add(eObjectType.Piercing);
                     weaponTypes.Add(eObjectType.RecurveBow);
-                    weaponTypes.Add(eObjectType.Shield);
                     break;
                 case eCharacterClass.Champion:
                     weaponTypes.Add(eObjectType.Blades);

@@ -576,7 +576,7 @@ namespace DOL.GS.Spells
 					if (EffectOwner==Target)
 					{
 						if (playerCaster != null && !quiet)
-							playerCaster.Out.SendMessage(string.Format("{0} is invisible to you!", Target.GetName(0, true)), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+							playerCaster.Out.SendMessage(string.Format("{0} is invisible to you!", Target.GetName(0, true)), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
 
 						return false;
 					}
@@ -1249,11 +1249,31 @@ namespace DOL.GS.Spells
 			double powerCost = m_spell.Power;
 			GamePlayer playerCaster = Caster as GamePlayer;
 
-			// Percent of max power if less than zero.
+			/*
+			 * Percent of base power if negative.
+			 * 
+			 * Base power is calculated using:
+			 * Character's inherent acuity,
+			 * Acuity from buffs,
+			 * Acuity from RAs (Augmented Acuity).
+			 * 
+			 * The following aren't used to calculate base power:
+			 * Acuity from items,
+			 * Power bonuses (from items and RAs).
+			 * 
+			 * Focus mechanic is applied.
+			 */
+
 			if (powerCost < 0)
 			{
 				if (playerCaster != null && playerCaster.CharacterClass.ManaStat is not eStat.UNDEFINED)
-					powerCost = playerCaster.CalculateMaxMana(playerCaster.LevelToUse, playerCaster.GetBaseStat(playerCaster.CharacterClass.ManaStat)) * powerCost * -0.01;
+				{
+					eProperty manaStat = (eProperty) playerCaster.CharacterClass.ManaStat;
+					int baseStat = playerCaster.GetBaseStat(playerCaster.CharacterClass.ManaStat) +
+						playerCaster.GetModifiedFromBuffs(manaStat) +
+						playerCaster.AbilityBonus[manaStat] + playerCaster.AbilityBonus[eProperty.Acuity];
+					powerCost = playerCaster.CalculateMaxMana(playerCaster.LevelToUse, baseStat) * powerCost * -0.01;
+				}
 				else
 					powerCost = Caster.MaxMana * powerCost * -0.01;
 			}
@@ -1573,7 +1593,7 @@ namespace DOL.GS.Spells
 									GameLiving EffectOwner = SelectiveBlindness.EffectSource;
 
 									if (EffectOwner == player)
-										(Caster as GamePlayer)?.Out.SendMessage($"{player.GetName(0, true)} is invisible to you!", eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+										(Caster as GamePlayer)?.Out.SendMessage($"{player.GetName(0, true)} is invisible to you!", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
 									else
 										list.Add(player);
 								}
@@ -1697,7 +1717,7 @@ namespace DOL.GS.Spells
 									GameLiving EffectOwner = SelectiveBlindness.EffectSource;
 
 									if (EffectOwner == player)
-										(Caster as GamePlayer)?.Out.SendMessage($"{player.GetName(0, true)} is invisible to you!", eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+										(Caster as GamePlayer)?.Out.SendMessage($"{player.GetName(0, true)} is invisible to you!", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
 									else
 										list.Add(player);
 								}
@@ -1737,7 +1757,7 @@ namespace DOL.GS.Spells
 									GameLiving EffectOwner = SelectiveBlindness.EffectSource;
 
 									if (EffectOwner == target)
-										(Caster as GamePlayer)?.Out.SendMessage($"{target.GetName(0, true)} is invisible to you!", eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+										(Caster as GamePlayer)?.Out.SendMessage($"{target.GetName(0, true)} is invisible to you!", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
 									else if (!target.HasAbility("DamageImmunity"))
 										list.Add(target);
 								}
@@ -2003,11 +2023,12 @@ namespace DOL.GS.Spells
 		{
 			// [BT] More allowed spell types.
 			if ((target is GameKeepDoor or GameKeepComponent) 
-				&& (Spell.SpellType is not eSpellType.SiegeDirectDamage 
-					&& Spell.SpellType is not eSpellType.SiegeArrow 
+				&& (Spell.SpellType is not eSpellType.SiegeDirectDamage
+					&& Spell.SpellType is not eSpellType.SiegeArrow
 					&& Spell.SpellType is not eSpellType.DirectDamage
-					&& Spell.SpellType is not eSpellType.DirectDamageWithDebuff 
-					&& Spell.SpellType is not eSpellType.Bolt 
+					&& Spell.SpellType is not eSpellType.DirectDamageWithDebuff
+					&& Spell.SpellType is not eSpellType.DamageSpeedDecrease
+					&& Spell.SpellType is not eSpellType.Bolt
 					&& Spell.SpellType is not eSpellType.Lifedrain) 
 				&& !IsSummoningSpell)
 			{
@@ -2043,6 +2064,41 @@ namespace DOL.GS.Spells
 			spellHandler.StartSpell(target);
 		}
 
+		public virtual List<GameLiving> GetGroupAndPets(Spell spell)
+		{
+			List<GameLiving> livingsInRange = GameLoop.GetListForTick<GameLiving>();
+			List<GameLiving> groupMembers = Caster.Group?.GetMembersInTheGroup() ?? (Caster as NecromancerPet)?.Owner.Group?.GetMembersInTheGroup();
+
+			if (groupMembers == null)
+			{
+				groupMembers = GameLoop.GetListForTick<GameLiving>();
+				groupMembers.Add(Caster);
+			}
+
+			foreach (GameLiving living in groupMembers)
+			{
+				IControlledBrain controlledBrain = living.ControlledBrain;
+				IControlledBrain[] subControlledBrains = controlledBrain?.Body.ControlledNpcList;
+
+				if (subControlledBrains != null)
+				{
+					foreach (IControlledBrain subControlledBrain in subControlledBrains.Where(x => x != null && Caster.IsWithinRadius(x.Body, Spell.CalculateEffectiveRange(Caster))))
+						livingsInRange.Add(subControlledBrain.Body);
+				}
+
+				if (controlledBrain != null)
+				{
+					if (Caster.IsWithinRadius(controlledBrain.Body, Spell.CalculateEffectiveRange(Caster)))
+						livingsInRange.Add(controlledBrain.Body);
+				}
+
+				if (Caster == living || Caster.IsWithinRadius(living, Spell.CalculateEffectiveRange(Caster)))
+					livingsInRange.Add(living);
+			}
+
+			return livingsInRange;
+		}
+
 		/// <summary>
 		/// Tries to start a spell attached to an item (/use with at least 1 charge)
 		/// Override this to do a CheckBeginCast if needed, otherwise spell will always cast and item will be used.
@@ -2074,7 +2130,18 @@ namespace DOL.GS.Spells
 				}
 			}
 
-			List<GameLiving> targets = SelectTargets(Target);
+			List<GameLiving> targets;
+			if (Spell.Target is eSpellTarget.REALM
+				&& (Target == Caster || (Caster is NecromancerPet nPet && Target == nPet.Owner))
+				&& !Spell.IsConcentration
+				&& !Spell.IsHealing
+				&& Spell.IsBuff
+				&& Spell.SpellType is not eSpellType.Bladeturn
+				&& Spell.SpellType is not eSpellType.Bomber)
+				targets = GetGroupAndPets(Spell);
+			else
+				targets = SelectTargets(Target);
+
 			CasterEffectiveness = Caster.Effectiveness;
 
 			/// [Atlas - Takii] No effectiveness drop in OF MOC.
@@ -2167,7 +2234,7 @@ namespace DOL.GS.Spells
 				effectiveness = 1.0; // Neither a potion, item, buff, or debuff.
 
 			if (Caster is GamePlayer playerCaster && playerCaster.UseDetailedCombatLog && effectiveness != 1)
-				playerCaster.Out.SendMessage($"Effectiveness (bonus / crit): {effectiveness:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+				playerCaster.Out.SendMessage($"Effectiveness (bonus / crit): {effectiveness:0.##}", eChatType.CT_ResistsChanged, eChatLoc.CL_SystemWindow);
 
 			return effectiveness;
 		}
@@ -2491,10 +2558,10 @@ namespace DOL.GS.Spells
 				spellResistRoll *= 100;
 
 				if (Caster is GamePlayer playerCaster && playerCaster.UseDetailedCombatLog)
-					playerCaster.Out.SendMessage($"Target chance to resist: {spellResistChance:0.##} RandomNumber: {spellResistRoll:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+					playerCaster.Out.SendMessage($"Target chance to resist: {spellResistChance:0.##} RandomNumber: {spellResistRoll:0.##}", eChatType.CT_ResistsChanged, eChatLoc.CL_SystemWindow);
 
 				if (target is GamePlayer playerTarget && playerTarget.UseDetailedCombatLog)
-					playerTarget.Out.SendMessage($"Your chance to resist: {spellResistChance:0.##} RandomNumber: {spellResistRoll:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+					playerTarget.Out.SendMessage($"Your chance to resist: {spellResistChance:0.##} RandomNumber: {spellResistRoll:0.##}", eChatType.CT_ResistsChanged, eChatLoc.CL_SystemWindow);
 
 				if (spellResistChance > spellResistRoll)
 				{
@@ -3175,7 +3242,7 @@ namespace DOL.GS.Spells
 			int criticalChance = this is not DoTSpellHandler ? Math.Min(50, m_caster.SpellCriticalChance) : 0;
 
 			if (playerCaster != null && playerCaster.UseDetailedCombatLog)
-				playerCaster.Out.SendMessage($"BaseDamage: {baseDamage:0.##} | SpecMod: {variance:0.##} ({minVariance:0.00}~{maxVariance:0.00})", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+				playerCaster.Out.SendMessage($"BaseDamage: {baseDamage:0.##} | SpecMod: {variance:0.##} ({minVariance:0.00}~{maxVariance:0.00})", eChatType.CT_ResistsChanged, eChatLoc.CL_SystemWindow);
 
 			if (Caster.Chance(RandomDeckEvent.CriticalChance, criticalChance))
 			{

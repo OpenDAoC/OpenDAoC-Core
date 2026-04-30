@@ -3,11 +3,8 @@ using DOL.Database;
 using DOL.Events;
 using DOL.GS;
 using DOL.GS.API;
+using DOL.GS.API.Realtime;
 using Google.Api;
-using JWT;
-using JWT.Algorithms;
-using JWT.Exceptions;
-using JWT.Serializers;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
@@ -30,8 +27,6 @@ namespace BlackthornLauncher
         private static bool _initialized = false;
         private static List<BlackthornWebSocket> connectedClients = new List<BlackthornWebSocket>();
         private string connectionToken = null; // Track the token for this specific connection
-        public static ConcurrentDictionary<string, string> AccountTokens = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        public static ConcurrentDictionary<string, string> TokenXAccount = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
 
         public static ConcurrentDictionary<string, BTPlayer> TokenXPlayer = new ConcurrentDictionary<string, BTPlayer>()
@@ -39,14 +34,25 @@ namespace BlackthornLauncher
         };
         public static string GetAccountToken(string accountName)
         {
-            AccountTokens.TryGetValue(accountName, out string token);
-            return token;
+            if (string.IsNullOrWhiteSpace(accountName))
+            {
+                return string.Empty;
+            }
+
+            GameClient connectedClient = ClientService.Instance.GetClientFromAccountName(accountName);
+            if (!string.IsNullOrWhiteSpace(connectedClient?.Account?.AccessToken))
+            {
+                return connectedClient.Account.AccessToken;
+            }
+
+            DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(accountName);
+            return account?.AccessToken ?? string.Empty;
         }
         public static bool GetAccountNameByToken(string token, out string accName)
         {
-            if (TokenXAccount.TryGetValue(token, out string name))
+            if (TryGetCurrentTokenClaims(token, out BlackthornJwtClaims claims))
             {
-                accName = name;
+                accName = claims.AccountName;
                 return true;
             }
             accName = "";
@@ -62,13 +68,67 @@ namespace BlackthornLauncher
             if (client?.Account == null) return "";
             return GetAccountToken(client.Account.Name);
         }
+
+        public static void PushAccountHomeUpdate(string accountName)
+        {
+            string token = GetAccountToken(accountName);
+            if (string.IsNullOrEmpty(token)) return;
+            _ = LauncherSignalRNotifier.NotifyAccountHomeUpdatedAsync(token);
+        }
+
+        public static void PushOpenWindow(string token, WebSocketMessageDto_OpenWindow dto, object extraData = null)
+        {
+            if (string.IsNullOrEmpty(token) || dto == null)
+            {
+                return;
+            }
+
+            string extraDataJson = extraData == null ? null : JsonConvert.SerializeObject(extraData);
+            _ = LauncherSignalRNotifier.NotifyOpenWindowAsync(token, dto.WindowName, dto.Scale, extraDataJson);
+        }
+
+        public static void PushCurrentCraftQueue(string token, List<string> idnbs)
+        {
+            if (string.IsNullOrEmpty(token))
+            {
+                return;
+            }
+
+            _ = LauncherSignalRNotifier.NotifyCurrentCraftQueueAsync(token, idnbs ?? new List<string>());
+        }
+
+        public static bool HasActiveLauncherConnection(string token)
+        {
+            return LauncherSignalRNotifier.HasConnectionsForToken(token);
+        }
+
+        public static System.Threading.Tasks.Task<bool> SendToLauncherAsync(string token, string messageJson)
+        {
+            return LauncherSignalRNotifier.SendTokenMessageAsync(token, messageJson);
+        }
+
+        public static IReadOnlyCollection<string> GetConnectedLauncherTokens()
+        {
+            return LauncherHubConnectionStore.GetConnectedTokens();
+        }
+
+        public static int GetActiveLauncherConnectionCount()
+        {
+            return LauncherHubConnectionStore.CountConnections();
+        }
+
         public static BTPlayer GetPlayerFromToken(string token)
         {
+            if (!TryGetCurrentTokenClaims(token, out BlackthornJwtClaims claims))
+            {
+                return null;
+            }
+
             BTPlayer tokenPlayer;
             TokenXPlayer.TryGetValue(token, out tokenPlayer);
             if (tokenPlayer != null)
             {
-                if (tokenPlayer.Client == null || tokenPlayer.Client.ClientState != GameClient.eClientState.Playing || tokenPlayer.Client.Player.ObjectId != tokenPlayer.ObjectId || tokenPlayer.ObjectState != GameObject.eObjectState.Active)
+                if (tokenPlayer.Client == null || tokenPlayer.Client.Account == null || !string.Equals(tokenPlayer.Client.Account.Name, claims.AccountName, StringComparison.OrdinalIgnoreCase) || tokenPlayer.Client.ClientState != GameClient.eClientState.Playing || tokenPlayer.Client.Player.ObjectId != tokenPlayer.ObjectId || tokenPlayer.ObjectState != GameObject.eObjectState.Active)
                 {
                     TokenXPlayer.TryRemove(token, out tokenPlayer);
                 } else
@@ -76,113 +136,83 @@ namespace BlackthornLauncher
                     return tokenPlayer;
                 }
             }
-            foreach (var player in ClientService.Instance.GetPlayers())
+
+            GameClient client = ClientService.Instance.GetClientFromAccountName(claims.AccountName);
+            BTPlayer playerFromClient = client?.Player as BTPlayer;
+            if (playerFromClient != null && playerFromClient.Client.ClientState == GameClient.eClientState.Playing && playerFromClient.ObjectState == GameObject.eObjectState.Active)
             {
-                string playerToken = GetPlayerToken(player);
-                if (playerToken != null && playerToken == token)
-                {
-                    TokenXPlayer.TryAdd(token, player as BTPlayer);
-                    return player as BTPlayer;
-                }
+                TokenXPlayer[token] = playerFromClient;
+                return playerFromClient;
             }
+
             return null;
         }
 
         /// <summary>
-        /// Clean up stale tokens from AccountTokens dictionary for tokens that are no longer in AllOpenSockets
+        /// Clean up cached player references for tokens that no longer have active launcher connections
         /// </summary>
         public static void CleanupStaleTokens()
         {
-            var staleTokens = AccountTokens
-                .Where(kvp => !BTWebSocketServer.AllOpenSockets.ContainsKey(kvp.Value))
-                .Select(kvp => kvp.Key)
+            var staleTokens = TokenXPlayer.Keys
+            .Where(token => !HasActiveLauncherConnection(token))
                 .ToList();
 
             int cleaned = 0;
-            foreach (var account in staleTokens)
+            foreach (var token in staleTokens)
             {
-                if (AccountTokens.TryRemove(account, out string removedToken))
+                if (TokenXPlayer.TryRemove(token, out _))
                 {
-                    // Clean ALL three dictionaries
-                    TokenXAccount.TryRemove(removedToken, out _);
-                    TokenXPlayer.TryRemove(removedToken, out _);
                     cleaned++;
                 }
             }
 
             if (cleaned > 0)
             {
-                log.Info($"Cleaned up {cleaned} stale tokens (Active: {AccountTokens.Count})");
+                log.Info($"Cleaned up {cleaned} stale player token references");
             }
 
-            // Also clean zombie sockets (sockets without valid game clients)
+            // Also clean zombie launcher mappings (tokens without valid clients or current access tokens)
             CleanupZombieSockets();
         }
 
         /// <summary>
-        /// Clean up zombie WebSocket connections that don't have valid game clients
+        /// Clean up cached token mappings that don't have valid game clients or current access tokens
         /// </summary>
         private static void CleanupZombieSockets()
         {
-            var zombieSockets = new List<string>();
+            var zombieTokens = new List<string>();
 
-            foreach (var socketEntry in BTWebSocketServer.AllOpenSockets)
+            foreach (var token in TokenXPlayer.Keys)
             {
-                string token = socketEntry.Key;
-
-                // Check if this token has a valid account
-                if (!TokenXAccount.TryGetValue(token, out string accountName))
+                if (!BlackthornJwtHelper.TryDecode(token, out BlackthornJwtClaims claims, out _))
                 {
-                    zombieSockets.Add(token);
+                    zombieTokens.Add(token);
                     continue;
                 }
 
-                // Check if this is the current token for this account (defensive layer)
-                // If a new token was created for this account, this old token should be cleaned up
-                if (AccountTokens.TryGetValue(accountName, out string currentToken) && currentToken != token)
+                string accountName = claims.AccountName;
+
+                if (!string.Equals(GetAccountToken(accountName), token, StringComparison.Ordinal))
                 {
-                    log.Debug($"Found old token for {accountName} - current token differs, marking as zombie");
-                    zombieSockets.Add(token);
+                    log.Debug($"Found old token for {accountName} - current token differs, removing cached launcher mapping");
+                    zombieTokens.Add(token);
                     continue;
                 }
 
-                // Check if there is a valid game client for this account
-                if (ClientService.Instance.GetClientFromAccountName(accountName) == null)
+                if (!HasActiveLauncherConnection(token) || ClientService.Instance.GetClientFromAccountName(accountName) == null)
                 {
-                    zombieSockets.Add(token);
+                    zombieTokens.Add(token);
                 }
             }
 
-            // Clean up zombie sockets
-            if (zombieSockets.Count > 0)
+            if (zombieTokens.Count > 0)
             {
-                foreach (var token in zombieSockets)
+                foreach (var token in zombieTokens)
                 {
-                    if (BTWebSocketServer.AllOpenSockets.TryRemove(token, out var socket))
-                    {
-                        try
-                        {
-                            socket?.Dispose();
-                        }
-                        catch { }
-                    }
-
-                    // Clean up associated data
-                    var accountsToRemove = AccountTokens
-                        .Where(kvp => kvp.Value == token)
-                        .Select(kvp => kvp.Key)
-                        .ToList();
-
-                    foreach (var account in accountsToRemove)
-                    {
-                        AccountTokens.TryRemove(account, out _);
-                    }
-
-                    TokenXAccount.TryRemove(token, out _);
                     TokenXPlayer.TryRemove(token, out _);
                 }
 
-                log.Info($"Cleaned up {zombieSockets.Count} zombie WebSocket connections");
+                log.Info($"Cleaned up {zombieTokens.Count} zombie launcher token mappings");
             }
         }
 
@@ -210,17 +240,11 @@ namespace BlackthornLauncher
         {
             if (sender is GameClient client && client.Account != null)
             {
-                string accountName = client.Account.Name;
-                if (AccountTokens.TryGetValue(accountName, out string token))
+                string token = client.Account.AccessToken;
+                if (!string.IsNullOrEmpty(token) && !HasActiveLauncherConnection(token))
                 {
-                    // Only cleanup if WebSocket is also gone
-                    if (!BTWebSocketServer.AllOpenSockets.ContainsKey(token))
-                    {
-                        AccountTokens.TryRemove(accountName, out _);
-                        TokenXAccount.TryRemove(token, out _);
-                        TokenXPlayer.TryRemove(token, out _);
-                        log.Debug($"Cleaned up token on client disconnect for {accountName}");
-                    }
+                    TokenXPlayer.TryRemove(token, out _);
+                    log.Debug($"Cleaned up token on client disconnect for {client.Account.Name}");
                 }
             }
         }
@@ -279,22 +303,9 @@ namespace BlackthornLauncher
             log.Info($"WebSocket OnClose called");
             log.Info($"WebSocket OnClose called");
             connectedClients.Remove(this);
-            
-            // Clean up from AccountTokens dictionary if we have a token for this connection
+
             if (!string.IsNullOrEmpty(connectionToken))
             {
-                var accountsToRemove = AccountTokens
-                    .Where(kvp => kvp.Value == connectionToken)
-                    .Select(kvp => kvp.Key)
-                    .ToList();
-
-                foreach (var account in accountsToRemove)
-                {
-                    AccountTokens.TryRemove(account, out _);
-                    log.Info($"Removed account token for {account} on WebSocket close");
-                }
-                
-                // Also clean up from TokenXPlayer if this token exists there
                 TokenXPlayer.TryRemove(connectionToken, out _);
             }
         }
@@ -360,6 +371,13 @@ namespace BlackthornLauncher
 
             //WebSocketMessage message = Newtonsoft.Json.JsonConvert.DeserializeAnonymousType
         }
+
+        public static bool TryGetCurrentTokenClaims(string token, out BlackthornJwtClaims claims)
+        {
+            claims = null;
+            return BlackthornJwtHelper.TryDecode(token, out claims, out _)
+                && string.Equals(GetAccountToken(claims.AccountName), token, StringComparison.Ordinal);
+        }
     }
 
     public enum BTWebSocketMessageType : int
@@ -380,7 +398,8 @@ namespace BlackthornLauncher
         Dialog = 14,
         ItemDelve = 15,
         CurrentCraftQueue = 16,
-        SpecSwap = 17
+        SpecSwap = 17,
+        AccountHomeUpdate = 18
     }
     public class WebSocketBaseMessage
     {
@@ -407,37 +426,19 @@ namespace BlackthornLauncher
         {
             WebSocketMessageDto_Login type = Newtonsoft.Json.JsonConvert.DeserializeObject<WebSocketMessageDto_Login>(data);
 
-            try
+            if (BlackthornJwtHelper.TryDecode(type.jwt, out BlackthornJwtClaims claims, out string error))
             {
-                IJsonSerializer serializer = new JsonNetSerializer();
-                IDateTimeProvider provider = new UtcDateTimeProvider();
-                IJwtValidator validator = new JwtValidator(serializer, provider);
-                IBase64UrlEncoder urlEncoder = new JwtBase64UrlEncoder();
-                IJwtDecoder decoder = new JwtDecoder(serializer, validator, urlEncoder, ApiHost.algorithm);
+                if (string.Equals(BlackthornWebSocket.GetAccountToken(claims.AccountName), type.jwt, StringComparison.Ordinal))
+                {
+                    return type.jwt;
+                }
 
-                var json = decoder.Decode(type.jwt);
-                dynamic obj = Newtonsoft.Json.JsonConvert.DeserializeObject<dynamic>(json);
-
-                string account = obj.account;
-                BlackthornWebSocket.AccountTokens.AddOrUpdate(account, type.jwt, (key, oldValue) => type.jwt);
-                BlackthornWebSocket.TokenXAccount.AddOrUpdate(type.jwt, account, (key, oldValue) => account);
-          
-
-                BTWebSocketServer.AllOpenSockets.TryAdd(type.jwt, webSocket);
-                return type.jwt;
+                Console.WriteLine($"Token validation failed: token is no longer current for {claims.AccountName}");
 
             }
-            catch (TokenNotYetValidException)
+            else
             {
-                Console.WriteLine("Token is not valid yet");
-            }
-            catch (TokenExpiredException)
-            {
-                Console.WriteLine("Token has expired");
-            }
-            catch (SignatureVerificationException)
-            {
-                Console.WriteLine("Token has invalid signature");
+                Console.WriteLine($"Token validation failed: {error}");
             }
             /*
             var token = new JwtSecurityToken(type.jwt);
@@ -447,7 +448,6 @@ namespace BlackthornLauncher
             }
             string account = token.Claims.Where(a => a.Type == "account").FirstOrDefault()?.Value;
             Console.WriteLine($"account {account}");
-            BlackthornWebSocket.AccountTokens.AddOrUpdate(account, type.jwt, (key, oldValue) => type.jwt);
             Console.WriteLine("Done");*/
             return null;
         }

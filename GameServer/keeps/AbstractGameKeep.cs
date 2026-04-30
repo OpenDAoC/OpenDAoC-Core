@@ -763,7 +763,8 @@ namespace DOL.GS.Keeps
 				return 0;
 
 			var amount = CalculRP();
-			this.Guild.RealmPoints+=amount;
+			this.Guild.RealmPoints     += amount;
+			this.Guild.CurrentWeekRps  += amount;
 
 			return timer.Interval;
 		}

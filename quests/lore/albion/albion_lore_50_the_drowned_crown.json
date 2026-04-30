@@ -1,0 +1,191 @@
+{
+  "id": "albion_lore_50_the_drowned_crown",
+  "questId": 9250,
+  "name": "Lore of Albion: The Drowned Crown",
+  "category": "lore/albion",
+  "realm": 1,
+  "questDependency": "Lore of Albion: The March Claim",
+  "storytext": "Pennine proved the challenge has become articulate. It is no longer enough for Albion's enemies to disrupt duty, road, or household. Something is now willing to offer an alternate keeping of the realm. Gerol knows there is only one place left to test what that means fully: Lyonesse, drowned yet never absent from Albion's deeper imagination. If the west there remembers sovereignty as clearly as Snowdonia remembered oath and the Barrows remembered household, then the chain's argument will at last be complete. Laius' Spirit is the right witness for this final descent, because only a dead thing still loyal to Albion can tell you whether the drowned claim you are about to hear is grief, blasphemy, or a challenge made in the proper old manner.",
+  "summary": "Carry Gerol's tablet to Lyonesse, hear Laius' warning about the drowned claim, name Albion's peace before the drowned host, break the soldiers and priests answering it, and return with the final judgment of the whole chain.",
+  "acceptText": "Take the tablet west one last time. Speak first with Laius' Spirit, for he knows what remains loyal and what only sounds loyal after death. Then go into Lyonesse, raise Albion's claim before the drowned host, strike down the soldiers and priests who answer for the rival sovereignty there, and bring the tablet back to me when you have heard the west's reply with your own ears.",
+  "finishText": "Gerol says the chain has reached its last and hardest truth. Albion's old order is remembered strongly enough to be judged, challenged, and rivaled on its own terms. The answer cannot be panic or nostalgia. It must be rightful peace carried deliberately, with all the burdens that made it peace in the first place.",
+  "minLevel": 50,
+  "maxLevel": 50,
+  "recommendedLevel": 50,
+  "moneyReward": 7000,
+  "expReward": 0,
+  "repeatable": false,
+  "startObject": {
+    "Name": "Master Gerol",
+    "RegionID": 239
+  },
+  "metadata": {
+    "realmName": "Albion",
+    "tier": 50,
+    "chapterRole": "sovereignty is challenged and judged",
+    "overarchingStory": "Albion's king's peace is being challenged piece by piece in the realm's own old language of road, stone, household, and oath.",
+    "route": "Salisbury Plains -> Lyonesse -> Salisbury Plains",
+    "databaseAnchors": {
+      "overlandRegionId": 239,
+      "zones": [ "Salisbury Plains", "Lyonesse" ],
+      "mobs": [ "danaoin soldier", "priest of arawn" ],
+      "npcs": [ "Master Gerol", "Laius' Spirit" ],
+      "items": [ "Carved_Tablet,_1_of_3" ]
+    }
+  },
+  "steps": [
+    {
+      "stepId": "albion-lore-50-gerol",
+      "order": 1,
+      "type": "talk_to_npc",
+      "description": "Hear Master Gerol explain why Lyonesse must answer the chain's last question.",
+      "targetCount": 1,
+      "npcName": "Master Gerol",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Road, household, oath, and march have all answered. Only sovereignty remains. Lyonesse is the proper place for that trial, because drowned things remember legitimacy with a bitterness the living rarely match. If Albion is to answer this challenge honestly, it must hear the west's claim in full and refuse it lawfully, not merely fear it."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Gerol defines the final Albion chapter plainly: the chain now reaches sovereignty, where the rival peace must either reveal itself as rightful burden or naked usurpation."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-50-tablet",
+      "order": 2,
+      "type": "receive_item_from_npc",
+      "description": "Receive Gerol's carved tablet for the last naming.",
+      "targetCount": 1,
+      "npcName": "Master Gerol",
+      "regionId": 239,
+      "itemId": "Carved_Tablet,_1_of_3"
+    },
+    {
+      "stepId": "albion-lore-50-laius",
+      "order": 3,
+      "type": "talk_to_npc",
+      "description": "Ask Laius' Spirit what sort of answer the drowned west is likely to give.",
+      "targetCount": 1,
+      "npcName": "Laius' Spirit",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Lyonesse remembers not only loss, but precedence. Drowned households, drowned banners, drowned command. If you go there with the tablet, the west will not answer as a mob. It will answer as if it still expects the right to judge who keeps Albion now. If you mean to hear that without yielding to it, answer me with [I will hear the drowned claim and refuse it rightly]."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Laius makes the final danger explicit. Lyonesse will not merely rage. It will claim remembered legitimacy."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-50-whisper-laius",
+      "order": 4,
+      "type": "whisper_to_npc",
+      "description": "Give Laius' Spirit the answer that prepares you to hear Lyonesse lawfully.",
+      "targetCount": 1,
+      "npcName": "Laius' Spirit",
+      "regionId": 239,
+      "phrase": "I will hear the drowned claim and refuse it rightly.",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then go west and keep your mind clear. A rival crown sounds most persuasive when it speaks in the accents of remembered duty."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-50-lyonesse",
+      "order": 5,
+      "type": "travel_to_zone",
+      "description": "Enter Lyonesse and stand where the drowned host has begun answering Albion's claim.",
+      "targetCount": 1,
+      "zoneName": "Lyonesse",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Lyonesse feels neither ruined nor dead in the ordinary way. It feels dispossessed, as though the whole drowned country has been waiting to hear whether Albion still intends to speak for it."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-50-use-tablet",
+      "order": 6,
+      "type": "use_item",
+      "description": "Raise the carved tablet before a drowned muster of danaoin soldiers and let the west answer.",
+      "targetCount": 1,
+      "itemId": "Carved_Tablet,_1_of_3",
+      "prerequisite": {
+        "type": "BeNearMonsters",
+        "monster": "danaoin soldier",
+        "minCount": 4,
+        "failMessage": "You must stand before a drowned muster of danaoin soldiers to force Lyonesse to answer the tablet."
+      },
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The tablet's note does not echo here. It carries. The drowned host tightens formation at once, and the whole western waste seems to answer as if a crown had just been named in open hearing."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-50-danaoin",
+      "order": 7,
+      "type": "kill_enemies",
+      "description": "Defeat danaoin soldiers mustering to uphold the drowned answer.",
+      "targetCount": 4,
+      "mobName": "danaoin soldier",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "These soldiers move like retainers defending rank, not shambling dead. The west is answering in the language of service and sovereign obligation."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-50-arawn-priests",
+      "order": 8,
+      "type": "kill_enemies",
+      "description": "Defeat priests of Arawn sealing the drowned claim into rite and judgment.",
+      "targetCount": 3,
+      "mobName": "priest of arawn",
+      "triggerResults": [
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "With the priests broken, the drowned answer loses its ceremony and stands revealed as usurpation dressed in remembered order."
+        }
+      ]
+    },
+    {
+      "stepId": "albion-lore-50-return-tablet",
+      "order": 9,
+      "type": "give_item_to_npc",
+      "description": "Return the carved tablet to Master Gerol.",
+      "targetCount": 1,
+      "npcName": "Master Gerol",
+      "regionId": 239,
+      "itemId": "Carved_Tablet,_1_of_3",
+      "triggerResults": [
+        {
+          "type": "NPCSay",
+          "data": "Then it is complete. The west heard the claim and answered as a rival sovereignty, not as grief or madness. That is the chain's final proof. Albion is remembered clearly enough by its enemy to be challenged article by article and dignity by dignity. Good. Then Albion must also remember itself clearly enough to answer without flinching."
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "Gerol closes the Albion chain as one argument from first road to final crown. The land still remembers lawful peace, which is why rival order has tried so hard to counterfeit it."
+        }
+      ]
+    }
+  ]
+}

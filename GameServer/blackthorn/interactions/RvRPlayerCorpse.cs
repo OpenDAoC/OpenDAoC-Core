@@ -27,6 +27,7 @@ namespace Blackthorn.GS
 
         // Static cache for base skull templates to avoid database duplication
         private static readonly Dictionary<string, DbItemTemplate> _skullTemplateCache = new();
+        private static readonly Dictionary<eObjectType, List<DbItemTemplate>> _brokenItemTemplateCache = new();
         private static readonly object _templateCacheLock = new();
 
         public const int LOOT_TIME_SECONDS = 2; // Time to loot in seconds
@@ -121,6 +122,25 @@ namespace Blackthorn.GS
                 {
                     _preloadedTemplates[skullId] = template;
                 }
+            }
+
+            PreloadBrokenItemTemplates();
+        }
+
+        private static void PreloadBrokenItemTemplates()
+        {
+            var brokenItemTypes = new[]
+            {
+                eObjectType.BrokenItemHighTier,
+                eObjectType.BrokenItemLowTier,
+            };
+
+            foreach (eObjectType brokenItemType in brokenItemTypes)
+            {
+                IList<DbItemTemplate> templates = GameServer.Instance.IDatabase.SelectObjects<DbItemTemplate>(
+                    DB.Column("Object_Type").IsEqualTo<int>((int)brokenItemType));
+
+                _brokenItemTemplateCache[brokenItemType] = templates.ToList();
             }
         }
 
@@ -658,22 +678,22 @@ namespace Blackthorn.GS
 
         private DbItemTemplate GetBrokenItemTemplate(eRealm playerRealm)
         {
-            IList<DbItemTemplate> candidates;
+            eObjectType brokenItemType = Util.Chance(5)
+                ? eObjectType.BrokenItemHighTier
+                : eObjectType.BrokenItemLowTier;
 
-            if (Util.Chance(5))
-            {
-                candidates = GameServer.Instance.IDatabase.SelectObjects<DbItemTemplate>(
-                    DB.Column("Object_Type").IsEqualTo<int>((int)eObjectType.BrokenItemHighTier)
-                    .And(DB.Column("Realm").IsIn<int>([0, ((int)playerRealm)])));
-            }
-            else
-            {
-                candidates = GameServer.Instance.IDatabase.SelectObjects<DbItemTemplate>(
-                    DB.Column("Object_Type").IsEqualTo<int>((int)eObjectType.BrokenItemLowTier)
-                    .And(DB.Column("Realm").IsIn<int>([0, ((int)playerRealm)])));
-            }
+            if (!_brokenItemTemplateCache.TryGetValue(brokenItemType, out List<DbItemTemplate> cachedTemplates) ||
+                cachedTemplates.Count == 0)
+                return null;
 
-            return candidates.ElementAt(Util.Random(0, candidates.Count - 1));
+            List<DbItemTemplate> candidates = cachedTemplates
+                .Where(template => template.Realm == 0 || template.Realm == (int)playerRealm)
+                .ToList();
+
+            if (candidates.Count == 0)
+                return null;
+
+            return candidates[Util.Random(0, candidates.Count - 1)];
         }
 
         private bool GiveSkullToPlayer(GamePlayer player)

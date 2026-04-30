@@ -1,17 +1,9 @@
-﻿using DOL.AI.Brain;
-using DOL.Database;
-using DOL.GS;
-using DOL.GS.API;
-using DOL.GS.PacketHandler;
-using DOL.GS.ServerProperties;
-using DOL.GS.Utils;
-using DOL.Language;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Numerics;
-using System.Text;
-using System.Threading.Tasks;
+using DOL.GS;
+using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
 
 namespace Blackthorn.GS
 {
@@ -97,7 +89,6 @@ namespace Blackthorn.GS
                 player.MoveTo(jumpToNPC.CurrentRegionID, jumpToNPC.X, jumpToNPC.Y, jumpToNPC.Z, jumpToNPC.Heading);
             } else
             {
-                Console.WriteLine("Nothing to jump to");
             }
 
         }

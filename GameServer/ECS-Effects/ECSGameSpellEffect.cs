@@ -44,6 +44,11 @@ namespace DOL.GS
                 NextTick = StartTick;
         }
 
+        public override long GetNextTick()
+        {
+            return NextTick > 0 && (PulseFreq > 0 || IsConcentrationEffect()) ? NextTick : base.GetNextTick();
+        }
+
         public override bool IsConcentrationEffect()
         {
             return SpellHandler.Spell.IsConcentration;
@@ -123,7 +128,7 @@ namespace DOL.GS
             int effectiveValue = (int) (value * effectiveness);
 
             if (owner is GamePlayer player && player.UseDetailedCombatLog)
-                player.Out.SendMessage($"BonusCategory: {bonusCategory} | Property: {property}\nValue: {value:0.##} | Effectiveness: {effectiveness:0.##} | EffectiveValue: {effectiveValue}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"BonusCategory: {bonusCategory} | Property: {property}\nValue: {value:0.##} | Effectiveness: {effectiveness:0.##} | EffectiveValue: {effectiveValue}", eChatType.CT_ResistsChanged, eChatLoc.CL_SystemWindow);
 
             GetPropertyIndexer(owner, bonusCategory)[property] += effectiveValue;
         }

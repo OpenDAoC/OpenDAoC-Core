@@ -46,27 +46,7 @@ namespace DOL.GS.Commands
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public void OnCommand(GameClient client, string[] args)
-        {
-            GamePlayer player = client.Player;
-            string token = BlackthornWebSocket.GetPlayerToken(player);
-            if (string.IsNullOrEmpty(token))
-            {
-
-                player.Out.SendMessage($"Please reconnect to the server using the Blackthorn Launcher", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
-                return;
-            }
-            WebSocketMessageDto_OpenWindow iii = new WebSocketMessageDto_OpenWindow()
-            {
-                WindowName = "RealmHonor"
-            };
-
-            dynamic msg = new
-            {
-                Type = BTWebSocketMessageType.OpenWindow,
-                Data = iii
-            };
-            string str = JsonConvert.SerializeObject(msg);
-            BTWebSocketServer.SendTo(token, str);
+        { 
 
 
         }

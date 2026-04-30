@@ -1,13 +1,10 @@
-﻿using DOL.Database;
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+using DOL.Database;
 using DOL.GS.Housing;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace DOL.GS
 {
@@ -136,7 +133,7 @@ namespace DOL.GS
 					if (!ServerProperties.Properties.DISABLE_TUTORIAL && player.Level <= 15)
 						sRet.Append("[Hafheim] (Levels 1-9)\n");
 					sRet.Append("[Mularn] (Levels 10-14)\n[Fort Veldon] (Levels 15-19)\n");
-					sRet.Append("[Audliten] (Levels 20-24)\n[Huginfell] (Levels 25-29)\n[Fort Atla] (Levels 30-34)\n");
+					sRet.Append("[Audliten] (Levels 20-24)\n[Huginfel] (Levels 25-29)\n[Fort Atla] (Levels 30-34)\n");
 					sRet.Append("[Gna Faste] (Levels 35+)\n[Vindsaul Faste] (Levels 35+)\n[Raumarik] (Levels 45+)\n[Malmohus] (Levels 45+)\n");
 					sRet.Append("[Kobold Undercity]");
 					SayTo(player, sRet.ToString());
@@ -313,7 +310,7 @@ namespace DOL.GS
 				case "MULARN":
 				case "FORT VELDON":
 				case "AUDLITEN":
-				case "HUGINFELL":
+				case "HUGINFEL":
 				case "FORT ATLA":
 				case "GNA FASTE":
 				case "RAUMARIK":
@@ -503,7 +500,7 @@ namespace DOL.GS
 					{
 						if (player.Client.Account.PrivLevel > (uint)ePrivLevel.Player)
 						{
-							player.Out.SendMessage("No portal keep found.", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+							player.Out.SendMessage("No portal keep found.", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
 						}
 						return null;
 					}
@@ -547,7 +544,7 @@ namespace DOL.GS
 				}
 
 				// Check if the house at the player's house bind location still exists
-				ArrayList houses = (ArrayList)HouseMgr.GetHousesCloseToSpot((ushort)player.
+				var houses = HouseMgr.GetHousesCloseToSpot((ushort)player.
 					BindHouseRegion, player.BindHouseXpos, player.
 					BindHouseYpos, 700);
 				if (houses.Count == 0)
@@ -558,8 +555,8 @@ namespace DOL.GS
 				}
 
 				// Check if the house at the player's house bind location contains a bind stone
-				House targetHouse = (House)houses[0];
-				IDictionary<uint, DbHouseHookPointItem> hookpointItems = targetHouse.HousepointItems;
+				House targetHouse = houses[0];
+				var hookpointItems = targetHouse.HousePointItems;
 				Boolean hasBindstone = false;
 
 				foreach (KeyValuePair<uint, DbHouseHookPointItem> targetHouseItem in hookpointItems)

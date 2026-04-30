@@ -107,10 +107,6 @@ namespace DOL.GS
 		{
 			get 
 			{ 
-				if (EchoCamp != null)
-				{
-					return (byte)(m_size * 2);
-				}
 				return m_size; 
 			}
 			set
@@ -690,7 +686,7 @@ namespace DOL.GS
 		/// we dont need to calculate things like AI if mob is in no way
 		/// visible to at least one player
 		/// </summary>
-		public virtual bool IsVisibleToPlayers => GameLoop.GameLoopTime - m_lastVisibleToPlayerTick < VISIBLE_TO_PLAYER_SPAN;
+		public virtual bool IsVisibleToPlayers => EchoCamp != null || GameLoop.GameLoopTime - m_lastVisibleToPlayerTick < VISIBLE_TO_PLAYER_SPAN;
 
 		/// <summary>
 		/// Gets or sets the spawnposition of this npc
@@ -1132,13 +1128,13 @@ namespace DOL.GS
             LoadTemplate(NpcTemplateMgr.GetTemplate(dbMob.NPCTemplateID)); // Returns a random template if multiple with the same ID exist.);
 		}
 
-		public bool HasTag(string tag)
+		public bool HasTag(String tag)
 		{
 			return Tags.FirstOrDefault(a => a.Key == tag) != null;
 		}
-		private static List<NPCEntityTag> LoadEntityTags(string mobId)
+		private static List<NPCEntityTag> LoadEntityTags(String mobId)
 		{
-			if (string.IsNullOrWhiteSpace(mobId))
+			if (String.IsNullOrWhiteSpace(mobId))
 				return [];
 
 			if (!_entityTagsByMobId.TryGetValue(mobId, out NPCEntityTag[] mobTags) || mobTags.Length == 0)
@@ -1159,30 +1155,30 @@ namespace DOL.GS
 			_entityTagsByMobId = BuildEntityTagsCache(allEntityTagMobs);
 		}
 
-		private static ConcurrentDictionary<string, NPCEntityTag[]> BuildEntityTagsCache(IList<DbEntityTagMob> allEntityTagMobs)
+		private static ConcurrentDictionary<String, NPCEntityTag[]> BuildEntityTagsCache(IList<DbEntityTagMob> allEntityTagMobs)
 		{
 			if (allEntityTagMobs == null || allEntityTagMobs.Count == 0)
-				return new ConcurrentDictionary<string, NPCEntityTag[]>(StringComparer.OrdinalIgnoreCase);
+				return new ConcurrentDictionary<String, NPCEntityTag[]>(StringComparer.OrdinalIgnoreCase);
 
-			return new ConcurrentDictionary<string, NPCEntityTag[]>(allEntityTagMobs
-				.Where(row => !string.IsNullOrWhiteSpace(row.MobID) && !string.IsNullOrWhiteSpace(row.TagID))
+			return new ConcurrentDictionary<String, NPCEntityTag[]>(allEntityTagMobs
+				.Where(row => !String.IsNullOrWhiteSpace(row.MobID) && !String.IsNullOrWhiteSpace(row.TagID))
 				.GroupBy(row => row.MobID, StringComparer.OrdinalIgnoreCase)
 				.ToDictionary(
 					group => group.Key,
 					group => group.Select(row => new NPCEntityTag
 					{
 						Key = row.TagID,
-						Value = row.Value ?? string.Empty
+						Value = row.Value ?? String.Empty
 					}).ToArray(),
 					StringComparer.OrdinalIgnoreCase));
 		}
 
-		public static void AddOrUpdateEntityTagCache(string mobId, string key, string value)
+		public static void AddOrUpdateEntityTagCache(String mobId, String key, String value)
 		{
-			if (string.IsNullOrWhiteSpace(mobId) || string.IsNullOrWhiteSpace(key))
+			if (String.IsNullOrWhiteSpace(mobId) || String.IsNullOrWhiteSpace(key))
 				return;
 
-			string safeValue = value ?? string.Empty;
+			String safeValue = value ?? String.Empty;
 			_entityTagsByMobId.AddOrUpdate(
 				mobId,
 				_ => [new NPCEntityTag { Key = key, Value = safeValue }],
@@ -1200,9 +1196,9 @@ namespace DOL.GS
 				});
 		}
 
-		public static bool RemoveEntityTagFromCache(string mobId, string key)
+		public static bool RemoveEntityTagFromCache(String mobId, String key)
 		{
-			if (string.IsNullOrWhiteSpace(mobId) || string.IsNullOrWhiteSpace(key))
+			if (String.IsNullOrWhiteSpace(mobId) || String.IsNullOrWhiteSpace(key))
 				return false;
 
 			while (_entityTagsByMobId.TryGetValue(mobId, out NPCEntityTag[] existing))
@@ -1213,7 +1209,7 @@ namespace DOL.GS
 
 				if (updated.Length == 0)
 				{
-					if (_entityTagsByMobId.TryRemove(new KeyValuePair<string, NPCEntityTag[]>(mobId, existing)))
+					if (_entityTagsByMobId.TryRemove(new KeyValuePair<String, NPCEntityTag[]>(mobId, existing)))
 						return true;
 				}
 				else if (_entityTagsByMobId.TryUpdate(mobId, updated, existing))
@@ -1225,12 +1221,12 @@ namespace DOL.GS
 			return false;
 		}
 
-		public void AddOrUpdateEntityTag(string key, string value)
+		public void AddOrUpdateEntityTag(String key, String value)
 		{
-			if (string.IsNullOrWhiteSpace(key))
+			if (String.IsNullOrWhiteSpace(key))
 				return;
 
-			string safeValue = value ?? string.Empty;
+			String safeValue = value ?? String.Empty;
 			int existingIndex = Tags.FindIndex(tag => string.Equals(tag.Key, key, StringComparison.OrdinalIgnoreCase));
 
 			if (existingIndex >= 0)
@@ -1241,9 +1237,9 @@ namespace DOL.GS
 			AddOrUpdateEntityTagCache(InternalID, key, safeValue);
 		}
 
-		public bool RemoveEntityTag(string key)
+		public bool RemoveEntityTag(String key)
 		{
-			if (string.IsNullOrWhiteSpace(key))
+			if (String.IsNullOrWhiteSpace(key))
 				return false;
 
 			int removedCount = Tags.RemoveAll(tag => string.Equals(tag.Key, key, StringComparison.OrdinalIgnoreCase));
@@ -1865,12 +1861,14 @@ namespace DOL.GS
 				}
 			}
 
-            // Data driven reward quests 
             lock (_dataQuestsLock)
             {
                 foreach (DQRewardQ quest in RewardQuestList)
-                {
+                { 
 					if (quest == null) return false;
+					if (quest is AreaQuest) return false;
+					if (QuestsPartOf.Any(a => a.ID == quest.ID)) return false;
+					
                     if (quest.CheckQuestQualification(this, player))
                     {
                         return true;
@@ -1891,11 +1889,15 @@ namespace DOL.GS
 		{
 			foreach (var pair in player.QuestList)
 			{
-                // Handle Data Reward Quest here. 
+                // Handle Data Reward Quest here.
 
 
                 if (pair.Key is DQRewardQ dqrQuest && dqrQuest.CurrentGoal != null)
                 {
+					if (dqrQuest is AreaQuest)
+					{
+						continue;
+					}
                     if (dqrQuest != null && dqrQuest.CheckGoalsCompleted() && dqrQuest.FinisherInternalIDs.Contains(this.InternalID))
                     {
                         return true;
@@ -2141,9 +2143,7 @@ namespace DOL.GS
 		public override void OnUpdateOrCreateForPlayer()
 		{
 			m_lastVisibleToPlayerTick = GameLoop.GameLoopTime;
-
-			if (Brain != null && !Brain.ServiceObjectId.IsActive)
-				Brain.Start();
+			Brain?.Start();
 		}
 
 		/// <summary>
@@ -2895,6 +2895,24 @@ namespace DOL.GS
 				list.Add($"QuestBodyTypes: {string.Join(',', BTBodyTypes)}");
 
 			}
+			if (QuestsPartOf.Count > 0)
+			{
+				List<string> questLines = new List<string>();
+				var activeQuests = QuestsPartOf.Where(a => a is AreaQuest && a.IsActive).ToArray();
+				if (activeQuests.Length == 1)
+				{
+					list.Add($"Target of the quest: {activeQuests.FirstOrDefault().Name}");
+				}
+				else
+				{
+					list.Add($"Target of the quests:");
+					foreach (var qq in activeQuests)
+					{
+						list.Add(qq.Name);
+					}
+				}
+
+			}
 
 
             if (player is BTPlayer btp)
@@ -3039,7 +3057,7 @@ namespace DOL.GS
 						}
 						foreach (var quest in this.DQRewardQList)
 						{
-							txt += $"{quest.Name} - ({quest.Level}-{quest.MaxLevel})\n";
+							txt += $"{quest.Name} - ({quest.Level}-{quest.MaxLevel}) {quest.GetType().FullName}\n";
 						}
 						SayTo(player, txt);
 					}
@@ -3384,10 +3402,10 @@ namespace DOL.GS
 
 			if (killer != null)
 			{
-				Message.SystemToArea(this, $"{GetName(0, true)} dies!", eChatType.CT_PlayerDied, killer);
+				Message.SystemToArea(this, $"{GetName(0, true)} dies!", eChatType.CT_OthersDeath, killer);
 
 				if (killer is GamePlayer player)
-					player.Out.SendMessage($"{GetName(0, true)} dies!", eChatType.CT_PlayerDied, eChatLoc.CL_SystemWindow);
+					player.Out.SendMessage($"{GetName(0, true)} dies!", eChatType.CT_OthersDeath, eChatLoc.CL_SystemWindow);
 
 				// Deal out experience, realm points, loot... Based on server rules.
 				performanceMeasurer?.Start("ServerRules.OnNpcKilled");
@@ -3571,11 +3589,6 @@ namespace DOL.GS
 			{
 				if (CurrentZone == null) return 0;
 				if (m_respawnInterval < 0) return m_respawnInterval;
-
-				if (EchoCamp != null)
-				{
-					return 1000 * 60 * 100;
-				}
 
 				int nearbyPlayers = m_PlayersInRadiusCache.GetOrUpdate(() =>
 				{
@@ -4876,6 +4889,19 @@ namespace DOL.GS
 				base.MaxSpeedBase = value;
 			}
 		}
+
+        //[bt]
+        private readonly ConcurrentDictionary<DQRewardQ, byte> _questsPartOf = new();
+
+        /// <summary>
+        /// Quests this NPC is part of.
+        /// Thread-safe for concurrent add/read/enumeration.
+        /// </summary>
+        public ICollection<DQRewardQ> QuestsPartOf => _questsPartOf.Keys;
+
+        public bool AddQuestPartOf(DQRewardQ quest) => _questsPartOf.TryAdd(quest, 0);
+
+        public bool RemoveQuestPartOf(DQRewardQ quest) => _questsPartOf.TryRemove(quest, out _);
     }
 
 }

@@ -360,10 +360,6 @@ namespace DOL.Database
                         {
                             log.ErrorFormat("Error deleting data object from table {0} Object = {1} --- keyvalue changed? {2}\n{3}", tableHandler.TableName, result.DataObject, command, Environment.StackTrace);
                             //[BT extra logging]
-                            if (result.DataObject is DbItemData id)
-                            {
-                                log.ErrorFormat($"DbItemData Id_nb: {id.Id_nb}, IsPersisted: {id.IsPersisted}, IsDeleted: {id.IsDeleted}");
-                            }
                             if (result.DataObject is DbInventoryItem im)
                             {
                                 log.ErrorFormat("DbInventoryItem Id_nb: {0}, OwnerID: {1}, IsPersisted: {2}, IsDeleted: {3}", im.Id_nb, im.OwnerID, im.IsPersisted, im.IsDeleted);

@@ -249,6 +249,17 @@ namespace DOL.GS.Commands
 
                 targets.Add(pet);
                 primaryTarget = pet;
+
+                // Also buff sub-pets controlled by the main pet (e.g. bonedancer minions).
+                IControlledBrain[] subPetList = pet.ControlledNpcList;
+                if (subPetList != null)
+                {
+                    foreach (IControlledBrain subBrain in subPetList)
+                    {
+                        if (subBrain?.Body is GameNPC subPet && client.Player.IsWithinRadius(subPet, RANGE))
+                            targets.Add(subPet);
+                    }
+                }
             }
             else
             {
@@ -638,7 +649,20 @@ namespace DOL.GS.Commands
                     if (spell.Target == eSpellTarget.SELF && resolvedTarget != Caster)
                         continue;
 
-                    if (spell.Clone() is not Spell clonedSpell)
+                    // Apply bolster spell upgrade if the caster is bolstered (e.g. Thidranki).
+                    // Follows the same pattern as CastingComponent to produce the upgraded version.
+                    Spell spellToApply = spell;
+                    if (Caster is GamePlayer casterPlayer &&
+                        casterPlayer.Bolstered &&
+                        casterPlayer.BolsterSpellMap != null &&
+                        casterPlayer.BolsterSpellMap.TryGetValue(spell.ID, out Spell bolsteredSpell))
+                    {
+                        spellToApply = new Spell(bolsteredSpell, bolsteredSpell.SpellType);
+                        spellToApply.Name = spell.Name;
+                        spellToApply.ID = spell.ID;
+                    }
+
+                    if (spellToApply.Clone() is not Spell clonedSpell)
                         continue;
 
                     clonedSpell.CastTime = 0;

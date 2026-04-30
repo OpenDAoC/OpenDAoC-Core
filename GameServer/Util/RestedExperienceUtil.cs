@@ -5,6 +5,8 @@ namespace DOL.GS
 {
     public static class RestedExperienceUtil
     {
+        private const float HOURS_FOR_FULL_RESTED_BUFFER = 168f;
+
         // Maximum rested buffer units a player can accumulate.
         public const long MAX_RESTED_BUFFER = 50000;
 
@@ -18,8 +20,8 @@ namespace DOL.GS
             if (timeInHours < 0)
                 return 0f;
 
-            // Using the specified cubic scaling formula
-            float bonus = 500f * (float)Math.Pow(timeInHours / 168f, 3);
+            // Rested bonus now scales linearly with offline time up to one full week.
+            float bonus = 500f * (float)(timeInHours / HOURS_FOR_FULL_RESTED_BUFFER);
             return Math.Min(500f, bonus);
         }
 

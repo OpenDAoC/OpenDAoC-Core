@@ -79,6 +79,11 @@ namespace DOL.GS.Quests
             get;
             set;
         }
+        public string TriggersJson
+        {
+            get;
+            set;
+        }
         public List<string> InteractInternalIDs
         {
             get;
@@ -125,6 +130,7 @@ namespace DOL.GS.Quests
                 m_yOffset = dbStep.YOffset;
                 m_zoneID = dbStep.ZoneID;
                 MessageOnAdvance = dbStep.MessageOnAdvance;
+                TriggersJson = dbStep.TriggersJson;
                 InteractInternalIDs = dbStep.InteractInternalIDs.Split(',').ToList();
             }
             
@@ -155,6 +161,7 @@ namespace DOL.GS.Quests
                 m_zoneID = step.ZoneID;
                 Target = step.RepeatNo;
                 MessageOnAdvance = step.MessageOnAdvance;
+                TriggersJson = step.TriggersJson;
                 InteractInternalIDs = !string.IsNullOrEmpty(step.InteractInternalIDs) ? step.InteractInternalIDs.Split(';').ToList() : new List<string>();
 
             } else
@@ -203,6 +210,7 @@ namespace DOL.GS.Quests
             m_xOffset = sourceGoal.m_xOffset;
             m_yOffset = sourceGoal.m_yOffset;
             MessageOnAdvance = sourceGoal.MessageOnAdvance;
+            TriggersJson = sourceGoal.TriggersJson;
             InteractInternalIDs = sourceGoal.InteractInternalIDs;
             IsActive = sourceGoal.IsActive;
 

@@ -27,7 +27,9 @@ namespace DOL.GS
         {
             2,
             4,
-            9
+            9,
+            IntroductionToCraftingQuest.INTRODUCTION_TO_CRAFTING_QUEST_ID,
+            BackupStyleTutorialQuest.BACKUP_STYLE_TUTORIAL_QUEST_ID
         };
 
         public static List<BTUIQuest> GetPlayerQuests(BTPlayer player)
@@ -188,10 +190,14 @@ namespace DOL.GS
                     {
                         availableQuest.Markers = new List<BTUIMapMarker>();
                     }
+                    availableQuest.Markers = new List<BTUIMapMarker>(); 
                     if (quest.Givers == null)
                     {
                         quest.Givers = new List<GameObject>();
                     }
+                    //Currently we don't include quests which give 0 exp
+                    if (availableQuest.ExpReward <= 0) continue;
+
                     stage = 3;
                     foreach (var giver in quest.Givers)
                     {
@@ -235,10 +241,18 @@ namespace DOL.GS
                             if (quest.StartCriteria.ContainsKey("InternalID"))
                             {
                                 string internalId = quest.StartCriteria["InternalID"].ToString();
-                                GameNPC npc = WorldMgr.GetNPCByInternalID(internalId);
-                                if (npc != null)
+                                foreach (string id in internalId.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()))
                                 {
-                                    quest.Givers.Add(npc);
+                                    GameNPC npc = WorldMgr.GetNPCByInternalID(id);
+                                    if (npc == null)
+                                    {
+                                        continue;
+                                    }
+
+                                    if (!quest.Givers.Contains(npc))
+                                    {
+                                        quest.Givers.Add(npc);
+                                    }
                                     if (!npc.DQRewardQList.Contains(quest))
                                     {
                                         npc.DQRewardQList.Add(quest);
@@ -251,10 +265,25 @@ namespace DOL.GS
                     stage = 10;
                     if (quest.Givers.Count > 0)
                     {
-                        string desc = $"Talk to {quest.Givers[0].Name} to start the quest";
+                        bool isAreaQuest = quest is AreaQuest || string.Equals(quest.DBDataQuest?.ClassType, typeof(AreaQuest).FullName, StringComparison.Ordinal);
+                        string desc = $"Talk to {quest.Givers[0]?.Name} to start the quest";
+
+                        if (isAreaQuest)
+                        {
+                            if (quest.Goals.Count > 0)
+                            {
+                                desc = quest.Goals.FirstOrDefault().Description;
+                            } else
+                            {
+                                desc = "Enter the immediate area to start the quest.";
+                            }
+                        }
+                       /* string desc = isAreaQuest
+                            ? quest.de "Enter the immediate area to start the quest."
+                            : $"Talk to {quest.Givers[0].Name} to start the quest";*/
                         if (quest.Givers[0] is GameNPC npc)
                         {
-                            if (npc.LocalTownController != null)
+                            if (!isAreaQuest && npc.LocalTownController != null)
                             {
 
                                 desc = $"Talk to {npc.Name} in {npc.LocalTownController.Name} to start the quest";
@@ -343,7 +372,7 @@ namespace DOL.GS
             //player level 21
 
 
-            List<BTUIQuest> availableQuests = BTCache.GetOrUpdate<List<BTUIQuest>>($"AVAILABLE_QUESTS_{player.Realm}_{player.Level}", () => GetAvailableQuests(player.Realm, player.Level), 60);
+            List<BTUIQuest> availableQuests = BTCache.GetOrUpdate<List<BTUIQuest>>($"AVAILABLE_QUESTSa_{player.Realm}_{player.Level}", () => GetAvailableQuests(player.Realm, player.Level), 60);
             // availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && player.Level <= a.MaxLevel && (int)Math.Abs(a.MaxLevel - player.Level) <= 5).ToList();
             availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && !finishedPlayerQuestIds.Contains(a.ID)).ToList();// && player.Level <= a.MaxLevel && player.Level >= a.MinLevel).ToList();
       
@@ -540,7 +569,7 @@ namespace DOL.GS
             get;
             set;
         }
-        public long ExpReward
+        public float ExpReward
         {
             get;
             set;
