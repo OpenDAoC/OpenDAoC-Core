@@ -18,16 +18,20 @@ namespace DOL.GS
         // Thread-safe storage
         private readonly ConcurrentDictionary<string, LFGPosting> _postingsByCharacter;
         private readonly ConcurrentDictionary<string, LFGPosting> _postingsById;
+        private readonly ConcurrentDictionary<string, byte> _sentStartReminders;
 
         private int _expirationHours;
         private long _lastCleanup;
+        private long _lastStartReminderCheck;
 
         private LFGPostingService()
         {
             _postingsByCharacter = new ConcurrentDictionary<string, LFGPosting>();
             _postingsById = new ConcurrentDictionary<string, LFGPosting>();
+            _sentStartReminders = new ConcurrentDictionary<string, byte>();
             _expirationHours = Properties.LFG_POSTING_EXPIRATION_HOURS;
             _lastCleanup = GameLoop.GameLoopTime;
+            _lastStartReminderCheck = GameLoop.GameLoopTime;
             log.Info("LFGPostingService initialized");
         }
 
@@ -40,12 +44,83 @@ namespace DOL.GS
 
         public override void Tick()
         {
+            if (GameLoop.GameLoopTime - _lastStartReminderCheck > 30000)
+            {
+                SendUpcomingStartReminders();
+                _lastStartReminderCheck = GameLoop.GameLoopTime;
+            }
+
             // Run cleanup every 60 seconds
             if (GameLoop.GameLoopTime - _lastCleanup > 60000)
             {
                 //PerformCleanup();
                 _lastCleanup = GameLoop.GameLoopTime;
             }
+        }
+
+        private void SendUpcomingStartReminders()
+        {
+            var now = DateTime.UtcNow;
+
+            foreach (var posting in _postingsById.Values.ToList())
+            {
+                if (posting?.DBPosting == null || posting.IsExpired())
+                    continue;
+
+                var minutesUntilStart = (posting.DBPosting.StartTime - now).TotalMinutes;
+                if (minutesUntilStart <= 0 || minutesUntilStart > 15)
+                    continue;
+
+                var reminderWindow = minutesUntilStart <= 5 ? "5" : "15";
+                var postingReminderKey = $"{posting.DBPosting.ObjectId}:{reminderWindow}";
+                if (!_sentStartReminders.TryAdd(postingReminderKey, 0))
+                    continue;
+
+                SendStartReminderToPostingParticipants(posting, minutesUntilStart);
+            }
+        }
+
+        private void SendStartReminderToPostingParticipants(LFGPosting posting, double minutesUntilStart)
+        {
+            var minutesText = Math.Max(1, (int)Math.Ceiling(minutesUntilStart));
+            var startText = posting.DBPosting.StartTime.ToLocalTime().ToString("HH:mm");
+            var objective = string.IsNullOrWhiteSpace(posting.DBPosting.Objective)
+                ? $"{posting.ActivityType}"
+                : posting.DBPosting.Objective.Trim();
+            var baseMessage = $"[LFG] {objective} with {posting.DBPosting.CreatorName} starts in {minutesText} minute{(minutesText == 1 ? "" : "s")} ({startText}).";
+
+            var leader = posting.GetCreator();
+            if (leader?.Client?.IsPlaying == true)
+            {
+                var pendingCount = posting.Roles.Sum(role => role.JoinRequests.Count(request => request.IsPending));
+                var leaderMessage = pendingCount > 0
+                    ? $"{baseMessage} You have {pendingCount} pending applicant{(pendingCount == 1 ? "" : "s")} to review."
+                    : $"{baseMessage} Your accepted players have been reminded.";
+
+                SendLfgReminder(leader, leaderMessage);
+            }
+
+            foreach (var request in posting.Roles.SelectMany(role => role.JoinRequests).ToList())
+            {
+                if (request.IsRejected)
+                    continue;
+
+                var player = ClientService.Instance.GetPlayerByID(request.CharacterId);
+                if (player?.Client?.IsPlaying != true)
+                    continue;
+
+                var statusText = request.IsAccepted
+                    ? "You have a reserved slot."
+                    : "Your request is still pending.";
+
+                SendLfgReminder(player, $"{baseMessage} {statusText}");
+            }
+        }
+
+        private static void SendLfgReminder(GamePlayer player, string message)
+        {
+            player.Out.SendMessage(message, eChatType.CT_LookingForGroup, eChatLoc.CL_ChatWindow);
+            player.Out.SendMessage(message, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
         }
 
         public LFGPosting CreatePosting(DbCoreCharacter creator, LFGPostingConfig config)

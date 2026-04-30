@@ -143,6 +143,11 @@ namespace DOL.GS.API
                 catch (Exception ex)
                 {
                     log.Error($"Error handling API request to {routeInfo.Method} {routeInfo.Route}", ex);
+                    if (context.Response.HasStarted)
+                    {
+                        return;
+                    }
+
                     try
                     {
                         context.Response.StatusCode = 500;

@@ -182,7 +182,9 @@ namespace DOL.GS.API
             // ItemsForSale route moved to handler
              
             api.MapGet("/bugs/user", async c => await GetUserBugs.Handle(c));
+            api.MapGet("/bugs/agent/pending", async c => await GetAgentBugQueue.Handle(c));
             api.MapPost("/bugs/report", async c => await ReportBug.Handle(c));
+            api.MapPost("/bugs/validate-report", async c => await ValidateBugReport.Handle(c));
             api.MapPost("/bugs/find-related", async c => await FindRelated.Handle(c)); 
             api.MapPost("/bugs/{ticketId}/vote", async c => await VoteOnTicket.Handle(c));
             api.MapPost("/bugs/{bugId}/edit", async c => await EditBug.Handle(c));

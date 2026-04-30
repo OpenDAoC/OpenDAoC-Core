@@ -11,6 +11,57 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
+    internal static class LfgPostingApiMapper
+    {
+        internal static string BuildGroupSizeLabel(LFGPosting posting)
+        {
+            if (posting == null)
+            {
+                return "Group";
+            }
+
+            if ((eLFGGroupType)posting.DBPosting.GroupType == eLFGGroupType.RealmGathering)
+            {
+                return "Realm Gathering";
+            }
+
+            if ((eLFGGroupType)posting.DBPosting.GroupType == eLFGGroupType.ServerGathering)
+            {
+                return "Server Gathering";
+            }
+
+            if ((eLFGGroupType)posting.DBPosting.GroupType == eLFGGroupType.Raid)
+            {
+                return "Raid";
+            }
+
+            var neededCount = posting.Roles?.Sum(role => role.DBRole?.CountNeeded ?? 0) ?? 0;
+            var totalPartySize = Math.Max(1, neededCount + 1);
+
+            if (totalPartySize >= 8)
+            {
+                return "8-Man";
+            }
+
+            if (totalPartySize >= 6)
+            {
+                return "Full Group";
+            }
+
+            if (totalPartySize >= 4)
+            {
+                return "XP Group";
+            }
+
+            return totalPartySize <= 1 ? "Solo" : "Small Group";
+        }
+
+        internal static int CountPendingRequests(LFGPosting posting)
+        {
+            return posting?.Roles?.Sum(role => role.JoinRequests.Count(request => request.IsPending)) ?? 0;
+        }
+    }
+
     [APIRoute(APIMethod.GET, "/lfg/active-postings", "Get all active LFG postings for pl ayer's realm", runOnGameLoop: true)]
     public class GetActivePostings : InGameRouteHandler
     {
@@ -25,7 +76,12 @@ namespace DOL.GS
         }
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
-            await base.HandleRequest(c, taskCompletionSource); 
+            await base.HandleRequest(c, taskCompletionSource);
+            if (c.Response.HasStarted)
+            {
+                return;
+            }
+
             GameLoopService.Instance.Post(static async state =>
             {
             var (context, accountName, taskCompletionSource) = state;
@@ -95,7 +151,8 @@ namespace DOL.GS
                                 name = ownerCharacter.Name,
                                 level = ownerCharacter.Level,
                                 classId = ownerCharacter.Class,
-                                isMe = ownerCharacter.AccountName == accountName
+                                isMe = ownerCharacter.AccountName == accountName,
+                                realm = ownerCharacter.Realm
                             });
                         }
                     }
@@ -116,6 +173,8 @@ namespace DOL.GS
                                 name = character.Name,
                                 level = character.Level,
                                 classId = character.Class
+                                ,
+                                realm = character.Realm
                             });
                         }
                     }
@@ -153,6 +212,7 @@ namespace DOL.GS
                             creatorCharacterId = p.DBPosting.CreatorCharacterId,
                             creatorName = p.DBPosting.CreatorName,
                             activityType = p.ActivityType.ToString(),
+                            groupSize = LfgPostingApiMapper.BuildGroupSizeLabel(p),
                             timeType = p.TimeType.ToString(),
                             objective = p.DBPosting.Objective,
                             neededRoles = p.Roles.Select(a => new //migth be allocation issue? No idea tbh, shouldn't be getting called that often.. a few times a minute? could also cache..
@@ -174,13 +234,15 @@ namespace DOL.GS
                                         {
                                             id = b.ObjectId,
                                             isPending = b.IsPending,
+                                            isAccepted = b.IsAccepted,
                                             character = new PostingCharacterDto()
                                             {
                                                 id = b.CharacterId,
-                                                name = "Deleted",
-                                                level = 1,
-                                                classId =1,
-                                                isMe = false
+                                            name = "Deleted",
+                                            level = 1,
+                                            classId =1,
+                                            isMe = false,
+                                            realm = 0
                                             }
                                         };
 
@@ -189,13 +251,15 @@ namespace DOL.GS
                                     {
                                         id = b.ObjectId,
                                         isPending = b.IsPending,
+                                        isAccepted = b.IsAccepted,
                                         character = new PostingCharacterDto()
                                         {
                                             id = character.ObjectId,
                                             name = character.Name,
                                             level = character.Level,
                                             classId = character.Class,
-                                            isMe = character.AccountName == accountName
+                                            isMe = character.AccountName == accountName,
+                                            realm = character.Realm
                                         }
                                     };
 
@@ -217,6 +281,8 @@ namespace DOL.GS
                             formattedAge = p.GetFormattedAge(),
                             formattedTimeUntil = p.GetFormattedTimeUntil(),
                             ageColor = p.GetAgeColor(),
+                            pendingRequestCount = LfgPostingApiMapper.CountPendingRequests(p),
+                            externalCode = p.DBPosting.ExternalCode,
                             // Include group member info
                             groupMembers =  groupMembers
                         };
@@ -236,11 +302,14 @@ namespace DOL.GS
                 catch (Exception ex)
                 {
                     log.Error($"[API] Error retrieving active LFG postings: {ex.Message}", ex);
-                    await context.Response.WriteAsJsonAsync(new
+                    if (!context.Response.HasStarted)
                     {
-                        success = false,
-                        error = "An error occurred while retrieving postings"
-                    });
+                        await context.Response.WriteAsJsonAsync(new
+                        {
+                            success = false,
+                            error = "An error occurred while retrieving postings"
+                        });
+                    }
                 }
 
                 taskCompletionSource.SetResult();
@@ -272,6 +341,11 @@ namespace DOL.GS
             set;
         }
         public bool isMe
+        {
+            get;
+            set;
+        }
+        public int realm
         {
             get;
             set;
