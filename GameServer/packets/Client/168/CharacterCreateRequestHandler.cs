@@ -434,6 +434,15 @@ namespace DOL.GS.PacketHandler.Client.v168
             ch.Piety = pdata.Piety;
             ch.Empathy = pdata.Empathy;
             ch.Charisma = pdata.Charisma;
+            ch.StoreBaseStats(
+                pdata.Strength,
+                pdata.Dexterity,
+                pdata.Constitution,
+                pdata.Quickness,
+                pdata.Intelligence,
+                pdata.Piety,
+                pdata.Empathy,
+                pdata.Charisma);
 
             // defaults
             ch.CreationDate = DateTime.Now;
@@ -568,14 +577,14 @@ namespace DOL.GS.PacketHandler.Client.v168
 
                     // check for changed stats.
                     bool flagChangedStats = false;
-                    flagChangedStats |= stats[eStat.STR] != character.Strength;
-                    flagChangedStats |= stats[eStat.CON] != character.Constitution;
-                    flagChangedStats |= stats[eStat.DEX] != character.Dexterity;
-                    flagChangedStats |= stats[eStat.QUI] != character.Quickness;
-                    flagChangedStats |= stats[eStat.INT] != character.Intelligence;
-                    flagChangedStats |= stats[eStat.PIE] != character.Piety;
-                    flagChangedStats |= stats[eStat.EMP] != character.Empathy;
-                    flagChangedStats |= stats[eStat.CHR] != character.Charisma;
+                    flagChangedStats |= stats[eStat.STR] != (character.HasStoredBaseStats ? character.BaseStrength : character.Strength);
+                    flagChangedStats |= stats[eStat.CON] != (character.HasStoredBaseStats ? character.BaseConstitution : character.Constitution);
+                    flagChangedStats |= stats[eStat.DEX] != (character.HasStoredBaseStats ? character.BaseDexterity : character.Dexterity);
+                    flagChangedStats |= stats[eStat.QUI] != (character.HasStoredBaseStats ? character.BaseQuickness : character.Quickness);
+                    flagChangedStats |= stats[eStat.INT] != (character.HasStoredBaseStats ? character.BaseIntelligence : character.Intelligence);
+                    flagChangedStats |= stats[eStat.PIE] != (character.HasStoredBaseStats ? character.BasePiety : character.Piety);
+                    flagChangedStats |= stats[eStat.EMP] != (character.HasStoredBaseStats ? character.BaseEmpathy : character.Empathy);
+                    flagChangedStats |= stats[eStat.CHR] != (character.HasStoredBaseStats ? character.BaseCharisma : character.Charisma);
 
                     if (flagChangedStats)
                     {
@@ -617,6 +626,15 @@ namespace DOL.GS.PacketHandler.Client.v168
                                 character.Piety = stats[eStat.PIE];
                                 character.Empathy = stats[eStat.EMP];
                                 character.Charisma = stats[eStat.CHR];
+                                character.StoreBaseStats(
+                                    stats[eStat.STR],
+                                    stats[eStat.DEX],
+                                    stats[eStat.CON],
+                                    stats[eStat.QUI],
+                                    stats[eStat.INT],
+                                    stats[eStat.PIE],
+                                    stats[eStat.EMP],
+                                    stats[eStat.CHR]);
 
                                 if (log.IsInfoEnabled)
                                     log.Info($"Character {character.Name} Stats updated in cache!");
@@ -719,14 +737,14 @@ namespace DOL.GS.PacketHandler.Client.v168
                         };
 
                         // check for changed stats.
-                        flagChangedStats |= stats[eStat.STR] != character.Strength;
-                        flagChangedStats |= stats[eStat.CON] != character.Constitution;
-                        flagChangedStats |= stats[eStat.DEX] != character.Dexterity;
-                        flagChangedStats |= stats[eStat.QUI] != character.Quickness;
-                        flagChangedStats |= stats[eStat.INT] != character.Intelligence;
-                        flagChangedStats |= stats[eStat.PIE] != character.Piety;
-                        flagChangedStats |= stats[eStat.EMP] != character.Empathy;
-                        flagChangedStats |= stats[eStat.CHR] != character.Charisma;
+                        flagChangedStats |= stats[eStat.STR] != (character.HasStoredBaseStats ? character.BaseStrength : character.Strength);
+                        flagChangedStats |= stats[eStat.CON] != (character.HasStoredBaseStats ? character.BaseConstitution : character.Constitution);
+                        flagChangedStats |= stats[eStat.DEX] != (character.HasStoredBaseStats ? character.BaseDexterity : character.Dexterity);
+                        flagChangedStats |= stats[eStat.QUI] != (character.HasStoredBaseStats ? character.BaseQuickness : character.Quickness);
+                        flagChangedStats |= stats[eStat.INT] != (character.HasStoredBaseStats ? character.BaseIntelligence : character.Intelligence);
+                        flagChangedStats |= stats[eStat.PIE] != (character.HasStoredBaseStats ? character.BasePiety : character.Piety);
+                        flagChangedStats |= stats[eStat.EMP] != (character.HasStoredBaseStats ? character.BaseEmpathy : character.Empathy);
+                        flagChangedStats |= stats[eStat.CHR] != (character.HasStoredBaseStats ? character.BaseCharisma : character.Charisma);
 
                         if (flagChangedStats)
                         {
@@ -774,6 +792,15 @@ namespace DOL.GS.PacketHandler.Client.v168
                                     character.Piety = stats[eStat.PIE];
                                     character.Empathy = stats[eStat.EMP];
                                     character.Charisma = stats[eStat.CHR];
+                                    character.StoreBaseStats(
+                                        stats[eStat.STR],
+                                        stats[eStat.DEX],
+                                        stats[eStat.CON],
+                                        stats[eStat.QUI],
+                                        stats[eStat.INT],
+                                        stats[eStat.PIE],
+                                        stats[eStat.EMP],
+                                        stats[eStat.CHR]);
 
                                     if (log.IsInfoEnabled)
                                         log.InfoFormat("Character {0} Stats updated in cache!", character.Name);
