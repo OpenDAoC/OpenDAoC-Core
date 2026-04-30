@@ -14,14 +14,14 @@ namespace DOL.GS
         {
             Dictionary<eStat, int> stats = new()
             {
-                [eStat.STR] = character.Strength,
-                [eStat.DEX] = character.Dexterity,
-                [eStat.CON] = character.Constitution,
-                [eStat.QUI] = character.Quickness,
-                [eStat.INT] = character.Intelligence,
-                [eStat.PIE] = character.Piety,
-                [eStat.EMP] = character.Empathy,
-                [eStat.CHR] = character.Charisma
+                [eStat.STR] = character.HasStoredBaseStats ? character.BaseStrength : character.Strength,
+                [eStat.DEX] = character.HasStoredBaseStats ? character.BaseDexterity : character.Dexterity,
+                [eStat.CON] = character.HasStoredBaseStats ? character.BaseConstitution : character.Constitution,
+                [eStat.QUI] = character.HasStoredBaseStats ? character.BaseQuickness : character.Quickness,
+                [eStat.INT] = character.HasStoredBaseStats ? character.BaseIntelligence : character.Intelligence,
+                [eStat.PIE] = character.HasStoredBaseStats ? character.BasePiety : character.Piety,
+                [eStat.EMP] = character.HasStoredBaseStats ? character.BaseEmpathy : character.Empathy,
+                [eStat.CHR] = character.HasStoredBaseStats ? character.BaseCharisma : character.Charisma
             };
 
             return Validate(character, stats, out distributedPoints);
