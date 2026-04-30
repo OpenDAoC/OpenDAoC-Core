@@ -308,11 +308,11 @@ namespace Blackthorn.GS
                 case "place of learning":
                     npc.SayTo(wArgs, $"You must seek out Brother Onoloth at Adribard's Retreat. He may know the exact location of " +
                                      $"this [druid sanctuary]. He has studied the druids for many years.");
-                    this.Quest.AdvanceQuestStep();
                     break;
 
                 case "druid sanctuary":
                     npc.SayTo(wArgs, $"Go now. Time is of the essence.");
+                    this.Quest.AdvanceQuestStep();
                     break;
             }
         }
@@ -547,13 +547,13 @@ namespace Blackthorn.GS
                     {
                         npc.SayTo(wArgs, $"Excellent! Now you must use this dagger to slay the [corrupted fellwoods] that serve the dark druid order. " +
                                          $"These trees have become twisted instruments of evil. Keep the dagger with you at all times, it will aid you in your task.");
-                        this.Quest.AdvanceQuestStep();
                     }
                     break;
 
                 case "corrupted fellwoods":
                     npc.SayTo(wArgs, $"There are five of them: Hornbeam, Silver Oaken, Golden Oaken, Knotted, and Gnarled. " +
                                      $"Slay each one and collect the glowing branches they drop. You will find them in Forest Sauvage and the Pennine Mountains.");
+                    this.Quest.AdvanceQuestStep();
                     break;
             }
         }
@@ -777,13 +777,12 @@ namespace Blackthorn.GS
                     trainer.SayTo(wArgs, $"Excellent work, {wArgs.Name}! The Church is most grateful for your service. " +
                                          $"You have broken the [chains] of the druid conspiracy and freed the realm from darkness. " +
                                          $"The cult's influence has been utterly destroyed.");
-
-                    this.Quest.AdvanceQuestStep();
                     break;
 
                 case "chains":
                     trainer.SayTo(wArgs, $"You have proven yourself a true champion of the Church. May your name be remembered " +
                                          $"for generations to come as the one who saved Albion from the druids' curse.");
+                    this.Quest.AdvanceQuestStep();
                     break;
             }
         }
