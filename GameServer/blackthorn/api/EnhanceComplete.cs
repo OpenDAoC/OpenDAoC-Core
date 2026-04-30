@@ -150,7 +150,7 @@ namespace DOL.GS
                     return;
                 }
 
-                if (enhancerPlayer.CraftTimer != null)
+                if (IsTimedActionInProgress(enhancerPlayer))
                 {
                     await context.Response.WriteAsJsonAsync(new EnhancementResult
                     {
@@ -248,6 +248,8 @@ namespace DOL.GS
 
             ClearScheduledEnhancement(player, scheduledEnhancement);
             scheduledEnhancement.Timer?.Stop();
+            if (player != null && ReferenceEquals(player.CraftTimer, scheduledEnhancement.Timer))
+                player.CraftTimer = null;
 
             return scheduledEnhancement.CompletionSource.TrySetResult(new EnhancementResult
             {
@@ -265,6 +267,11 @@ namespace DOL.GS
         {
             if (player?.TempProperties.GetProperty<ScheduledEnhancement>(ScheduledEnhancementProperty, null) == scheduledEnhancement)
                 player.TempProperties.RemoveProperty(ScheduledEnhancementProperty);
+        }
+
+        internal static bool IsTimedActionInProgress(GamePlayer player)
+        {
+            return player?.CraftTimer?.IsAlive == true;
         }
 
         internal static bool TryGetMaterialError(EnhancementPreviewResponse preview, out string error)

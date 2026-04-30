@@ -234,10 +234,10 @@ namespace DOL.GS
                 eCraftingSkill primarySkill = GetPrimaryEnhancementSkill(item);
                 if (primarySkill != eCraftingSkill.NoCrafting)
                     primaryEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, primarySkill);
-
-                secondaryEnhancementSpellcraftPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.SpellCrafting);
-                secondaryEnhancementAlchemyPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.Alchemy);
             }
+
+            secondaryEnhancementSpellcraftPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.SpellCrafting);
+            secondaryEnhancementAlchemyPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.Alchemy);
         }
     }
     

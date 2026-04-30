@@ -128,7 +128,7 @@ namespace DOL.GS
             {
                 var (context, completionSource, enhancerPlayer, targetPlayer, equippedItemIds, selectedCraftSkill) = state;
 
-                if (enhancerPlayer.CraftTimer != null)
+                if (EnhanceComplete.IsTimedActionInProgress(enhancerPlayer))
                 {
                     await context.Response.WriteAsJsonAsync(new
                     {
@@ -263,11 +263,6 @@ namespace DOL.GS
                 return null;
 
             GameInventoryItem previewItem = new GameInventoryItem(item);
-            DbItemData itemData = item.ItemData;
-
-            if ((itemData?.EnhancementType ?? 0) != 0)
-                return null;
-
             EnhancementPreviewResponse preview = selectedCraftSkill.PreviewEnhancement(enhancerPlayer, previewItem, false, true, targetPlayer);
             if (preview != null)
                 return new EnhancementChoice(selectedCraftSkill, preview);

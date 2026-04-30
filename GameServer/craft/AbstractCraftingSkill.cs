@@ -25,6 +25,7 @@ namespace DOL.GS
 		protected static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
 		private bool finishedCraft = false; 
+		private const string CompletedEnhancementTypesMetadataKey = "completedEnhancementTypes";
 		#region Declaration
 		/// <summary>
 		/// the maximum possible range within a player has to be to a forge , lathe ect to craft an item
@@ -1213,11 +1214,17 @@ namespace DOL.GS
 
             string crafterName = EnhancementManager.GetCrafterName(eSkill);
 
-			if (item.ItemData != null && PrimaryEnhancementSkills.Contains(eSkill) && item.ItemData.EnhancementType > 0)
+			if (HasEnhancementOfSkill(item.ItemData, eSkill))
             {
 				return new EnhancementError(eEnhancementError.AlreadyEnhanced);
             }
-			if (item.ItemData != null && SecondaryEnhancementSkills.Contains(eSkill) && item.ItemData.SecondaryEnhancementType > 0)
+
+			if (item.ItemData != null && UsesItemCraftEnhancementSlot(eSkill) && item.ItemData.EnhancementType > 0)
+			{
+				return new EnhancementError(eEnhancementError.AlreadyEnhanced);
+			}
+
+			if (item.ItemData != null && UsesSpecialEffectEnhancementSlot(eSkill) && item.ItemData.SecondaryEnhancementType > 0 && !item.ItemData.SecondaryQualityAssessmentCompleted)
 			{
 				return new EnhancementError(eEnhancementError.AlreadyEnhanced);
 			}
@@ -1290,6 +1297,58 @@ namespace DOL.GS
 
 			return null;
         }
+
+		private static bool UsesItemCraftEnhancementSlot(eCraftingSkill skill)
+		{
+			return skill == eCraftingSkill.WeaponCrafting
+				|| skill == eCraftingSkill.ArmorCrafting
+				|| skill == eCraftingSkill.Fletching
+				|| skill == eCraftingSkill.Tailoring;
+		}
+
+		private static bool UsesSpecialEffectEnhancementSlot(eCraftingSkill skill)
+		{
+			return skill == eCraftingSkill.Alchemy
+				|| skill == eCraftingSkill.SpellCrafting;
+		}
+
+		private static bool HasEnhancementOfSkill(DbItemData itemData, eCraftingSkill skill)
+		{
+			if (itemData == null)
+				return false;
+
+			if (itemData.EnhancementType == (int)skill || itemData.SecondaryEnhancementType == (int)skill)
+				return true;
+
+			ItemMetadata metadata = itemData.GetMetadata();
+			return MetadataContainsEnhancementSkill(metadata, skill);
+		}
+
+		private static bool MetadataContainsEnhancementSkill(ItemMetadata metadata, eCraftingSkill skill)
+		{
+			if (metadata?.AdditionalData == null || !metadata.AdditionalData.TryGetValue(CompletedEnhancementTypesMetadataKey, out object rawValue) || rawValue == null)
+				return false;
+
+			if (rawValue is System.Text.Json.JsonElement jsonElement && jsonElement.ValueKind == System.Text.Json.JsonValueKind.Array)
+			{
+				foreach (System.Text.Json.JsonElement element in jsonElement.EnumerateArray())
+				{
+					if (element.TryGetInt32(out int value) && value == (int)skill)
+						return true;
+				}
+			}
+
+			if (rawValue is IEnumerable<object> values)
+			{
+				foreach (object value in values)
+				{
+					if (Convert.ToInt32(value) == (int)skill)
+						return true;
+				}
+			}
+
+			return false;
+		}
 
 
         /// <summary>
@@ -1518,35 +1577,63 @@ namespace DOL.GS
             DbItemData itemData = new DbItemData
             {
                 ObjectId = inventoryItem.ObjectId,
-                QualityAssessmentXP = 0,
-                SecondaryQualityAssessmentXP = 0,
+                QualityAssessmentXP = itemDataToCopy?.QualityAssessmentXP ?? 0,
+                SecondaryQualityAssessmentXP = itemDataToCopy?.SecondaryQualityAssessmentXP ?? 0,
                 CraftedBy = itemDataToCopy?.CraftedBy ?? string.Empty,
                 AccountCraftedBy = itemDataToCopy?.AccountCraftedBy ?? string.Empty,
                 CraftedInTown = itemDataToCopy?.CraftedInTown ?? string.Empty,
                 IsCrafted = itemDataToCopy?.IsCrafted ?? false,
                 BoughtInTown = itemDataToCopy?.BoughtInTown ?? string.Empty,
                 ItemLevelPreEnhancement = itemDataToCopy?.ItemLevelPreEnhancement ?? originalItem.Level,
+				EnhancedBy = itemDataToCopy?.EnhancedBy ?? string.Empty,
+				AccountEnhancedBy = itemDataToCopy?.AccountEnhancedBy ?? string.Empty,
+				EnhancementType = itemDataToCopy?.EnhancementType ?? 0,
+				QualityAssessmentCompleted = itemDataToCopy?.QualityAssessmentCompleted ?? false,
+				SecondaryEnhancedBy = itemDataToCopy?.SecondaryEnhancedBy ?? string.Empty,
+				AccountSecondaryEnhancedBy = itemDataToCopy?.AccountSecondaryEnhancedBy ?? string.Empty,
+				SecondaryEnhancementType = itemDataToCopy?.SecondaryEnhancementType ?? 0,
+				SecondaryQualityAssessmentCompleted = itemDataToCopy?.SecondaryQualityAssessmentCompleted ?? false,
             };
 
             // Set enhancement fields based on type
-            if (isPrimarySkill)
+            if (UsesSpecialEffectEnhancementSlot(eSkill))
+            {
+                itemData.SecondaryEnhancedBy = enhancer.Name;
+                itemData.AccountSecondaryEnhancedBy = enhancer.AccountName;
+                itemData.SecondaryEnhancementType = (int)eSkill;
+				itemData.SecondaryQualityAssessmentXP = 0;
+				itemData.SecondaryQualityAssessmentCompleted = false;
+            }
+            else if (isPrimarySkill)
             {
                 itemData.EnhancedBy = enhancer.Name;
                 itemData.AccountEnhancedBy = enhancer.AccountName;
-                itemData.EnhancementType = (int)eSkill; 
+                itemData.EnhancementType = (int)eSkill;
+				itemData.QualityAssessmentXP = 0;
+				itemData.QualityAssessmentCompleted = false;
             }
             else
             {
                 // Fallback for other skills
-                itemData.EnhancedBy = enhancer.Name;
-                itemData.AccountEnhancedBy = enhancer.AccountName;
-                itemData.EnhancementType = (int)eSkill;
+                itemData.SecondaryEnhancedBy = enhancer.Name;
+                itemData.AccountSecondaryEnhancedBy = enhancer.AccountName;
+                itemData.SecondaryEnhancementType = (int)eSkill;
+				itemData.SecondaryQualityAssessmentXP = 0;
+				itemData.SecondaryQualityAssessmentCompleted = false;
             }
 
 			ItemMetadata md = itemDataToCopy != null ? itemDataToCopy.GetMetadata() : null;
 			if (md == null)
 			{
 				md = new ItemMetadata();
+			}
+			if (itemDataToCopy?.QualityAssessmentCompleted == true && itemDataToCopy.EnhancementType > 0)
+			{
+				AddCompletedEnhancementTypeToMetadata(md, (eCraftingSkill)itemDataToCopy.EnhancementType);
+			}
+			if (itemDataToCopy?.SecondaryQualityAssessmentCompleted == true && itemDataToCopy.SecondaryEnhancementType > 0)
+			{
+				AddCompletedEnhancementTypeToMetadata(md, (eCraftingSkill)itemDataToCopy.SecondaryEnhancementType);
 			}
 
 			if (eSkill == eCraftingSkill.SpellCrafting && !md.AdditionalData.ContainsKey("spellcraftEnhancementTier"))
@@ -1571,6 +1658,30 @@ namespace DOL.GS
 
             return itemData;
         }
+
+		private static void AddCompletedEnhancementTypeToMetadata(ItemMetadata metadata, eCraftingSkill skill)
+		{
+			if (metadata?.AdditionalData == null || skill == eCraftingSkill.NoCrafting || MetadataContainsEnhancementSkill(metadata, skill))
+				return;
+
+			List<int> completedTypes = new List<int>();
+			if (metadata.AdditionalData.TryGetValue(CompletedEnhancementTypesMetadataKey, out object rawValue) && rawValue is System.Text.Json.JsonElement jsonElement && jsonElement.ValueKind == System.Text.Json.JsonValueKind.Array)
+			{
+				foreach (System.Text.Json.JsonElement element in jsonElement.EnumerateArray())
+				{
+					if (element.TryGetInt32(out int value))
+						completedTypes.Add(value);
+				}
+			}
+			else if (rawValue is IEnumerable<object> values)
+			{
+				foreach (object value in values)
+					completedTypes.Add(Convert.ToInt32(value));
+			}
+
+			completedTypes.Add((int)skill);
+			metadata.AdditionalData[CompletedEnhancementTypesMetadataKey] = completedTypes;
+		}
 
         public virtual EnhancementResult EnhanceItem(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, EnhancementPreview preview, DbItemUnique unique, GameInventoryItem originalItem)
         {
