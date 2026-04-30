@@ -104,6 +104,15 @@ namespace DOL.GS
                     Player.ChangeBaseStat(entry.Key, (short)diff);
                 }
             }
+            character.StoreBaseStats(
+                requestedStats[eStat.STR],
+                requestedStats[eStat.DEX],
+                requestedStats[eStat.CON],
+                requestedStats[eStat.QUI],
+                requestedStats[eStat.INT],
+                requestedStats[eStat.PIE],
+                requestedStats[eStat.EMP],
+                requestedStats[eStat.CHR]);
             Console.WriteLine($"UpdatePlayerBaseStats");
 
             ICharacterClass charClass = ScriptMgr.FindCharacterClass(character.Class);
@@ -124,7 +133,7 @@ namespace DOL.GS
                 }
             }
 
-            // GameServer.Database.SaveObject(character);
+            GameServer.Database.SaveObject(character);
             Player.Out.SendCharStatsUpdate();
             Player.Out.SendUpdatePlayer();
 
@@ -134,6 +143,17 @@ namespace DOL.GS
             {
                 success = true,
                 baseStats = new
+                {
+                    strength = character.BaseStrength,
+                    constitution = character.BaseConstitution,
+                    dexterity = character.BaseDexterity,
+                    quickness = character.BaseQuickness,
+                    intelligence = character.BaseIntelligence,
+                    piety = character.BasePiety,
+                    empathy = character.BaseEmpathy,
+                    charisma = character.BaseCharisma
+                },
+                currentStats = new
                 {
                     strength = character.Strength,
                     constitution = character.Constitution,
