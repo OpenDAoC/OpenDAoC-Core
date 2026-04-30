@@ -519,6 +519,35 @@ namespace DOL.GS
                 }
             }
         };
+        private static readonly Dictionary<string, List<BTUIMapMarker>> ClassTrainerMapMarkerCache = new();
+        private static readonly object ClassTrainerMapMarkerCacheLock = new();
+        private static readonly Dictionary<int, List<BTUIMapMarker>> ServiceMerchantMapMarkerCache = new();
+        private static readonly object ServiceMerchantMapMarkerCacheLock = new();
+
+        public static void PopulateMapMarkerCaches()
+        {
+            Dictionary<string, List<BTUIMapMarker>> classTrainerMarkers = BuildClassTrainerMapMarkerCache();
+            Dictionary<int, List<BTUIMapMarker>> serviceMerchantMarkers = BuildServiceMerchantMapMarkerCache();
+
+            lock (ClassTrainerMapMarkerCacheLock)
+            {
+                ClassTrainerMapMarkerCache.Clear();
+                foreach (var entry in classTrainerMarkers)
+                {
+                    ClassTrainerMapMarkerCache[entry.Key] = entry.Value;
+                }
+            }
+
+            lock (ServiceMerchantMapMarkerCacheLock)
+            {
+                ServiceMerchantMapMarkerCache.Clear();
+                foreach (var entry in serviceMerchantMarkers)
+                {
+                    ServiceMerchantMapMarkerCache[entry.Key] = entry.Value;
+                }
+            }
+        }
+
         public List<BTUIMapMarker> GetMapMarkers()
         {
             List<BTUIMapMarker> markers = new List<BTUIMapMarker>();
@@ -551,6 +580,25 @@ namespace DOL.GS
             foreach (AbstractGameKeep keep in GameServer.KeepManager.GetFrontierKeeps())
             {
                 if (keep.CurrentZone == null) continue;
+                var keepRelics = keep.IsRelic
+                    ? RelicMgr.GetRelics()
+                        .Where(relic => relic.CurrentRelicPad?.CurrentZone?.ID == keep.CurrentZone.ID)
+                        .Select(relic => new
+                        {
+                            id = relic.InternalID,
+                            name = relic.Name,
+                            type = relic.RelicType.ToString(),
+                            originalRealm = relic.OriginalRealm,
+                            ownerRealm = relic.Realm,
+                            lastRealm = relic.LastRealm,
+                            isMounted = relic.IsMounted,
+                            carrierName = relic.CurrentCarrier?.Name,
+                            padName = relic.CurrentRelicPad?.Name,
+                            padRealm = relic.CurrentRelicPad?.Realm,
+                            lastCaptureDate = relic.LastCaptureDate
+                        })
+                        .ToList()
+                    : null;
                 markers.Add(new BTUIMapMarker()
                 {
                     id = $"keep_{keep.KeepID}",
@@ -562,14 +610,29 @@ namespace DOL.GS
                     zoneId = keep.CurrentZone.ID,
                     metadata = new
                     {
+                        keepId = keep.KeepID,
+                        level = keep.Level,
+                        baseLevel = keep.BaseLevel,
+                        originalRealm = keep.OriginalRealm,
                         inCombat = keep.InCombat,
                         realm = keep.Realm,
-                        isPortalKeep = keep.IsPortalKeep
+                        guildName = keep.Guild?.Name,
+                        capturedTime = keep.CapturedTime,
+                        isPortalKeep = keep.IsPortalKeep,
+                        isRelic = keep.IsRelic,
+                        relics = keepRelics
                     }
                 });
                
             }
+            BTUIMapMarker gravestoneMarker = GetGravestoneMapMarker();
+            if (gravestoneMarker != null)
+            {
+                markers.Add(gravestoneMarker);
+            }
             markers.AddRange(STATIC_MARKERS);
+            markers.AddRange(GetClassTrainerMapMarkers());
+            markers.AddRange(GetServiceMerchantMapMarkers());
            // markers.AddRange(regionMarkers);
 
             // Data driven reward quests 
@@ -697,6 +760,204 @@ namespace DOL.GS
             markers.AddRange(DOL.GS.EchoService.Instance.EchoCampMapMarkers);
          //   Console.WriteLine($"Marker at {markers[markers.Count - 1].x}, {markers[markers.Count - 1].y}, {markers[markers.Count - 1].z}");
             return markers;
+        }
+
+        public BTUIMapMarker GetGravestoneMapMarker()
+        {
+            GameGravestone gravestone = GetActiveGravestone();
+            Zone zone = gravestone?.CurrentZone;
+            if (gravestone == null || zone == null)
+            {
+                return null;
+            }
+
+            return new BTUIMapMarker()
+            {
+                id = $"gravestone_{InternalID}",
+                name = gravestone.Name,
+                type = EMapMarkerType.Gravestone.GetStringValue(),
+                x = gravestone.X - zone.XOffset,
+                y = gravestone.Y - zone.YOffset,
+                z = gravestone.Z,
+                zoneId = zone.ID,
+                objectId = gravestone.InternalID,
+                metadata = new
+                {
+                    regionId = gravestone.CurrentRegionID,
+                    model = gravestone.Model,
+                    heading = gravestone.Heading,
+                    xpValue = gravestone.XPValue
+                }
+            };
+        }
+
+        private GameGravestone GetActiveGravestone()
+        {
+            if (DBCharacter?.HasGravestone != true)
+            {
+                return null;
+            }
+
+            Region region = WorldMgr.GetRegion((ushort)DBCharacter.GravestoneRegion);
+            return region?.FindGraveStone(this);
+        }
+
+        private List<BTUIMapMarker> GetClassTrainerMapMarkers()
+        {
+            string cacheKey = $"{(int)Realm}:{CharacterClass.ID}";
+            lock (ClassTrainerMapMarkerCacheLock)
+            {
+                if (!ClassTrainerMapMarkerCache.TryGetValue(cacheKey, out List<BTUIMapMarker> markers))
+                {
+                    return new List<BTUIMapMarker>();
+                }
+
+                return markers.ToList();
+            }
+        }
+
+        private List<BTUIMapMarker> GetServiceMerchantMapMarkers()
+        {
+            int cacheKey = (int)Realm;
+            lock (ServiceMerchantMapMarkerCacheLock)
+            {
+                if (!ServiceMerchantMapMarkerCache.TryGetValue(cacheKey, out List<BTUIMapMarker> markers))
+                {
+                    return new List<BTUIMapMarker>();
+                }
+
+                return markers.ToList();
+            }
+        }
+
+        private static Dictionary<string, List<BTUIMapMarker>> BuildClassTrainerMapMarkerCache()
+        {
+            var markersByKey = new Dictionary<string, List<BTUIMapMarker>>();
+            var trainers = WorldMgr.GetNPCsByType(typeof(GameTrainer))
+                .OfType<GameTrainer>()
+                .Where(trainer => trainer.CurrentZone != null)
+                .ToList();
+
+            foreach (eRealm realm in new[] { eRealm.Albion, eRealm.Midgard, eRealm.Hibernia })
+            {
+                foreach (eCharacterClass characterClass in Enum.GetValues(typeof(eCharacterClass)).Cast<eCharacterClass>())
+                {
+                    if (characterClass == eCharacterClass.Unknown)
+                    {
+                        continue;
+                    }
+
+                    int classId = (int)characterClass;
+                    string cacheKey = $"{(int)realm}:{classId}";
+                    markersByKey[cacheKey] = trainers
+                        .Where(trainer => trainer.TrainedClass == eCharacterClass.Unknown || trainer.TrainedClass == characterClass)
+                        .Select(trainer => new BTUIMapMarker()
+                        {
+                            id = $"class_trainer_{trainer.InternalID}",
+                            name = trainer.Name,
+                            type = EMapMarkerType.ClassTrainer.GetStringValue(),
+                            x = trainer.X - trainer.CurrentZone.XOffset,
+                            y = trainer.Y - trainer.CurrentZone.YOffset,
+                            z = trainer.Z,
+                            zoneId = trainer.CurrentZone.ID,
+                            objectId = trainer.InternalID,
+                            metadata = new
+                            {
+                                classId,
+                                className = characterClass.ToString(),
+                                guildName = trainer.GuildName
+                            }
+                        })
+                        .ToList();
+                }
+            }
+
+            return markersByKey;
+        }
+
+        private static Dictionary<int, List<BTUIMapMarker>> BuildServiceMerchantMapMarkerCache()
+        {
+            var markersByRealm = new Dictionary<int, List<BTUIMapMarker>>();
+
+            foreach (eRealm realm in new[] { eRealm.Albion, eRealm.Midgard, eRealm.Hibernia })
+            {
+                var markers = new List<BTUIMapMarker>();
+
+                foreach (GameMerchant merchant in WorldMgr.GetNPCsByType(typeof(GameMerchant)).OfType<GameMerchant>())
+                {
+                    if (merchant.CurrentZone == null || merchant.TradeItems == null)
+                    {
+                        continue;
+                    }
+
+                    if (merchant.Realm != eRealm.None && merchant.Realm != realm)
+                    {
+                        continue;
+                    }
+
+                    bool sellsPoison = false;
+                    bool sellsAmmo = false;
+                    int poisonCount = 0;
+                    int ammoCount = 0;
+
+                    foreach (MerchantRow row in merchant.TradeItems.GetAllMerchantData())
+                    {
+                        DbItemTemplate item = row.DbItemTemplate;
+                        if (item == null)
+                        {
+                            continue;
+                        }
+
+                        switch ((eObjectType)item.Object_Type)
+                        {
+                            case eObjectType.Poison:
+                                sellsPoison = true;
+                                poisonCount++;
+                                break;
+                            case eObjectType.Arrow:
+                            case eObjectType.Bolt:
+                                sellsAmmo = true;
+                                ammoCount++;
+                                break;
+                        }
+                    }
+
+                    if (sellsPoison)
+                    {
+                        markers.Add(CreateServiceMerchantMapMarker(merchant, EMapMarkerType.PoisonMerchant, "Poison Merchant", poisonCount));
+                    }
+
+                    if (sellsAmmo)
+                    {
+                        markers.Add(CreateServiceMerchantMapMarker(merchant, EMapMarkerType.ArrowMerchant, "Arrow Merchant", ammoCount));
+                    }
+                }
+
+                markersByRealm[(int)realm] = markers;
+            }
+
+            return markersByRealm;
+        }
+
+        private static BTUIMapMarker CreateServiceMerchantMapMarker(GameMerchant merchant, EMapMarkerType markerType, string serviceType, int itemCount)
+        {
+            return new BTUIMapMarker()
+            {
+                id = $"{markerType.GetStringValue().ToLowerInvariant()}_{merchant.InternalID}",
+                name = merchant.Name,
+                type = markerType.GetStringValue(),
+                x = merchant.X - merchant.CurrentZone.XOffset,
+                y = merchant.Y - merchant.CurrentZone.YOffset,
+                z = merchant.Z,
+                zoneId = merchant.CurrentZone.ID,
+                objectId = merchant.InternalID,
+                metadata = new
+                {
+                    serviceType,
+                    itemCount,
+                    guildName = merchant.GuildName
+                }
+            };
         }
 
         public override bool MoveTo(ushort regionID, int x, int y, int z, ushort heading)
@@ -1026,6 +1287,8 @@ namespace DOL.GS
 
                             if (grantedQuest is AreaQuest grantedAreaQuest)
                             {
+                                Out.SendSoundEffect(7, 0, 0, 0, 0, 0);
+                                Out.SendMessage("You have a new task: " + grantedAreaQuest.Name, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                                 //grantedAreaQuest.SetAreaActive(true);
                                 //grantedCount++;
                             }
@@ -1249,7 +1512,7 @@ namespace DOL.GS
                 log.Error($"GiveQuest - there's no dbdataquest, we need to fix this, we shouldnt reply on the dbquest");
                 return;
             }
-            GiveQuest(baseQuest);
+            GiveQuest(baseQuest, isSilent, isRepeatable);
         }
         public void GiveQuest(DQRewardQ baseQuest, bool isSilent = false, bool isRepeatable = false)
         {
@@ -2165,7 +2428,7 @@ namespace DOL.GS
                 {
                     this.AddPlayerKilledMob(arguments.Source.Name);
 
-                    // Only award first time kill bonus if player has XP gain enabled
+                    // Only award First Blood bonus if player has XP gain enabled
                     if (GainXP)
                     {
                         long expMult = 1;
@@ -2179,8 +2442,8 @@ namespace DOL.GS
 
                         long experienceValue = arguments.ExpTotal * expMult;
 
-                        Out.SendMessage($"You gain an extra {experienceValue:N0} XP for killing this monster for the first time!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
-                        Out.SendMessage($"You gain an extra {experienceValue:N0} XP for killing this monster for the first time!", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage($"First Blood! You gain an extra {experienceValue:N0} XP.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                        Out.SendMessage($"First Blood! You gain an extra {experienceValue:N0} XP.", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
 
                         //   GainExperience(eXPSource.Other, experienceValue, false,
                         GainExperience(new(arguments.Source, experienceValue, 0, 0, 0, 0, 0, false, false, eXPSource.Other));
