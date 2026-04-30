@@ -13,6 +13,7 @@ namespace DOL.GS
 	internal static class AccountFriendService
 	{
 		private const int MaxFriendActivityItems = 20;
+		private const int MaxRecommendedFriends = 10;
 		private static readonly Regex DisplayNameRegex = new Regex("^[A-Za-z0-9 _-]{3,20}$", RegexOptions.Compiled);
 		private static readonly Regex StatusTextRegex = new Regex("^[A-Za-z0-9 .,!?'-]{0,80}$", RegexOptions.Compiled);
 		public static AccountHomeDto GetAccountHome(string accountName)
@@ -39,9 +40,48 @@ namespace DOL.GS
 				characterPage = characterPage,
 				status = BuildAccountStatus(account),
 				friends = BuildFriendSummaries(account),
+				recommendedFriends = BuildRecommendedFriendSummaries(account),
 				pendingFriendRequests = BuildPendingRequestSummaries(account.Name),
 				activityFeed = BuildActivityFeed(account.Name)
 			};
+		}
+
+		public static void TrackRecentGroupMembers(IEnumerable<GamePlayer> members)
+		{
+			if (members == null)
+			{
+				return;
+			}
+
+			List<string> accountNames = members
+				.Where(member => member?.Client?.Account != null)
+				.Select(member => NormalizeAccountName(member.Client.Account.Name))
+				.Where(accountName => !string.IsNullOrWhiteSpace(accountName))
+				.Distinct(StringComparer.OrdinalIgnoreCase)
+				.ToList();
+
+			if (accountNames.Count < 2)
+			{
+				return;
+			}
+
+			foreach (string accountName in accountNames)
+			{
+				foreach (string groupedAccountName in accountNames)
+				{
+					if (string.Equals(accountName, groupedAccountName, StringComparison.OrdinalIgnoreCase))
+					{
+						continue;
+					}
+
+					RedisManager.AddToListUniqueFront(
+						GetRecommendedFriendRedisKey(accountName),
+						groupedAccountName,
+						MaxRecommendedFriends);
+				}
+
+				PushAccountHomeUpdate(accountName);
+			}
 		}
 
 		public static bool TrySetDisplayName(DbAccount account, string requestedDisplayName, out string error)
@@ -577,6 +617,32 @@ namespace DOL.GS
 				.ToList();
 		}
 
+		private static List<FriendSummaryDto> BuildRecommendedFriendSummaries(DbAccount account)
+		{
+			if (account == null)
+			{
+				return new List<FriendSummaryDto>();
+			}
+
+			HashSet<string> existingFriends = GetFriendAccountNames(account)
+				.Where(name => !string.IsNullOrWhiteSpace(name))
+				.ToHashSet(StringComparer.OrdinalIgnoreCase);
+			HashSet<string> pendingAccounts = GetPendingRecommendationExclusions(account.Name);
+
+			return LoadRecommendedFriendAccountNames(account.Name)
+				.Where(candidateAccountName =>
+					!string.IsNullOrWhiteSpace(candidateAccountName)
+					&& !string.Equals(candidateAccountName, account.Name, StringComparison.OrdinalIgnoreCase)
+					&& !existingFriends.Contains(candidateAccountName)
+					&& !pendingAccounts.Contains(candidateAccountName))
+				.Select(BuildRecommendedFriendSummary)
+				.Where(friend => friend != null)
+				.Take(MaxRecommendedFriends)
+				.OrderByDescending(friend => friend.isOnline)
+				.ThenBy(friend => friend.displayName, StringComparer.OrdinalIgnoreCase)
+				.ToList();
+		}
+
 		private static List<FriendRequestSummaryDto> BuildPendingRequestSummaries(string accountName)
 		{
 			return GetPendingRequestsForAccount(accountName)
@@ -752,6 +818,29 @@ namespace DOL.GS
 		private static bool AreFriends(DbAccount account, string otherAccountName)
 		{
 			return account != null && account.Friends?.Any(f => f != null && NormalizeAccountName(f.FriendAccountName) == NormalizeAccountName(otherAccountName)) == true;
+		}
+
+		private static HashSet<string> GetPendingRecommendationExclusions(string accountName)
+		{
+			HashSet<string> exclusions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+			foreach (DbFriendRequest request in LoadIncomingPendingRequests(accountName))
+			{
+				if (!string.IsNullOrWhiteSpace(request?.FromAccountName))
+				{
+					exclusions.Add(NormalizeAccountName(request.FromAccountName));
+				}
+			}
+
+			foreach (DbFriendRequest request in LoadOutgoingPendingRequests(accountName))
+			{
+				if (!string.IsNullOrWhiteSpace(request?.ToAccountName))
+				{
+					exclusions.Add(NormalizeAccountName(request.ToAccountName));
+				}
+			}
+
+			return exclusions;
 		}
 
 		private static DbCoreCharacter FindCharacterByName(string characterName)
@@ -1057,6 +1146,78 @@ namespace DOL.GS
 			return $"{NormalizeAccountName(accountName)}_friend_activity";
 		}
 
+		private static string GetRecommendedFriendRedisKey(string accountName)
+		{
+			return $"{NormalizeAccountName(accountName)}_recommended_friends";
+		}
+
+		private static List<string> LoadRecommendedFriendAccountNames(string accountName)
+		{
+			string normalizedAccountName = NormalizeAccountName(accountName);
+			if (string.IsNullOrWhiteSpace(normalizedAccountName))
+			{
+				return new List<string>();
+			}
+
+			return RedisManager.GetList(GetRecommendedFriendRedisKey(normalizedAccountName))
+				.Select(NormalizeAccountName)
+				.Where(name => !string.IsNullOrWhiteSpace(name))
+				.Distinct(StringComparer.OrdinalIgnoreCase)
+				.Take(MaxRecommendedFriends)
+				.ToList();
+		}
+
+		private static FriendSummaryDto BuildRecommendedFriendSummary(string accountName)
+		{
+			DbAccount recommendedAccount = GetAccount(accountName);
+			if (recommendedAccount == null)
+			{
+				return null;
+			}
+
+			BTPlayer onlinePlayer = GetOnlinePlayerForAccount(recommendedAccount.Name);
+			DbCoreCharacter latestCharacter = GetLatestCharacter(recommendedAccount);
+			FriendStatusDto status = BuildAccountStatus(recommendedAccount);
+			bool privacyMode = IsPrivacyModeEnabled(recommendedAccount);
+			string zoneName = GetLauncherZoneName(onlinePlayer?.CurrentZone);
+			string characterName = onlinePlayer?.Name ?? latestCharacter?.Name ?? string.Empty;
+			string className = onlinePlayer?.CharacterClass?.Name ?? GetClassName(latestCharacter?.Class ?? 0);
+			int classId = onlinePlayer?.CharacterClass?.ID ?? latestCharacter?.Class ?? 0;
+			int level = onlinePlayer?.Level ?? latestCharacter?.Level ?? 0;
+
+			if (privacyMode)
+			{
+				characterName = string.Empty;
+				zoneName = string.Empty;
+				className = string.Empty;
+				classId = 0;
+				level = 0;
+			}
+
+			return new FriendSummaryDto
+			{
+				friendId = null,
+				accountName = recommendedAccount.Name,
+				displayName = GetEffectiveDisplayName(recommendedAccount),
+				isFavorite = false,
+				isOnline = onlinePlayer != null,
+				privacyMode = privacyMode,
+				characterName = characterName,
+				zoneName = zoneName,
+				className = className,
+				classId = classId,
+				level = level,
+				status = status,
+				cardSubtitle = privacyMode
+					? onlinePlayer != null ? "Grouped recently · Online" : "Grouped recently"
+					: onlinePlayer != null
+						? $"Grouped recently · {onlinePlayer.Name} · {zoneName}"
+						: latestCharacter != null
+							? $"Grouped recently · {latestCharacter.Name} · {GetClassName(latestCharacter.Class)}"
+							: "Grouped recently"
+			};
+		}
+
 		private static IList<DbFriendRequest> LoadIncomingPendingRequests(string accountName)
 		{
 			return GameServer.Database
@@ -1217,6 +1378,7 @@ namespace DOL.GS
 		public int characterPage { get; set; } = 1;
 		public FriendStatusDto status { get; set; }
 		public List<FriendSummaryDto> friends { get; set; } = new List<FriendSummaryDto>();
+		public List<FriendSummaryDto> recommendedFriends { get; set; } = new List<FriendSummaryDto>();
 		public List<FriendRequestSummaryDto> pendingFriendRequests { get; set; } = new List<FriendRequestSummaryDto>();
 		public List<FriendActivityDto> activityFeed { get; set; } = new List<FriendActivityDto>();
 	}
