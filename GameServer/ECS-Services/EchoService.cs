@@ -47,8 +47,7 @@ namespace DOL.GS
         // Configuration
         private const int CAMP_RADIUS = 1800;
         // Mob counts are now determined by GetMobCountForLevel method based on camp level
-        private const int MIN_ECHOED_CAMPS_PER_ZONE = 2;
-        private const int MAX_ECHOED_CAMPS_PER_ZONE = 3;
+        private const int MAX_ECHOED_CAMPS_PER_ZONE = 1;
         private const int ROTATION_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes - check if camps need spawning
         private const int BROADCAST_INTERVAL_MS = 2 * 60 * 1000; // 2 minutes - periodic broadcast interval
         public static readonly int BROADCAST_RADIUS = 40000; // Broadcast radius for camp messages
@@ -445,71 +444,8 @@ namespace DOL.GS
 
             foreach (var kvp in _zoneCamps)
             {
-                var zoneId = kvp.Key;
-                var camps = kvp.Value;
-
-                if (camps.Count == 0) continue;
-
-                // Initialize echoed camps list for this zone if needed
-                if (!_echoedCamps.ContainsKey(zoneId))
-                {
-                    _echoedCamps[zoneId] = new List<EchoCamp>();
-                }
-
-                // Count currently active echo camps
-                var activeEchoCamps = _echoedCamps[zoneId].Where(camp =>
-                    camp.NPC != null && camp.NPC.ObjectState == GameObject.eObjectState.Active).ToList();
-
-                int currentActiveCount = activeEchoCamps.Count;
-
-                // Clean up inactive camps from the list before checking for available camps
-                var inactiveCamps = _echoedCamps[zoneId].Where(camp =>
-                    camp.NPC == null || camp.NPC.ObjectState != GameObject.eObjectState.Active).ToList();
-
-                foreach (var inactiveCamp in inactiveCamps)
-                {
-                    _echoedCamps[zoneId].Remove(inactiveCamp);
-                    RemoveEchoCampMapMarker(zoneId, inactiveCamp);
-                    log.Debug($"ExplorationManager: Cleaned up inactive camp '{inactiveCamp.Name}' from zone {zoneId} echoed list");
-                }
-
-                // If zone already has max camps, skip
-                if (currentActiveCount >= MAX_ECHOED_CAMPS_PER_ZONE)
-                {
-                    log.Debug($"ExplorationManager: Zone {zoneId} already has max echo camps ({currentActiveCount})");
-                    continue;
-                }
-
-                // Weighted spawn system - use helper method
-                int campsToSpawn = CalculateCampsToSpawn(currentActiveCount);
-
-                if (campsToSpawn == 0)
-                {
-                    log.Debug($"ExplorationManager: Zone {zoneId} probability check failed, no new camps will spawn (currently has {currentActiveCount})");
-                    continue;
-                }
-
-                log.Info($"ExplorationManager: Zone {zoneId} will spawn {campsToSpawn} new echo camp(s) (currently has {currentActiveCount})");
-
-                // Only get IDs from ACTIVE camps, not all camps in the list.
-                // Use SourceCampId (the template Id) so dedup works even though active camps are fresh instances.
-                var alreadyEchoedIds = new HashSet<string>(activeEchoCamps.Select(c => c.SourceCampId ?? c.Id));
-                var availableCamps = camps.Where(c => !alreadyEchoedIds.Contains(c.Id)).ToList();
-
-                if (availableCamps.Count == 0)
-                {
-                    log.Warn($"ExplorationManager: Zone {zoneId} has no available camps to echo!");
-                    continue;
-                }
-
-                // Select random camps from available ones, limited by what we rolled
-                int countToCreate = Math.Min(campsToSpawn, availableCamps.Count);
-                var newCamps = availableCamps.OrderBy(x => Util.RandomDouble()).Take(countToCreate).ToList();
-
-                log.Info($"ExplorationManager: Creating {newCamps.Count} new echo camps in zone {zoneId}");
-
-                // Create the camps using helper method
-                CreateEchoCamps(zoneId, newCamps);
+                if (kvp.Value.Count == 0) continue;
+                RotateZoneInternal(kvp.Key, kvp.Value);
             }
         }
 
@@ -518,28 +454,35 @@ namespace DOL.GS
         /// </summary>
         public void RotateSingleZone(ushort zoneId)
         {
-            // Check if this zone has available camps
             if (!_zoneCamps.TryGetValue(zoneId, out var camps) || camps.Count == 0)
             {
                 log.Warn($"ExplorationManager: Zone {zoneId} has no available camps to spawn.");
                 return;
             }
 
-            // Initialize echoed camps list for this zone if needed
-            if (!_echoedCamps.ContainsKey(zoneId))
-            {
-                _echoedCamps[zoneId] = new List<EchoCamp>();
-            }
+            RotateZoneInternal(zoneId, camps);
+        }
 
-            // Count currently active echo camps
-            var activeEchoCamps = _echoedCamps[zoneId].Where(camp =>
-                camp.NPC != null && camp.NPC.ObjectState == GameObject.eObjectState.Active).ToList();
+        /// <summary>
+        /// Core per-zone rotation logic shared by <see cref="RotateEchoedCamps"/> and <see cref="RotateSingleZone"/>.
+        /// Cleans up stale entries, checks the cap, calculates how many new camps to spawn,
+        /// selects them, and calls <see cref="CreateEchoCamps"/>.
+        /// </summary>
+        private void RotateZoneInternal(ushort zoneId, List<EchoCamp> camps)
+        {
+            if (!_echoedCamps.ContainsKey(zoneId))
+                _echoedCamps[zoneId] = new List<EchoCamp>();
+
+            var activeEchoCamps = _echoedCamps[zoneId]
+                .Where(camp => camp.NPC != null && camp.NPC.ObjectState == GameObject.eObjectState.Active)
+                .ToList();
 
             int currentActiveCount = activeEchoCamps.Count;
 
-            // Clean up inactive camps from the list before checking for available camps
-            var inactiveCamps = _echoedCamps[zoneId].Where(camp =>
-                camp.NPC == null || camp.NPC.ObjectState != GameObject.eObjectState.Active).ToList();
+            // Clean up stale entries (NPC gone / never spawned) so the list doesn't accumulate.
+            var inactiveCamps = _echoedCamps[zoneId]
+                .Where(camp => camp.NPC == null || camp.NPC.ObjectState != GameObject.eObjectState.Active)
+                .ToList();
 
             foreach (var inactiveCamp in inactiveCamps)
             {
@@ -548,15 +491,15 @@ namespace DOL.GS
                 log.Debug($"ExplorationManager: Cleaned up inactive camp '{inactiveCamp.Name}' from zone {zoneId} echoed list");
             }
 
-            // If zone already has max camps, skip
             if (currentActiveCount >= MAX_ECHOED_CAMPS_PER_ZONE)
             {
                 log.Debug($"ExplorationManager: Zone {zoneId} already has max echo camps ({currentActiveCount})");
                 return;
             }
 
-            // Weighted spawn system
-            int campsToSpawn = CalculateCampsToSpawn(currentActiveCount);
+            int campsToSpawn = Math.Min(
+                CalculateCampsToSpawn(currentActiveCount),
+                MAX_ECHOED_CAMPS_PER_ZONE - currentActiveCount);
 
             if (campsToSpawn == 0)
             {
@@ -566,8 +509,8 @@ namespace DOL.GS
 
             log.Info($"ExplorationManager: Zone {zoneId} will spawn {campsToSpawn} new echo camp(s) (currently has {currentActiveCount})");
 
-            // Only get IDs from ACTIVE camps.
-            // Use SourceCampId (the template Id) so dedup works even though active camps are fresh instances.
+            // Exclude template camps already represented by an active echoed camp.
+            // Use SourceCampId so dedup works even though active camps are fresh instances.
             var alreadyEchoedIds = new HashSet<string>(activeEchoCamps.Select(c => c.SourceCampId ?? c.Id));
             var availableCamps = camps.Where(c => !alreadyEchoedIds.Contains(c.Id)).ToList();
 
@@ -577,12 +520,9 @@ namespace DOL.GS
                 return;
             }
 
-            // Select camps spread across level ranges
             var newCamps = SelectCampsAcrossLevelRanges(availableCamps, activeEchoCamps, campsToSpawn);
 
             log.Info($"ExplorationManager: Creating {newCamps.Count} new echo camps in zone {zoneId}");
-
-            // Create the camps (same logic as RotateEchoedCamps)
             CreateEchoCamps(zoneId, newCamps);
         }
 
