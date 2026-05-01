@@ -1800,7 +1800,8 @@ namespace DOL.GS
 		/// <returns></returns>
 		public eQuestIndicator SetQuestIndicator(Type questType, GamePlayer player)
 		{
-			if (CanShowOneQuest(player)) return eQuestIndicator.Available;
+			eQuestIndicator availableIndicator = GetAvailableQuestIndicator(player);
+			if (availableIndicator != eQuestIndicator.None) return availableIndicator;
 			if (player.HasFinishedQuest(questType) > 0) return eQuestIndicator.Finish;
             return eQuestIndicator.None;
 		}
@@ -1828,8 +1829,9 @@ namespace DOL.GS
                 return eQuestIndicator.Available;
             } 
             // Available one ?
-            if (CanShowOneQuest(player))
-				return eQuestIndicator.Available;
+            eQuestIndicator availableIndicator = GetAvailableQuestIndicator(player);
+            if (availableIndicator != eQuestIndicator.None)
+				return availableIndicator;
 
             // Interact goal?
             if (CanShowInteractIndicator(player))
@@ -1854,7 +1856,17 @@ namespace DOL.GS
 		/// <returns>true if yes, false if the npc can give any quest</returns>
 		public bool CanShowOneQuest(GamePlayer player)
 		{
-			if (player == null) return false;
+			return GetAvailableQuestIndicator(player) != eQuestIndicator.None;
+		}
+
+		private static bool UsesLoreQuestIndicator(DQRewardQ quest)
+		{
+			return string.Equals(quest?.Category, "Introduction", StringComparison.OrdinalIgnoreCase);
+		}
+
+		private eQuestIndicator GetAvailableQuestIndicator(GamePlayer player)
+		{
+			if (player == null) return eQuestIndicator.None;
 			// Scripted quests
 			lock (_questListToGiveLock)
 			{
@@ -1863,26 +1875,33 @@ namespace DOL.GS
 					Type questType = q.GetType();
 					int doingQuest = (player.IsDoingQuest(questType) != null ? 1 : 0);
 					if (q.CheckQuestQualification(this, player) && player.HasFinishedQuest(questType) + doingQuest < q.MaxQuestCount)
-						return true;
+						return eQuestIndicator.Available;
 				}
 			}
 
+			bool hasLoreQuest = false;
             lock (_dataQuestsLock)
             {
                 foreach (DQRewardQ quest in RewardQuestList)
                 { 
-					if (quest == null) return false;
-					if (quest is AreaQuest) return false;
-					if (QuestsPartOf.Any(a => a.ID == quest.ID)) return false;
+					if (quest == null) return eQuestIndicator.None;
+					if (quest is AreaQuest) return eQuestIndicator.None;
+					if (QuestsPartOf.Any(a => a.ID == quest.ID)) return eQuestIndicator.None;
 					
                     if (quest.CheckQuestQualification(this, player))
                     {
-                        return true;
+                        if (UsesLoreQuestIndicator(quest))
+                        {
+                            hasLoreQuest = true;
+                            continue;
+                        }
+
+                        return eQuestIndicator.Available;
                     }
                 }
             }
 
-            return false;
+            return hasLoreQuest ? eQuestIndicator.Lore : eQuestIndicator.None;
 		}
 
 		/// <summary>
