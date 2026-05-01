@@ -10913,7 +10913,7 @@ namespace DOL.GS
             if (floorObject is GameStaticItemTimed staticItem &&
                 !staticItem.IsOwner(this) &&
                 (ePrivLevel) Client.Account.PrivLevel <= ePrivLevel.Player
-                && staticItem.Name != "ethereal orbs")
+                && !CanAnyPlayerPickUp(staticItem))
             {
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.LootDoesntBelongYou"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
@@ -11028,6 +11028,17 @@ namespace DOL.GS
 
             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.CantGetThat"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
             return;
+
+            static bool CanAnyPlayerPickUp(GameStaticItemTimed staticItem)
+            {
+                return staticItem is WorldInventoryItem worldItem && IsEtherealOrb(worldItem.Item?.Id_nb)
+                    || string.Equals(staticItem.Name, "ethereal orbs", StringComparison.OrdinalIgnoreCase);
+            }
+
+            static bool IsEtherealOrb(string id)
+            {
+                return id != null && id.Contains("ethereal_orb_", StringComparison.OrdinalIgnoreCase);
+            }
         }
 
         public object GameStaticItemOwnerComparand => AccountName;
