@@ -2439,42 +2439,55 @@ namespace DOL.GS.Quests
             }
 
             bool removedAny = false;
-            foreach (DbInventoryItem item in m_questPlayer.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).ToList())
+            bool inventoryChangesStarted = false;
+
+            try
             {
-                if (item == null || string.IsNullOrWhiteSpace(item.Id_nb))
+                foreach (DbInventoryItem item in m_questPlayer.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).ToList())
                 {
-                    continue;
-                }
+                    if (item == null || string.IsNullOrWhiteSpace(item.Id_nb))
+                    {
+                        continue;
+                    }
 
-                if (!remainingItemsByTemplate.TryGetValue(item.Id_nb, out int remainingCount) || remainingCount <= 0)
-                {
-                    continue;
-                }
+                    if (!remainingItemsByTemplate.TryGetValue(item.Id_nb, out int remainingCount) || remainingCount <= 0)
+                    {
+                        continue;
+                    }
 
-                if (!m_questPlayer.Inventory.RemoveItem(item))
-                {
-                    continue;
-                }
+                    if (!inventoryChangesStarted)
+                    {
+                        m_questPlayer.Inventory.BeginChanges();
+                        inventoryChangesStarted = true;
+                    }
 
-                removedAny = true;
-                if (remainingCount == 1)
-                {
-                    remainingItemsByTemplate.Remove(item.Id_nb);
-                }
-                else
-                {
-                    remainingItemsByTemplate[item.Id_nb] = remainingCount - 1;
-                }
+                    if (!m_questPlayer.Inventory.RemoveItem(item))
+                    {
+                        continue;
+                    }
 
-                if (remainingItemsByTemplate.Count == 0)
-                {
-                    break;
+                    removedAny = true;
+                    if (remainingCount == 1)
+                    {
+                        remainingItemsByTemplate.Remove(item.Id_nb);
+                    }
+                    else
+                    {
+                        remainingItemsByTemplate[item.Id_nb] = remainingCount - 1;
+                    }
+
+                    if (remainingItemsByTemplate.Count == 0)
+                    {
+                        break;
+                    }
                 }
             }
-
-            if (removedAny)
+            finally
             {
-                m_questPlayer.Inventory.CommitChanges();
+                if (inventoryChangesStarted)
+                {
+                    m_questPlayer.Inventory.CommitChanges();
+                }
             }
 
             return removedAny;
