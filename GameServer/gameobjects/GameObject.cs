@@ -853,6 +853,7 @@ namespace DOL.GS
 				npc.LoadDataQuests(null);
             }
             log.Info($"Loaded quests into npcs");
+            GetQuests.InvalidateAvailableQuestCatalog();
             //  if (!_isDataQuestsLoaded)
             //  LoadDataQuests();
         }
@@ -938,6 +939,7 @@ namespace DOL.GS
 				_dataQuestCache.RemoveAll(a => a.ID == id);
 				_dataQuestCache.Add(dq);
 			}
+			GetQuests.InvalidateAvailableQuestCatalog();
 			return true;
         }
 
@@ -966,6 +968,7 @@ namespace DOL.GS
 			{
 				_dataQuestCache.Add(quest);
 			}
+			GetQuests.InvalidateAvailableQuestCatalog();
 		}
         public static IList<DBRewardQuestStep> DQRewardStepsCache
         {

@@ -393,10 +393,7 @@ namespace DOL.GS
 
             if (realm != eRealm.None)
             {
-                List<BTUIQuest> availableQuests = BTCache.GetOrUpdate(
-                    $"AVAILABLE_QUESTS_{realm}_{playerLevel}",
-                    () => GetQuests.GetAvailableQuests(realm, playerLevel),
-                    60);
+                List<BTUIQuest> availableQuests = GetQuests.GetAvailableQuests(realm, playerLevel);
 
                 foreach (BTUIQuest quest in GetQuestsInLevelRange(availableQuests, playerLevel))
                 {
