@@ -793,13 +793,7 @@ namespace DOL.GS
 
         private GameGravestone GetActiveGravestone()
         {
-            if (DBCharacter?.HasGravestone != true)
-            {
-                return null;
-            }
-
-            Region region = WorldMgr.GetRegion((ushort)DBCharacter.GravestoneRegion);
-            return region?.FindGraveStone(this);
+            return GameGravestone.GetGravestoneForOwner(this);
         }
 
         private List<BTUIMapMarker> GetClassTrainerMapMarkers()
