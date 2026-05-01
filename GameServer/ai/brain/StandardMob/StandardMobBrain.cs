@@ -2,6 +2,8 @@ using Blackthorn.GS;
 using DOL.Database;
 using DOL.GS;
 using DOL.GS.API;
+using DOL.GS.Keeps;
+using DOL.GS.Movement;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
 using DOL.GS.ServerProperties;
@@ -21,6 +23,50 @@ using System.Threading;
 
 namespace DOL.AI.Brain
 {
+    public class TownInvasionAssignment
+    {
+        public NPCArea_TownInfluence Town { get; private set; }
+        public string OriginalPathID { get; private set; }
+        public PathPoint OriginalPathPoint { get; private set; }
+        public int OriginalRoamingRange { get; private set; }
+        public int AttackRadius { get; set; } = 750;
+        public int RoamRadius { get; set; } = 1200;
+        public int LocalAggroRadius { get; set; } = 900;
+        public int TargetAggroRadius { get; set; } = 2500;
+        public long NextRoamTick { get; set; }
+        public bool IsActive => Town != null;
+
+        public void Assign(NPCArea_TownInfluence town, string originalPathID, PathPoint originalPathPoint, int originalRoamingRange)
+        {
+            Town = town;
+            OriginalPathID = originalPathID;
+            OriginalPathPoint = originalPathPoint;
+            OriginalRoamingRange = originalRoamingRange;
+            NextRoamTick = 0;
+        }
+    }
+
+    public class TownDefenseAssignment
+    {
+        public NPCArea_TownInfluence Town { get; private set; }
+        public string OriginalPathID { get; private set; }
+        public PathPoint OriginalPathPoint { get; private set; }
+        public int OriginalRoamingRange { get; private set; }
+        public int DefenseRadius { get; set; } = 2500;
+        public int HelpRadius { get; set; } = 1500;
+        public long NextScanTick { get; set; }
+        public bool IsActive => Town != null;
+
+        public void Assign(NPCArea_TownInfluence town, string originalPathID, PathPoint originalPathPoint, int originalRoamingRange)
+        {
+            Town = town;
+            OriginalPathID = originalPathID;
+            OriginalPathPoint = originalPathPoint;
+            OriginalRoamingRange = originalRoamingRange;
+            NextScanTick = 0;
+        }
+    }
+
     /// <summary>
     /// Standard brain for standard mobs
     /// </summary>
@@ -51,6 +97,8 @@ namespace DOL.AI.Brain
             FSM.Add(new StandardMobState_RETURN_TO_SPAWN(this));
             FSM.Add(new StandardMobState_PATROLLING(this));
             FSM.Add(new StandardMobState_ROAMING(this));
+            FSM.Add(new StandardMobState_ATTACKING_TOWN(this));
+            FSM.Add(new StandardMobState_TOWN_DEFENSE(this));
             _aggroLosCheckListener = new(this);
         }
 
@@ -81,6 +129,7 @@ namespace DOL.AI.Brain
         #region AI
 
         long lastEchoEffectTime = 0;
+        long m_nextTownCraftPromptTick = 0;
         long m_totalThinks = 0;
         public override void Think()
         {
@@ -92,6 +141,7 @@ namespace DOL.AI.Brain
             _wasMezzed = Body.IsMezzed;
             UpdateForcedReturnImmunity();
             FSM.Think();
+            ThinkTownCraftPrompt();
 
             #region Blackthorn Stuff
             //None of this stuff should be in standardmobbrain.. refactor
@@ -181,9 +231,32 @@ namespace DOL.AI.Brain
 
             if (m_totalThinks % 2 == 0)
             {
-                ZoneQuestGen.SendNPCDialog(this.Body);
+                ZoneTaskGen.SendNPCDialog(this.Body);
             }
             #endregion Blackthorn Stuff
+        }
+
+        private void ThinkTownCraftPrompt()
+        {
+            if (Body == null || Body.ObjectState != GameObject.eObjectState.Active || Body is GameKeepGuard)
+                return;
+
+            if (m_nextTownCraftPromptTick == 0)
+            {
+                m_nextTownCraftPromptTick = GameLoop.GameLoopTime + Util.Random(5000, GameNPC.TownCraftPromptInterval);
+                return;
+            }
+
+            if (GameLoop.GameLoopTime < m_nextTownCraftPromptTick)
+                return;
+
+            m_nextTownCraftPromptTick = GameLoop.GameLoopTime + GameNPC.TownCraftPromptInterval;
+
+            if (!Body.IsAlive)
+                return;
+
+            foreach (GamePlayer player in Body.GetPlayersInRadius(GameNPC.TownCraftPromptRange))
+                Body.TrySendTownCraftPromptTo(player);
         }
 
         public virtual bool CheckProximityAggro()
@@ -200,6 +273,245 @@ namespace DOL.AI.Brain
             // Some calls rely on this method to return if there's something in the aggro list, not necessarily to perform a proximity aggro check.
             // But this doesn't necessarily return whether or not the check was positive, only the current state (LoS checks take time).
             return HasAggro;
+        }
+
+        public TownInvasionAssignment TownInvasion { get; private set; }
+        public bool IsAttackingTown => TownInvasion?.IsActive == true;
+        public TownDefenseAssignment TownDefense { get; private set; }
+        public bool IsDefendingTown => TownDefense?.IsActive == true;
+
+        public void AssignTownInvasion(NPCArea_TownInfluence town)
+        {
+            if (town == null || Body == null)
+                return;
+
+            TownInvasion ??= new TownInvasionAssignment();
+            TownInvasion.Assign(town, Body.PathID, Body.CurrentPathPoint, Body.RoamingRange);
+
+            Body.StopMoving();
+            Body.StopAttack();
+            Body.StopCurrentSpellcast();
+            Body.TargetObject = null;
+            ClearAggroList();
+
+            Body.PathID = null;
+            Body.CurrentPathPoint = null;
+            Body.RoamingRange = 0;
+
+            FSM.SetCurrentState(eFSMStateType.ATTACKING_TOWN);
+            Body.PathTo(new Point3D(town.X, town.Y, town.Z), Body.MaxSpeed);
+            NextThinkTick = GameLoop.GameLoopTime;
+        }
+
+        public void ClearTownInvasion(bool restoreMovement)
+        {
+            TownInvasionAssignment assignment = TownInvasion;
+
+            if (assignment == null)
+                return;
+
+            if (restoreMovement && Body != null)
+            {
+                Body.PathID = assignment.OriginalPathID;
+                Body.CurrentPathPoint = assignment.OriginalPathPoint;
+                Body.RoamingRange = assignment.OriginalRoamingRange;
+            }
+
+            TownInvasion = null;
+        }
+
+        public void AssignTownDefense(NPCArea_TownInfluence town)
+        {
+            if (town == null || Body == null)
+                return;
+
+            TownDefense ??= new TownDefenseAssignment();
+            TownDefense.Assign(town, Body.PathID, Body.CurrentPathPoint, Body.RoamingRange);
+
+            Body.StopMoving();
+            Body.StopAttack();
+            Body.StopCurrentSpellcast();
+            Body.TargetObject = null;
+            ClearAggroList();
+
+            Body.PathID = null;
+            Body.CurrentPathPoint = null;
+            Body.RoamingRange = 0;
+
+            FSM.SetCurrentState(eFSMStateType.TOWN_DEFENSE);
+            NextThinkTick = GameLoop.GameLoopTime;
+        }
+
+        public void ClearTownDefense(bool restoreMovement)
+        {
+            TownDefenseAssignment assignment = TownDefense;
+
+            if (assignment == null)
+                return;
+
+            if (restoreMovement && Body != null)
+            {
+                Body.PathID = assignment.OriginalPathID;
+                Body.CurrentPathPoint = assignment.OriginalPathPoint;
+                Body.RoamingRange = assignment.OriginalRoamingRange;
+            }
+
+            TownDefense = null;
+        }
+
+        public bool CheckTownDefenseAggro()
+        {
+            if (!IsDefendingTown || Body == null || !Body.IsAlive)
+                return false;
+
+            TownDefenseAssignment defense = TownDefense;
+            NPCArea_TownInfluence town = defense.Town;
+
+            if (town == null || town.ObjectState is not GameObject.eObjectState.Active)
+            {
+                ClearTownDefense(true);
+                return false;
+            }
+
+            if (!Body.IsWithinRadius(town, defense.DefenseRadius))
+                return false;
+
+            GameLiving target = FindTownDefenseTarget();
+
+            if (target == null)
+                return false;
+
+            ForceAddToAggroList(target, 10000);
+            return true;
+        }
+
+        private GameLiving FindTownDefenseTarget()
+        {
+            GameLiving bestTarget = null;
+            double bestDistance = double.MaxValue;
+
+            foreach (GameNPC friendly in Body.GetNPCsInRadius((ushort) TownDefense.HelpRadius))
+            {
+                if (!IsValidTownDefenseFriendly(friendly))
+                    continue;
+
+                if (friendly.Brain is not StandardMobBrain friendlyBrain || !friendlyBrain.HasAggro)
+                    continue;
+
+                foreach (OrderedAggroListElement aggroEntry in friendlyBrain.GetOrderedAggroList())
+                {
+                    if (aggroEntry == null)
+                        continue;
+
+                    GameLiving target = aggroEntry.Living;
+
+                    if (!IsValidTownDefenseTarget(target))
+                        continue;
+
+                    double distance = Body.GetDistanceTo(target);
+
+                    if (distance >= bestDistance)
+                        continue;
+
+                    bestTarget = target;
+                    bestDistance = distance;
+                    break;
+                }
+            }
+
+            return bestTarget;
+        }
+
+        private bool IsValidTownDefenseFriendly(GameNPC friendly)
+        {
+            if (friendly == null || friendly == Body || !friendly.IsAlive || friendly.ObjectState is not GameObject.eObjectState.Active)
+                return false;
+
+            if (friendly.Realm != Body.Realm)
+                return false;
+
+            if (TownDefense?.Town == null || !friendly.IsWithinRadius(TownDefense.Town, TownDefense.DefenseRadius))
+                return false;
+
+            return true;
+        }
+
+        private bool IsValidTownDefenseTarget(GameLiving target)
+        {
+            if (target == null || target == Body || !target.IsAlive || target.CurrentRegion != Body.CurrentRegion)
+                return false;
+
+            if (target is GameNPC npc && npc.Realm == Body.Realm)
+                return false;
+
+            if (TownDefense?.Town == null || !target.IsWithinRadius(TownDefense.Town, TownDefense.DefenseRadius + TownDefense.HelpRadius))
+                return false;
+
+            return true;
+        }
+
+        public bool CheckTownInvasionAggro()
+        {
+            if (!IsAttackingTown || Body == null || !Body.IsAlive)
+                return false;
+
+            NPCArea_TownInfluence town = TownInvasion.Town;
+
+            if (town == null || town.ObjectState is not GameObject.eObjectState.Active)
+            {
+                ClearTownInvasion(true);
+                return false;
+            }
+
+            GameNPC target = FindTownInvasionTarget(Body.GetNPCsInRadius((ushort) TownInvasion.LocalAggroRadius));
+            target ??= FindTownInvasionTarget(town.GetNPCsInRadius((ushort) TownInvasion.TargetAggroRadius));
+
+            if (target != null)
+            {
+                ForceAddToAggroList(target, 10000);
+                return true;
+            }
+
+            return false;
+        }
+
+        private GameNPC FindTownInvasionTarget(IEnumerable<GameNPC> npcs)
+        {
+            GameNPC bestTarget = null;
+            double bestDistance = double.MaxValue;
+
+            foreach (GameNPC npc in npcs)
+            {
+                if (!IsValidTownInvasionTarget(npc))
+                    continue;
+
+                double distance = Body.GetDistanceTo(npc);
+
+                if (distance >= bestDistance)
+                    continue;
+
+                bestTarget = npc;
+                bestDistance = distance;
+            }
+
+            return bestTarget;
+        }
+
+        private bool IsValidTownInvasionTarget(GameNPC npc)
+        {
+            if (npc == null || npc == Body || !npc.IsAlive || npc.ObjectState is not GameObject.eObjectState.Active)
+                return false;
+
+            if (npc.Realm == eRealm.None)
+                return false;
+
+            if (npc is NPCArea or GameTaxi or GameTrainingDummy)
+                return false;
+
+            if (TownInvasion?.Town == null || !npc.IsWithinRadius(TownInvasion.Town, TownInvasion.TargetAggroRadius))
+                return false;
+
+            return true;
         }
          
 
@@ -659,6 +971,17 @@ namespace DOL.AI.Brain
 
         protected virtual bool ShouldBeRemovedFromAggroList(GameLiving living)
         {
+            if (IsAttackingTown &&
+                living is GameNPC npc &&
+                npc.Realm != eRealm.None &&
+                npc.IsAlive &&
+                npc.CurrentRegion == Body.CurrentRegion &&
+                TownInvasion?.Town != null &&
+                npc.IsWithinRadius(TownInvasion.Town, TownInvasion.TargetAggroRadius))
+            {
+                return false;
+            }
+
             // Keep Necromancer shades so that we can attack them if their pets die.
             return !living.IsAlive ||
                    living.CurrentRegion != Body.CurrentRegion ||

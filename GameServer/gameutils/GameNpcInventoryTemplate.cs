@@ -183,6 +183,7 @@ namespace DOL.GS
 						item.Extension = (byte)extension;
 						item.Emblem = emblem;
 						item.SlotPosition = (int)slot;
+						ApplyTemplateTypeData(item, slot, model);
 					}
 					else
 						return false;
@@ -284,6 +285,8 @@ namespace DOL.GS
 					item.Extension = oldItem.Extension;
 					item.Emblem = oldItem.Emblem;
 					item.SlotPosition = oldItem.SlotPosition;
+					item.Item_Type = oldItem.Item_Type;
+					item.Object_Type = oldItem.Object_Type;
 					clone.m_items.Add(de.Key, item);
 				}
 
@@ -294,6 +297,16 @@ namespace DOL.GS
 		}
 
 		#endregion
+
+		protected static void ApplyTemplateTypeData(DbInventoryItem item, eInventorySlot slot, int model)
+		{
+			if (item == null)
+				return;
+
+			DbItemTemplate template = DOL.GS.Scripts.StartDbCache.GetItemTemplateByModelAndItemType(model, (int)slot);
+			item.Item_Type = template?.Item_Type > 0 ? template.Item_Type : (int)slot;
+			item.Object_Type = template?.Object_Type ?? 0;
+		}
 
 		#region LoadFromDatabase/SaveIntoDatabase
 

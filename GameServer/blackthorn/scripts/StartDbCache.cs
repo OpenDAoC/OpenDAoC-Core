@@ -18,6 +18,7 @@ namespace DOL.GS.Scripts
     {
         private static readonly object CacheLock = new();
         private static Dictionary<(int Model, int ItemType), List<int>> ObjectTypesByModelAndItemType = new();
+        private static Dictionary<(int Model, int ItemType), DbItemTemplate> ItemTemplateByModelAndItemType = new();
         private static Dictionary<string, DbItemTemplate> ItemsById = new(StringComparer.OrdinalIgnoreCase);
         private static List<DbGuildFinderListing> GuildFinderListings = null;
         private static List<DbGuildFinderApplication> GuildFinderApplications = null;
@@ -58,6 +59,16 @@ namespace DOL.GS.Scripts
             EnsureItemCache();
             ItemsById.TryGetValue(idNb, out DbItemTemplate item);
             return item;
+        }
+
+        public static DbItemTemplate GetItemTemplateByModelAndItemType(int model, int itemType)
+        {
+            EnsureItemCache();
+
+            if (ItemTemplateByModelAndItemType.TryGetValue((model, itemType), out DbItemTemplate item))
+                return item;
+
+            return null;
         }
 
         public static List<DbGuildFinderListing> GetGuildFinderListings()
@@ -223,6 +234,16 @@ namespace DOL.GS.Scripts
                         .Select(item => item.Object_Type)
                         .Distinct()
                         .ToList());
+
+            ItemTemplateByModelAndItemType = Items
+                .Where(item => item != null && item.Model > 0 && item.Item_Type > 0 && item.Object_Type > 0)
+                .GroupBy(item => (item.Model, item.Item_Type))
+                .ToDictionary(
+                    group => group.Key,
+                    group => group
+                        .OrderBy(item => item.Level)
+                        .ThenBy(item => item.Id_nb)
+                        .First());
 
             ItemsById = Items
                 .Where(item => item != null && !string.IsNullOrWhiteSpace(item.Id_nb))

@@ -1,6 +1,8 @@
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.Finance;
+using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.Language;
 using System;
@@ -17,6 +19,22 @@ namespace DOL.GS.Keeps
 	public class GameKeepGuard : GameNPC, IKeepItem
 	{
 		private static new readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private readonly HashSet<eInventorySlot> m_suppliedCraftedSlots = new();
+        private static readonly string[] GuardSupplyWeaponPraiseMessages =
+        {
+            "Now this has a proper weight to it. I love it.",
+            "A fine edge and a steady grip. I could get used to this.",
+            "That is beautiful work. The next troublemaker will notice.",
+            "This feels like it was made for my hand. I love it.",
+            "You have given me something I can trust in a fight.",
+            "Look at that balance. That is a weapon worth carrying.",
+            "I have held worse blades from royal stores. This is excellent.",
+            "That will keep the walls safer. I love the feel of it.",
+            "A keep guard could stand taller with work like this in hand.",
+            "Fine craft, friend. I will carry it proudly."
+        };
+
+        public IReadOnlyCollection<eInventorySlot> SuppliedCraftedSlots => m_suppliedCraftedSlots;
 
         private Patrol m_Patrol = null;
         public Patrol PatrolGroup
@@ -144,7 +162,7 @@ namespace DOL.GS.Keeps
         public override int MaxHealth
         {
             // (base.Level * 4)
-            get { return GetModified(eProperty.MaxHealth) + (base.Level * 2); }
+            get { return GetModified(eProperty.MaxHealth) + (base.Level * 2) + GuardSupplyService.GetHealthBonus(this); }
         }
 
         private bool m_changingPositions = false;
@@ -304,8 +322,258 @@ namespace DOL.GS.Keeps
             return base.WhisperReceive(source, text);
         }
 
+        public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
+        {
+            if (HandleCraftedKeepGuardSupplyTurnIn(source, item))
+                return true;
+
+            return base.ReceiveItem(source, item);
+        }
+
+        private bool HandleCraftedKeepGuardSupplyTurnIn(GameLiving source, DbInventoryItem item)
+        {
+            if (source is not GamePlayer player || !GuardSupplyService.IsPlayerCraftedItem(item))
+                return false;
+
+            if (Component?.Keep == null)
+            {
+                SayTo(player, "I cannot take guard supplies away from a keep.");
+                return true;
+            }
+
+            if (player.Realm != Realm || Component.Keep.Realm != player.Realm)
+            {
+                SayTo(player, "I can only accept supplies from this keep's realm.");
+                return true;
+            }
+
+            DbCraftedItem recipe = GuardSupplyService.GetCraftedRecipe(item);
+            if (recipe == null || recipe.CraftingLevel < GuardSupplyService.KeepCraftRequirement)
+            {
+                SayTo(player, $"That is good work, but keep guards need crafted gear of at least {GuardSupplyService.KeepCraftRequirement} craft.");
+                return true;
+            }
+
+            List<GuardSupplyService.GuardSupplyEquipmentNeed> equipmentNeeds = GuardSupplyService.GetEquipmentNeedsForNpc(this);
+            if (!GuardSupplyService.MatchesEquipmentNeed(item, equipmentNeeds))
+            {
+                SayTo(player, $"I cannot use {item.Name}. I only need replacements for equipment I already wear or carry.");
+                return true;
+            }
+
+            eInventorySlot slot = (eInventorySlot)item.Item_Type;
+            if (m_suppliedCraftedSlots.Contains(slot))
+            {
+                SayTo(player, $"I already have crafted gear for {GetGuardSupplySlotName(slot)}. Help me fill another guard slot.");
+                return true;
+            }
+
+            if (!TryEquipCraftedKeepGuardSupply(item, out string equipMessage))
+            {
+                SayTo(player, equipMessage);
+                return true;
+            }
+
+            RemoveTurnInItem(player, item);
+            m_suppliedCraftedSlots.Add(slot);
+            GuardSupplyService.ApplySuppliedGuardState(this);
+            player.AddMoney(EMoneySource.QuestReward, GuardSupplyService.GetKeepReward(recipe));
+            AwardGuardSupplyCraftPoint(player, (eCraftingSkill)recipe.CraftingSkillType, 1);
+            ReactToCraftedKeepGuardSupply(player, slot, item.Name);
+            SayTo(player, $"For the keep, {player.Name}. I will put {item.Name} to use. {equipMessage} {GetGuardSupplyKitProgressText()}");
+            return true;
+        }
+
+        private bool TryEquipCraftedKeepGuardSupply(DbInventoryItem item, out string message)
+        {
+            eInventorySlot slot = (eInventorySlot)item.Item_Type;
+            BlackthornNpcInventory newInventory = new BlackthornNpcInventory();
+
+            if (Inventory != null)
+            {
+                foreach (DbInventoryItem equippedItem in Inventory.AllItems)
+                {
+                    if (equippedItem == null || equippedItem.SlotPosition == (int)slot)
+                        continue;
+
+                    newInventory.AddNPCEquipment((eInventorySlot)equippedItem.SlotPosition, equippedItem.Model, equippedItem.Color, equippedItem.Effect, equippedItem.Extension, equippedItem.Emblem, equippedItem.Object_Type);
+                }
+            }
+
+            if (!newInventory.AddNPCEquipment(slot, item.Model, item.Color, item.Effect, item.Extension, item.Emblem, item.Object_Type))
+            {
+                message = "I can use that crafted work, but I cannot equip it where the keep guard can display it.";
+                return false;
+            }
+
+            Inventory = newInventory;
+            InitializeActiveWeaponFromInventory();
+            BroadcastLivingEquipmentUpdate();
+            message = "You can see it on me now.";
+            return true;
+        }
+
+        private void ReactToCraftedKeepGuardSupply(GamePlayer player, eInventorySlot slot, string itemName)
+        {
+            TurnTo(player.X, player.Y, 10000);
+
+            if (!TryGetActiveWeaponSlotForGuardSupply(slot, out eActiveWeaponSlot activeWeaponSlot))
+            {
+                Emote(eEmote.Hug);
+                return;
+            }
+
+            byte previousVisibleWeaponSlots = VisibleActiveWeaponSlots;
+            eActiveWeaponSlot previousActiveWeaponSlot = ActiveWeaponSlot;
+
+            SwitchWeapon(activeWeaponSlot);
+            Say(GetGuardSupplyWeaponPraiseMessage(itemName));
+
+            new ECSGameTimer(this, timer =>
+            {
+                if (ObjectState == eObjectState.Active)
+                {
+                    VisibleActiveWeaponSlots = previousVisibleWeaponSlots;
+                    SwitchWeapon(previousActiveWeaponSlot);
+                    VisibleActiveWeaponSlots = previousVisibleWeaponSlots;
+                    BroadcastLivingEquipmentUpdate();
+                }
+
+                return 0;
+            }, 4000);
+        }
+
+        private string GetGuardSupplyKitProgressText()
+        {
+            List<eInventorySlot> suppliedSlots = GuardSupplyService.GuardSupplyKitSlots
+                .Where(slot => m_suppliedCraftedSlots.Contains(slot))
+                .ToList();
+
+            List<eInventorySlot> missingSlots = GuardSupplyService.GuardSupplyKitSlots
+                .Where(slot => !m_suppliedCraftedSlots.Contains(slot))
+                .ToList();
+
+            if (suppliedSlots.Count == 0)
+                return $"My kit is empty. I still need {FormatGuardSupplySlotList(missingSlots)}.";
+
+            if (missingSlots.Count == 0)
+                return $"My kit is complete: {FormatGuardSupplySlotList(suppliedSlots)}.";
+
+            return $"My kit has {FormatGuardSupplySlotList(suppliedSlots)}. I still need {FormatGuardSupplySlotList(missingSlots)}.";
+        }
+
+        private static string FormatGuardSupplySlotList(IReadOnlyList<eInventorySlot> slots)
+        {
+            if (slots == null || slots.Count == 0)
+                return "nothing";
+
+            List<string> names = slots.Select(GetGuardSupplySlotName).ToList();
+            if (names.Count == 1)
+                return names[0];
+
+            if (names.Count == 2)
+                return $"{names[0]} and {names[1]}";
+
+            return $"{string.Join(", ", names.Take(names.Count - 1))}, and {names.Last()}";
+        }
+
+        private static bool TryGetActiveWeaponSlotForGuardSupply(eInventorySlot slot, out eActiveWeaponSlot activeWeaponSlot)
+        {
+            switch (slot)
+            {
+                case eInventorySlot.RightHandWeapon:
+                case eInventorySlot.LeftHandWeapon:
+                    activeWeaponSlot = eActiveWeaponSlot.Standard;
+                    return true;
+                case eInventorySlot.TwoHandWeapon:
+                    activeWeaponSlot = eActiveWeaponSlot.TwoHanded;
+                    return true;
+                case eInventorySlot.DistanceWeapon:
+                    activeWeaponSlot = eActiveWeaponSlot.Distance;
+                    return true;
+                default:
+                    activeWeaponSlot = eActiveWeaponSlot.Standard;
+                    return false;
+            }
+        }
+
+        private static string GetGuardSupplyWeaponPraiseMessage(string itemName)
+        {
+            string message = GuardSupplyWeaponPraiseMessages[Util.Random(GuardSupplyWeaponPraiseMessages.Length - 1)];
+            return string.IsNullOrWhiteSpace(itemName) ? message : $"{message} This {itemName} will serve well.";
+        }
+
+        private static string GetGuardSupplySlotName(eInventorySlot slot)
+        {
+            switch (slot)
+            {
+                case eInventorySlot.RightHandWeapon:
+                    return "right hand weapon";
+                case eInventorySlot.LeftHandWeapon:
+                    return "shield or off-hand";
+                case eInventorySlot.TwoHandWeapon:
+                    return "two-handed weapon";
+                case eInventorySlot.DistanceWeapon:
+                    return "ranged weapon";
+                case eInventorySlot.HeadArmor:
+                    return "helm";
+                case eInventorySlot.TorsoArmor:
+                    return "chest armor";
+                case eInventorySlot.ArmsArmor:
+                    return "sleeves";
+                case eInventorySlot.HandsArmor:
+                    return "gloves";
+                case eInventorySlot.LegsArmor:
+                    return "leggings";
+                case eInventorySlot.FeetArmor:
+                    return "boots";
+                case eInventorySlot.Cloak:
+                    return "cloak";
+                default:
+                    return slot.ToString();
+            }
+        }
+
+        private static void RemoveTurnInItem(GamePlayer player, DbInventoryItem item)
+        {
+            if (item.Count > 1)
+                player.Inventory.RemoveCountFromStack(item, 1);
+            else
+                player.Inventory.RemoveItem(item);
+
+            player.Inventory.CommitChanges();
+        }
+
+        private static void AwardGuardSupplyCraftPoint(GamePlayer player, eCraftingSkill skill, int count)
+        {
+            if (skill == eCraftingSkill.NoCrafting || skill == eCraftingSkill.BasicCrafting)
+                return;
+
+            player.GainCraftingSkill(skill, count);
+            player.Out.SendUpdateCraftingSkills();
+        }
+
         public override bool Interact(GamePlayer player)
         {
+            if (player.Realm == Realm && Component?.Keep?.Realm == player.Realm)
+            {
+                List<GuardSupplyService.GuardSupplyEquipmentNeed> equipmentNeeds = GuardSupplyService.GetEquipmentNeedsForNpc(this);
+                List<GuardSupplyService.GuardCraftNeed> craftNeeds = GuardSupplyService.GetCraftNeedsForPlayer(player, int.MaxValue, GuardSupplyService.KeepCraftRequirement, m_suppliedCraftedSlots, equipmentNeeds, 2);
+ 
+                if (craftNeeds.Count > 0)
+                {
+                    string needText = string.Join(" or ", craftNeeds.Select(need => $"{GuardSupplyService.GetCraftNeedDisplayName(need)} (level {need.MinimumItemLevel}+)"));
+                    SayTo(player, $"I could use your craft for {Component.Keep.Name}. Bring me a player-crafted {needText}, like the equipment I already use.");
+                }
+                else if (GuardSupplyService.GetLowKeepCraftSkillMessage(player, equipmentNeeds, out string lowSkillMessage))
+                {
+                    SayTo(player, lowSkillMessage);
+                }
+
+                if (m_suppliedCraftedSlots.Count > 0)
+                    SayTo(player, GetGuardSupplyKitProgressText());
+            }
+
             if (player is BTPlayer btplayer
                 && Brain is not PortalGuardBrain
                 && this is not FrontierHastener
