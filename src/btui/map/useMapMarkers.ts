@@ -1,12 +1,13 @@
 import { useMemo } from "react";
 import staticMapMarkers from "../../data/static_map_markers.json";
 import { MapMarker, Quest } from "../../models/Quest";
-import { MapMarkerType } from "../components/MapMarker";
+import { MapMarkerType, serviceMarkerTypes } from "../components/MapMarker";
 import { MapZone } from "../../models/MapZone";
 
 interface UseMapMarkersProps {
   quests: Quest[] | undefined;
   visibleQuests: Quest[];
+  questMapMarkers: MapMarker[];
   currentMap: MapZone | undefined;
   selectedQuestId: number;
   stateMarkers: MapMarker[];
@@ -14,11 +15,64 @@ interface UseMapMarkersProps {
   showingFrontiers: boolean;
   allmapobjects: any;
   lootRecommendationsMapMarkers: MapMarker[];
+  focusedMarkerId?: string | null;
 }
+
+const isDrawableMarker = (marker: MapMarker) =>
+  marker &&
+  typeof marker.id === "string" &&
+  marker.id.length > 0 &&
+  Number.isFinite(marker.x) &&
+  Number.isFinite(marker.y);
+
+const getUniqueDrawableMarkers = (markers: MapMarker[]) => {
+  const seen = new Set<string>();
+
+  return markers.filter((marker) => {
+    if (!isDrawableMarker(marker)) return false;
+    const key = `${marker.type}:${marker.id}:${marker.zoneId ?? ""}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+
+const isDefaultHiddenMarker = (marker: MapMarker) =>
+  serviceMarkerTypes.has(marker.type);
+
+const isAreaQuestValue = (value: unknown) =>
+  String(value ?? "").toLowerCase() === "areaquest";
+
+const isAreaTaskQuestStart = (marker: MapMarker, quest: Quest) =>
+  marker.type === MapMarkerType.QuestAccept &&
+  (quest.isAreaQuest === true ||
+    isAreaQuestValue(quest.type) ||
+    isAreaQuestValue(quest.questType) ||
+    isAreaQuestValue(quest.category) ||
+    isAreaQuestValue(quest.customDesign) ||
+    marker.metadata?.isAreaTask === true ||
+    marker.metadata?.isAreaQuest === true ||
+    isAreaQuestValue(marker.metadata?.type) ||
+    isAreaQuestValue(marker.metadata?.questType));
+
+const withQuestContext = (marker: MapMarker, quest: Quest): MapMarker => {
+  if (!isAreaTaskQuestStart(marker, quest)) {
+    return marker;
+  }
+
+  return {
+    ...marker,
+    metadata: {
+      ...marker.metadata,
+      isAreaTask: true,
+    },
+  };
+};
 
 export const useMapMarkers = ({
   quests,
   visibleQuests,
+  questMapMarkers,
   currentMap,
   selectedQuestId,
   stateMarkers,
@@ -26,6 +80,7 @@ export const useMapMarkers = ({
   showingFrontiers,
   allmapobjects,
   lootRecommendationsMapMarkers,
+  focusedMarkerId,
 }: UseMapMarkersProps) => {
   const staticBTUIMarkers = useMemo(() => {
     const markers: MapMarker[] = [];
@@ -44,23 +99,44 @@ export const useMapMarkers = ({
     return markers;
   }, [staticMapMarkers, currentMap, showRealmOverview]);
 
-  const mapMarkersToDraw = useMemo(() => {
-    if (!quests) return [];
-
-    if (showRealmOverview || showingFrontiers) {
-      return stateMarkers.filter((m) => m.type === MapMarkerType.MainPlayer);
-    }
-
-    console.log(
-      "[Map] currentMap changed to " +
-        currentMap?.ZoneName +
-        " - " +
-        selectedQuestId,
-    );
-
+  const markerBrowserMarkers = useMemo(() => {
     let markers: MapMarker[] = [];
 
-    if (selectedQuestId > 0) {
+    const addWorldMarkers = () => {
+      for (const marker of stateMarkers) {
+        if (showingFrontiers) {
+          markers.push(marker);
+          continue;
+        }
+
+        if (marker.zoneId !== currentMap?.ZoneID && !showRealmOverview)
+          continue;
+        markers.push(marker);
+      }
+
+      markers.push(...staticBTUIMarkers);
+
+      if (allmapobjects) {
+        let serverMapMarkers = allmapobjects as MapMarker[];
+        if (!showingFrontiers && !showRealmOverview) {
+          serverMapMarkers = serverMapMarkers.filter(
+            (a) => a.zoneId === currentMap?.ZoneID,
+          );
+        }
+        markers.push(...serverMapMarkers);
+      }
+
+      if (lootRecommendationsMapMarkers) {
+        markers.push(...lootRecommendationsMapMarkers);
+      }
+    };
+
+    if (showRealmOverview || showingFrontiers) {
+      addWorldMarkers();
+      return getUniqueDrawableMarkers(markers);
+    }
+
+    if (quests && selectedQuestId > 0) {
       const selectedQuest = quests.find((q) => q.id === selectedQuestId);
       if (selectedQuest) {
         for (let marker of selectedQuest.markers) {
@@ -70,13 +146,15 @@ export const useMapMarkers = ({
           if (marker.type === MapMarkerType.QuestFinish) {
             if (!selectedQuest.isComplete || !selectedQuest.playerHas) continue;
           }
-          markers.push(marker);
+          markers.push(withQuestContext(marker, selectedQuest));
+        }
+        for (let marker of questMapMarkers) {
+          if (marker.zoneId !== currentMap?.ZoneID && !showRealmOverview)
+            continue;
+          markers.push(withQuestContext(marker, selectedQuest));
         }
       }
-    } else {
-      console.log(
-        "Trying to show markers, currently in map " + currentMap?.ZoneName,
-      );
+    } else if (quests) {
       for (let quest of visibleQuests) {
         for (let marker of quest.markers) {
           if (marker.zoneId !== currentMap?.ZoneID && !showRealmOverview)
@@ -85,56 +163,35 @@ export const useMapMarkers = ({
           if (marker.type === MapMarkerType.QuestFinish) {
             if (!quest.isComplete || !quest.playerHas) continue;
           }
-          markers.push(marker);
+          markers.push(withQuestContext(marker, quest));
         }
       }
     }
 
-    console.log("debugwubug stateMarkers", stateMarkers);
-    console.log("debugwubug allmapobjects", allmapobjects);
-    for (const marker of stateMarkers) {
-      if (
-        marker.zoneId !== currentMap?.ZoneID &&
-        !showRealmOverview &&
-        !showingFrontiers
-      )
-        continue;
-      markers.push(marker);
-    }
+    addWorldMarkers();
 
-    markers.push(...staticBTUIMarkers);
-    if (allmapobjects) {
-      let serverMapMarkers = allmapobjects as MapMarker[];
-      if (showingFrontiers) {
-        serverMapMarkers = serverMapMarkers;
-      } else {
-        serverMapMarkers = serverMapMarkers.filter(
-          (a) => a.zoneId === currentMap?.ZoneID,
-        );
-      }
-      markers.push(...serverMapMarkers);
-    }
-    if (lootRecommendationsMapMarkers) {
-      markers.push(...lootRecommendationsMapMarkers);
-    }
-
-    console.log("[Map] mapMarkersToDraw - stateMarkers", stateMarkers);
-    console.log(
-      "[Map] mapMarkersToDraw for map " + currentMap?.ZoneName,
-      markers,
-    );
-    console.log("allmapobjects dd", allmapobjects);
-    return markers;
+    return getUniqueDrawableMarkers(markers);
   }, [
     quests,
     visibleQuests,
+    questMapMarkers,
     currentMap,
     selectedQuestId,
     stateMarkers,
     showRealmOverview,
+    showingFrontiers,
     allmapobjects,
     lootRecommendationsMapMarkers,
   ]);
 
-  return { mapMarkersToDraw, staticBTUIMarkers };
+  const mapMarkersToDraw = useMemo(
+    () =>
+      markerBrowserMarkers.filter(
+        (marker) =>
+          !isDefaultHiddenMarker(marker) || marker.id === focusedMarkerId,
+      ),
+    [markerBrowserMarkers, focusedMarkerId],
+  );
+
+  return { mapMarkersToDraw, markerBrowserMarkers, staticBTUIMarkers };
 };
