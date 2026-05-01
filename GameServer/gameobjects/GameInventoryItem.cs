@@ -723,16 +723,6 @@ namespace DOL.GS
 
             if (!shortInfo)
             {
-                if (ProcSpellID != 0 || ProcSpellID1 != 0 || SpellID != 0 || SpellID1 != 0)
-                {
-                    int requiredLevel = LevelRequirement > 0 ? LevelRequirement : Math.Min(50, Level);
-                    if (requiredLevel > 1)
-                    {
-                        output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteMagicalBonuses.LevelRequired2", requiredLevel));
-                        output.Add(" ");
-                    }
-                }
-
                 if (Object_Type == (int)eObjectType.Magical && Item_Type == (int)eInventorySlot.FirstBackpack) // potion
                 {
                     // let WritePotion handle the rest of the display
