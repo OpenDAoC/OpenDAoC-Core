@@ -582,7 +582,7 @@ namespace Blackthorn.GS
                 int previousProgress = camp.GetKillProgress();
 
                 // Reset the camp progression
-                camp.KilledMobIds.Clear();
+                camp.KillCount = 0;
                 camp.UpdateActivityTime();
                 camp.CompletedAndAwaitingRemoval = false; // Reset the removal flag
 

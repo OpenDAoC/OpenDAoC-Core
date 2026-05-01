@@ -528,7 +528,7 @@ namespace DOL.GS.Scripts
                             }
 
                             // Check if the house at the player's house bind location still exists
-                            ArrayList houses = (ArrayList)HouseMgr.GetHousesCloseToSpot(
+                            var houses = HouseMgr.GetHousesCloseToSpot(
                                 (ushort)btPlayer.BindHouseRegion,
                                 btPlayer.BindHouseXpos, btPlayer.BindHouseYpos, 700);
                             if (houses.Count == 0)
@@ -540,7 +540,7 @@ namespace DOL.GS.Scripts
                             }
 
                             // Check if the house at the player's house bind location contains a bind stone
-                            House targetHouse = (House)houses[0];
+                            House targetHouse = houses[0];
                             if (targetHouse != null)
                             {
                                 var hookpointItems = targetHouse.HousePointItems;
@@ -704,7 +704,7 @@ namespace DOL.GS.Scripts
                             }
 
                             // Check if the house at the player's house bind location still exists
-                            ArrayList houses = (ArrayList)HouseMgr.GetHousesCloseToSpot(
+                            var houses = HouseMgr.GetHousesCloseToSpot(
                                 (ushort)btPlayer.BindHouseRegion,
                                 btPlayer.BindHouseXpos, btPlayer.BindHouseYpos, 700);
                             if (houses.Count == 0)
@@ -716,7 +716,7 @@ namespace DOL.GS.Scripts
                             }
 
                             // Check if the house at the player's house bind location contains a bind stone
-                            House targetHouse = (House)houses[0];
+                            House targetHouse = houses[0];
                             if (targetHouse != null)
                             {
                                 var hookpointItems = targetHouse.HousePointItems;
@@ -881,7 +881,7 @@ namespace DOL.GS.Scripts
                             }
 
                             // Check if the house at the player's house bind location still exists
-                            ArrayList houses = (ArrayList)HouseMgr.GetHousesCloseToSpot(
+                            var houses = HouseMgr.GetHousesCloseToSpot(
                                 (ushort)btPlayer.BindHouseRegion,
                                 btPlayer.BindHouseXpos, btPlayer.BindHouseYpos, 700);
                             if (houses.Count == 0)
@@ -893,7 +893,7 @@ namespace DOL.GS.Scripts
                             }
 
                             // Check if the house at the player's house bind location contains a bind stone
-                            House targetHouse = (House)houses[0];
+                            House targetHouse = houses[0];
                             if (targetHouse != null)
                             {
                                 var hookpointItems = targetHouse.HousePointItems;

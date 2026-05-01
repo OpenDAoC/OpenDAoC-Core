@@ -113,10 +113,6 @@ namespace DOL.GS
 		{
 			get 
 			{ 
-				if (EchoCamp != null)
-				{
-					return (byte)(m_size * 2);
-				}
 				return m_size; 
 			}
 			set
@@ -696,7 +692,7 @@ namespace DOL.GS
 		/// we dont need to calculate things like AI if mob is in no way
 		/// visible to at least one player
 		/// </summary>
-		public virtual bool IsVisibleToPlayers => GameLoop.GameLoopTime - m_lastVisibleToPlayerTick < VISIBLE_TO_PLAYER_SPAN;
+		public virtual bool IsVisibleToPlayers => EchoCamp != null || GameLoop.GameLoopTime - m_lastVisibleToPlayerTick < VISIBLE_TO_PLAYER_SPAN;
 
 		/// <summary>
 		/// Gets or sets the spawnposition of this npc
@@ -4129,11 +4125,6 @@ namespace DOL.GS
 			{
 				if (CurrentZone == null) return 0;
 				if (m_respawnInterval < 0) return m_respawnInterval;
-
-				if (EchoCamp != null)
-				{
-					return 1000 * 60 * 100;
-				}
 
 				int nearbyPlayers = m_PlayersInRadiusCache.GetOrUpdate(() =>
 				{

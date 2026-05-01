@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using DOL.AI.Brain;
@@ -337,7 +336,10 @@ namespace DOL.GS.Scripts
                                         goto case AlbionHousingEntID;
                                     }
 
-                                    ArrayList houses = (ArrayList)HouseMgr.GetHousesCloseToSpot((ushort)player.BindHouseRegion, player.BindHouseXpos, player.BindHouseYpos, 700);
+                                    // Check if the house at the player's house bind location still exists
+                                    var houses = HouseMgr.GetHousesCloseToSpot(
+                                        (ushort) player.BindHouseRegion,
+                                        player.BindHouseXpos, player.BindHouseYpos, 700);
                                     if (houses.Count == 0)
                                     {
                                         SayTo(player, "I'm afraid I can't teleport you to your hearth since the house at your house bind location has been torn down.");
@@ -345,7 +347,7 @@ namespace DOL.GS.Scripts
                                     }
 
                                     // Check if the house at the player's house bind location contains a bind stone
-                                    House targetHouse = (House) houses[0];
+                                    House targetHouse = houses[0];
                                     var hookpointItems = targetHouse.HousePointItems;
                                     Boolean hasBindstone = false;
 
@@ -463,7 +465,10 @@ namespace DOL.GS.Scripts
                                         goto case MidgardHousingEntID;
                                     }
 
-                                    ArrayList houses = (ArrayList)HouseMgr.GetHousesCloseToSpot((ushort)player.BindHouseRegion, player.BindHouseXpos, player.BindHouseYpos, 700);
+                                    // Check if the house at the player's house bind location still exists
+                                    var houses = HouseMgr.GetHousesCloseToSpot(
+                                        (ushort) player.BindHouseRegion,
+                                        player.BindHouseXpos, player.BindHouseYpos, 700);
                                     if (houses.Count == 0)
                                     {
                                         SayTo(player, "I'm afraid I can't teleport you to your hearth since the house at your house bind location has been torn down.");
@@ -471,7 +476,7 @@ namespace DOL.GS.Scripts
                                     }
 
                                     // Check if the house at the player's house bind location contains a bind stone
-                                    House targetHouse = (House) houses[0];
+                                    House targetHouse = houses[0];
                                     var hookpointItems = targetHouse.HousePointItems;
                                     Boolean hasBindstone = false;
 
@@ -590,7 +595,10 @@ namespace DOL.GS.Scripts
                                         goto case HiberniaHousingEntID;
                                     }
 
-                                    ArrayList houses = (ArrayList)HouseMgr.GetHousesCloseToSpot((ushort)player.BindHouseRegion, player.BindHouseXpos, player.BindHouseYpos, 700);
+                                    // Check if the house at the player's house bind location still exists
+                                    var houses = HouseMgr.GetHousesCloseToSpot(
+                                        (ushort) player.BindHouseRegion,
+                                        player.BindHouseXpos, player.BindHouseYpos, 700);
                                     if (houses.Count == 0)
                                     {
                                         SayTo(player, "I'm afraid I can't teleport you to your hearth since the house at your house bind location has been torn down.");
@@ -598,7 +606,7 @@ namespace DOL.GS.Scripts
                                     }
 
                                     // Check if the house at the player's house bind location contains a bind stone
-                                    House targetHouse = (House) houses[0];
+                                    House targetHouse = houses[0];
                                     var hookpointItems = targetHouse.HousePointItems;
                                     Boolean hasBindstone = false;
 

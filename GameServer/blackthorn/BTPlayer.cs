@@ -2932,6 +2932,13 @@ namespace DOL.GS
             Out.SendMessage($"[Sequence] {_recordedSteps.Count}. {ability.Name} recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
+        public void RecordSpec(string keyName, string displayName)
+        {
+            if (_recordedSteps.Count >= MaxMacroSteps) { Out.SendMessage($"[Sequence] Maximum {MaxMacroSteps} steps reached.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
+            _recordedSteps.Add($"spec|{keyName}");
+            Out.SendMessage($"[Sequence] {_recordedSteps.Count}. {displayName} recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
         public void RecordItemCharge(DbInventoryItem item, int type)
         {
             if (_recordedSteps.Count >= MaxMacroSteps) { Out.SendMessage($"[Sequence] Maximum {MaxMacroSteps} steps reached.", eChatType.CT_System, eChatLoc.CL_SystemWindow); return; }
