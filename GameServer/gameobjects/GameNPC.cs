@@ -3982,6 +3982,12 @@ namespace DOL.GS
 			performanceMeasurer?.End("base.ProcessDeath (GameLiving)");
 			performanceMeasurer?.Start("Stage2");
 
+			// Notify echo camp directly — no event handler overhead.
+			// Must be called after base.ProcessDeath (which fires GameLivingEvent.Dying)
+			// but before Delete() changes the object state.
+			if (EchoCamp != null)
+				EchoService.Instance.NotifyCampMobDying(this, killer);
+
 			lock (XpGainersLock)
 			{	
 				XPGainers.Clear();
@@ -4007,6 +4013,17 @@ namespace DOL.GS
 		/// Stores the melee damage type of this NPC
 		/// </summary>
 		protected eDamageType m_meleeDamageType = eDamageType.Slash;
+
+		/// <summary>
+		/// Notifies the echo camp on every hit so contributors are tracked.
+		/// Called for all damage paths — TakeDamage(AttackData) chains to this overload.
+		/// </summary>
+		public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
+		{
+			if (EchoCamp != null)
+				EchoService.Instance.NotifyCampMobTakingDamage(this, source);
+			base.TakeDamage(source, damageType, damageAmount, criticalAmount);
+		}
 
 		/// <summary>
 		/// Gets or sets the melee damage type of this NPC
@@ -4298,6 +4315,7 @@ namespace DOL.GS
             if (IsAlive || ObjectState == eObjectState.Active)
 				return 0;
 
+			var savedEchoCamp = EchoCamp; // save before clearing — restore after AddToWorld if camp is still active
 			EchoCamp = null;
 			DeathRealmTaskCalculated = false;
 
@@ -4318,6 +4336,16 @@ namespace DOL.GS
 				Flags |= eFlags.STEALTH;
 
 			AddToWorld();
+
+			// Restore echo camp reference and re-apply all visual effects if the camp is still active.
+			// LoadTemplate (called above) resets Size, Flags, and GuildName from the NPC template,
+			// so we must re-apply the camp's modifications after AddToWorld.
+			if (savedEchoCamp?.NPC?.ObjectState == GameObject.eObjectState.Active && !savedEchoCamp.IsCleared())
+			{
+				EchoCamp = savedEchoCamp;
+				EchoService.Instance.ReapplyEffectsOnRespawn(this, savedEchoCamp);
+			}
+
 			return 0;
 		}
 
