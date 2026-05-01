@@ -10,42 +10,103 @@ namespace DOL.GS
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
+        static readonly object m_sync = new();
         static readonly List<GameNPC> m_frontiersNPCs = new();
         static readonly List<GameNPC> m_npcs = new();
+        static readonly ConcurrentDictionary<string, GameNPC> m_internalIdXNpcs = new();
 
 		static ConcurrentDictionary<ushort, List<GameNPC>> zoneXNPCs = new ConcurrentDictionary<ushort, List<GameNPC>>();
 
 		public static void AddNPC(GameNPC npc)
 		{
-			m_npcs.Add(npc);
-			if (npc.CurrentZone != null)
-			{
-				//log.Info($"Add NPC {npc.Name} to {npc.CurrentZone.Description}");
-				if (!zoneXNPCs.ContainsKey(npc.CurrentZone.ID))
-				{
-					zoneXNPCs.TryAdd(npc.CurrentZone.ID, new List<GameNPC>());
-				}
-				zoneXNPCs[npc.CurrentZone.ID].Add(npc);
+			if (npc == null)
+				return;
 
-				if (npc.CurrentZone.IsRvR && npc.CurrentRegionID != 238 && npc.CurrentRegionID != 249)
+			lock (m_sync)
+			{
+				if (m_npcs.Contains(npc))
+					return;
+
+				m_npcs.Add(npc);
+
+				if (!string.IsNullOrWhiteSpace(npc.InternalID))
+					m_internalIdXNpcs[npc.InternalID] = npc;
+
+				if (npc.CurrentZone != null)
 				{
-					m_frontiersNPCs.Add(npc);
+					//log.Info($"Add NPC {npc.Name} to {npc.CurrentZone.Description}");
+					if (!zoneXNPCs.ContainsKey(npc.CurrentZone.ID))
+						zoneXNPCs.TryAdd(npc.CurrentZone.ID, new List<GameNPC>());
+
+					zoneXNPCs[npc.CurrentZone.ID].Add(npc);
+
+					if (npc.CurrentZone.IsRvR && npc.CurrentRegionID != 238 && npc.CurrentRegionID != 249)
+						m_frontiersNPCs.Add(npc);
 				}
 			}
         }
 
 		public static void RemoveNPC(GameNPC npc)
 		{
-			m_npcs.Remove(npc);
-			if (zoneXNPCs.ContainsKey(npc.CurrentZone.ID))
+			if (npc == null)
+				return;
+
+			lock (m_sync)
 			{
-				zoneXNPCs[npc.CurrentZone.ID].Remove(npc);
+				m_npcs.Remove(npc);
+				m_frontiersNPCs.Remove(npc);
+
+				if (!string.IsNullOrWhiteSpace(npc.InternalID))
+					m_internalIdXNpcs.TryRemove(new KeyValuePair<string, GameNPC>(npc.InternalID, npc));
+
+				if (npc.CurrentZone != null && zoneXNPCs.TryGetValue(npc.CurrentZone.ID, out List<GameNPC> npcs))
+					npcs.Remove(npc);
 			}
         }
 
-		public static List<GameNPC> GetNPCs() => m_npcs;
-        public static List<GameNPC> GetFrontiersNPCs() => m_frontiersNPCs;
-        public static List<GameNPC> GetNPCOfZoneID(ushort zoneId) => zoneXNPCs.ContainsKey(zoneId) ? zoneXNPCs[zoneId] : new List<GameNPC>();
+        public static void UpdateNPCInternalID(GameNPC npc, string oldInternalId, string newInternalId)
+        {
+            if (npc == null)
+                return;
+
+            lock (m_sync)
+            {
+                if (!m_npcs.Contains(npc))
+                    return;
+
+                if (!string.IsNullOrWhiteSpace(oldInternalId))
+                    m_internalIdXNpcs.TryRemove(new KeyValuePair<string, GameNPC>(oldInternalId, npc));
+
+                if (!string.IsNullOrWhiteSpace(newInternalId))
+                    m_internalIdXNpcs[newInternalId] = npc;
+            }
+        }
+
+        public static GameNPC GetNPCByInternalID(string internalId)
+        {
+            if (string.IsNullOrWhiteSpace(internalId))
+                return null;
+
+            return m_internalIdXNpcs.TryGetValue(internalId, out GameNPC npc) ? npc : null;
+        }
+
+		public static List<GameNPC> GetNPCs()
+        {
+            lock (m_sync)
+                return m_npcs.ToList();
+        }
+
+        public static List<GameNPC> GetFrontiersNPCs()
+        {
+            lock (m_sync)
+                return m_frontiersNPCs.ToList();
+        }
+
+        public static List<GameNPC> GetNPCOfZoneID(ushort zoneId)
+        {
+            lock (m_sync)
+                return zoneXNPCs.TryGetValue(zoneId, out List<GameNPC> npcs) ? npcs.ToList() : new List<GameNPC>();
+        }
 
         // Dirty is currently only set for LastKillTime, NOTHING else - 2nd August 2025
         public static int SaveNPCs()
